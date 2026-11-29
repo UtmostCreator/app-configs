@@ -81,9 +81,9 @@ The Windows PowerShell suite (`tests/windows/bootstrap.tests.ps1`) runs in the
 | Method | Catches | Types | Where |
 |--------|---------|-------|-------|
 | `chezmoi status` | Pending changes (WARN); managed files edited by hand that are not `modify_` targets (FAIL, `sys-update` refuses to run) | 4 | live, weekly |
-| `systemctl --user --failed` | A user unit that failed, such as an updater that crashed on a missing tool | 9 | live, weekly |
+| `systemctl --user --failed` | Failed user units (FAIL); a confirmed transient scope that failed at least 24 hours ago stays visible with its result as a WARN | 9 | live, weekly |
 | nix-profile vs Home Manager collision check (`profile_hm_conflicts`) | A hand-installed package that would make `home-manager switch` fail after removing `home-manager-path` | 10 | live, weekly |
-| Last `sys-update` run (`$SYS_UPDATE_STATE_DIR/last-run`) | A failed, unfinished or very old update | 10 | live, weekly |
+| Last `sys-update` run (`$SYS_UPDATE_STATE_DIR/last-run`) | A failed or unfinished update (FAIL); a held apply lock without an exit record or an old successful run (WARN). An interrupted run shows its last phase and the recorded log path. | 10 | live, weekly |
 | Main checkout dirty | Uncommitted files that block the next `sys-update` | 10 | live, weekly |
 | codebase-memory index | Projects indexed from `/tmp` or from a deleted directory; prints the `delete_project` command | none (hygiene) | live, weekly |
 | `du -x --max-depth=1` of `$TMPDIR` and `/tmp/claude-$UID` (bounded by `timeout`), `df` of the temp filesystem | Temp and agent scratch growing past `APP_CONFIGS_AUDIT_TMP_WARN_GB` (default 20, a policy default) or the filesystem at 90% used; lists the 5 biggest subdirectories; WARN only, never deletes (a timed-out `du` is a WARN with a lower bound) | none (hygiene) | live, weekly |

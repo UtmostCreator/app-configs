@@ -325,15 +325,43 @@ live_chezmoi() {
 live_systemd() {
   if [[ "$(uname -s)" != Linux ]]; then pass "systemd: n/a on $(uname -s)"; return; fi
   if ! have systemctl; then warn "systemd: systemctl not found; user units not checked"; return; fi
-  local out units
+  local out unit props key value transient result timestamp stamp now
+  local -a failed=() historical=()
   if ! out="$(systemctl --user --failed --no-legend --plain 2>&1)"; then
     warn "systemd: cannot query the user manager: $(head -n1 <<<"$out")"
     return
   fi
-  units="$(awk 'NF {print $1}' <<<"$out" | paste -sd' ' -)"
-  if [[ -n "$units" ]]; then
-    fail "systemd: failed user unit(s): $units (systemctl --user status <unit>)"
-  else
+  now="$(date +%s)"
+  while read -r unit _; do
+    [[ -n "$unit" ]] || continue
+    transient='' result='' timestamp=''
+    if [[ "$unit" == *.scope ]] && props="$(systemctl --user show \
+        -p Transient -p Result -p StateChangeTimestamp -- "$unit" 2>/dev/null)"; then
+      while IFS='=' read -r key value; do
+        case "$key" in
+          Transient) transient="$value" ;;
+          Result) result="$value" ;;
+          StateChangeTimestamp) timestamp="$value" ;;
+        esac
+      done <<<"$props"
+      stamp=
+      if [[ -n "$timestamp" ]]; then
+        stamp="$(date -d "$timestamp" +%s 2>/dev/null || true)"
+      fi
+      if [[ "$transient" == yes && "$stamp" =~ ^[0-9]+$ ]] && ((now - stamp >= 86400)); then
+        historical+=("$unit${result:+ ($result)}")
+        continue
+      fi
+    fi
+    failed+=("$unit${result:+ ($result)}")
+  done <<<"$out"
+  if ((${#failed[@]})); then
+    fail "systemd: failed user unit(s): ${failed[*]} (systemctl --user status <unit>)"
+  fi
+  if ((${#historical[@]})); then
+    warn "systemd: historical failed transient scope(s): ${historical[*]}"
+  fi
+  if ((! ${#failed[@]} && ! ${#historical[@]})); then
     pass "systemd: no failed user units"
   fi
 }
@@ -375,7 +403,7 @@ live_nix_profile() {
 }
 
 live_sysupdate() {
-  local dir meta last status code mtime age
+  local dir meta last status code mtime age run_id log lock_rc
   dir="$(sys_update_state_dir)"
   last="$dir/last-run"
   if [[ -f "$last" ]]; then meta="$(head -n1 "$last")"; fi
@@ -388,18 +416,33 @@ live_sysupdate() {
   fi
   status="$(grep '^status=' "$meta" | tail -n1 | cut -d= -f2-)"
   code="$(grep '^exit_code=' "$meta" | tail -n1 | cut -d= -f2-)"
+  run_id="$(basename "$meta" .meta)"
   mtime="$(stat -c %Y "$meta" 2>/dev/null || stat -f %m "$meta" 2>/dev/null || echo 0)"
   age=$(( ($(date +%s) - mtime) / 86400 ))
-  if [[ "$status" == "done" && "${code:-0}" == 0 ]]; then
+  if [[ "$status" == "done" && "$code" == 0 ]]; then
     if ((age > SYSUPDATE_MAX_AGE_DAYS)); then
       warn "sys-update: last run succeeded ${age} days ago ($(basename "$meta" .meta)); run: sys-update"
     else
       pass "sys-update: last run succeeded ${age} day(s) ago ($(basename "$meta" .meta))"
     fi
-  elif [[ "$status" == "started" ]]; then
-    fail "sys-update: last run never finished ($(basename "$meta" .meta)); see $(grep '^log=' "$meta" | cut -d= -f2-)"
   else
-    fail "sys-update: last run ${status:-unknown} with exit code ${code:-?} ($(basename "$meta" .meta)); see $(grep '^log=' "$meta" | cut -d= -f2-)"
+    if [[ -z "$code" ]]; then
+      # Open an existing lock read-only; do not create or alter update state.
+      # 75 is reserved here for a genuine lock conflict, not a probe failure.
+      lock_rc=0
+      if have flock && [[ -f "$dir/lock" ]]; then
+        { flock -n -E 75 8 8<"$dir/lock"; } 2>/dev/null || lock_rc=$?
+      fi
+      if ((lock_rc == 75)); then
+        warn "sys-update: apply lock is held; recheck after it is released (phase ${status:-unknown}; $run_id)"
+        return
+      fi
+      fail "sys-update: last run never finished (phase ${status:-unknown}; $run_id); see sys-update-log"
+    else
+      fail "sys-update: last run ${status:-unknown} with exit code $code ($run_id); see sys-update-log"
+    fi
+    log="$(grep '^log=' "$meta" | tail -n1 | cut -d= -f2-)"
+    [[ -z "$log" ]] || printf '        run log: %s\n' "$log"
   fi
 }
 

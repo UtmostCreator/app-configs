@@ -8,7 +8,7 @@
 load ../lib/contract
 
 TOOLS=(bash env git jq awk sed grep head tail cut sort uniq wc tr paste mktemp rm date stat
-    uname dirname basename find cat diff mkdir touch sleep ls readlink cp mv tee xargs du df timeout id)
+    uname dirname basename find cat diff mkdir touch sleep ls readlink cp mv tee xargs du df timeout id flock)
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -78,6 +78,10 @@ EOF
 #!/usr/bin/env bash
 echo "systemctl \$*" >>"$CALLS"
 [[ -f "$FIX/systemctl-fail" ]] && { echo "Failed to connect to bus"; exit 1; }
+if [[ "\$2" == show ]]; then
+    cat "$FIX/scope-\${!#}" 2>/dev/null
+    exit \$?
+fi
 cat "$FIX/failed-units" 2>/dev/null; exit 0
 EOF
     cat >"$BIN/nix" <<EOF
@@ -319,6 +323,23 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     [[ "$output" == *"WARN  systemd: cannot query the user manager"* ]]
 }
 
+@test "--live systemd: historical transient OOM scopes warn, but recent and durable failures fail" {
+    local scope=terminal-fixture.scope
+    printf '%s loaded failed failed fixture\n' "$scope" >"$FIX/failed-units"
+    printf 'Transient=yes\nResult=oom-kill\nStateChangeTimestamp=%s\n' "$(date -d '2 days ago' -Is)" >"$FIX/scope-$scope"
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  systemd: historical failed transient scope(s):"*"$scope (oom-kill)"* ]]
+    printf 'Transient=yes\nResult=oom-kill\nStateChangeTimestamp=%s\n' "$(date -Is)" >"$FIX/scope-$scope"
+    audit --live
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  systemd: failed user unit(s): $scope (oom-kill)"* ]]
+    printf 'Transient=no\nResult=oom-kill\nStateChangeTimestamp=%s\n' "$(date -d '2 days ago' -Is)" >"$FIX/scope-$scope"
+    audit --live
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  systemd: failed user unit(s): $scope"* ]]
+}
+
 @test "--live nix-profile: a colliding hand-installed package is a FAIL, an unbuilt package a WARN" {
     export HM_PROFILE_MANIFEST="$BATS_TEST_TMPDIR/manifest.json"
     local out="$BATS_TEST_TMPDIR/hm-out" pkg="$BATS_TEST_TMPDIR/pkg"
@@ -374,6 +395,26 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     audit --live
     [ "$status" -eq 0 ]
     [[ "$output" == *"WARN  sys-update: no run recorded"* ]]
+}
+
+@test "--live sys-update: an activating record distinguishes an active lock from an interrupted update" {
+    sysupdate_run activating ""
+    : >"$SYS_UPDATE_STATE_DIR/lock"
+    audit --live
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  sys-update: last run never finished (phase activating;"* ]]
+    [[ "$output" != *"with exit code ?"* ]]
+    exec 8>"$SYS_UPDATE_STATE_DIR/lock"
+    flock -n 8
+    audit --live
+    flock -u 8
+    exec 8>&-
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  sys-update: apply lock is held"* ]]
+    sysupdate_run done ""
+    audit --live
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  sys-update: last run never finished (phase done;"* ]]
 }
 
 @test "--live main checkout: uncommitted changes are a WARN that lists the files" {

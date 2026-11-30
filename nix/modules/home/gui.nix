@@ -434,7 +434,17 @@ in
         '';
       };
   systemd.user.slices.app-terminals = pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-    Unit.Description = "Terminals and AI agent services (shared memory budget)";
+    Unit = {
+      Description = "Terminals and AI agent services (shared memory budget)";
+      # Never restart this slice on a Home Manager switch: restarting a slice
+      # stops every terminal tab and remote-control service inside it. That
+      # happened on 2026-11-24 when changed limits were switched in, and the
+      # Claude Remote Control servers stayed down for days. After changing the
+      # limits below, check `systemctl --user show app-terminals.slice -p
+      # MemoryHigh -p MemoryMax`; if they did not apply, they will at the next
+      # login (restarting the slice by hand also stops everything in it).
+      X-SwitchMethod = "keep-old";
+    };
     Slice = {
       MemoryAccounting = true;
       MemoryHigh = "60%";

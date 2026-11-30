@@ -5,6 +5,8 @@
     ./cli.nix
     ./dev.nix
     ./ai-cli-updates.nix # hourly Claude Code + Codex self-updates (Linux)
+    ./claude-remote-control.nix # 5-minute watchdog for claude-remote-control@ servers (Linux)
+    ./codex-remote-control.nix # Codex remote-control daemon, 10-minute check, pairing prompt (Linux)
     ./audit.nix # weekly read-only ops/audit.sh --live timer (Linux)
     ./memory-limit.nix # RAM + swap cap on the systemd user app.slice (Linux)
     ./shell-packages.nix

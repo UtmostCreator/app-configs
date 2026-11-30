@@ -26,6 +26,7 @@ setup_file() {
     nix eval --json "path:$REPO_ROOT/nix#homeConfigurations.$host.config" \
         --apply 'c: {
           slice = c.systemd.user.slices.app-terminals.Slice;
+          sliceUnit = c.systemd.user.slices.app-terminals.Unit;
           ghostty = c.xdg.configFile."systemd/user/app-ghostty-surface-transient-.scope.d/50-memory.conf".text;
           vte = c.xdg.configFile."systemd/user/vte-spawn-.scope.d/50-memory.conf".text;
           claudeRc = c.xdg.configFile."systemd/user/claude-remote-control@.service.d/50-memory.conf".text;
@@ -46,6 +47,12 @@ field() { jq -r "$1" "$LIMITS_JSON"; }
     [ "$(field .slice.MemoryMax)" = "70%" ]
     [ "$(field .slice.MemorySwapMax)" = "25%" ]
     [ "$(field .slice.MemoryAccounting)" = "true" ]
+}
+
+@test "app-terminals.slice: a Home Manager switch never restarts it (keep-old)" {
+    # Regression 2026-11-24: restarting the changed slice stopped every tab
+    # and remote-control service inside it; the servers stayed down for days.
+    [ "$(field '.sliceUnit."X-SwitchMethod"')" = "keep-old" ]
 }
 
 @test "per-scope limits: every tab and agent unit is soft 40% and hard 50% of RAM" {

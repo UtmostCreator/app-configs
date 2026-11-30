@@ -3,18 +3,21 @@
 From a fresh Windows 11 install to cloning these repos over SSH and running
 Claude Code. For the Linux side under Windows, see [WSL2 setup](../wsl/setup.md).
 
-## 1. Local account during setup (no Microsoft login)
+## 1. Account setup and first boot
 
-At the first setup screen (region or network), press **Shift + F10** to open a
-command prompt and run:
-
-```cmd
-start ms-cxh:localonly
-```
-
-Create the local user in the window that opens. On builds where that does
-nothing, use `oobe\bypassnro` instead: the PC reboots and the network screen
-offers **I don't have internet**.
+- **Home.** Follow the [Windows 11 setup requirements](https://www.microsoft.com/en-us/windows/windows-11-specifications)
+  for internet access and Microsoft account sign-in. After setup, you can
+  [switch to a local account](https://support.microsoft.com/en-us/accounts-billing/manage/change-from-a-local-account-to-a-microsoft-account-in-windows)
+  under **Settings > Accounts > Your info**.
+- **Work.** Follow IT's enrollment, device naming, and Windows Hello
+  instructions. Use the company portal for managed apps when IT provides one.
+- **Both.** Before running the bootstrap, check **Settings > Windows Update**
+  and finish pending restarts. On a managed PC, follow IT's update schedule.
+- **When replacing a PC.** Before wiping the old installation, export the app
+  settings and data you still need to an approved backup location and verify
+  that you can restore them. If Device Encryption or BitLocker is on, confirm
+  you can retrieve the recovery key from another device. On Work, use your
+  organization's backup and [recovery key process](https://support.microsoft.com/en-us/windows/security/encryption/find-your-bitlocker-recovery-key).
 
 ## 2. Brave and Git (PowerShell)
 
@@ -149,7 +152,13 @@ keeps restore points as the safety net and `wsl --unregister` manual.
 | Static DNS, VPN | Can conflict with Tailscale's DNS and routes ([ADR-0004](../../architecture/decisions/0004-tailscale-on-windows-only.md)). |
 | `wsl --unregister` and other destructive WSL commands | They delete the distro and its files. |
 
-Security updates, Balanced power and WinRE also stay as Windows ships them.
+Keep Windows Update, Defender real-time protection, SmartScreen, the firewall,
+and the default UAC prompts enabled. Follow IT policy on managed devices. Leave
+the pagefile system-managed and keep
+[scheduled drive optimization](https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/defragment-optimize-your-data-drives-in-windows)
+enabled so Windows can trim SSDs. Use vendor installers or the company portal
+and Windows' built-in maintenance tools. Keep Balanced power and WinRE at
+their Windows defaults.
 
 ## Manual steps after auto setup
 
@@ -187,3 +196,30 @@ they stay manual.
 Not available yet, nothing to do: the Windows safe-settings step
 (`-WindowsSettings`, T-0055) is not built, and the Ubuntu alternative (T-0040)
 is needed only where an employer requires a standard distro.
+
+## Desktop preferences after installing apps
+
+- In File Explorer, open **View > Show > File name extensions**. If you prefer
+  `Win+E` to open **This PC**, choose **… > Options > Open File Explorer to >
+  This PC**. Use **View > Show > Hidden items** when you need to see hidden files.
+- Unpin unused Start shortcuts by hand. To hide the taskbar weather and news,
+  open **Settings > Personalization > Taskbar > Taskbar items** and turn off
+  **Widgets**, where policy permits.
+- Review **Settings > Apps > Startup** after installing your apps. Turn off
+  optional startup entries you recognize and use each desktop app's own settings
+  for tray or background behavior. On Work, follow IT policy for security,
+  management, and sync tools.
+
+## Final check for garbled text
+
+> **Warning.** If you see unknown symbols, garbled text, or boxes where letters
+> should be, check the expected language and whether the problem affects one
+> file or the whole app. For a single file, try reopening it with its original
+> encoding. For boxes, check that the app has a font that supports the language.
+> If a required legacy non-Unicode app displays garbled text because it needs a
+> different [Windows system locale](https://learn.microsoft.com/en-us/powershell/module/international/set-winsystemlocale),
+> **setting the matching locale is required to complete setup for that app**.
+> Open **Control Panel > Clock and Region > Region > Administrative > Change
+> system locale…**, choose the locale the app requires, restart Windows, and
+> reopen the app to verify the text. On a managed Work PC, have IT make or
+> approve the change.

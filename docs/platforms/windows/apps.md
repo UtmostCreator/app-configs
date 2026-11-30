@@ -52,6 +52,16 @@ Every id in the manifests was confirmed with `winget show --id <id> --exact` on
 
 The bootstrap installs chezmoi, gitleaks, lefthook and (with `-ClaudeStatusLine`) jq itself.
 
+## Optional manual utilities for both profiles
+
+[ADR-0027](../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md)
+records [Raycast](https://www.raycast.com/windows) as the launcher and
+[PowerToys](https://learn.microsoft.com/en-us/windows/powertoys/install) for
+features such as FancyZones and Keyboard Manager. Install either by hand if you
+need it, subject to employer approval on Work. On Work, keep Raycast AI and
+cloud sync off unless IT approves them. Keep PowerToys Mouse Without Borders
+and Advanced Paste AI off on Work.
+
 ## Home only
 
 | App | Why | winget id | Home |

@@ -181,7 +181,8 @@ recent_full_check() {
 @test "--setup, not connected, at a terminal: runs codex remote-control pair" {
     command -v script >/dev/null || skip "script(1) not installed"
     echo '{"status":"unpaired"}' >"$STATUS_JSON"
-    run script -qec "bash '$SCRIPT' --setup" /dev/null
+    # script uses $SHELL, which can initialise its own user configuration.
+    run env SHELL="$BASH" script -qec "bash '$SCRIPT' --setup" /dev/null
     [ "$status" -eq 0 ]
     [[ "$output" == *"PAIR-1234"* ]]
     [ "$(calls 'codex remote-control pair')" -eq 1 ]

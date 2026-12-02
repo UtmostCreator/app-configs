@@ -44,12 +44,14 @@ Order of preference:
 
 ## Proposed decision
 
-Compare **four approaches** on actual Niri behaviour and their useful extra features, not OS likeness:
+Compare **five Niri-based approaches** on actual Niri behaviour and their useful extra features, not OS likeness. Full COSMIC with its own compositor is a separate desktop comparator, not a Niri shell:
 
 1. **Dux Modular Shell**: first in the already-approved *trial order* (not yet a selected solution). Evaluate its multi-edge OmegaDock/taskbar, window search, Niri scratchpads and CLI/IPC. Its ability to park and restore windows is a particularly strong fit for the hide/show requirement.
 2. **Noctalia v5**: second in the existing order. Evaluate its configurable taskbar and optional auto-hiding dock, pinned apps, per-monitor profiles, native Wayland runtime, and exact Niri focus/close/instance cycling. Determine separately whether an acceptable hide/show workflow is possible on Niri.
 3. **iNiR**: add as a **proposed additional trial**, requiring an owner decision before activation. Compare all relevant panel families, not only **Waffle** (bottom taskbar/Start/Action Center); **Material** supports different bar positions, and **iRiS** offers an Island on any edge plus a dock. iNiR documents Niri-aware window previews, app cycling, `minimize`/restore IPC and a Hub, all worth testing. Its Waffle look is a benefit, **not a selection criterion**.
 4. **Waybar + SwayNC + swaylock + swayidle**, with Vicinae and **[niri_window_buttons](https://github.com/adelmonte/niri_window_buttons)** or another Niri-specific taskbar module when needed: compare as a credible **composable baseline**, not a feature-complete shell out of the box. Its taskbar module may supply better explicit per-window actions than a more attractive shell; its integration/maintenance costs must also count.
+
+5. **COSMIC on Niri (extra-sessions)**: additional **research candidate**, not an approved trial. Combine the COSMIC desktop components with Niri using the external session adapter; compare the hybrid against Dux, Noctalia, iNiR and Waybar, and against native COSMIC to isolate compositor-specific limitations. Standalone COSMIC applications are a separate, narrower option.
 
 **Do not change ADR-0013's Dux → Noctalia order**, begin a new shell trial, or migrate from GNOME based on this proposal. The first pilot should test window controls and the bottom-dock/taskbar workflow before deep theming.
 
@@ -129,22 +131,79 @@ Compare **four approaches** on actual Niri behaviour and their useful extra feat
 
 **Prefer if** explicit per-window buttons and maintainable component replacement matter more than an integrated dashboard. It may be the **best functional taskbar**, even if it loses on full-shell feature breadth.
 
+### COSMIC on Niri (extra-sessions)
+
+**Research update 2026-12-02; no installation, trial approval or change of decision.** The upstream [COSMIC Epoch](https://github.com/pop-os/cosmic-epoch) desktop is a collection of Rust/libcosmic applications, panel, dock, applets, settings, launcher, notifications and session services, normally running on its own `cosmic-comp` Wayland compositor. [cosmic-ext-extra-sessions](https://github.com/Drakulix/cosmic-ext-extra-sessions/tree/66e065728d81eab86171e542dad08fb628c88494) provides an alternative session for Niri (also Sway and miracle-wm), not a new compositor.
+
+#### Three distinct COSMIC options
+
+| Option | Architecture | Benefits | Limits / scope |
+|---|---|---|---|
+| **Native COSMIC** | NixOS → cosmic-session → cosmic-comp + COSMIC components | Integrated desktop, conventional auto-tiling and stacking, native minimise/restore, graphical settings, coherent dock/panel/themes | Gives up Niri scrolling tiling, KDL rules and Niri IPC; requires a separate compositor decision under [ADR-0012](0012-desktop-compositor-gnome-niri-hyprland.md). Verify capture exclusion, Vicinae exact-project workflow, GPU/lock/portal behaviour. |
+| **COSMIC on Niri** | NixOS → cosmic-session → Niri + alternative-startup bridge → COSMIC components | Retains scrolling tiling and Niri's window rules/IPC while aiming for COSMIC's cohesive UI, applets and graphical settings | Unsupported alternative session, substantial protocol, startup, ownership and packaging risks; **no native minimise/restore under Niri**. No proof of feature parity with native COSMIC. |
+| **Standalone COSMIC applications on existing Niri shell** | NixOS → existing Niri session + selected COSMIC client apps | Potentially fills the graphical file manager, monitor, image viewer and media player gaps without changing compositor or shell | Test each app independently; do not pull in the full desktop session or start competing daemons. A graphical app is not automatically a replacement for an existing specialist tool. |
+
+#### How the hybrid actually works
+
+- The upstream [session PR #75](https://github.com/pop-os/cosmic-session/pull/75), merged 2024-10-31, lets cosmic-session start another compositor. The [1.11.0 session source](https://github.com/pop-os/cosmic-session/blob/epoch-1.11.0/src/main.rs) still accepts a compositor executable and arguments. This confirms the historical patch is merged, not that the old bridge remains compatible.
+- The [Niri session wrapper](https://github.com/Drakulix/cosmic-ext-extra-sessions/blob/66e065728d81eab86171e542dad08fb628c88494/niri/start-cosmic-ext-niri) sets the desktop identity to Niri by default and invokes `cosmic-session niri`. It does **not** use the ordinary `niri-session` entry point. The adapter's [Niri instructions](https://github.com/Drakulix/cosmic-ext-extra-sessions/blob/66e065728d81eab86171e542dad08fb628c88494/niri/README.md) require the compositor to start `cosmic-ext-alternative-startup` after its sockets are ready.
+- The [bridge pinned by the extra-sessions submodule](https://github.com/Drakulix/cosmic-ext-alternative-startup/tree/d6884f0d4dd20fcae73e662c13e000bb90bb45f3) reports Wayland/display/Niri socket environment to cosmic-session and relays its privileged client requests to the compositor's ordinary Wayland socket. It does **not** implement missing compositor protocols, add native minimise or reproduce cosmic-comp's privileged-client trust boundary. Review its [IPC implementation](https://github.com/Drakulix/cosmic-ext-alternative-startup/blob/d6884f0d4dd20fcae73e662c13e000bb90bb45f3/src/session.rs) and actual Niri protocol exposure before use.
+- The extra-sessions wrapper and desktop entry hard-code FHS paths such as `/usr/bin/cosmic-session` and `/usr/local/bin/start-cosmic-ext-niri`. Its manual install and instruction to replace startup bindings are **not appropriate for this NixOS host**.
+
+**Pros**
+- A coherent graphical desktop surface, configurable panel/dock, notifications, app library, themes and native applications without abandoning Niri's scrolling model if the relevant protocols work.
+- Potentially better built-in graphical settings and visual consistency than the modular Waybar fallback; fewer custom UI components if they actually work on Niri.
+- Native COSMIC offers a useful reference for comparing window previews, app grouping, conventional minimise and integrated settings. Standalone applications can be tested without committing to the hybrid.
+- Upstream COSMIC has native NixOS support and a separate declarative configuration project, [cosmic-manager](https://github.com/HeitorAugustoLN/cosmic-manager), whose coverage and mutable-state ownership need evaluation.
+
+**Cons / risks**
+- COSMIC's own active development does not establish maintenance of this adapter. The extra-sessions README explicitly labels these alternative configurations unsupported and retains alpha/nightly-era instructions. Its latest main commit inspected is [66e0657, 2025-04-02](https://github.com/Drakulix/cosmic-ext-extra-sessions/commit/66e065728d81eab86171e542dad08fb628c88494); the bridge main HEAD inspected is [8ceda00, 2024-11-24](https://github.com/Drakulix/cosmic-ext-alternative-startup/commit/8ceda00197c7ec0905cf1dccdc2d67d738e45417), while the actual submodule is older still. Compatibility with current versions is unproven.
+- Full COSMIC's native stacking, minimise/restore and compositor settings cannot be credited to COSMIC-on-Niri. Panel previews, per-window close, focus, workspace indicators, scaling, and hide/restore must be tested with Niri; no documented Niri-specific parking mechanism is established by this adapter.
+- Changing the session entry point can break portal/lock/idle/session lifecycle and systemd environment propagation. Dux, Noctalia, iNiR and Waybar must not run simultaneously as additional shells. Preserve Home Manager's KDL and the one-owner rule.
+- The bridge's trust model, stale IPC assumptions, native COSMIC configuration state and potential dependence on compositor-specific protocols add integration and maintenance risk. Do not weaken capture or authentication policy to obtain a working UI.
+- No comparable CPU/RSS, input-latency, battery, suspend, or NVIDIA measurements exist for this combination on the actual laptop. Rust alone does not imply lower resource use or increased reliability.
+
+**Prefer if** the hybrid proves a genuinely better integrated GUI and everyday window workflow than the approved Niri shells, while preserving Niri's privacy, recovery and declarative ownership guarantees. Currently it is an exploratory candidate with higher integration uncertainty; native COSMIC is a separate comparator and standalone clients are the narrower experiment.
+
+#### Dated evidence and blockers (2026-12-02)
+
+The [COSMIC Epoch 1.12.0 release](https://github.com/pop-os/cosmic-epoch/releases/tag/epoch-1.12.0) was published 2026-12-01, including Constellations theme bundles, compositor monitor-wake fixes and panel/protocol changes. The repository's [Nixpkgs pin](../../../nix/flake.lock) was inspected at revision `b758f1622588b4d5ce019971748a68be80e5943c`: [cosmic-comp](https://github.com/NixOS/nixpkgs/blob/b758f1622588b4d5ce019971748a68be80e5943c/pkgs/by-name/co/cosmic-comp/package.nix) and [cosmic-session](https://github.com/NixOS/nixpkgs/blob/b758f1622588b4d5ce019971748a68be80e5943c/pkgs/by-name/co/cosmic-session/package.nix) are 1.11.0. The [native NixOS module](https://github.com/NixOS/nixpkgs/blob/b758f1622588b4d5ce019971748a68be80e5943c/nixos/modules/services/desktop-managers/cosmic.nix) exists; the presence of a packaged hybrid adapter in this pin was not established. The 1.12 fixes cannot be presumed present in the pinned 1.11 session.
+
+These upstream reports were open when checked. They identify targeted regression tests, **not reproduced failures on this host**.
+
+| Priority for this repo | Upstream report | Acceptance implication |
+|---|---|---|
+| P0 | [#20](https://github.com/Drakulix/cosmic-ext-extra-sessions/issues/20), 2026-07-16: OBS PipeWire capture fails in the hybrid but works in regular Niri | Preserve and prove GNOME ScreenCast portal routing, Niri session services and actual OBS/Brave/Vesktop sharing; verify KeePassXC capture exclusion. |
+| P0 | [#9](https://github.com/Drakulix/cosmic-ext-extra-sessions/issues/9), 2025-02-09: idle inhibition, lock after suspend and portals | Retain swaylock/swayidle initially; no duplicate idle/lock provider. Prove secure lock before sleep, unlock and recovery. |
+| P0 | [#18](https://github.com/Drakulix/cosmic-ext-extra-sessions/issues/18), 2025-10-26: panel/background fail to launch | Prove authenticated offline startup, all shell surfaces, component crash recovery and complete teardown. |
+| P1; P0 if required workflow fails | [#12](https://github.com/Drakulix/cosmic-ext-extra-sessions/issues/12), 2025-04-18: NixOS portal/file chooser/URI issues | Verify per-interface routing, dialogs, MIME/URI activation and third-party app launching. |
+| P1 | [#8](https://github.com/Drakulix/cosmic-ext-extra-sessions/issues/8), 2024-12-16: NixOS wrapper/session packaging, dock and appearance-settings problems | Build a reproducible Nix wrapper; validate real dock/window interactions and GUI settings. The report is old, not proof of current defects. |
+| P1; P0 if capture is unusable | [#15](https://github.com/Drakulix/cosmic-ext-extra-sessions/issues/15), 2025-05-24: screenshot crash; [#1](https://github.com/Drakulix/cosmic-ext-extra-sessions/issues/1), 2024-10-25: fractional-scale panel popups | Retain Niri capture path; test screenshot/annotation, privacy, and 100%/scaled external and internal outputs. |
+
+#### Proposed integration gates (research only)
+
+1. **Package/evaluate first:** pin COSMIC components, adapter and its exact bridge submodule, Cargo dependency hashes and Nix wrapper; inspect current session protocol compatibility and source. Do not run upstream `sudo just install-niri`, fetch nightlies at runtime or modify the live flake lock for research alone.
+2. **Separate session:** retain the original `niri-session`/tuigreet and working boot generation. If authorised later, use a separately selectable, explicitly named test session or host variant with its own session-scoped KDL; preserve Niri's capture rule and shortcuts. The bridge must run only in the alternative session. Do not enable the complete native COSMIC desktop module or its greeter as a shortcut on the existing Niri host.
+3. **One owner:** audit which COSMIC services the pinned session actually starts. Disable/avoid duplicate notifications, clipboard history, lock/idle, polkit, tray and power controls; retain Vicinae, Soteria and swaylock/swayidle as the pilot incumbents unless ownership is explicitly changed. Keep Niri GNOME ScreenCast + GTK chooser/keyring baseline, test per-interface portal changes in isolation, and verify clean logout.
+4. **Pass existing gates:** follow [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) and [ADR-0046](0046-niri-desktop-installation-decision-register.md), including pre-trial recovery, dummy KeePassXC window capture blocking, 10 monitor reconnects, suspend/resume, one-window close and multi-window VS Code focus, both keyboard layouts, pinned apps, restart, rollback and offline reproducibility. A shell with broken capture, lock or session startup fails P0 regardless of visual quality. Record outcomes and benchmark all candidates under equivalent conditions before ranking.
+5. **Native and app-only comparators:** if separately approved, use native COSMIC in an isolated session/host and evaluate individual COSMIC Files, Monitor, Viewer and Player on the original Niri session. Native COSMIC uses its own compositor, portal and lock stack; evaluate Niri capture privacy and workflow equivalents rather than presuming parity. Check whether file management beats Double Commander for the default role and whether media playback beats VLC/mpv. No app or shell is selected by this entry.
+
 ## Cross-candidate feature comparison: documented, not tested
 
-| Feature or design | Dux | Noctalia v5 | iNiR | Waybar stack |
-|---|---|---|---|---|
-| Persistent favourite apps + running windows | Dock/taskbar documented | Dock and flat taskbar documented | Waffle and family docks documented | Needs taskbar/pinning modules |
-| Bottom taskbar | OmegaDock taskbar mode | Configurable bar/taskbar | Waffle | Configurable Waybar |
-| Alternative dock position or layout | Multiple docks, any edge | Dock with monitor overrides | Material bar; iRiS Island/dock | Full manual positioning |
-| Click-to-focus, multi-instance switching | Documented; verify per-app cases | Explicit focus/cycle docs | Documented app cycling/task view | Niri module-dependent |
-| Close from taskbar | Verify configured actions | Middle-click documented | Verify actual window action | `niri_window_buttons` configurable |
-| Hide/restore **window** under Niri | Scratchpad workaround documented | **Unverified / no native minimise assumption** | Hidden-workspace workaround documented | Custom scratchpad logic needed |
-| Auto-hide **panel/dock** | Documented | Documented | Waffle bar toggle; verify auto-hide | Waybar config/scripts |
-| Native Niri/workspace integration | Yes; scratchpad IPC | Yes; dedicated backend | Niri-focused | Waybar Niri modules |
-| Built-in control centre / notifications | Yes | Yes | Yes | SwayNC + other tools |
-| Plugins/widgets/automation | Plugin registry, lockfile, IPC | Plugins, scripts, IPC | Hub, families, widgets, IPC | Community modules and scripts |
-| Deterministic Nix state by default | **Partial**; plugin state needs review | **Partial**; GUI overrides need policy, and the pinned package installs plugins by cloning repositories at run time | **Partial**; Hub assets need pinning | Best component-level control; more glue |
-| Mature feature behaviour on **this PC** | Not tested | Not tested | Not tested | Not tested |
+| Feature or design | Dux | Noctalia v5 | iNiR | Waybar stack | COSMIC on Niri |
+|---|---|---|---|---| --- |
+| Persistent favourite apps + running windows | Dock/taskbar documented | Dock and flat taskbar documented | Waffle and family docks documented | Needs taskbar/pinning modules | Panel/dock app-list; verify pins and running windows |
+| Bottom taskbar | OmegaDock taskbar mode | Configurable bar/taskbar | Waffle | Configurable Waybar | Configurable COSMIC panel/dock; verify under Niri |
+| Alternative dock position or layout | Multiple docks, any edge | Dock with monitor overrides | Material bar; iRiS Island/dock | Full manual positioning | Native COSMIC layout options; verify hybrid |
+| Click-to-focus, multi-instance switching | Documented; verify per-app cases | Explicit focus/cycle docs | Documented app cycling/task view | Niri module-dependent | Unverified exact window focus/cycling |
+| Close from taskbar | Verify configured actions | Middle-click documented | Verify actual window action | `niri_window_buttons` configurable | Unverified per-window close |
+| Hide/restore **window** under Niri | Scratchpad workaround documented | **Unverified / no native minimise assumption** | Hidden-workspace workaround documented | Custom scratchpad logic needed | **No native minimise; no adapter parking documented** |
+| Auto-hide **panel/dock** | Documented | Documented | Waffle bar toggle; verify auto-hide | Waybar config/scripts | Native dock auto-hide; verify hybrid |
+| Native Niri/workspace integration | Yes; scratchpad IPC | Yes; dedicated backend | Niri-focused | Waybar Niri modules | Alternative startup IPC; workspace controls unverified |
+| Built-in control centre / notifications | Yes | Yes | Yes | SwayNC + other tools | COSMIC components; ownership and protocol gates |
+| Plugins/widgets/automation | Plugin registry, lockfile, IPC | Plugins, scripts, IPC | Hub, families, widgets, IPC | Community modules and scripts | Applets and themes; Niri IPC; integration unverified |
+| Deterministic Nix state by default | **Partial**; plugin state needs review | **Partial**; GUI overrides need policy, and the pinned package installs plugins by cloning repositories at run time | **Partial**; Hub assets need pinning | Best component-level control; more glue | **Unverified**; pinned adapter/bridge, Nix wrapper, mutable state policy needed |
+| Mature feature behaviour on **this PC** | Not tested | Not tested | Not tested | Not tested | Not tested |
 
 The word *documented* means described by upstream, **not verified to work on the pinned nixpkgs, Niri version or AMD/NVIDIA machine**.
 
@@ -253,6 +312,8 @@ Use `overall = sum(weight[i] * verified_score[i] / 100)`. Each category is score
 
 **iNiR:** [NixOS guidance](https://inir.space/docs/nixos/) is experimental. Keep `programs.inir.desktop.enable = false` in the trial to avoid taking over desktop services/display manager; disable `programs.inir.niriConfig.seed` to protect the host-owned KDL. Inspect NixOS module-added groups (`video`, `input`, `i2c`, `ydotool`), service scope, mutable `~/.config/quickshell/inir` state and Hub-delivered families. Pin/vendor the actual Waffle/Material/iRiS and Hub assets or explicitly document an offline/reproducibility exception **before** cutover. Do not invoke the generic upstream `./setup install` over the managed system.
 
+**COSMIC on Niri:** See the dated evidence and proposed integration gates above. The adapter is not the official native COSMIC module; its unsupported session and privileged-client bridge need separate review. Preserve current greeter, Niri KDL and portal ownership; no installation or activation approved.
+
 **Waybar fallback:** Prefer Home Manager modules and repo-owned CSS/config; use a prebuilt compatible Niri taskbar extension where possible. For `niri_window_buttons`, verify source, CFFI ABI compatibility, Waybar version and reproducible native build instead of fetching an unmanaged shared library. A tiny alternative with only reliable task buttons can beat a large shell **if** P0 and service ownership pass.
 
 ## Community and feature-reach review procedure
@@ -262,7 +323,7 @@ Collect, per candidate and its taskbar/dock component, a dated evidence table be
 ## Consequences and open decisions
 - This feature-first version replaces the earlier "Windows-like" framing of this ADR; it is not a decision to emulate Windows or macOS. The filename is retained to avoid breaking existing references.
 - **Dux** appears especially relevant to hide/show and configurable multi-edge docks; **Noctalia** to a polished taskbar with documented mouse close/focus; **iNiR** to multiple layout paradigms plus a hidden-workspace restore service; **Waybar + niri_window_buttons** to explicit traditional per-window controls. These are **test priorities, not scored winners**.
-- The existing **Dux → Noctalia** trial order is unchanged. The niri install has no GNOME session, so there is no GNOME default to preserve on it (ADR-0012, 2026-11-22). No permanent shell is selected. iNiR remains an additional proposed trial; any owner-approved addition must amend ADR-0013 and T-0032 trial scope before activation.
+- The existing **Dux → Noctalia** trial order is unchanged. The niri install has no GNOME session, so there is no GNOME default to preserve on it (ADR-0012, 2026-11-22). No permanent shell is selected. iNiR remains an additional proposed trial; COSMIC on Niri is an additional research candidate. Any owner-approved addition must amend ADR-0013 and T-0032 trial scope before activation. Native COSMIC requires a separate compositor review under ADR-0012; standalone COSMIC applications do not imply selecting a shell.
 - Decide after real tests whether hide/show via a parking workspace is adequate, which exact shell owns notifications/lock/polkit, whether GUI settings can persist, whether Hub-managed runtime components are acceptable, and whether another edge or Island beats a bottom taskbar in the daily workflow.
 
 ## References
@@ -272,6 +333,7 @@ Collect, per candidate and its taskbar/dock component, a dated evidence table be
 - [Noctalia v5.6 taskbar](https://docs.noctalia.dev/noctalia/v5.6.0/bar/widgets/taskbar/) and [dock](https://docs.noctalia.dev/noctalia/v5.6.0/dock/)
 - [iNiR panel families](https://inir.space/docs/panel-families/), [Niri minimisation IPC](https://inir.space/docs/ipc/) and [NixOS](https://inir.space/docs/nixos/)
 - [Waybar Niri window buttons](https://github.com/adelmonte/niri_window_buttons)
+- [COSMIC Epoch release 1.12.0](https://github.com/pop-os/cosmic-epoch/releases/tag/epoch-1.12.0), [extra-sessions source](https://github.com/Drakulix/cosmic-ext-extra-sessions/tree/66e065728d81eab86171e542dad08fb628c88494), [pinned startup bridge](https://github.com/Drakulix/cosmic-ext-alternative-startup/tree/d6884f0d4dd20fcae73e662c13e000bb90bb45f3), [session support PR](https://github.com/pop-os/cosmic-session/pull/75), [cosmic-manager](https://github.com/HeitorAugustoLN/cosmic-manager)
 - [Existing shell issue research](../../research/niri-shell-dux-vs-noctalia.md) (2026-11-15; reports are unverified until refreshed)
 
 

@@ -3,7 +3,7 @@
 Read-only research against `~/projects/nix-config` (a personal NixOS
 flake) to identify patterns and modules worth borrowing into this repo.
 
-**No code adopted yet.** This is a proposal document. Each recommended
+**Historical proposal; not a current implementation inventory.** See the [2026-12-02 pinned bpavlo/nix-config comparison and gap register](../architecture/decisions/0046-niri-desktop-installation-decision-register.md#reference-review-bpavlonix-config-2026-12-02). Several patterns (treefmt, browser policies, custom Brave, last-good nixpkgs, Disko and Niri) have since landed in app-configs; the integrated host still needs activation and parity checks. The older source descriptions below are retained as historical observations, not verified claims about the current reference revision or new execution instructions. This is a proposal document. Each recommended
 item lists: the upstream file, why it improves this repo's setup, the
 target path inside `nix/modules/home/` (or `nix/modules/darwin/`), and
 the cost/risk of bringing it in.

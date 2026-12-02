@@ -209,3 +209,16 @@ For the next generation substitute its store binary and HM KDL. The result above
 ## Data migration
 
 Restore a project, application data, access-recovery material and a KeePassXC database to an independent destination with Kopia. Verify access before enrolling account-bound services. Real personal data comes after capture-privacy tests and shell acceptance.
+
+## Reference-derived acceptance refinements (2026-12-02)
+
+Source: [bpavlo reference configuration](https://github.com/bpavlo/nix-config/tree/e9664266b84f808f189a292a161643d757a88669/) and [ADR-0046 comparison](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md#reference-review-bpavlonix-config-2026-12-02). All checks remain open; these extend existing gates, not the delivery milestone count. Do not advance the shell order or activate optional tools automatically.
+
+- [ ] Before prolonged AI/developer workloads, resolve [T-0064](../T-0064-niri-workload-isolation/ticket.md) on the integrated host. Verify applicable cgroups and ordinary parallel work without intentional physical memory exhaustion.
+- [ ] Complete [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) before parity sign-off: exact VS Code project focus, no duplicate launch, MRU, monitor and resize shortcuts, US/RU layouts.
+- [ ] If the Dux trial fails and Noctalia is needed, prepare the exact pinned Noctalia build as a separately reviewable, isolated trial. Compare the reference's declarative bar/control centre/settings, app service placement, night light and lock configuration, not its live greeter or global overrides. Explicitly verify taskbar/dock pinning, running-app groups, one-window close, focus/cycle, hide/restore limitations, one owner for all service slots, offline startup, no mutable drift and shell-stop recovery. Keep swaylock/swayidle, Vicinae, Soteria and current power/hibernation policy during pilot. Record which functions exist in the pinned version.
+- [ ] Record real output names/modes, connector and GPU driver with safe read-only diagnostics; reproduce internal/external scaling, lid/suspend, lock and ten hotplug cycles. Use nvtop/inxi/lm_sensors only after package approval or in a disposable environment. No reference hardware-specific parameters or broad OOM tuning.
+- [ ] Compare native Niri capture, Flameshot and any approved annotation alternative such as Satty; confirm actual remote OBS/browser capture and KeePassXC exclusion using dummy content for every route. Check cancellation, mixed DPI, clipboard, save and pin; keep the existing ScreenCast and GTK chooser routing unless separately approved and proven.
+- [ ] Test restored and fresh XDG defaults (directory, image, audio/video, PDF, browser, VS Code, mailto and app URI), selected utility launches, open/save dialogs and USB audio/storage on the actual session. Preserve restored user choices with the existing mutable MIME merge; optional applications follow the ADR owners and T-0042 selection policy.
+
+Do not use this review to select themes, greeters, Btrfs/Snapper, TPM2/Secure Boot, additional cloud services or runtime plugins. Those remain separate decisions.

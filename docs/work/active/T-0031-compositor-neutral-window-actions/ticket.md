@@ -46,3 +46,12 @@ Backend capability (not portable): hide-if-focused, the same key restores. GNOME
 
 ## Open checks
 - Whether niri gets a hide emulation, and Cyrillic binding behaviour: UNVERIFIED.
+
+## Reference implementation refinement (2026-12-02)
+
+Source: [bpavlo Niri module](https://github.com/bpavlo/nix-config/blob/e9664266b84f808f189a292a161643d757a88669/modules/home/applications/niri.nix); [ADR-0046 review](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md#reference-review-bpavlonix-config-2026-12-02). Static review only; no backend or keybindings implemented.
+
+- [ ] Use the pinned Niri JSON IPC contract inside the existing backend, not an additional spawn-or-focus implementation. Cover full focus timestamp (including sub-second precision), null/missing app IDs and timestamps, stable tie handling, focused-window identity, IPC failure vs empty results, app closed between query/action, and no duplicate launch on transport error. Prefer direct argv over arbitrary shell interpolation; only launch on a successful no-match result.
+- [ ] Verify two or more VS Code windows/projects with the same app ID, exact folder/workspace matching, MRU focus across workspaces and outputs, app-specific identity and GNOME regression parity. Use the existing event-stream decision rather than introducing an unconditional poller; keep hide/restore capability-gated.
+- [ ] Compare/add required shell-neutral shortcuts: numbered workspaces, move column/window, monitor focus/move, floating toggle, fullscreen, preset sizes and incremental resize. Check physical US/RU keys, reserved Super+Space layout switch, launcher/clipboard and Ghostty conflicts; document the selected bindings only after owner checks. Keep KDL single-writer and validate with the packaged compositor.
+- [ ] Add fixtures for IPC and focus failure cases and review the application launch path against [T-0064](../T-0064-niri-workload-isolation/ticket.md) so focusing/launching does not bypass workload isolation. Preserve existing GNOME behaviour and do not introduce niri-flake or shell-specific shortcuts as a required dependency.

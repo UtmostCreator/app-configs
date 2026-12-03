@@ -1,9 +1,11 @@
 #!/usr/bin/env bats
 # Memory cap on the systemd user app.slice (nix/modules/home/memory-limit.nix).
 #
-# Check that standalone Linux profiles emit the intended percentage-based
-# drop-in. systemd 260.1 scales both limits against physical RAM. Measure
-# memory.max and memory.swap.max to check live kernel enforcement.
+# Check that standalone Linux profiles and the integrated linux-niri user emit
+# the intended percentage-based drop-in. systemd 260.1 scales both limits
+# against physical RAM. These tests check the declaration only. The Niri
+# guest test (nix/tests/niri-workload-isolation.nix) reads memory.max and
+# memory.swap.max for the kernel-enforced values.
 #
 # Run:  bats tests/bash/app-slice-memory-limit.bats
 
@@ -17,9 +19,14 @@ setup_file() {
         dropIn = host:
           let files = flake.homeConfigurations.${host}.config.xdg.configFile;
           in files."systemd/user/app.slice.d/50-memory-limit.conf".text or "";
+        # The integrated user is part of the NixOS system, not a standalone
+        # Home Manager output (T-0064).
+        niriUsers = flake.nixosConfigurations.linux-niri.config.home-manager.users;
+        niriFiles = (builtins.head (builtins.attrValues niriUsers)).xdg.configFile;
       in {
         desktop = dropIn "linux-desktop";
         cli = dropIn "linux-cli";
+        niri = niriFiles."systemd/user/app.slice.d/50-memory-limit.conf".text or "";
       }' >"$HM_JSON" 2>"$BATS_FILE_TMPDIR/hm.err" || true
 }
 
@@ -49,4 +56,11 @@ drop_in() {
     [ "$status" -eq 0 ]
     [ "$output" = "$(drop_in desktop)" ]
     grep -qx 'MemoryMax=90%' <<<"$output"
+}
+
+@test "linux-niri: the integrated Niri user gets the same app.slice limit" {
+    run drop_in niri
+    [ "$status" -eq 0 ]
+    [ -n "$output" ]
+    [ "$output" = "$(drop_in desktop)" ]
 }

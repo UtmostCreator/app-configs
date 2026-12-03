@@ -43,6 +43,9 @@ in
     ../../modules/home/profile.nix
     ../../modules/home/cli.nix
     ../../modules/home/default-apps.nix
+    # Workload memory ceilings (T-0064): app.slice and the terminal budget.
+    ../../modules/home/memory-limit.nix
+    ../../modules/home/terminal-memory-limits.nix
   ];
   home.stateVersion = "26.11";
   home.sessionVariables = {
@@ -79,6 +82,16 @@ in
     ++ lib.optional config.myConfig.groups.go pkgs.go;
 
   xdg.configFile."niri/config.kdl".source = ./config.kdl;
+  # app.slice is the capped workload group. Keep the idle controller and the
+  # locker out of it: swayidle starts swaylock for idle, sleep and logind
+  # locks, and the lock shortcut makes Niri start swaylock in an
+  # app-niri-swaylock-<pid>.scope. Niri itself runs in session.slice.
+  # Checked in a guest by nix/tests/niri-workload-isolation.nix.
+  systemd.user.services.swayidle.Service.Slice = "session.slice";
+  xdg.configFile."systemd/user/app-niri-swaylock-.scope.d/50-session-slice.conf".text = ''
+    [Scope]
+    Slice=session.slice
+  '';
   programs.vicinae = {
     enable = true;
     package = pkgs.vicinae;

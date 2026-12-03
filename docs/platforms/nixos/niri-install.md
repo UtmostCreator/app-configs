@@ -48,6 +48,7 @@ nix build --max-jobs 1 --cores 2 --no-update-lock-file --no-link ./nix#disko ./n
 installer=$(nix build --max-jobs 1 --cores 2 --no-update-lock-file --no-link --print-out-paths ./nix#niri-installer-iso)
 sha256sum "$installer"/iso/*.iso
 nix build --max-jobs 1 --cores 2 --no-update-lock-file --no-link -L ./nix#niri-session-vm-test
+nix build --max-jobs 1 --cores 2 --no-update-lock-file --no-link -L ./nix#niri-workload-isolation-vm-test
 nix build --max-jobs 1 --cores 2 --no-update-lock-file --no-link -L ./nix#niri-install-test
 ```
 

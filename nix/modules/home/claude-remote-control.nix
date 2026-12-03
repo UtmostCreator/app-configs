@@ -12,8 +12,9 @@
 # Regression (2026-11-24): a Home Manager switch restarted the changed
 # app-terminals.slice, which stopped every service inside it. Restart=always
 # does not undo a deliberate stop, so the servers stayed down for days. The
-# slice now keeps running across switches (X-SwitchMethod in gui.nix); this
-# watchdog is the second layer for any other stop.
+# slice now keeps running across switches (X-SwitchMethod in
+# terminal-memory-limits.nix); this watchdog is the second layer for any
+# other stop.
 #
 # Logic lives in scripts/claude-remote-control-watchdog.sh, tested by
 # tests/bash/claude-remote-control-watchdog.bats. Track it with:

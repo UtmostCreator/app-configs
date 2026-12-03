@@ -269,6 +269,10 @@
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
         inherit inputs self vars;
       };
+      packages.x86_64-linux.niri-workload-isolation-vm-test = import ./tests/niri-workload-isolation.nix {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        inherit inputs self vars;
+      };
 
       # VM smoke test for the pilot: boots it in QEMU (GDM, GNOME default,
       # niri login). Built on demand, not by `nix flake check`:

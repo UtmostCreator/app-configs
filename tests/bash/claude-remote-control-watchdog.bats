@@ -3,7 +3,7 @@
 #
 # Script: nix/modules/home/scripts/claude-remote-control-watchdog.sh
 # Units:  nix/modules/home/claude-remote-control.nix (5-minute timer and a
-#         post-switch activation step); slice: nix/modules/home/gui.nix
+#         post-switch activation step); slice: nix/modules/home/terminal-memory-limits.nix
 #
 # Regression (2026-11-24): a Home Manager switch restarted the changed
 # app-terminals.slice, which stopped every remote-control service inside it.

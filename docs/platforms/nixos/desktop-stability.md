@@ -27,10 +27,10 @@ Audit of a `linux-desktop` host after a session loss. It covers one long-running
 
 ## Fixed in this repo
 
-**Coverage verified 2026-12-03.** The standalone `linux-desktop` configuration emits both the application drop-in and the terminal slice. Evaluation of the integrated `linux-niri` user emitted neither. Live Niri enforcement remains open in [T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md).
+**Coverage verified 2026-12-03.** The standalone `linux-desktop` configuration and the integrated `linux-niri` user both declare the application drop-in and the terminal slice. A Niri guest measured the kernel-enforced values and the placement listed under [Niri session coverage](#niri-session-coverage). The installed laptop gets them with its next generation and remains unmeasured. [T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md)
 
 - `app.slice` declares `MemoryMax=90%` and `MemorySwapMax=75%`. It bounds eligible applications including workloads launched in `vicinae.service`. Other slices, containers and kernel allocations can still exhaust host memory. [Application limit](../../../nix/modules/home/memory-limit.nix)
-- `app-terminals.slice` declares `MemoryHigh=60%`, `MemoryMax=70%` and `MemorySwapMax=25%`. Each Ghostty and GNOME Console tab declares 40% high, 50% max and `MemorySwapMax=12%` via scope drop-ins. [Terminal limits](../../../nix/modules/home/gui.nix)
+- `app-terminals.slice` declares `MemoryHigh=60%`, `MemoryMax=70%` and `MemorySwapMax=25%`. Each Ghostty and GNOME Console tab declares 40% high, 50% max and `MemorySwapMax=12%` via scope drop-ins. [Shared slice and Ghostty tabs](../../../nix/modules/home/terminal-memory-limits.nix) · [GNOME Console tabs](../../../nix/modules/home/gui.nix)
 - Each AI remote-control service also declares 40% high, 50% max and `MemorySwapMax=12%`. On the standalone desktop, the services join the shared terminal slice. On profiles without that slice, the service ceilings apply individually. Slice placement changes take effect on the next service restart. [Remote-control limits](../../../nix/modules/home/ai-cli-updates.nix)
 
 On systemd 260.1 these swap percentages scale with physical RAM. The same version's manual describes a different scaling basis. With 30.54 GiB RAM and 33.59 GiB active swap, the live kernel reported 22.91 GiB for `app.slice` and 7.64 GiB for `app-terminals.slice` in `memory.swap.max`. The 12% per-scope setting corresponds to about 3.66 GiB on this host, calculated from RAM. Inspect the live scope and its ancestor ceilings to verify the effective budget. [ADR-0054](../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md)
@@ -44,7 +44,7 @@ The same live audit placed GNOME Shell and Xwayland in `session.slice` and count
 What the memory limits do and don't do:
 
 - At the slice's `MemoryMax`, the kernel picks a victim inside the slice by OOM score, and `OOMPolicy=stop` then stops that one tab scope or service per kill. It is not necessarily the largest process.
-- Home Manager switches no longer restart `app-terminals.slice` (`X-SwitchMethod=keep-old` in `nix/modules/home/gui.nix`). On 2026-11-24 a switch applied changed slice limits by restarting the slice, which stopped every terminal tab and every `claude-remote-control@` service inside it. `Restart=always` does not undo a deliberate stop, so the machine was missing from the Claude app's Code tab until 2026-11-28. A second layer, `claude-remote-control-watchdog.timer` (every 5 minutes, and once after each switch; `nix/modules/home/claude-remote-control.nix`), starts any enabled server that is down, skips masked units and missing project folders, and sends a desktop notification when it had to act. Check it with `systemctl --user list-timers claude-remote-control-watchdog.timer` and `journalctl --user -u claude-remote-control-watchdog.service`. To stop a project's server for good, `systemctl --user disable claude-remote-control@<project>.service`.
+- Home Manager switches no longer restart `app-terminals.slice` (`X-SwitchMethod=keep-old` in `nix/modules/home/terminal-memory-limits.nix`). On 2026-11-24 a switch applied changed slice limits by restarting the slice, which stopped every terminal tab and every `claude-remote-control@` service inside it. `Restart=always` does not undo a deliberate stop, so the machine was missing from the Claude app's Code tab until 2026-11-28. A second layer, `claude-remote-control-watchdog.timer` (every 5 minutes, and once after each switch; `nix/modules/home/claude-remote-control.nix`), starts any enabled server that is down, skips masked units and missing project folders, and sends a desktop notification when it had to act. Check it with `systemctl --user list-timers claude-remote-control-watchdog.timer` and `journalctl --user -u claude-remote-control-watchdog.service`. To stop a project's server for good, `systemctl --user disable claude-remote-control@<project>.service`.
 - Codex remote control is managed the same way (`nix/modules/home/codex-remote-control.nix`, replacing the hand-made units): every 10 minutes (calendar timer) `codex-remote-control.service` reads the daemon's own records (`remoteControlEnabled` in `~/.codex/app-server-daemon/settings.json`, the pid file's pid, boot id and start time, and the control socket) and does nothing when the daemon is healthy or turned off. Only a down daemon gets `codex remote-control start --json`; because pairing state is only visible through that command, a full check also runs at most every 6 hours (`CODEX_RC_FULL_CHECK_HOURS`). The status goes to `~/.local/state/codex-remote-control/status`, with one notification when it stops being `connected`. The hand-made timer it replaces called `start` every 2 minutes regardless. After each Home Manager switch, first setup included, the service starts straight away; if Codex is not connected it runs `codex remote-control pair` when someone is at the terminal, or prints that command otherwise.
 - `MemoryMax=50%` on the remote-control services (about 15.3 GiB on a 32 GB machine) can stop a session that peaks above it (18-19 GiB was seen). The restart back-off then applies. That is the intended trade-off.
 - Where the Ghostty main process runs depends on how it was launched: from the GNOME launcher it is `app-com.mitchellh.ghostty.service`, outside the slice; from Vicinae it runs in `vicinae.service`, outside the terminal budget and bounded only by the `app.slice` cap.
@@ -110,6 +110,33 @@ journalctl -b -o cat | grep -aoP '\S+\.service(?=: Scheduled restart job)' | sor
 oomctl                                              # what systemd-oomd watches
 systemctl --user show app-terminals.slice -p MemoryPeak -p MemoryMax
 df -h / ; df -i /                                   # disk and inodes
+```
+
+## Niri session coverage
+
+Measured on 2026-12-03 in a 4 GiB QEMU guest built from the `linux-niri` host, with systemd 262.2 and no swap. These are guest results. Repeat the read-only checks on the laptop after it boots a generation that contains the limits.
+
+| Process or launch path | Cgroup in the guest | Memory ceiling |
+| --- | --- | --- |
+| Niri, Xwayland, PipeWire, the portal front end | `session.slice` | None |
+| swayidle and the swaylock it starts for idle, sleep and logind locks | `session.slice/swayidle.service` | None |
+| swaylock from the lock shortcut | `session.slice/app-niri-swaylock-<pid>.scope` | None |
+| Soteria polkit agent | `session.slice/polkit-soteria.service` | None |
+| Application started by a Niri bind or `niri msg action spawn` | `app.slice/app-niri-<name>-<pid>.scope` | 90% of RAM shared by `app.slice` |
+| Ghostty main process | `app.slice/app-niri-ghostty-<pid>.scope` | 90% shared |
+| Shell in a Ghostty tab and everything started from it | `app.slice/app-terminals.slice/app-ghostty-surface-transient-<pid>.scope` | 40% high and 50% max per tab, 60% high and 70% max for all tabs |
+| Vicinae and what it starts, GNOME and GTK portal back ends, `gcr-ssh-agent` | `app.slice/<unit>.service` | 90% shared |
+
+- Before the change, the same guest had no ceiling on `app.slice`, and swayidle, the polkit agent and the shortcut's swaylock ran inside it beside the workloads.
+- With no swap in the guest, `memory.swap.max` still read 75%, 25% and 12% of RAM. systemd 262.2 therefore scales `MemorySwapMax` percentages against physical RAM, as 260.1 does.
+- A 256 MiB allocation in a 64 MiB leaf under `app-terminals.slice` was killed by the cgroup OOM killer. The leaf's sibling process, the open tab, Niri, swayidle, Vicinae and the polkit agent stayed up. The guest logged no global OOM.
+- Not exercised in the guest: launching an application through the Vicinae window, a second Ghostty tab or split, a VS Code integrated terminal, real Claude or Codex sessions, password unlock, and zram or disk swap. Processes inherit their parent's cgroup, so a VS Code terminal shares the VS Code scope and the 90% ceiling. It is outside the terminal budget.
+- The portal back ends and Vicinae share the 90% group with the workloads. A cgroup OOM at that ceiling can select them.
+
+```bash
+systemctl --user show app.slice app-terminals.slice -p MemoryHigh -p MemoryMax -p MemorySwapMax
+cat /proc/"$(pidof swayidle)"/cgroup
+systemd-cgls --no-pager "/user.slice/user-$(id -u).slice/user@$(id -u).service"
 ```
 
 ## Storage monitoring on an installed Niri system

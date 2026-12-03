@@ -2,7 +2,7 @@ Source: local
 
 # T-0064: Protect the integrated Niri session from runaway developer workloads
 
-Status: open (integration gap reproduced by Nix evaluation on 2026-12-03. Effective Niri cgroups and live containment remain unverified)
+Status: in progress (5 of 7 criteria met in evaluation and a disposable guest on 2026-12-03. Open: the uncovered launch paths in AC3 and the laptop session in AC6. Nothing was activated on a physical host)
 
 Priority: P1 (P0 gate before an unbounded or prolonged AI/developer workload on the trial laptop); complexity: medium.
 
@@ -24,6 +24,61 @@ The existing Linux desktop protection must be evaluated and restored for the ded
 
 At revision `27ac7410`, Nix evaluation checked for the application memory drop-in and the terminal slice. Both were present in `homeConfigurations.linux-desktop.config`. Both were absent from the integrated user under `nixosConfigurations.linux-niri.config.home-manager.users`. This completes the evaluation portion of AC1. Capturing effective cgroups in a Niri session and proving failure containment remain open.
 
+## Guest measurement and implementation (2026-12-03)
+
+Environment: 4 GiB QEMU/KVM guest built from `nix/hosts/linux-niri/system.nix`, systemd 262.2, kernel 6.18.66, Niri 26.04, Ghostty 1.4.0, no swap, `MemTotal` 4,104,781,824 bytes. Every allocation ran inside the guest. No generation, profile or unit on a physical machine changed.
+
+**Before the change** (guest at `9f315460`):
+
+- `app.slice` and `session.slice` reported `memory.max`, `memory.high` and `memory.swap.max` as `max`.
+- Niri, Xwayland, PipeWire and the portal front end ran in `session.slice`.
+- swayidle, the Soteria polkit agent, Vicinae, both portal back ends and `gcr-ssh-agent` ran in `app.slice`. The lock shortcut started swaylock in `app.slice/app-niri-swaylock-<pid>.scope`.
+- Ghostty from Mod+T ran in `app.slice/app-niri-ghostty-<pid>.scope`. Its tab shell ran in `app.slice/app-ghostty-surface-transient-<pid>.scope`, although `gtk-single-instance` was false. systemd-oomd listed that tab scope under memory-pressure monitoring.
+- VS Code started through `niri msg action spawn` ran in `app.slice/app-niri-code-<pid>.scope`.
+
+**Change.** The integrated user imports the existing `memory-limit.nix`. The terminal slice and the Ghostty tab drop-in moved out of `gui.nix` into `terminal-memory-limits.nix`, which both `gui.nix` and the Niri home import. The GNOME Console and remote-control drop-ins stay in `gui.nix`. The evaluated `linux-desktop` unit texts, slices, user service names and package count were identical before and after. On `linux-niri`, swayidle and the polkit agent declare `Slice=session.slice`, and a name-prefix drop-in moves the shortcut's swaylock scope there. Moving those three out of the capped group is this ticket's reading of AC3; the limits themselves are unchanged.
+
+**After the change** (guest test `niri-workload-isolation-vm-test`, 7 of 7 subtests):
+
+| Cgroup file | Bytes | Share of RAM |
+| --- | ---: | ---: |
+| `app.slice/memory.max` | 3,694,301,184 | 90% |
+| `app.slice/memory.swap.max` | 3,078,586,368 | 75% |
+| `app-terminals.slice/memory.high` | 2,462,867,456 | 60% |
+| `app-terminals.slice/memory.max` | 2,873,344,000 | 70% |
+| `app-terminals.slice/memory.swap.max` | 1,026,195,456 | 25% |
+| Ghostty tab scope `memory.high` | 1,641,910,272 | 40% |
+| Ghostty tab scope `memory.max` | 2,052,390,912 | 50% |
+| Ghostty tab scope `memory.swap.max` | 492,572,672 | 12% |
+
+- Niri, swayidle and the polkit agent ran in `session.slice`, which stayed unlimited. swaylock ran in `session.slice/swayidle.service` after `loginctl lock-sessions` and in `session.slice/app-niri-swaylock-<pid>.scope` after the lock shortcut.
+- A process started with `niri msg action spawn` ran in `app.slice/app-niri-<name>-<pid>.scope`. The Ghostty tab shell ran in `app.slice/app-terminals.slice`.
+- Leaf proof: a transient unit in `app-terminals.slice` with `MemoryMax=64M` and `MemorySwapMax=0` ran a finite 256 MiB Python allocation. The kernel logged `Memory cgroup out of memory: Killed process … (python3)`, the allocation exited with status 137 and the leaf's `memory.events.local` counted the kill. `memory.events.local` of `app-terminals.slice` and `app.slice` stayed at zero, and the guest logged no global OOM. The sibling process in the leaf, the open tab, Niri, swayidle, Vicinae and the polkit agent were still running.
+- The swap ceilings applied with no swap device present. systemd 262.2 scales `MemorySwapMax` percentages against physical RAM, as [ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md) records for 260.1.
+
+**Uncovered or unverified.**
+
+- Vicinae and everything it starts share `vicinae.service`, bounded only by the 90% group. A launch through the Vicinae window was not exercised: its first-run welcome window took the keyboard input in the guest.
+- The GNOME and GTK portal back ends and `gcr-ssh-agent` stay in `app.slice`. A cgroup OOM at the 90% ceiling can select them.
+- A VS Code integrated terminal inherits the VS Code scope. It gets the 90% group ceiling and no terminal budget. Claude and Codex started in a Ghostty tab inherit that tab's scope. Neither was run in the guest.
+- A second Ghostty tab or split was not opened. The drop-in matches the scope name prefix, so the first tab's result is expected to hold.
+- The test unlocks swaylock with SIGUSR1. Password unlock, suspend, zram and disk swap were not exercised.
+- The test node sets `vm.panic_on_oom=0`, the kernel default of the installed host. The NixOS test instrumentation otherwise panics the guest on any OOM.
+- The installed laptop has none of this until it boots a generation built from a revision that contains it.
+
+**Checks run on 2026-12-03** on the working PC, one at a time, each in a memory-bounded scope. All used the unchanged lock (SHA-256 `1ac949fc26a60449ed786240b17fe07d65676d5ddb2f1039b4440fe28a23735d`) on top of `9f315460`.
+
+| Check | Result |
+| --- | --- |
+| `bats tests/bash/app-slice-memory-limit.bats tests/bash/terminal-memory-limits.bats` before the change | 4 of the 5 new integrated-host cases failed, as intended |
+| The same two files after the change | 14 of 14 passed |
+| `RUN_BATS_JOBS=2 bash ops/run-bats.sh` | 2,163 cases, no failure, five platform or tool skips |
+| `bash ops/validate-config.sh` and `--eval` | All invariants passed for six profiles |
+| `nix flake check --no-update-lock-file ./nix` | Passed for x86-64 Linux, including the packaged KDL check. aarch64-darwin was not evaluated |
+| `niri-workload-isolation-vm-test`, driver run and sandboxed build | 7 of 7 subtests |
+| `niri-session-vm-test`, driver run | 2 of 2 subtests |
+| Evaluated `linux-desktop` unit texts, slices, service names and package count | Identical before and after |
+
 ## Owned files (proposed implementation boundary)
 
 - `nix/hosts/linux-niri/home.nix`, existing `nix/modules/home/memory-limit.nix`, and a narrowly factored terminal-limit module if necessary; coordinate with T-0030/ADR-0014 on ownership and with existing GUI/AI modules before moving shared declarations.
@@ -32,13 +87,13 @@ At revision `27ac7410`, Nix evaluation checked for the application memory drop-i
 
 ## Acceptance criteria
 
-- [ ] AC1: Evaluate the actual integrated user from `nixosConfigurations.linux-niri.config.home-manager.users`; reproduce the missing or ineffective protection before implementation. Capture effective app.slice and terminal scope values on an authorised test session, and compare with standalone desktop/CLI.
-- [ ] AC2: One declarative owner per drop-in. Shared percentage-based limits apply to Niri without importing GNOME or changing unrelated hosts; no accidental duplicate service or global fixed-byte limit. If policy needs changing, record measurement and rationale first.
-- [ ] AC3: Inspect process cgroups for direct Ghostty launch, new tab, Vicinae launch, VS Code integrated terminal and representative Claude/Codex descendants; prove caps apply where expected, and Niri, shell and independent locker remain outside the workload-kill scope. Explicitly document uncovered launches; do not claim all user processes are bounded.
-- [ ] AC4: Extend app-slice and terminal memory regression tests to evaluate the integrated host; verify standalone fixtures still pass. Run the affected Bats suites, ownership validator (including --eval), packaged KDL check, and relevant Niri VM/session tests. Record exact commands and any skipped checks.
-- [ ] AC5: In a disposable, bounded VM use an isolated workload and explicit resource/time limits to demonstrate that pressure cannot terminate the compositor/lock session through the intended workload cgroup; collect memory.events, cgroup membership, peak RAM/swap, and journal evidence. Never deliberately exhaust a daily-use machine.
+- [x] AC1: Evaluate the actual integrated user from `nixosConfigurations.linux-niri.config.home-manager.users`; reproduce the missing or ineffective protection before implementation. Capture effective app.slice and terminal scope values on an authorised test session, and compare with standalone desktop/CLI.
+- [x] AC2: One declarative owner per drop-in. Shared percentage-based limits apply to Niri without importing GNOME or changing unrelated hosts; no accidental duplicate service or global fixed-byte limit. If policy needs changing, record measurement and rationale first.
+- [ ] AC3: Inspect process cgroups for direct Ghostty launch, new tab, Vicinae launch, VS Code integrated terminal and representative Claude/Codex descendants; prove caps apply where expected, and Niri, shell and independent locker remain outside the workload-kill scope. Explicitly document uncovered launches; do not claim all user processes are bounded. *Partly met on 2026-12-03:* Niri, the idle controller, both lock paths, the polkit agent, a Niri-started application and the first Ghostty tab are asserted in the guest. The Vicinae window launch, a new tab, the VS Code integrated terminal and real Claude or Codex descendants are documented above as not exercised.
+- [x] AC4: Extend app-slice and terminal memory regression tests to evaluate the integrated host; verify standalone fixtures still pass. Run the affected Bats suites, ownership validator (including --eval), packaged KDL check, and relevant Niri VM/session tests. Record exact commands and any skipped checks.
+- [x] AC5: In a disposable, bounded VM use an isolated workload and explicit resource/time limits to demonstrate that pressure cannot terminate the compositor/lock session through the intended workload cgroup; collect memory.events, cgroup membership, peak RAM/swap, and journal evidence. Never deliberately exhaust a daily-use machine.
 - [ ] AC6: Only after T-0032 recovery and owner approval, confirm normal parallel tests and a representative sustained development session on the laptop. Confirm no critical regression, safe logout, known-good boot recovery and retained baseline. No destructive stress test on the physical laptop.
-- [ ] AC7: Update the stability guide's broad claims to match evaluated and measured coverage, retaining unresolved checks and failures.
+- [x] AC7: Update the stability guide's broad claims to match evaluated and measured coverage, retaining unresolved checks and failures.
 
 ## Out of scope
 

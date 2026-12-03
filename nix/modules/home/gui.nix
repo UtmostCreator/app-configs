@@ -10,6 +10,8 @@ let
     builtins.readFile ./scripts/window-backend-gnome.sh + builtins.readFile ./scripts/window-backend.sh;
 in
 {
+  imports = [ ./terminal-memory-limits.nix ];
+
   # GUI packages for Linux desktops. macOS gets GUI apps via nix-darwin
   # Homebrew casks (see nix/modules/darwin/homebrew.nix); this module is
   # imported only by linux-desktop (nix/hosts/linux-desktop/home.nix).
@@ -368,33 +370,9 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
-  # Memory budget for terminal work. Every Ghostty tab or split is a transient
-  # app-ghostty-surface-transient-*.scope. A dash-prefix drop-in (verified with
-  # systemd 260) moves new tabs into app-terminals.slice and caps each tab.
-  #
-  # The shared RAM budget is soft 60% / hard 70%. Each tab or agent has a
-  # soft 40% / hard 50% ceiling inside it. systemd 260.1 resolves the RAM and
-  # swap percentages against physical RAM. These ceilings bound workloads
-  # in the slice. Other workloads can create host-wide pressure independently.
-  # A cgroup OOM can select any eligible workload inside the cgroup that
-  # reached its ceiling. OOMPolicy=stop stops the affected tab or service.
-  # Ghostty launched from GNOME uses app-com.mitchellh.ghostty.service.
-  # Ghostty launched through Vicinae can share vicinae.service. Both are
-  # outside the terminal budget. systemd-oomd can monitor individual tabs.
-  # Tune from `systemctl --user show app-terminals.slice -p MemoryPeak`.
-  # Existing tabs keep their old placement until reopened.
-  # See docs/platforms/nixos/desktop-stability.md.
-  xdg.configFile."systemd/user/app-ghostty-surface-transient-.scope.d/50-memory.conf" =
-    pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isLinux
-      {
-        text = ''
-          [Scope]
-          Slice=app-terminals.slice
-          MemoryHigh=40%
-          MemoryMax=50%
-          MemorySwapMax=12%
-        '';
-      };
+  # The terminal memory budget (app-terminals.slice and the Ghostty tab scope
+  # drop-in) lives in ./terminal-memory-limits.nix, shared with the Niri host.
+  # The GNOME-only and remote-control members of that slice are declared here.
   # GNOME Console tabs (vte-spawn-*.scope) get the same budget: an agent
   # session started from Console used to bypass it.
   xdg.configFile."systemd/user/vte-spawn-.scope.d/50-memory.conf" =
@@ -428,28 +406,6 @@ in
           Slice=app-terminals.slice
         '';
       };
-  systemd.user.slices.app-terminals = pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-    Unit = {
-      Description = "Terminals and AI agent services (shared memory budget)";
-      # Never restart this slice on a Home Manager switch: restarting a slice
-      # stops every terminal tab and remote-control service inside it. That
-      # happened on 2026-11-24 when changed limits were switched in, and the
-      # Claude Remote Control servers stayed down for days. After changing the
-      # limits below, check `systemctl --user show app-terminals.slice -p
-      # MemoryHigh -p MemoryMax`; if they did not apply, they will at the next
-      # login (restarting the slice by hand also stops everything in it).
-      X-SwitchMethod = "keep-old";
-    };
-    Slice = {
-      MemoryAccounting = true;
-      MemoryHigh = "60%";
-      MemoryMax = "70%";
-      # systemd 260.1 scales this against physical RAM. Read memory.swap.max
-      # for the kernel-enforced ceiling in bytes.
-      MemorySwapMax = "25%";
-    };
-  };
-
   # Keep per-app window toggles stable for multi-window apps. The toggle helper
   # reads the tiny MRU files this service maintains, so Alt+Shift+E returns to
   # the last-used VS Code window instead of the first arbitrary `List()` match.

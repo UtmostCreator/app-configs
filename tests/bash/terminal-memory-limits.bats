@@ -1,8 +1,11 @@
 #!/usr/bin/env bats
 # Terminal and AI-agent memory limits scale with RAM (Linux desktop).
 #
-# Sources: nix/modules/home/gui.nix (app-terminals.slice, tab scopes)
+# Sources: nix/modules/home/terminal-memory-limits.nix (app-terminals.slice,
+#            Ghostty tab scopes; shared by linux-desktop and linux-niri)
+#          nix/modules/home/gui.nix (GNOME Console tabs, remote-control slice)
 #          nix/modules/home/ai-cli-updates.nix (remote-control services)
+#          nix/hosts/linux-niri/{home,system}.nix (session-critical placement)
 #          home/.chezmoitemplates/ghostty/config.body.tmpl
 #
 # Regression coverage for percentage-based unit settings that replaced fixed
@@ -10,6 +13,11 @@
 # Tabs and agents declare 40%/50% RAM and MemorySwapMax=12%. systemd 260.1
 # scales both types of setting against physical RAM. These tests check the
 # generated values. The live kernel ceiling is available in memory.swap.max.
+#
+# The integrated linux-niri user is part of the NixOS system, so it is
+# evaluated separately from the standalone Home Manager output (T-0064). The
+# Niri guest test (nix/tests/niri-workload-isolation.nix) checks placement
+# and the kernel-enforced values in a running session.
 #
 # Run:  bats tests/bash/terminal-memory-limits.bats
 
@@ -30,6 +38,24 @@ setup_file() {
           claudeSlice = c.xdg.configFile."systemd/user/claude-remote-control@.service.d/60-slice.conf".text;
           codexSlice = c.xdg.configFile."systemd/user/codex-remote-control.service.d/60-slice.conf".text;
         }' >"$LIMITS_JSON"
+    export NIRI_JSON="$BATS_FILE_TMPDIR/niri.json"
+    nix eval --json "path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config" \
+        --apply 'c:
+          let
+            home = builtins.head (builtins.attrValues c.home-manager.users);
+            files = home.xdg.configFile;
+            text = name: files.${name}.text or "";
+          in {
+            slice = home.systemd.user.slices.app-terminals.Slice or { };
+            sliceUnit = home.systemd.user.slices.app-terminals.Unit or { };
+            ghostty = text "systemd/user/app-ghostty-surface-transient-.scope.d/50-memory.conf";
+            swaylock = text "systemd/user/app-niri-swaylock-.scope.d/50-session-slice.conf";
+            swayidleSlice = home.systemd.user.services.swayidle.Service.Slice or "";
+            soteriaSlice = c.systemd.user.services.polkit-soteria.serviceConfig.Slice or "";
+            gnomeOrAgentDropIns = builtins.filter (
+              name: builtins.match "systemd/user/(vte-spawn-|claude-remote-control|codex-remote-control).*" name != null
+            ) (builtins.attrNames files);
+          }' >"$NIRI_JSON"
 }
 
 setup() {
@@ -37,6 +63,7 @@ setup() {
 }
 
 field() { jq -r "$1" "$LIMITS_JSON"; }
+niri_field() { jq -r "$1" "$NIRI_JSON"; }
 
 @test "app-terminals.slice declares MemoryHigh=60%, MemoryMax=70% and MemorySwapMax=25%" {
     [ "$(field .slice.MemoryHigh)" = "60%" ]
@@ -78,4 +105,32 @@ field() { jq -r "$1" "$LIMITS_JSON"; }
 @test "ghostty config: no fixed-byte linux-cgroup-memory-limit overrides the scope drop-in" {
     run grep -nE '^[[:space:]]*linux-cgroup-memory-limit[[:space:]]*=' "$REPO_ROOT/home/.chezmoitemplates/ghostty/config.body.tmpl"
     [ "$status" -eq 1 ]
+}
+
+@test "linux-niri: the integrated user declares the same terminal slice budget" {
+    [ "$(niri_field .slice.MemoryHigh)" = "60%" ]
+    [ "$(niri_field .slice.MemoryMax)" = "70%" ]
+    [ "$(niri_field .slice.MemorySwapMax)" = "25%" ]
+    [ "$(niri_field .slice.MemoryAccounting)" = "true" ]
+    [ "$(niri_field '.sliceUnit."X-SwitchMethod"')" = "keep-old" ]
+}
+
+@test "linux-niri: Ghostty tab scopes get the same drop-in as linux-desktop" {
+    [ -n "$(niri_field .ghostty)" ]
+    [ "$(niri_field .ghostty)" = "$(field .ghostty)" ]
+}
+
+@test "linux-niri: the idle controller, locker and polkit agent stay out of app.slice" {
+    # app.slice is the workload kill domain. swayidle starts swaylock for
+    # idle, sleep and logind locks; the lock shortcut makes Niri start it in
+    # an app-niri-swaylock-<pid>.scope.
+    [ "$(niri_field .swayidleSlice)" = "session.slice" ]
+    [ "$(niri_field .soteriaSlice)" = "session.slice" ]
+    text="$(niri_field .swaylock)"
+    [ "${text%%$'\n'*}" = "[Scope]" ]
+    grep -qx 'Slice=session.slice' <<<"$text"
+}
+
+@test "linux-niri: no GNOME Console or AI remote-control drop-in is pulled in" {
+    [ "$(niri_field '.gnomeOrAgentDropIns | length')" = "0" ]
 }

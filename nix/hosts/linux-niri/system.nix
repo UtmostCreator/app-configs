@@ -51,6 +51,9 @@
   };
 
   security.soteria.enable = true;
+  # The polkit agent is part of the session, not a workload in the capped
+  # app.slice (see home.nix).
+  systemd.user.services.polkit-soteria.serviceConfig.Slice = "session.slice";
   security.rtkit.enable = true;
   services.pipewire = {
     enable = true;

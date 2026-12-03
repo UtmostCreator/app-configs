@@ -15,3 +15,5 @@ NixOS owns native `programs.niri`, portals and its session package. Home Manager
 - Verify both acceptance and rejection with `bats tests/bash/validate-config.bats tests/bash/niri-config.bats`, then run `bash ops/validate-config.sh` and its `--eval` mode. A generated path or an allowed option alone does not prove session behaviour.
 
 **Verification, 2026-11-22.** The focused validator and Niri suites passed all 86 cases. The evaluated validator passed for the integrated user and all five standalone profiles.
+
+**Verification, 2026-12-03.** [T-0064](../T-0064-niri-workload-isolation/ticket.md) added the application limit, the shared terminal budget, a swayidle slice setting and one swaylock scope drop-in to the integrated Niri home. `bash ops/validate-config.sh` and its `--eval` mode passed for the integrated user and all five standalone profiles. The full isolated shell suite ran 2,163 cases with no failure and five platform or tool skips.

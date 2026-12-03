@@ -1,0 +1,89 @@
+# Niri backend for window-backend.sh (sourced). Not installed on any host yet:
+# T-0031 wires the helpers to it in a later step.
+#
+# Talks to the compositor through `niri msg`. Field names follow niri-ipc
+# v26.04 (Window, Timestamp); the argv was checked against niri 26.04 in the
+# linux-niri test guest.
+#
+# Mapping to the shared window shape: app_id becomes wm_class, is_focused
+# becomes has_focus, and a missing app id or title becomes "". wb_list prints
+# the windows most recently focused first, by niri's own focus_timestamp to
+# the nanosecond, so the first window of an application is the one to return
+# to. Windows that were never focused come last, in niri's order.
+#
+# Niri has no minimise and no absolute window geometry, so hide and
+# move-resize are unsupported: both fail without calling niri, and
+# wb_supports says so.
+#
+# Tools come from PATH unless WB_NIRI or WB_JQ name them.
+# Exit status of a read: 0 = printed, 1 = the niri call failed, 2 = the reply
+# was not the expected JSON.
+
+wb_niri_msg() { "${WB_NIRI:-niri}" msg "$@" 2>/dev/null; }
+
+# wb_niri_read <request> <jq-filter>: print the filtered reply of one request.
+wb_niri_read() {
+  local raw
+  raw="$(wb_niri_msg --json "$1")" || return 1
+  printf '%s' "$raw" | "${WB_JQ:-jq}" -ce "$2" 2>/dev/null || return 2
+}
+
+wb_niri_window='{
+  id,
+  wm_class: (.app_id // ""),
+  title: (.title // ""),
+  has_focus: (.is_focused == true),
+  pid,
+  workspace_id,
+  focus_timestamp
+}'
+
+wb_niri_list() {
+  wb_niri_read windows "
+    if type == \"array\" and all(.[]; type == \"object\" and (.id | type) == \"number\") then
+      map($wb_niri_window)
+      | sort_by(
+          if .focus_timestamp == null then [1, 0, 0]
+          else [0, -(.focus_timestamp.secs // 0), -(.focus_timestamp.nanos // 0)]
+          end)
+    else empty end"
+}
+
+wb_niri_focused() {
+  wb_niri_read focused-window "
+    select(type == \"object\" and (.id | type) == \"number\")
+    | (.layout.window_size // [null, null]) as \$size
+    | $wb_niri_window + {width: \$size[0], height: \$size[1]}"
+}
+
+wb_niri_outputs() { wb_niri_msg --json outputs; }
+
+# niri 26.04 exits 0 for focus-window on an id that does not exist, so a
+# window that closed in the meantime would look focused. Check the list first.
+wb_niri_focus() {
+  case "${1:-}" in
+    '' | *[!0-9]*) return 1 ;;
+  esac
+  local raw
+  raw="$(wb_niri_msg --json windows)" || return 1
+  printf '%s' "$raw" \
+    | "${WB_JQ:-jq}" -e --argjson id "$1" "any(.[]; .id == \$id)" >/dev/null 2>&1 || return 1
+  wb_niri_msg action focus-window --id "$1" >/dev/null
+}
+
+wb_niri_hide() {
+  echo "window-backend: niri cannot hide a window" >&2
+  return 1
+}
+
+wb_niri_move_resize() {
+  echo "window-backend: niri cannot move or resize a window to absolute coordinates" >&2
+  return 1
+}
+
+wb_niri_supports() {
+  case "${1:-}" in
+    list | focused | outputs | focus) return 0 ;;
+    *) return 1 ;;
+  esac
+}

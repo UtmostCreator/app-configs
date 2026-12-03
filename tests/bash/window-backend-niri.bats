@@ -1,0 +1,318 @@
+#!/usr/bin/env bats
+# Tests for nix/modules/home/scripts/window-backend-niri.sh, the Niri backend
+# of window-backend.sh (T-0031).
+#
+# Scope: the mandatory contract only. Windows are listed most recently focused
+# first, a window is focused by id, and hide and move/resize are declared
+# unsupported. Nothing here installs the backend or binds a key.
+#
+# fixtures/niri-ipc/windows-guest-26.04.json is `niri msg --json windows` as
+# niri 26.04 printed it in the linux-niri test guest on 2026-12-03. That guest
+# has no display output, so nothing is focused and every focus_timestamp is
+# null. The focused and timestamped documents below follow the Window and
+# Timestamp definitions in niri-ipc v26.04 and are not captured output.
+#
+# `niri` is a stub that records its argv, one "niri|arg|arg..." line per call.
+# `jq` records and then runs the real jq.
+#
+# Run:  bats tests/bash/window-backend-niri.bats
+
+setup() {
+    REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+    SCRIPTS="$REPO_ROOT/nix/modules/home/scripts"
+    LIB="$SCRIPTS/window-backend.sh"
+    GUEST_WINDOWS="$BATS_TEST_DIRNAME/fixtures/niri-ipc/windows-guest-26.04.json"
+
+    STUBS="$BATS_TEST_TMPDIR/bin"
+    mkdir -p "$STUBS"
+    export CALLS="$BATS_TEST_TMPDIR/calls"
+    export PAYLOAD="$BATS_TEST_TMPDIR/payload"
+    : >"$CALLS"
+    REAL_JQ="$(command -v jq)"
+    export REAL_JQ
+
+    # Reads print $PAYLOAD. Like the real niri 26.04, an action on a window id
+    # that does not exist still exits 0.
+    cat >"$STUBS/niri" <<'EOF'
+#!/usr/bin/env bash
+(IFS='|'; printf 'niri|%s\n' "$*") >>"$CALLS"
+echo "niri noise" >&2
+if [ "$1 $2" = "msg action" ]; then
+  [ "${NIRI_ACTION_FAIL:-0}" = 0 ]
+  exit
+fi
+[ "${NIRI_FAIL:-0}" = 0 ] || exit 1
+cat "$PAYLOAD"
+EOF
+    cat >"$STUBS/jq" <<'EOF'
+#!/usr/bin/env bash
+(IFS='|'; printf 'jq|%s\n' "$*") >>"$CALLS"
+exec "$REAL_JQ" "$@"
+EOF
+    cat >"$STUBS/vicinae" <<'EOF'
+#!/usr/bin/env bash
+(IFS='|'; printf 'vicinae|%s\n' "$*") >>"$CALLS"
+EOF
+    chmod +x "$STUBS"/*
+    export PATH="$STUBS:$PATH"
+    export WINDOW_BACKEND=niri
+    export XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR/run"
+    mkdir -p "$XDG_RUNTIME_DIR"
+    unset NIRI_FAIL NIRI_ACTION_FAIL WB_NIRI WB_JQ
+}
+
+# Sources the library in a fresh bash and runs one command line against it.
+wb() { run bash -c '. "$1"; shift; "$@"' wb "$LIB" "$@"; }
+
+niri_calls() { grep '^niri|' "$CALLS" || true; }
+
+# A window as niri-ipc v26.04 serialises it. focus is "null" or "secs nanos".
+window() { # id app_id title is_focused focus
+    local ts=null
+    [ "$5" = null ] || ts="{\"secs\":${5% *},\"nanos\":${5#* }}"
+    printf '{"id":%s,"title":%s,"app_id":%s,"pid":100,"workspace_id":1,"is_focused":%s,"is_floating":false,"is_urgent":false,"layout":{"pos_in_scrolling_layout":[1,1],"tile_size":[800.0,688.0],"window_size":[800,688],"tile_pos_in_workspace_view":null,"window_offset_in_tile":[0.0,0.0]},"focus_timestamp":%s}' \
+        "$1" "$3" "$2" "$4" "$ts"
+}
+
+windows() { # one JSON window per argument
+    local IFS=,
+    printf '[%s]' "$*" >"$PAYLOAD"
+}
+
+@test "wb_list: maps the captured guest window list to the backend shape" {
+    cp "$GUEST_WINDOWS" "$PAYLOAD"
+    wb wb_list
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s' "$output" | "$REAL_JQ" -c 'map([.id, .wm_class, .title, .has_focus])')" = \
+        '[[3,"com.mitchellh.ghostty","~",false],[2,"vicinae","Welcome to Vicinae",false],[4,"com.mitchellh.ghostty","~",false]]' ]
+    [ "$(niri_calls)" = 'niri|msg|--json|windows' ]
+}
+
+@test "wb_list: prints one compact line and keeps niri's stderr out of it" {
+    cp "$GUEST_WINDOWS" "$PAYLOAD"
+    wb wb_list
+    [ "$status" -eq 0 ]
+    [ "${#lines[@]}" -eq 1 ]
+    [[ "$output" != *noise* ]]
+}
+
+@test "wb_list: orders windows most recently focused first, to the nanosecond" {
+    windows \
+        "$(window 1 '"code"' '"old"' false '100 5')" \
+        "$(window 2 '"code"' '"never"' false null)" \
+        "$(window 3 '"code"' '"newest"' true '200 7')" \
+        "$(window 4 '"code"' '"same second, later"' false '100 900')"
+    wb wb_list
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s' "$output" | "$REAL_JQ" -c 'map(.id)')" = '[3,4,1,2]' ]
+    [ "$(printf '%s' "$output" | "$REAL_JQ" -c 'map(select(.has_focus)) | map(.id)')" = '[3]' ]
+}
+
+@test "wb_list: equal and missing focus times keep niri's order" {
+    windows \
+        "$(window 7 '"a"' '"t"' false null)" \
+        "$(window 5 '"a"' '"t"' false '10 1')" \
+        "$(window 9 '"a"' '"t"' false null)" \
+        "$(window 6 '"a"' '"t"' false '10 1')"
+    wb wb_list
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s' "$output" | "$REAL_JQ" -c 'map(.id)')" = '[5,6,7,9]' ]
+}
+
+@test "wb_list: a window without an app id or title lists with empty strings" {
+    windows "$(window 8 null null false null)"
+    wb wb_list
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s' "$output" | "$REAL_JQ" -c '.[0] | [.id, .wm_class, .title, .has_focus]')" = '[8,"","",false]' ]
+}
+
+@test "wb_list: no windows is an empty list, not a failure" {
+    echo '[]' >"$PAYLOAD"
+    wb wb_list
+    [ "$status" -eq 0 ]
+    [ "$output" = '[]' ]
+}
+
+@test "wb_list: a failed niri call returns 1, prints nothing, and skips jq" {
+    echo '[]' >"$PAYLOAD"
+    NIRI_FAIL=1 wb wb_list
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [ "$(cat "$CALLS")" = 'niri|msg|--json|windows' ]
+}
+
+@test "wb_list: a reply that is not a window array returns 2 and prints nothing" {
+    for payload in 'null' '{}' '"x"' 'not json' '[1]' '[{"title":"no id"}]'; do
+        echo "payload: $payload"
+        echo "$payload" >"$PAYLOAD"
+        wb wb_list
+        [ "$status" -eq 2 ]
+        [ -z "$output" ]
+    done
+}
+
+@test "wb_focused: prints the focused window with its size" {
+    window 3 '"code"' '"proj"' true '200 7' >"$PAYLOAD"
+    wb wb_focused
+    [ "$status" -eq 0 ]
+    [ "$(printf '%s' "$output" | "$REAL_JQ" -c '[.id, .wm_class, .title, .has_focus, .width, .height]')" = '[3,"code","proj",true,800,688]' ]
+    [ "$(niri_calls)" = 'niri|msg|--json|focused-window' ]
+}
+
+@test "wb_focused: no focused window returns 2, a failed call returns 1" {
+    echo 'null' >"$PAYLOAD"
+    wb wb_focused
+    [ "$status" -eq 2 ]
+    [ -z "$output" ]
+
+    NIRI_FAIL=1 wb wb_focused
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+}
+
+@test "wb_outputs: prints niri's output list as niri returns it" {
+    echo '{}' >"$PAYLOAD"
+    wb wb_outputs
+    [ "$status" -eq 0 ]
+    [ "$output" = '{}' ]
+    [ "$(niri_calls)" = 'niri|msg|--json|outputs' ]
+
+    NIRI_FAIL=1 wb wb_outputs
+    [ "$status" -ne 0 ]
+    [ -z "$output" ]
+}
+
+@test "wb_focus: focuses an existing window by id" {
+    cp "$GUEST_WINDOWS" "$PAYLOAD"
+    wb wb_focus 4
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls)" = 'niri|msg|--json|windows
+niri|msg|action|focus-window|--id|4' ]
+}
+
+@test "wb_focus: a window that is gone fails without asking niri to focus it" {
+    # niri 26.04 exits 0 for focus-window on an id that does not exist, so the
+    # backend checks the list first.
+    cp "$GUEST_WINDOWS" "$PAYLOAD"
+    wb wb_focus 99999
+    [ "$status" -eq 1 ]
+    [ "$(niri_calls)" = 'niri|msg|--json|windows' ]
+}
+
+@test "wb_focus: an id that is not a number never reaches niri" {
+    cp "$GUEST_WINDOWS" "$PAYLOAD"
+    for id in '' '4; reboot' '--id' '4 5' '-4' '4.0'; do
+        echo "id: $id"
+        : >"$CALLS"
+        wb wb_focus "$id"
+        [ "$status" -eq 1 ]
+        [ ! -s "$CALLS" ]
+    done
+}
+
+@test "wb_focus: a failed list or a failed action fails" {
+    cp "$GUEST_WINDOWS" "$PAYLOAD"
+    NIRI_FAIL=1 wb wb_focus 4
+    [ "$status" -eq 1 ]
+    [ "$(niri_calls)" = 'niri|msg|--json|windows' ]
+
+    : >"$CALLS"
+    NIRI_ACTION_FAIL=1 wb wb_focus 4
+    [ "$status" -eq 1 ]
+}
+
+@test "wb_hide and wb_move_resize are unsupported and never call niri" {
+    wb wb_hide 4
+    [ "$status" -ne 0 ]
+    wb wb_move_resize 4 0 0 100 100
+    [ "$status" -ne 0 ]
+    [ ! -s "$CALLS" ]
+}
+
+@test "wb_supports: niri declares list and focus, not hide or move-resize" {
+    for capability in list focused outputs focus; do
+        echo "capability: $capability"
+        wb wb_supports "$capability"
+        [ "$status" -eq 0 ]
+    done
+    for capability in hide move_resize teleport ''; do
+        echo "capability: $capability"
+        wb wb_supports "$capability"
+        [ "$status" -ne 0 ]
+    done
+    [ ! -s "$CALLS" ]
+}
+
+@test "wb_supports: the GNOME backend declares every function" {
+    for capability in list focused outputs focus hide move_resize; do
+        echo "capability: $capability"
+        WINDOW_BACKEND=gnome wb wb_supports "$capability"
+        [ "$status" -eq 0 ]
+    done
+    WINDOW_BACKEND=gnome wb wb_supports teleport
+    [ "$status" -ne 0 ]
+    [ ! -s "$CALLS" ]
+}
+
+@test "WB_NIRI and WB_JQ name the tools, bypassing PATH" {
+    alt="$BATS_TEST_TMPDIR/alt"
+    mkdir -p "$alt"
+    for tool in niri jq; do
+        cp "$STUBS/$tool" "$alt/$tool"
+        printf '#!/usr/bin/env bash\necho "%s from PATH" >>"$CALLS"\nexit 1\n' "$tool" >"$STUBS/$tool"
+    done
+    cp "$GUEST_WINDOWS" "$PAYLOAD"
+    WB_NIRI="$alt/niri" WB_JQ="$alt/jq" run bash -c '. "$1"; wb_list >/dev/null && wb_focus 4' wb "$LIB"
+    [ "$status" -eq 0 ]
+    run grep -c 'from PATH' "$CALLS"
+    [ "$output" = 0 ]
+}
+
+@test "the default backend is still GNOME" {
+    unset WINDOW_BACKEND
+    run bash -c '. "$1"; echo "$wb_backend"' wb "$LIB"
+    [ "$status" -eq 0 ]
+    [ "$output" = gnome ]
+}
+
+@test "sourcing the library after the Niri backend, or twice, is harmless" {
+    echo '[]' >"$PAYLOAD"
+    run bash -c '. "$1/window-backend-niri.sh"; . "$1/window-backend.sh"; . "$1/window-backend.sh"; wb_list' wb "$SCRIPTS"
+    [ "$status" -eq 0 ]
+    [ "$output" = '[]' ]
+}
+
+@test "the library has no side effects on shell options or PATH with niri" {
+    run bash -c 'before="$-:$PATH"; . "$1" || exit 3; [ "$before" = "$-:$PATH" ]' wb "$LIB"
+    [ "$status" -eq 0 ]
+}
+
+# The toggle helper is not installed on the Niri host yet. These cases pin how
+# it behaves on this backend today, so wiring it later starts from known ground.
+
+@test "toggle helper on niri: focuses the most recently focused window of the app" {
+    windows \
+        "$(window 1 '"code"' '"old"' false '100 5')" \
+        "$(window 2 '"brave-browser"' '"web"' true '300 0')" \
+        "$(window 3 '"Code"' '"recent"' false '200 7')"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" code
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|focus-window|--id|3' ]
+    run grep -c '^vicinae|' "$CALLS"
+    [ "$output" = 0 ]
+}
+
+@test "toggle helper on niri: an already focused app is left alone, nothing is hidden" {
+    windows "$(window 3 '"code"' '"proj"' true '200 7')"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" code
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls)" = 'niri|msg|--json|windows' ]
+}
+
+@test "toggle helper on niri: an unreachable compositor never launches a second instance" {
+    echo '[]' >"$PAYLOAD"
+    NIRI_FAIL=1 run bash "$SCRIPTS/vicinae-toggle-app.sh" code
+    [ "$status" -eq 1 ]
+    run grep -c '^vicinae|' "$CALLS"
+    [ "$output" = 0 ]
+}

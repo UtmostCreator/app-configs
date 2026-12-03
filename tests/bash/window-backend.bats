@@ -3,9 +3,10 @@
 # window helpers (vicinae-toggle-app, vicinae-focus-tracker, vicinae-resize,
 # vscode-recent-projects) use to reach the compositor (T-0031).
 #
-# Only the GNOME backend exists (window-backend-gnome.sh). These tests pin the
-# exact busctl/gdbus/jq argv each wb_ function issues, which is the argv the
-# helpers issued before they went through the library.
+# These tests cover the GNOME backend (window-backend-gnome.sh), the default.
+# They pin the exact busctl/gdbus/jq argv each wb_ function issues, which is
+# the argv the helpers issued before they went through the library. The Niri
+# backend has its own file, window-backend-niri.bats.
 #
 # Every tool is a stub that records its argv, one "<tool>|arg|arg..." line per
 # call. `jq` records and then runs the real jq.
@@ -176,14 +177,14 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
 @test "an unknown WINDOW_BACKEND fails clearly before any call" {
     WINDOW_BACKEND=sway wb wb_list
     [ "$status" -eq 2 ]
-    [ "$output" = "window-backend: unknown WINDOW_BACKEND 'sway' (supported: gnome)" ]
+    [ "$output" = "window-backend: unknown WINDOW_BACKEND 'sway' (supported: gnome, niri)" ]
     [ ! -s "$CALLS" ]
 }
 
 @test "an unknown WINDOW_BACKEND stops a helper before it touches a window" {
     WINDOW_BACKEND=sway run bash "$SCRIPTS/vicinae-toggle-app.sh" code
     [ "$status" -eq 2 ]
-    [ "$output" = "window-backend: unknown WINDOW_BACKEND 'sway' (supported: gnome)" ]
+    [ "$output" = "window-backend: unknown WINDOW_BACKEND 'sway' (supported: gnome, niri)" ]
     [ ! -s "$CALLS" ]
 }
 

@@ -55,3 +55,33 @@ Source: [bpavlo Niri module](https://github.com/bpavlo/nix-config/blob/e9664266b
 - [ ] Verify two or more VS Code windows/projects with the same app ID, exact folder/workspace matching, MRU focus across workspaces and outputs, app-specific identity and GNOME regression parity. Use the existing event-stream decision rather than introducing an unconditional poller; keep hide/restore capability-gated.
 - [ ] Compare/add required shell-neutral shortcuts: numbered workspaces, move column/window, monitor focus/move, floating toggle, fullscreen, preset sizes and incremental resize. Check physical US/RU keys, reserved Super+Space layout switch, launcher/clipboard and Ghostty conflicts; document the selected bindings only after owner checks. Keep KDL single-writer and validate with the packaged compositor.
 - [ ] Add fixtures for IPC and focus failure cases and review the application launch path against [T-0064](../T-0064-niri-workload-isolation/ticket.md) so focusing/launching does not bypass workload isolation. Preserve existing GNOME behaviour and do not introduce niri-flake or shell-specific shortcuts as a required dependency.
+
+## Progress, 2026-12-03: Niri backend library (fixtures and guest only)
+
+Nothing was installed and no key binding changed. Delivery stays at 2 of 4: the backend exists, the helpers are not wired to it on the Niri host.
+
+**Built.**
+
+- `nix/modules/home/scripts/window-backend-niri.sh`, selected with `WINDOW_BACKEND=niri`. The default stays `gnome`; nothing is detected from the session.
+- `wb_list` maps `app_id` to `wm_class` and `is_focused` to `has_focus`. It orders windows most recently focused first by niri's `focus_timestamp`, seconds then nanoseconds. Windows never focused come last and ties keep niri's order.
+- `wb_focus` first checks that the id is still listed. niri 26.04 exits 0 for `focus-window --id` on an id that does not exist (observed in the guest), so a window that closed in between would otherwise look focused.
+- Hide and move-resize fail without calling niri. A new `wb_supports <function>` in both backends states what each implements.
+
+**Checked.**
+
+- `tests/bash/window-backend-niri.bats`, 25 cases, written first: 23 failed before the backend existed. With `window-backend.bats` and the three helper suites, the facts suite and the wiring suite: 129 cases, no failure.
+- The list fixture is `niri msg --json windows` as niri 26.04 printed it in the test guest. The focused and timestamped cases follow the `Window` and `Timestamp` definitions of niri-ipc v26.04 and are not captured output.
+- Against the real compositor in the guest: list mapping, focus of a listed id (0), focus of a missing id (1), unreachable socket (1), `wb_focused` with nothing focused (2), and the unchanged toggle helper returning 0 for a running Ghostty.
+- `niri msg action spawn -- ghostty` placed Ghostty in `app.slice/app-niri-ghostty-<pid>.scope`, the placement [T-0064](../T-0064-niri-workload-isolation/ticket.md) relies on.
+
+**Not verified.** Niri has no display output in the test guest, so nothing is ever focused there. A true `is_focused`, a non-null `focus_timestamp` and the order after real focus changes are covered by fixtures only and need the laptop.
+
+**Effect on existing hosts.** The dispatcher and the GNOME backend text changed (accepted names, `wb_gnome_supports`), and both are inlined into the GNOME helpers. `homeConfigurations.linux-desktop.activationPackage` therefore changes from `7438cx21…` to `w521scdw…`; the GNOME argv and exit codes are pinned by the unchanged GNOME cases. The Niri host and its guest tests evaluate to the same derivations as before.
+
+**Next, in order.**
+
+1. The toggle helper reads its own state file before the list order. On Niri no tracker keeps that file fresh, so it can point at an older window than niri's timestamp. Either skip the file when the backend orders by focus time, or feed it from niri's event stream.
+2. Launch through `niri msg action spawn`. The helper's `vicinae app launch` starts the application inside `vicinae.service`, outside the per-application scope.
+3. A Niri-only module that packages the helper with `WINDOW_BACKEND=niri`, without importing `gui.nix`.
+4. Owner decisions before any binding: which keys, whether a hide emulation is wanted, and the Cyrillic twins.
+5. The helper's error text still names the GNOME extension.

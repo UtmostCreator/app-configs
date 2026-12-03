@@ -10,13 +10,17 @@
 #   wb_focus <id>                  bring a window to the front
 #   wb_hide <id>                   send a window to the background
 #   wb_move_resize <id> <x> <y> <w> <h>
+#   wb_supports <function>         succeed if the backend implements it:
+#                                  list, focused, outputs, focus, hide,
+#                                  move_resize
 #
 # Reads print to stdout and return non-zero (printing nothing) on failure;
 # actions return the backend's exit status and leave output handling to the
 # caller.
 #
-# Backend: $WINDOW_BACKEND if set (tests), else gnome, the only one. A backend
-# is a window-backend-<name>.sh file defining wb_<name>_<function>.
+# Backend: $WINDOW_BACKEND if set, else gnome. Known backends are gnome and
+# niri; nothing is detected from the session. A backend is a
+# window-backend-<name>.sh file defining wb_<name>_<function>.
 #
 # Loading. The installed helpers are single files: gui.nix inlines the backend
 # file and this one ahead of the helper body, so nothing is sourced from a
@@ -26,9 +30,9 @@
 
 wb_backend="${WINDOW_BACKEND:-gnome}"
 case "$wb_backend" in
-  gnome) ;;
+  gnome | niri) ;;
   *)
-    echo "window-backend: unknown WINDOW_BACKEND '$wb_backend' (supported: gnome)" >&2
+    echo "window-backend: unknown WINDOW_BACKEND '$wb_backend' (supported: gnome, niri)" >&2
     exit 2
     ;;
 esac
@@ -46,3 +50,4 @@ wb_outputs() { "wb_${wb_backend}_outputs"; }
 wb_focus() { "wb_${wb_backend}_focus" "$@"; }
 wb_hide() { "wb_${wb_backend}_hide" "$@"; }
 wb_move_resize() { "wb_${wb_backend}_move_resize" "$@"; }
+wb_supports() { "wb_${wb_backend}_supports" "$@"; }

@@ -40,3 +40,10 @@ wb_gnome_outputs() {
   "${WB_BUSCTL:-busctl}" --user --json=short call org.gnome.Mutter.DisplayConfig \
     /org/gnome/Mutter/DisplayConfig org.gnome.Mutter.DisplayConfig GetCurrentState 2>/dev/null
 }
+
+wb_gnome_supports() {
+  case "${1:-}" in
+    list | focused | outputs | focus | hide | move_resize) return 0 ;;
+    *) return 1 ;;
+  esac
+}

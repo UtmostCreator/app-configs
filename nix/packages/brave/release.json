@@ -1,13 +1,13 @@
 {
-  "version": "1.100.59",
+  "version": "1.100.62",
   "archives": {
     "x86_64-linux": {
-      "url": "https://github.com/brave/brave-browser/releases/download/v1.100.59/brave-browser_1.100.59_amd64.deb",
-      "hash": "eff29257c56974a79d74aa8c168d5062557da36c0c82c8c2412de70fdcb17861"
+      "url": "https://github.com/brave/brave-browser/releases/download/v1.100.62/brave-browser_1.100.62_amd64.deb",
+      "hash": "e27933119cbdea1effe55b03177bb83909a414a9776144bd2dd4a2e8ca137155"
     },
     "aarch64-linux": {
-      "url": "https://github.com/brave/brave-browser/releases/download/v1.100.59/brave-browser_1.100.59_arm64.deb",
-      "hash": "da7bb47083f53d4d1a32083bfaa0a34a68eb2e0bd6182cfd61e18cfc8c7b4f84"
+      "url": "https://github.com/brave/brave-browser/releases/download/v1.100.62/brave-browser_1.100.62_arm64.deb",
+      "hash": "c93ad0647f3fbde461a0fc2281e74c728ff6422fcef0b54dfb5780dd912dc3a6"
     }
   }
 }

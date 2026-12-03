@@ -1,13 +1,9 @@
 #!/usr/bin/env bats
 # Memory cap on the systemd user app.slice (nix/modules/home/memory-limit.nix).
 #
-# Terminals, editors, browsers and the AI CLI sessions all run in app.slice;
-# the desktop shell runs in session.slice. Capping app.slice below the
-# machine's RAM and swap makes a runaway job hit a cgroup OOM inside
-# app.slice instead of a global OOM that can stop the desktop shell.
-#   - every Linux Home Manager host gets the drop-in;
-#   - RAM is capped at 90 %, and swap is capped too: a RAM cap alone lets the
-#     slice fill all swap, which is how the global OOM was reached.
+# Check that standalone Linux profiles emit the intended percentage-based
+# drop-in. systemd 260.1 scales both limits against physical RAM. Measure
+# memory.max and memory.swap.max to check live kernel enforcement.
 #
 # Run:  bats tests/bash/app-slice-memory-limit.bats
 
@@ -40,7 +36,7 @@ drop_in() {
     grep -qx 'MemoryMax=90%' <<<"$output"
 }
 
-@test "linux-desktop: app.slice caps swap as well, below all of it" {
+@test "linux-desktop: app.slice declares a MemorySwapMax percentage below 100%" {
     run drop_in desktop
     [ "$status" -eq 0 ]
     pct="$(sed -n 's/^MemorySwapMax=\([0-9][0-9]*\)%$/\1/p' <<<"$output")"

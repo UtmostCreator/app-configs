@@ -372,21 +372,16 @@ in
   # app-ghostty-surface-transient-*.scope. A dash-prefix drop-in (verified with
   # systemd 260) moves new tabs into app-terminals.slice and caps each tab.
   #
-  # Limits are percentages, which systemd resolves against physical RAM, so
-  # they follow RAM upgrades and smaller machines instead of one fixed size.
-  # The slice is soft 60% / hard 70%, which leaves 30% of RAM outside the
-  # terminal budget; each tab or agent is soft 40% / hard 50% inside it. Swap
-  # caps stay fixed sizes. tests/bash/terminal-memory-limits.bats checks them.
-  # Per-tab limits do not add up, so the slice carries the aggregate budget for
-  # agents, linters and builds started from terminals, leaving room for GNOME
-  # and browsers. At MemoryMax the kernel OOM killer picks a victim inside the
-  # slice (never GNOME Shell), and OOMPolicy=stop stops one tab scope or service
-  # per kill, not necessarily the largest process. Where the Ghostty main
-  # process runs depends on how it was launched: from the GNOME launcher it is
-  # app-com.mitchellh.ghostty.service, outside the slice; from Vicinae it sits
-  # in vicinae.service, unbounded. systemd-oomd still watches each tab for
-  # memory pressure. Tune from
-  # `systemctl --user show app-terminals.slice -p MemoryPeak`.
+  # The shared RAM budget is soft 60% / hard 70%. Each tab or agent has a
+  # soft 40% / hard 50% ceiling inside it. systemd 260.1 resolves the RAM and
+  # swap percentages against physical RAM. These ceilings bound workloads
+  # in the slice. Other workloads can create host-wide pressure independently.
+  # A cgroup OOM can select any eligible workload inside the cgroup that
+  # reached its ceiling. OOMPolicy=stop stops the affected tab or service.
+  # Ghostty launched from GNOME uses app-com.mitchellh.ghostty.service.
+  # Ghostty launched through Vicinae can share vicinae.service. Both are
+  # outside the terminal budget. systemd-oomd can monitor individual tabs.
+  # Tune from `systemctl --user show app-terminals.slice -p MemoryPeak`.
   # Existing tabs keep their old placement until reopened.
   # See docs/platforms/nixos/desktop-stability.md.
   xdg.configFile."systemd/user/app-ghostty-surface-transient-.scope.d/50-memory.conf" =
@@ -449,8 +444,8 @@ in
       MemoryAccounting = true;
       MemoryHigh = "60%";
       MemoryMax = "70%";
-      # A share of swap, like the RAM caps are shares of RAM: about 8 GiB of
-      # 33.6 GiB swap on the current desktop, and it follows a resized swap.
+      # systemd 260.1 scales this against physical RAM. Read memory.swap.max
+      # for the kernel-enforced ceiling in bytes.
       MemorySwapMax = "25%";
     };
   };

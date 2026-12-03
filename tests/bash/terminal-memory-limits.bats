@@ -5,15 +5,11 @@
 #          nix/modules/home/ai-cli-updates.nix (remote-control services)
 #          home/.chezmoitemplates/ghostty/config.body.tmpl
 #
-# Regression: the limits were fixed byte sizes (slice 18G/22G, tabs and
-# agents 12G/16G) tuned for one 32 GB desktop. On a RAM upgrade or a smaller
-# machine they were either too loose or too tight. systemd resolves a
-# percentage in MemoryHigh=/MemoryMax= against physical RAM, so the limits
-# now follow the machine: the shared budget is soft 60% / hard 70% (at least
-# 30% stays free for GNOME and browsers), and each tab or agent is soft 40% /
-# hard 50% inside it. Swap caps are shares of swap too (systemd resolves a
-# MemorySwapMax= percentage against total swap): 25% for the slice, 12% per
-# tab or agent, so no limit is a fixed size.
+# Regression coverage for percentage-based unit settings that replaced fixed
+# byte sizes. The shared slice declares 60%/70% RAM and MemorySwapMax=25%.
+# Tabs and agents declare 40%/50% RAM and MemorySwapMax=12%. systemd 260.1
+# scales both types of setting against physical RAM. These tests check the
+# generated values. The live kernel ceiling is available in memory.swap.max.
 #
 # Run:  bats tests/bash/terminal-memory-limits.bats
 
@@ -42,7 +38,7 @@ setup() {
 
 field() { jq -r "$1" "$LIMITS_JSON"; }
 
-@test "app-terminals.slice: soft 60% and hard 70% of RAM, 25% of swap" {
+@test "app-terminals.slice declares MemoryHigh=60%, MemoryMax=70% and MemorySwapMax=25%" {
     [ "$(field .slice.MemoryHigh)" = "60%" ]
     [ "$(field .slice.MemoryMax)" = "70%" ]
     [ "$(field .slice.MemorySwapMax)" = "25%" ]

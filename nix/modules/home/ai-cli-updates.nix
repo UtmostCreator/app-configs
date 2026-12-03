@@ -142,7 +142,8 @@ let
   # Remote-control agent services ran outside every memory budget and could
   # peak far above the terminal caps. Cap each one at soft 40% / hard 50% of
   # physical RAM (systemd resolves the percentage), the same as a terminal
-  # tab; swap is capped at 12% of total swap. MemoryMax is a hard limit: a session that peaks above it is stopped,
+  # tab. MemorySwapMax=12% scales against physical RAM on systemd 260.1.
+  # MemoryMax is a hard limit. A session that peaks above it is stopped,
   # and the restart back-off above then applies. That is the intended
   # trade-off. The move into the shared app-terminals.slice budget is
   # desktop-only and lives in nix/modules/home/gui.nix; elsewhere (WSL, CLI

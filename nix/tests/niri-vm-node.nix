@@ -12,6 +12,9 @@
   # waiting for the first Ghostty window while xwayland-satellite logged
   # output-offset updates in a loop; 15 runs with one vCPU all passed. For a
   # faster interactive loop, run a built driver with QEMU_OPTS="-smp 4".
+  # Niri has no display output in this guest (`niri msg outputs` prints {}):
+  # the test QEMU offers it no usable renderer. Nothing is ever focused, so
+  # tests can use key bindings and `niri msg`, not typing into a window.
   # The host stamps the git revision into the system, which changes about 35
   # derivations on every commit. A fixed value lets a commit that does not
   # touch the guest reuse the built test. The install test

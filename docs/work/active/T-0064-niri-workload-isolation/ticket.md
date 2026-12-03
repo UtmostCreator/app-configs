@@ -58,10 +58,10 @@ Environment: 4 GiB QEMU/KVM guest built from `nix/hosts/linux-niri/system.nix`, 
 
 **Uncovered or unverified.**
 
-- Vicinae and everything it starts share `vicinae.service`, bounded only by the 90% group. A launch through the Vicinae window was not exercised: its first-run welcome window took the keyboard input in the guest.
+- Vicinae and everything it starts share `vicinae.service`, bounded only by the 90% group. A launch through the Vicinae window was not exercised. Corrected on 2026-12-03: the earlier note blamed the first-run welcome window. Niri has no display output in the test guest: `niri msg --json outputs` prints `{}`, because neither the emulated VGA nor the virtio GPU of the test QEMU gives it a usable renderer. No window ever has keyboard focus there, so anything that needs typing into a window cannot run in this guest. Compositor key bindings and `niri msg` actions do work.
 - The GNOME and GTK portal back ends and `gcr-ssh-agent` stay in `app.slice`. A cgroup OOM at the 90% ceiling can select them.
 - A VS Code integrated terminal inherits the VS Code scope. It gets the 90% group ceiling and no terminal budget. Claude and Codex started in a Ghostty tab inherit that tab's scope. Neither was run in the guest.
-- A second Ghostty tab or split was not opened. The drop-in matches the scope name prefix, so the first tab's result is expected to hold.
+- A second Ghostty tab or split was not opened, and no command was typed into a tab, for the same reason: no window has keyboard focus in the guest. A second Ghostty window started with `niri msg action spawn` shares the first one's process and `app-niri-ghostty-*.scope`. The drop-in matches the scope name prefix, so the first tab's result is expected to hold.
 - The test unlocks swaylock with SIGUSR1. Password unlock, suspend, zram and disk swap were not exercised.
 - The test sets `vm.panic_on_oom=0`, the kernel default of the installed host, with `sysctl -w` before the leaf OOM and asserts the value. The NixOS test instrumentation otherwise panics the guest on any OOM.
 - The manual Dux trial starts `niri-dux-trial.service` with `systemd-run --user` and no slice, so a trial shell runs in `app.slice` under the 90% ceiling beside the workloads. Decide its placement before the shell trial. Not exercised in the guest.

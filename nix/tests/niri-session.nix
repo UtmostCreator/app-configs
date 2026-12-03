@@ -13,11 +13,7 @@ pkgs.testers.runNixOSTest {
   name = "linux-niri-session";
   node.specialArgs = { inherit inputs self vars; };
   node.pkgsReadOnly = false;
-  nodes.machine = {
-    imports = [ ../hosts/linux-niri/system.nix ];
-    virtualisation.memorySize = 4096;
-    users.users.${user}.initialPassword = "vmtest";
-  };
+  nodes.machine.imports = [ ./niri-vm-node.nix ];
 
   testScript = ''
     ${builtins.readFile ./niri-login.py}

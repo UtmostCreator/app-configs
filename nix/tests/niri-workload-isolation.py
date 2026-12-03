@@ -96,6 +96,12 @@ def run_workload_isolation(machine, user, password):
         leaf = terminals + "niri-isolation-leaf.service/"
         status = f"/run/user/{uid}/niri-isolation-leaf.status"
         python = f"/etc/profiles/per-user/{user}/bin/python3"
+        # The test instrumentation panics the guest on any OOM, including a
+        # cgroup OOM. Use the kernel default of the installed host, so the
+        # leaf OOM is handled the way the laptop would handle it. Set here,
+        # not in the node, so this test shares its guest with niri-session.
+        machine.succeed("sysctl -w vm.panic_on_oom=0")
+        assert machine.succeed("sysctl -n vm.panic_on_oom").strip() == "0"
         # A finite 256 MiB allocation against a 64 MiB leaf. The guest has
         # more free memory than that, so a missing limit fails this subtest
         # instead of exhausting the guest. The sleep is the surviving sibling.

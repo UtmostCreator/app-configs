@@ -14,15 +14,7 @@ pkgs.testers.runNixOSTest {
   name = "linux-niri-workload-isolation";
   node.specialArgs = { inherit inputs self vars; };
   node.pkgsReadOnly = false;
-  nodes.machine = {
-    imports = [ ../hosts/linux-niri/system.nix ];
-    virtualisation.memorySize = 4096;
-    users.users.${user}.initialPassword = "vmtest";
-    # The test instrumentation panics the guest on any OOM, including a
-    # cgroup OOM. Use the kernel default of the installed host, so the leaf
-    # OOM below is handled the way the laptop would handle it.
-    boot.kernel.sysctl."vm.panic_on_oom" = 0;
-  };
+  nodes.machine.imports = [ ./niri-vm-node.nix ];
 
   testScript = ''
     ${builtins.readFile ./niri-workload-isolation.py}

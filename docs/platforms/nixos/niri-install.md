@@ -52,6 +52,8 @@ nix build --max-jobs 1 --cores 2 --no-update-lock-file --no-link -L ./nix#niri-w
 nix build --max-jobs 1 --cores 2 --no-update-lock-file --no-link -L ./nix#niri-install-test
 ```
 
+The session and workload-isolation tests boot one shared guest, `nix/tests/niri-vm-node.nix`, with a fixed configuration revision. A commit that leaves that guest unchanged reuses both results from the store; the install test keeps the real revision and is rebuilt. To retry an edited test script without a rebuild, build the test's `.driver` output once and run its `bin/nixos-test-driver --test-script <file>` in a memory-bounded scope with a short `TMPDIR`. `QEMU_OPTS="-smp 4"` shortens such a driver run by about a quarter; the packaged tests keep one virtual CPU because 1 run in 25 with four timed out.
+
 Record the repository SHA, lockfile digest, hardware revision, host output and resulting system store path. Retain the project ISO store path and SHA-256 and verify that digest on the transferred image. Build status, session VM results, UEFI disk rehearsal and hardware acceptance each have their own entry. The deployed system and Home Manager state versions are compatibility choices. Keep them fixed during routine dependency updates.
 
 ## 3. Test the VM, then the older laptop

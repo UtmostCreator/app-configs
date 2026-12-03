@@ -63,7 +63,7 @@ Environment: 4 GiB QEMU/KVM guest built from `nix/hosts/linux-niri/system.nix`, 
 - A VS Code integrated terminal inherits the VS Code scope. It gets the 90% group ceiling and no terminal budget. Claude and Codex started in a Ghostty tab inherit that tab's scope. Neither was run in the guest.
 - A second Ghostty tab or split was not opened. The drop-in matches the scope name prefix, so the first tab's result is expected to hold.
 - The test unlocks swaylock with SIGUSR1. Password unlock, suspend, zram and disk swap were not exercised.
-- The test node sets `vm.panic_on_oom=0`, the kernel default of the installed host. The NixOS test instrumentation otherwise panics the guest on any OOM.
+- The test sets `vm.panic_on_oom=0`, the kernel default of the installed host, with `sysctl -w` before the leaf OOM and asserts the value. The NixOS test instrumentation otherwise panics the guest on any OOM.
 - The manual Dux trial starts `niri-dux-trial.service` with `systemd-run --user` and no slice, so a trial shell runs in `app.slice` under the 90% ceiling beside the workloads. Decide its placement before the shell trial. Not exercised in the guest.
 - The installed laptop has none of this until it boots a generation built from a revision that contains it.
 
@@ -80,6 +80,8 @@ Environment: 4 GiB QEMU/KVM guest built from `nix/hosts/linux-niri/system.nix`, 
 | `niri-session-vm-test`, driver run | 2 of 2 subtests |
 | Evaluated `linux-desktop` unit texts, slices, service names and package count | Identical before and after |
 | `homeConfigurations.linux-desktop.activationPackage` at `9f315460` and at `5fe85bbe` | Same derivation, `7438cx21jrbz56a876pnhl2pap0jsb9i-home-manager-generation.drv`. Its output was already in the store |
+
+**Test loop change, 2026-12-03.** The session and isolation tests now share one guest definition, `nix/tests/niri-vm-node.nix`: fixed configuration revision, no specialisation, one virtual CPU as before. The workload modules are unchanged. Rerun on the shared guest as two concurrent driver runs, each in its own bounded scope, and as the two sandboxed builds one after the other: isolation 7 of 7, session 2 of 2. `MemTotal` was 4,104,790,016 bytes, 8,192 more than in the table above; every percentage assertion passed.
 
 **Not run.**
 

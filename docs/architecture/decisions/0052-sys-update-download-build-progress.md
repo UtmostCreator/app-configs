@@ -129,3 +129,118 @@ Validation: follow [AGENTS.md](../../../AGENTS.md), run full `bats tests/bash` a
 - Adopt native/nom without custom event parsing if the trial meets the compact requirements. Adopt the smallest adapter if it closes a documented gap. Consider ROM/Pinix only if a reproducible defect in the existing tools blocks a requirement and a candidate passes the same replay/resource/recovery gates.
 - Revisit or remove the adapter if Nix provides an adequate stable progress interface, if it repeatedly miscounts, or if the incremental maintenance exceeds its benefit.
 - Owner review is required before implementation or selecting new dependencies. Proposed thresholds, flags and scores are not measured results. No runtime trials, implementation changes or local regression suite have been performed for this decision record.
+
+## Follow-up: persistent timings, clearer phases and selective updates (2026-12-03)
+
+### Observed usability defects
+
+Owner transcript: run `20261203T181112Z-3432417`, linux-desktop, generation 116 → 117, lock commit `ccfafaf8`. The same elapsed-only heartbeat appears under flake check, host build, mise and cleanup, resetting at each boundary. The final output erases completed durations. Confirmed lower bounds from the snapshots of the running terminal: flake check 117s, host build 85s, mise 7s and cleanup 9s; not final durations, and not evidence of download rates or a total runtime. The run upgraded 27 Home Manager packages, added 2, upgraded one mise tool and reported freeing 7.9 GiB during cleanup. Actual elapsed times, cache state and causes of latency remain unknown.
+
+Other defects: "Updating" combines input refresh, check, build and activation; "Verification" also contains lock commit and maintenance. The report's fixed-width version format (`ops/update-version-report.sh`, `%-24s%s`) lets long names touch version text (composer-require-checker, npm:@arizeai/phoenix-cli). A clean preflight is followed by a note saying a dirty worktree was used; reproduce the exact invocation and warning source, distinguish observed Git state from override policy, and do not suppress legitimate warnings. Failed git pull must retain its existing local-config continuation policy but distinguish unreachable upstream, authentication and divergence only when supported by evidence.
+
+### Proposed phase and timing contract (P0)
+
+Use the orchestration boundaries already defined at the top of `ops/update-all.sh` rather than inventing a parallel state machine. Build the applicable phase/step plan after resolving host and options; announce the next phase before its first long command. Keep the completed row, status, duration and short result. Show one actively redrawn row plus optional provider detail, not a new whole-screen dashboard. For optional or dynamically resolved stages, display a known total or explicitly indicate discovery; skipped work cannot count as completed. A failed gate marks downstream steps blocked, not success.
+
+Example (invented durations solely to demonstrate layout; actual timings unavailable):
+
+```text
+SYSTEM UPDATE · linux-desktop · full
+[1/8] Preflight / repository           DONE  00:04
+[2/8] Recovery snapshot                DONE  00:08
+[3/8] Refresh dependencies             DONE  00:21
+      flake inputs                             00:17
+      Brave release                            00:04
+[4/8] Validate configuration           DONE  02:13
+[5/8] Build selected host              RUN   02:21
+      Download [############--------] 30/48 · 18 left
+      Active: chromium, mesa, llvm
+      Build: 2/12
+[6/8] Activate configuration           PENDING
+[7/8] Verify / commit / maintenance     PENDING
+[8/8] Cleanup / report                 PENDING
+Elapsed 05:07 · 4/8 stages completed
+```
+
+The eight display groups are illustrative, not hardcoded. Preserve distinct child rows or named substeps for activation, verification, hooks, commit, profile upgrades, mise, Syncthing, advisory checks and cleanup. Prefer independent group headers if space permits. Display phase N/M, optional step N/M within phase, current step elapsed, phase elapsed if different, and total elapsed; clearly label each. A count is not a time-weighted percentage. For flake check, display "evaluate / validate checks", not "download packages" unless Nix is actually transferring; host build may also evaluate, substitute or build. Completion of the host build is not activation. On Niri, stage and reboot are distinct.
+
+Record timings independent of the renderer and independent of whether structured Nix events are available:
+
+- Use stable phase/step IDs, attempt ID, start/end wall timestamps (UTC for correlation), elapsed seconds from a monotonic clock where available, exit status and outcome (ok, warning, failed, interrupted, skipped, blocked). Where only wall time is available, label its source and reject invalid/negative deltas. Include subsecond internal measurement where inexpensive; display <1s rather than misleading zero for fast work.
+- Total wall elapsed begins at invocation; optionally report user-confirmation and lock waiting separately from active execution. Keep a run-wide start through updater re-exec after git pull. Adopt the same run ID and append timings without truncating; handle an old/new updater handoff without making telemetry mandatory. If earlier timing is unavailable, mark it partial. Report mode must retain its current non-mutating contract.
+- Record timing at actual command boundaries, including hidden work (snapshot-home, second closure lookup, collision checks, activation, profile checks, report computation and cleanup subcommands). Keep the exact command result and shell-function semantics. Distinguish command duration from higher-level semantic outcome. Use disjoint sibling intervals for percentages; nested and concurrent activities must not double-count wall time. Any uninstrumented gap is "other / unmeasured", not silently assigned to download.
+- Add timing fields to the existing per-run log or a small optional versioned TSV/JSONL sidecar named with the existing run ID; reuse run retention (20 by default), private permissions and cleanup ownership. No telemetry service, history database, external transmission, new required runtime or durable state that can affect rollback. Failed telemetry writes cannot invalidate a verified update. Record incomplete runs and do not invent completion after a crash.
+- Final report: total duration, top three wall-time stages and shares, completed/failed/skipped status, package deltas and existing rollback/verification evidence. Compact view remains default; optional timing detail may expose all child steps. Do not print giant duplicate logs. A proposed read-only `sys-update --timings` could show the latest run and, only if useful, compare like-for-like recent runs from retained logs. It must not pull, lock, upgrade or change rollback pointers.
+- Group package deltas by actual ownership (Home Manager, nix profile, mise, Homebrew where applicable) and optionally by explicit category (core, dev, GUI, AI/security, other/unknown) within that owner. Reuse a canonical package mapping if one exists; do not guess category from store-name substrings or create another package inventory. Count each item once, show category counts and unknown separately, keep removed and major/security-relevant changes visible, and preserve full version details in the run report. Category download attribution is optional and must account for shared dependencies without double counting. A category is a reporting facet, not a separate upgrade transaction.
+- Fix column spacing in `ops/update-version-report.sh`: always delimit package name and version; adapt name width or wrap long names without losing characters. Test long names, npm scopes, Unicode and narrow TTYs.
+
+### Safe segmentation: distinguish workflow phases from package ownership
+
+Current repository evidence at `d85b352f`:
+
+- [flake.nix](../../../nix/flake.nix) uses a shared `nixpkgs-unstable` input for most core, GUI and dev packages, with Home Manager and many other inputs following it. `nixpkgs-last-good` already isolates a narrow compatibility exception (including OpenClaw); this is not a general update lane.
+- [profile.nix](../../../nix/modules/home/profile.nix) defines install-selection groups `media`, `security`, `go`, `macInput` and personal/work selection. Core tools are ungated. These control package membership, not package revisions. Existing modules and groups must not be toggled to simulate independent updates: doing so can uninstall packages and change configuration.
+- `ops/update-all.sh` has a transactional PREPARE → ACTIVATE → VERIFY → COMMIT path with one selected host closure and rollback record. Later nix-profile/mise/Syncthing maintenance is warning-only. Cleanup is already optional via `--no-cleanup`; GC is explicit via `--gc`. `ops/cleanup.sh` currently optimises the Nix store, prunes mise cache and verifies npm cache even without aged GC. The actual cleanup cost is not established by the transcript.
+- [ops/ci.sh](../../../ops/ci.sh) and flake comments already distinguish native check builds, cross-system evaluation-only checks, and real host closures. Native flake check includes formatting, evaluation sentinels and the Linux Niri config validator; a successful check does not build the selected host's full closure.
+
+Separating GUI and dev *modules* improves navigation but does not avoid their upgrades when a shared nixpkgs input changes. Updating by package name under a single Home Manager generation is not equivalent to apt/brew per-package transactions. The activation package and shared dependency closure still need evaluation and verification. A separately pinned input or genuinely independent profile is necessary for a separate version/update cadence; both introduce extra maintenance and potential duplication.
+
+### Repository practice and alternative designs
+
+Sources reviewed 2026-12-03:
+
+- [Nix flake update](https://nix.dev/manual/nix/2.34/command-ref/new-cli/nix3-flake-update): positional names allow one or more inputs to be refreshed; no names refresh all. New/mismatched declarations can also require lock changes, and shared/follows edges must be inspected. Input-level updates are not package-category updates.
+- [Nix build](https://nix.dev/manual/nix/2.34/command-ref/new-cli/nix3-build): one build supports `--no-link --print-out-paths`; use this to investigate eliminating the current redundant output-resolution invocation without losing its fail-closed checks.
+- [Home Manager activation internals](https://nix-community.github.io/home-manager/internals/activation.html): the generated activate script and modern activation driver have distinct responsibilities, including profile ownership. Do not replace switch with a direct activate invocation merely to avoid evaluation without demonstrating equivalent generation, backup, collision and rollback semantics.
+- [NixOS manual](https://nixos.org/manual/nixos/unstable/#sec-upgrading) and [Nixpkgs manual](https://nixos.org/manual/nixpkgs/unstable/): stable channels restrict updates, unstable delivers rolling changes; multiple pinned package sets/overlays can support different cadences, but require deliberate compatibility and cache/closure review.
+- [DeterminateSystems/update-flake-lock](https://github.com/DeterminateSystems/update-flake-lock): demonstrates scheduled dependency refresh and selected input batches. [Renovate grouping and lock maintenance](https://docs.renovatebot.com/configuration-options/#groupname): demonstrates grouped changes and separate cadence. Borrow review/validation separation, not automated PRs, CI write permissions, lock commits or a new bot. Repo policy keeps sys-update the lock writer.
+- [Hyperfine](https://github.com/sharkdp/hyperfine): already declared in dev.nix; controlled repeated timing, warmups and JSON output support an evidence-based optimisation comparison. Do not benchmark repeated real mutating updates against the daily host.
+
+Scores are provisional 0–100 engineering estimates (same qualitative scale as the earlier table; not timings or adoption statistics). Safety gates override rank.
+
+| Strategy | Fit | Reason |
+|---|---:|---|
+| Time and label existing phases; keep full update default | 98 | No new package ownership or transaction |
+| Independently invoke existing maintenance/cleanup owners with shared lock and recovery guards | 94 | Avoid unnecessary optional work; existing --no-cleanup is usable now |
+| Locked-config apply vs refresh-all workflow (proposed) | 91 | Can apply configuration changes without changing input revisions; still builds/verifies selected closure |
+| Explicit selected flake-input refresh (proposed) | 84 | Smaller dependency changes where inputs actually independent; shared nixpkgs still broad |
+| Independently pinned small high-churn leaf tool group (trial) | 76 | Can reduce unwanted updates; additional pins and compatibility/cache costs |
+| Stable core + unstable dev/GUI package sets | 69 | Possible, but substantial migration and dependency/security cadence risks |
+| Separate Home Manager generations/profiles for core, dev and GUI | 48 | Collisions, multiple owners, activation/rollback complexity, repeated evaluation |
+| Split entire repository/flakes or replace updater | 35 | Broad redesign, limited proven benefit for one owner |
+
+### Proposed workflow API (not implemented)
+
+Keep current `sys-update` full behaviour and safety checks by default. First make stages and durations clear, use already supported flags and measure; do not silently change update cadence.
+
+| Workflow | Intended semantics | Status |
+|---|---|---|
+| `sys-update` | Refresh inputs/release metadata, validate, build selected host, activate, verify, commit, maintain, check, cleanup | Existing standalone default |
+| `sys-update --no-cleanup` | Same transaction without final store/cache maintenance | Existing standalone flag |
+| `sys-cleanup` | Separate existing cleanup owner; inspect report/apply semantics and lock/rollback protections before any automated scheduling | Existing command; no new timer |
+| `sys-update --mode=locked` | Proposed: use committed lock and release pins without refreshing them; apply reviewed config changes, still validate/build/activate/verify; optional maintenance explicitly displayed | Candidate, needs owner decision |
+| `sys-update --mode=maintenance` | Proposed: only independent profile/mise/cache maintenance; no flake refresh or activation, no overwrite of last successful rollback pointer; show exact scope | Candidate, prove owner/locking/receipt semantics first |
+| `sys-update --inputs <names>` | Proposed: refresh selected validated flake inputs; compare actual lock diff incl. transitive changes; run full safety transaction for selected host | Candidate, reject incompatible/unknown scopes |
+
+Names/flags are candidates, not current interfaces. Prefer one mode flag and existing flags rather than a proliferating set of commands. Do not add misleading `--core`, `--dev`, `--gui` flags until real independent version boundaries exist. Separate the independent release/security cadence (e.g. Brave metadata) only if it preserves verification and timely security patching. Never label a maintenance-only update as system fully up-to-date; list skipped areas and unchanged pins. Keep last-run recovery of the previous full update intact. All mutating paths share the existing lock protocol and respect active runs; no automatic parallel updates or new timers.
+
+If category-specific update cadence is still wanted after profiling, first select one independently pinned leaf (browser or isolated dev application with an existing upstream ownership boundary). Measure benefit on a disposable checkout/VM, audit shared libraries, overlays, follows, security updates, closure size and duplicate packages. Require one declarative owner and one coherent activation/rollback path. Do not add another nixpkgs input or change installed package ownership on the basis of category names alone. No Windows host expansion; no alteration of Niri staging semantics.
+
+### Optimisation backlog and acceptance criteria
+
+| ID | TODO | AC / gate |
+|---|---|---|
+| UX-01 P0 | Phase plan, stable IDs, persistent completion duration and total/phase/step clocks | Replaying owner's transcript shape shows distinct flake check → host build → activation → maintenance → cleanup transitions; every completed long step retains duration; no timer reset mistaken for a new total |
+| UX-02 P0 | Append minimal timing records, including re-exec/failure/interrupt | Synthetic 120s then 85s steps display 2m00s and 1m25s, with total ≥205s before any other time; records append once; no double count; negative/unknown clock data handled; Ctrl+C does not mark completed |
+| UX-03 P0 | Timing summary with top bottlenecks | Shares use nonoverlapping wall intervals and reconcile with total including other/waiting; partially observed data labelled; unknown older logs not backfilled from modification times |
+| UX-04 P1 | Repair report spacing and warning semantics; category summary where source mapping exists | composer-require-checker and scoped npm names always separated from versions; counts reconcile 27 upgraded + 2 added in replay; clean/dirty/override cases tested independently; full warnings remain accessible |
+| PERF-01 P0 | Measure all existing steps before optimisation | At least 5 paired representative cached/disposable runs plus separate cold-run evidence; same host/target/lock/selection/cache assumptions recorded; use existing Hyperfine for read-only/replay tests; report median/range, peak RSS and bytes where supported |
+| PERF-02 P1 | Consolidate duplicate host build + output resolution into one invocation if safe | Exact output path from original selected target captured separately from logs; failure, empty, malformed or missing paths still stop before activation; same collision checks, store availability and profile comparison; no weakening of rollback or lock semantics; measured benefit |
+| PERF-03 P1 | Measure check levels and nested Home Manager evaluation | Compare native check, cross-system no-build evaluation (CI) and selected closure; identify work actually repeated; no skipped checks or direct activation replacement until equivalent safety proven; no changes to check policy merely for speed |
+| PERF-04 P1 | Measure cleanup substeps and independent maintenance | Distinguish Nix optimise, mise prune, npm verify and GC; use --no-cleanup as an existing opt-in; no change of default or deletion/retention policy until measured and approved; preserve recovery roots |
+| SCOPE-01 P1 | Design locked/maintenance/selected-input workflows only if measured need | Exact scope and plan before apply; incompatible flags rejected; all required gates execute for touched resources; pinned inputs stay unchanged for locked mode; actual selected-input diff verified; maintenance receipt cannot displace rollback pointer; Niri mode explicitly unsupported unless safely implemented |
+| SCOPE-02 P2 | Evaluate independent leaf pin only if broad refresh remains material cost | Demonstrate ≥20% median wall-time improvement for the targeted common update scenario (proposed threshold), no material regression in full update/closure size/security/recovery, no duplicate owner. If not achieved, retain shared pin and category reporting only |
+
+Extend `tests/bash/update-ui.bats`, `update-all-apply.bats`, `update-all-preflight.bats`, `update-all-recovery.bats`, `update-version-report.bats` and related re-exec/cleanup/argument-contract tests. Include report-only, --verbose, non-TTY, narrow terminal, zero-duration, skipped stages, warning-only maintenance, failed Git pull, partial timing record, aborted and re-exec runs. Run full Bash suite for shared changes, existing CI/check-level commands and disposable selected-host build; document unavailable hosts and tests.
+
+**Decision gate:** add timings/phase clarity first; optimise demonstrated duplicate work second; separate execution by existing owners third; introduce new pins/profiles only after a quantified benefit and explicit owner approval. No implementation, package or scheduled-job changes made by this follow-up. The user's actual step completion times and installed-machine performance are not available remotely.

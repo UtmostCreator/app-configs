@@ -94,6 +94,7 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0049](0049-niri-safest-staged-installation-order.md) | Claude preparation and complete first-generation Niri installation, recovery and destination acceptance | decided-unverified | 2026-11-22 |
 | [0050](0050-nixos-niri-home-layout.md) | NixOS and Niri home layout: shared work folders with macOS, XDG ownership, screenshot destination and report-only retention | proposed | 2026-11-22 |
 | [0051](0051-nixos-ext4-vs-btrfs.md) | Retain encrypted ext4 on the working host; evaluate Btrfs for fresh installations against recovery and workload gates | proposed | 2026-12-03 |
+| [0052](0052-sys-update-download-build-progress.md) | Lightweight observational sys-update progress: native Nix and existing nom first, compact counters only as needed | proposed | 2026-12-03 |
 
 The tool-selection ADRs 0021 to 0033, 0036 and 0037 are written (ADR-0021 holds parity and profiles); gaps are allowed by the contract.
 

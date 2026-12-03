@@ -55,7 +55,7 @@ Weights: preservation of current execution/recovery (35%), useful progress infor
 | Staged native + existing nom, small adapter only for gaps | 98 | 93 | 92 | 90 | 94 |
 | Existing nom alone, detailed Nix steps | 94 | 87 | 91 | 90 | 91 |
 | Native Nix display alone | 96 | 72 | 98 | 95 | 89 |
-| Custom structured-event tracker from day one | 86 | 95 | 65 | 75 | 83 |
+| Custom structured-event tracker from day one | 86 | 95 | 65 | 75 | 82 |
 | ROM standalone | 85 | 86 | 72 | 72 | 81 |
 | Pinix | 82 | 80 | 66 | 55 | 75 |
 | NH replaces updater | 45 | 88 | 68 | 88 | 68 |

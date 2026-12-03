@@ -24,6 +24,21 @@ asserted as fact.
 > a known-good nixpkgs Hyprland and prefer a config surface that survives the
 > transition.
 
+> **Correction, 2026-12-03 (T-0033): the transition has happened.** Hyprland 0.57
+> removed `hyprland.conf` support, and the nixpkgs revision pinned by this repo
+> ships 0.57.2, so every `hyprland.conf` / `exec-once` instruction below is stale
+> as written ([ADR-0012](../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md),
+> "Why"; version facts and upstream sources in the
+> [claim audit](../research/desktop-migration-claim-audit.md), section 5, R10).
+> Home Manager's `configType = "lua"` exists on release-26.05, `extraLuaFiles` is
+> master-only, and Home Manager issue #9341 reports `settings.exec-once` generating
+> invalid Lua (audit section 5; not re-fetched for this correction). The "in
+> progress" wording and the raw-`hyprland.conf` hedge in section 10 are historical.
+> Rewrite this plan against the Lua format before executing any step. It stays a
+> parked alternative: the fresh laptop follows the [Niri plan](niri-migration.md),
+> and [ADR-0046](../architecture/decisions/0046-niri-desktop-installation-decision-register.md)
+> ranks this document as non-authoritative.
+
 ---
 
 ## 0. Relationship to existing repo decisions
@@ -65,11 +80,11 @@ stack in parallel, or any change to secrets/auth/billing.
 
 | Fact | Evidence |
 |---|---|
-| `nix/flake.nix` exposes only `homeConfigurations` + `darwinConfigurations.macos`; **no `nixosConfigurations`** | `nix/flake.nix:83-104`; `rg nixosConfigurations nix/` → none |
+| *(historical, 2026-11; stale since 2026-11-21: `nix/hosts/linux-desktop-pilot` and `nix/hosts/linux-niri` now exist)* `nix/flake.nix` exposes only `homeConfigurations` + `darwinConfigurations.macos`; **no `nixosConfigurations`** | `nix/flake.nix:83-104`; `rg nixosConfigurations nix/` → none |
 | Inputs: nixpkgs **unstable**, home-manager, nix-darwin, treefmt-nix, vicinae, vicinae-extensions | `nix/flake.nix:4-39` |
 | Validator **rule 6** bans `programs.<x>.enable = true` across **all** of `nix/modules` (not home-only) | `ops/validate-config.sh` (rule 6 block) |
-| Validator **rule 9** REQUIRES `repo-docs/migration-source-of-truth.md` and `repo-docs/migration-package-ownership.md` to exist | `ops/validate-config.sh:106` |
-| Validator **rule 10** fails the build on any **untracked `*.nix`** under `nix/` | `ops/validate-config.sh:124` (`git ls-files --others`) |
+| Validator **rule 9** REQUIRES `repo-docs/migration-source-of-truth.md` and `repo-docs/migration-package-ownership.md` to exist | `ops/validate-config.sh`, rule 9 block (about `:543-560` on 2026-12-03; was `:106`) |
+| Validator **rule 10** fails the build on any **untracked `*.nix`** under `nix/` | `ops/validate-config.sh`, rule 10 block (about `:570` on 2026-12-03; was `:124`; `git ls-files --others`) |
 | `nix/modules/nixos/` holds only browser-policies, default, dual-boot, substituters, timezone — **orphaned** (no nixos host imports them) | `ls nix/modules/nixos/`; no `nixosConfigurations` in flake |
 | `nix/hosts/linux-desktop/home.nix:8-10` imports the three `gnome-*.nix` modules | `nix/hosts/linux-desktop/home.nix:8-10` |
 | Current desktop = GNOME (`gnome-extensions/files/keybindings.nix` + GNOME bits in `gui.nix`) | `ls nix/modules/home/` |
@@ -181,7 +196,7 @@ config-surface owner chosen. No decision → no Phase 1.
 
 | Slot | Default | Alternative |
 |---|---|---|
-| Display manager | greetd + tuigreet (or SDDM) | GDM (**kept until cutover**); Ly (works, not recommended) |
+| Display manager | greetd + tuigreet (or SDDM) | GDM (**kept until cutover**); Ly (works, not recommended). *Update 2026-12-03: the fresh Niri install uses greetd + tuigreet from first boot, with ReGreet and gtkgreet as unranked graphical comparators; GDM stays on the existing GNOME system only (ADR-0041).* |
 | Session launch | **UWSM** (`programs.hyprland.withUWSM = true`) | bare `Hyprland` session |
 | Compositor package | **nixpkgs `pkgs.hyprland`** (Hydra-cached) | upstream `github:hyprwm/Hyprland` + `hyprland.cachix.org` |
 | Config surface | HM `wayland.windowManager.hyprland.settings` (generates `hyprland.conf`) | raw `xdg.configFile."hypr/hyprland.conf"` / `mkOutOfStoreSymlink` |
@@ -338,6 +353,10 @@ config-surface owner chosen. No decision → no Phase 1.
   mandatory, the typed generator may need rework, and HM may lag upstream.
   niri's typed KDL (`programs.niri.settings`, validated by `niri validate` at
   build) has no equivalent in-flight transition — see the comparison doc.
+- **Correction, 2026-12-03:** the transition is no longer in flight; see the
+  correction under the status block at the top. The niri module named above is
+  stale too: the repo uses nixpkgs `programs.niri`
+  (`nix/hosts/linux-niri/system.nix`), not niri-flake's `programs.niri.settings`.
 - **Mitigations baked into this plan:**
   1. **Pin a known-good nixpkgs Hyprland** (do not float to upstream HEAD).
   2. **Prefer the raw config surface as a hedge:** `xdg.configFile."hypr/hyprland.conf"`

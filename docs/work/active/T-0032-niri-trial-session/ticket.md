@@ -35,7 +35,10 @@ Each percentage covers the listed checkpoints for the named scope. Complexity re
 | [T-0030](../T-0030-validator-nixos-programs-and-niri/ticket.md) Configuration ownership | P0 build | Medium | 100% (3/3) | Positive and negative fixture suites passed · Six evaluated user profiles passed · Disposable chezmoi render checked the KDL exclusion | Repeat these checks if the deployment revision changes the relevant modules. |
 | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) Window actions | P1 daily use | High | 50% (2/4) | Backend contract recorded · GNOME backend landed | Implement the Niri backend · Verify focus and keyboard parity on hardware |
 | [T-0033](../T-0033-refresh-stale-migration-docs/ticket.md) Migration documentation | P1 maintenance | Medium | 38% (3/8) | Identify the historical in-place route · Link the dedicated runbook · Correct the account guidance | Reconcile GNOME retirement wording · Audit launcher assumptions · Audit greeter comparisons · Audit portal and chooser claims · Mark historical install instructions |
+| [T-0064](../T-0064-niri-workload-isolation/ticket.md) Workload isolation | P1; P0 before prolonged AI or developer workloads | Medium | 71% (5/7) | Integrated limits declared · Guest placement and kernel ceilings measured · Bounded guest leaf OOM contained · Regression suites extended · Stability guide corrected | Finish the uncovered launch paths · Confirm a sustained session on the laptop after recovery and owner approval |
 | [T-0042](../T-0042-install-selection/ticket.md) Installer selection | P0 Niri selector | Medium | 100% (3/3) | Explicit locked build tested · Conflicting selection rejected · Installed-host legacy bootstrap guard tested | The original selection ticket retains its separate real-Mac checks and extension decisions. |
+
+3 December guest checks, after T-0064 changed the Niri home and system modules on top of `9f315460` (lock SHA-256 `1ac949fc26a60449ed786240b17fe07d65676d5ddb2f1039b4440fe28a23735d`): the session VM passed both subtests and the new workload-isolation VM passed all seven. These are guest results and add no delivery milestone. A destination kit frozen before this revision lacks the memory limits, so freeze milestone 2 from a revision that contains them or plan one more generation on the laptop.
 
 Earlier VM result: `a464c0dxyllg2nbhbvsqamlynpic7i5k-vm-test-run-linux-niri-install-recovery`. Its installer digest matched that development record. The [physical incident report](physical-install-2026-11-24.md) covers subsequent laptop boots and outstanding acceptance.
 
@@ -147,7 +150,7 @@ Depends on the pre-migration backup gate in the acceptance list above. Source: `
 - [ ] G2: Lock, suspend, unplug an output, resume: the session unlocks without re-login (Noctalia #5349)
 - [ ] G3: Notification flood while locked, then unlock: no crash (Noctalia #2836 regression)
 - [ ] G4: Polkit: exactly one agent is running and an auth prompt appears (Noctalia `polkit_agent` defaults to false; #4565)
-- [ ] G5: The shell UI renders on this GPU setup (Noctalia #4714); N/A if not hybrid NVIDIA with the proprietary driver (host currently AMD iGPU + NVIDIA dGPU on nouveau)
+- [ ] G5: The shell UI renders on this GPU setup (Noctalia #4714); N/A if not hybrid NVIDIA with the proprietary driver (host currently AMD iGPU + NVIDIA dGPU on nouveau). Recheck applicability on the test laptop: its default boot entry is the `nvidia-open` variant (24 November operator report), so this gate applies there unless the base entry is used.
 - [ ] G6: capture and pin with the selected capture tool both work under the shell (reported against Flameshot, Noctalia #1325)
 - [ ] G7: The shell's IPC works on NixOS/niri (Dux #1153): the shell's documented IPC command responds (for example `dms ipc ...` or `noctalia msg ...`; exact command not confirmed here)
 - [ ] G8: U2F unlock works, only if a security key is used (Dux #2789)

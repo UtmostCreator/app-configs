@@ -2,6 +2,22 @@
 
 **Current selected/unknown desktop components:** [ADR-0046](../architecture/decisions/0046-niri-desktop-installation-decision-register.md). This older compositor comparison contains pin and module assumptions flagged for T-0033; do not use it to override ADR-0012 or committed PC 2 configuration.
 
+> **Corrections, 2026-12-03 (T-0033).** Historical, non-authoritative where it differs from
+> [ADR-0012](../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md),
+> [ADR-0046](../architecture/decisions/0046-niri-desktop-installation-decision-register.md)
+> and [ADR-0049](../architecture/decisions/0049-niri-safest-staged-installation-order.md):
+> - Hyprland's config-format transition has happened. 0.57 removed `hyprland.conf`, and the
+>   pinned nixpkgs ships 0.57.2, so the "Lua in flux, HM support in progress" rows and the
+>   `hyprland.conf` / `exec-once` assumptions are stale ([claim audit](desktop-migration-claim-audit.md), section 5 and R10).
+> - niri-flake's `programs.niri.settings` is not what the repo uses. The `linux-niri` host
+>   uses nixpkgs `programs.niri` (`nix/hosts/linux-niri/system.nix`); Home Manager's module
+>   is `wayland.windowManager.niri`, not `programs.niri` (claim audit, section 5).
+> - Greeter: the "Ly env-gate" and the Ly vs greetd question are closed for the fresh
+>   install, which uses greetd with tuigreet from its first login; GDM stays on the existing
+>   GNOME system only ([ADR-0041](../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md)).
+> - Vicinae is the installed pilot launcher, not a permanent selection
+>   ([ADR-0048](../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md)).
+
 > Home: `docs/research/niri-vs-hyprland.md`
 > Status: decision / comparison document. No code changes are authorized by this file alone.
 > Plans compared: **niri** = `docs/plans/migration/overview.md` (repo root);

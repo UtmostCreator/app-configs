@@ -260,6 +260,22 @@ stability and maintainability. **Decision: stay on GNOME + Vicinae for now**
 GNOME custom keybindings — see `nix/modules/home/gui.nix` resize script and
 `nix/modules/home/gnome-keybindings.nix`). Hyprland is deferred, not rejected.
 
+> **Corrections, 2026-12-03 (T-0033).** This section is historical and non-authoritative
+> where it differs from [ADR-0012](../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md)
+> and [ADR-0047](../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md).
+> - "Stay on GNOME" described the existing system only. The target is GNOME-minimal: the
+>   new niri install carries no GNOME desktop (owner direction of 2026-11-22), while the
+>   existing GNOME system is unchanged until the owner confirms niri for daily use.
+>   `xdg-desktop-portal-gnome` (screen sharing) and `gnome-keyring` (Secret Service) stay
+>   as separate components; they are not the GNOME Shell (ADR-0047).
+> - The "extension cliff" premise is weakened and is not a current trigger. The "46-50" range
+>   and "backbone" wording are stale: extension 1.8.x supports GNOME 46-51 and the pinned
+>   gnome-shell is 51.1 (ADR-0012, "Strong alternatives"; [claim audit](../research/desktop-migration-claim-audit.md)
+>   R3 and section 5). The pinned extension build's own `metadata.json` was not read:
+>   unverified.
+> - Vicinae is the currently installed launcher, not a permanent choice
+>   ([ADR-0048](../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md)).
+
 ### Comparison (0–100; higher = better)
 
 | Axis | GNOME+Vicinae | Hyprland+Vicinae | Evidence |

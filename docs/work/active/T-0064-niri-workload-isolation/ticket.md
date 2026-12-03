@@ -83,6 +83,8 @@ Environment: 4 GiB QEMU/KVM guest built from `nix/hosts/linux-niri/system.nix`, 
 
 **Test loop change, 2026-12-03.** The session and isolation tests now share one guest definition, `nix/tests/niri-vm-node.nix`: fixed configuration revision, no specialisation, one virtual CPU as before. The workload modules are unchanged. Rerun on the shared guest as two concurrent driver runs, each in its own bounded scope, and as the two sandboxed builds one after the other: isolation 7 of 7, session 2 of 2. `MemTotal` was 4,104,790,016 bytes, 8,192 more than in the table above; every percentage assertion passed.
 
+**Owner decision, 2026-12-03.** The owner confirmed the placement: the idle controller, the locker and the polkit agent run in `session.slice`, outside the `app.slice` workload ceiling. Limits of that protection: it covers an OOM at the `app.slice` or terminal ceilings; a global OOM, or a limit on a shared ancestor such as the user manager, can still reach them. The other ADR-0054 safeguards stay, and ADR-0054 itself is still proposed. Placement on the laptop is unverified until AC6.
+
 **Not run.**
 
 - `niri-install-test`, the install and recovery VM. It builds from the same changed home and system modules. Two build attempts stopped on binary-cache download timeouts before a guest started. Run it before freezing a destination kit from this revision.

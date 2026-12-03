@@ -10,7 +10,7 @@ forbids: []
 amends: []
 supersedes: []
 superseded_by: []
-related: [9, 14, 19, 25, 32, 37, 49, T-0028, T-0065]
+related: [9, 14, 19, 25, 32, 37, 49, 52, T-0028, T-0064, T-0065]
 ---
 # ADR-0053: Agent-aware terminal workspaces: Herdr versus tmux and Zellij
 Status: proposed · Date: 2026-12-03
@@ -137,6 +137,66 @@ All P0 gates mandatory. Numerical targets are proposed and may be revised by the
 | T7 — follow-up only for proved gaps | Optional read-only compatibility, native resume, remote/mobile or Orca; separate scope and authorisation |
 
 For implementation follow AGENTS.md: ADR contract BATS, relevant project/exact-target and memory-limit tests, full Bash suite for shared changes, shell lint, config validation, flake check, selected host closure build, chezmoi diff, report mode and disposable runtime verification. Record any untested platform/gate. Do not run a production update or reboot to test a multiplexer. No local runtime or BATS validation has been executed for this documentation proposal.
+
+## Direct personal value and marginal-benefit gate (2026-12-03 follow-up)
+
+The practical reason to use tmux is to keep interactive commands and terminal layouts available independently of the visible terminal client. Herdr's *additional* reason is to supervise agent sessions by exception, rather than polling each pane. Both already support multiplexing; Herdr is not required for parallel execution.
+
+| Daily workflow | Ghostty without a multiplexer | Existing tmux | Herdr incremental value |
+|---|---|---|---|
+| Long-running tests, Nix builds or sys-update | Can run normally; closing the terminal may terminate attached commands | Detach and reattach to a surviving server; retain terminal access | Same persistence class; an agent dashboard adds little for non-agent commands |
+| PHP/JS development, one agent, shell and logs | Multiple windows/tabs | Predictable split/layout, cwd and scripted workspace | Low incremental benefit if the owner already knows which pane needs attention |
+| Glyphbrace implementation plus independent review | Manually track which agent/pane is working | Named sessions and existing scripts | Potentially surface blocked or finished agents and jump directly to the correct workspace |
+| KitPact regression run, RestSift analysis, app-configs investigation | Switch projects/windows repeatedly | Separate project sessions | One attention overview across projects; less polling and fewer wrong-pane switches |
+| AI Monitoring experiments | Separate logs and agent sessions | Stable interactive sessions and reproducible launch scripts | Human-facing status only; use existing independent evidence for model cost, tool calls, test results and acceptance |
+| Work across desktop/laptop or SSH | Separate remote terminals | Attach to a remote tmux server using SSH | Potential unified local/remote status, but not a replacement for native Claude/Codex remote-control services |
+
+Illustrative workspace (not a screenshot or observed run):
+
+```text
+Glyphbrace    Claude architecture       BLOCKED — review request
+              Codex implementation      WORKING
+KitPact       regression runner         RUNNING (ordinary process)
+              Codex review              DONE — verification pending
+RestSift      OpenCode analysis         WORKING
+app-configs   sys-update                RUNNING (not an AI agent)
+```
+
+Agent state is not ordinary command progress; sys-update keeps its own observational progress/timing contract (ADR-0052). A terminal workspace does not determine whether a build is downloading or evaluating. Do not display inferred ordinary-process states as provider-confirmed agent states. Explicitly associate project, machine, session/pane ID, agent/task ID where available and current working directory. Use exact targets, distinguish duplicate project names across hosts, mark stale/disconnected state unknown, and keep timestamps/last observed state. A completed agent turn still requires independent tests and review.
+
+### Persistence is conditional, not a reliability guarantee
+
+| Event | Expected behavior / limitation |
+|---|---|
+| Detach, close a client, reconnect SSH | tmux/Herdr sessions survive only if their server and workers remain alive |
+| Desktop/compositor crash, logout, Home Manager switch | Depends on process placement, user-session lifetime and whether scopes/services are stopped; must be tested, not assumed |
+| Suspend | Live processes may survive but computation/network generally pause; reconnect is not uninterrupted execution |
+| OOM kill, explicit server stop, machine reboot | Original killed processes cannot be restored by a multiplexer; layout/conversation resume is distinct and may repeat work or cost |
+| Provider/network failure | Neither tool fixes provider availability or model errors; show stale/unknown, preserve native retries/permissions and existing evidence |
+
+Neither tool inherently improves model reasoning, code quality, test accuracy, token consumption, billing or command execution speed. More agents can increase total RAM, CPU, swap, network, spend and contention. Keep existing budget limits and do not use UI convenience to justify additional parallel paid work.
+
+### Quantify actual net value, not projected annual savings
+
+Compare the real current setup (tmux + existing scripts + provider notifications/remote-control health + AI monitoring where applicable), not a deliberately weakened tmux baseline. Record separate results for 1–3 agents and simulated/approved higher-concurrency sessions. Herdr is unlikely to justify a second tool when agent status is already reliably surfaced elsewhere. A threshold such as five concurrent agents is a hypothesis, not an adoption criterion.
+
+For each matched session log manual status checks, seconds spent checking, attention-driven switches, time from a real approval becoming available to human acknowledgement, false alerts, missed requests, setup/reconnect/troubleshooting effort and any lost work. Compare net human time: baseline checking/switching/maintenance time minus candidate checking/switching/maintenance time. Do not count unattended model wait time as human effort or double count a switch included in a check. Measure recovery and approval latency separately; do not claim that elapsed blocked time is all productive time saved.
+
+Illustration only: six agents, five manual checks per agent per hour, eight seconds per check, eight hours = 32 minutes of gross checking time. A hypothetical 50% reduction saves 16 minutes before setup and maintenance costs, not a measured daily saving or guaranteed productivity gain. Use actual session durations and counts, not this assumed daily workload. Keep AC-08 and add a proposed absolute gate of positive net time saved across the matched sessions after amortised setup/troubleshooting; report break-even in sessions based on actual setup cost and ongoing saving, or no break-even if savings are non-positive. No deployment if the only benefit is a prettier dashboard.
+
+### Critical local resource and failure-domain gap
+
+[Desktop stability](../../platforms/nixos/desktop-stability.md), [gui.nix](../../../nix/modules/home/gui.nix), [terminal-memory-limits.bats](../../../tests/bash/terminal-memory-limits.bats) and [T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md) show that the standalone desktop declares shared terminal RAM soft/hard limits of 60%/70% (swap 25%) and per-tab/service limits of 40%/50% (swap 12%). The outer app.slice limit is 90% RAM and 75% swap. These are declarations, not verified running values on every host; T-0064 records missing integrated Niri imports and unverified actual placement. The 2026-11-24 Home Manager switch incident stopped the terminal slice and remote-control services. Existing keep-old policy/watchdogs address that failure, not every possible multiplexer failure.
+
+A tmux or Herdr server may own many panes under its own cgroup rather than one Ghostty scope per pane. New clients may attach from different scopes without moving an existing server. Child placement and failure domain must be measured, not inferred from visible tabs or low multiplexer RSS. Adding Herdr must not move agents outside their intended resource caps, combine independent workload limits without approval, create a shared single point of failure that is materially worse than the baseline, or inadvertently stop/duplicate existing remote-control services.
+
+- AC-13 (P0): before prolonged/high-concurrency laptop trial, satisfy the applicable T-0064 isolation and recovery gates. In disposable VM, record actual client/server/worker cgroup membership, effective memory/swap caps, memory.events, CPU and process counts for tmux and Herdr (and Zellij); verify after detach/reconnect and a controlled configuration switch. No weakening of caps, broad kills or desktop/session service placement. Do not deliberately exhaust the daily host.
+- AC-14 (P0): exercise independent dummy pane failure, owned server failure, client crash, disconnect, suspend/resume and clean restart. Record which panes survive, loss radius and recovery effort; no false live-process recovery claims, silent duplicate jobs, unexpected automatic relaunch or existing native remote-control regression.
+- AC-15 (P1): measure marginal net supervision benefit against the real tmux+monitoring baseline using the protocol above. Include wrong-target and stale-state cases, and demonstrate positive net savings without increasing missed approvals, verification failure or cost. If equivalent or negative, retain tmux alone.
+
+### Additional transcript observations (not adoption requirements)
+
+The supplied reviewer also demonstrates mobile terminal control in Rex, Herdr Desktop's file tree/customisation and lack of the reviewer's desired embedded browser, T3 Code's settle-thread inbox, provider-limit/cost view, host load balancing and mobile browser interaction, and Orca's worktree board, rich editor, integrated browser, chat/terminal handoff and resource/cleanup UI. The author reports subjective remote responsiveness and UI preference on Macs, not quantified Linux resource or latency measurements. These are conditional product differences only. Browser import, mobile pairing, provider load balancing, plugins/mods, automatic cleanup and agent-to-agent delegation are outside the initial local TUI trial; do not install extra tools solely to reproduce the demo. Existing browser, editor, remote-control and monitoring tools remain owners unless a measured gap and separate owner decision justify change.
 
 ## Consequences
 

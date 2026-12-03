@@ -64,6 +64,7 @@ Environment: 4 GiB QEMU/KVM guest built from `nix/hosts/linux-niri/system.nix`, 
 - A second Ghostty tab or split was not opened. The drop-in matches the scope name prefix, so the first tab's result is expected to hold.
 - The test unlocks swaylock with SIGUSR1. Password unlock, suspend, zram and disk swap were not exercised.
 - The test node sets `vm.panic_on_oom=0`, the kernel default of the installed host. The NixOS test instrumentation otherwise panics the guest on any OOM.
+- The manual Dux trial starts `niri-dux-trial.service` with `systemd-run --user` and no slice, so a trial shell runs in `app.slice` under the 90% ceiling beside the workloads. Decide its placement before the shell trial. Not exercised in the guest.
 - The installed laptop has none of this until it boots a generation built from a revision that contains it.
 
 **Checks run on 2026-12-03** on the working PC, one at a time, each in a memory-bounded scope. All used the unchanged lock (SHA-256 `1ac949fc26a60449ed786240b17fe07d65676d5ddb2f1039b4440fe28a23735d`) on top of `9f315460`.
@@ -78,6 +79,13 @@ Environment: 4 GiB QEMU/KVM guest built from `nix/hosts/linux-niri/system.nix`, 
 | `niri-workload-isolation-vm-test`, driver run and sandboxed build | 7 of 7 subtests |
 | `niri-session-vm-test`, driver run | 2 of 2 subtests |
 | Evaluated `linux-desktop` unit texts, slices, service names and package count | Identical before and after |
+| `homeConfigurations.linux-desktop.activationPackage` at `9f315460` and at `5fe85bbe` | Same derivation, `7438cx21jrbz56a876pnhl2pap0jsb9i-home-manager-generation.drv`. Its output was already in the store |
+
+**Not run.**
+
+- `niri-install-test`, the install and recovery VM. It builds from the same changed home and system modules. Two build attempts stopped on binary-cache download timeouts before a guest started. Run it before freezing a destination kit from this revision.
+- `chezmoi diff` and `bash ops/update-all.sh` in report mode. Both read the live home of the working PC, which this VM-only pass left alone.
+- aarch64-darwin evaluation. `gui.nix` is also imported by the macOS home; the moved declarations keep their Linux guard.
 
 ## Owned files (proposed implementation boundary)
 

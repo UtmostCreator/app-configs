@@ -273,6 +273,12 @@
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
         inherit inputs self vars;
       };
+      # Only the driver: this test needs a GPU, which the build sandbox lacks.
+      packages.x86_64-linux.niri-graphical-vm-driver =
+        (import ./tests/niri-graphical.nix {
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          inherit inputs self vars;
+        }).driver;
 
       # VM smoke test for the pilot: boots it in QEMU (GDM, GNOME default,
       # niri login). Built on demand, not by `nix flake check`:

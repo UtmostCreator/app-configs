@@ -1,0 +1,186 @@
+import glob
+import json
+import os
+import resource
+import signal
+from datetime import timedelta
+
+
+def prepare_host():
+    # Call before machine.start(). niri's DRM backend refuses software
+    # rendering, so QEMU renders the guest's GPU through a GPU of this machine.
+    nodes = glob.glob("/dev/dri/renderD*")
+    if not any(os.access(node, os.R_OK | os.W_OK) for node in nodes):
+        raise Exception(
+            "no usable DRM render node under /dev/dri. The guest's virtual GPU needs one: "
+            "run this test's driver directly on a machine with a GPU, not as a sandboxed nix build."
+        )
+    # Without a display variable the driver passes -nographic, which switches
+    # off QEMU's egl-headless display. That display never reads the variable.
+    if "DISPLAY" not in os.environ and "WAYLAND_DISPLAY" not in os.environ:
+        os.environ["WAYLAND_DISPLAY"] = "unused-by-egl-headless"
+    # QEMU 11.1 segfaults in its EGL cleanup on every normal exit (seen with
+    # Mesa 26.1 radeonsi) and dumps a core holding the guest's memory.
+    # stop_without_cleanup avoids that exit; this stops the core file when a
+    # run ends some other way. QEMU inherits the limit.
+    resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
+
+
+def stop_without_cleanup(machine):
+    # End QEMU without its exit handlers; see prepare_host. The driver throws
+    # the guest's state away afterwards in any case. The driver's process
+    # handle is a wrapper, so the QEMU PID comes from the -pidfile option.
+    pidfile = machine.state_dir / "qemu.pid"
+    if machine.booted and pidfile.exists():
+        try:
+            os.kill(int(pidfile.read_text()), signal.SIGKILL)
+        except ProcessLookupError:
+            pass  # QEMU already died; the test reports why.
+        machine.wait_for_shutdown(timeout=timedelta(seconds=30))
+
+
+def run_graphical(machine, user, password, scripts):
+    # Log in through tuigreet. The session test covers the rejected password.
+    machine.wait_until_succeeds("pidof tuigreet")
+    machine.send_chars(f"{user}\n")
+    machine.wait_until_tty_matches("1", "(?i)password")
+    machine.send_chars(f"{password}\n")
+    uid = machine.succeed(f"id -u {user}").strip()
+    manager = f"--user -M {user}@.host"
+    session_units = ("niri", "swayidle", "polkit-soteria", "vicinae")
+    for unit in session_units:
+        machine.wait_until_succeeds(f"systemctl {manager} is-active {unit}.service")
+    machine.wait_until_succeeds(f"test -S /run/user/{uid}/niri.*.sock")
+    sock = machine.succeed(f"echo /run/user/{uid}/niri.*.sock").strip()
+    env = f"NIRI_SOCKET={sock} WINDOW_BACKEND=niri"
+    apps = f"/user.slice/user-{uid}.slice/user@{uid}.service/app.slice/"
+    terminals = apps + "app-terminals.slice/"
+    surfaces = f"ls -d /sys/fs/cgroup{terminals}app-ghostty-surface-transient-*.scope 2>/dev/null | wc -l"
+    measured = {}
+
+    def as_user(command):
+        return machine.succeed(f"su - {user} -c '{env} {command}'")
+
+    def niri(request):
+        return json.loads(as_user(f"niri msg --json {request}"))
+
+    def action(arguments):
+        as_user(f"niri msg action {arguments}")
+
+    def backend(command):
+        return as_user(f"bash -c \". {scripts}/window-backend.sh; {command}\"")
+
+    def cgroup(pid):
+        return machine.succeed(f"cut -d: -f3- /proc/{pid}/cgroup").strip()
+
+    def windows(app):
+        return [w for w in niri("windows") if app in (w["app_id"] or "").lower()]
+
+    def focused_id():
+        window = niri("focused-window")
+        return window["id"] if window else None
+
+    def wait_for(description, condition, seconds=30):
+        for _ in range(seconds * 2):
+            if condition():
+                return
+            machine.sleep(0.5)
+        raise Exception(f"timed out after {seconds} s waiting for {description}")
+
+    def typed_child(seconds):
+        # The cgroup of the `sleep <seconds>` typed into the focused tab.
+        find = f"for p in $(pgrep -x sleep); do grep -qa {seconds} /proc/$p/cmdline && echo $p; done"
+        machine.wait_until_succeeds(f"test -n \"$({find})\"", timeout=timedelta(seconds=30))
+        return cgroup(machine.succeed(find).split()[0])
+
+    def focus_and_settle(window_id):
+        # niri updates focus_timestamp only after a debounce, so wait for it.
+        before = {w["id"]: w["focus_timestamp"] for w in niri("windows")}[window_id]
+        action(f"focus-window --id {window_id}")
+        wait_for(f"window {window_id} to take focus", lambda: focused_id() == window_id)
+        wait_for(
+            f"the focus time of window {window_id}",
+            lambda: {w["id"]: w["focus_timestamp"] for w in niri("windows")}[window_id] not in (None, before),
+        )
+
+    with subtest("the compositor has a usable output"):
+        # Everything below needs keyboard focus, and niri gives no window focus
+        # without an output. Fail here, with the reason, instead of timing out.
+        try:
+            wait_for("an output", lambda: any(o.get("current_mode") is not None for o in niri("outputs").values()), 10)
+        except Exception:
+            raise Exception(
+                "niri has no display output, so no window can take keyboard focus. "
+                "The guest's virtual GPU gave niri no usable renderer. "
+                f"niri reported: {json.dumps(niri('outputs'))[:300]}"
+            )
+        output = next(o for o in niri("outputs").values() if o.get("current_mode") is not None)
+        mode = output["modes"][output["current_mode"]]
+        measured["output"] = f"{output['name']} mode {mode['width']}x{mode['height']}"
+
+    with subtest("an application started by niri takes keyboard focus in its own scope"):
+        action("spawn -- ghostty")
+        wait_for("a Ghostty window", lambda: len(windows("ghostty")) == 1, 60)
+        first = windows("ghostty")[0]
+        wait_for("Ghostty to take focus", lambda: focused_id() == first["id"])
+        assert cgroup(first["pid"]).startswith(apps + "app-niri-ghostty-")
+
+    with subtest("a command typed into a tab runs in that tab's memory scope"):
+        machine.wait_until_succeeds(f"test $({surfaces}) -eq 1")
+        machine.send_chars("sleep 987 &\n")
+        first_tab = typed_child(987)
+        assert first_tab.startswith(terminals + "app-ghostty-surface-transient-"), first_tab
+        assert machine.succeed(f"cat /sys/fs/cgroup{first_tab}/memory.max").strip() != "max"
+
+    with subtest("a second tab gets a scope of its own"):
+        machine.send_key("ctrl-shift-t")
+        machine.wait_until_succeeds(f"test $({surfaces}) -eq 2", timeout=timedelta(seconds=30))
+        machine.sleep(1)
+        machine.send_chars("sleep 986 &\n")
+        second_tab = typed_child(986)
+        assert second_tab.startswith(terminals + "app-ghostty-surface-transient-"), second_tab
+        assert second_tab != first_tab
+
+    with subtest("the window backend follows real focus changes"):
+        action("spawn -- ghostty")
+        wait_for("a second Ghostty window", lambda: len(windows("ghostty")) == 2, 60)
+        second = next(w for w in windows("ghostty") if w["id"] != first["id"])
+        action("spawn -- keepassxc")
+        wait_for("a KeePassXC window", lambda: len(windows("keepassxc")) == 1, 90)
+        other = windows("keepassxc")[0]
+        assert cgroup(other["pid"]).startswith(apps + "app-niri-keepassxc-")
+        # Focus order, oldest first: second Ghostty, first Ghostty, KeePassXC.
+        for window_id in (second["id"], first["id"], other["id"]):
+            focus_and_settle(window_id)
+        listed = json.loads(backend("wb_list"))
+        assert [w["id"] for w in listed][:3] == [other["id"], first["id"], second["id"]], listed
+        assert [w["id"] for w in listed if w["has_focus"]] == [other["id"]]
+        assert json.loads(backend("wb_focused"))["id"] == other["id"]
+        # The toggle helper returns to the Ghostty window used last.
+        as_user(f"bash {scripts}/vicinae-toggle-app.sh com.mitchellh.ghostty")
+        wait_for("the helper to focus the first Ghostty", lambda: focused_id() == first["id"])
+        # Pressed again while focused: nothing is hidden and focus stays.
+        as_user(f"bash {scripts}/vicinae-toggle-app.sh com.mitchellh.ghostty")
+        machine.sleep(1)
+        assert focused_id() == first["id"]
+        assert len(windows("ghostty")) == 2
+
+    with subtest("the locker takes the password and the session survives"):
+        machine.succeed("loginctl lock-sessions")
+        machine.wait_until_succeeds("pidof swaylock", timeout=timedelta(seconds=30))
+        machine.sleep(2)
+        machine.send_chars(f"{password}\n")
+        machine.wait_until_fails("pidof swaylock", timeout=timedelta(seconds=30))
+        for unit in session_units:
+            machine.succeed(f"systemctl {manager} is-active {unit}.service")
+        assert focused_id() == first["id"]
+
+    with subtest("xwayland-satellite does not loop on output offsets"):
+        count = int(machine.succeed("journalctl -b --no-pager | grep -c 'updated global output offset' || true"))
+        invalid = int(machine.succeed("journalctl -b --no-pager | grep -c 'output offset: 2147483647' || true"))
+        measured["xwayland_offset_updates"] = count
+        measured["xwayland_invalid_offsets"] = invalid
+        assert count < 100, f"xwayland-satellite logged {count} output offset updates"
+
+    measured["guest_memory_used_mib"] = int(machine.succeed("free -m | awk '/^Mem:/ {print $3}'"))
+    print(json.dumps({"niri": as_user("niri --version").strip(), "measured": measured}, indent=2))

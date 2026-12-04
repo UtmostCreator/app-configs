@@ -48,10 +48,10 @@ Owner direction, 3 December: the install and recovery guest is a release gate, n
 
 | Layer | Proves | How to run | When | Measured cost on the working PC |
 | --- | --- | --- | --- | --- |
-| 1. Shell contract tests | IPC parsing, focus order, error codes and argv, against fixtures | `bats tests/bash/window-backend*.bats` and the helper suites; `bash ops/run-bats.sh` for everything | Every change | Whole suite 884–905 s at two jobs |
+| 1. Shell contract tests | IPC parsing, focus order, error codes and argv, against fixtures | `bats tests/bash/window-backend*.bats` and the helper suites; `bash ops/run-bats.sh` for everything | Every change | Whole suite about 2 min at the default job count on 16 threads (109–133 s measured on 4 December); two jobs took 884–915 s before the runner stopped running the tests of one file in parallel below 12 jobs, and 288 s after |
 | 2. Graphical guest (P0) | The real compositor with a display output: keyboard focus, typing, application launch, focus order through the window backend, tab scopes, password unlock | `niri-graphical-vm-driver`, as a driver run | Changes to the session, the window helpers or the terminal limits | 30–33 s, 1.6 GiB |
 | 3. Session and workload-isolation guests (P0) | Greeter login, the declared session, cgroup ceilings, a bounded leaf OOM, session survival | `niri-session-vm-test` and `niri-workload-isolation-vm-test`, as sandboxed builds or driver runs | The same changes | 67 s for both sandboxed builds, one after the other |
-| 4. Install and recovery guest | Disko, LUKS, UEFI boot, rollback and offline rescue | `niri-install-test` | Release gate: before a destination kit is frozen | 973.93 s in the capped fixture recorded below |
+| 4. Install and recovery guest | Disko, LUKS, UEFI boot, rollback and offline rescue | `niri-install-test` | Release gate: before a destination kit is frozen | 307 s as a driver run on 4 December, in a scope capped at 9 GiB; 973.93 s in the capped fixture recorded below |
 | 5. Destination laptop | NVIDIA, suspend, external monitors and real devices | [Deferred physical acceptance](#deferred-physical-acceptance) | Cutover gate | Operator time |
 
 **Cause of the missing output.** niri 26.04 refuses software EGL renderers in its DRM backend (`src/backend/tty.rs`, "software EGL renderers are skipped") and has no option to allow them. The QEMU that NixOS tests use by default, `qemu-for-vm-tests`, has no GL. The guest therefore had a DRM device and no renderer.
@@ -73,7 +73,7 @@ Owner direction, 3 December: the install and recovery guest is a release gate, n
 | swaylock after `loginctl lock-sessions` accepts the typed password; niri, swayidle, the polkit agent and Vicinae stay active and focus returns | Passed |
 | `xwayland-satellite` logs fewer than 100 output-offset updates | Passed (4 per boot) |
 | Session guest, 2 subtests, and workload-isolation guest, 7 subtests | Passed on 3 December; the guest system and the session driver are unchanged by this work, so they were not rerun |
-| `niri-install-test` | Blocked, not failed: see below. Last pass 25 November on an earlier lock |
+| `niri-install-test` | Passed on 4 December at `fd9180a1`, 8 of 8 subtests, after the block below cleared |
 | Launch through the Vicinae window, VS Code integrated terminal, real Claude or Codex sessions, idle lock by timeout, suspend, zram or disk swap, several outputs | Untested |
 | The graphical guest on a GPU other than this PC's (Mesa 26.1.1, radeonsi) | Untested |
 | Everything in layer 5 | Untested |
@@ -81,6 +81,27 @@ Owner direction, 3 December: the install and recovery guest is a release gate, n
 No check failed. The graphical test passed 7 of 7 subtests in 12 of 12 runs with one virtual CPU and in 76 of 76 with four. All 76 and 2 of the 12 used this driver; the other 10 used the build before it, which differs only in the length of the output wait and one error path.
 
 **Install test blocked.** The build needs `NVIDIA-Linux-x86_64-620.73.04.run`, 479 MiB, which the binary cache does not carry, and the link delivered 6–80 KB/s. The one retry the owner approved on 3 December also could not finish and no further retry was made. No guest started, so this says nothing about the installation. Rerun it on a faster link before freezing a destination kit.
+
+**Install test passed, 4 December.** The link recovered (about 30 MB/s measured), the NVIDIA installer reached the store and the driver built. One driver run of `niri-install-test` at `fd9180a1`, alone on the PC in a scope capped at 9 GiB: 8 of 8 subtests in 307 s.
+
+| Subtest | Time |
+| --- | --- |
+| Install the target on a blank disk and enrol the user | 142 s |
+| Cold boot the installed closure through UEFI and LUKS, with the `nvidia-open` specialisation present | 22 s |
+| Prepare the ordinary user's workspace on first login while offline | 35 s |
+| Connect the isolated virtual Ethernet interface with NetworkManager | under 1 s |
+| Log into the installed Niri session and use its launch shortcuts | 10 s |
+| Boot a different generation with its greeter disabled | 23 s |
+| Restore the working generation at an authenticated TTY | 35 s |
+| Recover the previous generation from the offline installer | 39 s |
+
+What the pass covers and what it does not:
+
+- It covers the ext4 host on the current lock. The restore subtest runs the shipped `sys-update` in the guest: `sys-update --apply` stops with exit 1 on the edited checkout before it stages anything, and `sys-update rollback <generation>` sets the systemd-boot one-shot entry to the right loader entry. That is the boot-entry fix below, against a real loader on an installed system.
+- It does not stage an update: no `sys-update --apply` ran to completion in any guest.
+- It does not run `install.sh`. The test partitions with its own Disko call and installs with `nixos-install --system`; the installer script's mount and release functions are covered by the storage rehearsal below, and its full run only by the earlier ISO rehearsal recorded under [Verification record](#verification-record).
+- It says nothing about the Btrfs profile, the Kingston or the laptop.
+- Commits after `fd9180a1` that change the installed system need their own run before a destination kit is frozen from them.
 
 **Btrfs rehearsal, 4 December.** Separate from this ticket's ext4 installation path: the candidate Btrfs layout of [ADR-0051](../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#vm-rehearsal-2026-12-04) installed, cold-booted and recovered in a disposable guest. The Kingston and `layout.nix` are unchanged, and ext4 stays the layout this ticket installs.
 

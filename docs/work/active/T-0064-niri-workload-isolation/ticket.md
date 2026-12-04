@@ -89,7 +89,7 @@ Environment: 4 GiB QEMU/KVM guest built from `nix/hosts/linux-niri/system.nix`, 
 
 **Not run.**
 
-- `niri-install-test`, the install and recovery VM. It builds from the same changed home and system modules. Two build attempts stopped on binary-cache download timeouts before a guest started. Run it before freezing a destination kit from this revision. *Blocked, not failed, as of 2026-12-04:* the one approved retry also could not download the 479 MiB NVIDIA installer; details in [T-0032](../T-0032-niri-trial-session/ticket.md#validation-layers-and-the-graphical-guest-2026-12-04).
+- `niri-install-test`, the install and recovery VM. It builds from the same changed home and system modules. Two build attempts stopped on binary-cache download timeouts before a guest started. Run it before freezing a destination kit from this revision. *Blocked, not failed, at first:* the one approved retry also could not download the 479 MiB NVIDIA installer. *Passed later on 2026-12-04* at `fd9180a1`, 8 of 8 subtests, once the download went through; details in [T-0032](../T-0032-niri-trial-session/ticket.md#validation-layers-and-the-graphical-guest-2026-12-04).
 - `chezmoi diff` and `bash ops/update-all.sh` in report mode. Both read the live home of the working PC, which this VM-only pass left alone.
 - aarch64-darwin evaluation. `gui.nix` is also imported by the macOS home; the moved declarations keep their Linux guard.
 

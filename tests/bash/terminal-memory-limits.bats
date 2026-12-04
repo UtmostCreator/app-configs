@@ -37,6 +37,7 @@ setup_file() {
           codexRc = c.xdg.configFile."systemd/user/codex-remote-control.service.d/50-memory.conf".text;
           claudeSlice = c.xdg.configFile."systemd/user/claude-remote-control@.service.d/60-slice.conf".text;
           codexSlice = c.xdg.configFile."systemd/user/codex-remote-control.service.d/60-slice.conf".text;
+          vicinaePrefix = c.programs.vicinae.settings.providers.applications.preferences.launchPrefix or "";
         }' >"$LIMITS_JSON"
     export NIRI_JSON="$BATS_FILE_TMPDIR/niri.json"
     nix eval --json "path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config" \
@@ -51,6 +52,7 @@ setup_file() {
             ghostty = text "systemd/user/app-ghostty-surface-transient-.scope.d/50-memory.conf";
             swaylock = text "systemd/user/app-niri-swaylock-.scope.d/50-session-slice.conf";
             swayidleSlice = home.systemd.user.services.swayidle.Service.Slice or "";
+            vicinaePrefix = home.programs.vicinae.settings.providers.applications.preferences.launchPrefix or "";
             soteriaSlice = c.systemd.user.services.polkit-soteria.serviceConfig.Slice or "";
             gnomeOrAgentDropIns = builtins.filter (
               name: builtins.match "systemd/user/(vte-spawn-|claude-remote-control|codex-remote-control).*" name != null
@@ -133,4 +135,19 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
 
 @test "linux-niri: no GNOME Console or AI remote-control drop-in is pulled in" {
     [ "$(niri_field '.gnomeOrAgentDropIns | length')" = "0" ]
+}
+
+# An application chosen in the Vicinae window is a child of the Vicinae server
+# and stays in vicinae.service, where it shares one cgroup with the launcher
+# (measured in the graphical guest, 2026-12-04). With this prefix Vicinae asks
+# niri to start it, so it gets an app-niri-<command>-<pid>.scope like every
+# other application niri starts.
+@test "linux-niri: Vicinae hands the applications it starts to niri" {
+    [ "$(niri_field .vicinaePrefix)" = "niri msg action spawn --" ]
+}
+
+# niri does not run on the GNOME desktop: a niri prefix there would break
+# every launch.
+@test "linux-desktop: Vicinae keeps its own launcher" {
+    [ "$(field .vicinaePrefix)" = "" ]
 }

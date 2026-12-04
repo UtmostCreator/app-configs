@@ -332,6 +332,26 @@ def run_graphical(machine, user, password, scripts):
         assert task.startswith((apps + "app-code-", apps + "app-niri-code-")), task
         assert nearest_limit(task) == apps, nearest_limit(task)
 
+    with subtest("an application chosen in the Vicinae window starts in a scope of its own"):
+        # T-0064: without the launch prefix it would be a child of the Vicinae
+        # server, inside vicinae.service.
+        for window in windows("keepassxc"):
+            machine.succeed(f"kill {window['pid']}")
+        wait_for("KeePassXC to quit", lambda: not windows("keepassxc") and not running(["keepassxc", ".keepassxc-wrapped"]))
+        machine.send_key("alt-spc")
+        wait_for("the Vicinae window", lambda: any(layer["namespace"] == "vicinae" for layer in niri("layers")), 30)
+        wait_for("the Vicinae window to take the keyboard", lambda: niri("focused-window") is None, 30)
+        machine.sleep(2)
+        machine.send_chars("keepassxc")
+        machine.sleep(3)
+        machine.send_key("ret")
+        wait_for("KeePassXC from the Vicinae window", lambda: len(windows("keepassxc")) == 1, 60)
+        chosen = cgroup(windows("keepassxc")[0]["pid"])
+        assert chosen.startswith(apps + "app-niri-keepassxc-"), chosen
+        assert nearest_limit(chosen) == apps, nearest_limit(chosen)
+        in_vicinae = machine.succeed(f"cat /sys/fs/cgroup{apps}vicinae.service/cgroup.procs | xargs -r ps -o comm= -p").split()
+        assert not [name for name in in_vicinae if "keepass" in name.lower()], in_vicinae
+
     with subtest("the Claude and Codex command-line tools run inside their tab's memory scope"):
         # The real binaries, with no account and no network: they stay at
         # their first screen. What they start for a task is not exercised.

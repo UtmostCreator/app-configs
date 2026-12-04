@@ -46,7 +46,7 @@ in
     # Workload memory ceilings (T-0064): app.slice and the terminal budget.
     ../../modules/home/memory-limit.nix
     ../../modules/home/terminal-memory-limits.nix
-    # Window helpers with the Niri backend (T-0031); no key bindings yet.
+    # Window helpers with the Niri backend (T-0031); config.kdl binds the keys.
     ../../modules/home/niri-window-actions.nix
   ];
   home.stateVersion = "26.11";
@@ -104,6 +104,12 @@ in
     enableFirefoxIntegration = false;
     enableChromeIntegration = false;
     systemd.enable = true;
+    # An application chosen in the Vicinae window is otherwise a child of the
+    # Vicinae server and stays in vicinae.service (T-0064, measured in the
+    # graphical guest). With this prefix niri starts it, in an
+    # app-niri-<command>-<pid>.scope of its own under app.slice. Niri only:
+    # the GNOME desktop keeps Vicinae's own launcher.
+    settings.providers.applications.preferences.launchPrefix = "niri msg action spawn --";
   };
   services.swayidle = {
     enable = true;

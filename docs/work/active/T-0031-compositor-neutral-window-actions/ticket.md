@@ -138,6 +138,15 @@ The helper now:
 
 Three cases that pinned the old fallbacks now pin "left alone", and the cases that count window listings count one more, for the listing before the open. Known limit, pinned as such: the title has the folder's name, not its path. When the chosen project is not open and another open project has the same folder name, that one is focused; with two windows of that name the first listed wins (on niri the most recently used). [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md)'s criterion stays open for it. 22 cases pass, 13 of them failing before the change.
 
+**Progress, 2026-12-04: the recent-projects helper starts VS Code through niri.** On a backend with the `launch` capability the helper hands `code <path>` to `wb_launch` and no longer runs it as its own child; GNOME is unchanged. The cost, pinned by a case: niri reports only that it accepted the command, so a failure of `code` itself is not seen by the helper. A `code` that is not installed, or a refused spawn, still exits 1. 7 new cases, 4 failing first; 29 pass.
+
+Probed in the graphical guest with the built helper, real niri, real VS Code and its real history. Only Vicinae's picker was replaced, by a stub that selects a given path from the list the helper feeds it (one run, not a committed test):
+
+- The helper's reader listed both opened folders from VS Code's state file, while VS Code ran and after it quit.
+- With `app` and `app-configs` open and `app` the more recently used, choosing `app-configs` from another window focused the `app-configs` window and opened no new one. Choosing `app` focused `app`.
+- After VS Code quit, choosing a project started it with every `code` process in `app-niri-code-<pid>.scope` or in the `app-code-<pid>.scope` VS Code creates for itself, none in the scope of the shell that ran the helper.
+- The real picker: while Vicinae's first-run welcome window was open, `vicinae dmenu` showed nothing and the helper waited. With that window closed the picker appeared as a layer surface with exclusive keyboard focus.
+
 **Next, in order.**
 
 1. The toggle helper reads its own state file before the list order. On Niri no tracker keeps that file fresh, so it can point at an older window than niri's timestamp. Either skip the file when the backend orders by focus time, or feed it from niri's event stream.

@@ -109,7 +109,17 @@ before="$(wb_list | "$jq_bin" -c --arg c "$wm_class" '
 # window backend as vicinae-toggle-app.
 # Failures are surfaced (stderr + exit status), not swallowed: a failed
 # open must not look like success. `code` output stays quiet on success.
-if ! code_out="$("$code_bin" "$selected" 2>&1)"; then
+#
+# A backend that launches applications (niri) starts `code` itself, in a scope
+# of its own; as a child of this script VS Code would share the script's scope.
+# The backend only reports that it accepted the command, so on that path a
+# failure of `code` itself is not seen here.
+if wb_supports launch; then
+  if ! wb_launch "$code_bin" "$selected"; then
+    echo "vscode-recent-projects: could not start '$code_bin $selected'" >&2
+    exit 1
+  fi
+elif ! code_out="$("$code_bin" "$selected" 2>&1)"; then
   echo "vscode-recent-projects: 'code $selected' failed: $code_out" >&2
   exit 1
 fi

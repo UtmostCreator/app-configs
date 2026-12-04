@@ -83,7 +83,7 @@ echo "sleep $*" >>"$CALLS"
 EOF
     chmod +x "$STUBS"/*
     export PATH="$STUBS:$PATH"
-    unset BUS_FAIL ACTIVATE_FAIL CODE_FAIL WINDOWS_AFTER RECENTS
+    unset BUS_FAIL ACTIVATE_FAIL CODE_FAIL WINDOWS_AFTER RECENTS WINDOW_BACKEND NIRI_ACTION_FAIL VRP_CODE
 
     # Order matters: the first `code` window is neither focused nor a title
     # match, and the focused one is another project.
@@ -361,4 +361,84 @@ PY
     [ "$(cat "$MENU_INPUT")" = "$HOME/proj a
 $HOME/ws/x.code-workspace
 $HOME/proj-b" ]
+}
+
+# --- On niri (T-0031, T-0064) ---------------------------------------------------
+# Started as the helper's child, VS Code would live in the helper's scope. The
+# helper hands the command to niri, which gives VS Code a scope of its own.
+# The price: `code` runs outside the helper, so its exit status and output are
+# not seen here.
+
+# Selects the niri backend. `niri` records its argv and serves $NIRI_WINDOWS.
+use_niri() {
+    export WINDOW_BACKEND=niri
+    export NIRI_WINDOWS="$BATS_TEST_TMPDIR/niri-windows.json"
+    printf '#!/usr/bin/env bash\n(IFS="|"; printf "niri|%%s\\n" "$*") >>"$CALLS"\nif [ "$1 $2" = "msg action" ]; then [ "${NIRI_ACTION_FAIL:-0}" = 0 ]; exit; fi\ncat "$NIRI_WINDOWS"\n' >"$STUBS/niri"
+    chmod +x "$STUBS/niri"
+    jq -n '[
+      {id: 2, app_id: "code", title: "a.txt - other - Visual Studio Code", pid: 7, workspace_id: 1, is_focused: true, focus_timestamp: {secs: 300, nanos: 0}},
+      {id: 4, app_id: "code", title: "file - app-configs - Visual Studio Code", pid: 7, workspace_id: 1, is_focused: false, focus_timestamp: {secs: 200, nanos: 0}}
+    ]' >"$NIRI_WINDOWS"
+}
+
+niri_calls() { grep '^niri|' "$CALLS" || true; }
+
+@test "niri: VS Code is started by niri with the chosen folder, not by the helper" {
+    use_niri
+    export SELECTED="/work/my projects/app-configs"
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    niri_calls | grep -qxF 'niri|msg|action|spawn|--|code|/work/my projects/app-configs'
+    run grep -c '^code ' "$CALLS"
+    [ "$output" = 0 ]
+}
+
+@test "niri: the window that names the project is focused through niri" {
+    use_niri
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|focus-window|--id|4' ]
+    [ "$(activations)" -eq 0 ]
+}
+
+@test "niri: the windows are listed before niri is asked to start VS Code" {
+    use_niri
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls | head -n 2)" = 'niri|msg|--json|windows
+niri|msg|action|spawn|--|code|/work/app-configs' ]
+}
+
+@test "niri: a code command that does not exist exits 1, starting and focusing nothing" {
+    use_niri
+    VRP_CODE="$BATS_TEST_TMPDIR/no-such/code" run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" = *"no-such/code"* ]]
+    run grep -c 'spawn\|focus-window' "$CALLS"
+    [ "$output" = 0 ]
+}
+
+@test "niri: a failed spawn exits 1 and focuses nothing" {
+    use_niri
+    NIRI_ACTION_FAIL=1 run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" = *vscode-recent-projects:* ]]
+    run grep -c 'focus-window' "$CALLS"
+    [ "$output" = 0 ]
+}
+
+# Limit of this path: niri reports only that it accepted the command.
+@test "niri: a failure of code itself is not visible to the helper" {
+    use_niri
+    CODE_FAIL=1 run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "GNOME: code is still run by the helper, and its failure still exits 1" {
+    export CODE_FAIL=1
+    WINDOW_BACKEND=gnome run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    grep -qx 'code /work/app-configs' "$CALLS"
 }

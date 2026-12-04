@@ -36,6 +36,13 @@ wb_gnome_focus() { wb_gnome_call Activate "$1"; }
 wb_gnome_hide() { wb_gnome_call Minimize "$1"; }
 wb_gnome_move_resize() { wb_gnome_call MoveResize "$1" "$2" "$3" "$4" "$5"; }
 
+# GNOME has absolute geometry: vicinae-resize computes it from Mutter's
+# monitor layout and calls wb_move_resize.
+wb_gnome_resize_percent() {
+  echo "window-backend: the GNOME backend resizes by absolute geometry (wb_move_resize)" >&2
+  return 1
+}
+
 # GNOME hides the focused window instead (wb_hide).
 wb_gnome_focus_previous() {
   echo "window-backend: the GNOME backend does not track the previous window" >&2

@@ -3,6 +3,11 @@
 # Resizes the focused window to a percentage of the monitor it is on, centered
 # horizontally, below GNOME's top panel on the primary monitor.
 #
+# On a backend without absolute geometry (niri) the compositor does the
+# sizing: the helper hands it the window id and the two percentages
+# (wb_resize_percent) and reads no monitor layout. The rest of this header
+# describes the GNOME path.
+#
 # Monitor geometry comes from Mutter's DisplayConfig (GetCurrentState, read as
 # JSON via busctl by the window backend), the same logical layout MoveResize
 # works in. It follows
@@ -34,6 +39,30 @@ for v in "$pct_w" "$pct_h"; do
     exit 2
   fi
 done
+
+# A backend that sizes by percentage itself (niri). No focused window is not
+# an error for a key press; an unreachable compositor and a refused resize are.
+if wb_supports resize_percent; then
+  json="$(wb_focused)"
+  case $? in
+    0) ;;
+    3)
+      echo "vicinae-resize: no focused window" >&2
+      exit 0
+      ;;
+    *)
+      echo "vicinae-resize: cannot read the focused window from $wb_backend" >&2
+      exit 1
+      ;;
+  esac
+  id="$(printf '%s' "$json" | jq -r '.id // empty' 2>/dev/null)"
+  [ -n "$id" ] || { echo "vicinae-resize: no focused window" >&2; exit 0; }
+  if ! wb_resize_percent "$id" "$pct_w" "$pct_h"; then
+    echo "vicinae-resize: $wb_backend did not resize window $id" >&2
+    exit 1
+  fi
+  exit 0
+fi
 
 # Graceful degradation: if the Vicinae extension D-Bus service is not on the
 # bus (extension disabled or incompatible with the running GNOME), do nothing

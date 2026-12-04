@@ -31,6 +31,9 @@ binds {
     F1 hotkey-overlay-title="Brave: focus or open" { spawn "vicinae-toggle-app" "brave-browser" "--" "brave"; }
     Alt+Shift+E hotkey-overlay-title="VS Code: focus or open" { spawn "vicinae-toggle-app" "code" "--" "code"; }
     Alt+1 hotkey-overlay-title="KeePassXC: focus or open" { spawn "vicinae-toggle-app" "org.keepassxc.KeePassXC" "--" "keepassxc"; }
+    // The same key and sizes as on GNOME. niri sizes the focused window to
+    // 75% of the output's width and its full working height, and centres it.
+    Alt+Shift+F hotkey-overlay-title="Resize to 75% width, centred" { spawn "vicinae-resize" "75" "100"; }
     Super+Alt+L hotkey-overlay-title="Lock" { spawn "swaylock" "-f"; }
     Mod+Shift+E { quit; }
     Mod+Shift+Slash { show-hotkey-overlay; }

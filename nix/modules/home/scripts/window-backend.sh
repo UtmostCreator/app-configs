@@ -12,12 +12,17 @@
 #   wb_focus_previous              go back to the window focused before the
 #                                  current one (for a backend that cannot hide)
 #   wb_move_resize <id> <x> <y> <w> <h>
+#   wb_resize_percent <id> <width%> <height%>
+#                                  size a window as a share of its output and
+#                                  centre it (for a backend with no absolute
+#                                  geometry)
 #   wb_launch <command> [arg...]   start an application as the compositor
 #                                  starts its own (niri: in a scope named
 #                                  after the command)
 #   wb_supports <function>         succeed if the backend implements it:
 #                                  list, focused, outputs, focus, hide,
-#                                  focus_previous, move_resize, launch,
+#                                  focus_previous, move_resize,
+#                                  resize_percent, launch,
 #                                  recency_order (a capability,
 #                                  not a function: wb_list prints the most
 #                                  recently focused window first; without it
@@ -60,5 +65,6 @@ wb_focus() { "wb_${wb_backend}_focus" "$@"; }
 wb_hide() { "wb_${wb_backend}_hide" "$@"; }
 wb_focus_previous() { "wb_${wb_backend}_focus_previous"; }
 wb_move_resize() { "wb_${wb_backend}_move_resize" "$@"; }
+wb_resize_percent() { "wb_${wb_backend}_resize_percent" "$@"; }
 wb_launch() { "wb_${wb_backend}_launch" "$@"; }
 wb_supports() { "wb_${wb_backend}_supports" "$@"; }

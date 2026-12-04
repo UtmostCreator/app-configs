@@ -10,17 +10,20 @@ let
   # when it is sourced. Tested by tests/bash/niri-window-actions-wiring.bats.
   #
   # Packaged: vicinae-toggle-app and vscode-recent-projects, which need only
-  # wb_list and wb_focus. Not packaged: vicinae-resize (needs wb_move_resize and
-  # absolute geometry, which niri has not) and vicinae-focus-tracker (writes the
-  # GNOME-only state file; vicinae-toggle-app ignores that file on niri).
+  # wb_list and wb_focus, and vicinae-resize, which on niri hands the window
+  # id and the percentages to the compositor (wb_resize_percent) in place of
+  # the absolute geometry niri has not. Not packaged: vicinae-focus-tracker.
+  # It polls to write a state file that only the GNOME path reads; niri keeps
+  # the focus order itself (wb_list is most recently focused first), so no
+  # service and no polling is needed here.
   #
   # To start an application that is not running, vicinae-toggle-app has niri
   # spawn the command given after `--` (wb_launch), so it gets a scope of its
   # own, app-niri-<command>-<pid>.scope, not a place inside vicinae.service.
   # A binding therefore passes the command: <app_id> [wm_class] -- <command>.
   #
-  # nix/hosts/linux-niri/config.kdl binds the application keys and Alt+E to
-  # them (owner decision, 2026-12-04). Not verified on hardware.
+  # nix/hosts/linux-niri/config.kdl binds the application keys, Alt+E and
+  # Alt+Shift+F to them (owner decision, 2026-12-04). Not verified on hardware.
   windowBackend = ''
     export WINDOW_BACKEND=niri
   ''
@@ -54,6 +57,18 @@ in
       ''
       + windowBackend
       + builtins.readFile ./scripts/vscode-recent-projects.sh
+    ))
+    (pkgs.writeShellScriptBin "vicinae-resize" (
+      ''
+        export PATH=${
+          lib.makeBinPath [
+            pkgs.niri
+            pkgs.jq
+          ]
+        }:$PATH
+      ''
+      + windowBackend
+      + builtins.readFile ./scripts/vicinae-resize.sh
     ))
   ];
 }

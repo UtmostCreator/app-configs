@@ -2,7 +2,7 @@ Source: local
 
 # T-0031: Compositor-neutral window actions (refactor)
 
-Status: in progress (backend interface and GNOME backend on main dea74d4, 25d7ca8; niri backend library exists and the helpers are packaged on the Niri host; four application keys and Alt+E bound by owner decision and passing in the graphical guest, not verified on hardware; remaining: the laptop checks and the open refinement items)
+Status: in progress (backend interface and GNOME backend on main dea74d4, 25d7ca8; niri backend library exists and the helpers are packaged on the Niri host; four application keys, Alt+E and the Alt+Shift+F resize bound and passing in the graphical guest, not verified on hardware; no focus tracker on Niri, which keeps the order itself; remaining: the laptop checks and the open refinement items)
 
 **Niri delivery · 23 November 2026 · 50% (2/4) · P0 daily-use cutover · high complexity.** Priority raised from P1 by the owner on 2026-12-03: the Niri install has no GNOME fallback, so the Niri backend is mandatory before that install becomes the daily system. Backend contract recorded. GNOME backend landed. Implement the Niri backend, then verify focus and keyboard parity on hardware. The Niri session provides a test platform before the daily-use decision. [T-0032](../T-0032-niri-trial-session/ticket.md) · [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) · [ADR-0045](../../../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md) · [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md)
 Niri desktop installation and component decision register: [ADR-0046](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md). Related register gap: G05 (Niri window/MRU/hide/restore and bilingual parity).
@@ -45,7 +45,7 @@ Backend capability (not portable): hide-if-focused, the same key restores. GNOME
 - niri backend passes the same checklist under that criterion (needs the T-0032 session; T-0032 in turn needs this niri backend only for parity sign-off, so there is no hard cycle: spec and GNOME refactor first, niri backend after the T-0032 session exists).
 
 ## Open checks
-- `wb_niri_focused` returns 2 ("not the expected JSON") when no window is focused, because niri answers `null`. No packaged Niri caller uses it yet; fix it before `vicinae-resize` is ported (found in the review before integration, 2026-12-04).
+- Closed 2026-12-04: `wb_niri_focused` returned 2 ("not the expected JSON") when no window is focused, because niri answers `null`. It now returns 3 for that case and keeps 2 for a broken reply; `vicinae-resize`, its first packaged caller, treats 3 as nothing to do.
 - Whether niri gets a hide emulation: UNVERIFIED. Cyrillic binding behaviour: letter bindings work under the Russian layout in the graphical guest (2026-12-04); unverified on the laptop.
 
 ## Reference implementation refinement (2026-12-02)
@@ -180,3 +180,34 @@ Limits of that evidence:
 3. A Niri-only module that packages the helper with `WINDOW_BACKEND=niri`, without importing `gui.nix`.
 4. Owner decisions before any binding: which keys, and whether a hide emulation is wanted. The Cyrillic twins look unnecessary (probe above). Decided on 2026-12-04, see above.
 5. The helper's error text still names the GNOME extension.
+
+**Progress, 2026-12-04 (evening): resize ported, and no focus tracker on Niri.** The last two GNOME-only helpers named in this ticket.
+
+*Resize.* Niri still has no absolute geometry, so `wb_move_resize` stays unsupported there. A new capability, `resize_percent` (niri only), sizes a window as a share of its output by window id: `wb_resize_percent <id> <width%> <height%>` issues `set-window-width`, `set-window-height` and `center-window`, each with `--id`. `vicinae-resize` asks the backend first: where `resize_percent` is supported it passes the focused window's id and the two percentages and never reads Mutter's layout; everywhere else it runs the GNOME path, whose text is unchanged. The helper is packaged on the Niri host with the niri backend inlined, and `config.kdl` binds GNOME's key, Alt+Shift+F, to `vicinae-resize 75 100`. Mod+F stays `maximize-column`.
+
+Measured in the graphical guest before writing it (1280x800, niri 26.04, one run):
+
+| State of the window | 75% width, 100% height | Centring |
+| --- | --- | --- |
+| Tiled, alone in its column | 932 x 768 (gaps come off) | `center-window` exits 0; niri reports no position for a tiled window |
+| After `maximize-column` (Mod+F) | 932 wide again; the key is not dead | as above |
+| Floating | 960 x 800, exactly the share of the output | position (160, 0): centred on both axes |
+| Fullscreen | no change while fullscreen; the width applies once it leaves fullscreen | not measured |
+| One of two windows in a column | the width applies to the whole column; the height request changed nothing | not measured |
+| A window id that does not exist | niri exits 0 | none |
+
+`set-window-height 100%` gives the full working height, and `reset-window-height` does nothing for a floating window, so the helper always sends the percentage. Both size actions work on a window that is not focused.
+
+*Focus tracker.* Not ported, by design. On GNOME the tracker polls every 0.25 s to write a state file, because the extension's window list carries no order of use. Niri orders windows itself: `wb_list` on niri is most recently focused first (`recency_order`), the toggle helper already ignores its state file there, and the second press uses niri's own `focus-window-previous`. So focus tracking on Niri is niri's native recency, with no service and no polling, which is also the owner's constraint of 2026-12-04. The graphical guest asserts both sides: list order follows real focus changes through the installed helper, and no `vicinae-focus-tracker` unit or process exists.
+
+*Status of a read with no focused window.* `wb_niri_focused` now returns 3 when niri answers `null`, and 2 only for a reply that is not a window. The Bats case that pinned 2 for `null` pins 3, a requirement change made before the first caller was packaged. With no focused window the key does nothing and the helper exits 0; an unreachable compositor or a refused resize exits 1 and names niri, as the toggle helper does.
+
+Checked:
+
+- Tests first: 13 of the new or changed Bats cases failed before the change (backend 4, helper 5, wiring 4). After it the eight window-helper suites pass, 174 cases, with no GNOME assertion edited. The GNOME cases of `vicinae-resize.bats` and `window-actions-wiring.bats` are untouched.
+- Graphical guest, real key presses, the new subtest passed in 10 of 10 runs (15 of 15 subtests in 9 of them; the tenth failed later, in the Vicinae window subtest, see [T-0064](../T-0064-niri-workload-isolation/ticket.md)): Alt+Shift+F on a narrowed tiled window gives 932 x 768; after `maximize-column` it gives 932 wide again; on the same window floating it gives 960 x 800 at (160, 0). The assertions are relative to the output (70 to 75% of the width tiled, exactly 75% and centred when floating).
+- GNOME PC: of the 151 packages of `homeConfigurations.linux-desktop`, the four window helpers change and nothing else. Their text differs only by added lines: the new dispatcher entry and its comment, a GNOME `wb_gnome_resize_percent` that refuses, and in `vicinae-resize` the branch that GNOME does not take because its backend does not declare `resize_percent`.
+
+Not verified: anything on hardware, a second monitor, a scaled output, a window in a multi-window column beyond the one measurement above, and the tiled centring, which niri does not report.
+
+Delivery: the four helpers of the confirmed portability defect now all have a Niri answer (toggle, recent projects, resize, and native recency in place of the tracker). What remains is the laptop check of every binding and the reference-refinement items still unticked above.

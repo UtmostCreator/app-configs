@@ -15,13 +15,14 @@
 # Niri has no minimise and no absolute window geometry, so hide and
 # move-resize are unsupported: both fail without calling niri, and
 # wb_supports says so. In place of hide it offers focus_previous, the window
-# focused before the current one. recency_order is supported: wb_list order is the
-# recency order, so callers need no state of their own to find the last-used
-# window.
+# focused before the current one. In place of move-resize it offers
+# resize_percent, a share of the output by window id. recency_order is
+# supported: wb_list order is the recency order, so callers need no state of
+# their own to find the last-used window.
 #
 # Tools come from PATH unless WB_NIRI or WB_JQ name them.
 # Exit status of a read: 0 = printed, 1 = the niri call failed, 2 = the reply
-# was not the expected JSON.
+# was not the expected JSON, 3 = no window is focused (wb_focused only).
 
 wb_niri_msg() { "${WB_NIRI:-niri}" msg "$@" 2>/dev/null; }
 
@@ -53,11 +54,16 @@ wb_niri_list() {
     else empty end"
 }
 
+# niri answers `null` when no window is focused; that is status 3, not a
+# broken reply.
 wb_niri_focused() {
-  wb_niri_read focused-window "
+  local raw
+  raw="$(wb_niri_msg --json focused-window)" || return 1
+  [ "$raw" != null ] || return 3
+  printf '%s' "$raw" | "${WB_JQ:-jq}" -ce "
     select(type == \"object\" and (.id | type) == \"number\")
     | (.layout.window_size // [null, null]) as \$size
-    | $wb_niri_window + {width: \$size[0], height: \$size[1]}"
+    | $wb_niri_window + {width: \$size[0], height: \$size[1]}" 2>/dev/null || return 2
 }
 
 wb_niri_outputs() { wb_niri_msg --json outputs; }
@@ -104,9 +110,31 @@ wb_niri_move_resize() {
   return 1
 }
 
+# wb_niri_resize_percent <id> <width%> <height%>: size the window as a share
+# of its output and centre it. Measured in the graphical test guest
+# (1280x800, niri 26.04): 75% wide is 932 px tiled and 960 px floating, 100%
+# high is the full working height; both work on a window that is not focused
+# and after maximize-column. A floating window is centred on both axes; a
+# tiled one has its column centred, which niri does not report back. In a
+# column of several windows the width applies to the column and the height
+# request changed nothing. A fullscreen window keeps its size until it leaves
+# fullscreen. niri exits 0 for an id that does not exist.
+wb_niri_resize_percent() {
+  local value
+  [ $# -eq 3 ] || return 1
+  for value in "$@"; do
+    case "$value" in
+      '' | *[!0-9]*) return 1 ;;
+    esac
+  done
+  wb_niri_msg action set-window-width --id "$1" "$2%" >/dev/null || return 1
+  wb_niri_msg action set-window-height --id "$1" "$3%" >/dev/null || return 1
+  wb_niri_msg action center-window --id "$1" >/dev/null
+}
+
 wb_niri_supports() {
   case "${1:-}" in
-    list | focused | outputs | focus | focus_previous | launch | recency_order) return 0 ;;
+    list | focused | outputs | focus | focus_previous | resize_percent | launch | recency_order) return 0 ;;
     *) return 1 ;;
   esac
 }

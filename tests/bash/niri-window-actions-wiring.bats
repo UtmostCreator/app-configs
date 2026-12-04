@@ -30,15 +30,21 @@ setup() {
     [ "$output" = 1 ]
 }
 
-@test "the module packages the toggle helper and the recent-projects helper" {
-    run grep -c 'writeShellScriptBin "vicinae-toggle-app"' "$MODULE"
-    [ "$output" = 1 ]
-    run grep -c 'writeShellScriptBin "vscode-recent-projects"' "$MODULE"
-    [ "$output" = 1 ]
+# vicinae-resize joined on 2026-12-04: the niri backend gained a percent
+# resize by window id. The focus tracker stays GNOME-only: niri keeps the
+# focus order itself, so nothing has to poll for it.
+@test "the module packages the toggle, recent-projects and resize helpers, and no focus tracker" {
+    for helper in vicinae-toggle-app vscode-recent-projects vicinae-resize; do
+        echo "helper: $helper"
+        run grep -c "writeShellScriptBin \"$helper\"" "$MODULE"
+        [ "$output" = 1 ]
+    done
+    run grep -cE 'writeShellScriptBin "vicinae-focus-tracker"|vicinae-focus-tracker\.sh' "$MODULE"
+    [ "$output" = 0 ]
 }
 
 @test "the module reads the same helper bodies as gui.nix" {
-    for body in vicinae-toggle-app.sh vscode-recent-projects.sh; do
+    for body in vicinae-toggle-app.sh vscode-recent-projects.sh vicinae-resize.sh; do
         echo "body: $body"
         grep -qF "./scripts/$body" "$MODULE"
         grep -qF "./scripts/$body" "$GUI"
@@ -109,6 +115,13 @@ bind_of() {
     [ "$output" = 0 ]
 }
 
+# GNOME binds <Alt><Shift>f to `vicinae-resize 75 100` (gnome-keybindings.nix).
+@test "Alt+Shift+F mirrors GNOME's resize key, and Mod+F still maximizes the column" {
+    [ "$(bind_of 'Alt\+Shift\+F')" = 'Alt+Shift+F { spawn "vicinae-resize" "75" "100"; }' ]
+    grep -qF "'@PROFILE@/bin/vicinae-resize 75 100'" "$BATS_TEST_DIRNAME/window-actions-wiring.bats"
+    [ "$(bind_of 'Mod\+F')" = 'Mod+F { maximize-column; }' ]
+}
+
 @test "Mod+T still opens a new Ghostty window and Alt+Space still toggles Vicinae" {
     [ "$(bind_of 'Mod\+T')" = 'Mod+T { spawn "ghostty"; }' ]
     [ "$(bind_of 'Alt\+Space')" = 'Alt+Space { spawn "vicinae" "toggle"; }' ]
@@ -133,7 +146,7 @@ bind_of() {
 
 # --- Evaluated config (needs nix) ---------------------------------------------
 
-@test "evaluated: the Niri host installs both helpers with the niri backend inlined" {
+@test "evaluated: the Niri host installs the helpers with the niri backend inlined" {
     command -v nix >/dev/null || skip "nix not installed"
     command -v jq >/dev/null || skip "jq not installed"
     # The Niri host's Home Manager config is part of its NixOS system.
@@ -144,9 +157,19 @@ bind_of() {
       in {
         toggle = map (p: p.text) (named "vicinae-toggle-app");
         recent = builtins.length (named "vscode-recent-projects");
+        resize = map (p: p.text) (named "vicinae-resize");
+        tracker = builtins.length (named "vicinae-focus-tracker");
+        trackerService = home.systemd.user.services ? vicinae-focus-tracker;
       }')"
     [ "$(jq '.toggle | length' <<< "$evaluated")" -eq 1 ]
     [ "$(jq '.recent' <<< "$evaluated")" -eq 1 ]
+    [ "$(jq '.resize | length' <<< "$evaluated")" -eq 1 ]
+    [ "$(jq '.tracker' <<< "$evaluated")" -eq 0 ]
+    [ "$(jq '.trackerService' <<< "$evaluated")" = false ]
+    resize_text="$(jq -r '.resize[0]' <<< "$evaluated")"
+    [[ "$resize_text" = *"export WINDOW_BACKEND=niri"* ]]
+    [[ "$resize_text" = *wb_niri_resize_percent* ]]
+    [[ "$resize_text" != *wb_gnome_list* ]]
     text="$(jq -r '.toggle[0]' <<< "$evaluated")"
     [[ "$text" = *"export WINDOW_BACKEND=niri"* ]]
     [[ "$text" = *wb_niri_list* ]]

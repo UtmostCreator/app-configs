@@ -3,9 +3,9 @@
 # of window-backend.sh (T-0031).
 #
 # Scope: the mandatory contract only. Windows are listed most recently focused
-# first, a window is focused by id, an application is started by niri, and hide
-# and move/resize are declared unsupported. The key bindings are checked in
-# niri-window-actions-wiring.bats.
+# first, a window is focused by id, an application is started by niri, a
+# window is sized by percentage, and hide and absolute move/resize are declared
+# unsupported. The key bindings are checked in niri-window-actions-wiring.bats.
 #
 # fixtures/niri-ipc/windows-guest-26.04.json is `niri msg --json windows` as
 # niri 26.04 printed it in the linux-niri test guest on 2026-12-03. That guest
@@ -160,8 +160,16 @@ windows() { # one JSON window per argument
     [ "$(niri_calls)" = 'niri|msg|--json|focused-window' ]
 }
 
-@test "wb_focused: no focused window returns 2, a failed call returns 1" {
+# niri answers `null` when no window is focused. That is not a broken reply, so
+# it has a status of its own (changed from 2 on 2026-12-04, before the first
+# caller, vicinae-resize, was packaged for niri).
+@test "wb_focused: no focused window returns 3, a broken reply 2, a failed call 1" {
     echo 'null' >"$PAYLOAD"
+    wb wb_focused
+    [ "$status" -eq 3 ]
+    [ -z "$output" ]
+
+    echo '{"id":"three"}' >"$PAYLOAD"
     wb wb_focused
     [ "$status" -eq 2 ]
     [ -z "$output" ]
@@ -502,4 +510,49 @@ niri|msg|action|spawn|--|keepassxc' ]
     echo '[]' >"$PAYLOAD"
     NIRI_ACTION_FAIL=1 run bash "$SCRIPTS/vicinae-toggle-app.sh" org.keepassxc.KeePassXC -- keepassxc
     [ "$status" -eq 1 ]
+}
+
+
+# --- Resizing (T-0031) -----------------------------------------------------------
+# niri has no absolute geometry, so wb_move_resize stays unsupported. It can
+# size a window as a share of its output by id; measured in the graphical
+# linux-niri guest on 2026-12-04 (1280x800): 75% wide gives 932 px tiled and
+# 960 px floating, 100% high the full working height, and both work on a
+# window that is not focused. An unknown id exits 0.
+
+@test "wb_resize_percent: sets width and height by id as percentages, then centres the window" {
+    wb wb_resize_percent 7 75 100
+    [ "$status" -eq 0 ]
+    [ "$output" = "" ]
+    [ "$(cat "$CALLS")" = "niri|msg|action|set-window-width|--id|7|75%
+niri|msg|action|set-window-height|--id|7|100%
+niri|msg|action|center-window|--id|7" ]
+}
+
+@test "wb_resize_percent: an id or percentage that is missing or not a number never reaches niri" {
+    for arguments in '' '7' '7 75' 'x 75 100' '7 wide 100' '7 75 1e2' '7 75% 100' '7 -5 100'; do
+        echo "arguments: $arguments"
+        # shellcheck disable=SC2086
+        wb wb_resize_percent $arguments
+        [ "$status" -ne 0 ]
+    done
+    [ ! -s "$CALLS" ]
+}
+
+@test "wb_resize_percent: a failed action fails and nothing further is asked" {
+    NIRI_ACTION_FAIL=1 wb wb_resize_percent 7 75 100
+    [ "$status" -ne 0 ]
+    [ "$(cat "$CALLS")" = 'niri|msg|action|set-window-width|--id|7|75%' ]
+}
+
+@test "wb_supports: only niri declares resize_percent, and move_resize stays unsupported there" {
+    wb wb_supports resize_percent
+    [ "$status" -eq 0 ]
+    wb wb_supports move_resize
+    [ "$status" -ne 0 ]
+    WINDOW_BACKEND=gnome wb wb_supports resize_percent
+    [ "$status" -ne 0 ]
+    WINDOW_BACKEND=gnome wb wb_resize_percent 7 75 100
+    [ "$status" -ne 0 ]
+    [ ! -s "$CALLS" ]
 }

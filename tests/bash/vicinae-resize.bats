@@ -194,3 +194,87 @@ moved() { cat "$CALLS"; }
     [ "$status" -eq 2 ]
     [ -z "$(moved)" ]
 }
+
+# --- Niri backend (T-0031) -------------------------------------------------------
+# Niri has no absolute geometry and no top panel to stay clear of. The helper
+# asks the backend for a share of the output by window id (wb_resize_percent)
+# and never reads Mutter's layout. `niri` is a stub: it records its argv and
+# serves $NIRI_FOCUSED as the reply to `focused-window`.
+
+niri_backend() {
+    export WINDOW_BACKEND=niri
+    export NIRI_FOCUSED="$BATS_TEST_TMPDIR/focused.json"
+    cat >"$STUBS/niri" <<'STUB'
+#!/usr/bin/env bash
+(IFS='|'; printf 'niri|%s\n' "$*") >>"$CALLS"
+echo "niri noise" >&2
+if [ "$1 $2" = "msg action" ]; then
+  [ "${NIRI_ACTION_FAIL:-0}" = 0 ]
+  exit
+fi
+[ "${NIRI_FAIL:-0}" = 0 ] || exit 1
+cat "$NIRI_FOCUSED"
+STUB
+    chmod +x "$STUBS/niri"
+    # The GNOME tools must stay unused: any call lands in $CALLS.
+    for tool in gdbus busctl; do
+        printf '#!/usr/bin/env bash\necho "%s $*" >>"$CALLS"\nexit 1\n' "$tool" >"$STUBS/$tool"
+    done
+    echo '{"id":7,"title":"t","app_id":"app","pid":100,"workspace_id":1,"is_focused":true,"is_floating":false,"layout":{"window_size":[616,768]},"focus_timestamp":{"secs":5,"nanos":1}}' >"$NIRI_FOCUSED"
+}
+
+@test "niri: the focused window is sized by id to the default 75% x 100% and centred" {
+    niri_backend
+    resize
+    [ "$status" -eq 0 ]
+    [ "$(moved)" = "niri|msg|--json|focused-window
+niri|msg|action|set-window-width|--id|7|75%
+niri|msg|action|set-window-height|--id|7|100%
+niri|msg|action|center-window|--id|7" ]
+}
+
+@test "niri: the percentages given are passed on, and Mutter is never asked" {
+    niri_backend
+    resize 50 80
+    [ "$status" -eq 0 ]
+    [ "$(moved | sed -n 2,3p)" = "niri|msg|action|set-window-width|--id|7|50%
+niri|msg|action|set-window-height|--id|7|80%" ]
+    run grep -cE '^(gdbus|busctl) ' "$CALLS"
+    [ "$output" = 0 ]
+}
+
+@test "niri: no focused window exits 0, resizes nothing and does not blame GNOME" {
+    niri_backend
+    echo null >"$NIRI_FOCUSED"
+    resize 75 100
+    [ "$status" -eq 0 ]
+    [ "$(moved)" = "niri|msg|--json|focused-window" ]
+    [[ "$output" = *"no focused window"* ]]
+    [[ "$output" != *GNOME* ]]
+    [[ "$output" != *"niri noise"* ]]
+}
+
+@test "niri: an unreachable compositor exits 1, names niri and resizes nothing" {
+    niri_backend
+    NIRI_FAIL=1 resize 75 100
+    [ "$status" -eq 1 ]
+    [ "$(moved)" = "niri|msg|--json|focused-window" ]
+    [[ "$output" = *niri* ]]
+    [[ "$output" != *GNOME* ]]
+}
+
+@test "niri: a refused resize exits 1 and says so" {
+    niri_backend
+    NIRI_ACTION_FAIL=1 resize 75 100
+    [ "$status" -eq 1 ]
+    [[ "$output" = *"did not resize"* ]]
+}
+
+@test "niri: invalid percentages are rejected before niri is asked anything" {
+    niri_backend
+    resize 0 100
+    [ "$status" -eq 2 ]
+    resize 75 abc
+    [ "$status" -eq 2 ]
+    [ -z "$(moved)" ]
+}

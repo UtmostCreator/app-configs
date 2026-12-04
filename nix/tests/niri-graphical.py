@@ -213,6 +213,58 @@ def run_graphical(machine, user, password, scripts):
         as_user(toggle_ghostty)
         wait_for("the helper to ignore its stale state file", lambda: focused_id() == first["id"])
 
+    with subtest("Alt+Shift+F sizes the focused window to 75% of the output, tiled and floating"):
+        # GNOME's key and sizes. niri has no absolute geometry, so the helper
+        # hands niri the window id and the percentages. No focus tracker runs:
+        # the order the subtest above relied on is niri's own.
+        as_user('grep -q "export WINDOW_BACKEND=niri" "$(command -v vicinae-resize)"')
+        machine.fail(f"systemctl {manager} cat vicinae-focus-tracker.service")
+        machine.fail("grep -qs vicinae-focus /proc/[0-9]*/comm")
+        area = next(o["logical"] for o in niri("outputs").values() if o.get("logical"))
+        wide, high = area["width"], area["height"]
+
+        def layout():
+            return next(w["layout"] for w in niri("windows") if w["id"] == first["id"])
+
+        def size():
+            return layout()["window_size"]
+
+        # Tiled, alone in its column. Start narrow and short so both change.
+        action(f"set-window-width --id {first['id']} 40%")
+        action(f"set-window-height --id {first['id']} 50%")
+        wait_for("the window to shrink", lambda: size()[0] < 0.45 * wide and size()[1] < 0.55 * high)
+        assert focused_id() == first["id"]
+        machine.send_key("alt-shift-f")
+        # Gaps come off a tiled window: 932 of 1280 and 768 of 800 measured.
+        wait_for("the tiled window at 75% width", lambda: 0.70 * wide <= size()[0] <= 0.75 * wide)
+        wait_for("the tiled window at full working height", lambda: 0.90 * high <= size()[1] <= high)
+        measured["resize_tiled"] = size()
+        # After maximize-column the key still takes effect.
+        action("maximize-column")
+        wait_for("the maximized column", lambda: size()[0] > 0.90 * wide)
+        machine.send_key("alt-shift-f")
+        wait_for("75% width after maximize-column", lambda: 0.70 * wide <= size()[0] <= 0.75 * wide)
+        # Floating: exactly the share of the output, centred on both axes.
+        action(f"toggle-window-floating --id {first['id']}")
+        action(f"set-window-width --id {first['id']} 40%")
+        wait_for("the floating window to shrink", lambda: size()[0] < 0.45 * wide)
+        assert focused_id() == first["id"]
+        machine.send_key("alt-shift-f")
+        wait_for(
+            "the floating window at 75% x 100%",
+            lambda: abs(size()[0] - 0.75 * wide) <= 1 and abs(size()[1] - high) <= 1,
+        )
+        wait_for(
+            "the floating window to be centred",
+            lambda: abs(layout()["tile_pos_in_workspace_view"][0] - (wide - size()[0]) / 2) <= 1
+            and abs(layout()["tile_pos_in_workspace_view"][1] - (high - size()[1]) / 2) <= 1,
+        )
+        measured["resize_floating"] = size() + layout()["tile_pos_in_workspace_view"]
+        action(f"toggle-window-floating --id {first['id']}")
+        wait_for("the window to tile again", lambda: layout()["tile_pos_in_workspace_view"] is None)
+        if focused_id() != first["id"]:
+            focus_and_settle(first["id"])
+
     with subtest("probe: a letter binding under the Russian layout"):
         # T-0031 asks whether niri needs Cyrillic twins of its letter bindings.
         # Mod+O toggles the overview, which niri reports; the same key types a

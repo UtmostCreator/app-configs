@@ -390,14 +390,36 @@ def run_graphical(machine, user, password, scripts):
         for window in windows("keepassxc"):
             machine.succeed(f"kill {window['pid']}")
         wait_for("KeePassXC to quit", lambda: not windows("keepassxc") and not running(["keepassxc", ".keepassxc-wrapped"]))
-        machine.send_key("alt-spc")
-        wait_for("the Vicinae window", lambda: any(layer["namespace"] == "vicinae" for layer in niri("layers")), 30)
-        wait_for("the Vicinae window to take the keyboard", lambda: niri("focused-window") is None, 30)
-        machine.sleep(2)
-        machine.send_chars("keepassxc")
-        machine.sleep(3)
-        machine.send_key("ret")
-        wait_for("KeePassXC from the Vicinae window", lambda: len(windows("keepassxc")) == 1, 60)
+
+        def vicinae_open():
+            return any(layer["namespace"] == "vicinae" for layer in niri("layers"))
+
+        # Typed keys reach the Vicinae window through QEMU. In 1 of 10 runs
+        # Enter started nothing and Vicinae logged no launch, so the gesture
+        # is repeated once and the attempts are recorded. What is asserted is
+        # where the application lands, not that the first Enter is accepted.
+        for attempt in (1, 2):
+            machine.send_key("alt-spc")
+            wait_for("the Vicinae window", vicinae_open, 30)
+            wait_for("the Vicinae window to take the keyboard", lambda: niri("focused-window") is None, 30)
+            machine.sleep(2)
+            machine.send_chars("keepassxc")
+            machine.sleep(3)
+            machine.send_key("ret")
+            try:
+                wait_for("KeePassXC from the Vicinae window", lambda: len(windows("keepassxc")) == 1, 30)
+                break
+            except Exception:
+                if attempt == 2:
+                    raise
+                print(f"Vicinae window launch, attempt 1: nothing started; window still open: {vicinae_open()}")
+                for _ in range(5):
+                    if not vicinae_open():
+                        break
+                    machine.send_key("esc")
+                    machine.sleep(1)
+                assert not vicinae_open(), "the Vicinae window did not close"
+        measured["vicinae_window_launch_attempts"] = attempt
         chosen = cgroup(windows("keepassxc")[0]["pid"])
         assert chosen.startswith(apps + "app-niri-keepassxc-"), chosen
         assert nearest_limit(chosen) == apps, nearest_limit(chosen)

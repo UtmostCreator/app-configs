@@ -58,7 +58,7 @@ closes, move its directory from [`active/`](active/README.md) to
 | [T-0061: Karabiner docs say Right Cmd, the config uses Left Cmd (docs)](active/T-0061-karabiner-left-cmd-docs/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
 | [T-0062: Canonical project context pages are still unfilled templates (docs)](active/T-0062-fill-canonical-project-context/ticket.md) | open (verified 2026-11-21 with qmd and grep; not started) | 2026-11-21 |
 | [T-0063: Install and bootstrap docs disagree on the first-run command (docs)](active/T-0063-unify-first-run-install-docs/ticket.md) | open (verified 2026-11-21; not started) | 2026-11-21 |
-| [T-0064: Protect the integrated Niri session from runaway developer workloads](active/T-0064-niri-workload-isolation/ticket.md) | in progress (5/7 criteria met in evaluation and a disposable guest on 2026-12-03; open: uncovered launch paths, laptop session after recovery and owner approval) | 2026-12-02 |
+| [T-0064: Protect the integrated Niri session from runaway developer workloads](active/T-0064-niri-workload-isolation/ticket.md) | in progress (5/7 criteria met in evaluation and a disposable guest; the Vicinae window launch is fixed and the VS Code terminal and Claude/Codex placements measured on 2026-12-04; open: Claude/Codex task processes on Niri, an owner decision on a VS Code limit, laptop session after recovery and owner approval) | 2026-12-02 |
 | [T-0065: Disposable development VM for unfamiliar repositories](active/T-0065-disposable-development-vm/ticket.md) | open (design and manual workflow drafted) | 2026-11-30 |
 
 Archived tickets: see [archive/](archive/README.md).

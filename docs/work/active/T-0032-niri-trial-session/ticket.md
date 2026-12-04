@@ -82,6 +82,8 @@ No check failed. The graphical test passed 7 of 7 subtests in 12 of 12 runs with
 
 **Install test blocked.** The build needs `NVIDIA-Linux-x86_64-620.73.04.run`, 479 MiB, which the binary cache does not carry, and the link delivered 6–80 KB/s. The one retry the owner approved on 3 December also could not finish and no further retry was made. No guest started, so this says nothing about the installation. Rerun it on a faster link before freezing a destination kit.
 
+**Btrfs rehearsal, 4 December.** Separate from this ticket's ext4 installation path: the candidate Btrfs layout of [ADR-0051](../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#vm-rehearsal-2026-12-04) installed, cold-booted and recovered in a disposable guest. The Kingston, `layout.nix`, the installer and the verifier are unchanged, and ext4 stays the layout this ticket installs.
+
 **Performance baseline** (working PC, guest of 4 GiB, each run in a 5 GiB memory-bounded scope, nothing else heavy running):
 
 | Measurement | Value |

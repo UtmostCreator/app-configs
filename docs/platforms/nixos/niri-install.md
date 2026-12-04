@@ -54,6 +54,17 @@ nix build --max-jobs 1 --cores 2 --no-update-lock-file --no-link -L ./nix#niri-i
 
 The session and workload-isolation tests boot one shared guest, `nix/tests/niri-vm-node.nix`, with a fixed configuration revision. A commit that leaves that guest unchanged reuses both results from the store; the install test keeps the real revision and is rebuilt. To retry an edited test script without a rebuild, build the test's `.driver` output once and run its `bin/nixos-test-driver --test-script <file>` in a memory-bounded scope with a short `TMPDIR`. `QEMU_OPTS="-smp 4"` shortens such a driver run by about a quarter; the packaged tests keep one virtual CPU because 1 run in 25 with four timed out.
 
+Niri has no display output in those two guests, so no window takes keyboard focus there. A third test boots the same system with a virtual GL GPU for the checks that need focus: typing into a terminal, window focus order and unlocking with the password. It renders through a GPU of the machine that runs it, which the Nix build sandbox does not offer, so build its driver and run that, about 30 s:
+
+```bash
+nix build --max-jobs 1 --cores 2 --no-update-lock-file -o result-niri-graphical ./nix#niri-graphical-vm-driver
+run=$(mktemp -d /tmp/ng.XXXXXX)
+(cd "$run" && systemd-run --user --scope -p MemoryMax=5G -p MemorySwapMax=1G -- \
+  env TMPDIR="$run" XDG_RUNTIME_DIR="$run" timeout 300 "$OLDPWD"/result-niri-graphical/bin/nixos-test-driver)
+```
+
+It stops at once when the machine has no usable DRM render node, and at its first subtest when Niri still has no output. The install test stays the release gate for installation and recovery; it is not needed for each change to the session.
+
 Record the repository SHA, lockfile digest, hardware revision, host output and resulting system store path. Retain the project ISO store path and SHA-256 and verify that digest on the transferred image. Build status, session VM results, UEFI disk rehearsal and hardware acceptance each have their own entry. The deployed system and Home Manager state versions are compatibility choices. Keep them fixed during routine dependency updates.
 
 ## 3. Test the VM, then the older laptop

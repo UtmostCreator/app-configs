@@ -33,14 +33,74 @@ Each percentage covers the listed checkpoints for the named scope. Complexity re
 | --- | --- | --- | --- | --- | --- |
 | [T-0029](../T-0029-nixos-system-ownership/ticket.md) System ownership | P0 laptop / independent PC work | High | 50% (2/4) | GNOME pilot built · Dedicated laptop output built | Review the destination module · Resolve the existing PC takeover separately |
 | [T-0030](../../archive/2026/T-0030-validator-nixos-programs-and-niri/ticket.md) Configuration ownership (closed 2026-12-03) | P0 build | Medium | 100% (3/3) | Positive and negative fixture suites passed · Six evaluated user profiles passed · Disposable chezmoi render checked the KDL exclusion | Repeat these checks if the deployment revision changes the relevant modules. |
-| [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) Window actions | P0 daily-use cutover | High | 50% (2/4) | Backend contract recorded · GNOME backend landed | Implement the Niri backend · Verify focus and keyboard parity on hardware |
+| [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) Window actions | P0 daily-use cutover | High | 50% (2/4) | Backend contract recorded · GNOME backend landed | Wire the helpers to the Niri backend on the Niri host (the backend library exists and follows real focus in the graphical guest) · Verify focus and keyboard parity on hardware |
 | [T-0033](../T-0033-refresh-stale-migration-docs/ticket.md) Migration documentation | P2 maintenance | Medium | 100% (8/8) | The eight documentation checks, including the non-authoritative marking audit | Verify the Vicinae extension comment against the pinned build · Add fetched sources to the stale-table rows |
 | [T-0064](../T-0064-niri-workload-isolation/ticket.md) Workload isolation | P1; P0 before prolonged AI or developer workloads | Medium | 71% (5/7) | Integrated limits declared · Guest placement and kernel ceilings measured · Bounded guest leaf OOM contained · Regression suites extended · Stability guide corrected | Finish the uncovered launch paths · Confirm a sustained session on the laptop after recovery and owner approval |
 | [T-0042](../T-0042-install-selection/ticket.md) Installer selection | P0 Niri selector | Medium | 100% (3/3) | Explicit locked build tested · Conflicting selection rejected · Installed-host legacy bootstrap guard tested | The original selection ticket retains its separate real-Mac checks and extension decisions. |
 
 3 December guest checks, after T-0064 changed the Niri home and system modules on top of `9f315460` (lock SHA-256 `1ac949fc26a60449ed786240b17fe07d65676d5ddb2f1039b4440fe28a23735d`): the session VM passed both subtests and the new workload-isolation VM passed all seven. The install and recovery VM was not rerun: two builds stopped on binary-cache download timeouts before a guest started. Its last pass is the 25 November run on an earlier lock. These are guest results and add no delivery milestone. A destination kit frozen before this revision lacks the memory limits, so freeze milestone 2 from a revision that contains them or plan one more generation on the laptop.
 
-Xwayland observation, 3 December, guest only: with four virtual CPUs, `xwayland-satellite` 0.8.3 logged a burst of about 300 `updated global output offset: 2147483647x2147483647` lines in 4 of 20 session-test runs. In one further run it logged 30,470 such lines in a minute and the first Ghostty window did not appear within the timeout, so 1 run in 25 failed. In 15 runs with one virtual CPU no burst occurred and all passed. The cause is not diagnosed and the laptop has several cores, so watch the first terminal launch and the journal of `xwayland-satellite` during hardware acceptance. The packaged guest tests keep one virtual CPU. Added later the same day: Niri has no display output in the test guest: `niri msg --json outputs` prints `{}`, because neither the emulated VGA nor the virtio GPU of the test QEMU gives it a usable renderer. No window ever has keyboard focus there, so anything that needs typing into a window cannot run in this guest. Compositor key bindings and `niri msg` actions do work. An output offset of 2147483647 fits a compositor with no output, so the burst may be specific to this guest. That is a lead, not a diagnosis.
+Xwayland observation, 3 December, guest only: with four virtual CPUs, `xwayland-satellite` 0.8.3 logged a burst of about 300 `updated global output offset: 2147483647x2147483647` lines in 4 of 20 session-test runs. In one further run it logged 30,470 such lines in a minute and the first Ghostty window did not appear within the timeout, so 1 run in 25 failed. In 15 runs with one virtual CPU no burst occurred and all passed. The cause is not diagnosed and the laptop has several cores, so watch the first terminal launch and the journal of `xwayland-satellite` during hardware acceptance. The packaged guest tests keep one virtual CPU. Added later the same day: Niri has no display output in the test guest: `niri msg --json outputs` prints `{}`, because neither the emulated VGA nor the virtio GPU of the test QEMU gives it a usable renderer. No window ever has keyboard focus there, so anything that needs typing into a window cannot run in this guest. Compositor key bindings and `niri msg` actions do work. An output offset of 2147483647 fits a compositor with no output, so the burst may be specific to this guest. That is a lead, not a diagnosis. Followed up on 4 December in [Validation layers and the graphical guest](#validation-layers-and-the-graphical-guest-2026-12-04).
+
+### Validation layers and the graphical guest (2026-12-04)
+
+Owner direction, 3 December: the install and recovery guest is a release gate, not a step in every backend iteration, and the missing display output in the test guest is a P0 testing-infrastructure issue under this ticket. The layers are independent. A lower layer never stands in for a higher one, and none of them makes Niri ready for daily use before layer 5.
+
+| Layer | Proves | How to run | When | Measured cost on the working PC |
+| --- | --- | --- | --- | --- |
+| 1. Shell contract tests | IPC parsing, focus order, error codes and argv, against fixtures | `bats tests/bash/window-backend*.bats` and the helper suites; `bash ops/run-bats.sh` for everything | Every change | Whole suite 884–905 s at two jobs |
+| 2. Graphical guest (P0) | The real compositor with a display output: keyboard focus, typing, application launch, focus order through the window backend, tab scopes, password unlock | `niri-graphical-vm-driver`, as a driver run | Changes to the session, the window helpers or the terminal limits | 30–33 s, 1.6 GiB |
+| 3. Session and workload-isolation guests (P0) | Greeter login, the declared session, cgroup ceilings, a bounded leaf OOM, session survival | `niri-session-vm-test` and `niri-workload-isolation-vm-test`, as sandboxed builds or driver runs | The same changes | 67 s for both sandboxed builds, one after the other |
+| 4. Install and recovery guest | Disko, LUKS, UEFI boot, rollback and offline rescue | `niri-install-test` | Release gate: before a destination kit is frozen | 973.93 s in the capped fixture recorded below |
+| 5. Destination laptop | NVIDIA, suspend, external monitors and real devices | [Deferred physical acceptance](#deferred-physical-acceptance) | Cutover gate | Operator time |
+
+**Cause of the missing output.** niri 26.04 refuses software EGL renderers in its DRM backend (`src/backend/tty.rs`, "software EGL renderers are skipped") and has no option to allow them. The QEMU that NixOS tests use by default, `qemu-for-vm-tests`, has no GL. The guest therefore had a DRM device and no renderer.
+
+**Fix, VM configuration only.** `nix/tests/niri-graphical.nix` boots the system of layer 3 (`nix/tests/niri-vm-node.nix`, the same system derivation) with the pinned `qemu_kvm` and `-vga none -device virtio-vga-gl -display egl-headless`. No test framework was added, niri was not upgraded, and no host module changed. QEMU renders through a DRM render node of the machine that runs the test. The Nix build sandbox has none, so the flake exports only the driver, `niri-graphical-vm-driver`. For the same reason the session test itself was not switched to GL and `niri-login.py` got no output assertion: both must keep passing as sandboxed builds, where no output exists.
+
+**Fail-fast checks.** Before the guest boots, the test stops if no DRM render node is usable; a sandboxed build of it ended in 6 s with that message. The first subtest then requires an output with a current mode within 10 s and names the cause otherwise; run against the guest without GL, the test stopped at that subtest with that message. Keyboard and focus subtests run only after both.
+
+**Results, 4 December**, on the working PC, guest only, on the worktree branch at `ca86ea09` (lock SHA-256 `1ac949fc26a60449ed786240b17fe07d65676d5ddb2f1039b4440fe28a23735d`), driver `d2ldbmb1av1vbdcncv7dddcpyyd3pvca-nixos-test-driver-linux-niri-graphical`:
+
+| Check | Status |
+| --- | --- |
+| Display output present (`Virtual-1`, 1280x800) | Passed |
+| Ghostty started with `niri msg action spawn` takes keyboard focus and runs in `app.slice/app-niri-ghostty-<pid>.scope` | Passed |
+| A command typed into the tab runs in `app-terminals.slice/app-ghostty-surface-transient-<pid>.scope`, which has a `memory.max` | Passed |
+| A second tab (Ctrl+Shift+T) gets its own scope | Passed |
+| KeePassXC started the same way runs in its own `app-niri-keepassxc-<pid>.scope` | Passed |
+| After three real focus changes the Niri window backend lists the windows most recently focused first, reports the focused one, and the toggle helper returns to the Ghostty window used last; a second press hides nothing | Passed |
+| swaylock after `loginctl lock-sessions` accepts the typed password; niri, swayidle, the polkit agent and Vicinae stay active and focus returns | Passed |
+| `xwayland-satellite` logs fewer than 100 output-offset updates | Passed (4 per boot) |
+| Session guest, 2 subtests, and workload-isolation guest, 7 subtests | Passed on 3 December; the guest system and the session driver are unchanged by this work, so they were not rerun |
+| `niri-install-test` | Blocked, not failed: see below. Last pass 25 November on an earlier lock |
+| Launch through the Vicinae window, VS Code integrated terminal, real Claude or Codex sessions, idle lock by timeout, suspend, zram or disk swap, several outputs | Untested |
+| The graphical guest on a GPU other than this PC's (Mesa 26.1.1, radeonsi) | Untested |
+| Everything in layer 5 | Untested |
+
+No check failed. The graphical test passed 7 of 7 subtests in 12 of 12 runs with one virtual CPU and in 76 of 76 with four. All 76 and 2 of the 12 used this driver; the other 10 used the build before it, which differs only in the length of the output wait and one error path.
+
+**Install test blocked.** The build needs `NVIDIA-Linux-x86_64-620.73.04.run`, 479 MiB, which the binary cache does not carry, and the link delivered 6–80 KB/s. The one retry the owner approved on 3 December also could not finish and no further retry was made. No guest started, so this says nothing about the installation. Rerun it on a faster link before freezing a destination kit.
+
+**Performance baseline** (working PC, guest of 4 GiB, each run in a 5 GiB memory-bounded scope, nothing else heavy running):
+
+| Measurement | Value |
+| --- | --- |
+| Graphical driver run, one vCPU, 12 runs | 30–33 s wall, test script 30.3–32.5 s |
+| Graphical driver run, four vCPUs, 76 runs | 26–35 s wall, mean 28.8 s |
+| Peak resident memory of the largest process (QEMU) | 1.58–1.60 GiB with one vCPU (1,652,796–1,682,228 KiB), at most 1.68 GiB with four |
+| Guest memory in use at the end of the script | 806–815 MiB |
+| Boot to the first subtest | About 15 s |
+| Driver rebuild after a test-script change | 3 to 5 small derivations, 6 s. The guest system is not rebuilt |
+| Download | 33.1 MiB once, for `qemu_kvm` (10 store paths). Nothing else was fetched |
+| Cache reuse | The guest system derivation is the one the session and isolation tests use, and the session driver's store path did not change |
+| Session driver run, for comparison (3 December) | About 30 s, 1.66–1.74 GiB |
+
+The drivers and `qemu_kvm` are held by garbage-collector roots outside the repository, so a collection does not force a new download.
+
+**Xwayland with a working output.** Every run logged 4 `updated global output offset` lines per boot, 3 of them with the invalid value 2147483647, and no burst: 12 runs with one vCPU and 76 with four. Without an output, 5 of 25 four-vCPU runs showed a burst on 3 December. The burst therefore follows the missing output in this guest. The three invalid lines remain, so the hardware check of the first terminal launch stays.
+
+**QEMU exit crash.** QEMU 11.1.2 segfaults in its EGL cleanup whenever it exits normally with this display (Mesa `si_destroy_context` under `egl_cleanup`), and systemd stored a core dump of up to 330 MB each time. The test now ends QEMU with SIGKILL through a pid file and sets the core limit to zero as a second guard. Runs after that change left no core dump, including a run made to fail on purpose.
 
 Earlier VM result: `a464c0dxyllg2nbhbvsqamlynpic7i5k-vm-test-run-linux-niri-install-recovery`. Its installer digest matched that development record. The [physical incident report](physical-install-2026-11-24.md) covers subsequent laptop boots and outstanding acceptance.
 

@@ -76,6 +76,8 @@ Nothing was installed and no key binding changed. Delivery stays at 2 of 4: the 
 
 **Not verified.** Niri has no display output in the test guest, so nothing is ever focused there. A true `is_focused`, a non-null `focus_timestamp` and the order after real focus changes are covered by fixtures only and need the laptop.
 
+**Verified in the graphical guest, 2026-12-04.** With a virtual GL GPU the guest has an output and real focus ([T-0032](../T-0032-niri-trial-session/ticket.md#validation-layers-and-the-graphical-guest-2026-12-04), `nix/tests/niri-graphical.nix`). Two Ghostty windows and KeePassXC were focused in a known order with `niri msg action focus-window`, waiting each time for niri's debounced `focus_timestamp`. `wb_list` then returned the three most recently focused first, exactly one window had `has_focus`, `wb_focused` named it, and the unchanged toggle helper moved focus back to the Ghostty window used last; pressed again, it hid nothing and focus stayed. That replaces the fixture-only evidence for real niri 26.04 output. Still open: the laptop, key bindings, the two layouts, and items 1 to 5 below. Delivery stays at 2 of 4.
+
 **Effect on existing hosts.** The dispatcher and the GNOME backend text changed (accepted names, `wb_gnome_supports`), and both are inlined into the GNOME helpers. `homeConfigurations.linux-desktop.activationPackage` therefore changes from `7438cx21…` to `w521scdw…`; the GNOME argv and exit codes are pinned by the unchanged GNOME cases. The Niri host and its guest tests evaluate to the same derivations as before.
 
 **Next, in order.**

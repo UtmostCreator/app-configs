@@ -12,7 +12,10 @@
 #   wb_move_resize <id> <x> <y> <w> <h>
 #   wb_supports <function>         succeed if the backend implements it:
 #                                  list, focused, outputs, focus, hide,
-#                                  move_resize
+#                                  move_resize, recency_order (a capability,
+#                                  not a function: wb_list prints the most
+#                                  recently focused window first; without it
+#                                  the list order says nothing about use)
 #
 # Reads print to stdout and return non-zero (printing nothing) on failure;
 # actions return the backend's exit status and leave output handling to the

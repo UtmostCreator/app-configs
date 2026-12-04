@@ -224,3 +224,21 @@ brave " ]
     [ "$(ls "$XDG_RUNTIME_DIR/vicinae-toggle-app")" = "my_app_odd_class" ]
     [ "$(cat "$XDG_RUNTIME_DIR/vicinae-toggle-app/my_app_odd_class")" = 77 ]
 }
+
+# --- T-0031: the state file keeps winning on GNOME. --------------------------
+# GNOME's List order comes from the extension and has no recency guarantee, so
+# the focus tracker's state file stays the source of "last used" there.
+
+@test "GNOME: a remembered window beats the list order" {
+    echo 21 >"$XDG_RUNTIME_DIR/vicinae-toggle-app/brave-browser"
+    WINDOW_BACKEND=gnome run bash "$SCRIPT" brave-browser
+    [ "$status" -eq 0 ]
+    [[ "$(cat "$CALLS")" = *".Activate 21" ]]
+}
+
+@test "GNOME: an unreachable extension asks whether the GNOME extension is enabled" {
+    export BUS_FAIL=1
+    run bash "$SCRIPT" brave-browser
+    [ "$status" -eq 1 ]
+    [[ "$output" = *"is the Vicinae GNOME extension enabled?"* ]]
+}

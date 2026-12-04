@@ -141,6 +141,15 @@ def run_graphical(machine, user, password, scripts):
         assert second_tab.startswith(terminals + "app-ghostty-surface-transient-"), second_tab
         assert second_tab != first_tab
 
+    with subtest("a split gets a scope of its own"):
+        machine.send_key("ctrl-shift-o")
+        machine.wait_until_succeeds(f"test $({surfaces}) -eq 3", timeout=timedelta(seconds=30))
+        machine.sleep(1)
+        machine.send_chars("sleep 985 &\n")
+        split = typed_child(985)
+        assert split.startswith(terminals + "app-ghostty-surface-transient-"), split
+        assert split not in (first_tab, second_tab)
+
     with subtest("the window backend follows real focus changes"):
         action("spawn -- ghostty")
         wait_for("a second Ghostty window", lambda: len(windows("ghostty")) == 2, 60)
@@ -156,14 +165,57 @@ def run_graphical(machine, user, password, scripts):
         assert [w["id"] for w in listed][:3] == [other["id"], first["id"], second["id"]], listed
         assert [w["id"] for w in listed if w["has_focus"]] == [other["id"]]
         assert json.loads(backend("wb_focused"))["id"] == other["id"]
-        # The toggle helper returns to the Ghostty window used last.
-        as_user(f"bash {scripts}/vicinae-toggle-app.sh com.mitchellh.ghostty")
+        # The installed helper carries the niri backend and returns to the
+        # Ghostty window used last.
+        toggle = f"XDG_RUNTIME_DIR=/run/user/{uid} vicinae-toggle-app com.mitchellh.ghostty"
+        as_user('grep -q "export WINDOW_BACKEND=niri" "$(command -v vicinae-toggle-app)"')
+        as_user(toggle)
         wait_for("the helper to focus the first Ghostty", lambda: focused_id() == first["id"])
         # Pressed again while focused: nothing is hidden and focus stays.
-        as_user(f"bash {scripts}/vicinae-toggle-app.sh com.mitchellh.ghostty")
+        as_user(toggle)
         machine.sleep(1)
         assert focused_id() == first["id"]
         assert len(windows("ghostty")) == 2
+        # The helper's own state file now names the other Ghostty window.
+        # Niri's focus order decides, so the stale file changes nothing.
+        state = f"/run/user/{uid}/vicinae-toggle-app"
+        machine.succeed(f"test -n \"$(ls {state})\" && for file in {state}/*; do printf %s {second['id']} > $file; done")
+        focus_and_settle(other["id"])
+        as_user(toggle)
+        wait_for("the helper to ignore its stale state file", lambda: focused_id() == first["id"])
+
+    with subtest("probe: a letter binding under the Russian layout"):
+        # T-0031 asks whether niri needs Cyrillic twins of its letter bindings.
+        # Mod+O toggles the overview, which niri reports; the same key types a
+        # Cyrillic letter under the second layout.
+        def layout():
+            return niri("keyboard-layouts")["current_idx"]
+
+        def overview_open():
+            return niri("overview-state")["is_open"]
+
+        def mod_o_toggles_overview():
+            before = overview_open()
+            machine.send_key("meta_l-o")
+            try:
+                wait_for("Mod+O to toggle the overview", lambda: overview_open() != before, 5)
+                return True
+            except Exception:
+                return False
+
+        assert len(niri("keyboard-layouts")["names"]) == 2
+        assert layout() == 0 and not overview_open()
+        assert mod_o_toggles_overview(), "Mod+O does not open the overview under the US layout"
+        assert mod_o_toggles_overview(), "Mod+O does not close the overview under the US layout"
+        action("switch-layout next")
+        wait_for("the Russian layout", lambda: layout() == 1)
+        works = mod_o_toggles_overview()
+        measured["mod_o_under_russian_layout"] = "toggles the overview" if works else "does nothing"
+        action("switch-layout prev")
+        wait_for("the US layout", lambda: layout() == 0)
+        if overview_open():
+            action("close-overview")
+            wait_for("the overview to close", lambda: not overview_open())
 
     with subtest("the locker takes the password and the session survives"):
         machine.succeed("loginctl lock-sessions")

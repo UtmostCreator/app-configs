@@ -46,6 +46,8 @@ in
     # Workload memory ceilings (T-0064): app.slice and the terminal budget.
     ../../modules/home/memory-limit.nix
     ../../modules/home/terminal-memory-limits.nix
+    # Window helpers with the Niri backend (T-0031); no key bindings yet.
+    ../../modules/home/niri-window-actions.nix
   ];
   home.stateVersion = "26.11";
   home.sessionVariables = {

@@ -1,0 +1,55 @@
+{ lib, pkgs, ... }:
+let
+  # The window helpers of gui.nix, installed for the Niri host (T-0031). gui.nix
+  # stays the GNOME packaging: it inlines the GNOME backend and is imported only
+  # by linux-desktop. Here the same helper bodies get the Niri backend instead,
+  # inlined the same way (backend file first, then window-backend.sh, which skips
+  # sourcing a backend that is already defined) after the wrapper's tool setup,
+  # so an installed helper stays one file and sources nothing at run time.
+  # WINDOW_BACKEND is exported ahead of it because window-backend.sh reads it
+  # when it is sourced. Tested by tests/bash/niri-window-actions-wiring.bats.
+  #
+  # Packaged: vicinae-toggle-app and vscode-recent-projects, which need only
+  # wb_list and wb_focus. Not packaged: vicinae-resize (needs wb_move_resize and
+  # absolute geometry, which niri has not) and vicinae-focus-tracker (writes the
+  # GNOME-only state file; vicinae-toggle-app ignores that file on niri).
+  #
+  # No key binding calls these yet: which keys is an owner decision, and
+  # nix/hosts/linux-niri/config.kdl does not mention them. Not verified on
+  # hardware.
+  windowBackend = ''
+    export WINDOW_BACKEND=niri
+  ''
+  + builtins.readFile ./scripts/window-backend-niri.sh
+  + builtins.readFile ./scripts/window-backend.sh;
+in
+{
+  home.packages = [
+    (pkgs.writeShellScriptBin "vicinae-toggle-app" (
+      ''
+        export PATH=${
+          lib.makeBinPath [
+            pkgs.niri
+            pkgs.jq
+            pkgs.coreutils
+            pkgs.gnused
+            pkgs.gnugrep
+          ]
+        }:$PATH
+      ''
+      + windowBackend
+      + builtins.readFile ./scripts/vicinae-toggle-app.sh
+    ))
+    (pkgs.writeShellScriptBin "vscode-recent-projects" (
+      ''
+        export PATH=${lib.makeBinPath [ pkgs.niri ]}:$PATH
+        VRP_PYTHON3=${pkgs.python3}/bin/python3
+        VRP_CODE=${pkgs.vscode}/bin/code
+        VRP_BASENAME=${pkgs.coreutils}/bin/basename
+        VRP_JQ=${pkgs.jq}/bin/jq
+      ''
+      + windowBackend
+      + builtins.readFile ./scripts/vscode-recent-projects.sh
+    ))
+  ];
+}

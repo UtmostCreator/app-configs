@@ -4,7 +4,7 @@
 #
 # Scope: the mandatory contract only. Windows are listed most recently focused
 # first, a window is focused by id, and hide and move/resize are declared
-# unsupported. Nothing here installs the backend or binds a key.
+# unsupported. Nothing here binds a key.
 #
 # fixtures/niri-ipc/windows-guest-26.04.json is `niri msg --json windows` as
 # niri 26.04 printed it in the linux-niri test guest on 2026-12-03. That guest
@@ -287,8 +287,8 @@ niri|msg|action|focus-window|--id|4' ]
     [ "$status" -eq 0 ]
 }
 
-# The toggle helper is not installed on the Niri host yet. These cases pin how
-# it behaves on this backend today, so wiring it later starts from known ground.
+# These cases pin how the toggle helper behaves on this backend. The Niri host
+# packages it (niri-window-actions.nix) but no key binding calls it yet.
 
 @test "toggle helper on niri: focuses the most recently focused window of the app" {
     windows \
@@ -315,4 +315,37 @@ niri|msg|action|focus-window|--id|4' ]
     [ "$status" -eq 1 ]
     run grep -c '^vicinae|' "$CALLS"
     [ "$output" = 0 ]
+}
+
+# The toggle helper follows the backend's own order on niri (T-0031). Its
+# state file is only written by the GNOME focus tracker, so on niri a leftover
+# id must never beat niri's most-recently-focused order.
+
+@test "wb_supports: only niri declares recency_order (list is most recently focused first)" {
+    wb wb_supports recency_order
+    [ "$status" -eq 0 ]
+    WINDOW_BACKEND=gnome wb wb_supports recency_order
+    [ "$status" -ne 0 ]
+    [ ! -s "$CALLS" ]
+}
+
+@test "toggle helper on niri: a stale state file does not beat niri's focus order" {
+    windows \
+        "$(window 1 '"code"' '"old"' false '100 5')" \
+        "$(window 2 '"brave-browser"' '"web"' true '300 0')" \
+        "$(window 3 '"code"' '"recent"' false '200 7')"
+    mkdir -p "$XDG_RUNTIME_DIR/vicinae-toggle-app"
+    echo 1 >"$XDG_RUNTIME_DIR/vicinae-toggle-app/code"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" code
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|focus-window|--id|3' ]
+}
+
+@test "toggle helper on niri: an unreachable compositor names niri, not the GNOME extension" {
+    echo '[]' >"$PAYLOAD"
+    NIRI_FAIL=1 run bash "$SCRIPTS/vicinae-toggle-app.sh" code
+    [ "$status" -eq 1 ]
+    [[ "$output" = *"cannot list windows"* ]]
+    [[ "$output" = *niri* ]]
+    [[ "$output" != *GNOME* ]]
 }

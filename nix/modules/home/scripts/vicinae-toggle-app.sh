@@ -47,7 +47,10 @@ mru_write() {
 # reply is not a window list; neither may look like "no windows".
 json="$(wb_list)" || {
   if [ "$?" -eq 1 ]; then
-    echo "vicinae-toggle-app: cannot list windows (is the Vicinae GNOME extension enabled?)" >&2
+    case "$wb_backend" in
+      niri) echo "vicinae-toggle-app: cannot list windows (is niri running?)" >&2 ;;
+      *) echo "vicinae-toggle-app: cannot list windows (is the Vicinae GNOME extension enabled?)" >&2 ;;
+    esac
   else
     echo "vicinae-toggle-app: invalid window list" >&2
   fi
@@ -87,8 +90,12 @@ elif [ -n "$any_id" ]; then
   # window if it still exists, otherwise the first matching window. This
   # keeps multi-window apps (e.g. two VS Code projects) stable on the last
   # project you used instead of jumping to whichever is first in the list.
+  # A backend whose list is already most-recently-focused first (niri) makes
+  # any_id the answer; the state file is only written by the GNOME focus
+  # tracker, so on such a backend it would hold a stale id.
   target_id="$any_id"
-  mru_id="$(mru_read)"
+  mru_id=""
+  wb_supports recency_order || mru_id="$(mru_read)"
   if [ -n "$mru_id" ] && printf '%s\n' "$ids" | grep -qxF "$mru_id"; then
     target_id="$mru_id"
   fi

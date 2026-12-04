@@ -1,5 +1,6 @@
-# Niri backend for window-backend.sh (sourced). Not installed on any host yet:
-# T-0031 wires the helpers to it in a later step.
+# Niri backend for window-backend.sh (sourced, or inlined by
+# niri-window-actions.nix on the Niri host). No key binding calls the helpers
+# yet and it is not verified on hardware (T-0031).
 #
 # Talks to the compositor through `niri msg`. Field names follow niri-ipc
 # v26.04 (Window, Timestamp); the argv was checked against niri 26.04 in the
@@ -13,7 +14,9 @@
 #
 # Niri has no minimise and no absolute window geometry, so hide and
 # move-resize are unsupported: both fail without calling niri, and
-# wb_supports says so.
+# wb_supports says so. recency_order is supported: wb_list order is the
+# recency order, so callers need no state of their own to find the last-used
+# window.
 #
 # Tools come from PATH unless WB_NIRI or WB_JQ name them.
 # Exit status of a read: 0 = printed, 1 = the niri call failed, 2 = the reply
@@ -83,7 +86,7 @@ wb_niri_move_resize() {
 
 wb_niri_supports() {
   case "${1:-}" in
-    list | focused | outputs | focus) return 0 ;;
+    list | focused | outputs | focus | recency_order) return 0 ;;
     *) return 1 ;;
   esac
 }

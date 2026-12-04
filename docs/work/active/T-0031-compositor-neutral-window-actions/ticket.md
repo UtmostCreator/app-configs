@@ -2,7 +2,7 @@ Source: local
 
 # T-0031: Compositor-neutral window actions (refactor)
 
-Status: in progress (backend interface and GNOME backend on main dea74d4, 25d7ca8; remaining: niri backend, live checks)
+Status: in progress (backend interface and GNOME backend on main dea74d4, 25d7ca8; niri backend library exists and the helpers are packaged on the Niri host, but no key bindings and not verified on hardware; remaining: key bindings (owner decision), live checks)
 
 **Niri delivery · 23 November 2026 · 50% (2/4) · P0 daily-use cutover · high complexity.** Priority raised from P1 by the owner on 2026-12-03: the Niri install has no GNOME fallback, so the Niri backend is mandatory before that install becomes the daily system. Backend contract recorded. GNOME backend landed. Implement the Niri backend, then verify focus and keyboard parity on hardware. The Niri session provides a test platform before the daily-use decision. [T-0032](../T-0032-niri-trial-session/ticket.md) · [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) · [ADR-0045](../../../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md) · [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md)
 Niri desktop installation and component decision register: [ADR-0046](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md). Related register gap: G05 (Niri window/MRU/hide/restore and bilingual parity).
@@ -45,7 +45,7 @@ Backend capability (not portable): hide-if-focused, the same key restores. GNOME
 - niri backend passes the same checklist under that criterion (needs the T-0032 session; T-0032 in turn needs this niri backend only for parity sign-off, so there is no hard cycle: spec and GNOME refactor first, niri backend after the T-0032 session exists).
 
 ## Open checks
-- Whether niri gets a hide emulation, and Cyrillic binding behaviour: UNVERIFIED.
+- Whether niri gets a hide emulation: UNVERIFIED. Cyrillic binding behaviour: letter bindings work under the Russian layout in the graphical guest (2026-12-04); unverified on the laptop.
 
 ## Reference implementation refinement (2026-12-02)
 
@@ -80,10 +80,12 @@ Nothing was installed and no key binding changed. Delivery stays at 2 of 4: the 
 
 **Effect on existing hosts.** The dispatcher and the GNOME backend text changed (accepted names, `wb_gnome_supports`), and both are inlined into the GNOME helpers. `homeConfigurations.linux-desktop.activationPackage` therefore changes from `7438cx21…` to `w521scdw…`; the GNOME argv and exit codes are pinned by the unchanged GNOME cases. The Niri host and its guest tests evaluate to the same derivations as before.
 
+**Progress, 2026-12-04: helpers packaged for Niri.** Items 1, 3 and 5 of the list below are done. `nix/modules/home/niri-window-actions.nix` installs `vicinae-toggle-app` and `vscode-recent-projects` on the Niri host with the Niri backend inlined; `vicinae-resize` and the focus tracker are left out because Niri has no absolute geometry and needs no tracker. The toggle helper skips its own state file on a backend that lists windows by recency (a new `recency_order` capability, Niri only), and its error text names the active backend. GNOME behaviour is unchanged and pinned by two new cases. In the graphical guest the installed helper returned to the Ghostty window used last, also with a state file naming the other window (3 of 3 runs). Probe for the Cyrillic question: with the layout switched to Russian, Mod+O still toggled the overview in all three runs, so niri's letter bindings need no Cyrillic twins in the guest; the laptop keyboard is unverified. No key binding calls the helpers yet.
+
 **Next, in order.**
 
 1. The toggle helper reads its own state file before the list order. On Niri no tracker keeps that file fresh, so it can point at an older window than niri's timestamp. Either skip the file when the backend orders by focus time, or feed it from niri's event stream.
 2. Launch through `niri msg action spawn`. The helper's `vicinae app launch` starts the application inside `vicinae.service`, outside the per-application scope.
 3. A Niri-only module that packages the helper with `WINDOW_BACKEND=niri`, without importing `gui.nix`.
-4. Owner decisions before any binding: which keys, whether a hide emulation is wanted, and the Cyrillic twins.
+4. Owner decisions before any binding: which keys, and whether a hide emulation is wanted. The Cyrillic twins look unnecessary (probe above).
 5. The helper's error text still names the GNOME extension.

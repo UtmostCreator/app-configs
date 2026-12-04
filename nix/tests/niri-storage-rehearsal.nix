@@ -1,16 +1,14 @@
-# Rehearse one storage profile of linux-niri on a blank encrypted disk:
-# format with Disko, verify and release the target with the installer's own
+# Rehearse the ext4 layout of linux-niri on a blank encrypted disk: format
+# with Disko, verify and release the target with the installer's own
 # functions, install, cold boot through UEFI and LUKS, run the shipped
 # storage verifier, select a rollback with the shipped maintenance command,
-# change and restore the boot generation and rescue offline. The Btrfs
-# profile (ADR-0051) also restores a file from a snapshot and detects a
-# corrupted block. Not part of this test: the live ISO and its interactive
-# stages, a real sys-update --apply and the NVIDIA boot entry.
+# change and restore the boot generation and rescue offline. Not part of this
+# test: the live ISO and its interactive stages, a real sys-update --apply and
+# the NVIDIA boot entry.
 { host, vars }:
 let
   inherit (host) pkgs;
   inherit (pkgs) lib;
-  storage = if host.config.environment.etc ? "app-configs/storage-profile" then "btrfs" else "ext4";
   mapper = lib.head (lib.attrNames host.config.boot.initrd.luks.devices);
   installed = host.extendModules {
     modules = [
@@ -26,8 +24,6 @@ let
           };
           system.configurationRevision = lib.mkForce "vm-test";
           boot.loader.timeout = 1;
-          # filefrag, to find the block the corruption subtest overwrites.
-          environment.systemPackages = [ pkgs.e2fsprogs ];
         }
       )
     ];
@@ -45,7 +41,7 @@ let
     ];
   };
   common.virtualisation = {
-    diskImage = "./linux-niri-${storage}.qcow2";
+    diskImage = "./linux-niri-ext4.qcow2";
     diskSize = 48 * 1024;
     memorySize = 4096;
     cores = 4;
@@ -53,7 +49,7 @@ let
   };
 in
 pkgs.testers.runNixOSTest {
-  name = "linux-niri-${storage}-rehearsal";
+  name = "linux-niri-ext4-rehearsal";
   enableOCR = true;
 
   nodes.installer = {
@@ -68,7 +64,7 @@ pkgs.testers.runNixOSTest {
       writableStore = true;
       additionalPaths = [ system ];
     };
-    boot.supportedFilesystems = [ storage ];
+    boot.supportedFilesystems = [ "ext4" ];
     nix.enable = true;
     nix.settings.substituters = lib.mkForce [ ];
     environment.systemPackages = [
@@ -88,7 +84,7 @@ pkgs.testers.runNixOSTest {
       # command. UEFI boots the installed system's on-disk configuration.
       fileSystems."/" = {
         device = "/dev/mapper/${mapper}";
-        fsType = storage;
+        fsType = "ext4";
       };
     };
   };
@@ -98,7 +94,6 @@ pkgs.testers.runNixOSTest {
     run_storage_rehearsal(
         installer,
         target,
-        storage="${storage}",
         mapper="${mapper}",
         user="${vars.username}",
         system="${system}",

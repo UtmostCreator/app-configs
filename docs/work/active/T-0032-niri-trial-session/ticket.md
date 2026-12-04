@@ -74,7 +74,7 @@ Owner direction, 3 December: the install and recovery guest is a release gate, n
 | swaylock after `loginctl lock-sessions` accepts the typed password; niri, swayidle, the polkit agent and Vicinae stay active and focus returns | Passed |
 | `xwayland-satellite` logs fewer than 100 output-offset updates | Passed (4 per boot) |
 | Session guest, 2 subtests, and workload-isolation guest, 7 subtests | Passed on 3 December. Rerun as driver runs late on 4 December, after the window helpers and the key bindings changed the guest system: 2 of 2 and 7 of 7. The helper commits earlier that day were covered by the graphical guest only until this rerun. That evening the isolation guest gained a subtest for a runaway at the `app.slice` ceiling: 8 of 8 in 8 of 8 runs; session guest 2 of 2 on the same system |
-| `niri-install-test` | Passed on 4 December at `fd9180a1`, 8 of 8 subtests, after the block below cleared; passed again at `45762933` (after the Btrfs removal), 8 of 8 in 271 s |
+| `niri-install-test` | Passed on 4 December at `fd9180a1`, 8 of 8 subtests, after the block below cleared; passed again at `45762933` (after the Btrfs removal), 8 of 8 in 271 s, and at `661e2a22` (with the resize helper), 8 of 8 in 327 s |
 | Launch through the Vicinae window, VS Code integrated terminal, real Claude or Codex sessions, idle lock by timeout, suspend, zram or disk swap, several outputs | Untested |
 | The graphical guest on a GPU other than this PC's (Mesa 26.1.1, radeonsi) | Untested |
 | Everything in layer 5 | Untested |
@@ -123,6 +123,20 @@ Not run: the install and recovery guest after `fd9180a1` (nothing it exercises c
 **ext4 verified after the Btrfs removal, 4 December (evening).** One driver run of `niri-ext4-rehearsal-test`, built from the tree without the Btrfs profile, in a scope capped at 8 GiB: 6 of 6 subtests in 218 s (format and mount verification, install and release of every mount and the mapper, cold boot through UEFI and LUKS, the shipped storage verifier, `sys-update rollback`, restore from the installer by mounting only). It does not cover the live ISO or the interactive installer stages; the install test below does.
 
 **Install test after the Btrfs removal, 4 December (evening).** One driver run of `niri-install-test` at `45762933`, alone on the PC in a scope capped at 9 GiB: 8 of 8 subtests in 271 s (install on a blank disk and enrol the user, cold boot through UEFI and LUKS, first login offline, NetworkManager on the virtual interface, the Niri session and its launch shortcuts, another generation with its greeter disabled, restore at an authenticated TTY, recovery from the offline installer). This is the first run that includes the installer's stricter release step, the window helpers, the key bindings and the Vicinae launch prefix. A later commit that changes the installed system needs its own run before a kit is frozen.
+
+**Kit candidate, 4 December (late). Not a freeze.** The owner asked for the destination kit to be prepared against the revision that carries the verified isolation fixes. Built once, on the working PC, from the clean worktree at `661e2a224dc8981c430f9597064f6c8ea21a97a0` with the commands of the [installation runbook](../../../platforms/nixos/niri-install.md):
+
+| Item | Value |
+| --- | --- |
+| Revision | `661e2a224dc8981c430f9597064f6c8ea21a97a0`, no uncommitted path before or after the builds |
+| `nix/flake.lock` SHA-256 | `1ac949fc26a60449ed786240b17fe07d65676d5ddb2f1039b4440fe28a23735d` (unchanged since 3 December) |
+| Target system | `/nix/store/ahwfih0aj4p5k5xdk3mb8p3yzyr7vih8-nixos-system-linux-niri-27.05.20261201.478c831` |
+| Installer ISO | `/nix/store/8wf4914z615645dq97mxqj0qdl6d3p7g-nixos-minimal-27.05.20261201.478c831-x86_64-linux.iso`, 5,117,478,912 bytes |
+| ISO SHA-256 | `19ca398a55069110f8f2e2505936d7a3e45d40abd1bf5b4154c2e9eafb4df9a5` |
+
+Checked on the same tree: `nix flake check` passed; the full Bats suite, 2,266 ok, 0 failed, 5 skipped; `niri-install-test` 8 of 8 in 327 s; the ext4 storage rehearsal 6 of 6 (run at `45762933`; nothing it exercises changed after); the session guest 2 of 2, the workload-isolation guest 8 of 8 and the graphical guest 15 of 15 in 5 of 5 runs; `sys-update` in report mode exited 0 and changed nothing; the GNOME PC's Home Manager package built in the store.
+
+What this is not: the freeze milestone stays open. It needs the owner's hardware review and the target-specific preparation bundle, and the ISO was not booted or inspected as an image; the install test installs the same system through its own installer environment, not from this file. The system carries its revision, so any later commit, a documentation one included, gives a different system path: freeze from `661e2a22` itself, or rebuild at the revision chosen and compare the lock digest. The image is held by a garbage-collection root in this session's cache directory on the working PC and was not written to any device.
 
 That test found a defect that is independent of the filesystem. The pinned boot-loader builder writes the bare generation number as a boot entry's `version`; `maintenance.sh` expected `Generation <n> …`, so `sys-update --apply` and `sys-update rollback` could not resolve an entry on any system built from the current lock. Fixed, with the Bats fixtures moved to the real format. Not tested: the installed Kingston, whose own older script would stage a system whose entries the new builder writes. Before the next `sys-update --apply` there, compare `bootctl list` before and after, and expect the old script to stop with "Staging incomplete".
 

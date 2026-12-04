@@ -95,14 +95,14 @@ grep -q "email = bats@example.invalid" "$HOME/.gitconfig" || exit 8'
 @test "run-bats: parallel mode -> every suite listed once, SLOW_FIRST files first, job count from nproc or RUN_BATS_JOBS" {
     stub bats 'echo "bats-stub $*"'
     stub parallel 'echo "GNU parallel 20260822"'
-    stub nproc 'echo 6'
+    stub nproc 'echo 16'
     run env PATH="$STUB" bash "$SCRIPT"
     [ "$status" -eq 0 ]
     local -a got slow
     read -r -a got <<<"$output"
     [ "${got[0]}" = bats-stub ]
     [ "${got[1]}" = --jobs ]
-    [ "${got[2]}" = 6 ]
+    [ "${got[2]}" = 16 ]
     got=("${got[@]:3}")
 
     # every tests/bash suite appears exactly once, the logging suite is included
@@ -123,8 +123,32 @@ grep -q "email = bats@example.invalid" "$HOME/.gitconfig" || exit 8'
     done
     [[ " ${slow[*]} " == *" selection-diff "* ]]
 
-    run env PATH="$STUB" RUN_BATS_JOBS=3 bash "$SCRIPT"
-    [[ "$output" == "bats-stub --jobs 3 "* ]]
+    run env PATH="$STUB" RUN_BATS_JOBS=12 bash "$SCRIPT"
+    [[ "$output" == "bats-stub --jobs 12 tests/bash/"* ]]
+}
+
+# Below 12 jobs a file's tests run one after another: bats hands out its job
+# slots by polling once a second, so with few slots most of the run is waiting.
+@test "run-bats: fewer than 12 jobs -> files in parallel, the tests of one file in sequence" {
+    stub bats 'echo "bats-stub $*"'
+    stub parallel 'echo "GNU parallel 20260822"'
+    stub nproc 'echo 6'
+    run env PATH="$STUB" bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == "bats-stub --jobs 6 --no-parallelize-within-files tests/bash/selection.bats "* ]]
+
+    run env PATH="$STUB" RUN_BATS_JOBS=2 bash "$SCRIPT"
+    [[ "$output" == "bats-stub --jobs 2 --no-parallelize-within-files tests/bash/"* ]]
+    run env PATH="$STUB" RUN_BATS_JOBS=11 bash "$SCRIPT"
+    [[ "$output" == "bats-stub --jobs 11 --no-parallelize-within-files tests/bash/"* ]]
+
+    # the same file list as with in-file parallelism
+    local few many
+    few="${output#bats-stub --jobs 11 --no-parallelize-within-files }"
+    run env PATH="$STUB" RUN_BATS_JOBS=12 bash "$SCRIPT"
+    many="${output#bats-stub --jobs 12 }"
+    [ "$few" = "$many" ]
+    [[ "$many" != *--no-parallelize-within-files* ]]
 }
 
 @test "run-bats fails when a SLOW_FIRST file is missing, instead of silently dropping it" {

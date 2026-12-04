@@ -12,6 +12,15 @@
 # available. RUN_BATS_JOBS=<n> picks the job count; RUN_BATS_JOBS=1 runs
 # sequentially. Passing -j/--jobs yourself overrides both.
 #
+# Below IN_FILE_MIN_JOBS jobs only the files run in parallel, and the tests of
+# one file run in sequence. bats hands out its job slots by polling once a
+# second, so each slot starts about one test per second however short the
+# tests are: with few slots the run is mostly waiting. Measured on 2,216 tests
+# (seconds, in-file parallelism on / off): 2 jobs 915 / -, 4 jobs 401 / 196,
+# 8 jobs 218 / 172, 16 jobs 129 / 149. The threshold of 12 is read off those
+# figures; nothing was measured between 8 and 16 jobs. Measure both again
+# before moving it: RUN_BATS_JOBS=<n> bash ops/run-bats.sh [--no-parallelize-within-files]
+#
 # In parallel mode the slowest files start first (SLOW_FIRST below): files
 # otherwise start in alphabetical order, and a slow file that starts last
 # decides the wall time. Refresh the list from `bats --report-formatter junit`
@@ -82,6 +91,7 @@ printf '[user]\n\tname = bats\n\temail = bats@example.invalid\n[init]\n\tdefault
 roots=(tests/bash ops/projects/logging/test)
 args=("${roots[@]}")
 
+IN_FILE_MIN_JOBS=12
 jobs="${RUN_BATS_JOBS:-}"
 if [[ -z "$jobs" ]]; then
     jobs="$(nproc 2>/dev/null || echo 1)"
@@ -115,7 +125,11 @@ if [[ "$user_jobs" == 0 && "$jobs" =~ ^[0-9]+$ && "$jobs" -gt 1 ]] \
             [[ " ${SLOW_FIRST[*]} " == *" ${name%.bats} "* ]] || files+=("$file")
         done
     done
-    args=(--jobs "$jobs" "${files[@]}")
+    args=(--jobs "$jobs")
+    if (( jobs < IN_FILE_MIN_JOBS )); then
+        args+=(--no-parallelize-within-files)
+    fi
+    args+=("${files[@]}")
 fi
 
 status=0

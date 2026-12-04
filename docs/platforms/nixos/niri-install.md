@@ -65,6 +65,15 @@ run=$(mktemp -d /tmp/ng.XXXXXX)
 
 It stops at once when the machine has no usable DRM render node, and at its first subtest when Niri still has no output. The install test stays the release gate for installation and recovery; it is not needed for each change to the session.
 
+The storage rehearsal installs one storage profile on a blank encrypted virtual disk and runs the installer's mount and release functions, the shipped storage verifier and `sys-update rollback` against it, about four minutes and 4.1 GiB each. It leaves out the NVIDIA boot entry, so it runs where the install test cannot fetch the NVIDIA installer; it does not replace that test's first-login and network checks. `niri-btrfs-rehearsal-test` does the same for the experimental Btrfs output of [ADR-0051](../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md):
+
+```bash
+nix build --max-jobs 1 --cores 2 --no-update-lock-file -o result-niri-ext4 ./nix#niri-ext4-rehearsal-test.driver
+run=$(mktemp -d /tmp/ne.XXXXXX)
+(cd "$run" && systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=1G -- \
+  env TMPDIR="$run" XDG_RUNTIME_DIR="$run" timeout 1500 "$OLDPWD"/result-niri-ext4/bin/nixos-test-driver)
+```
+
 Record the repository SHA, lockfile digest, hardware revision, host output and resulting system store path. Retain the project ISO store path and SHA-256 and verify that digest on the transferred image. Build status, session VM results, UEFI disk rehearsal and hardware acceptance each have their own entry. The deployed system and Home Manager state versions are compatibility choices. Keep them fixed during routine dependency updates.
 
 ## 3. Test the VM, then the older laptop

@@ -132,6 +132,19 @@
           modules = [ (./hosts + "/${name}/home.nix") ];
           overlays = profileOverlays.${name} or [ ];
         };
+
+      # The linux-niri system on one of its storage layouts.
+      mkNiriHost =
+        storage:
+        nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs self vars; };
+          modules = [
+            ./hosts/linux-niri/system.nix
+            inputs.disko.nixosModules.disko
+            storage
+            ./hosts/linux-niri/hardware.nix
+          ];
+        };
     in
     {
       # `nix fmt` formats the tree.
@@ -215,24 +228,42 @@
 
       # The install-time device can change when moving an SSD from USB to
       # internal storage. Both the installer and the host import this layout.
-      diskoConfigurations.linux-niri =
-        { targetDisk, ... }:
-        assert nixpkgs.lib.assertMsg (
-          builtins.match "/dev/disk/by-id/[A-Za-z0-9][A-Za-z0-9._:+-]*" targetDisk != null
-          && builtins.match ".*-part[0-9]+" targetDisk == null
-        ) "Pass the verified whole-disk by-id path using --argstr targetDisk.";
-        import ./hosts/linux-niri/layout.nix targetDisk;
+      diskoConfigurations =
+        nixpkgs.lib.mapAttrs
+          (
+            _: layout:
+            { targetDisk, ... }:
+            assert nixpkgs.lib.assertMsg (
+              builtins.match "/dev/disk/by-id/[A-Za-z0-9][A-Za-z0-9._:+-]*" targetDisk != null
+              && builtins.match ".*-part[0-9]+" targetDisk == null
+            ) "Pass the verified whole-disk by-id path using --argstr targetDisk.";
+            import layout targetDisk
+          )
+          {
+            linux-niri = ./hosts/linux-niri/layout.nix;
+            linux-niri-btrfs = ./hosts/linux-niri/layout-btrfs.nix;
+          };
 
       packages.x86_64-linux.niri-install-test = import ./tests/niri-install.nix {
         host = self.nixosConfigurations.linux-niri;
         inherit vars;
       };
 
-      # Evidence for ADR-0051 only: the candidate Btrfs layout on a blank
-      # encrypted disk in a VM. No host uses that layout.
-      packages.x86_64-linux.niri-btrfs-rehearsal-test = import ./tests/niri-btrfs-rehearsal.nix {
-        host = self.nixosConfigurations.linux-niri;
-        inherit vars;
+      # Each storage profile on a blank encrypted disk in a VM, driven through
+      # the installer's functions, the shipped verifier and sys-update
+      # rollback. The Btrfs run is the evidence for ADR-0051. Under
+      # legacyPackages so that `nix flake check`, which sys-update runs on the
+      # daily machine, does not evaluate two more systems each (ADR-0054);
+      # `nix build ./nix#niri-ext4-rehearsal-test.driver` still finds them.
+      legacyPackages.x86_64-linux = {
+        niri-ext4-rehearsal-test = import ./tests/niri-storage-rehearsal.nix {
+          host = self.nixosConfigurations.linux-niri;
+          inherit vars;
+        };
+        niri-btrfs-rehearsal-test = import ./tests/niri-storage-rehearsal.nix {
+          host = self.nixosConfigurations.linux-niri-btrfs;
+          inherit vars;
+        };
       };
 
       packages.x86_64-linux.niri-workflow-apps =
@@ -261,15 +292,10 @@
         modules = [ ./hosts/linux-desktop-pilot/system.nix ];
       };
 
-      nixosConfigurations.linux-niri = nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit inputs self vars; };
-        modules = [
-          ./hosts/linux-niri/system.nix
-          inputs.disko.nixosModules.disko
-          ./hosts/linux-niri/disk.nix
-          ./hosts/linux-niri/hardware.nix
-        ];
-      };
+      nixosConfigurations.linux-niri = mkNiriHost ./hosts/linux-niri/disk.nix;
+      # Experimental (ADR-0051): the same system on the Btrfs layout. VM
+      # evidence only; no installed machine uses it.
+      nixosConfigurations.linux-niri-btrfs = mkNiriHost ./hosts/linux-niri/disk-btrfs.nix;
 
       packages.x86_64-linux.install-claude = self.nixosConfigurations.linux-niri.pkgs.claude-code;
       packages.x86_64-linux.niri-session-vm-test = import ./tests/niri-session.nix {

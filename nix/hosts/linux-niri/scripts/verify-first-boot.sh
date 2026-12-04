@@ -104,6 +104,92 @@ root_health() {
   record PASS true 'Root EXT4 recorded errors: 0'
 }
 
+# Btrfs profile (ADR-0051). A subvolume mount has an anonymous device number
+# and reports "device[/subvolume]" as its source, so each mount is checked for
+# its filesystem, write access, device and subvolume, one after the other.
+btrfs_mount() {
+  local mount=$1 subvolume=$2 info fstype options fsroot source extra
+  if ! info=$(findmnt -nro FSTYPE,OPTIONS,FSROOT,SOURCE --nofsroot -M "$mount" 2>/dev/null) ||
+     [[ -z $info || $info == *$'\n'* ]]; then
+    record UNKNOWN true "Cannot identify the $mount mount"
+    return 1
+  fi
+  read -r fstype options fsroot source extra <<< "$info"
+  if [[ -z $source || -n $extra ]]; then
+    record UNKNOWN true "Incomplete $mount mount information"
+    return 1
+  fi
+  if [[ $fstype != btrfs ]]; then
+    if [[ $mount == / ]]; then
+      record FAIL true 'Expected a Btrfs root'
+    else
+      record FAIL true "$mount is not a Btrfs mount"
+    fi
+    return 1
+  fi
+  case ",$options," in
+    *,ro,*) record FAIL true "$mount is read-only"; return 1 ;;
+    *,rw,*) ;;
+    *) record UNKNOWN true "Cannot determine $mount access mode"; return 1 ;;
+  esac
+  if [[ -z $mapper_device || $(readlink -e "$source" 2>/dev/null) != "$mapper_device" ]]; then
+    record FAIL true "$mount is not on the installed LUKS mapper"
+    return 1
+  fi
+  if [[ $fsroot != "/$subvolume" ]]; then
+    record FAIL true "$mount is not subvolume $subvolume"
+    return 1
+  fi
+  record PASS true "$mount is a read-write Btrfs subvolume on the installed LUKS mapper"
+}
+
+# The kernel keeps these counters per device and across mounts. Any non-zero
+# value fails; the check never resets them.
+btrfs_errors() {
+  local uuid sys file name value extra seen nonzero='' found=false
+  local -a members
+  uuid=$(findmnt -nro UUID -M / 2>/dev/null) || uuid=''
+  sys=/sys/fs/btrfs/$uuid
+  if [[ ! $uuid =~ ^[[:alnum:]-]+$ || ! -d $sys/devinfo ]]; then
+    record UNKNOWN true 'Btrfs device error counters unavailable'
+    return 1
+  fi
+  members=( "$sys"/devices/* )
+  if [[ -z $mapper_device || ${#members[@]} != 1 || ${members[0]##*/} != "${mapper_device##*/}" ]]; then
+    record FAIL true 'Btrfs filesystem is not exactly the installed LUKS mapper'
+    return 1
+  fi
+  for file in "$sys"/devinfo/*/error_stats; do
+    seen=' '
+    if [[ -r $file ]]; then
+      while read -r name value extra; do
+        if [[ ! $name =~ ^(write|read|flush|corruption|generation)_errs$ || ! $value =~ ^[0-9]+$ || -n $extra ]]; then
+          seen=invalid
+          break
+        fi
+        seen+="$name "
+        [[ $value =~ ^0+$ ]] || nonzero+="${nonzero:+, }$name $value"
+      done < "$file"
+    fi
+    for name in write_errs read_errs flush_errs corruption_errs generation_errs; do
+      if [[ $seen != *" $name "* ]]; then
+        record UNKNOWN true 'Btrfs device error counters unavailable'
+        return 1
+      fi
+    done
+    found=true
+  done
+  if ! $found; then
+    record UNKNOWN true 'Btrfs device error counters unavailable'
+    return 1
+  fi
+  if [[ -n $nonzero ]]; then
+    record FAIL true "Btrfs device error counters are non-zero: $nonzero"
+    return 1
+  fi
+  record PASS true 'Btrfs device error counters: 0'
+}
+
 backing_disk() {
   local source
   source=$(findmnt -nro SOURCE -M "$1") || return 1
@@ -160,12 +246,37 @@ finish() {
   exit "$((failures != 0))"
 }
 
-check 'Root uses the installed LUKS mapper' mount_matches / /dev/mapper/linux-niri-root
-check 'Root mapper is an encrypted device' test "$(lsblk -dnro TYPE /dev/mapper/linux-niri-root 2>/dev/null)" = crypt
-root_health
+# The installed closure names its storage profile; ext4 systems carry no
+# marker. The checks below must then find that profile on the disk.
+marker=/etc/app-configs/storage-profile
+if [[ ! -e $marker && ! -L $marker ]]; then
+  storage=ext4 mapper=linux-niri-root esp_label=linux-niri-esp
+elif [[ $(cat "$marker" 2>/dev/null) == btrfs ]]; then
+  storage=btrfs mapper=linux-niri-btrfs-root esp_label=linux-niri-btrfs-esp
+else
+  record FAIL true 'Unknown storage profile'
+  finish
+fi
+
+if [[ $storage == btrfs ]]; then
+  mapper_device=$(readlink -e "/dev/mapper/$mapper" 2>/dev/null) || mapper_device=''
+  check 'Root mapper is an encrypted device' test "$(lsblk -dnro TYPE "/dev/mapper/$mapper" 2>/dev/null)" = crypt
+  for pair in /:@ /home:@home /nix:@nix /var:@var /.snapshots:@snapshots; do
+    btrfs_mount "${pair%%:*}" "${pair##*:}"
+  done
+  btrfs_errors
+else
+  check 'Root uses the installed LUKS mapper' mount_matches / "/dev/mapper/$mapper"
+  check 'Root mapper is an encrypted device' test "$(lsblk -dnro TYPE "/dev/mapper/$mapper" 2>/dev/null)" = crypt
+  root_health
+fi
 check 'EFI partition mounted at /boot' test "$(findmnt -nro FSTYPE -M /boot 2>/dev/null)" = vfat
-check 'ESP uses the installation partition label' mount_matches /boot /dev/disk/by-partlabel/linux-niri-esp
-root_disk=$(backing_disk / 2>/dev/null) || root_disk=''
+check 'ESP uses the installation partition label' mount_matches /boot "/dev/disk/by-partlabel/$esp_label"
+if [[ $storage == btrfs ]]; then
+  root_disk=$(lsblk -snrpo NAME,TYPE "/dev/mapper/$mapper" 2>/dev/null | awk '$2 == "disk" {print $1}') || root_disk=''
+else
+  root_disk=$(backing_disk / 2>/dev/null) || root_disk=''
+fi
 esp_disk=$(backing_disk /boot 2>/dev/null) || esp_disk=''
 if [[ -n $root_disk && $root_disk != *$'\n'* && $root_disk == "$esp_disk" ]]; then
   record PASS true 'Root and ESP use the same physical disk'
@@ -306,7 +417,9 @@ for folder in Scratch Archive; do
 done
 
 missing_tools=()
-for tool in ip ping nmcli nmtui curl getent findmnt lsblk smartctl nvme cryptsetup e2fsck lspci lsusb journalctl systemctl jq rfkill; do
+fsck_tool=e2fsck
+if [[ $storage == btrfs ]]; then fsck_tool=btrfs; fi
+for tool in ip ping nmcli nmtui curl getent findmnt lsblk smartctl nvme cryptsetup "$fsck_tool" lspci lsusb journalctl systemctl jq rfkill; do
   type -P "$tool" >/dev/null || missing_tools+=("$tool")
 done
 if (( ${#missing_tools[@]} )); then

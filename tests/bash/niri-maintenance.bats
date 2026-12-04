@@ -129,3 +129,75 @@ setup() {
     [ "$status" -ne 0 ]
     [ ! -s "$history" ]
 }
+
+# Storage profiles (ADR-0051): the running system's marker selects the flake
+# output, and a candidate of the other profile is refused before any change.
+running_profile() {
+    # Keep the shipped function once; a second call must not wrap the wrapper.
+    declare -F closure_storage_output >/dev/null || eval "closure_$(declare -f storage_output)"
+    running_output=$1
+    storage_output() {
+        if [[ -z $1 ]]; then
+            [[ $running_output != invalid ]] || return 1
+            echo "$running_output"
+        else
+            closure_storage_output "$1"
+        fi
+    }
+    nix() {
+        printf '%s\n' "$*" >> "$fixture/nix-calls"
+        echo "$candidate"
+    }
+    nixos-rebuild() {
+        printf '%s\n' "$*" >> "$fixture/rebuild-calls"
+        echo staged >> "$history"
+        ln -s "$candidate" "$profile-2-link"
+        ln -sfn system-2-link "$profile"
+    }
+}
+
+@test "a Btrfs system builds and stages only the Btrfs flake output" {
+    running_profile linux-niri-btrfs
+    mkdir -p "$candidate/etc/app-configs"
+    echo btrfs > "$candidate/etc/app-configs/storage-profile"
+    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 0 ]
+    grep -Fq '#nixosConfigurations.linux-niri-btrfs.config.system.build.toplevel' "$fixture/nix-calls"
+    grep -Eq '#linux-niri-btrfs$' "$fixture/rebuild-calls"
+}
+
+@test "an ext4 system keeps building the ext4 flake output" {
+    running_profile linux-niri
+    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 0 ]
+    grep -Fq '#nixosConfigurations.linux-niri.config.system.build.toplevel' "$fixture/nix-calls"
+    grep -Eq '#linux-niri$' "$fixture/rebuild-calls"
+}
+
+@test "a candidate of the other storage profile is refused before any privileged change" {
+    running_profile linux-niri-btrfs
+    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *'another storage profile'* ]]
+    [ ! -s "$history" ]
+    running_profile linux-niri
+    mkdir -p "$candidate/etc/app-configs"
+    echo btrfs > "$candidate/etc/app-configs/storage-profile"
+    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *'another storage profile'* ]]
+    [ ! -s "$history" ]
+}
+
+@test "an unknown storage marker stops the update before building" {
+    running_profile invalid
+    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -ne 0 ]
+    [ ! -e "$fixture/nix-calls" ]
+    [ ! -s "$history" ]
+    [[ "$(storage_output "$candidate")" == linux-niri ]]
+    mkdir -p "$candidate/etc/app-configs"
+    echo zfs > "$candidate/etc/app-configs/storage-profile"
+    run closure_storage_output "$candidate"
+    [ "$status" -ne 0 ]
+}

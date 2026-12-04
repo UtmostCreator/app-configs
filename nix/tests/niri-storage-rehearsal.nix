@@ -1,17 +1,21 @@
-# Rehearse the candidate Btrfs layout of ADR-0051 on a blank encrypted disk:
-# format with Disko, install, cold boot through UEFI and LUKS, change and
-# restore the boot generation, rescue offline, restore a file from a
-# snapshot and detect a corrupted block. Evidence for the ADR only: the
-# linux-niri host keeps its ext4 layout, and the installer script, the ISO
-# and the NVIDIA boot entry are not part of this test.
+# Rehearse one storage profile of linux-niri on a blank encrypted disk:
+# format with Disko, verify and release the target with the installer's own
+# functions, install, cold boot through UEFI and LUKS, run the shipped
+# storage verifier, select a rollback with the shipped maintenance command,
+# change and restore the boot generation and rescue offline. The Btrfs
+# profile (ADR-0051) also restores a file from a snapshot and detects a
+# corrupted block. Not part of this test: the live ISO and its interactive
+# stages, a real sys-update --apply and the NVIDIA boot entry.
 { host, vars }:
 let
   inherit (host) pkgs;
+  inherit (pkgs) lib;
+  storage = if host.config.environment.etc ? "app-configs/storage-profile" then "btrfs" else "ext4";
+  mapper = lib.head (lib.attrNames host.config.boot.initrd.luks.devices);
   installed = host.extendModules {
     modules = [
-      ./niri-btrfs-layout.nix
       (
-        { lib, modulesPath, ... }:
+        { modulesPath, ... }:
         {
           imports = [ (modulesPath + "/testing/test-instrumentation.nix") ];
           # The host's nvidia-open entry needs the NVIDIA installer and says
@@ -34,16 +38,14 @@ let
     modules = [
       {
         disko.devices.disk.main = {
-          device = pkgs.lib.mkForce "/dev/disk/by-id/virtio-root";
+          device = lib.mkForce "/dev/disk/by-id/virtio-root";
           content.partitions.root.content.passwordFile = "/run/test-passphrase";
         };
       }
     ];
   };
-  prepare = pkgs.lib.getExe disk.config.system.build.formatMount;
-  mountExisting = pkgs.lib.getExe disk.config.system.build.mount;
   common.virtualisation = {
-    diskImage = "./linux-niri-btrfs.qcow2";
+    diskImage = "./linux-niri-${storage}.qcow2";
     diskSize = 48 * 1024;
     memorySize = 4096;
     cores = 4;
@@ -51,7 +53,7 @@ let
   };
 in
 pkgs.testers.runNixOSTest {
-  name = "linux-niri-btrfs-rehearsal";
+  name = "linux-niri-${storage}-rehearsal";
   enableOCR = true;
 
   nodes.installer = {
@@ -66,9 +68,9 @@ pkgs.testers.runNixOSTest {
       writableStore = true;
       additionalPaths = [ system ];
     };
-    boot.supportedFilesystems = [ "btrfs" ];
+    boot.supportedFilesystems = [ storage ];
     nix.enable = true;
-    nix.settings.substituters = pkgs.lib.mkForce [ ];
+    nix.settings.substituters = lib.mkForce [ ];
     environment.systemPackages = [
       pkgs.cryptsetup
       pkgs.nixos-install
@@ -85,22 +87,25 @@ pkgs.testers.runNixOSTest {
       # The VM runner requires a root declaration to build its launch
       # command. UEFI boots the installed system's on-disk configuration.
       fileSystems."/" = {
-        device = "/dev/mapper/linux-niri-root";
-        fsType = "btrfs";
+        device = "/dev/mapper/${mapper}";
+        fsType = storage;
       };
     };
   };
 
   testScript = ''
-    ${builtins.readFile ./niri-btrfs-rehearsal.py}
-    run_btrfs_rehearsal(
+    ${builtins.readFile ./niri-storage-rehearsal.py}
+    run_storage_rehearsal(
         installer,
         target,
+        storage="${storage}",
+        mapper="${mapper}",
         user="${vars.username}",
         system="${system}",
-        prepare="${prepare}",
-        mount_existing="${mountExisting}",
+        prepare="${lib.getExe disk.config.system.build.formatMount}",
+        mount_existing="${lib.getExe disk.config.system.build.mount}",
         cryptsetup="${pkgs.cryptsetup}/bin/cryptsetup",
+        install_script="${../hosts/linux-niri/scripts/install.sh}",
     )
   '';
 }

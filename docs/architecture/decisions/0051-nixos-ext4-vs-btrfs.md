@@ -127,7 +127,7 @@ State of that list after the profile work of 2026-12-04:
 | Maintenance | Done in the script. `sys-update` builds the output the running system's marker names and refuses a candidate of the other profile before any privileged step. Proven in the guest: `sys-update rollback`. Bats only: the output selection and the refusal. Not run: a real `sys-update --apply` |
 | Runbooks | Open. No Btrfs rescue or installation instructions are written |
 | Tests | Done. The ext4 fixtures are unchanged and 13 Btrfs cases were added to the three Bats suites. `nix/tests/niri-install.nix` is unchanged and still blocked on a download |
-| Cost on the daily machine | Measured. `nix flake check`, which `sys-update` runs, evaluates the second output. With the two rehearsal tests moved to `legacyPackages`, which it does not evaluate, its peak fell from 8.6 GiB to 7.7 GiB (8,999,584 to 8,061,560 KiB). With them under `packages` it rose to 10.0 GiB |
+| Cost on the daily machine | Measured. `nix flake check`, which `sys-update` runs, evaluates the second output. With the two rehearsal tests moved to `legacyPackages`, which it does not evaluate, its peak fell from 8.6 GiB to 7.7 GiB (8,999,584 to 8,061,560 KiB). With them under `packages` it rose to 10.0 GiB. Compared with the commit before this work by one method, the peak of the command's cgroup: 8,201,012 KiB on `9f315460` and 8,204,600 KiB on `11090b99` |
 
 ## Acceptance criteria and benchmark plan
 

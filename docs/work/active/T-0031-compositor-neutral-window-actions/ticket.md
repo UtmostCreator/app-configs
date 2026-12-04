@@ -45,6 +45,7 @@ Backend capability (not portable): hide-if-focused, the same key restores. GNOME
 - niri backend passes the same checklist under that criterion (needs the T-0032 session; T-0032 in turn needs this niri backend only for parity sign-off, so there is no hard cycle: spec and GNOME refactor first, niri backend after the T-0032 session exists).
 
 ## Open checks
+- `wb_niri_focused` returns 2 ("not the expected JSON") when no window is focused, because niri answers `null`. No packaged Niri caller uses it yet; fix it before `vicinae-resize` is ported (found in the review before integration, 2026-12-04).
 - Whether niri gets a hide emulation: UNVERIFIED. Cyrillic binding behaviour: letter bindings work under the Russian layout in the graphical guest (2026-12-04); unverified on the laptop.
 
 ## Reference implementation refinement (2026-12-02)
@@ -109,7 +110,7 @@ Not changed, and still outside a scope of their own on Niri:
 
 All four scopes sit directly under `app.slice`. A second call focused the existing window in all four cases and opened no new one. One run; nothing here is asserted by a committed test except KeePassXC. On its first start in the guest Vicinae shows a welcome window with the app id `vicinae`, and Brave's first start opens a keyring prompt (`gcr-prompter`).
 
-**Owner decisions, 2026-12-04.** Asked once, as three questions. The owner answered in the field of the third question with a forwarded recommendation that names a choice for each; the fields of the first two were left empty, so those two choices rest on that text and can still be overruled before the branch lands.
+**Owner decisions, 2026-12-04.** Asked once, as three questions. The owner answered in the field of the third question with a forwarded recommendation that names a choice for each; the fields of the first two were left empty, so those two choices rest on that text. The owner was told so in the report of 4 December and then asked for the branch to land; either choice can still be changed afterwards by a follow-up commit.
 
 1. Keys: mirror the GNOME keys for the applications the Niri host installs. Alt+Shift+T Ghostty, F1 Brave, Alt+Shift+E VS Code, Alt+1 KeePassXC. Mod+T keeps opening a new Ghostty window and Alt+Space stays Vicinae. An application gets a key only when the host installs it.
 2. Second press: go back to the previous window. No minimise emulation. The reply adds: "If the previous window no longer exists, safely do nothing." That line is **not met** when the previous window was closed; see the second-press progress note below.

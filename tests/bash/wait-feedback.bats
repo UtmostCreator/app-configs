@@ -77,6 +77,28 @@ slow() { sleep 3; echo "payload"; return "${1:-0}"; }
     [[ "$stderr" != *"still running"* ]]
 }
 
+# The ticker is a forked subshell. Stopped with a signal it can still catch, it
+# ran the caller's EXIT trap whenever the stop arrived before the fork had
+# dropped the inherited traps, which is whenever the command returns at once:
+# an updater's "restore the lock" cleanup then ran in the middle of a good run.
+# On one CPU the stop always arrives first, so the script is pinned where
+# taskset exists; elsewhere the 100 calls only make a hit likely.
+@test "the caller's EXIT trap runs once, in the caller, however fast the command returns" {
+    local ran="$BATS_TEST_TMPDIR/exit-trap-runs" cpu
+    local -a pin=()
+    if command -v taskset >/dev/null 2>&1; then
+        cpu="$(taskset -cp $$ | sed 's/.*: *//; s/[,-].*//')"
+        pin=(taskset -c "$cpu")
+    fi
+    run "${pin[@]}" bash -c '
+        source "$1/ops/lib/wait-feedback.sh"
+        trap "echo ran >>\"$2\"" EXIT
+        for i in $(seq 1 100); do wait_run x y true 2>/dev/null; done
+    ' _ "$REPO_ROOT" "$ran"
+    [ "$status" -eq 0 ]
+    [ "$(wc -l <"$ran")" -eq 1 ]
+}
+
 @test "the ticker stops by itself when its parent is killed" {
     local pidfile="$BATS_TEST_TMPDIR/p2"
     bash -c "source '$REPO_ROOT/ops/lib/wait-feedback.sh'; WAIT_TICKER_PIDFILE='$pidfile' wait_run x y sleep 30" >/dev/null 2>&1 &

@@ -20,10 +20,11 @@
 #
 # WAIT_HEARTBEAT_SECS sets the interval (default 30; anything but a positive
 # integer means 30). The ticker is a background subshell tracked by PID: it is
-# killed and reaped on every path out of wait_run, and it also stops by itself
-# when the shell that called wait_run goes away (it checks that shell each
-# second; a subshell caller counts, not just the top-level script), so a killed
-# install leaves no ticker behind. Nothing here ever matches processes by name.
+# killed (with SIGKILL, see wait_run) and reaped on every path out of
+# wait_run, and it also stops by itself when the shell that called wait_run
+# goes away (it checks that shell each second; a subshell caller counts, not
+# just the top-level script), so a killed install leaves no ticker behind.
+# Nothing here ever matches processes by name.
 # WAIT_TICKER_PIDFILE (tests only) receives the ticker's PID.
 
 _wait_fmt() {
@@ -59,7 +60,12 @@ wait_run() {
   tick=$!
   [[ -z "${WAIT_TICKER_PIDFILE:-}" ]] || printf '%s\n' "$tick" >"$WAIT_TICKER_PIDFILE"
   "$@" || rc=$?
-  kill "$tick" 2>/dev/null || true
+  # KILL, not TERM: until the forked ticker has dropped the traps it inherited,
+  # a signal it can catch runs the CALLER's EXIT trap inside the ticker. That
+  # is every time CMD returns at once, and such a trap can undo the caller's
+  # work (an updater's "restore the lock on failure") in the middle of a good
+  # run. The ticker has nothing to clean up, so nothing is lost.
+  kill -KILL "$tick" 2>/dev/null || true
   wait "$tick" 2>/dev/null || true
   printf '[wait] %s: done in %s (exit %s)\n' "$what" "$(_wait_fmt $((SECONDS - start)))" "$rc" >&2
   return "$rc"

@@ -126,6 +126,18 @@ Constraints from the same reply: one shared implementation with compositor-speci
 
 Checked: 6 new Bats cases, 4 of them failing first, and the case that pinned "an already focused app is left alone" now pins the return, by the decision above. In the graphical guest the second press returns to KeePassXC, no window closes and a third press returns to the same Ghostty: 10 of 10 subtests in 3 of 3 runs.
 
+**Progress, 2026-12-04: the recent-projects helper focuses the chosen project.** This one reaches the GNOME PC too: `vscode-recent-projects` is shared. Reproduced first as a failing case: with `app-configs` open, choosing a project named `app` raised the `app-configs` window, because the helper looked for the folder name anywhere in the title. With no match at all it raised the focused VS Code window, else the first one, which is some other project.
+
+Titles as VS Code showed them in the graphical guest, default settings: `app - Visual Studio Code`, `Welcome - app - Visual Studio Code`, `team (Workspace) - Visual Studio Code` for a workspace file, `my - proj - Visual Studio Code` for a folder whose own name contains the separator, and plain `Visual Studio Code` for the first seconds of a new window. Opening a folder that already has a window reused it and did not focus it. The repo's own `window.title` puts the folder name last, without the application name.
+
+The helper now:
+
+- matches the folder name, or `<name> (Workspace)` for a workspace file, as a whole part of the title between ` - ` separators, in both formats;
+- otherwise takes a VS Code window that did not exist before the open (it lists the windows once before calling `code`), which covers the seconds before the name appears;
+- otherwise focuses nothing. It never raises another VS Code window.
+
+Three cases that pinned the old fallbacks now pin "left alone", and the cases that count window listings count one more, for the listing before the open. Known limit, pinned as such: the title has the folder's name, not its path. When the chosen project is not open and another open project has the same folder name, that one is focused; with two windows of that name the first listed wins (on niri the most recently used). [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md)'s criterion stays open for it. 22 cases pass, 13 of them failing before the change.
+
 **Next, in order.**
 
 1. The toggle helper reads its own state file before the list order. On Niri no tracker keeps that file fresh, so it can point at an older window than niri's timestamp. Either skip the file when the backend orders by focus time, or feed it from niri's event stream.

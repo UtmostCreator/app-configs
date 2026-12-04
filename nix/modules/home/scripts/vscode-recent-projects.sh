@@ -86,10 +86,26 @@ PY
 # No selection (popup dismissed) -> do nothing.
 [ -n "${selected:-}" ] || exit 0
 
+wm_class="code"
+# What the project's window title carries: the folder name, or for a workspace
+# file its name without the extension, followed by " (Workspace)".
+proj_name="$("$basename_bin" "$selected")"
+case "$proj_name" in
+  *.code-workspace) proj_name="${proj_name%.code-workspace} (Workspace)" ;;
+esac
+
+# The ids of the VS Code windows that exist before the open. A VS Code window
+# that is not among them afterwards was created by the open. When the list
+# cannot be read, nothing is known and only a title can identify the project.
+# shellcheck disable=SC2016  # $c is a jq variable, not a shell one
+before="$(wb_list | "$jq_bin" -c --arg c "$wm_class" '
+  [ .[] | select((.wm_class // "" | ascii_downcase) == ($c | ascii_downcase)) | .id ]' 2>/dev/null)" || before=""
+[ -n "$before" ] || before=null
+
 # Open the folder. `code` reuses the existing VS Code instance and opens
 # the folder INTO it, but on GNOME Wayland it does NOT raise/focus the
 # window when VS Code was already running in the background. So we open
-# the folder, then explicitly focus a VS Code window through the same
+# the folder, then explicitly focus the project's window through the same
 # window backend as vicinae-toggle-app.
 # Failures are surfaced (stderr + exit status), not swallowed: a failed
 # open must not look like success. `code` output stays quiet on success.
@@ -98,31 +114,32 @@ if ! code_out="$("$code_bin" "$selected" 2>&1)"; then
   exit 1
 fi
 
-wm_class="code"
-# VS Code window titles embed the folder name, e.g.
-# "file - app-configs - Visual Studio Code". Match the selected project's
-# basename so we focus the RIGHT window when several projects are open.
-proj_name="$("$basename_bin" "$selected")"
-
 # `code` may need a moment to (re)attach the folder to a window before a
 # window of class `code` is listable/activatable. Poll briefly.
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   json="$(wb_list)" || { sleep 0.3; continue; }
-  # Prefer the `code` window whose title contains the project name; else a
-  # focused `code` window; else the first `code` window.
-  # shellcheck disable=SC2016  # $c and $n are jq variables, not shell ones
-  win_id="$(printf '%s' "$json" | "$jq_bin" -r --arg c "$wm_class" --arg n "$proj_name" '
+  # The project's window is the `code` window whose title names the project:
+  # VS Code separates the title's parts with " - " (in its default format,
+  # "file - app-configs - Visual Studio Code", and in this repo's window.title,
+  # "file - app-configs"), so the name has to stand between two separators or
+  # at an end. A substring is not enough: "app" is not "app-configs". The
+  # title has the folder's name, not its path, so two open projects with the
+  # same folder name cannot be told apart; the first listed wins.
+  # Failing that, a `code` window that did not exist before the open: VS Code
+  # shows "Visual Studio Code" for a while before the name appears.
+  # Never any other VS Code window: that would raise an unrelated project.
+  # shellcheck disable=SC2016  # $c, $n and $before are jq variables, not shell ones
+  win_id="$(printf '%s' "$json" | "$jq_bin" -r --arg c "$wm_class" --arg n "$proj_name" --argjson before "$before" '
     [ .[] | select((.wm_class // "" | ascii_downcase) == ($c | ascii_downcase)) ]
-    | ( (map(select((.title // "") | contains($n))) | .[0].id)
-        // (map(select(.has_focus == true)) | .[0].id)
-        // .[0].id ) // empty' 2>/dev/null)"
+    | ( (map(select((" - " + (.title // "") + " - ") | contains(" - " + $n + " - "))) | .[0].id)
+        // (if $before == null then null
+            else (map(select(.id as $id | $before | index($id) | not)) | .[0].id) end) ) // empty' 2>/dev/null)"
   if [ -n "$win_id" ]; then
     wb_focus "$win_id" >/dev/null 2>&1 || true
     exit 0
   fi
   sleep 0.3
 done
-# Window backend unavailable or no window yet -> `code` already did the open; exit
-# cleanly so the hotkey never wedges.
+# Window backend unavailable or no window of the project yet -> `code` already
+# did the open; exit cleanly so the hotkey never wedges.
 exit 0
-

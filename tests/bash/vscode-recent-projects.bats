@@ -1,7 +1,14 @@
 #!/usr/bin/env bats
 # Tests for nix/modules/home/scripts/vscode-recent-projects.sh — Alt+E shows
 # VS Code's recent projects in a Vicinae dmenu popup, opens the chosen folder
-# with `code`, then focuses the matching VS Code window (T-0031).
+# with `code`, then focuses the VS Code window of that project (T-0031).
+#
+# Which window: one whose title names the project between " - " separators (or
+# is the name), else one that did not exist before the open. Never another VS
+# Code window: the earlier "focused window, else first window" fallback and the
+# substring match raised unrelated projects (owner decision, 2026-12-04). The
+# titles in the fixtures are the forms VS Code 1.x showed in the linux-niri
+# graphical guest on 2026-12-04, plus the repo's own window.title format.
 #
 # The Nix wrapper in nix/modules/home/gui.nix passes python3, code, basename,
 # busctl, jq and gdbus as absolute paths (VRP_* variables); unset here, they
@@ -21,6 +28,7 @@ setup() {
     mkdir -p "$STUBS"
     export CALLS="$BATS_TEST_TMPDIR/calls"
     export WINDOWS="$BATS_TEST_TMPDIR/windows.json"
+    export WINDOWS_BEFORE="$BATS_TEST_TMPDIR/windows-before.json"
     export LIST_COUNT="$BATS_TEST_TMPDIR/list-count"
     export MENU_INPUT="$BATS_TEST_TMPDIR/menu-input"
     export SELECTED="/work/app-configs"
@@ -47,14 +55,19 @@ if [ "${CODE_FAIL:-0}" != 0 ]; then
 fi
 echo "noise that must stay quiet"
 EOF
-    # Serves $WINDOWS, but an empty window list until the ${WINDOWS_AFTER}th
-    # List call, to play a VS Code window that appears late.
+    # Serves $WINDOWS, but until the ${WINDOWS_AFTER}th List call an empty
+    # window list, or $WINDOWS_BEFORE when that file exists, to play a VS Code
+    # window that appears late.
     cat >"$STUBS/busctl" <<'EOF'
 #!/usr/bin/env bash
 echo x >>"$LIST_COUNT"
 [ "${BUS_FAIL:-0}" = 0 ] || exit 1
 if [ "$(wc -l <"$LIST_COUNT")" -lt "${WINDOWS_AFTER:-1}" ]; then
-    echo '[]' | jq -Rs '{type: "s", data: [.]}'
+    if [ -f "$WINDOWS_BEFORE" ]; then
+        jq -Rs '{type: "s", data: [.]}' "$WINDOWS_BEFORE"
+    else
+        echo '[]' | jq -Rs '{type: "s", data: [.]}'
+    fi
 else
     jq -Rs '{type: "s", data: [.]}' "$WINDOWS"
 fi
@@ -73,7 +86,7 @@ EOF
     unset BUS_FAIL ACTIVATE_FAIL CODE_FAIL WINDOWS_AFTER RECENTS
 
     # Order matters: the first `code` window is neither focused nor a title
-    # match, so each selection rule picks a different id.
+    # match, and the focused one is another project.
     jq -n '[
       {id: 1, wm_class: "brave-browser", title: "app-configs - Brave", has_focus: false},
       {id: 2, wm_class: "code", title: "a.txt - other - Visual Studio Code", has_focus: false},
@@ -118,33 +131,48 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     [ "$status" -eq 1 ]
     [ "$output" = "vscode-recent-projects: 'code /work/app-configs' failed: code: boom" ]
     [ "$(activations)" -eq 0 ]
-    [ ! -s "$LIST_COUNT" ]
+    # Only the listing taken before the open; no poll follows a failed open.
+    [ "$(wc -l <"$LIST_COUNT")" -eq 1 ]
 }
 
-@test "focuses the code window whose title contains the project name" {
+# The helper lists the windows once before the open, to know which ones are
+# new afterwards, and then once per poll.
+
+@test "focuses the code window whose title names the project" {
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
     [ "$(activations)" -eq 1 ]
     grep -qx 'gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Extensions/Windows --method org.gnome.Shell.Extensions.Windows.Activate 4' "$CALLS"
     [ "$(sleeps)" -eq 0 ]
+    [ "$(wc -l <"$LIST_COUNT")" -eq 2 ]
 }
 
-@test "without a title match, focuses the focused code window" {
+# The defect: "app" is a substring of "app-configs", so choosing /work/app
+# raised the app-configs window.
+@test "a project whose name is only part of another window's project is not matched" {
+    export SELECTED="/work/app"
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ "$(activations)" -eq 0 ]
+}
+
+# These two used to pin the fallbacks: the focused VS Code window, else the
+# first one. Both are unrelated projects.
+@test "without a window for the project, the focused code window is left alone" {
     export SELECTED="/work/unlisted"
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
-    [ "$(activations)" -eq 1 ]
-    grep -q '\.Activate 3$' "$CALLS"
+    [ "$(activations)" -eq 0 ]
+    [ "$(sleeps)" -eq 10 ]
 }
 
-@test "without a title match or focus, focuses the first code window" {
+@test "without a window for the project, the first code window is left alone" {
     export SELECTED="/work/unlisted"
     jq '.[2].has_focus = false' "$WINDOWS" >"$WINDOWS.tmp"
     mv "$WINDOWS.tmp" "$WINDOWS"
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
-    [ "$(activations)" -eq 1 ]
-    grep -q '\.Activate 2$' "$CALLS"
+    [ "$(activations)" -eq 0 ]
 }
 
 @test "a title match in another app's window is ignored" {
@@ -152,15 +180,122 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     mv "$WINDOWS.tmp" "$WINDOWS"
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
-    [ "$(activations)" -eq 1 ]
-    grep -q '\.Activate 3$' "$CALLS"
+    [ "$(activations)" -eq 0 ]
 }
 
-@test "polls until the new code window appears, then focuses it" {
+one_code_window() { # title
+    jq -n --arg t "$1" '[
+      {id: 2, wm_class: "code", title: "a.txt - other - Visual Studio Code", has_focus: true},
+      {id: 7, wm_class: "code", title: $t, has_focus: false}
+    ]' >"$WINDOWS"
+}
+
+@test "the project name is matched in every title form VS Code showed" {
+    export SELECTED="/work/app"
+    for title in \
+        'app - Visual Studio Code' \
+        'Welcome - app - Visual Studio Code' \
+        '● notes.md - app - Visual Studio Code' \
+        'ops/run.sh - app' \
+        'app'; do
+        echo "title: $title"
+        : >"$CALLS"
+        one_code_window "$title"
+        run bash "$SCRIPT"
+        [ "$status" -eq 0 ]
+        grep -q '\.Activate 7$' "$CALLS"
+    done
+}
+
+@test "a folder name that contains the separator is matched whole" {
+    export SELECTED="/work/my - proj"
+    one_code_window 'my - proj - Visual Studio Code'
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    grep -q '\.Activate 7$' "$CALLS"
+}
+
+@test "a workspace file is matched by its workspace title, not by a folder of that name" {
+    export SELECTED="/work/team.code-workspace"
+    one_code_window 'Welcome - team (Workspace) - Visual Studio Code'
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    grep -q '\.Activate 7$' "$CALLS"
+    : >"$CALLS"
+    one_code_window 'team - Visual Studio Code'
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ "$(activations)" -eq 0 ]
+}
+
+@test "two windows that name the project: the first one listed is focused" {
+    export SELECTED="/work/app"
+    jq -n '[
+      {id: 5, wm_class: "code", title: "x - app - Visual Studio Code", has_focus: false},
+      {id: 6, wm_class: "code", title: "y - app - Visual Studio Code", has_focus: false}
+    ]' >"$WINDOWS"
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ "$(activations)" -eq 1 ]
+    grep -q '\.Activate 5$' "$CALLS"
+}
+
+# A window that the open created is the project's, whatever its title says:
+# VS Code shows "Visual Studio Code" for seconds before the folder name.
+@test "a window that appeared after the open is focused before its title names the project" {
+    export SELECTED="/work/fresh"
+    cp "$WINDOWS" "$WINDOWS_BEFORE"
+    jq '. + [{id: 9, wm_class: "code", title: "Visual Studio Code", has_focus: false}]' "$WINDOWS_BEFORE" >"$WINDOWS"
     export WINDOWS_AFTER=3
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
-    [ "$(wc -l <"$LIST_COUNT")" -eq 3 ]
+    [ "$(activations)" -eq 1 ]
+    grep -q '\.Activate 9$' "$CALLS"
+}
+
+@test "a new window of another application is not taken for the project" {
+    export SELECTED="/work/fresh"
+    cp "$WINDOWS" "$WINDOWS_BEFORE"
+    jq '. + [{id: 9, wm_class: "brave-browser", title: "fresh - Brave", has_focus: false}]' "$WINDOWS_BEFORE" >"$WINDOWS"
+    export WINDOWS_AFTER=3
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ "$(activations)" -eq 0 ]
+}
+
+# Known limit (ADR-0048): the title carries the folder name, not its path. A
+# project that is not open yet and an open one with the same name in another
+# directory look the same, so the open one is focused.
+@test "limit: an open project with the same folder name elsewhere is focused instead" {
+    export SELECTED="/new/app"
+    one_code_window 'main.c - app - Visual Studio Code'
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    grep -q '\.Activate 7$' "$CALLS"
+}
+
+# When the first listing fails, nothing is known about earlier windows, so
+# only a title can identify the project.
+@test "without a listing before the open, an untitled new window is not guessed" {
+    export SELECTED="/work/fresh"
+    jq '. + [{id: 9, wm_class: "code", title: "Visual Studio Code", has_focus: false}]' "$WINDOWS" >"$WINDOWS.tmp"
+    mv "$WINDOWS.tmp" "$WINDOWS"
+    cat >"$STUBS/busctl" <<'STUB'
+#!/usr/bin/env bash
+echo x >>"$LIST_COUNT"
+[ "$(wc -l <"$LIST_COUNT")" -gt 1 ] || exit 1
+jq -Rs '{type: "s", data: [.]}' "$WINDOWS"
+STUB
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ "$(activations)" -eq 0 ]
+}
+
+@test "polls until the new code window appears, then focuses it" {
+    export WINDOWS_AFTER=4
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ "$(wc -l <"$LIST_COUNT")" -eq 4 ]
     [ "$(sleeps)" -eq 2 ]
     [ "$(grep -c '^sleep 0.3$' "$CALLS")" -eq 2 ]
     [ "$(activations)" -eq 1 ]
@@ -172,7 +307,7 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     mv "$WINDOWS.tmp" "$WINDOWS"
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
-    [ "$(wc -l <"$LIST_COUNT")" -eq 10 ]
+    [ "$(wc -l <"$LIST_COUNT")" -eq 11 ]
     [ "$(sleeps)" -eq 10 ]
     [ "$(activations)" -eq 0 ]
 }
@@ -181,7 +316,7 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     export BUS_FAIL=1
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
-    [ "$(wc -l <"$LIST_COUNT")" -eq 10 ]
+    [ "$(wc -l <"$LIST_COUNT")" -eq 11 ]
     [ "$(sleeps)" -eq 10 ]
     [ "$(activations)" -eq 0 ]
     grep -qx 'code /work/app-configs' "$CALLS"
@@ -192,7 +327,7 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
     [ "$(activations)" -eq 1 ]
-    [ "$(wc -l <"$LIST_COUNT")" -eq 1 ]
+    [ "$(wc -l <"$LIST_COUNT")" -eq 2 ]
 }
 
 @test "recent folders come from VS Code's state DB: existing only, de-duplicated, in order" {

@@ -275,7 +275,18 @@ def run_graphical(machine, user, password, scripts):
         for window in windows("vicinae"):
             action(f"close-window --id {window['id']}")
         wait_for("the Vicinae welcome window to close", lambda: not windows("vicinae"))
-        machine.succeed(f"su - {user} -c 'mkdir -p /tmp/p/app /tmp/q/app-configs'")
+        # /tmp/p/app carries a task that VS Code runs in its integrated
+        # terminal when the folder opens; the next subtest looks for it.
+        machine.succeed(f"su - {user} -c 'mkdir -p /tmp/p/app/.vscode /tmp/q/app-configs ~/.config/Code/User'")
+        machine.succeed(
+            f"su - {user} -c 'cat > ~/.config/Code/User/settings.json' <<'EOF'\n"
+            '{"security.workspace.trust.enabled": false, "task.allowAutomaticTasks": "on"}\nEOF'
+        )
+        machine.succeed(
+            f"su - {user} -c 'cat > /tmp/p/app/.vscode/tasks.json' <<'EOF'\n"
+            '{"version": "2.0.0", "tasks": [{"label": "isolation", "type": "shell", "command": "sleep 984",'
+            ' "runOptions": {"runOn": "folderOpen"}}]}\nEOF'
+        )
         action("spawn -- code /tmp/q/app-configs")
         wait_for("a VS Code window for app-configs", lambda: code_window("app-configs") is not None, 180)
         action("spawn -- code /tmp/p/app")
@@ -296,6 +307,46 @@ def run_graphical(machine, user, password, scripts):
         machine.send_key("ret")
         wait_for("the app window to take focus", lambda: focused_id() == app["id"], 60)
         assert len(windows("code")) == 2
+
+    def nearest_limit(path):
+        # The closest cgroup, from path upwards, with a finite memory.max.
+        path = path.rstrip("/")
+        while path:
+            if machine.succeed(f"cat /sys/fs/cgroup{path}/memory.max").strip() != "max":
+                return path + "/"
+            path = path.rsplit("/", 1)[0]
+        return None
+
+    def running(names):
+        # PIDs whose command name is one of names. Reads /proc, no pattern
+        # over command lines.
+        pattern = "|".join(names).replace(".", "[.]")
+        return machine.succeed(f"grep -lxE '{pattern}' /proc/[0-9]*/comm | cut -d/ -f3 || true").split()
+
+    with subtest("a VS Code task terminal runs in VS Code's scope, under the app.slice ceiling only"):
+        # T-0064: a process in the integrated terminal is not in the terminal
+        # budget. It shares the scope of VS Code itself, and the first limit
+        # above it is the one on app.slice.
+        machine.wait_until_succeeds("pgrep -x sleep | xargs -r ps -o args= -p | grep -q 'sleep 984'", timeout=timedelta(seconds=120))
+        task = typed_child(984)
+        assert task.startswith((apps + "app-code-", apps + "app-niri-code-")), task
+        assert nearest_limit(task) == apps, nearest_limit(task)
+
+    with subtest("the Claude and Codex command-line tools run inside their tab's memory scope"):
+        # The real binaries, with no account and no network: they stay at
+        # their first screen. What they start for a task is not exercised.
+        focus_and_settle(first["id"])
+        for tool, names in (("claude", ["claude", ".claude-wrapped"]), ("codex", ["codex", ".codex-wrapped"])):
+            tabs = int(machine.succeed(surfaces))
+            machine.send_key("ctrl-shift-t")
+            machine.wait_until_succeeds(f"test $({surfaces}) -eq {tabs + 1}", timeout=timedelta(seconds=30))
+            machine.sleep(1)
+            machine.send_chars(f"{tool}\n")
+            wait_for(f"a {tool} process", lambda: running(names), 60)
+            for pid in running(names):
+                scope = cgroup(pid)
+                assert scope.startswith(terminals + "app-ghostty-surface-transient-"), f"{tool}: {scope}"
+                assert nearest_limit(scope) == scope + "/", f"{tool}: {nearest_limit(scope)}"
 
     measured["guest_memory_used_mib"] = int(machine.succeed("free -m | awk '/^Mem:/ {print $3}'"))
     print(json.dumps({"niri": as_user("niri --version").strip(), "measured": measured}, indent=2))

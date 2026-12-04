@@ -39,10 +39,10 @@ setup() {
     entries() {
         jq -nc --arg old "$old-nv/init" --arg new "$candidate-nv/init" --arg base "$candidate/init" \
           --arg default "$(cat "$default")" --arg failure "${failed_lookup:-0}" '
-          [{id:"nixos-old.conf", options:("init="+$old), version:"Generation 1 details", isSelected:true},
-           {id:"nixos-new-base.conf", options:("init="+$base), version:"Generation 2 details"}] +
+          [{id:"nixos-old.conf", options:("init="+$old), version:"1", isSelected:true},
+           {id:"nixos-new-base.conf", options:("init="+$base), version:"2"}] +
           (if $failure == "1" then [] else
-           [{id:"nixos-new-nv.conf", options:("init="+$new), version:"Generation 2 details"}] end)
+           [{id:"nixos-new-nv.conf", options:("init="+$new), version:"2"}] end)
           | map(.isDefault = (.id == $default))'
     }
     sudo() {
@@ -85,9 +85,9 @@ setup() {
     [ "$(variant_system "$profile-1-link" nvidia-open)" = "$old-nv" ]
     run variant_of "$old" "$candidate"
     [ "$status" -ne 0 ]
-    run entry_id /store/foo 3 <<< '[{"id":"nixos-a.conf","version":"Generation 30 test","options":"init=/store/foo/init"},{"id":"nixos-b.conf","version":"Generation 3 test","options":"init=/store/foobar/init"}]'
+    run entry_id /store/foo 3 <<< '[{"id":"nixos-a.conf","version":"30","options":"init=/store/foo/init"},{"id":"nixos-b.conf","version":"3","options":"init=/store/foobar/init"}]'
     [ "$status" -ne 0 ]
-    run entry_id /store/foo 3 <<< '[{"id":"nixos-a.conf","version":"Generation 3 test","options":"init=/store/foo/init"},{"id":"nixos-b.conf","version":"Generation 3 test","options":"init=/store/foo/init"}]'
+    run entry_id /store/foo 3 <<< '[{"id":"nixos-a.conf","version":"3","options":"init=/store/foo/init"},{"id":"nixos-b.conf","version":"3","options":"init=/store/foo/init"}]'
     [ "$status" -ne 0 ]
 }
 

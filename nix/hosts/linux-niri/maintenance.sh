@@ -35,14 +35,15 @@ variant_system() {
   printf '%s\n' "$dir"
 }
 
-# The pinned systemd-boot builder embeds the generation in the BLS version
-# and the closure in the init option. A display title can span generations.
+# The pinned systemd-boot builder writes the generation number as the BLS
+# version and the closure in the init option. A display title can span
+# generations. nixpkgs has changed this format before.
 entry_id() {
   local target=$1 generation=$2
-  jq -er --arg init "init=$target/init" --arg generation "Generation $generation " '
+  jq -er --arg init "init=$target/init" --arg generation "$generation" '
     [.[] | select(
       (.id // "" | test("^nixos-[a-zA-Z0-9._-]+\\.conf$")) and
-      (.version // "" | startswith($generation)) and
+      (.version // "") == $generation and
       (.options // "" | split(" ") | index($init) != null)
     ) | .id] | if length == 1 then .[0] else error("no unique matching NixOS boot entry") end'
 }

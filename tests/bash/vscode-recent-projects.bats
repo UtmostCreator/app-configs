@@ -197,6 +197,7 @@ one_code_window() { # title
         'Welcome - app - Visual Studio Code' \
         '● notes.md - app - Visual Studio Code' \
         'ops/run.sh - app' \
+        '● ops/run.sh - app' \
         'app'; do
         echo "title: $title"
         : >"$CALLS"
@@ -221,6 +222,15 @@ one_code_window() { # title
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
     grep -q '\.Activate 7$' "$CALLS"
+    # The repo's own window.title format: no application suffix.
+    for title in 'team (Workspace)' '● notes.md - team (Workspace)'; do
+        echo "title: $title"
+        : >"$CALLS"
+        one_code_window "$title"
+        run bash "$SCRIPT"
+        [ "$status" -eq 0 ]
+        grep -q '\.Activate 7$' "$CALLS"
+    done
     : >"$CALLS"
     one_code_window 'team - Visual Studio Code'
     run bash "$SCRIPT"

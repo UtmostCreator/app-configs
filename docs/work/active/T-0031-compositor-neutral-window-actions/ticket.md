@@ -98,6 +98,17 @@ Not changed, and still outside a scope of their own on Niri:
 - `vscode-recent-projects` starts `code` as its own child. Bound to a key through `spawn`, VS Code would run in a scope named after the helper. Not measured: it needs a pick in the Vicinae window.
 - The lookup uses the helper's `PATH`; niri resolves the name with its own. A binding passes a bare command name.
 
+**App ids for the bindings, measured in the graphical guest on 2026-12-04.** The four applications the Niri host installs, each started through the installed helper with `<app_id> -- <command>`:
+
+| Application | Niri app id | Command | Scope of the window's process |
+| --- | --- | --- | --- |
+| Ghostty | `com.mitchellh.ghostty` | `ghostty` | `app-niri-ghostty-<pid>.scope` |
+| KeePassXC | `org.keepassxc.KeePassXC` (GNOME's window class is `keepassxc`) | `keepassxc` | `app-niri-keepassxc-<pid>.scope` |
+| VS Code | `code` | `code` | `app-code-<pid>.scope`, which VS Code creates for itself |
+| Brave | `brave-browser` | `brave` | `app-org.chromium.Chromium-<pid>.scope`, which Brave creates for itself |
+
+All four scopes sit directly under `app.slice`. A second call focused the existing window in all four cases and opened no new one. One run; nothing here is asserted by a committed test except KeePassXC. On its first start in the guest Vicinae shows a welcome window with the app id `vicinae`, and Brave's first start opens a keyring prompt (`gcr-prompter`).
+
 **Next, in order.**
 
 1. The toggle helper reads its own state file before the list order. On Niri no tracker keeps that file fresh, so it can point at an older window than niri's timestamp. Either skip the file when the backend orders by focus time, or feed it from niri's event stream.

@@ -80,7 +80,7 @@ An optional separate Btrfs scratch/data disk could isolate experimentation witho
 
 Retain the existing GPT/ESP, systemd-boot, LUKS2, stable disk identity guards, zram and no hibernation. Disko remains the only owner of filesystem creation and mounts. Use one Btrfs filesystem inside LUKS, single data profile and DUP metadata profile; no RAID5/6. Those two profiles are what `mkfs.btrfs` 7.3 chose by default in the rehearsal, so the layout passes no profile arguments. Begin with Zstd level 3, verify actual mount options and compare against compression disabled. Keep normal checksumming/CoW.
 
-TRIM needs its own decision, for ext4 as much as for Btrfs. The host already enables the weekly `fstrim.timer` (the NixOS default), and its LUKS mapping does not pass discards: [layout.nix](../../../nix/hosts/linux-niri/layout.nix) sets no `allowDiscards`. In the rehearsal guest, which uses the same LUKS settings, `fstrim /` answered "the discard operation is not supported", so the timer trims nothing and Btrfs's own asynchronous discard stays off. Passing discards through LUKS lets an observer of the raw disk see which blocks are free. Choose one of the two deliberately; do not add a second trim job.
+TRIM needs its own decision, for ext4 as much as for Btrfs. The host already enables the weekly `fstrim.timer` (the NixOS default), and its LUKS mapping does not pass discards: [layout.nix](../../../nix/hosts/linux-niri/layout.nix) sets no `allowDiscards`. In the rehearsal guest, which uses the same LUKS settings, `fstrim /` answered "the discard operation is not supported", so the timer trims nothing and Btrfs's own asynchronous discard stays off. Passing discards through LUKS lets an observer of the raw disk see which blocks are free: cryptsetup-open(8) warns that it "can make filesystem-level operations visible on the physical device" and ends "If in doubt, do not use it." btrfs(5) gives asynchronous discard as the default "when devices support it since 6.2" and names `fstrim` as the batch alternative when blocks need not be discarded at once. Whether asynchronous discard switches itself on once LUKS passes discards was not tested here. Choose deliberately, and settle on one trim mechanism instead of running two.
 
 | Candidate subvolume | Mount | Purpose and recovery boundary |
 |---|---|---|
@@ -90,7 +90,7 @@ TRIM needs its own decision, for ext4 as much as for Btrfs. The host already ena
 | @var | /var | Mutable service state; no blanket rollback of running application/database data |
 | @snapshots | /.snapshots | Controlled snapshot storage; same device, not an independent backup |
 
-NixOS mounts `/`, `/nix` and `/var` in the initrd without further configuration, because it treats those paths as needed for boot (checked in the evaluated configuration and in the guest). `/home` and `/.snapshots` are mounted later. One consequence showed in the rehearsal: the root subvolume holds an empty `home/<user>` under the `/home` mount point, and a snapshot of the root contains it. Most likely activation creates the user's home directory before `/home` is mounted; the cause was not traced. The directory holds no data. Decide whether `/home` should also be marked as needed for boot.
+NixOS mounts `/`, `/nix` and `/var` in the initrd without further configuration, because it treats those paths as needed for boot (checked in the evaluated configuration and in the guest). `/home` and `/.snapshots` are mounted later. One consequence showed in the rehearsal: the root subvolume holds an empty `home/<user>` under the `/home` mount point, and a snapshot of the root contains it. The source explains it. The host manages users with the NixOS activation script (neither userborn nor sysusers is enabled), and that script creates a missing home directory for a user with `createHome` and sets its owner and mode, nothing else (`update-users-groups.pl` in the pinned nixpkgs). Run while `/home` is not yet mounted, it finds no home and creates the empty one. The boot ordering itself was not observed. The directory holds no data. An empty directory is no reason to change boot dependencies: leave `/home` as it is unless a regression test shows a benefit.
 
 Nested subvolumes are not recursively captured. Snapshot only the selected subvolumes and verify application consistency: stop/quiesce services or use database-native backups where appropriate. Treat VM images, container data and rebuildable caches as separate candidate boundaries if measurements justify them. Never apply blanket NOCOW: it also disables file-data checksums and compression, sacrificing key Btrfs advantages. Any narrow NOCOW exception requires workload evidence and application-level integrity/backup policy.
 
@@ -105,6 +105,9 @@ The ESP is outside Btrfs. A root snapshot cannot rewind the ESP or the separatel
 - [Maintenance](../../../nix/hosts/linux-niri/maintenance.sh), readiness and cleanup: audit direct/indirect callers; block updates on read-only, emergency or missing-health evidence, retain boot-tested generations and keep format/convert operations outside normal updates.
 - [Install runbook](../../platforms/nixos/niri-install.md), [first-boot handoff](../../platforms/nixos/niri-first-boot-handoff.md), [storage diagnostics](../../platforms/nixos/storage-diagnostics.md) and [Kingston walkthrough](../../platforms/nixos/kingston-install-walkthrough.md): separate ext4 and Btrfs rescue instructions, using mount-only inspection, the right tools and independently identified devices. Do not run e2fsck on Btrfs or automate btrfs check --repair.
 - **One flake output cannot serve both filesystems.** The mounts are part of the built system, so the ext4 Kingston and a Btrfs machine need different outputs. Today [ops/niri/install.sh](../../../ops/niri/install.sh) passes `#linux-niri` to Disko and the installer ISO publishes one prebuilt system. Adoption needs a second host output that shares every module except the layout, and an installer and ISO path that select it explicitly. The Kingston stays on the ext4 output.
+- **The installer releases only two mounts.** Its last stage runs `umount /mnt/boot` and `umount /mnt`, then closes the mapper. With five subvolume mounts below `/mnt` the second command can be expected to fail as busy. Not exercised: the rehearsal unmounted recursively.
+- **Maintenance names the ext4 output.** [maintenance.sh](../../../nix/hosts/linux-niri/maintenance.sh) names `linux-niri` in its build, in `nixos-rebuild boot --flake …#linux-niri` and in its install path. Risk: `sys-update` on a Btrfs machine would build the ext4 output, whose mounts do not match the disk. A different name alone does not keep the two apart either: the system-name pattern in the installer and the verifier, `nixos-system-linux-niri-…`, also matches a name such as `linux-niri-btrfs`. The selection has to be explicit and checked on the installed machine.
+- **Partition labels and the mapper name are fixed.** The system addresses the ESP and the LUKS partition as `/dev/disk/by-partlabel/linux-niri-esp` and `…/linux-niri-luks`, and the mapper is `linux-niri-root`. The installer refuses to run while any of the three exists, which fails closed and also means a second disk cannot be installed with the Kingston attached. Risk: with two such disks attached at boot, a label can resolve to either, so the wrong disk could be unlocked or the wrong ESP mounted. The rehearsal layout inherited these names, so it tested no second output with names of its own.
 - [nix/tests/niri-install.nix](../../../nix/tests/niri-install.nix) asserts ext4 at `/` and `/nix/store` and declares an ext4 placeholder root. `tests/bash/niri-first-boot.bats` and `tests/bash/niri-media-install.bats` hold ext4 fixtures. Keep these as the ext4 regression and add Btrfs twins; do not loosen them.
 - The verifier's required-tool list names `e2fsck`, and its storage check reads `/sys/fs/ext4/<device>/errors_count`. The Btrfs counterpart exists: `/sys/fs/btrfs/<filesystem UUID>/devinfo/<device id>/error_stats` is readable by an ordinary user and counted the corruption in the rehearsal. Run against the Btrfs guest, the shipped check failed closed with "Expected an EXT4 root", which is the behaviour to keep until a Btrfs path exists.
 - [ops/detect-os-disks.sh](../../../ops/detect-os-disks.sh) already classifies Btrfs as a Linux filesystem and needs no change.
@@ -187,16 +190,40 @@ The scores in the weighted assessment are unchanged: one VM run is not a measure
 
 Keeping ext4 avoids a high-risk migration while retaining existing rollback and backup options, but foregoes transparent data checksums, native snapshots and compression. A future Btrfs profile could improve local recovery and storage efficiency at the cost of more operational state and testing. It cannot remediate faulty hardware.
 
-- Owner to approve the workload thresholds and retention policy. The VM trial was requested on 2026-12-04; a trial on a blank SSD still needs its own approval.
-- Decide whether discards pass through LUKS. This applies to the ext4 host too.
-- Decide the name and scope of the second host output, and whether `/home` is mounted in the initrd.
+- Five decisions are open; the recommendation on record for each is in [Open decisions](#open-decisions-2026-12-04).
 - Determine whether actual databases/VMs need separate subvolumes or a separately approved ext4 data disk.
 - Record measured results and update the weighted assessment before selecting a default.
+
+## Open decisions (2026-12-04)
+
+On 4 December the owner relayed two external assessments of this record. They are recommendations, made from the remote `main` before the rehearsal commits and without running anything. Where the two differ, the stricter one is recorded. None is an owner decision yet; the assessments themselves made two of them conditional on the owner's explicit word.
+
+| Decision | Recommendation on record | State |
+|---|---|---|
+| Discards through LUKS | Opt in on personal SSDs, accepting that the raw device then shows which blocks are in use. One trim mechanism. Try it in a guest and on an approved spare SSD before the Kingston. Do not attribute the earlier ext4 incident to missing TRIM | Open. Needs the owner's explicit acceptance |
+| Second host output | Name it `linux-niri-btrfs`. Reuse the desktop and Home Manager modules; separate only the layout, the installer target, verification and recovery | Open |
+| `/home` in the initrd | Leave unchanged unless a regression test shows a benefit | Open, P2 |
+| AC7 thresholds and retention | Keep the AC7 thresholds for the evaluation. Seven daily and four weekly snapshots of `@home`, no routine snapshots of `@nix`, a warning at 80% used and a proposed critical level at 90%, both judged with metadata headroom and not from `df` alone | Open |
+| Blank-SSD trial | Not before the order of work below is done | Open. Needs the owner's explicit approval of the identified disk |
+
+Recommended order of work before a blank-SSD trial. None of it has started, and this record authorises none of it:
+
+1. P0: a separate Btrfs output. The ext4 output stays as it is, and neither the installer nor maintenance can pick the wrong one.
+2. P0: installer and ISO. Blank-disk guards, the right system closure, every subvolume mount verified, recursive unmount and mapper close.
+3. P0: storage verifier. Read-only state, non-zero device error counters, wrong mounts and missing evidence all fail. Never reset the counters to obtain a pass.
+4. P0: a Kopia restore of representative real data without the original SSD (AC4).
+5. P0: failure handling. Interrupted writes, a nearly full filesystem, a wrong target refused, a failed mount (AC5).
+6. P1: one snapshot owner and a monthly scrub, with bounded retention and failures that are visible (AC8).
+7. P1: ext4 against Btrfs on comparable workloads, judged by AC7 (AC6, AC7).
+8. P1: at least 14 days on the approved spare SSD (AC8).
+
+Not planned: another identical VM rehearsal without changed behaviour, automated rollback of root snapshots, and any conversion of the Kingston.
 
 ## References
 
 - [Linux kernel: ext4 journal](https://docs.kernel.org/filesystems/ext4/journal.html) and [metadata checksums](https://docs.kernel.org/filesystems/ext4/checksums.html).
 - [Btrfs features](https://btrfs.readthedocs.io/en/stable/Introduction.html), [subvolumes and snapshots](https://btrfs.readthedocs.io/en/stable/btrfs-subvolume.html), [scrub and NOCOW limitations](https://btrfs.readthedocs.io/en/latest/btrfs-scrub.html), [compression](https://btrfs.readthedocs.io/en/stable/Compression.html), [allocation and mount options](https://btrfs.readthedocs.io/en/stable/btrfs-man5.html), [conversion warnings](https://btrfs.readthedocs.io/en/stable/btrfs-convert.html).
+- [cryptsetup-open(8), `--allow-discards`](https://man7.org/linux/man-pages/man8/cryptsetup-open.8.html).
 - [NixOS: rollbacks and reproducible configuration](https://nixos.org/guides/how-nix-works/).
 - [Docker: storage driver and backing filesystem compatibility](https://docs.docker.com/engine/storage/drivers/select-storage-driver/).
 - [ADR-0046 reference review](0046-niri-desktop-installation-decision-register.md) records the Btrfs/Snapper approach in bpavlo/nix-config as research, not a deployment decision.

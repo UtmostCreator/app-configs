@@ -30,13 +30,15 @@ setup() {
     HOLD_PID=""
     STUBS="$BATS_TEST_TMPDIR/bin"; SYSBIN="$BATS_TEST_TMPDIR/sysbin"
     mkdir -p "$STUBS" "$SYSBIN"
-    local t p
-    for t in bash env git sed awk cat dirname head tail find xargs stat sort grep \
+    # One lookup and one ln for the whole list: two forks per tool cost about
+    # 85 ms in every test.
+    local p links=()
+    while IFS= read -r p; do
+        if [ -x "$p" ]; then links+=("$p"); fi
+    done < <(command -v bash env git sed awk cat dirname head tail find xargs stat sort grep \
         uname mkdir tr rm cp mv chmod ls readlink basename sleep date wc cut id comm \
-        mktemp ln timeout sh touch diff sha256sum tty seq flock mkfifo ps fish; do
-        p="$(command -v "$t" 2>/dev/null)" || continue
-        if [ -x "$p" ]; then ln -sf "$p" "$SYSBIN/$t"; fi
-    done
+        mktemp ln timeout sh touch diff sha256sum tty seq flock mkfifo ps fish 2>/dev/null)
+    ln -sf "${links[@]}" "$SYSBIN/"
     rm -f "$SYSBIN/git"
     TPATH="$STUBS:$SYSBIN"
     make_fake

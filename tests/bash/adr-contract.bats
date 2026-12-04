@@ -23,14 +23,44 @@ setup() {
 STATUSES="decided decided-unverified partly-decided proposed trial superseded rejected"
 PLATFORMS="linux nixos macos wsl windows cross"
 
-# fm FILE KEY: raw value of a frontmatter key (first block only).
-fm() {
-    awk -v k="$2" 'NR==1&&$0!="---"{exit} NR>1&&$0=="---"{exit}
-        index($0,k":")==1{sub("^"k":[ ]*","");print;exit}' "$1"
+# check runs over every ADR in nearly every test here, so frontmatter is read
+# with shell builtins only: an awk, tr, sed and grep per key made one run take
+# about five seconds.
+FM_KEYS="adr status platforms amends supersedes superseded_by areas permits forbids related"
+
+# fm_load FILE: read the first frontmatter block into FM, the associative array
+# check declares, in one pass. FM[key]
+# is the raw value of the first "key:" line, without the spaces after the
+# colon; a key that is absent stays unset.
+fm_load() {
+    local line k n=0
+    FM=()
+    while IFS= read -r line || [ -n "$line" ]; do
+        n=$((n + 1))
+        if [ "$n" -eq 1 ]; then
+            [ "$line" = "---" ] || return 0
+            continue
+        fi
+        [ "$line" != "---" ] || return 0
+        k="${line%%:*}"
+        [ "$k" != "$line" ] || continue
+        in_set "$k" $FM_KEYS || continue
+        [ -z "${FM[$k]+set}" ] || continue
+        line="${line#"$k":}"
+        FM[$k]="${line#"${line%%[! ]*}"}"
+    done <"$1"
 }
 
 # list_items VALUE: "[a, b]" -> one item per line.
-list_items() { tr -d '[]' <<<"$1" | tr ',' '\n' | sed 's/^ *//;s/ *$//' | grep -v '^$' || true; }
+list_items() {
+    local s="${1//[][]/}" item
+    s="${s//,/$'\n'}"
+    while IFS= read -r item; do
+        item="${item#"${item%%[! ]*}"}"
+        item="${item%"${item##*[! ]}"}"
+        [ -z "$item" ] || printf '%s\n' "$item"
+    done <<<"$s"
+}
 
 in_set() { local x="$1"; shift; local s; for s in "$@"; do [ "$s" = "$x" ] && return 0; done; return 1; }
 
@@ -44,19 +74,21 @@ seed() {
 # check ROOT: one line per violation on stdout.
 check() {
     local root="$1" dir idx f base n num s p v a k word rows col body
+    local -A FM=()
     dir="$root/docs/architecture/decisions"; idx="$dir/index.md"
     for f in "$dir"/[0-9]*.md; do
-        base="$(basename "$f")"; n="${base:0:4}"; num=$((10#$n))
+        base="${f##*/}"; n="${base:0:4}"; num=$((10#$n))
         [ "$(head -n1 "$f")" = "---" ] || { echo "$base: no frontmatter"; continue; }
-        [ "$(fm "$f" adr)" = "$num" ] || echo "$base: adr key is not $num"
-        s="$(fm "$f" status)"
+        fm_load "$f"
+        [ "${FM[adr]-}" = "$num" ] || echo "$base: adr key is not $num"
+        s="${FM[status]-}"
         in_set "$s" $STATUSES || echo "$base: status '$s' not allowed"
-        p="$(list_items "$(fm "$f" platforms)")"
+        p="$(list_items "${FM[platforms]-}")"
         [ -n "$p" ] || echo "$base: platforms empty"
         for v in $p; do in_set "$v" $PLATFORMS || echo "$base: platform '$v' not allowed"; done
         for k in amends supersedes superseded_by; do
-            [ -n "$(fm "$f" $k)" ] || echo "$base: $k missing"
-            for v in $(list_items "$(fm "$f" $k)"); do
+            [ -n "${FM[$k]-}" ] || echo "$base: $k missing"
+            for v in $(list_items "${FM[$k]-}"); do
                 if ! [[ "$v" =~ ^[1-9][0-9]*$ ]]; then echo "$base: $k item '$v' is not a plain ADR number"; continue; fi
                 ls "$dir"/"$(printf '%04d' "$v")"-*.md >/dev/null 2>&1 || { echo "$base: $k names missing ADR $v"; continue; }
                 if [ "$k" = amends ]; then
@@ -65,17 +97,17 @@ check() {
                 fi
             done
         done
-        if [ "$s" = superseded ] && [ -z "$(list_items "$(fm "$f" superseded_by)")" ]; then
+        if [ "$s" = superseded ] && [ -z "$(list_items "${FM[superseded_by]-}")" ]; then
             echo "$base: superseded without superseded_by"
         fi
         for k in areas permits forbids; do
             while IFS= read -r v; do
                 [[ "$v" =~ ^[A-Za-z0-9._-]+$ ]] || echo "$base: $k item '$v' has a bad format"
-            done < <(list_items "$(fm "$f" $k)")
+            done < <(list_items "${FM[$k]-}")
         done
         while IFS= read -r v; do
             [[ "$v" =~ ^(T-[0-9]+|[1-9][0-9]*)$ ]] || echo "$base: related item '$v' has a bad format"
-        done < <(list_items "$(fm "$f" related)")
+        done < <(list_items "${FM[related]-}")
         rows="$(grep -F "[$n]($base)" "$idx" | grep '^| \[' || true)"
         if [ -z "$rows" ]; then echo "$base: no index row"
         elif [ "$(wc -l <<<"$rows")" -ne 1 ]; then echo "$base: more than one index row"
@@ -90,7 +122,7 @@ check() {
             partly-decided) case "$word" in proposed|trial|rejected|superseded) echo "$base: Status line starts '$word', frontmatter says partly-decided" ;; esac ;;
         esac
         if [ "$num" -gt 19 ] && grep -qx windows <<<"$p"; then
-            a="$(list_items "$(fm "$f" amends)"; list_items "$(fm "$f" related)")"
+            a="$(list_items "${FM[amends]-}"; list_items "${FM[related]-}")"
             grep -qx 19 <<<"$a" || echo "$base: windows tag without ADR-0019 in amends/related"
         fi
     done

@@ -10,6 +10,21 @@ load ../lib/contract
 TOOLS=(bash env git jq awk sed grep head tail cut sort uniq wc tr paste mktemp rm date stat
     uname dirname basename find cat diff mkdir touch sleep ls readlink cp mv tee xargs du df timeout id flock)
 
+# The repository copy and its first commit are the same for every test and
+# cost about half a second, so they are made once per file; each test works on
+# its own copy of the result. HOME is empty for the commit, as it is in setup.
+setup_file() {
+    REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+    local template="$BATS_FILE_TMPDIR/repo"
+    repo_copy "$template"
+    # ci.sh is the real gate (nix flake check, the whole bats suite): stub it.
+    printf '#!/usr/bin/env bash\necho "ci.sh $*" >>"$STUB_CI_CALLS"\nexit "${STUB_CI_RC:-0}"\n' >"$template/ops/ci.sh"
+    mkdir -p "$BATS_FILE_TMPDIR/home"
+    HOME="$BATS_FILE_TMPDIR/home" git -C "$template" init -q
+    HOME="$BATS_FILE_TMPDIR/home" git -C "$template" add -A
+    HOME="$BATS_FILE_TMPDIR/home" git -C "$template" -c user.email=t@t -c user.name=t commit -q -m init
+}
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
@@ -21,20 +36,19 @@ setup() {
     FIX="$BATS_TEST_TMPDIR/fix"; mkdir -p "$FIX" "$BATS_TEST_TMPDIR/scratch"
     CALLS="$BATS_TEST_TMPDIR/calls"; : >"$CALLS"
     COPY="$BATS_TEST_TMPDIR/repo"
-    repo_copy "$COPY"
-    # ci.sh is the real gate (nix flake check, the whole bats suite): stub it.
-    printf '#!/usr/bin/env bash\necho "ci.sh $*" >>"%s"\nexit "${STUB_CI_RC:-0}"\n' "$CALLS" >"$COPY/ops/ci.sh"
-    git -C "$COPY" init -q
-    git -C "$COPY" add -A
-    git -C "$COPY" -c user.email=t@t -c user.name=t commit -q -m init
+    cp -a "$BATS_FILE_TMPDIR/repo" "$COPY"
     make_path
     default_fixtures
 }
 
 make_path() {
     BIN="$BATS_TEST_TMPDIR/bin"; mkdir -p "$BIN"
-    local t
-    for t in "${TOOLS[@]}"; do ln -sf "$(command -v "$t")" "$BIN/$t"; done
+    # One lookup and one ln for the whole list. A tool this machine lacks
+    # fails the setup, as a link per tool did.
+    local p links=()
+    while IFS= read -r p; do links+=("$p"); done < <(command -v "${TOOLS[@]}")
+    [ "${#links[@]}" -eq "${#TOOLS[@]}" ]
+    ln -sf "${links[@]}" "$BIN/"
     cat >"$BIN/res" <<EOF
 #!/usr/bin/env bash
 echo "res \$* [AI_LOG_DIR=\${AI_LOG_DIR:-}]" >>"$CALLS"
@@ -134,7 +148,7 @@ sysupdate_run() { # status exit_code
 audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" TERM=dumb \
     HOST_PROFILE="${HOST_PROFILE:-}" SYS_UPDATE_STATE_DIR="$SYS_UPDATE_STATE_DIR" \
     ${HM_PROFILE_MANIFEST:+HM_PROFILE_MANIFEST="$HM_PROFILE_MANIFEST"} \
-    ${STUB_CI_RC:+STUB_CI_RC="$STUB_CI_RC"} ${STUB_ARCH_RC:+STUB_ARCH_RC="$STUB_ARCH_RC"} \
+    STUB_CI_CALLS="$CALLS" ${STUB_CI_RC:+STUB_CI_RC="$STUB_CI_RC"} ${STUB_ARCH_RC:+STUB_ARCH_RC="$STUB_ARCH_RC"} \
     ${STUB_RES_WRITE:+STUB_RES_WRITE="$STUB_RES_WRITE"} \
     TMPDIR="${T_TMPDIR:-$BATS_TEST_TMPDIR/scratch}" \
     APP_CONFIGS_AUDIT_AGENT_SCRATCH="${T_AGENT_SCRATCH:-$BATS_TEST_TMPDIR/no-agent-scratch}" \

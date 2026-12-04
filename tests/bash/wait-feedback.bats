@@ -101,7 +101,9 @@ slow() { sleep 3; echo "payload"; return "${1:-0}"; }
 
 @test "the ticker stops by itself when its parent is killed" {
     local pidfile="$BATS_TEST_TMPDIR/p2"
-    bash -c "source '$REPO_ROOT/ops/lib/wait-feedback.sh'; WAIT_TICKER_PIDFILE='$pidfile' wait_run x y sleep 30" >/dev/null 2>&1 &
+    # 3>&-: the sleep outlives its killed parent, and bats waits for every
+    # holder of its output descriptor before it ends the file.
+    bash -c "source '$REPO_ROOT/ops/lib/wait-feedback.sh'; WAIT_TICKER_PIDFILE='$pidfile' wait_run x y sleep 30" >/dev/null 2>&1 3>&- &
     local parent=$!
     local i
     for i in $(seq 1 50); do [ -s "$pidfile" ] && break; sleep 0.1; done
@@ -113,7 +115,7 @@ slow() { sleep 3; echo "payload"; return "${1:-0}"; }
 
 @test "the ticker stops when a SUBSHELL caller is killed (the owner is the caller, not the top-level script)" {
     local pidfile="$BATS_TEST_TMPDIR/p3"
-    ( WAIT_TICKER_PIDFILE="$pidfile" wait_run x y sleep 4 >/dev/null 2>&1 ) &
+    ( WAIT_TICKER_PIDFILE="$pidfile" wait_run x y sleep 4 >/dev/null 2>&1 ) 3>&- &
     local sub=$!
     local i
     for i in $(seq 1 50); do [ -s "$pidfile" ] && break; sleep 0.1; done

@@ -110,7 +110,12 @@ fi
 if [ -n "$focused_id" ]; then
   # App is in the foreground -> send it to the background. The MRU is
   # already recorded above, so re-pressing later returns to THIS window.
-  wb_hide "$focused_id" >/dev/null 2>&1 || true
+  # A backend that cannot hide (niri) goes back to the previous window.
+  if wb_supports hide; then
+    wb_hide "$focused_id" >/dev/null 2>&1 || true
+  elif wb_supports focus_previous; then
+    wb_focus_previous >/dev/null 2>&1 || true
+  fi
   exit 0
 elif [ -n "$any_id" ]; then
   # App is running but not focused -> bring forward the most-recently-used

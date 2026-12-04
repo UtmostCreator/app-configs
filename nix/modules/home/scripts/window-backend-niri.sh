@@ -14,7 +14,8 @@
 #
 # Niri has no minimise and no absolute window geometry, so hide and
 # move-resize are unsupported: both fail without calling niri, and
-# wb_supports says so. recency_order is supported: wb_list order is the
+# wb_supports says so. In place of hide it offers focus_previous, the window
+# focused before the current one. recency_order is supported: wb_list order is the
 # recency order, so callers need no state of their own to find the last-used
 # window.
 #
@@ -87,6 +88,12 @@ wb_niri_launch() {
   wb_niri_msg action spawn -- "$@" >/dev/null
 }
 
+# niri keeps the order itself and skips a window that was only passed
+# through. With no earlier window the action changes nothing and exits 0; when
+# the previous window has closed it goes to the one before (both measured in
+# the graphical test guest).
+wb_niri_focus_previous() { wb_niri_msg action focus-window-previous >/dev/null; }
+
 wb_niri_hide() {
   echo "window-backend: niri cannot hide a window" >&2
   return 1
@@ -99,7 +106,7 @@ wb_niri_move_resize() {
 
 wb_niri_supports() {
   case "${1:-}" in
-    list | focused | outputs | focus | launch | recency_order) return 0 ;;
+    list | focused | outputs | focus | focus_previous | launch | recency_order) return 0 ;;
     *) return 1 ;;
   esac
 }

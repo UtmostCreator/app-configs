@@ -276,3 +276,12 @@ brave " ]
     [[ "$output" = *usage:* ]]
     [ ! -s "$CALLS" ]
 }
+
+@test "GNOME: a second press still minimises and never asks for the previous window" {
+    jq '.[0].has_focus = true' "$WINDOWS" >"$WINDOWS.tmp"
+    mv "$WINDOWS.tmp" "$WINDOWS"
+    WINDOW_BACKEND=gnome run bash "$SCRIPT" com.mitchellh.ghostty -- ghostty
+    [ "$status" -eq 0 ]
+    [[ "$(cat "$CALLS")" = *".Minimize 10" ]]
+    [ "$(wc -l <"$CALLS")" -eq 1 ]
+}

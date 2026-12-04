@@ -302,11 +302,44 @@ niri|msg|action|focus-window|--id|4' ]
     [ "$output" = 0 ]
 }
 
-@test "toggle helper on niri: an already focused app is left alone, nothing is hidden" {
+# Owner decision, 2026-12-04: niri cannot hide a window, so a second press of
+# an app key goes back to the window used before. This case used to pin "left
+# alone".
+@test "toggle helper on niri: an already focused app returns to the previous window, nothing is hidden" {
     windows "$(window 3 '"code"' '"proj"' true '200 7')"
     run bash "$SCRIPTS/vicinae-toggle-app.sh" code
     [ "$status" -eq 0 ]
-    [ "$(niri_calls)" = 'niri|msg|--json|windows' ]
+    [ "$(niri_calls)" = 'niri|msg|--json|windows
+niri|msg|action|focus-window-previous' ]
+}
+
+@test "toggle helper on niri: a failed return to the previous window still exits 0" {
+    windows "$(window 3 '"code"' '"proj"' true '200 7')"
+    NIRI_ACTION_FAIL=1 run bash "$SCRIPTS/vicinae-toggle-app.sh" code
+    [ "$status" -eq 0 ]
+    [ "$output" = "" ]
+}
+
+# niri keeps the order itself: with no earlier window the action changes
+# nothing and exits 0 (measured in the graphical guest).
+@test "wb_focus_previous: asks niri for the previously focused window" {
+    wb wb_focus_previous
+    [ "$status" -eq 0 ]
+    [ "$(cat "$CALLS")" = 'niri|msg|action|focus-window-previous' ]
+    [ "$output" = "" ]
+}
+
+@test "wb_focus_previous: a failed action fails" {
+    NIRI_ACTION_FAIL=1 wb wb_focus_previous
+    [ "$status" -ne 0 ]
+}
+
+@test "wb_supports: only niri declares focus_previous" {
+    wb wb_supports focus_previous
+    [ "$status" -eq 0 ]
+    WINDOW_BACKEND=gnome wb wb_supports focus_previous
+    [ "$status" -ne 0 ]
+    [ ! -s "$CALLS" ]
 }
 
 @test "toggle helper on niri: an unreachable compositor never launches a second instance" {

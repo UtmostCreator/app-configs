@@ -188,11 +188,14 @@ def run_graphical(machine, user, password, scripts):
         toggle_ghostty = f"{toggle} com.mitchellh.ghostty -- ghostty"
         as_user(toggle_ghostty)
         wait_for("the helper to focus the first Ghostty", lambda: focused_id() == first["id"])
-        # Pressed again while focused: nothing is hidden and focus stays.
+        # Pressed again at once, while focused: niri cannot hide a window, so
+        # the helper goes back to the window used before, here KeePassXC.
+        # Nothing closes, and a third press returns to the same Ghostty.
         as_user(toggle_ghostty)
-        machine.sleep(1)
-        assert focused_id() == first["id"]
+        wait_for("the second press to return to KeePassXC", lambda: focused_id() == other["id"])
         assert len(windows("ghostty")) == 2
+        as_user(toggle_ghostty)
+        wait_for("the third press to return to the first Ghostty", lambda: focused_id() == first["id"])
         # The helper's own state file now names the other Ghostty window.
         # Niri's focus order decides, so the stale file changes nothing.
         state = f"/run/user/{uid}/vicinae-toggle-app"

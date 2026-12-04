@@ -109,10 +109,27 @@ Not changed, and still outside a scope of their own on Niri:
 
 All four scopes sit directly under `app.slice`. A second call focused the existing window in all four cases and opened no new one. One run; nothing here is asserted by a committed test except KeePassXC. On its first start in the guest Vicinae shows a welcome window with the app id `vicinae`, and Brave's first start opens a keyring prompt (`gcr-prompter`).
 
+**Owner decisions, 2026-12-04.** Asked once, as three questions. The owner answered in the field of the third question with a forwarded recommendation that names a choice for each; the fields of the first two were left empty, so those two choices rest on that text and can still be overruled before the branch lands.
+
+1. Keys: mirror the GNOME keys for the applications the Niri host installs. Alt+Shift+T Ghostty, F1 Brave, Alt+Shift+E VS Code, Alt+1 KeePassXC. Mod+T keeps opening a new Ghostty window and Alt+Space stays Vicinae. An application gets a key only when the host installs it.
+2. Second press: go back to the previous window. No minimise emulation. If there is no previous window, do nothing.
+3. Alt+E: the repository's `vscode-recent-projects`, once it starts VS Code through niri and no longer matches windows by a substring of the folder name with an arbitrary fallback.
+
+Constraints from the same reply: one shared implementation with compositor-specific backends; no additional background service, no polling, no custom minimisation.
+
+**Progress, 2026-12-04: second press.** A new `focus_previous` capability (niri only) with `wb_focus_previous`, which is niri's own `focus-window-previous`. The toggle helper calls it when the application's window is already focused and the backend cannot hide; GNOME still minimises. Measured in the graphical guest before the change:
+
+- With two windows focused in turn it goes to the earlier one, and back again on the next call.
+- With no earlier window it changes nothing and exits 0.
+- When the previous window has closed it goes to the window before that one, not nowhere. That is niri's own order and the helper keeps no state to do otherwise; with a single window left nothing happens.
+- A second press straight after the first lands correctly: focus a window and ask for the previous one at once, 300 ms apart, three calls in a row and through the installed helper, each returned to the right window (3 of 3 for the immediate case). niri does not count a window that was only passed through.
+
+Checked: 6 new Bats cases, 4 of them failing first, and the case that pinned "an already focused app is left alone" now pins the return, by the decision above. In the graphical guest the second press returns to KeePassXC, no window closes and a third press returns to the same Ghostty: 10 of 10 subtests in 3 of 3 runs.
+
 **Next, in order.**
 
 1. The toggle helper reads its own state file before the list order. On Niri no tracker keeps that file fresh, so it can point at an older window than niri's timestamp. Either skip the file when the backend orders by focus time, or feed it from niri's event stream.
 2. Launch through `niri msg action spawn`. The helper's `vicinae app launch` starts the application inside `vicinae.service`, outside the per-application scope. Done on 2026-12-04, see above; every binding has to pass the command after `--`.
 3. A Niri-only module that packages the helper with `WINDOW_BACKEND=niri`, without importing `gui.nix`.
-4. Owner decisions before any binding: which keys, and whether a hide emulation is wanted. The Cyrillic twins look unnecessary (probe above).
+4. Owner decisions before any binding: which keys, and whether a hide emulation is wanted. The Cyrillic twins look unnecessary (probe above). Decided on 2026-12-04, see above.
 5. The helper's error text still names the GNOME extension.

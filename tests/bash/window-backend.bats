@@ -222,3 +222,13 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
     [ "$status" -eq 1 ]
     [ ! -s "$CALLS" ]
 }
+
+# GNOME hides the focused window on a second press; going back to the previous
+# window is what a backend without hide offers instead.
+@test "wb_focus_previous: unsupported on GNOME, fails without calling anything" {
+    wb wb_supports focus_previous
+    [ "$status" -ne 0 ]
+    wb wb_focus_previous
+    [ "$status" -eq 1 ]
+    [ ! -s "$CALLS" ]
+}

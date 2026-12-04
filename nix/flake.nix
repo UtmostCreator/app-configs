@@ -228,6 +228,13 @@
         inherit vars;
       };
 
+      # Evidence for ADR-0051 only: the candidate Btrfs layout on a blank
+      # encrypted disk in a VM. No host uses that layout.
+      packages.x86_64-linux.niri-btrfs-rehearsal-test = import ./tests/niri-btrfs-rehearsal.nix {
+        host = self.nixosConfigurations.linux-niri;
+        inherit vars;
+      };
+
       packages.x86_64-linux.niri-workflow-apps =
         let
           inherit (self.nixosConfigurations.linux-niri) pkgs;

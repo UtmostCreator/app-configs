@@ -1,6 +1,7 @@
 # Checks that need a Niri session with a working display output (T-0032):
 # keyboard focus, typing into windows, focus order through the window
-# backend, the cgroup of typed commands, and unlocking with the password.
+# backend, the cgroup of typed commands, the application keys and the
+# recent-projects picker, and unlocking with the password.
 #
 # niri's DRM backend refuses software rendering, and the QEMU that NixOS
 # tests use by default has no GL. This test runs a QEMU with a virgl GPU

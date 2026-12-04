@@ -4,7 +4,8 @@
 #
 # Scope: the mandatory contract only. Windows are listed most recently focused
 # first, a window is focused by id, an application is started by niri, and hide
-# and move/resize are declared unsupported. Nothing here binds a key.
+# and move/resize are declared unsupported. The key bindings are checked in
+# niri-window-actions-wiring.bats.
 #
 # fixtures/niri-ipc/windows-guest-26.04.json is `niri msg --json windows` as
 # niri 26.04 printed it in the linux-niri test guest on 2026-12-03. That guest
@@ -288,7 +289,7 @@ niri|msg|action|focus-window|--id|4' ]
 }
 
 # These cases pin how the toggle helper behaves on this backend. The Niri host
-# packages it (niri-window-actions.nix) but no key binding calls it yet.
+# packages it (niri-window-actions.nix) and the Niri KDL binds keys to it.
 
 @test "toggle helper on niri: focuses the most recently focused window of the app" {
     windows \

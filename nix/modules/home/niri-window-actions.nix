@@ -19,9 +19,8 @@ let
   # own, app-niri-<command>-<pid>.scope, not a place inside vicinae.service.
   # A binding therefore passes the command: <app_id> [wm_class] -- <command>.
   #
-  # No key binding calls these yet: which keys is an owner decision, and
-  # nix/hosts/linux-niri/config.kdl does not mention them. Not verified on
-  # hardware.
+  # nix/hosts/linux-niri/config.kdl binds the application keys and Alt+E to
+  # them (owner decision, 2026-12-04). Not verified on hardware.
   windowBackend = ''
     export WINDOW_BACKEND=niri
   ''

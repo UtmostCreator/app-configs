@@ -22,7 +22,15 @@ binds {
     Mod+T hotkey-overlay-title="Open Ghostty" { spawn "ghostty"; }
     Alt+Space hotkey-overlay-title="Toggle Vicinae" { spawn "vicinae" "toggle"; }
     Alt+V hotkey-overlay-title="Clipboard history" { spawn "vicinae" "deeplink" "vicinae://launch/clipboard/history?toggle=true"; }
-    Alt+E hotkey-overlay-title="Recent VS Code projects" { spawn "vicinae" "deeplink" "vicinae://launch/@ShyAssassin/vicinae-extension-vscode-recents-0/open-recents"; }
+    Alt+E hotkey-overlay-title="Recent VS Code projects" { spawn "vscode-recent-projects"; }
+    // Application keys, the same as on GNOME. The helper focuses the window of
+    // the application used last, or has niri start the command after "--" in a
+    // scope of its own. Pressed while that window is focused, it goes back to
+    // the previous window. The first argument is the application's niri app id.
+    Alt+Shift+T hotkey-overlay-title="Ghostty: focus or open" { spawn "vicinae-toggle-app" "com.mitchellh.ghostty" "--" "ghostty"; }
+    F1 hotkey-overlay-title="Brave: focus or open" { spawn "vicinae-toggle-app" "brave-browser" "--" "brave"; }
+    Alt+Shift+E hotkey-overlay-title="VS Code: focus or open" { spawn "vicinae-toggle-app" "code" "--" "code"; }
+    Alt+1 hotkey-overlay-title="KeePassXC: focus or open" { spawn "vicinae-toggle-app" "org.keepassxc.KeePassXC" "--" "keepassxc"; }
     Super+Alt+L hotkey-overlay-title="Lock" { spawn "swaylock" "-f"; }
     Mod+Shift+E { quit; }
     Mod+Shift+Slash { show-hotkey-overlay; }

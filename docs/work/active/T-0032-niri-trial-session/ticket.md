@@ -49,7 +49,7 @@ Owner direction, 3 December: the install and recovery guest is a release gate, n
 | Layer | Proves | How to run | When | Measured cost on the working PC |
 | --- | --- | --- | --- | --- |
 | 1. Shell contract tests | IPC parsing, focus order, error codes and argv, against fixtures | `bats tests/bash/window-backend*.bats` and the helper suites; `bash ops/run-bats.sh` for everything | Every change | Whole suite about 2 min at the default job count on 16 threads (109–133 s measured on 4 December); two jobs took 884–915 s before the runner stopped running the tests of one file in parallel below 12 jobs, and 288 s after |
-| 2. Graphical guest (P0) | The real compositor with a display output: keyboard focus, typing, application launch, focus order through the window backend, tab scopes, password unlock | `niri-graphical-vm-driver`, as a driver run | Changes to the session, the window helpers or the terminal limits | 30–33 s, 1.6 GiB |
+| 2. Graphical guest (P0) | The real compositor with a display output: keyboard focus, typing, application launch, the application keys and the recent-projects picker by real key presses, focus order through the window backend, tab scopes, password unlock | `niri-graphical-vm-driver`, as a driver run | Changes to the session, the window helpers or the terminal limits | 30–33 s, 1.6 GiB with 7 subtests; 90–183 s with the 11 of 4 December, which start VS Code twice, measured while the PC had a load average of 33; the guest used 2.2 GiB |
 | 3. Session and workload-isolation guests (P0) | Greeter login, the declared session, cgroup ceilings, a bounded leaf OOM, session survival | `niri-session-vm-test` and `niri-workload-isolation-vm-test`, as sandboxed builds or driver runs | The same changes | 67 s for both sandboxed builds, one after the other |
 | 4. Install and recovery guest | Disko, LUKS, UEFI boot, rollback and offline rescue | `niri-install-test` | Release gate: before a destination kit is frozen | 307 s as a driver run on 4 December, in a scope capped at 9 GiB; 973.93 s in the capped fixture recorded below |
 | 5. Destination laptop | NVIDIA, suspend, external monitors and real devices | [Deferred physical acceptance](#deferred-physical-acceptance) | Cutover gate | Operator time |
@@ -68,11 +68,12 @@ Owner direction, 3 December: the install and recovery guest is a release gate, n
 | Ghostty started with `niri msg action spawn` takes keyboard focus and runs in `app.slice/app-niri-ghostty-<pid>.scope` | Passed |
 | A command typed into the tab runs in `app-terminals.slice/app-ghostty-surface-transient-<pid>.scope`, which has a `memory.max` | Passed |
 | A second tab (Ctrl+Shift+T) gets its own scope | Passed |
-| KeePassXC started by the installed toggle helper, with no KeePassXC process running, runs in its own `app-niri-keepassxc-<pid>.scope` under the `app.slice` ceiling; a missing command makes the helper fail (added later on 4 December, 3 of 3 runs) | Passed |
+| Alt+1 with no KeePassXC process running starts it through the toggle helper in its own `app-niri-keepassxc-<pid>.scope` under the `app.slice` ceiling; pressed again it returns to the previous window, and once more to KeePassXC; a missing command makes the helper fail (added later on 4 December) | Passed |
+| Alt+E opens the real Vicinae picker, and Enter on its first row focuses that project's VS Code window, not the VS Code window used last (added later on 4 December; the test first closes Vicinae's first-run welcome window, which otherwise keeps the picker from showing) | Passed |
 | After three real focus changes the Niri window backend lists the windows most recently focused first, reports the focused one, and the toggle helper returns to the Ghostty window used last; a second press hides nothing | Passed |
 | swaylock after `loginctl lock-sessions` accepts the typed password; niri, swayidle, the polkit agent and Vicinae stay active and focus returns | Passed |
 | `xwayland-satellite` logs fewer than 100 output-offset updates | Passed (4 per boot) |
-| Session guest, 2 subtests, and workload-isolation guest, 7 subtests | Passed on 3 December; the guest system and the session driver are unchanged by this work, so they were not rerun |
+| Session guest, 2 subtests, and workload-isolation guest, 7 subtests | Passed on 3 December. Rerun as driver runs late on 4 December, after the window helpers and the key bindings changed the guest system: 2 of 2 and 7 of 7. The helper commits earlier that day were covered by the graphical guest only until this rerun |
 | `niri-install-test` | Passed on 4 December at `fd9180a1`, 8 of 8 subtests, after the block below cleared |
 | Launch through the Vicinae window, VS Code integrated terminal, real Claude or Codex sessions, idle lock by timeout, suspend, zram or disk swap, several outputs | Untested |
 | The graphical guest on a GPU other than this PC's (Mesa 26.1.1, radeonsi) | Untested |
@@ -101,7 +102,7 @@ What the pass covers and what it does not:
 - It does not stage an update: no `sys-update --apply` ran to completion in any guest.
 - It does not run `install.sh`. The test partitions with its own Disko call and installs with `nixos-install --system`; the installer script's mount and release functions are covered by the storage rehearsal below, and its full run only by the earlier ISO rehearsal recorded under [Verification record](#verification-record).
 - It says nothing about the Btrfs profile, the Kingston or the laptop.
-- Commits after `fd9180a1` that change the installed system need their own run before a destination kit is frozen from them.
+- Commits after `fd9180a1` that change the installed system need their own run before a destination kit is frozen from them. The window-helper and key-binding commits of 4 December are such commits and were not run through this test.
 
 **Btrfs rehearsal, 4 December.** Separate from this ticket's ext4 installation path: the candidate Btrfs layout of [ADR-0051](../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#vm-rehearsal-2026-12-04) installed, cold-booted and recovered in a disposable guest. The Kingston and `layout.nix` are unchanged, and ext4 stays the layout this ticket installs.
 

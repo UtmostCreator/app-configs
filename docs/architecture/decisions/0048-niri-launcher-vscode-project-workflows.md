@@ -26,7 +26,7 @@ The preferred launcher is the **strongest feature-rich, reliable, keyboard-drive
 The repo already has **two different implementation surfaces**:
 - `nix/modules/home/vicinae.nix` installs `programs.vicinae` via Home Manager, the `vscode-recents` extension, and a user service.
 - `nix/modules/home/gui.nix` already defines a **`vscode-recent-projects`** command using VS Code's recent history and Vicinae `dmenu` as a frontend. The current Niri window backend remains unfinished ([T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md)).
-- The installed Niri KDL binds Alt+E to the locked VS Code recents extension, Alt+V to clipboard history and Alt+Space to Vicinae. GNOME keeps its existing Alt+E binding. T-0032 checks the shortcuts under both keyboard layouts and the selected project with multiple windows open.
+- The installed Niri KDL bound Alt+E to the locked VS Code recents extension until 2026-12-04. By owner decision it now runs the repo's `vscode-recent-projects`, as on GNOME, which starts VS Code through niri and focuses the chosen project's window; the extension stays installed and reachable from Vicinae. Alt+V is clipboard history and Alt+Space is Vicinae. GNOME keeps its existing Alt+E binding. T-0032 checks the shortcuts under both keyboard layouts and the selected project with multiple windows open.
 - Opening **recent VS Code projects** and **focusing an existing VS Code window** are separate actions. Test both; avoid a naïve launcher that opens a duplicate `code` instance for every click.
 
 ## Candidate comparison (paper research; all runtime scores unverified)

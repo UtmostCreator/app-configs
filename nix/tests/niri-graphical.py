@@ -151,14 +151,15 @@ def run_graphical(machine, user, password, scripts):
         assert split.startswith(terminals + "app-ghostty-surface-transient-"), split
         assert split not in (first_tab, second_tab)
 
-    with subtest("the installed helper starts an application in a scope of its own"):
-        # No KeePassXC process exists, so no running instance can take the
-        # launch over. The helper carries the niri backend and has niri spawn
-        # the command; started through Vicinae, the application would run
-        # inside vicinae.service.
+    with subtest("an application key starts the application in a scope of its own"):
+        # Alt+1 is bound to the toggle helper for KeePassXC. No KeePassXC
+        # process exists, so no running instance can take the launch over.
+        # The helper carries the niri backend and has niri spawn the command;
+        # started through Vicinae, the application would run inside
+        # vicinae.service.
         as_user('grep -q "export WINDOW_BACKEND=niri" "$(command -v vicinae-toggle-app)"')
         machine.fail("grep -qs keepassxc /proc/[0-9]*/comm")
-        as_user(f"{toggle} org.keepassxc.KeePassXC -- keepassxc")
+        machine.send_key("alt-1")
         wait_for("a KeePassXC window", lambda: len(windows("keepassxc")) == 1, 90)
         other = windows("keepassxc")[0]
         scope = cgroup(other["pid"])
@@ -166,6 +167,14 @@ def run_graphical(machine, user, password, scripts):
         # The scope has no limit of its own; the app.slice ceiling bounds it.
         assert machine.succeed(f"cat /sys/fs/cgroup{scope}/memory.max").strip() == "max"
         assert machine.succeed(f"cat /sys/fs/cgroup{apps}memory.max").strip() != "max"
+        # The key again, while KeePassXC is focused: back to the window used
+        # before. Once more: KeePassXC again, and still one window of it.
+        wait_for("KeePassXC to take focus", lambda: focused_id() == other["id"])
+        machine.send_key("alt-1")
+        wait_for("the second press to return to Ghostty", lambda: focused_id() == first["id"])
+        machine.send_key("alt-1")
+        wait_for("the third press to return to KeePassXC", lambda: focused_id() == other["id"])
+        assert len(windows("keepassxc")) == 1
         # niri reports success for a command that does not exist. The helper
         # fails, and without a command it starts nothing through Vicinae.
         machine.fail(f"su - {user} -c '{env} {toggle} no.such.App -- no-such-command'")
@@ -253,6 +262,40 @@ def run_graphical(machine, user, password, scripts):
         measured["xwayland_offset_updates"] = count
         measured["xwayland_invalid_offsets"] = invalid
         assert count < 100, f"xwayland-satellite logged {count} output offset updates"
+
+    with subtest("Alt+E opens the picker and focuses the chosen project's window"):
+        def code_window(name):
+            # The VS Code window whose title names the folder as a whole part.
+            for window in niri("windows"):
+                if window["app_id"] == "code" and f" - {name} - " in f" - {window['title']} - ":
+                    return window
+            return None
+
+        # Vicinae's first-run welcome window keeps its picker from showing.
+        for window in windows("vicinae"):
+            action(f"close-window --id {window['id']}")
+        wait_for("the Vicinae welcome window to close", lambda: not windows("vicinae"))
+        machine.succeed(f"su - {user} -c 'mkdir -p /tmp/p/app /tmp/q/app-configs'")
+        action("spawn -- code /tmp/q/app-configs")
+        wait_for("a VS Code window for app-configs", lambda: code_window("app-configs") is not None, 180)
+        action("spawn -- code /tmp/p/app")
+        wait_for("a VS Code window for app", lambda: code_window("app") is not None, 120)
+        configs, app = code_window("app-configs"), code_window("app")
+        # "app" was opened last, so it is the picker's first row. Make
+        # app-configs the VS Code window used last and leave VS Code: a helper
+        # that took the latest VS Code window, or any title containing "app",
+        # would land on app-configs.
+        focus_and_settle(configs["id"])
+        focus_and_settle(first["id"])
+        machine.send_key("alt-e")
+        wait_for("the picker", lambda: any(layer["namespace"] == "vicinae" for layer in niri("layers")), 30)
+        # The picker holds the keyboard exclusively: no window is focused.
+        # Enter sent before that would go to Ghostty.
+        wait_for("the picker to take the keyboard", lambda: niri("focused-window") is None, 30)
+        machine.sleep(2)
+        machine.send_key("ret")
+        wait_for("the app window to take focus", lambda: focused_id() == app["id"], 60)
+        assert len(windows("code")) == 2
 
     measured["guest_memory_used_mib"] = int(machine.succeed("free -m | awk '/^Mem:/ {print $3}'"))
     print(json.dumps({"niri": as_user("niri --version").strip(), "measured": measured}, indent=2))

@@ -1,6 +1,6 @@
 # Niri backend for window-backend.sh (sourced, or inlined by
-# niri-window-actions.nix on the Niri host). No key binding calls the helpers
-# yet and it is not verified on hardware (T-0031).
+# niri-window-actions.nix on the Niri host). The Niri KDL binds keys to the
+# helpers; nothing here is verified on hardware (T-0031).
 #
 # Talks to the compositor through `niri msg`. Field names follow niri-ipc
 # v26.04 (Window, Timestamp); the argv was checked against niri 26.04 in the

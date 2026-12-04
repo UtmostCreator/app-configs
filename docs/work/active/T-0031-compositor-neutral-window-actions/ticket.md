@@ -2,7 +2,7 @@ Source: local
 
 # T-0031: Compositor-neutral window actions (refactor)
 
-Status: in progress (backend interface and GNOME backend on main dea74d4, 25d7ca8; niri backend library exists and the helpers are packaged on the Niri host, but no key bindings and not verified on hardware; remaining: key bindings (owner decision), live checks)
+Status: in progress (backend interface and GNOME backend on main dea74d4, 25d7ca8; niri backend library exists and the helpers are packaged on the Niri host; four application keys and Alt+E bound by owner decision and passing in the graphical guest, not verified on hardware; remaining: the laptop checks and the open refinement items)
 
 **Niri delivery · 23 November 2026 · 50% (2/4) · P0 daily-use cutover · high complexity.** Priority raised from P1 by the owner on 2026-12-03: the Niri install has no GNOME fallback, so the Niri backend is mandatory before that install becomes the daily system. Backend contract recorded. GNOME backend landed. Implement the Niri backend, then verify focus and keyboard parity on hardware. The Niri session provides a test platform before the daily-use decision. [T-0032](../T-0032-niri-trial-session/ticket.md) · [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) · [ADR-0045](../../../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md) · [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md)
 Niri desktop installation and component decision register: [ADR-0046](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md). Related register gap: G05 (Niri window/MRU/hide/restore and bilingual parity).
@@ -146,6 +146,31 @@ Probed in the graphical guest with the built helper, real niri, real VS Code and
 - With `app` and `app-configs` open and `app` the more recently used, choosing `app-configs` from another window focused the `app-configs` window and opened no new one. Choosing `app` focused `app`.
 - After VS Code quit, choosing a project started it with every `code` process in `app-niri-code-<pid>.scope` or in the `app-code-<pid>.scope` VS Code creates for itself, none in the scope of the shell that ran the helper.
 - The real picker: while Vicinae's first-run welcome window was open, `vicinae dmenu` showed nothing and the helper waited. With that window closed the picker appeared as a layer surface with exclusive keyboard focus.
+
+**Progress, 2026-12-04: keys bound.** `nix/hosts/linux-niri/config.kdl` now binds, by the decisions above:
+
+| Key | Bind |
+| --- | --- |
+| Alt+Shift+T | `vicinae-toggle-app com.mitchellh.ghostty -- ghostty` |
+| F1 | `vicinae-toggle-app brave-browser -- brave` |
+| Alt+Shift+E | `vicinae-toggle-app code -- code` |
+| Alt+1 | `vicinae-toggle-app org.keepassxc.KeePassXC -- keepassxc` |
+| Alt+E | `vscode-recent-projects` (was the Vicinae extension's deeplink) |
+
+Mod+T and Alt+Space are unchanged, there are no Cyrillic twins, and the `vscode-recents` extension stays installed without a key. The wiring suite pins each line, that every toggle bind passes `--` and a command, and that each command belongs to a package the host installs; the pinned niri accepts the file (`niri validate`).
+
+In the graphical guest, by real key presses (11 of 11 subtests):
+
+- Alt+1 with no KeePassXC process: the window appears and its process is in `app-niri-keepassxc-<pid>.scope`. Alt+1 again goes back to Ghostty, and once more returns to the same KeePassXC window. That also shows niri's own `PATH` finds the helper.
+- Alt+E: with two VS Code windows open, `app-configs` used last and `app` opened last, the real Vicinae picker appears, Enter takes its first row (`app`) and the `app` window gets focus; no third window opens. The helper before today's fix would have raised `app-configs`.
+
+Limits of that evidence:
+
+- The picker needs Vicinae's first-run welcome window closed; while it was open `vicinae dmenu` showed nothing and the helper waited. The test closes it. On the laptop, close it once after the first login.
+- F1, Alt+Shift+T and Alt+Shift+E were not pressed in the guest; their helper calls were run by command line in a probe (same ids and commands), not as keys.
+- F1 is the top-row key. On a laptop whose top row sends media keys by default it will not reach this bind without Fn or Fn-lock (`docs/reference/keyboard.md` describes that for the GNOME PC).
+- Only the US layout was used for the application keys; the Russian-layout probe covers Mod+O only.
+- Nothing ran on hardware.
 
 **Next, in order.**
 

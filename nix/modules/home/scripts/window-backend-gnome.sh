@@ -36,6 +36,13 @@ wb_gnome_focus() { wb_gnome_call Activate "$1"; }
 wb_gnome_hide() { wb_gnome_call Minimize "$1"; }
 wb_gnome_move_resize() { wb_gnome_call MoveResize "$1" "$2" "$3" "$4" "$5"; }
 
+# GNOME Shell starts applications through Vicinae; the helpers do that
+# themselves, so there is nothing for the backend to launch.
+wb_gnome_launch() {
+  echo "window-backend: the GNOME backend does not launch applications" >&2
+  return 1
+}
+
 wb_gnome_outputs() {
   "${WB_BUSCTL:-busctl}" --user --json=short call org.gnome.Mutter.DisplayConfig \
     /org/gnome/Mutter/DisplayConfig org.gnome.Mutter.DisplayConfig GetCurrentState 2>/dev/null

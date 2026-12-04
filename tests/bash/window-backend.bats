@@ -212,3 +212,13 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
     run bash -c 'before="$-:$PATH"; . "$1" || exit 3; [ "$before" = "$-:$PATH" ]' wb "$LIB"
     [ "$status" -eq 0 ]
 }
+
+# Launching belongs to the backends that start applications in a scope of
+# their own (niri). On GNOME the helpers keep launching through Vicinae.
+@test "wb_launch: unsupported on GNOME, fails without calling anything" {
+    wb wb_supports launch
+    [ "$status" -ne 0 ]
+    wb wb_launch brave
+    [ "$status" -eq 1 ]
+    [ ! -s "$CALLS" ]
+}

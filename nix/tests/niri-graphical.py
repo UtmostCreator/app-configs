@@ -56,6 +56,7 @@ def run_graphical(machine, user, password, scripts):
     apps = f"/user.slice/user-{uid}.slice/user@{uid}.service/app.slice/"
     terminals = apps + "app-terminals.slice/"
     surfaces = f"ls -d /sys/fs/cgroup{terminals}app-ghostty-surface-transient-*.scope 2>/dev/null | wc -l"
+    toggle = f"XDG_RUNTIME_DIR=/run/user/{uid} vicinae-toggle-app"
     measured = {}
 
     def as_user(command):
@@ -150,29 +151,45 @@ def run_graphical(machine, user, password, scripts):
         assert split.startswith(terminals + "app-ghostty-surface-transient-"), split
         assert split not in (first_tab, second_tab)
 
+    with subtest("the installed helper starts an application in a scope of its own"):
+        # No KeePassXC process exists, so no running instance can take the
+        # launch over. The helper carries the niri backend and has niri spawn
+        # the command; started through Vicinae, the application would run
+        # inside vicinae.service.
+        as_user('grep -q "export WINDOW_BACKEND=niri" "$(command -v vicinae-toggle-app)"')
+        machine.fail("grep -qs keepassxc /proc/[0-9]*/comm")
+        as_user(f"{toggle} org.keepassxc.KeePassXC -- keepassxc")
+        wait_for("a KeePassXC window", lambda: len(windows("keepassxc")) == 1, 90)
+        other = windows("keepassxc")[0]
+        scope = cgroup(other["pid"])
+        assert scope.startswith(apps + "app-niri-keepassxc-"), scope
+        # The scope has no limit of its own; the app.slice ceiling bounds it.
+        assert machine.succeed(f"cat /sys/fs/cgroup{scope}/memory.max").strip() == "max"
+        assert machine.succeed(f"cat /sys/fs/cgroup{apps}memory.max").strip() != "max"
+        # niri reports success for a command that does not exist. The helper
+        # fails, and without a command it starts nothing through Vicinae.
+        machine.fail(f"su - {user} -c '{env} {toggle} no.such.App -- no-such-command'")
+        machine.fail(f"su - {user} -c '{env} {toggle} no.such.App'")
+
     with subtest("the window backend follows real focus changes"):
         action("spawn -- ghostty")
         wait_for("a second Ghostty window", lambda: len(windows("ghostty")) == 2, 60)
         second = next(w for w in windows("ghostty") if w["id"] != first["id"])
-        action("spawn -- keepassxc")
-        wait_for("a KeePassXC window", lambda: len(windows("keepassxc")) == 1, 90)
-        other = windows("keepassxc")[0]
-        assert cgroup(other["pid"]).startswith(apps + "app-niri-keepassxc-")
+        wait_for("the second Ghostty to take focus", lambda: focused_id() == second["id"])
         # Focus order, oldest first: second Ghostty, first Ghostty, KeePassXC.
-        for window_id in (second["id"], first["id"], other["id"]):
+        # KeePassXC also goes first, so that every step moves the focus.
+        for window_id in (other["id"], second["id"], first["id"], other["id"]):
             focus_and_settle(window_id)
         listed = json.loads(backend("wb_list"))
         assert [w["id"] for w in listed][:3] == [other["id"], first["id"], second["id"]], listed
         assert [w["id"] for w in listed if w["has_focus"]] == [other["id"]]
         assert json.loads(backend("wb_focused"))["id"] == other["id"]
-        # The installed helper carries the niri backend and returns to the
-        # Ghostty window used last.
-        toggle = f"XDG_RUNTIME_DIR=/run/user/{uid} vicinae-toggle-app com.mitchellh.ghostty"
-        as_user('grep -q "export WINDOW_BACKEND=niri" "$(command -v vicinae-toggle-app)"')
-        as_user(toggle)
+        # The installed helper returns to the Ghostty window used last.
+        toggle_ghostty = f"{toggle} com.mitchellh.ghostty -- ghostty"
+        as_user(toggle_ghostty)
         wait_for("the helper to focus the first Ghostty", lambda: focused_id() == first["id"])
         # Pressed again while focused: nothing is hidden and focus stays.
-        as_user(toggle)
+        as_user(toggle_ghostty)
         machine.sleep(1)
         assert focused_id() == first["id"]
         assert len(windows("ghostty")) == 2
@@ -181,7 +198,7 @@ def run_graphical(machine, user, password, scripts):
         state = f"/run/user/{uid}/vicinae-toggle-app"
         machine.succeed(f"test -n \"$(ls {state})\" && for file in {state}/*; do printf %s {second['id']} > $file; done")
         focus_and_settle(other["id"])
-        as_user(toggle)
+        as_user(toggle_ghostty)
         wait_for("the helper to ignore its stale state file", lambda: focused_id() == first["id"])
 
     with subtest("probe: a letter binding under the Russian layout"):

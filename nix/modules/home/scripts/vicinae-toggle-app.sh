@@ -10,14 +10,41 @@ if ! declare -F wb_list >/dev/null; then
   . "$wb_dir/window-backend.sh"
 fi
 
-app_id="${1:-}"
-wm_class="${2:-$app_id}"
-if [ -z "$app_id" ]; then
-  echo "usage: vicinae-toggle-app <app_id> [wm_class]" >&2
+usage() {
+  echo "usage: vicinae-toggle-app <app_id> [wm_class] [-- command [argument...]]" >&2
   exit 2
+}
+
+app_id="${1:-}"
+[ -n "$app_id" ] || usage
+shift
+wm_class="$app_id"
+if [ "$#" -gt 0 ] && [ "$1" != "--" ]; then
+  wm_class="${1:-$app_id}"
+  shift
+fi
+# The command that starts the app. Only a backend that launches applications
+# itself (wb_supports launch) uses it.
+launch_cmd=()
+if [ "$#" -gt 0 ]; then
+  [ "$1" = "--" ] && [ "$#" -gt 1 ] || usage
+  shift
+  launch_cmd=("$@")
 fi
 
 launch() {
+  # niri starts the command in a scope of its own, named after it. Through
+  # Vicinae the app would run inside vicinae.service, and as a child of this
+  # helper in the helper's scope, so here there is no fallback to either.
+  if wb_supports launch; then
+    if [ "${#launch_cmd[@]}" -eq 0 ]; then
+      echo "vicinae-toggle-app: $app_id is not running and there is no command to start it; add it after the window class: -- <command>" >&2
+      exit 1
+    fi
+    wb_launch "${launch_cmd[@]}" && exit 0
+    echo "vicinae-toggle-app: could not start ${launch_cmd[0]}" >&2
+    exit 1
+  fi
   vicinae app launch "$app_id" && exit 0
   if [ "$app_id" = "com.mitchellh.ghostty" ]; then
     exec ghostty --gtk-single-instance=true

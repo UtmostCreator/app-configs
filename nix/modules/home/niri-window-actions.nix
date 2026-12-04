@@ -14,6 +14,11 @@ let
   # absolute geometry, which niri has not) and vicinae-focus-tracker (writes the
   # GNOME-only state file; vicinae-toggle-app ignores that file on niri).
   #
+  # To start an application that is not running, vicinae-toggle-app has niri
+  # spawn the command given after `--` (wb_launch), so it gets a scope of its
+  # own, app-niri-<command>-<pid>.scope, not a place inside vicinae.service.
+  # A binding therefore passes the command: <app_id> [wm_class] -- <command>.
+  #
   # No key binding calls these yet: which keys is an owner decision, and
   # nix/hosts/linux-niri/config.kdl does not mention them. Not verified on
   # hardware.

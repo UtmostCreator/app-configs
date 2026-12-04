@@ -82,10 +82,26 @@ Nothing was installed and no key binding changed. Delivery stays at 2 of 4: the 
 
 **Progress, 2026-12-04: helpers packaged for Niri.** Items 1, 3 and 5 of the list below are done. `nix/modules/home/niri-window-actions.nix` installs `vicinae-toggle-app` and `vscode-recent-projects` on the Niri host with the Niri backend inlined; `vicinae-resize` and the focus tracker are left out because Niri has no absolute geometry and needs no tracker. The toggle helper skips its own state file on a backend that lists windows by recency (a new `recency_order` capability, Niri only), and its error text names the active backend. GNOME behaviour is unchanged and pinned by two new cases. In the graphical guest the installed helper returned to the Ghostty window used last, also with a state file naming the other window (3 of 3 runs). Probe for the Cyrillic question: with the layout switched to Russian, Mod+O still toggled the overview in all three runs, so niri's letter bindings need no Cyrillic twins in the guest; the laptop keyboard is unverified. No key binding calls the helpers yet.
 
+**Progress, 2026-12-04: launch through niri.** Item 2 of the list below is done. Reproduced first in the graphical guest: the installed helper, asked for KeePassXC with no KeePassXC process running, started it through `vicinae app launch` and the window's process sat in `app.slice/vicinae.service`, whose `OOMPolicy=stop` ends the launcher and everything else it started when one of them is killed for memory. In the first seconds after login, before Vicinae's socket existed, the same call failed with exit 1 and started nothing. `niri msg action spawn -- keepassxc` put it in `app.slice/app-niri-keepassxc-<pid>.scope`. Three more facts from the same guest shaped the change:
+
+- niri 26.04 exits 0 for `spawn` of a command that does not exist, by name or by path.
+- The scope is named after the command niri is given. A child keeps its parent's scope: `spawn -- bash -c …` and `spawn-sh` gave `app-niri-bash-…` and `app-niri-sh-…`. A helper that started the application itself would therefore put it in a scope named after the helper.
+- A command given by absolute path is still named by its last component (`app-niri-sleep-…`).
+
+The change: the helper accepts the command after `--`, `vicinae-toggle-app <app_id> [wm_class] [-- command [argument...]]`, and a new `wb_launch` (a `launch` capability, niri only) has niri spawn it after checking that the command is on `PATH`. On niri the helper has no other way to start an application: with no command, a missing command or a failed spawn it exits 1 and starts nothing, instead of falling back to Vicinae or to its own child process. On GNOME the command is ignored and the launch still goes through Vicinae, with the two direct fallbacks as before; the GNOME cases pass unchanged apart from the usage line, which now names the new argument. `--` with nothing after it is a usage error on both.
+
+Checked: 18 new Bats cases written first (14 failed before the change, the other 4 pin behaviour that already held); the seven window-helper suites, 129 cases, pass. In the graphical guest the new subtest failed against the previous helper with the process in `vicinae.service`, and passes with the new one: the window's process is in `app-niri-keepassxc-<pid>.scope`, the scope has no limit of its own and the `app.slice` ceiling above it is set; a missing command and a missing `--` both exit non-zero. 10 of 10 subtests in 5 of 5 runs, the last two with the packaged driver.
+
+Not changed, and still outside a scope of their own on Niri:
+
+- Anything started from the Vicinae window, including the `Alt+E` recent-projects deeplink in `config.kdl`: it runs inside `vicinae.service`.
+- `vscode-recent-projects` starts `code` as its own child. Bound to a key through `spawn`, VS Code would run in a scope named after the helper. Not measured: it needs a pick in the Vicinae window.
+- The lookup uses the helper's `PATH`; niri resolves the name with its own. A binding passes a bare command name.
+
 **Next, in order.**
 
 1. The toggle helper reads its own state file before the list order. On Niri no tracker keeps that file fresh, so it can point at an older window than niri's timestamp. Either skip the file when the backend orders by focus time, or feed it from niri's event stream.
-2. Launch through `niri msg action spawn`. The helper's `vicinae app launch` starts the application inside `vicinae.service`, outside the per-application scope.
+2. Launch through `niri msg action spawn`. The helper's `vicinae app launch` starts the application inside `vicinae.service`, outside the per-application scope. Done on 2026-12-04, see above; every binding has to pass the command after `--`.
 3. A Niri-only module that packages the helper with `WINDOW_BACKEND=niri`, without importing `gui.nix`.
 4. Owner decisions before any binding: which keys, and whether a hide emulation is wanted. The Cyrillic twins look unnecessary (probe above).
 5. The helper's error text still names the GNOME extension.

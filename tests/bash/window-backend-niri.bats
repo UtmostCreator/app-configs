@@ -3,8 +3,8 @@
 # of window-backend.sh (T-0031).
 #
 # Scope: the mandatory contract only. Windows are listed most recently focused
-# first, a window is focused by id, and hide and move/resize are declared
-# unsupported. Nothing here binds a key.
+# first, a window is focused by id, an application is started by niri, and hide
+# and move/resize are declared unsupported. Nothing here binds a key.
 #
 # fixtures/niri-ipc/windows-guest-26.04.json is `niri msg --json windows` as
 # niri 26.04 printed it in the linux-niri test guest on 2026-12-03. That guest
@@ -348,4 +348,124 @@ niri|msg|action|focus-window|--id|4' ]
     [[ "$output" = *"cannot list windows"* ]]
     [[ "$output" = *niri* ]]
     [[ "$output" != *GNOME* ]]
+}
+
+# --- Launching (T-0031, T-0064) ------------------------------------------------
+# Measured in the graphical linux-niri guest on 2026-12-04: `vicinae app launch`
+# starts the application inside vicinae.service, and `niri msg action spawn`
+# starts it in its own app-niri-<command>-<pid>.scope. A child of a shell or of
+# the helper keeps the scope of its parent, so the helper hands niri the
+# application's own argv. niri 26.04 exits 0 for a command that does not exist.
+
+# An application named <name> on PATH. Only niri may start it, never the helper.
+stub_app() {
+    printf '#!/usr/bin/env bash\necho "%s|ran" >>"$CALLS"\n' "$1" >"$STUBS/$1"
+    chmod +x "$STUBS/$1"
+}
+
+@test "wb_launch: asks niri to spawn the command with its arguments intact" {
+    stub_app keepassxc
+    wb wb_launch keepassxc --flag 'two words'
+    [ "$status" -eq 0 ]
+    [ "$(cat "$CALLS")" = 'niri|msg|action|spawn|--|keepassxc|--flag|two words' ]
+}
+
+@test "wb_launch: a command that is not on PATH fails and never reaches niri" {
+    wb wb_launch no-such-command-xyz --flag
+    [ "$status" -eq 1 ]
+    [[ "$output" = *no-such-command-xyz* ]]
+    [ ! -s "$CALLS" ]
+}
+
+@test "wb_launch: no command fails and never reaches niri" {
+    wb wb_launch
+    [ "$status" -eq 1 ]
+    wb wb_launch ''
+    [ "$status" -eq 1 ]
+    [ ! -s "$CALLS" ]
+}
+
+@test "wb_launch: a failed spawn action fails" {
+    stub_app keepassxc
+    NIRI_ACTION_FAIL=1 wb wb_launch keepassxc
+    [ "$status" -ne 0 ]
+}
+
+@test "wb_supports: only niri declares launch" {
+    wb wb_supports launch
+    [ "$status" -eq 0 ]
+    WINDOW_BACKEND=gnome wb wb_supports launch
+    [ "$status" -ne 0 ]
+    [ ! -s "$CALLS" ]
+}
+
+@test "toggle helper on niri: an app that is not running is spawned by niri, not by Vicinae" {
+    stub_app keepassxc
+    echo '[]' >"$PAYLOAD"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" org.keepassxc.KeePassXC -- keepassxc
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls)" = 'niri|msg|--json|windows
+niri|msg|action|spawn|--|keepassxc' ]
+    run grep -c '^vicinae|\|^keepassxc|' "$CALLS"
+    [ "$output" = 0 ]
+}
+
+@test "toggle helper on niri: the command after -- keeps its arguments, after a wm_class too" {
+    stub_app code
+    echo '[]' >"$PAYLOAD"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" code Code -- code --new-window 'two words'
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|spawn|--|code|--new-window|two words' ]
+}
+
+@test "toggle helper on niri: -- is not taken for the wm_class" {
+    stub_app code
+    windows "$(window 3 '"code"' '"proj"' false '200 7')"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" code -- code
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|focus-window|--id|3' ]
+}
+
+@test "toggle helper on niri: a wm_class before -- still selects the window" {
+    stub_app keepassxc
+    windows "$(window 5 '"org.keepassxc.KeePassXC"' '"db"' false '200 7')"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" keepass org.keepassxc.KeePassXC -- keepassxc
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|focus-window|--id|5' ]
+}
+
+@test "toggle helper on niri: -- with no command is a usage error before any call" {
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" code --
+    [ "$status" -eq 2 ]
+    [[ "$output" = *usage:* ]]
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" code Code --
+    [ "$status" -eq 2 ]
+    [ ! -s "$CALLS" ]
+}
+
+# Without a command the helper could only start the app through Vicinae, inside
+# vicinae.service, or as its own child, in a scope named after the helper.
+@test "toggle helper on niri: no command and no window fails, launching nothing" {
+    echo '[]' >"$PAYLOAD"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" com.mitchellh.ghostty
+    [ "$status" -eq 1 ]
+    [[ "$output" = *"-- "* ]]
+    [ "$(niri_calls)" = 'niri|msg|--json|windows' ]
+    run grep -c '^vicinae|' "$CALLS"
+    [ "$output" = 0 ]
+}
+
+@test "toggle helper on niri: a command that is not on PATH fails, spawning nothing" {
+    echo '[]' >"$PAYLOAD"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" some.App -- no-such-command-xyz
+    [ "$status" -eq 1 ]
+    [[ "$output" = *no-such-command-xyz* ]]
+    [ "$(niri_calls)" = 'niri|msg|--json|windows' ]
+}
+
+@test "toggle helper on niri: a failed spawn exits 1" {
+    stub_app keepassxc
+    echo '[]' >"$PAYLOAD"
+    NIRI_ACTION_FAIL=1 run bash "$SCRIPTS/vicinae-toggle-app.sh" org.keepassxc.KeePassXC -- keepassxc
+    [ "$status" -eq 1 ]
 }

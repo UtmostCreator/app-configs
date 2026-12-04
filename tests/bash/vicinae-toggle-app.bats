@@ -141,7 +141,7 @@ EOF
 @test "no app id prints usage and exits 2 without touching any window" {
     run bash "$SCRIPT"
     [ "$status" -eq 2 ]
-    [ "$output" = "usage: vicinae-toggle-app <app_id> [wm_class]" ]
+    [ "$output" = "usage: vicinae-toggle-app <app_id> [wm_class] [-- command [argument...]]" ]
     [ ! -s "$CALLS" ]
 }
 
@@ -241,4 +241,38 @@ brave " ]
     run bash "$SCRIPT" brave-browser
     [ "$status" -eq 1 ]
     [[ "$output" = *"is the Vicinae GNOME extension enabled?"* ]]
+}
+
+# --- T-0031: a launch command after `--`. -------------------------------------
+# Only a backend that starts applications itself (niri) uses the command. GNOME
+# keeps launching through Vicinae.
+
+@test "GNOME: a command after -- is ignored and the app starts through Vicinae" {
+    echo '[]' >"$WINDOWS"
+    printf '#!/usr/bin/env bash\necho "brave $*" >>"$CALLS"\n' >"$BATS_TEST_TMPDIR/bin/brave"
+    chmod +x "$BATS_TEST_TMPDIR/bin/brave"
+    run bash "$SCRIPT" brave-browser -- brave --incognito
+    [ "$status" -eq 0 ]
+    [ "$(cat "$CALLS")" = "launch app launch brave-browser" ]
+}
+
+@test "GNOME: -- is not taken for the wm_class" {
+    run bash "$SCRIPT" brave-browser -- brave
+    [ "$status" -eq 0 ]
+    [[ "$(cat "$CALLS")" = *".Activate 20" ]]
+    [ "$(wc -l <"$CALLS")" -eq 1 ]
+}
+
+@test "GNOME: a wm_class before -- still selects the window" {
+    jq -n '[{id: 31, wm_class: "KeePassXC", title: "db", has_focus: false}]' >"$WINDOWS"
+    run bash "$SCRIPT" org.keepassxc.KeePassXC keepassxc -- keepassxc
+    [ "$status" -eq 0 ]
+    [[ "$(cat "$CALLS")" = *".Activate 31" ]]
+}
+
+@test "-- with no command is a usage error before any call" {
+    run bash "$SCRIPT" brave-browser --
+    [ "$status" -eq 2 ]
+    [[ "$output" = *usage:* ]]
+    [ ! -s "$CALLS" ]
 }

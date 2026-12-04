@@ -68,7 +68,7 @@ Owner direction, 3 December: the install and recovery guest is a release gate, n
 | Ghostty started with `niri msg action spawn` takes keyboard focus and runs in `app.slice/app-niri-ghostty-<pid>.scope` | Passed |
 | A command typed into the tab runs in `app-terminals.slice/app-ghostty-surface-transient-<pid>.scope`, which has a `memory.max` | Passed |
 | A second tab (Ctrl+Shift+T) gets its own scope | Passed |
-| KeePassXC started the same way runs in its own `app-niri-keepassxc-<pid>.scope` | Passed |
+| KeePassXC started by the installed toggle helper, with no KeePassXC process running, runs in its own `app-niri-keepassxc-<pid>.scope` under the `app.slice` ceiling; a missing command makes the helper fail (added later on 4 December, 3 of 3 runs) | Passed |
 | After three real focus changes the Niri window backend lists the windows most recently focused first, reports the focused one, and the toggle helper returns to the Ghostty window used last; a second press hides nothing | Passed |
 | swaylock after `loginctl lock-sessions` accepts the typed password; niri, swayidle, the polkit agent and Vicinae stay active and focus returns | Passed |
 | `xwayland-satellite` logs fewer than 100 output-offset updates | Passed (4 per boot) |

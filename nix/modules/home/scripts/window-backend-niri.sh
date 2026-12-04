@@ -74,6 +74,19 @@ wb_niri_focus() {
   wb_niri_msg action focus-window --id "$1" >/dev/null
 }
 
+# niri starts the command in app-niri-<command>-<pid>.scope, a scope of its
+# own under app.slice (measured in the graphical test guest). It exits 0 for a
+# command that does not exist, so look the command up first. The lookup uses
+# this shell's PATH; niri resolves the name with its own.
+wb_niri_launch() {
+  [ -n "${1:-}" ] || return 1
+  type -P -- "$1" >/dev/null 2>&1 || {
+    echo "window-backend: cannot launch '$1': command not found" >&2
+    return 1
+  }
+  wb_niri_msg action spawn -- "$@" >/dev/null
+}
+
 wb_niri_hide() {
   echo "window-backend: niri cannot hide a window" >&2
   return 1
@@ -86,7 +99,7 @@ wb_niri_move_resize() {
 
 wb_niri_supports() {
   case "${1:-}" in
-    list | focused | outputs | focus | recency_order) return 0 ;;
+    list | focused | outputs | focus | launch | recency_order) return 0 ;;
     *) return 1 ;;
   esac
 }

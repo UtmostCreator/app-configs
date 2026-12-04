@@ -135,6 +135,71 @@ def run_workload_isolation(machine, user, password):
         assert_session_alive()
         machine.succeed(f"systemctl {manager} stop niri-isolation-leaf.service")
 
+    with subtest("a runaway with no limit of its own is killed at the app.slice ceiling"):
+        # A VS Code terminal, or an application started from a launcher or a
+        # key, runs in a scope with no memory limit: app.slice is its only
+        # bound. The 90% ceiling of this guest is too close to a global OOM
+        # to reach safely, so the test lowers it at run time to what the
+        # slice uses now plus 384 MiB, and takes swap out of the way so the
+        # kill is not postponed.
+        result = f"/run/user/{uid}/niri-isolation-runaway.result"
+        runaway = "/tmp/niri-isolation-runaway.py"
+        python = f"/etc/profiles/per-user/{user}/bin/python3"
+        user_systemctl = f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} systemctl --user "
+        scope_glob = f"{base}/app.slice/app-niri-python3*.scope"
+        ceiling = int(machine.succeed(f"cat /sys/fs/cgroup{apps}memory.current")) + 384 * MIB
+        machine.succeed(user_systemctl + f"set-property --runtime app.slice MemoryMax={ceiling} MemorySwapMax=0'")
+        assert abs(int(machine.succeed(f"cat /sys/fs/cgroup{apps}memory.max")) - ceiling) <= MIB
+        killed = events(apps, "memory.events")["oom_kill"]
+        killed_in_terminals = events(terminals, "memory.events")["oom_kill"]
+        # niri starts a command and only then moves it into its scope. A child
+        # forked in between stays in niri.service, outside every ceiling
+        # (measured: 1 of 20 children forked at once, none of 20 forked 50 ms
+        # later). So the workload waits until it has been moved, then starts
+        # a sibling that only sleeps and makes a finite 1536 MiB allocation,
+        # less than the guest has free: without the ceiling the allocation
+        # completes, the result file appears and this subtest fails.
+        machine.succeed(
+            f"cat > {runaway} <<'EOF'\n"
+            "import subprocess, time\n"
+            "for _ in range(600):\n"
+            "    if '/app.slice/app-niri-' in open('/proc/self/cgroup').read():\n"
+            "        break\n"
+            "    time.sleep(0.05)\n"
+            "else:\n"
+            f"    open('{result}', 'w').write('never moved into a scope')\n"
+            "    raise SystemExit(3)\n"
+            "subprocess.Popen(['sleep', '599'])\n"
+            "x = [bytes([1]) * 1048576 for _ in range(1536)]\n"
+            f"open('{result}', 'w').write('the allocation completed')\n"
+            "EOF"
+        )
+        machine.succeed(niri + f"action spawn -- {python} {runaway}'")
+        machine.wait_until_succeeds(
+            f"test -e {result} || test \"$(awk '$1 == \"oom_kill\" {{print $2}}' /sys/fs/cgroup{apps}memory.events)\" -gt {killed}",
+            timeout=timedelta(seconds=180),
+        )
+        assert machine.succeed(f"cat {result} 2>/dev/null || true") == "", machine.succeed(f"cat {result}")
+        # The kernel killed one process, the allocator, because app.slice
+        # reached its ceiling.
+        assert events(apps, "memory.events")["oom_kill"] == killed + 1
+        assert events(terminals, "memory.events")["oom_kill"] == killed_in_terminals
+        verdict = machine.succeed("dmesg | grep 'oom-kill:constraint=CONSTRAINT_MEMCG' | tail -n1")
+        assert f"oom_memcg={apps.rstrip('/')},task_memcg={apps}app-niri-python3" in verdict, verdict
+        assert "task=python" in verdict, verdict
+        assert global_oom_lines() == "", "the guest logged a global OOM"
+        # systemd then stops the whole scope the victim ran in (the default
+        # OOMPolicy=stop of a scope), so the sleeping sibling goes with it. In
+        # VS Code that scope is VS Code itself.
+        machine.wait_until_fails(f"ls -d {scope_glob}", timeout=timedelta(seconds=30))
+        machine.fail("pgrep -x sleep | xargs -r ps -o args= -p | grep -qx 'sleep 599'")
+        # Nothing else was touched: the open tab and the session survive.
+        machine.succeed(f"test -d /proc/{tab_shell}")
+        assert_session_alive()
+        machine.succeed(user_systemctl + "set-property --runtime app.slice MemoryMax=90% MemorySwapMax=75%'")
+        assert_percent(apps, "memory.max", 90)
+        assert_percent(apps, "memory.swap.max", 75)
+
     with subtest("a lock requested through logind runs under swayidle in session.slice"):
         machine.succeed("loginctl lock-sessions")
         for path in swaylock_cgroups():

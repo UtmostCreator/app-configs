@@ -72,7 +72,7 @@ Totals are rounded weighted averages. These are provisional fit estimates, not m
 
 **Owner request, 2026-12-04:** check whether the next fresh Niri installations can use Btrfs. This record reads that as approval of the disposable VM evaluation it already permits. It does not approve a new default, the thresholds in AC7 or a snapshot retention policy, and the status stays proposed.
 
-**Answer so far.** The candidate layout formats, installs, cold-boots and recovers in a disposable VM ([rehearsal](#vm-rehearsal-2026-12-04)). It is not yet installable through this repository's installer: [Repository impact](#repository-impact-before-adoption) lists what has to change first, and AC1 and AC4 to AC8 have no evidence.
+**Answer so far.** The candidate layout formats, installs, cold-boots and recovers in a disposable VM ([rehearsal](#vm-rehearsal-2026-12-04)). It is not yet installable through this repository's installer: [Repository impact](#repository-impact-before-adoption) lists what has to change first. AC1, AC4 and AC6 to AC8 have no evidence, and AC2, AC3 and AC5 are only partly covered.
 
 An optional separate Btrfs scratch/data disk could isolate experimentation without changing root. It is not a requirement and receives no formatting authorization from this ADR. In-place btrfs-convert exists, but inherits layout constraints, requires a clean source and has conditional rollback; a fresh install and independently verified restore is the preferred migration method if separately approved.
 
@@ -90,7 +90,7 @@ TRIM needs its own decision, for ext4 as much as for Btrfs. The host already ena
 | @var | /var | Mutable service state; no blanket rollback of running application/database data |
 | @snapshots | /.snapshots | Controlled snapshot storage; same device, not an independent backup |
 
-NixOS mounts `/`, `/nix` and `/var` in the initrd without further configuration, because it treats those paths as needed for boot (checked in the evaluated configuration and in the guest). `/home` and `/.snapshots` are mounted later. One consequence showed in the rehearsal: activation creates the user's home directory before `/home` is mounted, so the root subvolume keeps an empty `home/<user>` under the mount point, and a snapshot of the root contains it. It holds no data. Decide whether `/home` should also be marked as needed for boot.
+NixOS mounts `/`, `/nix` and `/var` in the initrd without further configuration, because it treats those paths as needed for boot (checked in the evaluated configuration and in the guest). `/home` and `/.snapshots` are mounted later. One consequence showed in the rehearsal: the root subvolume holds an empty `home/<user>` under the `/home` mount point, and a snapshot of the root contains it. Most likely activation creates the user's home directory before `/home` is mounted; the cause was not traced. The directory holds no data. Decide whether `/home` should also be marked as needed for boot.
 
 Nested subvolumes are not recursively captured. Snapshot only the selected subvolumes and verify application consistency: stop/quiesce services or use database-native backups where appropriate. Treat VM images, container data and rebuildable caches as separate candidate boundaries if measurements justify them. Never apply blanket NOCOW: it also disables file-data checksums and compression, sacrificing key Btrfs advantages. Any narrow NOCOW exception requires workload evidence and application-level integrity/backup policy.
 
@@ -108,7 +108,7 @@ The ESP is outside Btrfs. A root snapshot cannot rewind the ESP or the separatel
 - [nix/tests/niri-install.nix](../../../nix/tests/niri-install.nix) asserts ext4 at `/` and `/nix/store` and declares an ext4 placeholder root. `tests/bash/niri-first-boot.bats` and `tests/bash/niri-media-install.bats` hold ext4 fixtures. Keep these as the ext4 regression and add Btrfs twins; do not loosen them.
 - The verifier's required-tool list names `e2fsck`, and its storage check reads `/sys/fs/ext4/<device>/errors_count`. The Btrfs counterpart exists: `/sys/fs/btrfs/<filesystem UUID>/devinfo/<device id>/error_stats` is readable by an ordinary user and counted the corruption in the rehearsal. Run against the Btrfs guest, the shipped check failed closed with "Expected an EXT4 root", which is the behaviour to keep until a Btrfs path exists.
 - [ops/detect-os-disks.sh](../../../ops/detect-os-disks.sh) already classifies Btrfs as a Linux filesystem and needs no change.
-- [ADR-0046](0046-niri-desktop-installation-decision-register.md), [ADR-0049](0049-niri-safest-staged-installation-order.md) and ADR-0038: update the selection, gates and traceability only after approval. No changes in this proposal.
+- [ADR-0046](0046-niri-desktop-installation-decision-register.md), [ADR-0049](0049-niri-safest-staged-installation-order.md) and ADR-0038: update the selection, gates and traceability only after approval. This proposal changes none of them; ADR-0046 only gained a cross-reference to this record on 2026-12-04.
 
 ## Acceptance criteria and benchmark plan
 
@@ -140,11 +140,11 @@ run=$(mktemp -d /tmp/nb.XXXXXX)
   env TMPDIR="$run" XDG_RUNTIME_DIR="$run" timeout 2700 "$OLDPWD"/result-niri-btrfs/bin/nixos-test-driver)
 ```
 
-Two full runs passed all nine subtests, in 231 s and 304 s, with a peak of 4.3 GiB for the largest process:
+Three full runs passed all nine subtests, in 231 s, 304 s and 259 s, the last with the command above as written, with a peak of 4.1 GiB (4,291,416 KiB) for the largest process. Each run leaves about 7 GiB of guest disk image in `$run`; delete that directory afterwards:
 
 | Subtest | Result |
 |---|---|
-| Disko formats the blank disk: GPT, ESP, LUKS2, Btrfs with `@`, `@home`, `@nix`, `@var`, `@snapshots`, each mounted with `compress=zstd:3,noatime`; `nixos-install` of the system | Passed (format and mount 17 s and 19 s, install 81 s and 141 s) |
+| Disko formats the blank disk: GPT, ESP, LUKS2, Btrfs with `@`, `@home`, `@nix`, `@var`, `@snapshots`, each mounted with `compress=zstd:3,noatime`; `nixos-install` of the system | Passed (format and mount 12–19 s, install 81–141 s) |
 | Cold boot through UEFI, passphrase prompt, all five mounts and the ESP, greeter and Home Manager unit up, zram swap active, hibernation disabled | Passed |
 | The shipped ext4 storage check refuses the Btrfs root | Passed (fails closed) |
 | Boot a second generation, then return to the first | Passed |
@@ -160,7 +160,7 @@ Measured in the guest:
 |---|---|
 | Profiles chosen by `mkfs.btrfs` | Data single, metadata DUP, system DUP |
 | Root mount options | `rw,noatime,compress=zstd:3,space_cache=v2,subvol=/@` |
-| Space after installation | 6.25 GB and 6.29 GB of data blocks, plus 0.26 GB of metadata, for 11.02 GB of file content in the Nix store: 57% for data alone. The same closure on ext4 was not measured |
+| Space after installation | 6.25–6.29 GB of data blocks, plus 0.26 GB of metadata, for 11.02 GB of file content in the Nix store: 57% for data alone. The same closure on ext4 was not measured |
 | Failed units after the first boot | None |
 | Scrub after the corruption | `csum=1 Corrected: 0 Uncorrectable: 1`: detected, not repaired, as expected with one device and the single data profile |
 | TRIM | LUKS passes no discards; `fstrim /` is unsupported; the weekly timer is enabled |
@@ -171,7 +171,7 @@ Status of the acceptance criteria after this run:
 | Gate | Status |
 |---|---|
 | AC1 baseline and safety | Untested. The ext4 host's derivation is unchanged; the storage-fault investigation and the target-disk guards were not exercised |
-| AC2 install | Partly passed in a VM: everything listed except the NVIDIA entry, and without the installer script or the ISO |
+| AC2 install | Partly passed in a VM: blank UEFI install, cold boot, interactive LUKS unlock, the subvolumes, mounts and ESP, zram, hibernation disabled and no failed unit. Not covered: a login (the test waits for the greeter unit and does not log in), the NVIDIA entry, the installer script and the ISO |
 | AC3 recovery | Partly passed in a VM: generation return, mount-only rescue, snapshot file restore with hashes and the snapshot boundary. The second generation was selected from the running system, not from the systemd-boot menu, and no recovery procedure is written |
 | AC4 independent backup | Untested |
 | AC5 failure handling | Partly passed: corruption is detected and reported, and the ext4 check fails closed. Interrupted writes, near-full behaviour and a Btrfs verifier path are untested |
@@ -179,7 +179,7 @@ Status of the acceptance criteria after this run:
 | AC7 material benefit | Untested. The 57% figure covers a system closure, not the representative dataset AC7 names |
 | AC8 operations | Untested |
 
-Gates on the tree of this change: `RUN_BATS_JOBS=2 bash ops/run-bats.sh` ran 2,188 cases with no failure and five platform or tool skips; `nix flake check --no-update-lock-file ./nix` passed for x86-64 Linux; `bash ops/validate-config.sh` and its `--eval` mode passed.
+Gates on the tree of this change: `RUN_BATS_JOBS=2 bash ops/run-bats.sh` ran 2,188 cases with no failure and five platform or tool skips; `nix flake check --no-update-lock-file ./nix` passed for x86-64 Linux; `bash ops/validate-config.sh` and its `--eval` mode passed; `darwinConfigurations.macos` evaluated. An earlier run stopped at a wrong assertion in the test script after six subtests had passed; the assertion was corrected before the runs counted here.
 
 The scores in the weighted assessment are unchanged: one VM run is not a measurement of workload fit or durability.
 

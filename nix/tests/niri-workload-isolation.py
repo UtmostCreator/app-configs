@@ -52,8 +52,16 @@ def run_workload_isolation(machine, user, password):
         for unit in session_units + ("vicinae",):
             machine.succeed(f"systemctl {manager} is-active {unit}.service")
 
-    def swaylock_pids():
-        return machine.succeed("pidof swaylock").split()
+    def swaylock_cgroups():
+        # `swaylock -f` forks the locker and its first process exits. Read the
+        # cgroup of every swaylock process in one step, and again if one of
+        # them went away in between.
+        placed = machine.wait_until_succeeds(
+            "pids=$(pidof swaylock) && for p in $pids; do cut -d: -f3- /proc/$p/cgroup || exit 1; done",
+            timeout=timedelta(seconds=30),
+        ).split()
+        assert placed, "no swaylock process"
+        return placed
 
     def unlock():
         # swaylock unlocks on SIGUSR1. The PIDs come from this guest only.
@@ -129,16 +137,14 @@ def run_workload_isolation(machine, user, password):
 
     with subtest("a lock requested through logind runs under swayidle in session.slice"):
         machine.succeed("loginctl lock-sessions")
-        machine.wait_until_succeeds("pidof swaylock", timeout=timedelta(seconds=30))
-        for pid in swaylock_pids():
-            assert cgroup(pid) == session + "swayidle.service", cgroup(pid)
+        for path in swaylock_cgroups():
+            assert path == session + "swayidle.service", path
         unlock()
 
     with subtest("the lock shortcut starts swaylock in session.slice"):
         machine.send_key("meta_l-alt-l")
-        machine.wait_until_succeeds("pidof swaylock", timeout=timedelta(seconds=30))
-        for pid in swaylock_pids():
-            assert cgroup(pid).startswith(session + "app-niri-swaylock-"), cgroup(pid)
+        for path in swaylock_cgroups():
+            assert path.startswith(session + "app-niri-swaylock-"), path
         unlock()
         assert_session_alive()
 

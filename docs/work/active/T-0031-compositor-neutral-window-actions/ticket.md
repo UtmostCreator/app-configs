@@ -168,7 +168,7 @@ In the graphical guest, by real key presses (11 of 11 subtests):
 Limits of that evidence:
 
 - The picker needs Vicinae's first-run welcome window closed; while it was open `vicinae dmenu` showed nothing and the helper waited. The test closes it. On the laptop, close it once after the first login.
-- F1, Alt+Shift+T and Alt+Shift+E were not pressed in the guest; their helper calls were run by command line in a probe (same ids and commands), not as keys.
+- On 4 December F1, Alt+Shift+T and Alt+Shift+E were not pressed in the guest; their helper calls were run by command line in a probe (same ids and commands), not as keys. Alt+Shift+T is pressed since 2026-12-05 (next item); F1 and Alt+Shift+E still are not.
 - F1 is the top-row key. On a laptop whose top row sends media keys by default it will not reach this bind without Fn or Fn-lock (`docs/reference/keyboard.md` describes that for the GNOME PC).
 - On 4 December only the US layout was used for the application keys, and the Russian-layout probe covered Mod+O only. Since 2026-12-05 the same subtest also asserts an application key under the Russian layout: with KeePassXC focused, Alt+Shift+T focuses the Ghostty window used last and opens no third one (graphical guest, 15 of 15, one run).
 - Nothing ran on hardware.

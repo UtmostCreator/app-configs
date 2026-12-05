@@ -201,3 +201,70 @@ running_profile() {
     run closure_storage_output "$candidate"
     [ "$status" -ne 0 ]
 }
+
+rollback_fixture() {
+    ln -s "$candidate" "$profile-2-link"
+    ln -s "$old-nv" "$fixture/booted-system"
+    mkdir -p "$fixture/etc/app-configs" "$fixture/runtime"
+    touch "$fixture/etc/app-configs/linux-niri"
+    export XDG_RUNTIME_DIR="$fixture/runtime"
+    # Run the normal dispatch with the system paths redirected to the fixture.
+    sed -e "s|/nix/var/nix/profiles/system|$profile|g" \
+        -e "s|/run/booted-system|$fixture/booted-system|g" \
+        -e "/local marker=/!s|/etc/app-configs/|$fixture/etc/app-configs/|g" \
+        -e '/^entries() /d' \
+        "$script" > "$fixture/maintenance.sh"
+    sudo() {
+        printf '%s %s\n' "$3" "$4" >> "$history"
+        [[ "$1 $2 $3" == "bootctl --esp-path=/boot set-oneshot" ]]
+    }
+}
+
+write_profile_marker() {
+    mkdir -p "$1/etc/app-configs"
+    printf '%s\n' "$2" > "$1/etc/app-configs/storage-profile"
+}
+
+rollback_refused() {
+    run main update rollback 2
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"$1"* ]]
+    [ ! -s "$history" ]
+    [ "$(cat "$default")" = nixos-old.conf ]
+}
+
+@test "rollback refuses ext4 to Btrfs before choosing an EFI entry" {
+    rollback_fixture
+    source "$fixture/maintenance.sh"
+    write_profile_marker "$candidate" btrfs
+    write_profile_marker "$candidate-nv" btrfs
+    rollback_refused 'another storage profile'
+}
+
+@test "rollback refuses Btrfs to ext4 before choosing an EFI entry" {
+    rollback_fixture
+    source "$fixture/maintenance.sh"
+    write_profile_marker "$old" btrfs
+    write_profile_marker "$old-nv" btrfs
+    rollback_refused 'another storage profile'
+}
+
+@test "rollback refuses an invalid storage marker on either side before choosing an EFI entry" {
+    rollback_fixture
+    source "$fixture/maintenance.sh"
+    write_profile_marker "$old-nv" zfs
+    rollback_refused 'Unknown storage profile'
+    rm "$old-nv/etc/app-configs/storage-profile"
+    write_profile_marker "$candidate-nv" zfs
+    rollback_refused 'Unknown storage profile'
+}
+
+@test "same-profile rollback uses the booted GPU variant and changes only the one-shot entry" {
+    rollback_fixture
+    source "$fixture/maintenance.sh"
+    run main update rollback 2
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Generation 2 (nvidia-open) selected"* ]]
+    [ "$(cat "$history")" = 'set-oneshot nixos-new-nv.conf' ]
+    [ "$(cat "$default")" = nixos-old.conf ]
+}

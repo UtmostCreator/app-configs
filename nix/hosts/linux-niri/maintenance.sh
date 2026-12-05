@@ -4,7 +4,7 @@ set -euo pipefail
 
 usage() {
   cat <<'HELP'
-sys-install [--dry-run]           Build linux-niri and its integrated home
+sys-install [--dry-run]           Build the Niri system for this storage profile
 sys-readiness [SYSTEM REVISION]   Verify the booted profile or install receipt
 sys-update                        Show current system generation and checkout
 sys-update --apply                Stage the clean checkout for the next boot
@@ -134,7 +134,7 @@ generation_number() {
 
 main() {
   local cmd=$1 repo="$HOME/Projects/app-configs" profile=/nix/var/nix/profiles/system
-  local generation base running variant target id revision parent lock_fd
+  local generation base running variant target id revision parent lock_fd running_output target_output
   shift
   case ${1:-} in -h|--help) usage; return;; esac
   [[ $EUID != 0 && -r /etc/app-configs/linux-niri && ! -e /etc/app-configs/linux-niri-toplevel ]] ||
@@ -178,8 +178,11 @@ main() {
   fi
   if [[ $1 == rollback ]]; then
     [[ $2 =~ ^[1-9][0-9]*$ && -L $profile-$2-link ]] || die 'Choose an existing numeric generation.'
-    app-configs-verify-first-boot --storage-only || die 'Storage verification failed.'
     target=$(variant_system "$profile-$2-link" "$variant") || die 'That generation lacks the booted variant.'
+    running_output=$(storage_output "$running") || die 'Unknown storage profile on the booted system.'
+    target_output=$(storage_output "$target") || die 'Unknown storage profile on that generation.'
+    [[ $target_output == "$running_output" ]] || die 'That generation belongs to another storage profile. Nothing was changed.'
+    app-configs-verify-first-boot --storage-only || die 'Storage verification failed.'
     id=$(entries | entry_id "$target" "$2") || die 'Cannot resolve that rollback entry.'
     sudo bootctl --esp-path=/boot set-oneshot "$id"
     printf 'PASS  Generation %s (%s) selected for the next boot only.\n' "$2" "${variant:-base}"

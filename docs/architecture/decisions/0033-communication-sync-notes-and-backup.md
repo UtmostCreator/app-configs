@@ -53,7 +53,7 @@ One status per row.
 | **Kopia** (existing ADR choice) | Encryption, snapshots, retention, GUI/CLI, cross-platform; aligns existing backup policy | Repo/storage and restore keys still need configuring; a GUI is not proof of tested recovery | **Existing selected intent, not verified deployed** |
 | **restic** | Mature CLI, many backends, scripted encrypted backups and straightforward unattended runs | CLI/GUI convenience and configuration policy differ; switching would reverse a recorded owner choice, though no Kopia repository exists yet to migrate | **Strong comparison candidate only** |
 | **BorgBackup** | Efficient deduplicated archives, mature retention and integrity tooling | Storage transport/repository coupling; additional backup stack to maintain | Alternate |
-| **Btrfs snapshots** | Very fast local rollback of subvolumes and package/config state | **Not an off-device backup**; depends on Btrfs filesystem still unselected | Complementary, not sole backup |
+| **Btrfs snapshots** | Local recovery of files from Btrfs snapshots | Same-disk recovery only; ADR-0051 selects Btrfs for future Niri installations | Complementary to independent Kopia backup |
 
 **P0:** capture and restore `$HOME`, projects, KeePassXC database, browser/app settings and `/etc/nixos` **without leaking secrets into the repo**; separately recover bootloader/EFI, disk encryption keys and previous NixOS generation. Review restore time and off-device copies. The strongest available option is whichever meets this evidence with least extra management; only then amend the previous selection.
 

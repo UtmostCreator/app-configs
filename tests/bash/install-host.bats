@@ -299,7 +299,15 @@ no_mutation() {
     [[ "$output" == *"Host:  linux-cli"* ]]
 }
 
+niri_storage_fixture() {
+    mkdir -p "$FAKE/nix/hosts/linux-niri" "$FAKE/etc/app-configs"
+    # The scratch installer must see only its own running-system marker.
+    sed "s|\$1/etc/app-configs/storage-profile|\${1:-$FAKE}/etc/app-configs/storage-profile|" \
+        "$REPO_ROOT/nix/hosts/linux-niri/maintenance.sh" > "$FAKE/nix/hosts/linux-niri/maintenance.sh"
+}
+
 @test "linux-niri builds only the locked system and leaves the host selection alone" {
+    niri_storage_fixture
     local target="$FAKE/nix#nixosConfigurations.linux-niri.config.system.build.toplevel"
     hinst --host=linux-niri --dry-run
     [ "$status" -eq 0 ]
@@ -310,6 +318,30 @@ no_mutation() {
     [ "$(cat "$STUB_LOG")" = "nix build --extra-experimental-features nix-command flakes --max-jobs 1 --cores 2 --no-update-lock-file --no-link $target" ]
     no_host_file
     [[ "$output" != *"system-setup.sh"* ]]
+}
+
+@test "linux-niri builds and previews only the Btrfs output when the marker selects it" {
+    niri_storage_fixture
+    echo btrfs > "$FAKE/etc/app-configs/storage-profile"
+    local target="$FAKE/nix#nixosConfigurations.linux-niri-btrfs.config.system.build.toplevel"
+    hinst --host linux-niri --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"would run: nix build"*"--max-jobs 1 --cores 2"*"--no-update-lock-file"*"--no-link"*"$target"* ]]
+    [ ! -s "$STUB_LOG" ]
+    hinst --host linux-niri
+    [ "$status" -eq 0 ]
+    [ "$(cat "$STUB_LOG")" = "nix build --extra-experimental-features nix-command flakes --max-jobs 1 --cores 2 --no-update-lock-file --no-link $target" ]
+    no_host_file
+}
+
+@test "linux-niri refuses an invalid storage marker before building" {
+    niri_storage_fixture
+    echo zfs > "$FAKE/etc/app-configs/storage-profile"
+    hinst --host linux-niri
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unknown storage profile"* ]]
+    [ ! -s "$STUB_LOG" ]
+    no_host_file
 }
 
 @test "linux-niri refuses conflicting selection and host choices before running a tool" {

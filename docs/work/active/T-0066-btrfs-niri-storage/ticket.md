@@ -2,7 +2,7 @@ Source: local
 
 # T-0066: Adopt Btrfs for NixOS/Niri storage
 
-Status: in progress (0 of 9 work items closed; implementation restored as an experimental output and its rehearsal passed in a VM, 2026-12-05)
+Status: in progress (1 of 9 work items closed; maintenance safety verified in shell tests; complete Btrfs update and live install still open, 2026-12-05)
 Opened: 2026-12-05
 Priority: P0 before the Niri kit freeze and any new installation (recovering the existing ext4 installation does not wait for it)
 
@@ -17,7 +17,7 @@ Decision and reasons: [ADR-0051, decision of 2026-12-05](../../../architecture/d
 - When this ticket opened `main` had no Btrfs code. `linux-niri` builds LUKS2 with ext4 and stays the default; the kit candidate of [T-0032](../T-0032-niri-trial-session/ticket.md) is an ext4 kit at `661e2a22`.
 - The earlier implementation is in git: `c844096a` (experimental profile), `72bb8fd9` (first rehearsal), `74ddcf78` (last revision that has it), `45762933` (the removal). It was exercised in VMs only: a Disko format, an install through the repository's installer script, a cold boot, the storage verifier and a generation rollback. Its results are in ADR-0051.
 - What it never had: a Btrfs installer ISO and a run of the live installer, a snapshot owner, a scrub schedule, failure tests for interrupted writes and a nearly full filesystem, a comparison against ext4, and any physical disk.
-- The thirteen code and test paths the removal touched have no later commit, so they can be restored from `74ddcf78` without merging. The removal's document changes must not be reverted with them.
+- The thirteen code and test paths were restored from `74ddcf78` in `8c75d2d6`, with the removal's historical documentation preserved. The review returned PASS WITH NOTES. The restoration and review findings are on `main@d0f49c44`.
 
 ## Not authorised by this ticket
 
@@ -35,22 +35,22 @@ The items and their criteria come from the assessment the owner forwarded on 202
 
 ### 1. Supersede the ext4-only decision (P0)
 
-- [ ] AC1: ADR-0051 records the owner's decision and its reasons.
-- [ ] AC2: ADR-0033, ADR-0038, ADR-0046, ADR-0049, ADR-0050, T-0032, the installation runbook and the indexes agree with it.
-- [ ] AC3: Existing ext4 installations stay supported during the migration.
-- [ ] AC4: No document authorises an in-place conversion or the formatting of a physical disk.
+- [x] AC1: ADR-0051 records the owner's decision and its reasons.
+- [x] AC2: ADR-0033, ADR-0038, ADR-0046, ADR-0049, ADR-0050, T-0032, the installation runbook and the indexes agree with it.
+- [x] AC3: Existing ext4 installations stay supported during the migration.
+- [x] AC4: No document authorises an in-place conversion or the formatting of a physical disk.
 
-Written on 2026-12-05 with this ticket; the boxes stay open until the change is reviewed and on `main`.
+The decision and its amendments are on `main` in `40c35e72`, `24e020ab`, `7f7029bc` and `d0f49c44`. The deployment gates below remain open.
 
 ### 2. Restore the Btrfs implementation (P0)
 
 Recover what `45762933` removed, onto current `main`: the flake output, `layout-btrfs.nix`, `disk-btrfs.nix`, `disk-common.nix`, and the Btrfs branches of the installer, the first-boot verifier, maintenance and their tests. Do not reset the repository to `74ddcf78`.
 
 - [ ] AC1: Both storage profiles evaluate and build with the existing lock file.
-- [ ] AC2: The desktop stays shared: no second copy of a Niri, Home Manager or application module.
-- [ ] AC3: Btrfs uses LUKS2, the five subvolumes `@`, `@home`, `@nix`, `@var`, `@snapshots`, and Zstandard compression.
+- [x] AC2: The desktop stays shared: no second copy of a Niri, Home Manager or application module.
+- [x] AC3: Btrfs uses LUKS2, the five subvolumes `@`, `@home`, `@nix`, `@var`, `@snapshots`, and Zstandard compression.
 - [ ] AC4: Everything landed since the removal still works: the full Bats suite, the flake check, and the ext4 install test and storage rehearsal pass again, because the restore changes the installer, the verifier and maintenance for ext4 too.
-- [ ] AC5: The ext4 and the Btrfs installation have disk identities that cannot be confused.
+- [x] AC5: The ext4 and the Btrfs installation have disk identities that cannot be confused.
 
 ### 3. Installer and ISO (P0)
 
@@ -70,11 +70,12 @@ Recover what `45762933` removed, onto current `main`: the flake output, `layout-
 - [ ] AC5: The guest reboots into the staged generation, and the previous generation is recovered.
 - [ ] AC6: No update can convert or reformat storage.
 
-Open points from the review of the restore (2026-12-05), to settle before Btrfs is installable:
+Maintenance follow-up, 2026-12-05, tested on the branch based on `d0f49c447192a1c820e6a07cce91299a534b814d`:
 
-- `sys-install` (`ops/install.sh`) always builds `nixosConfigurations.linux-niri`; on a Btrfs machine it should take the output from the storage marker. It only builds, never stages, so it cannot switch profiles.
-- `sys-update rollback <n>` does not check the storage profile of the generation it selects. Every generation `sys-update` stages is checked, so only a hand-made cross-profile generation could be chosen, for one boot.
-- `nix flake check`, which `sys-update` runs, evaluates the second system again; that costs memory on every update (ADR-0051 measured about 7.7 GiB peak with the rehearsals).
+- `sys-install --host linux-niri` and its dry run choose the locked output from the running system marker. The missing marker retains ext4. An invalid marker fails before Nix runs.
+- `sys-update rollback <n>` now checks the booted and requested closures, including the selected GPU specialisation, before selecting an EFI entry. Tests cover both cross-profile directions, invalid markers on either side, no EFI writes on refusal, and a same-profile one-shot selection.
+- The shared updater in `ops/update-all.sh` runs `nix flake check`. Niri's installed `sys-update` runs the storage verifier and builds the pinned candidate in `maintenance.sh`. The evaluation cost measured in ADR-0051 applies to the flake check itself.
+- Independent review and both affected Bats suites passed (70 cases). The full isolated shell suite returned 0 (2,278 passed, 5 skipped). The native flake check and configuration validator returned 0. The Btrfs real-update and reboot criteria still need the disposable guest.
 
 ### 5. Snapshots (P1)
 
@@ -142,7 +143,9 @@ The thirteen code and test paths that `45762933` changed were restored exactly a
 | ext4 storage rehearsal | 6 of 6 on the second run. The first run timed out after 60 s waiting for `login:` on the second console, before `sys-update` ran; the same step passed in the Btrfs run and in earlier ext4 runs. Intermittent, cause not found |
 | ext4 install test (live ISO) | 8 of 8 |
 
-Not done in this step, and why items 2 and 4 stay open: the dual profile is experimental and not yet reviewed or on `main`; a real `sys-update --apply` in the Btrfs guest (item 4 AC4) and a reboot into a staged generation (AC5) were not exercised, only `sys-update rollback`; the graphical, session and isolation guests were not rerun because their system is the ext4 host, whose configuration is unchanged apart from those scripts.
+The restore is experimental, was reviewed PASS WITH NOTES and landed in `8c75d2d6` and `d0f49c44`. Its guest proved `sys-update rollback`. Items 2 and 4 retain the gates for both production closures, current ext4 regressions, and a real Btrfs update through staging, reboot and recovery. The graphical, session and isolation guests were outside that restore run.
+
+Implementation is complete for 2 of 9 work items (22%, decision reconciliation and restored code). Verification has closed 1 of 9 items (11%) and has evidence for 7 of 50 acceptance criteria (14%). Remaining storage work is high complexity. The installer, real update and recovery remain P0. Snapshot policy, health monitoring and workload comparisons remain open; physical installation, independent restore and daily-use observation need the owner. T-0032's separate 5 of 10 milestones remain at 50%.
 
 ## Tests to extend
 

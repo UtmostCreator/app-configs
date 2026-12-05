@@ -256,9 +256,13 @@ if ((OPT_HOST_SET)); then
 fi
 
 if [[ "$OPT_HOST" == linux-niri ]]; then
+  niri_output=$(
+    # shellcheck source=nix/hosts/linux-niri/maintenance.sh
+    source "$REPO_ROOT/nix/hosts/linux-niri/maintenance.sh" && storage_output ''
+  ) || fail "Unknown storage profile on this system."
   RUN_EXPECT="several minutes on a first build" run nix build \
     --extra-experimental-features 'nix-command flakes' --max-jobs 1 --cores 2 \
-    --no-update-lock-file --no-link "$REPO_ROOT/nix#nixosConfigurations.linux-niri.config.system.build.toplevel"
+    --no-update-lock-file --no-link "$REPO_ROOT/nix#nixosConfigurations.$niri_output.config.system.build.toplevel"
   exit 0
 fi
 

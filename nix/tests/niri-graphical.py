@@ -401,10 +401,17 @@ def run_graphical(machine, user, password, scripts):
         def vicinae_open():
             return any(layer["namespace"] == "vicinae" for layer in niri("layers"))
 
-        # Typed keys reach the Vicinae window through QEMU. In 1 of 10 runs
+        def launches_logged():
+            count = "journalctl -b --no-pager -o cat | grep -c 'App started with command line' || true"
+            return int(machine.succeed(count).strip())
+
+        # Typed keys reach the Vicinae window through QEMU. In 1 of 15 runs
         # Enter started nothing and Vicinae logged no launch, so the gesture
         # is repeated once and the attempts are recorded. What is asserted is
         # where the application lands, not that the first Enter is accepted.
+        # A launch that Vicinae did log and that opened no window is not a
+        # lost key: the launch prefix started nothing, and that fails.
+        logged = launches_logged()
         for attempt in (1, 2):
             machine.send_key("alt-spc")
             wait_for("the Vicinae window", vicinae_open, 30)
@@ -419,6 +426,7 @@ def run_graphical(machine, user, password, scripts):
             except Exception:
                 if attempt == 2:
                     raise
+                assert launches_logged() == logged, "Vicinae logged a launch, but no KeePassXC window appeared"
                 print(f"Vicinae window launch, attempt 1: nothing started; window still open: {vicinae_open()}")
                 for _ in range(5):
                     if not vicinae_open():
@@ -427,6 +435,7 @@ def run_graphical(machine, user, password, scripts):
                     machine.sleep(1)
                 assert not vicinae_open(), "the Vicinae window did not close"
         measured["vicinae_window_launch_attempts"] = attempt
+        wait_for("Vicinae's log line for the launch", lambda: launches_logged() > logged, 10)
         chosen = cgroup(windows("keepassxc")[0]["pid"])
         assert chosen.startswith(apps + "app-niri-keepassxc-"), chosen
         assert nearest_limit(chosen) == apps, nearest_limit(chosen)

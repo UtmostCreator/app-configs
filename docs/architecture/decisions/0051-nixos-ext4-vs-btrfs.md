@@ -114,7 +114,7 @@ An optional separate Btrfs scratch/data disk could isolate experimentation witho
 
 Dated record of the design as it stood before 2026-12-05; the [decision of 2026-12-05](#decision-2026-12-05) selects Btrfs and T-0066 restores this design.
 
-This design was rehearsed in a VM (`72bb8fd9`, `c844096a`) and is kept as research. No installed machine used it, and its files were removed on 2026-12-04.
+This design was rehearsed in a VM (`72bb8fd9`, `c844096a`) and is kept as research. No installed machine used it, and its files were removed on 2026-12-04 and restored on 2026-12-05 (`8c75d2d6`) as the experimental output `linux-niri-btrfs`.
 
 Retain the existing GPT/ESP, systemd-boot, LUKS2, stable disk identity guards, zram and no hibernation. Disko remains the only owner of filesystem creation and mounts. Use one Btrfs filesystem inside LUKS, single data profile and DUP metadata profile; no RAID5/6. Those two profiles are what `mkfs.btrfs` 7.3 chose by default in the rehearsal, so the rehearsal layout passed no profile arguments. Begin with Zstd level 3, verify actual mount options and compare against compression disabled. Keep normal checksumming/CoW.
 
@@ -138,7 +138,7 @@ The ESP is outside Btrfs. A root snapshot cannot rewind the ESP or the separatel
 
 ## Repository impact before adoption
 
-This list was written for an adoption that did not happen. It records what a future Btrfs proposal would have to change and which of it was built in the experimental profile (`c844096a`, removed on 2026-12-04). Files that no longer exist are named in plain text with their commit.
+This list was written for an adoption that did not happen. It records what a future Btrfs proposal would have to change and which of it was built in the experimental profile (`c844096a`, removed on 2026-12-04, restored on 2026-12-05 in `8c75d2d6`). Files named in plain text with their commit were absent between those dates and exist again.
 
 - [layout.nix](../../../nix/hosts/linux-niri/layout.nix), [disk.nix](../../../nix/hosts/linux-niri/disk.nix) and installer ISO: candidate Disko layout, Btrfs utilities and supported mount/rescue path; keep the current profile intact during evaluation.
 - [ops/niri/install.sh](../../../ops/niri/install.sh) and [verify-first-boot.sh](../../../nix/hosts/linux-niri/scripts/verify-first-boot.sh): current ext4 checks must not be weakened. Use an explicitly declared expected filesystem and type-specific health checks, mount/mapper validation, fail-closed unknown states and distinct fixtures.
@@ -149,11 +149,11 @@ This list was written for an adoption that did not happen. It records what a fut
 - **Maintenance names the ext4 output.** [maintenance.sh](../../../nix/hosts/linux-niri/maintenance.sh) names `linux-niri` in its build, in `nixos-rebuild boot --flake …#linux-niri` and in its install path. Risk: `sys-update --apply` on a Btrfs machine would build the ext4 output, whose mounts do not match the disk. A different name alone does not keep the two apart either: the system-name pattern in the installer and the verifier, `nixos-system-linux-niri-…`, also matches a name such as `linux-niri-btrfs`. The selection has to be explicit and checked on the installed machine.
 - **Partition labels and the mapper name are fixed.** The system addresses the ESP and the LUKS partition as `/dev/disk/by-partlabel/linux-niri-esp` and `…/linux-niri-luks`, and the mapper is `linux-niri-root`. The installer refuses to run while any of the three exists, which fails closed and also means a second disk cannot be installed with the Kingston attached. Risk: with two such disks attached at boot, a label can resolve to either, so the wrong disk could be unlocked or the wrong ESP mounted. The rehearsal layout inherited these names, so it tested no second output with names of its own.
 - [nix/tests/niri-install.nix](../../../nix/tests/niri-install.nix) asserts ext4 at `/` and `/nix/store` and declares an ext4 placeholder root. `tests/bash/niri-first-boot.bats` and `tests/bash/niri-media-install.bats` hold ext4 fixtures. They stayed the ext4 regression; Btrfs twins were added in `c844096a` and removed again with the profile.
-- The verifier's required-tool list names `e2fsck`, and its storage check reads `/sys/fs/ext4/<device>/errors_count`. The Btrfs counterpart exists: `/sys/fs/btrfs/<filesystem UUID>/devinfo/<device id>/error_stats` is readable by an ordinary user and counted the corruption in the rehearsal. Run against the Btrfs guest, the shipped check failed closed with "Expected an EXT4 root", which is the behaviour the repository has again.
+- The verifier's required-tool list names `e2fsck`, and its storage check reads `/sys/fs/ext4/<device>/errors_count`. The Btrfs counterpart exists: `/sys/fs/btrfs/<filesystem UUID>/devinfo/<device id>/error_stats` is readable by an ordinary user and counted the corruption in the rehearsal. Run against the Btrfs guest, the shipped check failed closed with "Expected an EXT4 root", which was the repository's behaviour between 2026-12-04 and 2026-12-05; the verifier has its Btrfs branch again since `8c75d2d6`.
 - [ops/detect-os-disks.sh](../../../ops/detect-os-disks.sh) already classifies Btrfs as a Linux filesystem and needs no change.
 - [ADR-0046](0046-niri-desktop-installation-decision-register.md), [ADR-0049](0049-niri-safest-staged-installation-order.md) and ADR-0038: update the selection, gates and traceability only after approval. This proposal changes none of them; ADR-0046 only gained a cross-reference to this record on 2026-12-04.
 
-State of that list after the profile work of 2026-12-04, as of `c844096a`. Everything marked done for the Btrfs profile was removed again on the same day by the decision above; only the ext4-serving parts stayed.
+State of that list after the profile work of 2026-12-04, as of `c844096a`. Everything marked done for the Btrfs profile was removed on the same day by the decision of 2026-12-04 and restored unchanged on 2026-12-05 (`8c75d2d6`).
 
 | Item | State |
 |---|---|

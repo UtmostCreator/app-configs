@@ -70,6 +70,12 @@ Recover what `45762933` removed, onto current `main`: the flake output, `layout-
 - [ ] AC5: The guest reboots into the staged generation, and the previous generation is recovered.
 - [ ] AC6: No update can convert or reformat storage.
 
+Open points from the review of the restore (2026-12-05), to settle before Btrfs is installable:
+
+- `sys-install` (`ops/install.sh`) always builds `nixosConfigurations.linux-niri`; on a Btrfs machine it should take the output from the storage marker. It only builds, never stages, so it cannot switch profiles.
+- `sys-update rollback <n>` does not check the storage profile of the generation it selects. Every generation `sys-update` stages is checked, so only a hand-made cross-profile generation could be chosen, for one boot.
+- `nix flake check`, which `sys-update` runs, evaluates the second system again; that costs memory on every update (ADR-0051 measured about 7.7 GiB peak with the rehearsals).
+
 ### 5. Snapshots (P1)
 
 One snapshot owner. Proposed: Snapper, if it fits; read-only snapshots of `@home`, seven daily and four weekly; no automatic rollback of `/` or `/var`; no routine snapshots of `/nix`.

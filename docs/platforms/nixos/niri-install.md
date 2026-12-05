@@ -65,7 +65,7 @@ run=$(mktemp -d /tmp/ng.XXXXXX)
 
 It stops at once when the machine has no usable DRM render node, and at its first subtest when Niri still has no output. The install test stays the release gate for installation and recovery; it is not needed for each change to the session.
 
-The storage rehearsal installs the ext4 layout on a blank encrypted virtual disk and runs the installer's mount and release functions, the shipped storage verifier and `sys-update rollback` against it, about four minutes and 4.1 GiB. It leaves out the NVIDIA boot entry, so it runs where the install test cannot fetch the NVIDIA installer; it does not replace that test's first-login and network checks. `linux-niri` is ext4 and the default. Btrfs is selected for new installations; its experimental output `linux-niri-btrfs` has a rehearsal of its own, `niri-btrfs-rehearsal-test`, run the same way. In that guest `sys-update --apply` staged the prebuilt candidate from a clean pinned Git revision, and the guest rebooted into it before returning to the earlier closure by one-shot rollback. Installation from a Btrfs ISO remains open ([ADR-0051](../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#decision-2026-12-05), [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md)):
+The storage rehearsal installs the ext4 layout on a blank encrypted virtual disk and runs the installer's mount and release functions, the shipped storage verifier and `sys-update rollback` against it, about four minutes and 4.1 GiB. It leaves out the NVIDIA boot entry, so it runs where the install test cannot fetch the NVIDIA installer; it does not replace that test's first-login and network checks. `linux-niri` is ext4 and the default. Btrfs is selected for new installations; its experimental output `linux-niri-btrfs` has a rehearsal of its own, `niri-btrfs-rehearsal-test`, run the same way. In that guest `sys-update --apply` staged the prebuilt candidate from a clean pinned Git revision, and the guest rebooted into it before returning to the earlier closure by one-shot rollback. The Btrfs live ISO uses the separate rehearsal below ([ADR-0051](../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#decision-2026-12-05), [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md)):
 
 ```bash
 nix build --max-jobs 1 --cores 2 --no-update-lock-file -o result-niri-ext4 ./nix#niri-ext4-rehearsal-test.driver
@@ -75,6 +75,34 @@ run=$(mktemp -d /tmp/ne.XXXXXX)
 ```
 
 Record the repository SHA, lockfile digest, hardware revision, host output and resulting system store path. Retain the project ISO store path and SHA-256 and verify that digest on the transferred image. Build status, session VM results, UEFI disk rehearsal and hardware acceptance each have their own entry. The deployed system and Home Manager state versions are compatibility choices. Keep them fixed during routine dependency updates.
+
+## Btrfs live installer rehearsal
+
+`linux-niri-btrfs` is the experimental Btrfs profile. `linux-niri` and `niri-installer-iso` remain the ext4 defaults. Use the existing ext4 kit to recover a deployed ext4 system. The Btrfs trial installs only to a blank, explicitly approved target. Keep the Kingston installation separate.
+
+From the selected checkout on the build machine, build the image and driver sequentially with enough memory for the installer:
+
+```bash
+nix build --max-jobs 2 --cores 4 --no-update-lock-file --no-link --print-out-paths \
+  ./nix#niri-btrfs-installer-iso
+driver=$(nix build --max-jobs 2 --cores 4 --no-update-lock-file --no-link --print-out-paths \
+  ./nix#niri-btrfs-install-test.driver)
+run=$(mktemp -d /tmp/nb.XXXXXX)
+systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=2G \
+  env TMPDIR="$run" XDG_RUNTIME_DIR="$run" timeout 1800 "$driver/bin/nixos-test-driver"
+```
+
+The driver attaches the Btrfs image with a synthetic deployment bundle as read-only UEFI USB media. Its target is a separate blank USB-backed virtual disk. To prepare a real kit later, use the [bundle and revision marker procedure](kingston-install-walkthrough.md) with the Btrfs image and the exact Btrfs system closure from the reviewed checkout. Record both original and prepared image digests. The test bundle is for the VM.
+
+On that prepared live medium, clone the bundled revision as the ordinary installer user, run `bash ops/niri/install.sh --scan`, and confirm the target identity from `lsblk`. For the disposable trial, invoke the installer with the verified target and the values from the build record:
+
+```bash
+bash ops/niri/install.sh --install --target "${DISK:?verified blank guest disk}" \
+  --revision "${ACCEPTED_REVISION:?reviewed commit}" \
+  --system "${ACCEPTED_SYSTEM:?reviewed Btrfs system path}"
+```
+
+The ISO supplies the Disko formatting script and target closure in its read-only Nix store. The installer verifies the requested revision and system, requires the full device identity at confirmation and binds its temporary Disko alias only after the final blank-disk check. It verifies the installed mapper, ESP and five mounted subvolumes before releasing the target. Boot the disk alone, unlock LUKS, authenticate through tuigreet and check `sys-readiness --json --storage-only` from Niri. Record the selected revision, closure, all mounts and any failures. NixOS boot generations are the system rollback route. Local home snapshots and independent Kopia restore have separate acceptance checks.
 
 ## 3. Test the VM, then the older laptop
 

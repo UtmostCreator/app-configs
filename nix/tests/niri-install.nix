@@ -1,8 +1,14 @@
 # Run Disko and nixos-install in an installer guest. The destination then
 # boots only from its own encrypted QEMU disk, with its own writable store.
-{ host, vars }:
+{
+  host,
+  vars,
+  iso ? null,
+}:
 let
   inherit (host) pkgs;
+  inherit (pkgs) lib;
+  btrfs = iso != null;
   installed = host.extendModules {
     modules = [
       (
@@ -29,12 +35,54 @@ let
         echo '# VM client loader' > home/dot_config/app-configs/ssh-agent.sh
         echo '# VM fish client loader' > home/dot_config/fish/conf.d/ssh-agent.fish
         echo '# VM user shell for {{ .chezmoi.os }}' > home/dot_bashrc.tmpl
-        git add home
+        ${lib.optionalString btrfs ''
+          mkdir -p ops/niri nix/vars
+          cp ${../hosts/linux-niri/scripts/install.sh} ops/niri/install.sh
+          cp ${../hosts/linux-niri/scripts/verify-first-boot.sh} ops/niri/verify-first-boot.sh
+          printf '{ username = "%s"; }\n' ${lib.escapeShellArg vars.username} > nix/vars/default.nix
+        ''}
+        git add .
         git -c user.name=fixture -c user.email=fixture@example.invalid commit -qm fixture
         mkdir -p "$out"
         git rev-parse HEAD > "$out/install-revision"
         git bundle create "$out/install.bundle" refs/heads/main
       '';
+  # Add the synthetic deployment bundle as the operator does for a release
+  # kit, retaining the boot image and production configuration on the ISO.
+  liveMedia = pkgs.runCommand "niri-btrfs-rehearsal-media.iso" { } ''
+    ${lib.getExe pkgs.libisoburn} -indev ${iso}/iso/*.iso -outdev "$out" \
+      -boot_image any replay \
+      -map ${fixtureReceipt}/install.bundle /app-configs.bundle \
+      -map ${fixtureReceipt}/install-revision /APP-CONFIGS-REVISION
+  '';
+  usbTarget = [
+    "-device qemu-xhci,id=niri-usb"
+    "-drive if=none,id=niri-target,file=${common.virtualisation.diskImage},format=qcow2"
+    "-device usb-storage,drive=niri-target,bus=niri-usb.0,serial=niri-test-target,bootindex=2"
+  ];
+  liveGuest = {
+    imports = [ common ];
+    virtualisation = {
+      diskImage = lib.mkForce null;
+      vlans = [ ];
+      qemu.networkingOptions = lib.mkForce [ "-nic none" ];
+      fileSystems."/" = {
+        device = "/dev/root";
+        fsType = "tmpfs";
+      };
+      # The prebuilt closure is copied from the ISO. Bound page cache
+      # growth so the driver fits the documented host test scope.
+      memorySize = lib.mkForce 5120;
+      useEFIBoot = true;
+      directBoot.enable = false;
+      efi.keepVariables = false;
+      mountHostNixStore = false;
+      qemu.options = usbTarget ++ [
+        "-drive if=none,id=niri-media,file=${liveMedia},format=raw,readonly=on"
+        "-device usb-storage,drive=niri-media,bus=niri-usb.0,serial=niri-test-media,bootindex=1"
+      ];
+    };
+  };
   # Only the installer gets a fixture file. The installed initrd must prompt.
   disk = host.extendModules {
     modules = [
@@ -56,51 +104,7 @@ let
     cores = 4;
     useDefaultFilesystems = false;
   };
-in
-pkgs.testers.runNixOSTest {
-  name = "linux-niri-install-recovery";
-  enableOCR = true;
-
-  nodes.installer = {
-    imports = [ common ];
-    virtualisation = {
-      emptyDiskImages = [ 2048 ];
-      fileSystems."/" = {
-        device = "/dev/vdb";
-        fsType = "ext4";
-        autoFormat = true;
-      };
-      writableStore = true;
-      additionalPaths = [
-        system
-        fixtureReceipt
-      ];
-    };
-    nix.enable = true;
-    nix.settings.substituters = pkgs.lib.mkForce [ ];
-    environment.systemPackages = [
-      pkgs.cryptsetup
-      pkgs.nixos-install
-      pkgs.nixos-enter
-    ];
-  };
-  nodes.target = {
-    imports = [ common ];
-    virtualisation = {
-      useBootLoader = true;
-      useEFIBoot = true;
-      efi.keepVariables = false;
-      mountHostNixStore = false;
-      # The VM runner requires a root declaration to build its launch
-      # command. UEFI boots the installed system's on-disk configuration.
-      fileSystems."/" = {
-        device = "/dev/mapper/linux-niri-root";
-        fsType = "ext4";
-      };
-    };
-  };
-
-  testScript = ''
+  installedDiskTest = ''
     ${builtins.readFile ./niri-login.py}
     profile = "/nix/var/nix/profiles/system"
 
@@ -271,4 +275,71 @@ pkgs.testers.runNixOSTest {
         target.succeed(f"test $(readlink -f /run/booted-system) = {good}")
         target.wait_for_unit("greetd.service")
   '';
+in
+pkgs.testers.runNixOSTest {
+  name = if btrfs then "linux-niri-btrfs-live-install" else "linux-niri-install-recovery";
+  enableOCR = true;
+
+  nodes.installer =
+    if btrfs then
+      liveGuest
+    else
+      {
+        imports = [ common ];
+        virtualisation = {
+          emptyDiskImages = [ 2048 ];
+          fileSystems."/" = {
+            device = "/dev/vdb";
+            fsType = "ext4";
+            autoFormat = true;
+          };
+          writableStore = true;
+          additionalPaths = [
+            system
+            fixtureReceipt
+          ];
+        };
+        nix.enable = true;
+        nix.settings.substituters = pkgs.lib.mkForce [ ];
+        environment.systemPackages = [
+          pkgs.cryptsetup
+          pkgs.nixos-install
+          pkgs.nixos-enter
+        ];
+      };
+  nodes.target = {
+    imports = [ common ];
+    virtualisation = {
+      useBootLoader = true;
+      useEFIBoot = true;
+      efi.keepVariables = false;
+      mountHostNixStore = false;
+      diskImage = lib.mkIf btrfs (lib.mkForce null);
+      vlans = lib.mkIf btrfs [ ];
+      qemu.networkingOptions = lib.mkIf btrfs (lib.mkForce [ "-nic none" ]);
+      qemu.options = lib.mkIf btrfs usbTarget;
+      # The VM runner requires a root declaration to build its launch
+      # command. UEFI boots the installed system's on-disk configuration.
+      fileSystems."/" = {
+        device = if btrfs then "/dev/mapper/linux-niri-btrfs-root" else "/dev/mapper/linux-niri-root";
+        fsType = if btrfs then "btrfs" else "ext4";
+      };
+    };
+  };
+
+  testScript =
+    if btrfs then
+      ''
+        ${builtins.readFile ./niri-login.py}
+        ${builtins.readFile ./niri-install-iso.py}
+
+        install_from_btrfs_iso(
+            installer, target,
+            qemu_img="${lib.getExe' pkgs.qemu_kvm "qemu-img"}",
+            expected_system="${host.config.system.build.toplevel}",
+            user="${vars.username}",
+        )
+      ''
+    else
+      installedDiskTest;
 }

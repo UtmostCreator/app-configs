@@ -145,6 +145,33 @@
             ./hosts/linux-niri/hardware.nix
           ];
         };
+      mkNiriInstaller =
+        host:
+        let
+          btrfs = host.config.environment.etc ? "app-configs/storage-profile";
+          preparation = host.extendModules {
+            modules = [
+              {
+                disko.devices.disk.main.device = nixpkgs.lib.mkForce "/dev/disk/by-id/app-configs-install-target";
+              }
+            ];
+          };
+        in
+        nixpkgs.lib.nixosSystem {
+          specialArgs = {
+            installTools = self.packages.x86_64-linux;
+            targetSystem = host.config.system.build.toplevel;
+          };
+          modules = [
+            ./hosts/linux-niri/installer-iso.nix
+            (nixpkgs.lib.mkIf btrfs {
+              environment.etc."app-configs/linux-niri-prepare".source =
+                nixpkgs.lib.getExe preparation.config.system.build.formatMount;
+              environment.etc."app-configs/linux-niri-mount".source =
+                nixpkgs.lib.getExe preparation.config.system.build.mount;
+            })
+          ];
+        };
     in
     {
       # `nix fmt` formats the tree.
@@ -218,13 +245,9 @@
       packages.x86_64-linux.disko = inputs.disko.packages.x86_64-linux.disko;
 
       packages.x86_64-linux.niri-installer-iso =
-        (nixpkgs.lib.nixosSystem {
-          specialArgs = {
-            installTools = self.packages.x86_64-linux;
-            targetSystem = self.nixosConfigurations.linux-niri.config.system.build.toplevel;
-          };
-          modules = [ ./hosts/linux-niri/installer-iso.nix ];
-        }).config.system.build.isoImage;
+        (mkNiriInstaller self.nixosConfigurations.linux-niri).config.system.build.isoImage;
+      packages.x86_64-linux.niri-btrfs-installer-iso =
+        (mkNiriInstaller self.nixosConfigurations.linux-niri-btrfs).config.system.build.isoImage;
 
       # The install-time device can change when moving an SSD from USB to
       # internal storage. Both the installer and the host import this layout.
@@ -256,6 +279,11 @@
       # evaluate two more systems each (ADR-0054);
       # `nix build ./nix#niri-ext4-rehearsal-test.driver` still finds them.
       legacyPackages.x86_64-linux = {
+        niri-btrfs-install-test = import ./tests/niri-install.nix {
+          host = self.nixosConfigurations.linux-niri-btrfs;
+          iso = self.packages.x86_64-linux.niri-btrfs-installer-iso;
+          inherit vars;
+        };
         niri-ext4-rehearsal-test = import ./tests/niri-storage-rehearsal.nix {
           host = self.nixosConfigurations.linux-niri;
           inherit vars;

@@ -213,20 +213,27 @@ guard_fresh_target() {
 }
 
 validate_deployment() {
-  local checkout=$scratch/checkout flake preview
+  local checkout=$scratch/checkout flake preview device_assignment
   git clone -q -b main /iso/app-configs.bundle "$checkout" >> "$log" 2>&1
   test "$(git -C "$checkout" rev-parse HEAD)" = "$revision"
   test -f "$checkout/ops/niri/verify-first-boot.sh"
   account=$(timeout 60 nix eval --offline --raw -f "$checkout/nix/vars/default.nix" username 2>> "$log")
   [[ "$account" =~ ^[a-z_][a-z0-9_-]*$ && "$account" != root ]]
-  flake="git+file://$checkout?dir=nix&rev=$revision"
-  preview=$(timeout 600 nix run --max-jobs 1 --cores 2 --no-update-lock-file "$flake#disko" -- \
-    --dry-run --mode format,mount --flake "$flake#$flake_output" --argstr targetDisk "$target" 2>> "$log")
-  printf '%s\n' "$preview" >> "$log"
-  prepare=${preview##*$'\n'}
-  [[ "$prepare" == /nix/store/*-disko-format-mount/bin/disko-format-mount && -x "$prepare" ]]
-  bash -n "$prepare"
-  grep -Fxq "  device=$target" "$prepare"
+  if [[ $storage == btrfs ]]; then
+    # The Btrfs ISO carries the Disko script built from the same locked
+    # layout as the deployed closure. Resolve it before any disk writes.
+    prepare=$(readlink -e /etc/app-configs/linux-niri-prepare) || return 1
+    device_assignment='  device=/dev/disk/by-id/app-configs-install-target'
+  else
+    flake="git+file://$checkout?dir=nix&rev=$revision"
+    preview=$(timeout 600 nix run --max-jobs 1 --cores 2 --no-update-lock-file "$flake#disko" -- \
+      --dry-run --mode format,mount --flake "$flake#$flake_output" --argstr targetDisk "$target" 2>> "$log")
+    printf '%s\n' "$preview" >> "$log"
+    prepare=${preview##*$'\n'}
+    device_assignment="  device=$target"
+  fi
+  [[ "$prepare" == /nix/store/*-disko-format-mount/bin/disko-format-mount && -x "$prepare" ]] || return 1
+  bash -n "$prepare" && grep -Fxq "$device_assignment" "$prepare"
 }
 
 explain_credentials() {
@@ -260,7 +267,28 @@ prepare_disk() {
   message INFO 'Enter and repeat the LUKS passphrase that unlocks the SSD at boot.'
   # Keep all interactive Disko output, including prompts, outside the log.
   local disko_status=0
-  sudo -n timeout --foreground 15m bash -c 'exec 9>/dev/null; export BASH_XTRACEFD=9; exec bash "$1"' bash "$prepare" || disko_status=$?
+  local -a disk_args=()
+  [[ $storage != btrfs ]] || disk_args=("$target" "$disk")
+  sudo -n bash -c '
+    exec 9>/dev/null
+    export BASH_XTRACEFD=9
+    if (( $# == 3 )); then
+      # Bind the prebuilt Disko layout to the selected disk only while it
+      # runs. Fail if anything already holds the reserved device alias.
+      [[ -b $2 && $(readlink -e -- "$2") == "$3" ]] || exit 1
+      device_link=/dev/disk/by-id/app-configs-install-target
+      ln -sT -- "$2" "$device_link" || exit 1
+      trap "rm -f -- \"\$device_link\"" EXIT
+      trap "exit 130" INT
+      trap "exit 143" TERM
+      # The live log stays private, while the new subvolume roots need
+      # ordinary traversal permissions for nixos-install and the account.
+      umask 022
+      timeout --foreground --kill-after=30s 15m bash "$1"
+    else
+      exec timeout --foreground 15m bash "$1"
+    fi
+  ' bash "$prepare" "${disk_args[@]}" || disko_status=$?
   message INFO "Disko command_exit=$disko_status"
   if (( disko_status != 0 )); then
     message WARN 'Disko stopped before the login-password stage.'

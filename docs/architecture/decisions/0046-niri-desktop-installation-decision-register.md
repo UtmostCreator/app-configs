@@ -15,7 +15,7 @@ related: [6, 9, 12, 13, 21, 22, 23, 25, 26, 27, 28, 33, 36, 38, 40, 41, 45, 47, 
 # ADR-0046: Niri desktop migration: central installation decisions, component owners and gaps
 Status: partly-decided (central **inventory**, not an approval to install, select a shell or cut over) · Date: 2026-11-22 · Sources: ADR-0012/0013/0038/0041/0045; T-0029–T-0033; `docs/plans/niri-migration.md`, `docs/plans/niri-two-pc-pilot.md`, and the pilot Nix configuration.
 
-Amended by ADR-0051 (2026-12-05): rows that say LUKS2/ext4 describe what is built. Btrfs is the selected future default (T-0066); the delivery percentages here are not changed by that decision.
+ADR-0051 selected Btrfs as the future default on 2026-12-05. The ext4 rows describe the default installation. The experimental Btrfs ISO and host passed live installation, first login, staging and rollback in disposable guests. [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md) carries the storage gates separately from the end-to-end delivery totals below.
 
 ## Laptop delivery by decision
 

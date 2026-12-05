@@ -46,20 +46,24 @@ The decision and its amendments are on `main` in `40c35e72`, `24e020ab`, `7f7029
 
 Recover what `45762933` removed, onto current `main`: the flake output, `layout-btrfs.nix`, `disk-btrfs.nix`, `disk-common.nix`, and the Btrfs branches of the installer, the first-boot verifier, maintenance and their tests. Do not reset the repository to `74ddcf78`.
 
-- [ ] AC1: Both storage profiles evaluate and build with the existing lock file.
+- [x] AC1: Both storage profiles evaluate and build with the existing lock file.
 - [x] AC2: The desktop stays shared: no second copy of a Niri, Home Manager or application module.
 - [x] AC3: Btrfs uses LUKS2, the five subvolumes `@`, `@home`, `@nix`, `@var`, `@snapshots`, and Zstandard compression.
-- [ ] AC4: Everything landed since the removal still works: the full Bats suite, the flake check, and the ext4 install test and storage rehearsal pass again, because the restore changes the installer, the verifier and maintenance for ext4 too.
+- [x] AC4: Everything landed since the removal still works: the full Bats suite, the flake check, and the ext4 install test and storage rehearsal pass again, because the restore changes the installer, the verifier and maintenance for ext4 too.
 - [x] AC5: The ext4 and the Btrfs installation have disk identities that cannot be confused.
 
 ### 3. Installer and ISO (P0)
 
-- [ ] AC1: A Btrfs installer ISO builds and boots in an isolated UEFI guest.
-- [ ] AC2: The installer refuses a disk that is not blank, a wrong disk identity, an active mount and an ambiguous target.
-- [ ] AC3: It installs the reviewed system closure and builds nothing in the live environment.
-- [ ] AC4: It verifies every subvolume, mount source, the encryption mapper and the ESP.
-- [ ] AC5: It unmounts everything and closes the mapper.
-- [ ] AC6: The installed guest cold-boots, unlocks LUKS, logs in through tuigreet and starts Niri.
+- [x] AC1: A Btrfs installer ISO builds and boots in an isolated UEFI guest.
+- [x] AC2: The installer refuses a disk that is not blank, a wrong disk identity, an active mount and an ambiguous target.
+- [x] AC3: It installs the reviewed system closure and builds nothing in the live environment.
+- [x] AC4: It verifies every subvolume, mount source, the encryption mapper and the ESP.
+- [x] AC5: It unmounts everything and closes the mapper.
+- [x] AC6: The installed guest cold-boots, unlocks LUKS, logs in through tuigreet and starts Niri.
+
+The packaged live ISO driver based on `22d3c6057b98024a5dc73adce1adf02b88e38877` passed all five VM subtests (exit 0, 252 seconds). The ISO booted from virtual USB without a NIC and refused the live media, existing signatures, a mounted disk, an extra disk and an incorrect confirmation. It then used the bundled Disko program and reviewed closure on the blank virtual target, copied the system without building it, and released the mounts and LUKS mapper. The installed disk cold-booted, unlocked LUKS, verified all five subvolumes, the mapper's backing partition and the ESP, rejected a wrong password at tuigreet and started Niri with the correct one. First login and logout used the same session test as the ext4 installation guest. The test ISO carried a synthetic checkout bundle. A destination kit still needs the final reviewed revision and approved disk.
+
+The locked `niri-installer-iso` and `niri-btrfs-installer-iso` builds each returned 0 and included their matching production systems. The current ext4 installation driver and VM also returned 0 (8/8, 295 seconds), including offline first login, TTY recovery and offline rescue. The previous ext4 storage rehearsal returned 0 (6/6) on the same storage and maintenance code. The final native flake check and full isolated Bats suite returned 0. The raw Btrfs ISO digest was `6b2e9680a9111ecdb76af6810640b1642285f67cf7bd9c07951d722b3b4f052d`.
 
 ### 4. Storage verification and maintenance (P0)
 
@@ -145,7 +149,7 @@ The thirteen code and test paths that `45762933` changed were restored exactly a
 
 The restore is experimental, was reviewed PASS WITH NOTES and landed in `8c75d2d6` and `d0f49c44`. Its guest proved `sys-update rollback`. Items 2 and 4 retain the gates for both production closures, current ext4 regressions, and the remaining verifier and health cases. The graphical, session and isolation guests were outside that restore run.
 
-Implementation is complete for 2 of 9 work items (22%, decision reconciliation and restored code). Verification has closed 1 of 9 items (11%) and has evidence for 13 of 50 acceptance criteria (26%). Remaining storage work is high complexity. The installer and failure-containment recovery remain P0. Snapshot policy, health monitoring and workload comparisons remain open; physical installation, independent restore and daily-use observation need the owner. T-0032's separate 5 of 10 milestones remain at 50%.
+Implementation is complete for 3 of 9 work items (33%, decision reconciliation, restored code and the installer). Verification has closed 3 of 9 items (33%) and has evidence for 21 of 50 acceptance criteria (42%). Remaining storage work is high complexity. Failure-containment recovery and physical deployment remain P0. Snapshot policy, health monitoring and workload comparisons remain open. Physical installation, independent restore and daily-use observation need the owner. T-0032's separate 5 of 10 milestones remain at 50%.
 
 ## Tests to extend
 

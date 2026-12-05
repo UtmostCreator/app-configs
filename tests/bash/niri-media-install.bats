@@ -398,9 +398,8 @@ release_fixture() {
     [ "$status" -ne 0 ]
 }
 
-@test "the deployment preview formats the selected profile's flake output" {
+@test "the ext4 deployment preview keeps targeting the locked ext4 output" {
     load_installer
-    btrfs_fixture
     revision=1111111111111111111111111111111111111111
     target=/dev/disk/by-id/usb-example-complete-id
     mkdir -p "$scratch/checkout/ops/niri"
@@ -412,6 +411,34 @@ release_fixture() {
         case "$1" in eval) printf example ;; run) echo /nix/store/example-disko-format-mount/bin/disko-format-mount ;; esac
     }
     run validate_deployment
-    grep -Fq -- "--flake git+file://$scratch/checkout?dir=nix&rev=$revision#linux-niri-btrfs --argstr targetDisk $target" \
+    grep -Fq -- "--flake git+file://$scratch/checkout?dir=nix&rev=$revision#linux-niri --argstr targetDisk $target" \
         "$BATS_TEST_TMPDIR/nix-calls"
+}
+
+@test "Btrfs uses the ISO's executable Disko preparation script without building" {
+    load_installer
+    btrfs_fixture
+    revision=1111111111111111111111111111111111111111
+    local prep_dir="$scratch/fixture-disko-format-mount/bin"
+    mkdir -p "$scratch/checkout/ops/niri" "$prep_dir"
+    touch "$scratch/checkout/ops/niri/verify-first-boot.sh"
+    printf '%s\n' '#!/usr/bin/env bash' '  device=/dev/disk/by-id/app-configs-install-target' > "$prep_dir/disko-format-mount"
+    chmod +x "$prep_dir/disko-format-mount"
+    ln -s "$prep_dir/disko-format-mount" "$scratch/preparation"
+    sed -e "s|/etc/app-configs/linux-niri-prepare|$scratch/preparation|" \
+        -e "s|/nix/store/\\*|$scratch/*|" "$installer_script" > "$scratch/install.sh"
+    source "$scratch/install.sh"
+    select_storage
+    unset -f readlink
+    git() { case "$*" in *rev-parse*) echo "$revision" ;; esac; }
+    timeout() { shift; "$@"; }
+    nix() {
+        [[ "$1" == eval ]] || { echo "nix $*" >> "$FORBIDDEN"; return 99; }
+        printf example
+    }
+    run validate_deployment
+    [ "$status" -eq 0 ]
+    rm "$scratch/preparation"
+    run validate_deployment
+    [ "$status" -ne 0 ]
 }

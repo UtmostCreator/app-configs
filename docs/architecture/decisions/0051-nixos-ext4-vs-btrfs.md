@@ -286,7 +286,11 @@ Status of the acceptance criteria after the profile rehearsal:
 
 ## Staged Btrfs update rehearsal (2026-12-05)
 
-The candidate based on `df55e5aa0360db1bae30d14f3cff16546fc0964e` passed all ten Btrfs storage rehearsal subtests in a disposable encrypted UEFI guest. The shipped `sys-update --apply` evaluated the clean fixture's Git revision and resolved its pinned Btrfs flake output to the prebuilt local Nix closure. It staged a different generation while retaining the running system. The guest booted the candidate and the next boot after `sys-update rollback` returned to the original closure. The system profile still pointed to the candidate after the one-shot boot. Mount-only rescue also passed. This covers T-0066 item 4 AC4 and AC5. Installation from the live ISO and physical acceptance remain open.
+The candidate based on `df55e5aa0360db1bae30d14f3cff16546fc0964e` passed all ten Btrfs storage rehearsal subtests in a disposable encrypted UEFI guest. The shipped `sys-update --apply` evaluated the clean fixture's Git revision and resolved its pinned Btrfs flake output to the prebuilt local Nix closure. It staged a different generation while retaining the running system. The guest booted the candidate and the next boot after `sys-update rollback` returned to the original closure. The system profile still pointed to the candidate after the one-shot boot. Mount-only rescue also passed. This covers T-0066 item 4 AC4 and AC5.
+
+## Btrfs live ISO rehearsal (2026-12-05)
+
+The candidate based on `22d3c6057b98024a5dc73adce1adf02b88e38877` passed five of five subtests (exit 0) using the production `niri-btrfs-installer-iso` and a synthetic deployment bundle. The UEFI guest had no network interface. The live installer rejected unsuitable targets and then copied the prebuilt `linux-niri-btrfs` closure onto a blank 48 GiB virtual USB disk. It released the mapper and all mounts. The stock installed closure cold-booted from that disk alone, verified its LUKS2 layout and ESP, and accepted an authenticated Niri session through tuigreet. The ext4 ISO and `linux-niri` remain the default. Physical acceptance, storage monitoring and the independent backup gate are still open. [T-0066 evidence](../../work/active/T-0066-btrfs-niri-storage/ticket.md#3-installer-and-iso-p0)
 
 ## Consequences and open questions
 

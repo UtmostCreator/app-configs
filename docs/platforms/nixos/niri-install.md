@@ -104,6 +104,32 @@ bash ops/niri/install.sh --install --target "${DISK:?verified blank guest disk}"
 
 The ISO supplies the Disko formatting script and target closure in its read-only Nix store. The installer verifies the requested revision and system, requires the full device identity at confirmation and binds its temporary Disko alias only after the final blank-disk check. It verifies the installed mapper, ESP and five mounted subvolumes before releasing the target. Boot the disk alone, unlock LUKS, authenticate through tuigreet and check `sys-readiness --json --storage-only` from Niri. Record the selected revision, closure, all mounts and any failures. NixOS boot generations are the system rollback route. Local home snapshots and independent Kopia restore have separate acceptance checks.
 
+### Btrfs storage monitoring
+
+Use `sys-readiness --json --storage-only` as the ordinary user. It reports device error counters, device use, allocated and unallocated bytes, metadata headroom and the last scrub result. The experimental thresholds are 80% for a warning and 90% for a critical report. Check capacity and metadata headroom together. Readings without verified evidence appear as unknown.
+
+The existing NixOS service runs a read-only scrub on the monthly calendar. `systemctl list-timers 'btrfs-scrub@*'` shows the schedule. `journalctl -u btrfs-scrub@-.service` shows the service result. On a failed or incomplete scrub or any nonzero error counter, examine the kernel journal and verify the independent backup. The pilot leaves LUKS discard handling on its existing settings. [ADR-0051](../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md)
+
+### Recover one file from a local home snapshot
+
+Snapper creates read-only snapshots of `/home`. Its timeline retains seven daily and four weekly slots. One snapshot can fill both slots. Snapshots are kept on the encrypted system disk. Use independent Kopia storage to recover from disk loss or to restore the vault and application data.
+
+List home snapshots and select a number from before the unwanted change. Stage a copy next to the original file so you can compare without overwriting it.
+
+```bash
+sudo snapper -c home list
+read -r -p 'Snapshot number: ' snapshot
+[[ $snapshot =~ ^[0-9]+$ ]] || exit 1
+source="/home/.snapshots/$snapshot/snapshot/$USER/Projects/path/to/file"
+restored="$HOME/Projects/path/to/file.restored"
+if sudo cp -aT --update=none-fail --reflink=auto -- "$source" "$restored"; then
+  sudo sha256sum -- "$source" "$restored"
+  sudo stat -c '%n %u:%g %a %y' -- "$source" "$restored"
+fi
+```
+
+Check the matching hashes, ownership, mode and modification time before replacing the live path. Use the database's supported backup and restore procedure for database files. Use systemd-boot to return to an earlier system generation.
+
 ## 3. Test the VM, then the older laptop
 
 Boot the selected x86-64 installer ISO with UEFI firmware, Secure Boot disabled, a writable virtual EFI variable store and a single empty virtio disk with the serial `niri-rehearsal`. The automated disk rehearsal allocates 48 GiB of virtual disk space and 4 GiB of guest memory. Exclude host disks and home-directory mounts. Verify `uname -m` and `test -d /sys/firmware/efi`. For a networked installation also verify connectivity. For the prepared offline route disconnect the network before booting. Record elapsed time and resource usage for this rehearsal using the [performance checks](../../work/active/T-0032-niri-trial-session/ticket.md#performance-at-each-milestone). Use the CLI available on the ISO to connect, for example `nmtui` on a NetworkManager image. Finish the remaining steps **inside the guest** before repeating the tested procedure on the laptop. The `niri-session-vm-test` output checks the authenticated graphical session. The `niri-install-test` output uses a test installer guest to populate a fresh encrypted disk; a separate UEFI guest boots that disk with its own Nix store. Repeat the runbook from the actual installer ISO to verify its networking, tools and rescue procedure.
@@ -273,9 +299,50 @@ sudo cryptsetup close niri-inspect
 
 A nonzero exit needs interpretation before any write or repair. If an identity or mount check stops the procedure after opening the mapper, inspect its users and close it only when idle. To retrieve logs without replaying the EXT4 journal, use a separate read-only mapping and `ro,noload` on an empty inspection mount point. Skipping replay can expose an inconsistent view. Unmount it before closing the mapping. [EXT4 mount documentation](https://www.kernel.org/doc/html/latest/admin-guide/ext4.html)
 
+### Inspect an installed Btrfs disk from the live USB
+
+Boot the reviewed Btrfs USB. Confirm the ESP and LUKS partition labels and trace both partitions to the approved whole disk. Keep the installed system powered off and use its normal interactive LUKS passphrase prompt. Run this read-only inspection in a dedicated Bash shell. It requires an unused mapper name and mount directory.
+
+```bash
+set -euo pipefail
+test ! -e /dev/mapper/niri-inspect
+test ! -e /run/niri-inspect
+test ! -L /run/niri-inspect
+lsblk -p -o NAME,PKNAME,TYPE,SIZE,MODEL,SERIAL,FSTYPE,PARTLABEL,MOUNTPOINTS
+sudo cryptsetup isLuks --type luks2 /dev/disk/by-partlabel/linux-niri-btrfs-luks
+sudo cryptsetup open --readonly /dev/disk/by-partlabel/linux-niri-btrfs-luks niri-inspect
+sudo install -d -m 0700 /run/niri-inspect
+for subvol in @ @home @var @nix @snapshots; do
+  sudo install -d -m 0700 "/run/niri-inspect/$subvol"
+  sudo mount -t btrfs -o "ro,rescue=nologreplay,subvol=$subvol" \
+    /dev/mapper/niri-inspect "/run/niri-inspect/$subvol"
+done
+sudo install -d -m 0700 /run/niri-inspect/esp
+sudo mount -t vfat -o ro /dev/disk/by-partlabel/linux-niri-btrfs-esp /run/niri-inspect/esp
+findmnt -rn -o TARGET,SOURCE,FSTYPE,OPTIONS | grep -F '/run/niri-inspect/'
+sudo cat /run/niri-inspect/@var/lib/app-configs/install-revision
+```
+
+Check the selected revision, all six read-only mounts, the boot entry under `esp/loader/entries` and required files under `@home`. If mounting fails, stop and record the kernel journal. If you copy files, use independent storage and verify the copy's hashes and permissions. Use a known-good systemd-boot generation for system rollback. Keep on-disk repair outside the inspection procedure. Clean up only the mapper and directories this attempt opened.
+
+```bash
+set -euo pipefail
+for subvol in esp @snapshots @nix @var @home @; do
+  path="/run/niri-inspect/$subvol"
+  if findmnt -rn -M "$path" >/dev/null; then
+    sudo umount "$path"
+  fi
+  if test -d "$path"; then sudo rmdir "$path"; fi
+done
+sudo cryptsetup close niri-inspect
+if test -d /run/niri-inspect; then sudo rmdir /run/niri-inspect; fi
+```
+
+If a mount remains busy or the mapper cannot close, find the process or shell using it before shutting down.
+
 ### Restore a known-good generation on a healthy filesystem
 
-Offline rescue uses the live ISO’s existing cryptsetup, mount and nixos-enter commands. It needs neither the formatting kit nor a flake checkout. Use an **empty, unmounted** `/mnt` on the live system. Confirm both partition symlinks belong to the selected disk. Require a free mapper name and no mounts at or below `/mnt` before starting this sequence. If either is occupied, identify the existing mappings and mounts before resuming. Run in a dedicated Bash shell:
+For ext4, offline rescue uses the live ISO’s existing cryptsetup, mount and nixos-enter commands. Use an **empty, unmounted** `/mnt` on the live system. Confirm both partition symlinks belong to the selected disk. Require a free mapper name and no mounts at or below `/mnt` before starting this sequence. If either is occupied, identify the existing mappings and mounts before resuming. Run in a dedicated Bash shell:
 
 ```bash
 set -euo pipefail
@@ -302,6 +369,35 @@ nix-env -p /nix/var/nix/profiles/system --switch-generation "${generation:?selec
 
 Exit the chroot. Unmount `/mnt/boot`, then `/mnt`, and close `linux-niri-root` before removing the disk. Rescue never formats.
 
+### Rehearse a Btrfs generation recovery from live media
+
+Use the Btrfs ISO and the preceding read-only inspection to confirm the disk is healthy. Rehearse the write-capable recovery in a disposable VM. Start a dedicated Bash shell with an empty, unmounted `/mnt`. Use the whole-disk by-id path you verified during inspection.
+
+```bash
+set -euo pipefail
+read -rp 'Verified Btrfs whole-disk by-id path: ' disk
+[[ $disk == /dev/disk/by-id/* ]]
+resolved=$(readlink -e -- "$disk")
+test "$(lsblk -dnro TYPE "$resolved")" = disk
+for label in linux-niri-btrfs-luks linux-niri-btrfs-esp; do
+  partition=$(readlink -e "/dev/disk/by-partlabel/$label")
+  test "/dev/$(lsblk -dnro PKNAME "$partition")" -ef "$resolved"
+done
+test ! -e /dev/mapper/linux-niri-btrfs-root
+mounted=$(findmnt -rn -o TARGET)
+if grep -Eq '^/mnt(/|$)' <<<"$mounted"; then echo 'Rescue mount tree is in use'; exit 1; fi
+test ! -L /mnt
+sudo mkdir -p /mnt
+test -z "$(ls -A /mnt)"
+alias_path=/dev/disk/by-id/app-configs-install-target
+sudo ln -sT -- "$disk" "$alias_path"
+trap 'sudo rm -f -- "$alias_path"' EXIT
+sudo /etc/app-configs/linux-niri-mount
+sudo nixos-enter --root /mnt -c 'nix-env -p /nix/var/nix/profiles/system --list-generations'
+```
+
+In `sudo nixos-enter --root /mnt`, run the same generation-selection and `boot` commands as above, using the recorded Btrfs generation. Exit the chroot, then run `sudo umount -R /mnt` and `sudo cryptsetup close linux-niri-btrfs-root`. Check that both succeeded before exiting the rescue shell and rebooting.
+
 ## 6. Accept the laptop and recover the data
 
 Run `bash ops/niri/acceptance.sh --online` from the destination's Niri session after first login. Save the output locally with the deployment revision and boot entry. Repeat it after a firmware, graphics, system generation, or desktop-shell change. The command collects evidence without staging, locking, suspending, or writing to disks.
@@ -321,6 +417,27 @@ The full rollback and write-capable USB recovery procedure belongs to the dispos
 - Before migrating personal data, restore a project, KeePassXC database, required application state and recovery material from Kopia to an independent destination. Open the restored copies and verify content and access locally. Enable account-bound services individually after enrolment.
 - Keep the configuration commit, lock, ISO and checksum, Disko tools, system closure and this recovery procedure offline. Archive flake sources with `nix flake archive` and copy the built system and installer closures with `nix copy`; verify the cache can supply both on independent media. Fresh LUKS metadata, host keys and account state are machine-specific. [Flake sources](https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-flake-archive.html) · [Built closures](https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-copy.html)
 
+
+### Btrfs spare-disk acceptance
+
+Keep the working GNOME installation and the Kingston ext4 installation available. Separately verify the Kingston backup by restoring representative files to independent storage. The owner identifies and approves the blank spare by its whole-disk by-id path, resolved node, model, serial and capacity. The guided live installer expects the installer USB and a single idle blank USB target during the write phase.
+
+Use a clean reviewed revision containing the P0 guest results. Record the full Git revision, lock digest, Btrfs closure, base and prepared ISO digests, EFI mode, and public device model and capacity. Keep serials and recovery material locally. Use the prepared Btrfs ISO and bundle from the same revision. Boot without the network first and compare the live closure marker and bundle revision against the record. Take the Kingston and any unrelated disks offline before the approved write phase.
+
+After installation, verify a disk-only cold boot, LUKS prompt, ESP and subvolume identities, authenticated tuigreet and TTY, and the ordinary user's first-login report. Run:
+
+```bash
+sys-update
+sys-readiness --json --storage-only
+for target in / /home /nix /var /.snapshots /boot; do
+  findmnt -M "$target" -o TARGET,SOURCE,FSTYPE,OPTIONS
+done
+niri msg outputs
+```
+
+Record the base and NVIDIA boots, the retained generation and the outcome of a one-shot recovery. Check the live USB's read-only inspection and separate Kopia restore. Exercise the destination laptop's lock-before-suspend, resume, monitor hotplug, network, audio and representative development session under T-0032. Review snapshot retention, scrub results, capacity and device counters during the proposed fourteen days of ordinary use.
+
+Consider changing the default only after the owner accepts the physical results and reviews the deployment inventory. Keep the ext4 host and its recovery kit for every installation that still uses ext4. Preserve the ext4 recovery instructions and artifacts after its last deployment is retired.
 
 ### Offline recovery kit
 

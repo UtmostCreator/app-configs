@@ -163,6 +163,87 @@ def install_from_btrfs_iso(installer, target, qemu_img, expected_system, user):
         target.succeed(f"test $(readlink -f {booted}) = {expected_system}")
         target.succeed(f"test $(cat /var/lib/app-configs/install-revision) = {revision}")
         layout_check(target)
+        report = f"/home/{user}/Documents/app-configs-setup/Latest"
+        target.wait_until_succeeds(f"test -s {report}/Summary.txt", timeout=timedelta(seconds=300))
+        receipt_status, _ = target.execute(f"grep -Fx 'RESULT  Automatic steps passed' {report}/Summary.txt")
+        assert receipt_status == 0, target.succeed(
+            f"grep -E '(FAIL|UNKNOWN)  ' {report}/Details.log || true"
+        )
+        target.succeed(f"grep -Fx 'SKIP  Offline; no default route' {report}/Details.log")
+        checkout = f"/home/{user}/Projects/app-configs"
+        target.succeed(
+            f"runuser -u {user} -- git -C {checkout} rev-parse HEAD | "
+            "cmp - /var/lib/app-configs/install-revision"
+        )
         target.send_chars("exit\n")
         target.send_key("ctrl-alt-f1")
         exercise_first_login(target, user, login)
+
+    with subtest("inspect the installed Btrfs disk read-only from the same live ISO"):
+        evidence = "/var/tmp/niri-offline-recovery-check"
+        target.succeed(f"printf 'Btrfs offline recovery\\n' > {evidence} && sync -f /var")
+        checksum = target.succeed(f"sha256sum < {evidence}").split()[0]
+        target.shutdown()
+        installer.start()
+        installer.wait_for_text(r"nixos@nixos", timeout=timedelta(seconds=180))
+        command_bridge(installer)
+        installer.succeed(
+            f"printf '%s' {shlex.quote(passphrase)} | cryptsetup open --readonly --key-file - {luks} niri-inspect"
+        )
+        rescue = "/run/niri-inspect"
+        rescue_mapper = "/dev/mapper/niri-inspect"
+        installer.succeed(f"test $(blockdev --getro {rescue_mapper}) = 1")
+        subvolumes = ("@", "@home", "@nix", "@var", "@snapshots")
+        for subvolume in subvolumes:
+            destination = f"{rescue}/{subvolume}"
+            installer.succeed(
+                f"mkdir -p {destination} && mount -t btrfs -o ro,rescue=nologreplay,subvol={subvolume} "
+                f"{rescue_mapper} {destination} 2>&1"
+            )
+            assert installer.succeed(f"findmnt -rn -o FSROOT -M {destination}").strip() == f"/{subvolume}"
+            installer.succeed(f"findmnt -rn -M {destination} -O ro | grep -q .")
+        esp = f"{rescue}/esp"
+        installer.succeed(
+            f"mkdir -p {esp} && mount -t vfat -o ro /dev/disk/by-partlabel/linux-niri-btrfs-esp {esp}"
+        )
+        installer.succeed(f"findmnt -rn -M {esp} -O ro | grep -q . && test -s {esp}/EFI/BOOT/BOOTX64.EFI")
+        assert installer.succeed(f"sha256sum < {rescue}/@var{evidence.removeprefix('/var')}").split()[0] == checksum
+        installer.succeed(f"grep -Fx {revision} {rescue}/@var/lib/app-configs/install-revision")
+        installer.fail(f"touch {rescue}/@var/tmp/writes-must-fail")
+        for subvolume in ("esp", *reversed(subvolumes)):
+            installer.succeed(f"umount {rescue}/{subvolume}")
+        installer.succeed("cryptsetup close niri-inspect")
+        installer.fail(f"test -e {rescue_mapper}")
+
+    with subtest("the ISO's mount-only program restores the known-good boot entry"):
+        alias = "/dev/disk/by-id/app-configs-install-target"
+        installer.succeed(f"ln -sT -- {disk} {alias}")
+        try:
+            installer.succeed(
+                f"printf '%s\\n' {shlex.quote(passphrase)} | /etc/app-configs/linux-niri-mount",
+                timeout=180,
+            )
+            profile = "/nix/var/nix/profiles/system"
+            installer.succeed(f"test $(cat /mnt/var/lib/app-configs/install-revision) = {revision}")
+            find_entry = f"grep -lF 'init={expected_system}/init' /mnt/boot/loader/entries/*.conf"
+            (entry,) = installer.succeed(find_entry).splitlines()
+            entry = shlex.quote(entry)
+            # Simulate the lost boot entry only on this disposable target.
+            installer.succeed(f"rm -- {entry} && test ! -e {entry}")
+            installer.succeed(
+                f"nixos-enter --root /mnt -c 'test $(readlink -f {profile}) = {expected_system} && "
+                f"nix-env -p {profile} --switch-generation 1 && {profile}/bin/switch-to-configuration boot'",
+                timeout=180,
+            )
+            # The bootloader can regenerate the same entry under a new filename.
+            restored_entries = installer.succeed(find_entry).splitlines()
+            assert len(restored_entries) == 1, restored_entries
+            installer.succeed(f"umount -R /mnt && cryptsetup close {mapping}")
+            installer.fail(f"test -e {mapper}")
+        finally:
+            installer.succeed(f"rm -f -- {alias}")
+        installer.shutdown()
+        target.start()
+        target.wait_for_text("[Pp]assphrase", timeout=timedelta(seconds=180))
+        target.send_chars(passphrase + "\n")
+        target.wait_for_text(r"(?i)user(name)?", timeout=timedelta(seconds=180))

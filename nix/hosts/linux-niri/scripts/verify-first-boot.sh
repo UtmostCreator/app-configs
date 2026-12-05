@@ -146,17 +146,9 @@ btrfs_mount() {
 # The kernel keeps these counters per device and across mounts. Any non-zero
 # value fails; the check never resets them.
 btrfs_errors() {
-  local uuid sys file name value extra seen nonzero='' found=false
-  local -a members
-  uuid=$(findmnt -nro UUID -M / 2>/dev/null) || uuid=''
-  sys=/sys/fs/btrfs/$uuid
-  if [[ ! $uuid =~ ^[[:alnum:]-]+$ || ! -d $sys/devinfo ]]; then
+  local sys=$1 file name value extra seen nonzero='' found=false
+  if [[ ! -d $sys/devinfo ]]; then
     record UNKNOWN true 'Btrfs device error counters unavailable'
-    return 1
-  fi
-  members=( "$sys"/devices/* )
-  if [[ -z $mapper_device || ${#members[@]} != 1 || ${members[0]##*/} != "${mapper_device##*/}" ]]; then
-    record FAIL true 'Btrfs filesystem is not exactly the installed LUKS mapper'
     return 1
   fi
   for file in "$sys"/devinfo/*/error_stats; do
@@ -185,9 +177,90 @@ btrfs_errors() {
   fi
   if [[ -n $nonzero ]]; then
     record FAIL true "Btrfs device error counters are non-zero: $nonzero"
+    record WARN false 'Check the kernel journal and verify the independent backup before changing storage.'
     return 1
   fi
   record PASS true 'Btrfs device error counters: 0'
+}
+
+# Bound the decimal inputs so percentage arithmetic stays within signed 64-bit
+# integers. A missing or inconsistent sample is unknown.
+btrfs_bytes() {
+  local value
+  read -r value 2>/dev/null < "$1" && [[ $value =~ ^(0|[1-9][0-9]{0,15})$ ]] || return 1
+  printf '%s\n' "$value"
+}
+
+btrfs_report_occupancy() {
+  local label=$1 used=$2 total=$3 headroom=$4 status=PASS
+  local percent=$((used * 100 / total))
+  if ((percent >= 90)); then
+    status=FAIL
+  elif ((percent >= 80)); then
+    status=WARN
+  fi
+  record "$status" false "Btrfs $label occupation $percent% ($used/$total B); $headroom"
+}
+
+btrfs_device_allocation() {
+  local sys=$1 size used=0 allocated=0 type chunk_used chunk_total
+  size=$(lsblk -bdnro SIZE "/dev/mapper/$mapper" 2>/dev/null) || return 1
+  [[ $size =~ ^[1-9][0-9]{0,15}$ ]] || return 1
+  for type in data metadata system; do
+    chunk_used=$(btrfs_bytes "$sys/allocation/$type/disk_used") || return 1
+    chunk_total=$(btrfs_bytes "$sys/allocation/$type/disk_total") || return 1
+    ((chunk_used <= chunk_total)) || return 1
+    used=$((used + chunk_used))
+    allocated=$((allocated + chunk_total))
+  done
+  ((allocated > 0 && allocated <= size)) || return 1
+  btrfs_report_occupancy device "$used" "$size" "allocated $allocated B, unallocated $((size - allocated)) B"
+}
+
+btrfs_metadata_allocation() {
+  local sys=$1 used total
+  used=$(btrfs_bytes "$sys/allocation/metadata/bytes_used") || return 1
+  total=$(btrfs_bytes "$sys/allocation/metadata/total_bytes") || return 1
+  ((total > 0 && used <= total)) || return 1
+  btrfs_report_occupancy metadata "$used" "$total" "allocated headroom $((total - used)) B"
+}
+
+btrfs_scrub_result() {
+  local uuid=$1 dir=/var/lib/btrfs receipt
+  local -a receipt_lines
+  receipt=$dir/app-configs-scrub.$uuid
+  [[ -d $dir && ! -L $dir && -f $receipt && ! -L $receipt && -r $receipt ]] &&
+    protected_receipt_path "$dir" && protected_receipt_path "$receipt" &&
+    mapfile -t receipt_lines < "$receipt" &&
+    [[ ${#receipt_lines[@]} == 1 && ${receipt_lines[0]} =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)\ (clean|failed|interrupted|errors)$ ]] || return 1
+  local date=${BASH_REMATCH[1]} state=${BASH_REMATCH[2]}
+  case $state in
+    clean) record PASS false "Btrfs scheduled scrub finished without errors at $date" ;;
+    interrupted) record FAIL false "Btrfs scheduled scrub interrupted at $date; inspect btrfs-scrub@-.service and verify the independent backup" ;;
+    failed|errors) record FAIL false "Btrfs scheduled scrub $state at $date; inspect btrfs-scrub@-.service and verify the independent backup" ;;
+  esac
+}
+
+btrfs_health() {
+  local uuid sys
+  local -a members
+  uuid=$(findmnt -nro UUID -M / 2>/dev/null) || uuid=''
+  sys=/sys/fs/btrfs/$uuid
+  members=( "$sys"/devices/* )
+  if [[ ! $uuid =~ ^[[:alnum:]-]+$ || ! -d $sys/devices ]]; then
+    record UNKNOWN true 'Btrfs device error counters unavailable'
+  elif [[ -z $mapper_device || ${#members[@]} != 1 || ${members[0]##*/} != "${mapper_device##*/}" ]]; then
+    record FAIL true 'Btrfs filesystem is not exactly the installed LUKS mapper'
+  else
+    btrfs_errors "$sys"
+    btrfs_device_allocation "$sys" || record UNKNOWN false 'Btrfs device allocation unavailable'
+    btrfs_metadata_allocation "$sys" || record UNKNOWN false 'Btrfs metadata allocation unavailable'
+    btrfs_scrub_result "$uuid" || record UNKNOWN false 'Btrfs scheduled scrub has no verified result'
+    return
+  fi
+  record UNKNOWN false 'Btrfs device allocation unavailable'
+  record UNKNOWN false 'Btrfs metadata allocation unavailable'
+  record UNKNOWN false 'Btrfs scheduled scrub has no verified result'
 }
 
 backing_disk() {
@@ -264,7 +337,7 @@ if [[ $storage == btrfs ]]; then
   for pair in /:@ /home:@home /nix:@nix /var:@var /.snapshots:@snapshots; do
     btrfs_mount "${pair%%:*}" "${pair##*:}"
   done
-  btrfs_errors
+  btrfs_health
 else
   check 'Root uses the installed LUKS mapper' mount_matches / "/dev/mapper/$mapper"
   check 'Root mapper is an encrypted device' test "$(lsblk -dnro TYPE "/dev/mapper/$mapper" 2>/dev/null)" = crypt

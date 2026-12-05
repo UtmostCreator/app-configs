@@ -68,8 +68,8 @@ The locked `niri-installer-iso` and `niri-btrfs-installer-iso` builds each retur
 ### 4. Storage verification and maintenance (P0)
 
 - [x] AC1: The expected filesystem comes from trusted deployment configuration and is checked against what is mounted.
-- [ ] AC2: `sys-readiness` and `sys-update` refuse a wrong filesystem, a missing subvolume, a read-only mount and missing health evidence.
-- [ ] AC3: A non-zero Btrfs device error counter fails with a message that says what to do. Counters are never reset to obtain a pass.
+- [x] AC2: `sys-readiness` and `sys-update` refuse a wrong filesystem, a missing subvolume, a read-only mount and missing health evidence.
+- [x] AC3: A non-zero Btrfs device error counter fails with a message that says what to do. Counters are never reset to obtain a pass.
 - [x] AC4: A real `sys-update --apply` succeeds in the Btrfs guest.
 - [x] AC5: The guest reboots into the staged generation, and the previous generation is recovered.
 - [x] AC6: No update can convert or reformat storage.
@@ -85,33 +85,41 @@ Maintenance follow-up, 2026-12-05, tested on the branch based on `d0f49c447192a1
 
 One snapshot owner. Proposed: Snapper, if it fits; read-only snapshots of `@home`, seven daily and four weekly; no automatic rollback of `/` or `/var`; no routine snapshots of `/nix`.
 
-- [ ] AC1: Scheduled snapshots are created and expire by the policy.
-- [ ] AC2: A deleted or changed project file is restored within five minutes with its content and metadata (proposed).
-- [ ] AC3: The number of snapshots stays bounded.
-- [ ] AC4: Nix garbage collection still frees old store paths.
-- [ ] AC5: Snapshots do not replace Kopia and do not roll a database back unsafely.
+- [x] AC1: Scheduled snapshots are created and expire by the policy.
+- [x] AC2: A deleted or changed project file is restored within five minutes with its content and metadata (proposed).
+- [x] AC3: The number of snapshots stays bounded.
+- [x] AC4: Nix garbage collection still frees old store paths.
+- [x] AC5: Snapshots do not replace Kopia and do not roll a database back unsafely.
+
+The encrypted rehearsal at the candidate based on `cf5d791621b745257d38ff29048632cca1f5b868` ran both Snapper services. Thirteen simulated dates were reduced to ten distinct snapshots, covering seven daily and four weekly slots with one overlap. The ordinary user could not traverse the snapshot directory. The guest verified that a snapshot stops at a subvolume boundary and that garbage collection removed an unreferenced store path. The runbook restores files by copying a selected snapshot and retains Kopia and database-specific recovery as separate procedures.
 
 ### 6. Health monitoring (P1)
 
 Reuse the existing verifier, readiness and maintenance code; no new daemon.
 
-- [ ] AC1: A scrub runs on a schedule, monthly proposed, and its result is visible.
-- [ ] AC2: Device errors, scrub failures, allocation and metadata pressure are reported.
-- [ ] AC3: A warning at about 80% and a critical report at about 90% used, judged with metadata headroom and not from `df` alone (proposed levels).
-- [ ] AC4: A missing metric is reported as unknown, never as zero.
-- [ ] AC5: No automatic repair, balance, defragmentation or counter reset.
-- [ ] AC6: The LUKS discard decision is written down separately, with what it reveals on the raw device.
+- [x] AC1: A scrub runs on a schedule, monthly proposed, and its result is visible.
+- [x] AC2: Device errors, scrub failures, allocation and metadata pressure are reported.
+- [x] AC3: A warning at about 80% and a critical report at about 90% used, judged with metadata headroom and not from `df` alone (proposed levels).
+- [x] AC4: A missing metric is reported as unknown, never as zero.
+- [x] AC5: No automatic repair, balance, defragmentation or counter reset.
+- [x] AC6: The LUKS discard decision is written down separately, with what it reveals on the raw device.
+
+The Btrfs guest's active monthly timer and read-only scrub service passed. The ordinary user saw the scrub result, 13% device use and 50% of allocated metadata occupied in the clean fixture. The 27-case verifier suite exercised the threshold boundaries, unavailable values and receipt states. A scrub found the deliberately corrupted block on the disposable guest, published a failure and left the nonzero corruption counter visible.
 
 ### 7. Recovery and failure containment (P0)
 
 Extend `nix/tests/niri-storage-rehearsal.py`; no new test framework.
 
 - [x] AC1: An earlier generation is recovered through systemd-boot.
-- [ ] AC2: Recovery works from a TTY and from the offline installer medium.
+- [x] AC2: Recovery works from a TTY and from the offline installer medium.
 - [x] AC3: A file is restored from a snapshot and its hash matches.
 - [ ] AC4: Representative project files, KeePassXC data and application settings are restored from independent Kopia storage. Needs the owner.
-- [ ] AC5: In disposable guests: interrupted writes, a nearly full filesystem, corrupted data and a failed mount.
-- [ ] AC6: No recovery instruction runs a destructive repair by itself.
+- [x] AC5: In disposable guests: interrupted writes, a nearly full filesystem, corrupted data and a failed mount.
+- [x] AC6: No recovery instruction runs a destructive repair by itself.
+
+The storage-operations candidate based on `cf5d791621b745257d38ff29048632cca1f5b868` restored a deleted 1 MiB file from the read-only home snapshot with an identical SHA-256, owner, group, mode and modification time. The copy in the final run took 0.0062 s. The first guest run returned 1 because `timedatectl` tried to disable an immutable service alias. The fixture stops time sync in the running guest, then restores its prior activity. [Installation runbook](../../../platforms/nixos/niri-install.md) · [ADR-0051 discard decision](../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#open-decisions-2026-12-04)
+
+The final encrypted rehearsal of that candidate returned 0 (15/15, 271 seconds). It cut power with an open, incomplete write and recovered the synced checkpoint and original hash after cold boot. The near-full fixture returned ENOSPC and preserved the checkpoint. The wrong filesystem, missing subvolume, read-only home mount and missing device counters all blocked both readiness and updates while leaving boot choices unchanged. The corrupted block could not be read, and the verifier reported the required failure and the action to inspect the journal and verify the independent backup. The stock Btrfs ISO rehearsal also returned 0. It copied the reviewed closure offline, passed the installed user's automatic first-login report, verified read-only inspection of all mounted subvolumes and the ESP, recreated a missing entry for the known-good closure using the ISO's mount-only program, and cold-booted the recovered system. The first run exposed a root-only revision receipt. The shared installer now writes it with the same ordinary-user-readable mode as the other deployment receipts.
 
 ### 8. Benchmark against ext4 (P1)
 
@@ -149,7 +157,7 @@ The thirteen code and test paths that `45762933` changed were restored exactly a
 
 The restore is experimental, was reviewed PASS WITH NOTES and landed in `8c75d2d6` and `d0f49c44`. Its guest proved `sys-update rollback`. Items 2 and 4 retain the gates for both production closures, current ext4 regressions, and the remaining verifier and health cases. The graphical, session and isolation guests were outside that restore run.
 
-Implementation is complete for 3 of 9 work items (33%, decision reconciliation, restored code and the installer). Verification has closed 3 of 9 items (33%) and has evidence for 21 of 50 acceptance criteria (42%). Remaining storage work is high complexity. Failure-containment recovery and physical deployment remain P0. Snapshot policy, health monitoring and workload comparisons remain open. Physical installation, independent restore and daily-use observation need the owner. T-0032's separate 5 of 10 milestones remain at 50%.
+Repository implementation covers 7 of 9 work items (78%). Verification covers all criteria for 6 of 9 items (67%) and has evidence for 37 of 50 acceptance criteria (74%). The remaining work has high complexity. Workload comparisons are P1. Independent restore and physical deployment remain P0, and daily-use observation needs the owner. T-0032's separate 5 of 10 milestones remain at 50%.
 
 ## Tests to extend
 

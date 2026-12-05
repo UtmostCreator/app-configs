@@ -28,12 +28,15 @@ case "${0##*/} $*" in
     'readlink -e /dev/disk/by-id/virtio-fixture') echo "${MOCK_RECEIPT_DEVICE:-/dev/sdb}" ;;
     'stat -c %u %a /var/lib/app-configs') echo "${MOCK_RECEIPT_DIR:-0 755}" ;;
     'stat -c %u %a /var/lib/app-configs/install-disk-id') echo "${MOCK_RECEIPT_OWNER_MODE:-0 444}" ;;
+    'stat -c %u %a /var/lib/btrfs') echo '0 755' ;;
+    'stat -c %u %a /var/lib/btrfs/app-configs-scrub.fixture-uuid') echo "${MOCK_SCRUB_OWNER_MODE:-0 644}" ;;
     'lsblk -dnro TYPE /dev/mapper/linux-niri-root') echo "${MOCK_MAPPER:-crypt}" ;;
     'readlink -e /run/booted-system') echo "${MOCK_BOOTED:-$EXPECTED_SYSTEM}" ;;
     'readlink -e /nix/var/nix/profiles/system-42-link') echo "$EXPECTED_SYSTEM" ;;
     'stat -c %u /nix/var/nix/profiles/system-42-link') echo "${MOCK_OWNER:-0}" ;;
     'readlink -e /dev/mapper/linux-niri-btrfs-root') echo /dev/dm-8 ;;
     'readlink -e /dev/mapper/other-root') echo /dev/dm-9 ;;
+    'lsblk -bdnro SIZE /dev/mapper/linux-niri-btrfs-root') echo "${MOCK_BTRFS_SIZE:-100000}" ;;
     'lsblk -dnro TYPE /dev/mapper/linux-niri-btrfs-root') echo "${MOCK_MAPPER:-crypt}" ;;
     'lsblk -snrpo NAME,TYPE /dev/mapper/linux-niri-btrfs-root') echo '/dev/sdb disk' ;;
     'lsblk -dnro MAJ:MIN /dev/disk/by-partlabel/linux-niri-btrfs-esp') echo 8:1 ;;
@@ -440,4 +443,76 @@ btrfs_mount() {
         [[ $output == *'FAIL  Unknown storage profile'* ]]
         [[ $output != *'PASS  Root'* ]]
     done
+}
+
+
+btrfs_allocation_fixture() {
+    mkdir -p "$btrfs_sys/allocation/"{data,metadata,system} "$dir/varlib/btrfs"
+    printf '%s\n' 80000 > "$btrfs_sys/allocation/data/disk_total"
+    printf '%s\n' 70000 > "$btrfs_sys/allocation/data/disk_used"
+    printf '%s\n' 10000 > "$btrfs_sys/allocation/metadata/disk_total"
+    printf '%s\n' 5000 > "$btrfs_sys/allocation/metadata/disk_used"
+    printf '%s\n' 1000 > "$btrfs_sys/allocation/system/disk_total"
+    printf '%s\n' 120 > "$btrfs_sys/allocation/system/disk_used"
+    printf '%s\n' 2500 > "$btrfs_sys/allocation/metadata/bytes_used"
+    printf '%s\n' 5000 > "$btrfs_sys/allocation/metadata/total_bytes"
+}
+
+@test 'Btrfs readiness reports occupied bytes, allocated bytes and separate metadata headroom' {
+    btrfs_fixture
+    btrfs_allocation_fixture
+    verify --storage-only
+    [ "$status" -eq 0 ]
+    [[ $output == *'PASS  Btrfs device occupation 75% (75120/100000 B); allocated 91000 B, unallocated 9000 B'* ]]
+    [[ $output == *'PASS  Btrfs metadata occupation 50% (2500/5000 B); allocated headroom 2500 B'* ]]
+    [[ $output == *'UNKNOWN  Btrfs scheduled scrub has no verified result'* ]]
+}
+
+@test 'Btrfs readiness warns at 80 percent and reports critical occupancy at 90 percent' {
+    btrfs_fixture
+    btrfs_allocation_fixture
+    printf '%s\n' 74880 > "$btrfs_sys/allocation/data/disk_used"
+    printf '%s\n' 4500 > "$btrfs_sys/allocation/metadata/bytes_used"
+    verify --storage-only
+    [ "$status" -eq 0 ]
+    [[ $output == *'WARN  Btrfs device occupation 80%'* ]]
+    [[ $output == *'FAIL  Btrfs metadata occupation 90%'* ]]
+    printf '%s\n' 90000 > "$btrfs_sys/allocation/data/disk_total"
+    export MOCK_BTRFS_SIZE=101000
+    printf '%s\n' 85800 > "$btrfs_sys/allocation/data/disk_used"
+    verify --storage-only
+    [ "$status" -eq 0 ]
+    [[ $output == *'FAIL  Btrfs device occupation 90%'* ]]
+}
+
+@test 'Btrfs capacity and scrub evidence remains unknown when absent or invalid' {
+    btrfs_fixture
+    btrfs_allocation_fixture
+    printf '%s\n' 0100 > "$btrfs_sys/allocation/metadata/bytes_used"
+    rm "$btrfs_sys/allocation/system/disk_used"
+    printf '%s\n' '2026-12-05T12:00:00Z clean' > "$dir/varlib/btrfs/app-configs-scrub.fixture-uuid"
+    export MOCK_SCRUB_OWNER_MODE='1000 644'
+    verify --storage-only
+    [ "$status" -eq 0 ]
+    [[ $output == *'UNKNOWN  Btrfs device allocation unavailable'* ]]
+    [[ $output == *'UNKNOWN  Btrfs metadata allocation unavailable'* ]]
+    [[ $output == *'UNKNOWN  Btrfs scheduled scrub has no verified result'* ]]
+}
+
+@test 'Btrfs readiness reports clean, failed and interrupted scheduled scrub results' {
+    btrfs_fixture
+    btrfs_allocation_fixture
+    local receipt="$dir/varlib/btrfs/app-configs-scrub.fixture-uuid"
+    printf '%s\n' '2026-12-05T12:00:00Z clean' > "$receipt"
+    verify --storage-only
+    [ "$status" -eq 0 ]
+    [[ $output == *'PASS  Btrfs scheduled scrub finished without errors at 2026-12-05T12:00:00Z'* ]]
+    printf '%s\n' '2026-12-05T12:01:00Z failed' > "$receipt"
+    verify --storage-only
+    [ "$status" -eq 0 ]
+    [[ $output == *'FAIL  Btrfs scheduled scrub failed at 2026-12-05T12:01:00Z'* ]]
+    printf '%s\n' '2026-12-05T19:20:00Z interrupted' > "$receipt"
+    verify --storage-only
+    [ "$status" -eq 0 ]
+    [[ $output == *'FAIL  Btrfs scheduled scrub interrupted at 2026-12-05T19:20:00Z'* ]]
 }

@@ -284,6 +284,10 @@ Status of the acceptance criteria after the profile rehearsal:
 | AC5 failure handling | Partly passed: both verifier paths, wrong and read-only mounts, missing and invalid counters (Bats) and real corruption (guest). Interrupted writes and near-full behaviour are untested |
 | AC6 to AC8 | Untested |
 
+## Staged Btrfs update rehearsal (2026-12-05)
+
+The candidate based on `df55e5aa0360db1bae30d14f3cff16546fc0964e` passed all ten Btrfs storage rehearsal subtests in a disposable encrypted UEFI guest. The shipped `sys-update --apply` evaluated the clean fixture's Git revision and resolved its pinned Btrfs flake output to the prebuilt local Nix closure. It staged a different generation while retaining the running system. The guest booted the candidate and the next boot after `sys-update rollback` returned to the original closure. The system profile still pointed to the candidate after the one-shot boot. Mount-only rescue also passed. This covers T-0066 item 4 AC4 and AC5. Installation from the live ISO and physical acceptance remain open.
+
 ## Consequences and open questions
 
 Written on 2026-12-04, before the decision of 2026-12-05: keeping ext4 avoids a high-risk migration while retaining existing rollback and backup options, but foregoes transparent data checksums, native snapshots and compression. A future Btrfs profile could improve local recovery and storage efficiency at the cost of more operational state and testing. It cannot remediate faulty hardware.

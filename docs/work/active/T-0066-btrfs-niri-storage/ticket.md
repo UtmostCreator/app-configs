@@ -2,7 +2,7 @@ Source: local
 
 # T-0066: Adopt Btrfs for NixOS/Niri storage
 
-Status: in progress (1 of 9 work items closed; maintenance safety verified in shell tests; complete Btrfs update and live install still open, 2026-12-05)
+Status: in progress (1 of 9 work items closed; maintenance safety and Btrfs update, reboot and rollback verified; live install still open, 2026-12-05)
 Opened: 2026-12-05
 Priority: P0 before the Niri kit freeze and any new installation (recovering the existing ext4 installation does not wait for it)
 
@@ -63,19 +63,19 @@ Recover what `45762933` removed, onto current `main`: the flake output, `layout-
 
 ### 4. Storage verification and maintenance (P0)
 
-- [ ] AC1: The expected filesystem comes from trusted deployment configuration and is checked against what is mounted.
+- [x] AC1: The expected filesystem comes from trusted deployment configuration and is checked against what is mounted.
 - [ ] AC2: `sys-readiness` and `sys-update` refuse a wrong filesystem, a missing subvolume, a read-only mount and missing health evidence.
 - [ ] AC3: A non-zero Btrfs device error counter fails with a message that says what to do. Counters are never reset to obtain a pass.
-- [ ] AC4: A real `sys-update --apply` succeeds in the Btrfs guest.
-- [ ] AC5: The guest reboots into the staged generation, and the previous generation is recovered.
-- [ ] AC6: No update can convert or reformat storage.
+- [x] AC4: A real `sys-update --apply` succeeds in the Btrfs guest.
+- [x] AC5: The guest reboots into the staged generation, and the previous generation is recovered.
+- [x] AC6: No update can convert or reformat storage.
 
 Maintenance follow-up, 2026-12-05, tested on the branch based on `d0f49c447192a1c820e6a07cce91299a534b814d`:
 
 - `sys-install --host linux-niri` and its dry run choose the locked output from the running system marker. The missing marker retains ext4. An invalid marker fails before Nix runs.
 - `sys-update rollback <n>` now checks the booted and requested closures, including the selected GPU specialisation, before selecting an EFI entry. Tests cover both cross-profile directions, invalid markers on either side, no EFI writes on refusal, and a same-profile one-shot selection.
 - The shared updater in `ops/update-all.sh` runs `nix flake check`. Niri's installed `sys-update` runs the storage verifier and builds the pinned candidate in `maintenance.sh`. The evaluation cost measured in ADR-0051 applies to the flake check itself.
-- Independent review and both affected Bats suites passed (70 cases). The full isolated shell suite returned 0 (2,278 passed, 5 skipped). The native flake check and configuration validator returned 0. The Btrfs real-update and reboot criteria still need the disposable guest.
+- Independent review and both affected Bats suites passed (70 cases). The full isolated shell suite returned 0 (2,278 passed, 5 skipped). The native flake check and configuration validator returned 0. The encrypted Btrfs rehearsal then verified the real `sys-update --apply` from an authenticated TTY, with a clean local Git revision pointing to a changed, prebuilt candidate. The system profile advanced while the original closure stayed booted. The next cold boot ran the candidate. The authenticated one-shot rollback resumed the previous closure while keeping the staged profile, and the offline mount-only recovery passed. The driver build and final VM run returned 0 (10/10) on the candidate based on `df55e5aa0360db1bae30d14f3cff16546fc0964e`. The systemd-boot recovery and earlier hash-verified snapshot restore also evidence item 7 AC1 and AC3. The first VM attempt returned 1 before staging because the synthetic candidate had no signature in the guest's local store. The retry copied only that prebuilt fixture locally, without a network cache. The current ext4 driver build and VM run returned 0 (6/6) on the first attempt. The earlier tty2 timeout did not recur.
 
 ### 5. Snapshots (P1)
 
@@ -102,9 +102,9 @@ Reuse the existing verifier, readiness and maintenance code; no new daemon.
 
 Extend `nix/tests/niri-storage-rehearsal.py`; no new test framework.
 
-- [ ] AC1: An earlier generation is recovered through systemd-boot.
+- [x] AC1: An earlier generation is recovered through systemd-boot.
 - [ ] AC2: Recovery works from a TTY and from the offline installer medium.
-- [ ] AC3: A file is restored from a snapshot and its hash matches.
+- [x] AC3: A file is restored from a snapshot and its hash matches.
 - [ ] AC4: Representative project files, KeePassXC data and application settings are restored from independent Kopia storage. Needs the owner.
 - [ ] AC5: In disposable guests: interrupted writes, a nearly full filesystem, corrupted data and a failed mount.
 - [ ] AC6: No recovery instruction runs a destructive repair by itself.
@@ -143,9 +143,9 @@ The thirteen code and test paths that `45762933` changed were restored exactly a
 | ext4 storage rehearsal | 6 of 6 on the second run. The first run timed out after 60 s waiting for `login:` on the second console, before `sys-update` ran; the same step passed in the Btrfs run and in earlier ext4 runs. Intermittent, cause not found |
 | ext4 install test (live ISO) | 8 of 8 |
 
-The restore is experimental, was reviewed PASS WITH NOTES and landed in `8c75d2d6` and `d0f49c44`. Its guest proved `sys-update rollback`. Items 2 and 4 retain the gates for both production closures, current ext4 regressions, and a real Btrfs update through staging, reboot and recovery. The graphical, session and isolation guests were outside that restore run.
+The restore is experimental, was reviewed PASS WITH NOTES and landed in `8c75d2d6` and `d0f49c44`. Its guest proved `sys-update rollback`. Items 2 and 4 retain the gates for both production closures, current ext4 regressions, and the remaining verifier and health cases. The graphical, session and isolation guests were outside that restore run.
 
-Implementation is complete for 2 of 9 work items (22%, decision reconciliation and restored code). Verification has closed 1 of 9 items (11%) and has evidence for 7 of 50 acceptance criteria (14%). Remaining storage work is high complexity. The installer, real update and recovery remain P0. Snapshot policy, health monitoring and workload comparisons remain open; physical installation, independent restore and daily-use observation need the owner. T-0032's separate 5 of 10 milestones remain at 50%.
+Implementation is complete for 2 of 9 work items (22%, decision reconciliation and restored code). Verification has closed 1 of 9 items (11%) and has evidence for 13 of 50 acceptance criteria (26%). Remaining storage work is high complexity. The installer and failure-containment recovery remain P0. Snapshot policy, health monitoring and workload comparisons remain open; physical installation, independent restore and daily-use observation need the owner. T-0032's separate 5 of 10 milestones remain at 50%.
 
 ## Tests to extend
 

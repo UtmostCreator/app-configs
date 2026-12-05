@@ -5,36 +5,59 @@
 # change and restore the boot generation and rescue offline. The Btrfs
 # profile (ADR-0051) also restores a file from a snapshot and detects a
 # corrupted block. Not part of this test: the live ISO and its interactive
-# stages, a real sys-update --apply and the NVIDIA boot entry.
+# stages and the NVIDIA boot entry.
 { host, vars }:
 let
   inherit (host) pkgs;
   inherit (pkgs) lib;
   storage = if host.config.environment.etc ? "app-configs/storage-profile" then "btrfs" else "ext4";
   mapper = lib.head (lib.attrNames host.config.boot.initrd.luks.devices);
-  installed = host.extendModules {
-    modules = [
-      (
-        { modulesPath, ... }:
-        {
-          imports = [ (modulesPath + "/testing/test-instrumentation.nix") ];
-          # The host's nvidia-open entry needs the NVIDIA installer and says
-          # nothing about the filesystem. One other generation is enough to
-          # prove a generation change.
-          specialisation = lib.mkForce {
-            no-greeter.configuration.services.greetd.enable = lib.mkForce false;
-          };
-          system.configurationRevision = lib.mkForce "vm-test";
-          boot.loader.timeout = 1;
-          # filefrag, to find the block the corruption subtest overwrites.
-          environment.systemPackages = [ pkgs.e2fsprogs ];
-        }
-      )
-    ];
+  installed =
+    revision:
+    host.extendModules {
+      modules = [
+        (
+          { modulesPath, ... }:
+          {
+            imports = [ (modulesPath + "/testing/test-instrumentation.nix") ];
+            # The host's nvidia-open entry needs the NVIDIA installer and says
+            # nothing about the filesystem. One other generation is enough to
+            # prove a generation change.
+            specialisation = lib.mkForce {
+              no-greeter.configuration.services.greetd.enable = lib.mkForce false;
+            };
+            system.configurationRevision = lib.mkForce revision;
+            boot.loader.timeout = 1;
+            # filefrag, to find the block the corruption subtest overwrites.
+            environment.systemPackages = [ pkgs.e2fsprogs ];
+          }
+        )
+      ];
+    };
+  initial = installed "vm-test";
+  system = initial.config.system.build.toplevel;
+  staged = (installed "vm-staged").extendModules {
+    modules = [ { services.greetd.enable = lib.mkForce false; } ];
   };
-  system = installed.config.system.build.toplevel;
+  candidate = staged.config.system.build.toplevel;
+  # The guest exercises the real Git flake, Nix, nixos-rebuild and EFI paths
+  # with an offline, prebuilt closure, independent of network substituters.
+  updateFlake = pkgs.writeText "niri-rehearsal-update-flake.nix" ''
+    {
+      outputs = { self }: {
+        nixosConfigurations.linux-niri-btrfs.config.system.build = {
+          toplevel = builtins.appendContext "${candidate}" {
+            "${candidate}".path = true;
+          };
+          nixos-rebuild = builtins.appendContext "${staged.config.system.build.nixos-rebuild}" {
+            "${staged.config.system.build.nixos-rebuild}".path = true;
+          };
+        };
+      };
+    }
+  '';
   # Only the installer gets a passphrase file. The installed initrd must prompt.
-  disk = installed.extendModules {
+  disk = initial.extendModules {
     modules = [
       {
         disko.devices.disk.main = {
@@ -66,7 +89,7 @@ pkgs.testers.runNixOSTest {
         autoFormat = true;
       };
       writableStore = true;
-      additionalPaths = [ system ];
+      additionalPaths = [ system ] ++ lib.optional (storage == "btrfs") updateFlake;
     };
     boot.supportedFilesystems = [ storage ];
     nix.enable = true;
@@ -102,6 +125,8 @@ pkgs.testers.runNixOSTest {
         mapper="${mapper}",
         user="${vars.username}",
         system="${system}",
+        update_flake="${lib.optionalString (storage == "btrfs") (toString updateFlake)}",
+        candidate="${lib.optionalString (storage == "btrfs") (toString candidate)}",
         prepare="${lib.getExe disk.config.system.build.formatMount}",
         mount_existing="${lib.getExe disk.config.system.build.mount}",
         cryptsetup="${pkgs.cryptsetup}/bin/cryptsetup",

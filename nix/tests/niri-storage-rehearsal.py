@@ -14,7 +14,8 @@ ONESHOT = "/sys/firmware/efi/efivars/LoaderEntryOneShot-4a67b082-0a4c-41cf-b6c7-
 
 
 def run_storage_rehearsal(
-    installer, target, storage, mapper, user, system, prepare, mount_existing, cryptsetup, install_script
+    installer, target, storage, mapper, user, system, update_flake, candidate,
+    prepare, mount_existing, cryptsetup, install_script,
 ):
     btrfs = storage == "btrfs"
     device = f"/dev/mapper/{mapper}"
@@ -61,14 +62,18 @@ def run_storage_rehearsal(
     def storage_check():
         return target.execute(f"su - {user} -c 'app-configs-verify-first-boot --storage-only' 2>&1")
 
-    def login_on_tty2():
-        target.wait_until_tty_matches("1", "login:", timeout=60)
+    def login_on_tty2(greeter_running=False):
+        if greeter_running:
+            target.succeed("systemctl start getty@tty2.service")
+        else:
+            target.wait_until_tty_matches("1", "login:", timeout=60)
         target.send_key("ctrl-alt-f2")
         target.wait_until_tty_matches("2", "login:", timeout=60)
         target.send_chars(user + "\n")
         target.wait_until_tty_matches("2", "(?i)password:", timeout=30)
         target.send_chars(LOGIN + "\n")
         target.wait_until_succeeds(f"loginctl list-sessions --no-legend | grep '{user}.*tty2'", timeout=60)
+        target.succeed("rm -f /tmp/sudo-ready")
         target.send_chars("sudo -p 'Recovery sudo: ' -v && touch /tmp/sudo-ready\n")
         target.wait_until_tty_matches("2", r"(?m)^Recovery sudo: *$", timeout=30)
         target.send_chars(LOGIN + "\n")
@@ -105,6 +110,15 @@ def run_storage_rehearsal(
     with subtest("install the system; the installer releases every mount and the mapper"):
         installer.succeed(f"nixos-install --no-channel-copy --no-root-passwd --system {system}", timeout=1800)
         installer.succeed(f"nixos-enter --root /mnt -c 'echo {user}:{LOGIN} | chpasswd'")
+        if btrfs:
+            # Copy only the fixture built with this driver. The two local
+            # guest stores do not have a signing key or a network cache.
+            installer.succeed(
+                "nix --extra-experimental-features nix-command copy --offline --no-check-sigs "
+                f"--to 'local?root=/mnt' {candidate}",
+                timeout=900,
+            )
+            installer.succeed(f"install -D -m 0444 {update_flake} /mnt/var/tmp/rehearsal-flake.nix")
         installer.succeed("install -d -m 0755 /mnt/var/lib/app-configs")
         installer.succeed("echo virtio-root > /mnt/var/lib/app-configs/install-disk-id")
         installer.succeed("sync")
@@ -165,9 +179,29 @@ def run_storage_rehearsal(
             assert "PASS  Root EXT4 recorded errors: 0" in output, output
 
     with subtest("boot another generation; the shipped maintenance command selects the rollback"):
-        other = target.succeed("readlink -f /run/current-system/specialisation/no-greeter").strip()
-        assert other != good
-        set_boot_generation(target, f"nix-env -p {profile} --set {other}")
+        if btrfs:
+            other = candidate
+            assert other != good
+            target.succeed(
+                f"su - {user} -c 'mkdir -p ~/Projects/app-configs/nix && "
+                "cd ~/Projects/app-configs && git init -q && "
+                "cp /var/tmp/rehearsal-flake.nix nix/flake.nix && git add nix/flake.nix && "
+                "git -c user.name=Rehearsal -c user.email=rehearsal@example.invalid commit -qm staged'"
+            )
+            revision = target.succeed(f"su - {user} -c 'git -C ~/Projects/app-configs rev-parse HEAD'").strip()
+            login_on_tty2(greeter_running=True)
+            target.send_chars("sys-update --apply > /tmp/update-report 2>&1; echo $? > /tmp/update-status\n")
+            target.wait_until_succeeds("test -s /tmp/update-status", timeout=300)
+            report = target.succeed("cat /tmp/update-report")
+            assert target.succeed("cat /tmp/update-status").strip() == "0", report
+            assert re.search(rf"PASS  Staged generation \d+ \(base\), commit {revision}", report), report
+            target.succeed(f"test $(readlink -f {profile}) = {other}")
+            target.succeed(f"test $(readlink -f /run/booted-system) = {good}")
+            target.send_chars("exit\n")
+        else:
+            other = target.succeed("readlink -f /run/current-system/specialisation/no-greeter").strip()
+            assert other != good
+            set_boot_generation(target, f"nix-env -p {profile} --set {other}")
         target.shutdown()
         boot_target()
         target.succeed(f"test $(readlink -f /run/booted-system) = {other}")
@@ -189,6 +223,9 @@ def run_storage_rehearsal(
         target.succeed(f"test $(readlink -f /run/booted-system) = {good}")
         target.succeed(f"test $(readlink -f {profile}) = {other}")
         target.wait_for_unit("greetd.service")
+        if btrfs:
+            # Restore loader.conf ownership after sys-update pinned the EFI default.
+            target.succeed("bootctl --esp-path=/boot set-default ''")
         set_boot_generation(target, f"nix-env -p {profile} --switch-generation {good_generation}")
 
     with subtest("restore the first generation from the installer, mounting only"):

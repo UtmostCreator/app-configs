@@ -252,8 +252,8 @@
       # Each storage profile on a blank encrypted disk in a VM, driven through
       # the installer's functions, the shipped verifier and sys-update
       # rollback. The Btrfs run is the evidence for ADR-0051. Under
-      # legacyPackages so that `nix flake check`, which sys-update runs on the
-      # daily machine, does not evaluate two more systems each (ADR-0054);
+      # legacyPackages so that `nix flake check` in ops/update-all.sh does not
+      # evaluate two more systems each (ADR-0054);
       # `nix build ./nix#niri-ext4-rehearsal-test.driver` still finds them.
       legacyPackages.x86_64-linux = {
         niri-ext4-rehearsal-test = import ./tests/niri-storage-rehearsal.nix {

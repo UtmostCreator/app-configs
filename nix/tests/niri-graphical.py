@@ -292,11 +292,18 @@ def run_graphical(machine, user, password, scripts):
         wait_for("the Russian layout", lambda: layout() == 1)
         works = mod_o_toggles_overview()
         measured["mod_o_under_russian_layout"] = "toggles the overview" if works else "does nothing"
-        action("switch-layout prev")
-        wait_for("the US layout", lambda: layout() == 0)
         if overview_open():
             action("close-overview")
             wait_for("the overview to close", lambda: not overview_open())
+        # An application key under the same layout, asserted: Alt+Shift+T
+        # goes to the Ghostty window used last and opens no third one.
+        focus_and_settle(other["id"])
+        assert layout() == 1
+        machine.send_key("alt-shift-t")
+        wait_for("Alt+Shift+T under the Russian layout to focus Ghostty", lambda: focused_id() == first["id"])
+        assert len(windows("ghostty")) == 2
+        action("switch-layout prev")
+        wait_for("the US layout", lambda: layout() == 0)
 
     with subtest("the locker takes the password and the session survives"):
         machine.succeed("loginctl lock-sessions")

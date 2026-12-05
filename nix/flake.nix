@@ -279,6 +279,16 @@
       # evaluate two more systems each (ADR-0054);
       # `nix build ./nix#niri-ext4-rehearsal-test.driver` still finds them.
       legacyPackages.x86_64-linux = {
+        niri-ext4-benchmark-test = import ./tests/niri-storage-rehearsal.nix {
+          host = self.nixosConfigurations.linux-niri;
+          inherit vars;
+          benchmark = true;
+        };
+        niri-btrfs-benchmark-test = import ./tests/niri-storage-rehearsal.nix {
+          host = self.nixosConfigurations.linux-niri-btrfs;
+          inherit vars;
+          benchmark = true;
+        };
         niri-btrfs-install-test = import ./tests/niri-install.nix {
           host = self.nixosConfigurations.linux-niri-btrfs;
           iso = self.packages.x86_64-linux.niri-btrfs-installer-iso;

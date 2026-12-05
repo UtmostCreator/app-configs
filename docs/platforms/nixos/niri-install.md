@@ -437,7 +437,7 @@ niri msg outputs
 
 Record the base and NVIDIA boots, the retained generation and the outcome of a one-shot recovery. Check the live USB's read-only inspection and separate Kopia restore. Exercise the destination laptop's lock-before-suspend, resume, monitor hotplug, network, audio and representative development session under T-0032. Review snapshot retention, scrub results, capacity and device counters during the proposed fourteen days of ordinary use.
 
-Consider changing the default only after the owner accepts the physical results and reviews the deployment inventory. Keep the ext4 host and its recovery kit for every installation that still uses ext4. Preserve the ext4 recovery instructions and artifacts after its last deployment is retired.
+Review the missed workload and write-latency limits before adopting the trial profile for daily use. Keep ext4 as the default until the owner accepts the physical Btrfs results and confirms that the deployment inventory contains zero Niri systems that depend on ext4. Keep the ext4 host and its recovery kit for every installation that still uses ext4. Preserve the ext4 recovery instructions and artifacts after its last deployment is retired. [Paired VM benchmark](../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#paired-encrypted-vm-results-2026-12-05)
 
 ### Offline recovery kit
 

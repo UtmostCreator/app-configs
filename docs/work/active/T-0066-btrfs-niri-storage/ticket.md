@@ -2,7 +2,7 @@ Source: local
 
 # T-0066: Adopt Btrfs for NixOS/Niri storage
 
-Status: in progress (1 of 9 work items closed; maintenance safety and Btrfs update, reboot and rollback verified; live install still open, 2026-12-05)
+Status: in progress (6 of 9 work items closed as of 2026-12-05. Disposable guests verified installation, staged update, rollback, snapshots and health. The workload comparison completed and the performance thresholds were missed. Independent restore and physical acceptance remain open.)
 Opened: 2026-12-05
 Priority: P0 before the Niri kit freeze and any new installation (recovering the existing ext4 installation does not wait for it)
 
@@ -125,11 +125,13 @@ The final encrypted rehearsal of that candidate returned 0 (15/15, 271 seconds).
 
 Method and thresholds: ADR-0051, [Acceptance criteria and benchmark plan](../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#acceptance-criteria-and-benchmark-plan). Workloads: Nix builds and garbage collection, Composer and PHPUnit, pnpm or npm and a front-end build, Git checkout and status, Docker builds and a database, VM images, snapshot creation and restore.
 
-- [ ] AC1: At least five comparable runs per filesystem (proposed).
-- [ ] AC2: The median of a critical workflow is at most 10% slower (proposed).
-- [ ] AC3: The 95th percentile latency of a representative write-heavy workload is at most 20% worse (proposed).
-- [ ] AC4: At least 15% less allocated storage, or a local file-recovery benefit that is shown (proposed).
-- [ ] AC5: A missed threshold is investigated before physical adoption is approved.
+- [x] AC1: At least five comparable runs per filesystem (proposed). Both encrypted UEFI guests passed their five-workload-repetition runs with the same locked tools and virtual resources.
+- [ ] AC2: The median of a critical workflow is at most 10% slower (proposed). Docker build, Nix build, Git checkout and PostgreSQL transactions exceeded the proposed limit.
+- [ ] AC3: The 95th percentile latency of a representative write-heavy workload is at most 20% worse (proposed). Median per-run fio write p95 was 0.202 ms on ext4 and 0.766 ms on Btrfs.
+- [x] AC4: At least 15% less allocated storage, or a local file-recovery benefit that is shown (proposed). The encrypted rehearsal for item 7 restored the deleted project file in 0.0062 s, with matching content and metadata, using only the retained local snapshot.
+- [ ] AC5: A missed threshold is investigated before physical adoption is approved. A follow-up alternating the default Btrfs file path with a NOCOW scratch file returned 0. The ranges overlapped and the result did not account for the gap to ext4. The representative application regressions and limits still need acceptance.
+
+The paired driver builds and VM runs based on `10b461ef24d245cb12a5dcd777b09e9d6c6bb68d` returned 0. The Btrfs run took 343 seconds and ext4 took 326 seconds. Each profile ran five repetitions of ten common workloads. Btrfs also sampled snapshot creation and file restore five times. The method, detailed results and limitations are in [ADR-0051](../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#paired-encrypted-vm-results-2026-12-05).
 
 ### 9. Physical deployment and retiring ext4 (P0)
 
@@ -137,7 +139,7 @@ Method and thresholds: ADR-0051, [Acceptance criteria and benchmark plan](../../
 - [ ] AC2: Btrfs is installed on a blank SSD or a fresh target that the owner approved by identity.
 - [ ] AC3: The physical recovery, NVIDIA, suspend and resume, and development-session checks of T-0032 pass on it.
 - [ ] AC4: Fourteen days of representative use are observed (proposed in ADR-0051).
-- [ ] AC5: Btrfs becomes the `linux-niri` installation profile.
+- [ ] AC5: Btrfs becomes the `linux-niri` installation profile after the owner accepts physical Btrfs use and confirms that no deployed Niri machine depends on ext4.
 - [ ] AC6: The temporary ext4 profile is retired once no deployed machine depends on it. Its recovery instructions and artifacts are kept.
 - [ ] AC7: GNOME, WSL, Windows and macOS configurations are unaffected.
 
@@ -155,9 +157,9 @@ The thirteen code and test paths that `45762933` changed were restored exactly a
 | ext4 storage rehearsal | 6 of 6 on the second run. The first run timed out after 60 s waiting for `login:` on the second console, before `sys-update` ran; the same step passed in the Btrfs run and in earlier ext4 runs. Intermittent, cause not found |
 | ext4 install test (live ISO) | 8 of 8 |
 
-The restore is experimental, was reviewed PASS WITH NOTES and landed in `8c75d2d6` and `d0f49c44`. Its guest proved `sys-update rollback`. Items 2 and 4 retain the gates for both production closures, current ext4 regressions, and the remaining verifier and health cases. The graphical, session and isolation guests were outside that restore run.
+The restore is experimental, was reviewed PASS WITH NOTES and landed in `8c75d2d6` and `d0f49c44`. Its guest proved `sys-update rollback`. Follow-up evidence for both production closures, the ext4 regressions, the verifier and health is recorded under items 2–7 above. The graphical, session and isolation guests were outside the historical restore run.
 
-Repository implementation covers 7 of 9 work items (78%). Verification covers all criteria for 6 of 9 items (67%) and has evidence for 37 of 50 acceptance criteria (74%). The remaining work has high complexity. Workload comparisons are P1. Independent restore and physical deployment remain P0, and daily-use observation needs the owner. T-0032's separate 5 of 10 milestones remain at 50%.
+Repository implementation covers 8 of 9 work items (89%), including the benchmark harness and report. Verification covers all criteria for 6 of 9 items (67%) and has successful evidence for 39 of 50 acceptance criteria (78%). The remaining work has high complexity. Workload threshold investigation is P1. Independent restore and physical deployment remain P0, and daily-use observation needs the owner. T-0032's separate 5 of 10 milestones remain at 50%.
 
 ## Tests to extend
 

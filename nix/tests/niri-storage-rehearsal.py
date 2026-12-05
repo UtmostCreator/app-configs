@@ -1,3 +1,4 @@
+from datetime import timedelta
 import json
 import re
 import shlex
@@ -17,7 +18,7 @@ ONESHOT = "/sys/firmware/efi/efivars/LoaderEntryOneShot-4a67b082-0a4c-41cf-b6c7-
 
 def run_storage_rehearsal(
     installer, target, storage, mapper, user, system, update_flake, candidate,
-    prepare, mount_existing, cryptsetup, install_script,
+    prepare, mount_existing, cryptsetup, install_script, benchmark=False, bench_bash="",
 ):
     btrfs = storage == "btrfs"
     device = f"/dev/mapper/{mapper}"
@@ -112,7 +113,7 @@ def run_storage_rehearsal(
     with subtest("install the system; the installer releases every mount and the mapper"):
         installer.succeed(f"nixos-install --no-channel-copy --no-root-passwd --system {system}", timeout=1800)
         installer.succeed(f"nixos-enter --root /mnt -c 'echo {user}:{LOGIN} | chpasswd'")
-        if btrfs:
+        if btrfs and not benchmark:
             # Copy only the fixture built with this driver. The two local
             # guest stores do not have a signing key or a network cache.
             installer.succeed(
@@ -179,6 +180,30 @@ def run_storage_rehearsal(
             measured["btrfs_devices"] = target.succeed("ls /sys/fs/btrfs/$(findmnt -n -o UUID -M /)/devices /sys/fs/btrfs/$(findmnt -n -o UUID -M /)/devinfo").split()
         else:
             assert "PASS  Root EXT4 recorded errors: 0" in output, output
+
+    if benchmark:
+        with subtest("measure five repeated offline storage workloads"):
+            target.succeed("test -z \"$(ip -4 route show default; ip -6 route show default)\"")
+            target.wait_for_unit("docker.service")
+            if btrfs:
+                target.succeed("systemctl stop snapper-timeline.timer snapper-cleanup.timer btrfs-scrub@-.timer")
+            status, output = target.execute(
+                "systemd-run --quiet --wait --unit=niri-storage-benchmark "
+                "--property=Type=exec --property=RuntimeMaxSec=18min "
+                "--property=StandardOutput=file:/run/niri-storage-benchmark.json "
+                "--property=StandardError=journal+console "
+                "--setenv=PATH=$PATH --setenv=HOME=/root --setenv=LC_ALL=C "
+                f"--setenv=BENCHMARK_STORAGE={storage} "
+                f"--setenv=BENCHMARK_USER={user} --setenv=BENCHMARK_BASH={bench_bash} "
+                "/run/current-system/sw/bin/python3 /etc/app-configs/storage-benchmark.py",
+                timeout=timedelta(minutes=19),
+            )
+            assert status == 0, (output, target.succeed("journalctl -u niri-storage-benchmark --no-pager -n 40"))
+            result = target.succeed("cat /run/niri-storage-benchmark.json")
+            print("NIRI_STORAGE_BENCHMARK_BEGIN")
+            print(json.dumps(json.loads(result), indent=2))
+            print("NIRI_STORAGE_BENCHMARK_END")
+        return
 
     with subtest("boot another generation; the shipped maintenance command selects the rollback"):
         if btrfs:

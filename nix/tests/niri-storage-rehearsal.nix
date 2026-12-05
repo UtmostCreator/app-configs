@@ -6,7 +6,11 @@
 # profile (ADR-0051) also restores a file from a snapshot and detects a
 # corrupted block. Not part of this test: the live ISO and its interactive
 # stages and the NVIDIA boot entry.
-{ host, vars }:
+{
+  host,
+  vars,
+  benchmark ? false,
+}:
 let
   inherit (host) pkgs;
   inherit (pkgs) lib;
@@ -29,7 +33,34 @@ let
             system.configurationRevision = lib.mkForce revision;
             boot.loader.timeout = 1;
             # filefrag, to find the block the corruption subtest overwrites.
-            environment.systemPackages = [ pkgs.e2fsprogs ];
+            environment.systemPackages = [
+              pkgs.e2fsprogs
+            ]
+            ++ lib.optionals benchmark (
+              with pkgs;
+              [
+                docker-buildx
+                esbuild
+                fio
+                nodejs_22
+                pnpm
+                php84
+                php84.packages.composer
+                phpunit
+                postgresql
+                python3
+                qemu_kvm
+                time
+              ]
+              ++ lib.optional (storage == "btrfs") compsize
+            );
+            environment.etc."app-configs/storage-benchmark.py" = lib.mkIf benchmark {
+              source = ./niri-storage-benchmark.py;
+            };
+            virtualisation.docker = lib.mkIf benchmark {
+              enable = true;
+              storageDriver = "overlay2";
+            };
           }
         )
       ];
@@ -39,7 +70,7 @@ let
   staged = (installed "vm-staged").extendModules {
     modules = [ { services.greetd.enable = lib.mkForce false; } ];
   };
-  candidate = staged.config.system.build.toplevel;
+  candidate = if benchmark then system else staged.config.system.build.toplevel;
   # The guest exercises the real Git flake, Nix, nixos-rebuild and EFI paths
   # with an offline, prebuilt closure, independent of network substituters.
   updateFlake = pkgs.writeText "niri-rehearsal-update-flake.nix" ''
@@ -73,10 +104,12 @@ let
     memorySize = 4096;
     cores = 4;
     useDefaultFilesystems = false;
+    vlans = lib.mkIf benchmark [ ];
+    qemu.networkingOptions = lib.mkIf benchmark (lib.mkForce [ "-nic none" ]);
   };
 in
 pkgs.testers.runNixOSTest {
-  name = "linux-niri-${storage}-rehearsal";
+  name = "linux-niri-${storage}-${if benchmark then "benchmark" else "rehearsal"}";
   enableOCR = true;
 
   nodes.installer = {
@@ -89,7 +122,7 @@ pkgs.testers.runNixOSTest {
         autoFormat = true;
       };
       writableStore = true;
-      additionalPaths = [ system ] ++ lib.optional (storage == "btrfs") updateFlake;
+      additionalPaths = [ system ] ++ lib.optional (storage == "btrfs" && !benchmark) updateFlake;
     };
     boot.supportedFilesystems = [ storage ];
     nix.enable = true;
@@ -124,6 +157,8 @@ pkgs.testers.runNixOSTest {
         storage="${storage}",
         mapper="${mapper}",
         user="${vars.username}",
+        benchmark=${if benchmark then "True" else "False"},
+        bench_bash="${lib.optionalString benchmark (lib.getExe pkgs.bash)}",
         system="${system}",
         update_flake="${lib.optionalString (storage == "btrfs") (toString updateFlake)}",
         candidate="${lib.optionalString (storage == "btrfs") (toString candidate)}",

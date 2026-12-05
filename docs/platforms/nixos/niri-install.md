@@ -65,7 +65,7 @@ run=$(mktemp -d /tmp/ng.XXXXXX)
 
 It stops at once when the machine has no usable DRM render node, and at its first subtest when Niri still has no output. The install test stays the release gate for installation and recovery; it is not needed for each change to the session.
 
-The storage rehearsal installs the ext4 layout on a blank encrypted virtual disk and runs the installer's mount and release functions, the shipped storage verifier and `sys-update rollback` against it, about four minutes and 4.1 GiB. It leaves out the NVIDIA boot entry, so it runs where the install test cannot fetch the NVIDIA installer; it does not replace that test's first-login and network checks. ext4 is the only supported filesystem ([ADR-0051](../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md)):
+The storage rehearsal installs the ext4 layout on a blank encrypted virtual disk and runs the installer's mount and release functions, the shipped storage verifier and `sys-update rollback` against it, about four minutes and 4.1 GiB. It leaves out the NVIDIA boot entry, so it runs where the install test cannot fetch the NVIDIA installer; it does not replace that test's first-login and network checks. ext4 is the only built layout; Btrfs is selected for new installations and not restored yet ([ADR-0051](../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#decision-2026-12-05), [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md)):
 
 ```bash
 nix build --max-jobs 1 --cores 2 --no-update-lock-file -o result-niri-ext4 ./nix#niri-ext4-rehearsal-test.driver

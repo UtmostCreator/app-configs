@@ -5,8 +5,8 @@ status: decided-unverified
 date: 2026-12-03
 platforms: [nixos]
 areas: [disks, filesystems, installation, recovery, backup, performance]
-permits: [filesystem-comparison, btrfs-default-for-new-niri-installations, transitional-ext4-niri-profile]
-forbids: [in-place-filesystem-conversion, filesystem-change-in-sys-update, snapshot-only-backup, automatic-root-snapshot-rollback, permanent-dual-storage-profiles, speculative-filesystem-infrastructure]
+permits: [filesystem-comparison, btrfs-default-for-new-niri-installations]
+forbids: [in-place-filesystem-conversion, filesystem-change-in-sys-update, snapshot-only-backup, speculative-filesystem-infrastructure]
 amends: [33, 38, 46, 49, 50]
 supersedes: []
 superseded_by: []
@@ -20,12 +20,12 @@ Status: decided-unverified (Btrfs selected on 2026-12-05 as the long-term filesy
 **Btrfs is the long-term filesystem of new Niri installations.** The owner reversed the ext4-only decision of the day before. First: "BTRFS will come a bit later we must implement it later". Then, with a forwarded assessment headed "CHANGE — adopt Btrfs as the long-term Niri filesystem": "document this and we would implement it in the most appropriate time before niri completion or now if it is safest to do now to rollback changes we know worked and finish it. but first ensure we covered most critical parts."
 
 - **Decided by the owner:** Btrfs becomes the filesystem of new `linux-niri` installations, and it is implemented before the Niri setup counts as complete. The implementation is recovered from history, not written again.
-- **Target:** one maintained storage layout. ext4 stays only for the existing installation, for migration and for recovery, and is retired when no deployed machine depends on it. Two permanent profiles are not the goal.
+- **ext4 during the change:** the existing installation stays on ext4, because the owner's limits keep the Kingston untouched and forbid an in-place conversion; ext4 also stays for recovery. Proposed by the forwarded assessment, pending the owner's confirmation: one maintained layout in the end, with ext4 retired when no deployed machine depends on it.
 - **Roles:** NixOS generations roll the system back. Btrfs snapshots recover local files. Scrub detects corruption; on one SSD it has no redundant copy of file data to repair from. Kopia is the independent backup, and a snapshot never counts as one.
 - **State today:** nothing Btrfs-specific is on `main`. `linux-niri` builds LUKS2 with ext4, and the kit candidate of [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) is an ext4 kit. No document may say otherwise until [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md) delivers.
 - **Where the implementation is:** `c844096a` (the experimental profile), `72bb8fd9` (the first rehearsal), `74ddcf78` (last revision that has it) and `45762933` (the removal). The layout there is LUKS2 with the subvolumes `@`, `@home`, `@nix`, `@var` and `@snapshots` and `compress=zstd:3`. The code paths the removal touched have no later commit (checked on 2026-12-05), so they can be restored without merging.
-- **Not authorised by this decision** (the owner's earlier limits stand): converting a filesystem in place, formatting any physical disk, touching the Kingston, changing LUKS discards, and a physical installation without the owner's approval of an identified disk.
-- **Proposals of the forwarded assessment, not yet owner decisions:** the snapshot owner (Snapper preferred, subject to validation) and its retention of seven daily and four weekly snapshots of `@home`; the 80% and 90% capacity levels; the benchmark thresholds of [Acceptance criteria and benchmark plan](#acceptance-criteria-and-benchmark-plan); and keeping both profiles during the transition. T-0066 carries them as criteria to confirm.
+- **Not authorised by this decision** (the owner's earlier limits stand): converting a filesystem in place, touching the Kingston, changing LUKS discards, and formatting any physical disk or installing on one without the owner's approval of the identified disk.
+- **Proposals of the forwarded assessment, not yet owner decisions:** the snapshot owner (Snapper preferred, subject to validation) and its retention of seven daily and four weekly snapshots of `@home`; the 80% and 90% capacity levels; the benchmark thresholds of [Acceptance criteria and benchmark plan](#acceptance-criteria-and-benchmark-plan); keeping both profiles during the transition; retiring ext4 afterwards; and no automatic rollback of root snapshots. T-0066 carries them as criteria to confirm.
 - **Reasons given:** compression, native snapshots, integrity detection and storage efficiency. The [weighted assessment](#weighted-assessment-engineering-judgement-not-benchmark-results) below already scored Btrfs higher for a fresh installation and ext4 higher for an existing one.
 - **Work:** T-0066 owns the restore, the installer and ISO, verification and maintenance, snapshots, health monitoring, recovery proofs, the benchmark and the physical adoption. This ADR amends ADR-0033, ADR-0038, ADR-0046, ADR-0049 and ADR-0050 where they say ext4 or leave snapshots undefined.
 
@@ -111,6 +111,8 @@ This is the proposal as written while the status was proposed. The owner's decis
 An optional separate Btrfs scratch/data disk could isolate experimentation without changing root. It is not a requirement and receives no formatting authorization from this ADR. In-place btrfs-convert exists, but inherits layout constraints, requires a clean source and has conditional rollback; a fresh install and independently verified restore is the preferred migration method if separately approved.
 
 ## Candidate Btrfs design (never adopted)
+
+Dated record of the design as it stood before 2026-12-05; the [decision of 2026-12-05](#decision-2026-12-05) selects Btrfs and T-0066 restores this design.
 
 This design was rehearsed in a VM (`72bb8fd9`, `c844096a`) and is kept as research. No installed machine used it, and its files were removed on 2026-12-04.
 
@@ -284,14 +286,14 @@ Status of the acceptance criteria after the profile rehearsal:
 
 ## Consequences and open questions
 
-Keeping ext4 avoids a high-risk migration while retaining existing rollback and backup options, but foregoes transparent data checksums, native snapshots and compression. A future Btrfs profile could improve local recovery and storage efficiency at the cost of more operational state and testing. It cannot remediate faulty hardware.
+Written on 2026-12-04, before the decision of 2026-12-05: keeping ext4 avoids a high-risk migration while retaining existing rollback and backup options, but foregoes transparent data checksums, native snapshots and compression. A future Btrfs profile could improve local recovery and storage efficiency at the cost of more operational state and testing. It cannot remediate faulty hardware.
 
-- The owner's decision of 2026-12-04 closed the Btrfs question; the five decisions in [Open decisions](#open-decisions-2026-12-04) are recorded as they stood. Only the LUKS discards question concerns ext4 as well; it was not decided here and the layout's settings are unchanged.
-- If Btrfs is reconsidered, whether databases or VMs need separate subvolumes or an ext4 data disk, the measured AC6/AC7 results and an updated weighted assessment come first.
+- The owner's decision of 2026-12-04 closed the Btrfs question, and the decision of 2026-12-05 reopened it; the five decisions in [Open decisions](#open-decisions-2026-12-04) are recorded as they stood. Only the LUKS discards question concerns ext4 as well; it was not decided here and the layout's settings are unchanged.
+- Now that Btrfs is selected (2026-12-05), whether databases or VMs need separate subvolumes or an ext4 data disk, the measured AC6/AC7 results and an updated weighted assessment come first.
 
 ## Open decisions (2026-12-04)
 
-This section is the record as it stood on 4 December before the decision above. The owner relayed two external assessments of this record. They are recommendations, made from the remote `main`, before the rehearsal commits. Where the two differ, the stricter one is recorded. None is an owner decision yet; the assessments themselves made two of them conditional on the owner's explicit word.
+This section is the record as it stood on 4 December before the decision of 2026-12-04. The owner relayed two external assessments of this record. They are recommendations, made from the remote `main`, before the rehearsal commits. Where the two differ, the stricter one is recorded. None is an owner decision yet; the assessments themselves made two of them conditional on the owner's explicit word.
 
 | Decision | Recommendation on record | State |
 |---|---|---|
@@ -301,7 +303,7 @@ This section is the record as it stood on 4 December before the decision above. 
 | AC7 thresholds and retention | Keep the AC7 thresholds for the evaluation. Seven daily and four weekly snapshots of `@home`, no routine snapshots of `@nix`, a warning at 80% used and a proposed critical level at 90%, both judged with metadata headroom and not from `df` alone | Open |
 | Blank-SSD trial | Not before the order of work below is done | Open. Needs the owner's explicit approval of the identified disk |
 
-Recommended order of work before a blank-SSD trial, with its state at `c844096a`. It was not continued after the decision above:
+Recommended order of work before a blank-SSD trial, with its state at `c844096a`. It was not continued after the decision of 2026-12-04; T-0066 continues it:
 
 1. P0: a separate Btrfs output. The ext4 output stays as it is, and neither the installer nor maintenance can pick the wrong one. Done; VM and Bats evidence.
 2. P0: installer and ISO. Blank-disk guards, the right system closure, every subvolume mount verified, recursive unmount and mapper close. Installer done; the Btrfs ISO output and a run of the live installer are open.

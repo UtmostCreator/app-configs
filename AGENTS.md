@@ -100,14 +100,16 @@ worktree and temporary files.
 - Verify that an obsolete implementation and its unique regression coverage
   have been superseded. Archive unique commits (for example in a verified
   Git bundle) before deleting an unmerged branch.
-- Remove completed worktrees and merged branches after their owning sessions
-  finish.
+- Once removal is authorised, remove completed worktrees and merged branches
+  after their owning sessions finish; an agent removes only its own unless
+  the owner names others.
 - Preserve intentional backup branches and recovery artifacts unless their
   deletion is separately authorised.
 - Report the final branch and worktree inventory, with the reason for every
   retained branch.
-- The authorisation requirements above for integration, pushing and
-  destructive operations are unchanged.
+- The authorisation requirements for integration, pushing and destructive
+  operations (Landing permissions above; Scope and Mutation below) are
+  unchanged.
 
 ### Regression scope
 

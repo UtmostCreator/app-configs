@@ -4,7 +4,7 @@ Source: local
 
 Status: open (0 of 9 work items; decision recorded, nothing restored yet)
 Opened: 2026-12-05
-Priority: P0 before the Niri kit freeze and any reinstall of the laptop
+Priority: P0 before the Niri kit freeze and any new installation (recovering the existing ext4 installation does not wait for it)
 
 ## Outcome
 
@@ -36,7 +36,7 @@ The items and their criteria come from the assessment the owner forwarded on 202
 ### 1. Supersede the ext4-only decision (P0)
 
 - [ ] AC1: ADR-0051 records the owner's decision and its reasons.
-- [ ] AC2: ADR-0033, ADR-0038, ADR-0046, ADR-0049, ADR-0050, T-0032 and the indexes agree with it.
+- [ ] AC2: ADR-0033, ADR-0038, ADR-0046, ADR-0049, ADR-0050, T-0032, the installation runbook and the indexes agree with it.
 - [ ] AC3: Existing ext4 installations stay supported during the migration.
 - [ ] AC4: No document authorises an in-place conversion or the formatting of a physical disk.
 
@@ -84,7 +84,7 @@ One snapshot owner. Proposed: Snapper, if it fits; read-only snapshots of `@home
 
 Reuse the existing verifier, readiness and maintenance code; no new daemon.
 
-- [ ] AC1: A monthly scrub runs and its result is visible.
+- [ ] AC1: A scrub runs on a schedule, monthly proposed, and its result is visible.
 - [ ] AC2: Device errors, scrub failures, allocation and metadata pressure are reported.
 - [ ] AC3: A warning at about 80% and a critical report at about 90% used, judged with metadata headroom and not from `df` alone (proposed levels).
 - [ ] AC4: A missing metric is reported as unknown, never as zero.
@@ -106,7 +106,7 @@ Extend `nix/tests/niri-storage-rehearsal.py`; no new test framework.
 
 Method and thresholds: ADR-0051, [Acceptance criteria and benchmark plan](../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#acceptance-criteria-and-benchmark-plan). Workloads: Nix builds and garbage collection, Composer and PHPUnit, pnpm or npm and a front-end build, Git checkout and status, Docker builds and a database, VM images, snapshot creation and restore.
 
-- [ ] AC1: At least five comparable runs per filesystem.
+- [ ] AC1: At least five comparable runs per filesystem (proposed).
 - [ ] AC2: The median of a critical workflow is at most 10% slower (proposed).
 - [ ] AC3: The 95th percentile latency of a representative write-heavy workload is at most 20% worse (proposed).
 - [ ] AC4: At least 15% less allocated storage, or a local file-recovery benefit that is shown (proposed).
@@ -144,7 +144,7 @@ The owner left the timing open. Recommendation of the agent that wrote this tick
 4. Item 7, then items 5, 6 and 8.
 5. Item 9 last, with the owner and an approved disk.
 
-The kit freeze and any reinstall of the laptop wait for items 2, 3, 4 and 7. Checks on the existing ext4 installation that do not depend on the filesystem (NVIDIA, suspend and resume, portals, the development session) can go on in parallel under T-0032.
+The kit freeze and any new installation wait for items 2, 3, 4 and 7; recovering the existing ext4 installation uses the ext4 kit and does not wait. Checks on the existing ext4 installation that do not depend on the filesystem (NVIDIA, suspend and resume, portals, the development session) can go on in parallel under T-0032.
 
 ## Stop condition
 

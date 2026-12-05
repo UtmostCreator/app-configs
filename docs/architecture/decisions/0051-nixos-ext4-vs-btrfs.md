@@ -1,21 +1,37 @@
 ---
 adr: 51
 title: "NixOS storage: ext4 versus Btrfs"
-status: decided
+status: decided-unverified
 date: 2026-12-03
 platforms: [nixos]
 areas: [disks, filesystems, installation, recovery, backup, performance]
-permits: [filesystem-comparison, ext4-only-installation]
-forbids: [btrfs-profile-without-concrete-requirement, speculative-filesystem-infrastructure, in-place-filesystem-conversion, filesystem-change-in-sys-update, snapshot-only-backup]
-amends: []
+permits: [filesystem-comparison, btrfs-default-for-new-niri-installations, transitional-ext4-niri-profile]
+forbids: [in-place-filesystem-conversion, filesystem-change-in-sys-update, snapshot-only-backup, automatic-root-snapshot-rollback, permanent-dual-storage-profiles, speculative-filesystem-infrastructure]
+amends: [33, 38, 46, 49, 50]
 supersedes: []
 superseded_by: []
-related: [30, 33, 38, 46, 49, 50, T-0032]
+related: [30, 33, 38, 46, 49, 50, T-0032, T-0066]
 ---
 # ADR-0051: NixOS storage: ext4 versus Btrfs
-Status: decided (ext4 retained; Btrfs evaluated in a VM and not adopted) · Date: 2026-12-03 · Decided: 2026-12-04
+Status: decided-unverified (Btrfs selected on 2026-12-05 as the long-term filesystem of new Niri installations; not restored on `main` yet, so ext4 is the only built profile; the ext4-only decision of 2026-12-04 is superseded and kept as history) · Date: 2026-12-03 · Decided: 2026-12-05
+
+## Decision (2026-12-05)
+
+**Btrfs is the long-term filesystem of new Niri installations.** The owner reversed the ext4-only decision of the day before. First: "BTRFS will come a bit later we must implement it later". Then, with a forwarded assessment headed "CHANGE — adopt Btrfs as the long-term Niri filesystem": "document this and we would implement it in the most appropriate time before niri completion or now if it is safest to do now to rollback changes we know worked and finish it. but first ensure we covered most critical parts."
+
+- **Decided by the owner:** Btrfs becomes the filesystem of new `linux-niri` installations, and it is implemented before the Niri setup counts as complete. The implementation is recovered from history, not written again.
+- **Target:** one maintained storage layout. ext4 stays only for the existing installation, for migration and for recovery, and is retired when no deployed machine depends on it. Two permanent profiles are not the goal.
+- **Roles:** NixOS generations roll the system back. Btrfs snapshots recover local files. Scrub detects corruption; on one SSD it has no redundant copy of file data to repair from. Kopia is the independent backup, and a snapshot never counts as one.
+- **State today:** nothing Btrfs-specific is on `main`. `linux-niri` builds LUKS2 with ext4, and the kit candidate of [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) is an ext4 kit. No document may say otherwise until [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md) delivers.
+- **Where the implementation is:** `c844096a` (the experimental profile), `72bb8fd9` (the first rehearsal), `74ddcf78` (last revision that has it) and `45762933` (the removal). The layout there is LUKS2 with the subvolumes `@`, `@home`, `@nix`, `@var` and `@snapshots` and `compress=zstd:3`. The code paths the removal touched have no later commit (checked on 2026-12-05), so they can be restored without merging.
+- **Not authorised by this decision** (the owner's earlier limits stand): converting a filesystem in place, formatting any physical disk, touching the Kingston, changing LUKS discards, and a physical installation without the owner's approval of an identified disk.
+- **Proposals of the forwarded assessment, not yet owner decisions:** the snapshot owner (Snapper preferred, subject to validation) and its retention of seven daily and four weekly snapshots of `@home`; the 80% and 90% capacity levels; the benchmark thresholds of [Acceptance criteria and benchmark plan](#acceptance-criteria-and-benchmark-plan); and keeping both profiles during the transition. T-0066 carries them as criteria to confirm.
+- **Reasons given:** compression, native snapshots, integrity detection and storage efficiency. The [weighted assessment](#weighted-assessment-engineering-judgement-not-benchmark-results) below already scored Btrfs higher for a fresh installation and ext4 higher for an existing one.
+- **Work:** T-0066 owns the restore, the installer and ISO, verification and maintenance, snapshots, health monitoring, recovery proofs, the benchmark and the physical adoption. This ADR amends ADR-0033, ADR-0038, ADR-0046, ADR-0049 and ADR-0050 where they say ext4 or leave snapshots undefined.
 
 ## Decision (2026-12-04)
+
+Superseded by the [decision of 2026-12-05](#decision-2026-12-05) above and kept as the record of that day.
 
 The owner decided on 2026-12-04: "Retain ext4 as the sole supported filesystem. Remove Btrfs-specific configuration, installer branches and tests. Close ADR-0051 as Accepted — ext4 retained. Preserve Btrfs research, VM results and relevant commit references in the ADR. Reconsider Btrfs only when native snapshots, compression or another concrete filesystem requirement justifies it. Verify ext4 installation and recovery in the VM after cleanup. Do not maintain speculative infrastructure."
 

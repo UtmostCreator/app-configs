@@ -86,6 +86,29 @@ worktree and temporary files.
 - Force-push only when explicitly asked, even when history rewriting is
   authorised.
 
+### Worktree lifecycle and safe integration
+
+- Before integrating into `main`, confirm that every required check has
+  finished successfully against the candidate revision. A running,
+  interrupted, timed-out or resource-killed check is not a pass: read its
+  exit status before the integration step, not after. (Incident: `main` was
+  fast-forwarded locally before a flake check killed at its memory limit
+  was read.)
+- Complete and integrate useful work before removing its worktree.
+- Never remove an active, locked or dirty worktree, or one that contains
+  changes nobody has accounted for.
+- Verify that an obsolete implementation and its unique regression coverage
+  have been superseded. Archive unique commits (for example in a verified
+  Git bundle) before deleting an unmerged branch.
+- Remove completed worktrees and merged branches after their owning sessions
+  finish.
+- Preserve intentional backup branches and recovery artifacts unless their
+  deletion is separately authorised.
+- Report the final branch and worktree inventory, with the reason for every
+  retained branch.
+- The authorisation requirements above for integration, pushing and
+  destructive operations are unchanged.
+
 ### Regression scope
 
 - Reproduce a defect before fixing it.

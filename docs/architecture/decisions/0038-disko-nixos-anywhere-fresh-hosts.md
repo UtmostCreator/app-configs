@@ -15,7 +15,7 @@ related: [12, 33, 46, 47, 49, T-0029]
 # ADR-0038: Declarative storage for fresh NixOS hosts
 Status: decided-unverified · Date: 2026-11-22
 
-Amended by ADR-0051 (2026-12-05): Btrfs on LUKS2 is selected as the filesystem of new Niri installations. The LUKS2 and ext4 layout below stays the only built layout until T-0066 restores and verifies the Btrfs one.
+Amended by ADR-0051 (2026-12-05): Btrfs on LUKS2 is selected as the filesystem of new Niri installations. The LUKS2 and ext4 layout below stays the `linux-niri` default; the Btrfs layout is built as the experimental output `linux-niri-btrfs` with VM evidence only until T-0066 completes.
 
 **Laptop delivery · 24 November 2026 · 75% (3/4) · P0 · high complexity.** Pinned Disko layout. Encrypted VM install. The physical Kingston cold-booted. Finish recording the destination storage and firmware review. Use the isolated target route. Formatting on the daily PC depends separately on tested disk guards. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 

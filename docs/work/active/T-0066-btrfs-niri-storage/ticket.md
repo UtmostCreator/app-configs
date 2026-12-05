@@ -2,7 +2,7 @@ Source: local
 
 # T-0066: Adopt Btrfs for NixOS/Niri storage
 
-Status: open (0 of 9 work items; decision recorded, nothing restored yet)
+Status: in progress (0 of 9 work items closed; implementation restored as an experimental output and its rehearsal passed in a VM, 2026-12-05)
 Opened: 2026-12-05
 Priority: P0 before the Niri kit freeze and any new installation (recovering the existing ext4 installation does not wait for it)
 
@@ -14,7 +14,7 @@ Decision and reasons: [ADR-0051, decision of 2026-12-05](../../../architecture/d
 
 ## State on 2026-12-05
 
-- `main` has no Btrfs code. `linux-niri` builds LUKS2 with ext4; the kit candidate of [T-0032](../T-0032-niri-trial-session/ticket.md) is an ext4 kit at `661e2a22`.
+- When this ticket opened `main` had no Btrfs code. `linux-niri` builds LUKS2 with ext4 and stays the default; the kit candidate of [T-0032](../T-0032-niri-trial-session/ticket.md) is an ext4 kit at `661e2a22`.
 - The earlier implementation is in git: `c844096a` (experimental profile), `72bb8fd9` (first rehearsal), `74ddcf78` (last revision that has it), `45762933` (the removal). It was exercised in VMs only: a Disko format, an install through the repository's installer script, a cold boot, the storage verifier and a generation rollback. Its results are in ADR-0051.
 - What it never had: a Btrfs installer ISO and a run of the live installer, a snapshot owner, a scrub schedule, failure tests for interrupted writes and a nearly full filesystem, a comparison against ext4, and any physical disk.
 - The thirteen code and test paths the removal touched have no later commit, so they can be restored from `74ddcf78` without merging. The removal's document changes must not be reverted with them.
@@ -121,6 +121,22 @@ Method and thresholds: ADR-0051, [Acceptance criteria and benchmark plan](../../
 - [ ] AC5: Btrfs becomes the `linux-niri` installation profile.
 - [ ] AC6: The temporary ext4 profile is retired once no deployed machine depends on it. Its recovery instructions and artifacts are kept.
 - [ ] AC7: GNOME, WSL, Windows and macOS configurations are unaffected.
+
+## Progress, 2026-12-05: implementation restored (items 2 and 4, VM only)
+
+The thirteen code and test paths that `45762933` changed were restored exactly as they were at `74ddcf78`; none had changed since. The removal's document changes were not reverted. Tests first: the three restored Bats suites failed 13 cases against the ext4-only code, then passed 52 of 52 with the code restored.
+
+| Check, on the restored tree | Result |
+| --- | --- |
+| `linux-niri-btrfs` mounts (evaluated) | `/`, `/home`, `/nix`, `/var`, `/.snapshots` on `/dev/mapper/linux-niri-btrfs-root` as `@`, `@home`, `@nix`, `@var`, `@snapshots`, `compress=zstd:3,noatime`; ESP `linux-niri-btrfs-esp` |
+| ext4 host `linux-niri` (evaluated before and after) | Mounts, LUKS devices, boot loader, kernel parameters, swap and `/etc` entries identical. The system derivation changes only because the bundled verifier and maintenance scripts gained their Btrfs branches. An ext4 system carries no storage marker, and a missing marker means ext4, so the existing installation is unaffected |
+| Full Bats suite | 2,277 ok, 0 failed |
+| `nix flake check` | Passed |
+| Btrfs storage rehearsal | 10 of 10: Disko format and verified mounts, install and release, cold boot through UEFI and LUKS, the shipped verifier, `sys-update rollback`, restore of the first generation from the installer, a deleted file restored from a read-only snapshot, a snapshot stops at subvolume boundaries, a clean scrub, and a corrupted data block detected, not returned, and failing the verifier. Data `single`, metadata `DUP` |
+| ext4 storage rehearsal | 6 of 6 on the second run. The first run timed out after 60 s waiting for `login:` on the second console, before `sys-update` ran; the same step passed in the Btrfs run and in earlier ext4 runs. Intermittent, cause not found |
+| ext4 install test (live ISO) | 8 of 8 |
+
+Not done in this step, and why items 2 and 4 stay open: the dual profile is experimental and not yet reviewed or on `main`; a real `sys-update --apply` in the Btrfs guest (item 4 AC4) and a reboot into a staged generation (AC5) were not exercised, only `sys-update rollback`; the graphical, session and isolation guests were not rerun because their system is the ext4 host, whose configuration is unchanged apart from those scripts.
 
 ## Tests to extend
 

@@ -93,7 +93,7 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0048](0048-niri-launcher-vscode-project-workflows.md) | Vicinae provisional during trial; compare rich launchers and preserve exact VS Code recent-project opening | partly-decided | 2026-11-22 |
 | [0049](0049-niri-safest-staged-installation-order.md) | Claude preparation and complete first-generation Niri installation, recovery and destination acceptance | decided-unverified | 2026-11-22 |
 | [0050](0050-nixos-niri-home-layout.md) | NixOS and Niri home layout: shared work folders with macOS, XDG ownership, screenshot destination and report-only retention | proposed | 2026-11-22 |
-| [0051](0051-nixos-ext4-vs-btrfs.md) | Btrfs selected as the long-term Niri filesystem (2026-12-05), to be restored from history under T-0066; ext4 is the only built profile until then | decided-unverified | 2026-12-03 |
+| [0051](0051-nixos-ext4-vs-btrfs.md) | Btrfs selected as the long-term Niri filesystem (2026-12-05), restored as the experimental output `linux-niri-btrfs` under T-0066 (VM evidence only); `linux-niri` stays ext4 and the default | decided-unverified | 2026-12-03 |
 | [0052](0052-sys-update-download-build-progress.md) | Lightweight observational sys-update progress: native Nix and existing nom first, compact counters only as needed | proposed | 2026-12-03 |
 | [0053](0053-agent-aware-terminal-workspaces-herdr.md) | Keep tmux baseline; trial Herdr TUI and Zellij for agent-aware workspaces without changing provider ownership | proposed | 2026-12-03 |
 | [0054](0054-linux-memory-pressure-and-workload-isolation.md) | Linux memory pressure: preserve swap, verify effective limits, isolate workloads and stage reversible rollout | proposed | 2026-12-03 |

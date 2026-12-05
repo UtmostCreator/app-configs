@@ -72,7 +72,7 @@ Nothing was installed and no key binding changed. Delivery stays at 2 of 4: the 
 
 - `tests/bash/window-backend-niri.bats`, 25 cases, written first: 23 failed before the backend existed. With `window-backend.bats` and the three helper suites, the facts suite and the wiring suite: 129 cases, no failure.
 - The list fixture is `niri msg --json windows` as niri 26.04 printed it in the test guest. The focused and timestamped cases follow the `Window` and `Timestamp` definitions of niri-ipc v26.04 and are not captured output.
-- Against the real compositor in the guest: list mapping, focus of a listed id (0), focus of a missing id (1), unreachable socket (1), `wb_focused` with nothing focused (2), and the unchanged toggle helper returning 0 for a running Ghostty.
+- Against the real compositor in the guest: list mapping, focus of a listed id (0), focus of a missing id (1), unreachable socket (1), `wb_focused` with nothing focused (2 then; 3 since 2026-12-04), and the unchanged toggle helper returning 0 for a running Ghostty.
 - `niri msg action spawn -- ghostty` placed Ghostty in `app.slice/app-niri-ghostty-<pid>.scope`, the placement [T-0064](../T-0064-niri-workload-isolation/ticket.md) relies on.
 
 **Not verified.** Niri has no display output in the test guest, so nothing is ever focused there. A true `is_focused`, a non-null `focus_timestamp` and the order after real focus changes are covered by fixtures only and need the laptop.
@@ -170,7 +170,7 @@ Limits of that evidence:
 - The picker needs Vicinae's first-run welcome window closed; while it was open `vicinae dmenu` showed nothing and the helper waited. The test closes it. On the laptop, close it once after the first login.
 - F1, Alt+Shift+T and Alt+Shift+E were not pressed in the guest; their helper calls were run by command line in a probe (same ids and commands), not as keys.
 - F1 is the top-row key. On a laptop whose top row sends media keys by default it will not reach this bind without Fn or Fn-lock (`docs/reference/keyboard.md` describes that for the GNOME PC).
-- Only the US layout was used for the application keys; the Russian-layout probe covers Mod+O only.
+- On 4 December only the US layout was used for the application keys, and the Russian-layout probe covered Mod+O only. Since 2026-12-05 the same subtest also asserts an application key under the Russian layout: with KeePassXC focused, Alt+Shift+T focuses the Ghostty window used last and opens no third one (graphical guest, 15 of 15, one run).
 - Nothing ran on hardware.
 
 **Next, in order.**
@@ -206,7 +206,7 @@ Checked:
 
 - Tests first: 13 of the new or changed Bats cases failed before the change (backend 4, helper 5, wiring 4). After it the eight window-helper suites pass, 174 cases, with no GNOME assertion edited. The GNOME cases of `vicinae-resize.bats` and `window-actions-wiring.bats` are untouched.
 - Graphical guest, real key presses, the new subtest passed in 10 of 10 runs (15 of 15 subtests in 9 of them; the tenth failed later, in the Vicinae window subtest, see [T-0064](../T-0064-niri-workload-isolation/ticket.md)): Alt+Shift+F on a narrowed tiled window gives 932 x 768; after `maximize-column` it gives 932 wide again; on the same window floating it gives 960 x 800 at (160, 0). The assertions are relative to the output (70 to 75% of the width tiled, exactly 75% and centred when floating).
-- GNOME PC: of the 151 packages of `homeConfigurations.linux-desktop`, the four window helpers change and nothing else. Their text differs only by added lines: the new dispatcher entry and its comment, a GNOME `wb_gnome_resize_percent` that refuses, and in `vicinae-resize` the branch that GNOME does not take because its backend does not declare `resize_percent`.
+- GNOME PC: of the 152 packages of `homeConfigurations.linux-desktop` (counted again on 2026-12-05; 151 was a miscount), the four window helpers change and nothing else. Their text differs by added lines and one re-wrapped comment line in the dispatcher's capability list: the new dispatcher entry and its comment, a GNOME `wb_gnome_resize_percent` that refuses, and in `vicinae-resize` the branch that GNOME does not take because its backend does not declare `resize_percent`.
 
 Not verified: anything on hardware, a second monitor, a scaled output, a window in a multi-window column beyond the one measurement above, and the tiled centring, which niri does not report.
 

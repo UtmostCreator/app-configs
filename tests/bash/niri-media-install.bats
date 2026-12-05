@@ -442,3 +442,37 @@ release_fixture() {
     run validate_deployment
     [ "$status" -ne 0 ]
 }
+
+@test "the installer enrols a revision receipt the installed user can read" {
+    load_installer
+    account=fixture-user
+    revision=1111111111111111111111111111111111111111
+    mkdir -p "$scratch/mnt/var/lib" "$scratch/iso"
+    touch "$scratch/iso/app-configs.bundle"
+    run_logged() { [[ $1 == seed-home ]]; }
+    sudo() {
+        [[ $1 == -n ]] || return 99
+        shift
+        local operation=$1 arg
+        local -a mapped=()
+        shift
+        case "$operation" in
+            timeout) [[ $* == *"passwd $account"* ]]; return ;;
+            nixos-enter) printf '%s P\n' "$account"; return ;;
+            install|tee|unlink) ;;
+            *) return 99 ;;
+        esac
+        for arg; do
+            case "$arg" in /mnt/*|/iso/*) arg=$scratch$arg ;; esac
+            mapped+=("$arg")
+        done
+        command "$operation" "${mapped[@]}"
+    }
+
+    umask 077
+    run configure_account
+    [ "$status" -eq 0 ]
+    receipt="$scratch/mnt/var/lib/app-configs/install-revision"
+    [ "$(cat "$receipt")" = "$revision" ]
+    [ "$(stat -c '%a' "$receipt")" = 644 ]
+}

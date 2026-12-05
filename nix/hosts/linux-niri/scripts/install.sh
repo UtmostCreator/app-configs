@@ -359,7 +359,7 @@ configure_account() {
   sudo -n nixos-enter --root /mnt -c "passwd -S $account" | awk '$2 == "P" { valid=1 } END { exit !valid }'
   sudo -n install -d -m 0755 /mnt/var/lib/app-configs
   sudo -n install -m 0644 /iso/app-configs.bundle /mnt/var/lib/app-configs/install.bundle
-  printf '%s\n' "$revision" | sudo -n tee /mnt/var/lib/app-configs/install-revision >/dev/null
+  printf '%s\n' "$revision" | sudo -n install -m 0644 /dev/stdin /mnt/var/lib/app-configs/install-revision
   sudo -n install -m 0644 /dev/stdin /mnt/var/lib/app-configs/seed-home.sh <<'SEED'
 set -euo pipefail
 test "$(id -u)" -ne 0

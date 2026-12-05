@@ -51,6 +51,15 @@ entry_id() {
 
 entries() { sudo bootctl --esp-path=/boot --json=short list; }
 
+# Flake output for the storage profile a system closure names; pass '' for
+# the running system. ext4 systems carry no marker (ADR-0051).
+storage_output() {
+  local marker=$1/etc/app-configs/storage-profile
+  if [[ ! -e $marker && ! -L $marker ]]; then echo linux-niri; return; fi
+  [[ $(cat "$marker") == btrfs ]] || return 1
+  echo linux-niri-btrfs
+}
+
 clean_revision() {
   local changes
   changes=$(git -C "$1" status --porcelain --untracked-files=normal) || return 1
@@ -61,14 +70,18 @@ clean_revision() {
 stage_update() {
   local repo=$1 base=$2 variant=$3 running=$4 generation=$5 profile=$6
   local revision flake path expected target old_id new_id current new_gen manifest failure_message
-  local staged
+  local staged output
   staged=$(readlink -e "$profile")
   revision=$(clean_revision "$repo") || return 1
+  output=$(storage_output '') || die 'Unknown storage profile on this system.'
   app-configs-verify-first-boot --storage-only || die 'Storage verification failed.'
   path=$(jq -nr --arg path "$repo" '$path | split("/") | map(@uri) | join("/")')
   flake="git+file://$path?dir=nix&rev=$revision"
   expected=$(nix build --no-update-lock-file --max-jobs 1 --cores 2 --no-link --print-out-paths \
-    "$flake#nixosConfigurations.linux-niri.config.system.build.toplevel")
+    "$flake#nixosConfigurations.$output.config.system.build.toplevel")
+  # sys-update never changes the filesystem layout under a running system.
+  [[ $(storage_output "$expected") == "$output" ]] ||
+    die 'The candidate belongs to another storage profile. Nothing was changed.'
   target=$(variant_system "$expected" "$variant") || die 'Candidate lacks the booted specialisation or init.'
   if [[ $staged != "$base" && $staged != "$expected" ]]; then
     die 'A different system is already staged. Inspect bootctl list before updating.'
@@ -91,7 +104,7 @@ stage_update() {
     # Pin the working entry before changing the system profile or loader.conf.
     sudo bootctl --esp-path=/boot set-default "$old_id" || die 'Could not preserve the working boot entry.'
     printf 'INFO  Rollback entry: %s (generation %s)\n' "$old_id" "$generation"
-    nixos-rebuild boot --sudo --max-jobs 1 --cores 2 --no-update-lock-file --flake "$flake#linux-niri" ||
+    nixos-rebuild boot --sudo --max-jobs 1 --cores 2 --no-update-lock-file --flake "$flake#$output" ||
       die "$failure_message"
   fi
   current=$(readlink -e "$profile")

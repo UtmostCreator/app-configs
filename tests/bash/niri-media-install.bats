@@ -271,27 +271,82 @@ mount_fixture() {
     [[ "$output" == *interactive* ]]
 }
 
-@test "verified target mounts reject another filesystem and a device that is not the installed mapper" {
-    load_installer
-    mount_fixture
-    root_options=rw,relatime
-    findmnt() {
-        case "$*" in
-            *FSTYPE*'/mnt/boot') echo vfat ;;
-            *FSTYPE*'/mnt') echo "${root_fstype:-ext4}" ;;
-            *SOURCE*'/mnt/boot') echo /dev/example-esp ;;
-            *SOURCE*'/mnt') echo "${root_source:-/dev/example-crypt}" ;;
-            *OPTIONS*) echo rw,relatime ;;
+# Btrfs profile (ADR-0051). The installed closure names its own profile.
+btrfs_fixture() {
+    system="$BATS_TEST_TMPDIR/system"
+    mkdir -p "$system/etc/app-configs"
+    echo btrfs > "$system/etc/app-configs/storage-profile"
+    select_storage
+    disk=/dev/example-target
+    selected_identity='example target'
+    disk_identity() { echo "$selected_identity"; }
+    readlink() {
+        [[ "$1" == -e ]] || return 1
+        case "$2" in
+            /dev/mapper/linux-niri-btrfs-root) echo /dev/example-crypt ;;
+            /dev/disk/by-partlabel/linux-niri-btrfs-esp) echo /dev/example-esp ;;
+            /dev/example-crypt|/dev/example-esp|/dev/example-other) echo "$2" ;;
             *) return 1 ;;
         esac
     }
+    lsblk() { printf '%s disk\n' "$disk"; }
+    declare -gA fx_root=([/mnt]=/@ [/mnt/home]=/@home [/mnt/nix]=/@nix [/mnt/var]=/@var [/mnt/.snapshots]=/@snapshots)
+    declare -gA fx_options=() fx_source=()
+    findmnt() {
+        local mount=${*: -1}
+        if [[ $mount == /mnt/boot ]]; then
+            case "$*" in
+                *FSTYPE*) echo vfat ;; *OPTIONS*) echo rw,relatime ;; *SOURCE*) echo /dev/example-esp ;; *) return 1 ;;
+            esac
+            return
+        fi
+        [[ -n ${fx_root[$mount]:-} ]] || return 1
+        case "$*" in
+            *FSTYPE*) echo btrfs ;;
+            *OPTIONS*) echo "${fx_options[$mount]:-rw,noatime,compress=zstd:3}" ;;
+            *FSROOT*) echo "${fx_root[$mount]}" ;;
+            *SOURCE*--nofsroot*) echo "${fx_source[$mount]:-/dev/example-crypt}" ;;
+            *SOURCE*) echo "${fx_source[$mount]:-/dev/example-crypt}[${fx_root[$mount]}]" ;;
+            *) return 1 ;;
+        esac
+    }
+}
+
+@test "the installed closure selects the storage profile; an unknown marker stops the installer" {
+    load_installer
+    system="$BATS_TEST_TMPDIR/system"
+    mkdir -p "$system/etc/app-configs"
+    select_storage
+    [ "$storage:$flake_output:$mapper:$esp_label:$luks_label" = ext4:linux-niri:linux-niri-root:linux-niri-esp:linux-niri-luks ]
+    echo btrfs > "$system/etc/app-configs/storage-profile"
+    select_storage
+    [ "$storage:$flake_output:$mapper:$esp_label:$luks_label" = \
+        btrfs:linux-niri-btrfs:linux-niri-btrfs-root:linux-niri-btrfs-esp:linux-niri-btrfs-luks ]
+    for marker in zfs ext4 ''; do
+        echo "$marker" > "$system/etc/app-configs/storage-profile"
+        run select_storage
+        [ "$status" -ne 0 ]
+    done
+}
+
+@test "Btrfs target mounts are verified one by one for device, subvolume and write access" {
+    load_installer
+    btrfs_fixture
     run verify_mounts
     [ "$status" -eq 0 ]
-    root_fstype=btrfs
+    fx_root[/mnt/home]=/@
     run verify_mounts
     [ "$status" -ne 0 ]
-    unset root_fstype
-    root_source=/dev/example-esp
+    fx_root[/mnt/home]=/@home
+    fx_source[/mnt/var]=/dev/example-other
+    run verify_mounts
+    [ "$status" -ne 0 ]
+    unset 'fx_source[/mnt/var]'
+    fx_options[/mnt/nix]=ro,noatime
+    run verify_mounts
+    [ "$status" -ne 0 ]
+    unset 'fx_options[/mnt/nix]'
+    unset 'fx_root[/mnt/.snapshots]'
     run verify_mounts
     [ "$status" -ne 0 ]
 }
@@ -315,15 +370,21 @@ release_fixture() {
     release_target
     [ "$target_mounted" = false ]
     [ "$(cat "$calls")" = $'sync -f /mnt/boot\nsync -f /mnt\numount /mnt/boot\numount /mnt\ncryptsetup close linux-niri-root' ]
+    btrfs_fixture
+    release_fixture
+    release_target
+    [ "$(grep -v '^sync' "$calls")" = \
+        $'umount /mnt/var\numount /mnt/nix\numount /mnt/home\numount /mnt/boot\numount /mnt/.snapshots\numount /mnt\ncryptsetup close linux-niri-btrfs-root' ]
+    [ "$(grep -c '^sync -f ' "$calls")" -eq 6 ]
     # A busy mount stops the release before the mapper is closed.
     release_fixture
-    failing_call='umount /mnt/boot'
+    failing_call='umount /mnt/home'
     run release_target
     [ "$status" -ne 0 ]
     run grep -q cryptsetup "$calls"
     [ "$status" -ne 0 ]
     unset failing_call
-    # A mount the installer does not know keeps the mapper open as well.
+    # A mount the profile does not know keeps the mapper open as well.
     release_fixture
     leftover=/mnt/unexpected
     run release_target
@@ -335,4 +396,22 @@ release_fixture() {
     mapper_left=1
     run release_target
     [ "$status" -ne 0 ]
+}
+
+@test "the deployment preview formats the selected profile's flake output" {
+    load_installer
+    btrfs_fixture
+    revision=1111111111111111111111111111111111111111
+    target=/dev/disk/by-id/usb-example-complete-id
+    mkdir -p "$scratch/checkout/ops/niri"
+    touch "$scratch/checkout/ops/niri/verify-first-boot.sh"
+    git() { case "$*" in *rev-parse*) echo "$revision" ;; esac; }
+    timeout() { shift; "$@"; }
+    nix() {
+        printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/nix-calls"
+        case "$1" in eval) printf example ;; run) echo /nix/store/example-disko-format-mount/bin/disko-format-mount ;; esac
+    }
+    run validate_deployment
+    grep -Fq -- "--flake git+file://$scratch/checkout?dir=nix&rev=$revision#linux-niri-btrfs --argstr targetDisk $target" \
+        "$BATS_TEST_TMPDIR/nix-calls"
 }

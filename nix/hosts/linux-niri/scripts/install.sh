@@ -6,6 +6,11 @@ usage() {
     '       bash ops/niri/install.sh --install --target BY_ID --revision FULL_SHA --system STORE_PATH'
 }
 
+# Storage identity of the ext4 profile. select_storage replaces it when the
+# system closure names the experimental Btrfs profile (ADR-0051).
+storage=ext4 flake_output=linux-niri
+mapper=linux-niri-root esp_label=linux-niri-esp luks_label=linux-niri-luks
+
 message() {
   printf '%s  %s\n' "$1" "$2"
   printf '%s elapsed=%ss stage=%s %s %s\n' "$(date -u +%FT%TZ)" "$SECONDS" "$phase" "$1" "$2" >> "$log"
@@ -97,16 +102,34 @@ preflight() {
   system=$(cat /etc/app-configs/linux-niri-toplevel)
   [[ "$revision" =~ ^[a-f0-9]{40}$ && "$system" =~ ^/nix/store/[a-z0-9]+-nixos-system-linux-niri-[a-zA-Z0-9._-]+$ ]]
   require 'recorded system closure is missing' test -x "$system/bin/switch-to-configuration"
+  require 'recorded system names an unknown storage profile' select_storage
   require 'live bundle does not match the revision marker' test \
     "$(git bundle list-heads /iso/app-configs.bundle refs/heads/main)" = "$revision refs/heads/main"
-  printf 'revision=%s\nsystem=%s\ninstaller=%s\n' "$revision" "$system" "$installer" >> "$log"
+  printf 'revision=%s\nsystem=%s\ninstaller=%s\nstorage=%s\n' "$revision" "$system" "$installer" "$storage" >> "$log"
   printf 'NixOS Installer · linux-niri\nx86_64 · UEFI · %s\n' "${system##*-linux-niri-}"
   message PASS 'System and live media verified.'
 }
 
-# One line per expected mount: mount point, filesystem, device.
+# The closure to install names its own profile; ext4 closures carry no marker.
+select_storage() {
+  local marker=$system/etc/app-configs/storage-profile
+  if [[ ! -e $marker && ! -L $marker ]]; then return 0; fi
+  [[ $(cat "$marker") == btrfs ]] || return 1
+  storage=btrfs flake_output=linux-niri-btrfs
+  mapper=linux-niri-btrfs-root esp_label=linux-niri-btrfs-esp luks_label=linux-niri-btrfs-luks
+}
+
+# One line per expected mount: mount point, filesystem, device, subvolume.
 target_mounts() {
-  printf '%s\n' '/mnt ext4 /dev/mapper/linux-niri-root' '/mnt/boot vfat /dev/disk/by-partlabel/linux-niri-esp'
+  local pair
+  if [[ $storage == btrfs ]]; then
+    for pair in :@ /home:@home /nix:@nix /var:@var /.snapshots:@snapshots; do
+      printf '/mnt%s btrfs /dev/mapper/%s %s\n' "${pair%%:*}" "$mapper" "${pair##*:}"
+    done
+  else
+    printf '/mnt ext4 /dev/mapper/%s -\n' "$mapper"
+  fi
+  printf '/mnt/boot vfat /dev/disk/by-partlabel/%s -\n' "$esp_label"
 }
 
 inventory() {
@@ -178,8 +201,8 @@ guard_fresh_target() {
   guard_isolation || return 1
   disk_idle "$disk" || return 1
   blank_target || return 1
-  [[ ! -L /mnt && ! -e /dev/mapper/linux-niri-root &&
-     ! -e /dev/disk/by-partlabel/linux-niri-esp && ! -e /dev/disk/by-partlabel/linux-niri-luks ]] || return 1
+  [[ ! -L /mnt && ! -e /dev/mapper/$mapper &&
+     ! -e /dev/disk/by-partlabel/$esp_label && ! -e /dev/disk/by-partlabel/$luks_label ]] || return 1
   mounts=$(findmnt -rn -o TARGET) || return 1
   if grep -Eq '^/mnt(/|$)' <<< "$mounts"; then return 1; fi
   if [[ -e /mnt ]]; then
@@ -198,7 +221,7 @@ validate_deployment() {
   [[ "$account" =~ ^[a-z_][a-z0-9_-]*$ && "$account" != root ]]
   flake="git+file://$checkout?dir=nix&rev=$revision"
   preview=$(timeout 600 nix run --max-jobs 1 --cores 2 --no-update-lock-file "$flake#disko" -- \
-    --dry-run --mode format,mount --flake "$flake#linux-niri" --argstr targetDisk "$target" 2>> "$log")
+    --dry-run --mode format,mount --flake "$flake#$flake_output" --argstr targetDisk "$target" 2>> "$log")
   printf '%s\n' "$preview" >> "$log"
   prepare=${preview##*$'\n'}
   [[ "$prepare" == /nix/store/*-disko-format-mount/bin/disko-format-mount && -x "$prepare" ]]
@@ -251,12 +274,18 @@ prepare_disk() {
 }
 
 verify_mounts() {
-  local mount expected source actual path fstype options
-  while read -r mount fstype expected; do
+  local mount expected subvolume source actual path fstype options
+  while read -r mount fstype expected subvolume; do
     [[ "$(findmnt -nro FSTYPE -M "$mount")" == "$fstype" ]] || return 1
     options=$(findmnt -nro OPTIONS -M "$mount") || return 1
     [[ ,$options, == *,rw,* && ,$options, != *,ro,* && ,$options, != *,emergency_ro,* ]] || return 1
-    source=$(findmnt -nro SOURCE -M "$mount") || return 1
+    if [[ $subvolume == - ]]; then
+      source=$(findmnt -nro SOURCE -M "$mount") || return 1
+    else
+      # A subvolume mount reports "device[/subvolume]". Check the two apart.
+      source=$(findmnt -nro SOURCE --nofsroot -M "$mount") || return 1
+      [[ "$(findmnt -nro FSROOT -M "$mount")" == "/$subvolume" ]] || return 1
+    fi
     actual=$(readlink -e "$expected") || return 1
     [[ "$(readlink -e "$source")" == "$actual" ]] || return 1
     path=$(lsblk -snrpo NAME,TYPE "$actual" | awk '$2 == "disk" {print $1}') || return 1
@@ -264,9 +293,9 @@ verify_mounts() {
   done < <(target_mounts)
 }
 
-mapper_open() { [[ -e /dev/mapper/linux-niri-root ]]; }
+mapper_open() { [[ -e /dev/mapper/$mapper ]]; }
 
-# Flush and unmount every target mount, deepest first. Close the mapper only
+# Flush and unmount every profile mount, deepest first. Close the mapper only
 # once nothing is left below /mnt.
 release_target() {
   local mount remaining
@@ -277,7 +306,7 @@ release_target() {
   remaining=$(findmnt -rn -o TARGET) || return 1
   if grep -Eq '^/mnt(/|$)' <<< "$remaining"; then return 1; fi
   target_mounted=false
-  sudo -n cryptsetup close linux-niri-root || return 1
+  sudo -n cryptsetup close "$mapper" || return 1
   ! mapper_open
 }
 

@@ -267,6 +267,9 @@ in
 
       "org/gnome/desktop/session".idle-delay = lib.hm.gvariant.mkUint32 600;
 
+      # GNOME Shell can turn on the locked display for a new notification.
+      "org/gnome/desktop/notifications".show-in-lock-screen = false;
+
       "org/gnome/desktop/screensaver" = {
         lock-enabled = true;
         lock-delay = lib.hm.gvariant.mkUint32 60;

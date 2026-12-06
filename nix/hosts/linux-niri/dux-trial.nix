@@ -4,6 +4,14 @@ let
     builtins.toJSON {
       loginctlLockIntegration = false;
       customPowerActionLock = ''${pkgs.systemd}/bin/loginctl lock-session "$XDG_SESSION_ID"'';
+      # The Niri profile delegates idle locking and display power to swayidle.
+      acLockTimeout = 0;
+      batteryLockTimeout = 0;
+      acMonitorTimeout = 0;
+      batteryMonitorTimeout = 0;
+      acPostLockMonitorTimeout = 0;
+      batteryPostLockMonitorTimeout = 0;
+      lockScreenPowerOffMonitorsOnLock = false;
       syncModeWithPortal = false;
       dockConfigs = [ ];
       barConfigs = [

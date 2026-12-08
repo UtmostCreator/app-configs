@@ -97,6 +97,16 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0052](0052-sys-update-download-build-progress.md) | Lightweight observational sys-update progress: native Nix and existing nom first, compact counters only as needed | proposed | 2026-12-03 |
 | [0053](0053-agent-aware-terminal-workspaces-herdr.md) | Keep tmux baseline; trial Herdr TUI and Zellij for agent-aware workspaces without changing provider ownership | proposed | 2026-12-03 |
 | [0054](0054-linux-memory-pressure-and-workload-isolation.md) | Linux memory pressure: preserve swap, verify effective limits, isolate workloads and stage reversible rollout | proposed | 2026-12-03 |
+| [0055](0055-linux-file-search-navigation-and-archives.md) | Linux file search, navigation and archive management | proposed | 2026-12-08 |
+| [0056](0056-linux-disk-usage-and-storage-investigation.md) | Linux disk usage and storage investigation | proposed | 2026-12-08 |
+| [0057](0057-wayland-screenshots-and-image-editing.md) | Wayland screenshots and lightweight image editing | proposed | 2026-12-08 |
+| [0058](0058-linux-document-and-pdf-productivity.md) | Native Linux document and PDF productivity | proposed | 2026-12-08 |
+| [0059](0059-linux-system-resource-monitoring.md) | Linux system resource monitoring and diagnostics | proposed | 2026-12-08 |
+| [0060](0060-nix-package-discovery-and-on-demand-execution.md) | Nix package discovery and on-demand execution | proposed | 2026-12-08 |
+| [0061](0061-linux-cloud-storage-transfer-and-recovery.md) | Linux cloud storage, transfer and recovery | proposed | 2026-12-08 |
+| [0062](0062-linux-system-wide-text-expansion.md) | Linux system-wide text expansion | proposed | 2026-12-08 |
+
+**Unfinished follow-up (2026-12-08):** ADR-0055–ADR-0062 are proposed Linux desktop/everyday CLI comparisons. Complete weighted matrices, pinned-version evidence, trials and owner decision gates before implementation. ADR-0013, ADR-0048 and ADR-0053 retain desktop-shell, launcher and terminal-workspace trial authority. No package or default changes are authorised by these drafts.
 
 The tool-selection ADRs 0021 to 0033, 0036 and 0037 are written (ADR-0021 holds parity and profiles); gaps are allowed by the contract.
 

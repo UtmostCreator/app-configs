@@ -69,3 +69,11 @@ The existing **Flameshot** application is not automatically the best Niri screen
 | **niri-shot** | Niri-specific workflow, fewer generic adapters | Smaller ecosystem/version risk; compare actual features and Nix availability |
 
 **Separate P0 gates:** ScreenCast portal with PipeWire must work for Brave/Vesktop window and monitor sharing; file chooser/Secret/GlobalShortcuts also have independent portal routes. Upstream Niri currently documents `xdg-desktop-portal-gnome` for ScreenCast, which **does not require retaining GNOME Shell**. Test sensitive-window exclusion and multi-monitor privacy with an actual receiver; if no robust exclusion exists, do not claim a security guarantee. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md), [ADR-0046](0046-niri-desktop-installation-decision-register.md) G11/G18/G26, [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md).
+
+### Proposed follow-up: ADR-0057 (2026-12-08)
+
+[ADR-0057](0057-wayland-screenshots-and-image-editing.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.
+
+### Proposed follow-up: ADR-0058 (2026-12-08)
+
+[ADR-0058](0058-linux-document-and-pdf-productivity.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.

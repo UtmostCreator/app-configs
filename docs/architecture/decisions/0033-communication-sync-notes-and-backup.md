@@ -56,3 +56,7 @@ One status per row.
 | **Btrfs snapshots** | Very fast local rollback of subvolumes and package/config state | **Not an off-device backup**; depends on Btrfs filesystem still unselected | Complementary, not sole backup |
 
 **P0:** capture and restore `$HOME`, projects, KeePassXC database, browser/app settings and `/etc/nixos` **without leaking secrets into the repo**; separately recover bootloader/EFI, disk encryption keys and previous NixOS generation. Review restore time and off-device copies. The strongest available option is whichever meets this evidence with least extra management; only then amend the previous selection.
+
+### Proposed follow-up: ADR-0061 (2026-12-08)
+
+[ADR-0061](0061-linux-cloud-storage-transfer-and-recovery.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.

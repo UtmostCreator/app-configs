@@ -67,3 +67,11 @@ For Niri, **Nautilus is not automatically preferred**. The GNOME-free niri insta
 **Primary file-manager scoring:** give explicit weight to 1) window/project context and keyboard browsing, 2) split panes/tabs, 3) multi-rename, SFTP/SMB, archives, 4) file-operation correctness, undo/trash and safe deletes, 5) `org.freedesktop.FileManager1`, MIME and removable drives, 6) dependency closure, updates and community reliability. **Dolphin** is the established general-purpose feature comparator; **Double Commander** remains the specialised high-functionality baseline; **COSMIC Files** is a modern third candidate. Do not retain Nautilus merely to satisfy `FileChooser` if the GTK portal passes, and do not uninstall it while the GNOME portal still routes file selection to Nautilus.
 
 The permanent file manager and **FileChooser portal are separate open decisions**. Test keyboard launch, MIME folder defaults, uploads/save dialogs, hidden files, network mounts, removable media/udisks2/GVfs, scaling and drag/drop. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) covers GNOME retirement and [ADR-0046](0046-niri-desktop-installation-decision-register.md) gaps G12/G19/G24.
+
+### Proposed follow-up: ADR-0055 (2026-12-08)
+
+[ADR-0055](0055-linux-file-search-navigation-and-archives.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.
+
+### Proposed follow-up: ADR-0056 (2026-12-08)
+
+[ADR-0056](0056-linux-disk-usage-and-storage-investigation.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.

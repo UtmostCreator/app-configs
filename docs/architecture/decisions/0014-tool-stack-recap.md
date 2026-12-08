@@ -43,3 +43,7 @@ asdf, nvm, rbenv (mise replaces them), direnv ("mise per-project env replaces it
 - A new Home Manager `programs.*`, `services.*` or `xdg.configFile` entry needs an allowlist edit and a row in `docs/architecture/tool-ownership.md`.
 - Windows native management is outside this stack (see ADR-0002).
 - Global Node, pnpm and PHP come from Nix, not mise.
+
+### Proposed follow-up: ADR-0060 (2026-12-08)
+
+[ADR-0060](0060-nix-package-discovery-and-on-demand-execution.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.

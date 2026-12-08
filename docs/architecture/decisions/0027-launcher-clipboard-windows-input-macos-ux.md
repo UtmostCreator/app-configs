@@ -62,3 +62,7 @@ This is **not** a change to the previously decided Windows Raycast or PowerToys 
 | URI/desktop activation | The existing mutable `mimeapps.list` owner (`nix/modules/home/default-apps.nix`, which avoids `xdg.mimeApps` on purpose so GNOME can still write defaults), checked with `xdg-mime query`, `xdg-open`, desktop entry and custom URI tests; not a new command dispatcher |
 
 GNOME's launcher/top-bar extensions are not required in the eventual Niri session unless a functional exception is proven under [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md). [ADR-0046](0046-niri-desktop-installation-decision-register.md) holds gaps G05/G06/G19/G20/G23.
+
+### Proposed follow-up: ADR-0062 (2026-12-08)
+
+[ADR-0062](0062-linux-system-wide-text-expansion.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.

@@ -92,6 +92,10 @@ EOF
 #!/usr/bin/env bash
 echo "systemctl \$*" >>"$CALLS"
 [[ -f "$FIX/systemctl-fail" ]] && { echo "Failed to connect to bus"; exit 1; }
+if [[ "\$*" == *'list-unit-files --no-legend --no-pager memory-pressure-monitor.timer' ]]; then
+    if [[ -f "$FIX/monitor-enabled" ]]; then echo 'memory-pressure-monitor.timer enabled enabled'; fi
+    exit 0
+fi
 if [[ "\$2" == show ]]; then
     cat "$FIX/scope-\${!#}" 2>/dev/null
     exit \$?
@@ -352,6 +356,55 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     audit --live
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL  systemd: failed user unit(s): $scope"* ]]
+}
+
+@test "--live memory monitor: requires complete readback from the current policy and warns on drift" {
+    : >"$FIX/monitor-enabled"
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"memory pressure: no recent timer sample"* ]]
+
+    local state="$XDG_STATE_HOME/memory-pressure-monitor"
+    local units="$HOME/.config/systemd/user"
+    mkdir -p "$state" "$units/app.slice.d"
+    touch "$units/app.slice.d/50-memory-limit.conf" "$units/app-terminals.slice"
+    jq -n --arg boot "$(cat /proc/sys/kernel/random/boot_id)" \
+        --arg app "$(stat -Lc '%d:%i:%Y' "$units/app.slice.d/50-memory-limit.conf")" \
+        --arg terminals "$(stat -Lc '%d:%i:%Y' "$units/app-terminals.slice")" '{
+        boot_id: $boot, capabilities: { cgroup_v2: true, host_psi_missing: false },
+        swap: { last_known: "expected" }, limit_status: { "app.slice:max": "match" },
+        policy_files: { "app.slice.d/50-memory-limit.conf": $app, "app-terminals.slice": $terminals }
+    }' >"$state/baseline.json"
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"slice limits unavailable or inactive"*'app-terminals.slice:swap.max'* ]]
+    [[ "$output" != *"PASS  memory pressure:"* ]]
+
+    update_status() {
+        jq "$1" "$state/baseline.json" >"$state/updated.json"
+        mv "$state/updated.json" "$state/baseline.json"
+    }
+    update_status '.limit_status += {"app.slice:swap.max":"match","app-terminals.slice:high":"match",
+          "app-terminals.slice:max":"match","app-terminals.slice:swap.max":"match"}'
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PASS  memory pressure: sampled capabilities and slice limits available"* ]]
+
+    update_status '.limit_status["app-terminals.slice:high"] = "stale" | .limit_status["app.slice:max"] = "drift"'
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"loaded slice limits differ from installed policy"* ]]
+    [[ "$output" == *"loaded and kernel slice limits differ"* ]]
+    [[ "$output" != *"PASS  memory pressure:"* ]]
+
+    update_status '.limit_status |= map_values("match")'
+    mv "$units/app-terminals.slice" "$units/old.slice"
+    touch "$units/app-terminals.slice"
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"installed slice policy changed since the sample"* ]]
+    [[ "$output" != *"PASS  memory pressure:"* ]]
+    ! grep -Eq '^systemctl .*[[:space:]](start|enable|restart|stop)([[:space:]]|$)' "$CALLS"
 }
 
 @test "--live nix-profile: a colliding hand-installed package is a FAIL, an unbuilt package a WARN" {

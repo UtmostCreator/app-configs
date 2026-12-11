@@ -86,6 +86,14 @@
     useGlobalPkgs = true;
     useUserPackages = true;
     extraSpecialArgs = { inherit inputs; };
+    sharedModules = [
+      {
+        myConfig.memoryPressureMonitor = lib.mkIf config.zramSwap.enable {
+          expectedSwap = lib.mkDefault "present";
+          swapDevices = lib.mkDefault [ "/dev/zram0" ];
+        };
+      }
+    ];
     users.${vars.username} = import ./home.nix;
   };
 

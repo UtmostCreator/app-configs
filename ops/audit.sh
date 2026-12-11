@@ -366,6 +366,55 @@ live_systemd() {
   fi
 }
 
+# The desktop sampler owns kernel reads and interval state. Reuse its latest
+# result here so a report never starts the sampler or fails an inactive scope.
+live_memory_pressure() {
+  [[ "$(uname -s)" == Linux ]] && have systemctl && have jq || return 0
+  local timer unit enabled
+  timer="$(systemctl --user list-unit-files --no-legend --no-pager memory-pressure-monitor.timer 2>/dev/null)" || return 0
+  read -r unit enabled _ <<<"$timer"
+  [[ "$unit" == memory-pressure-monitor.timer && ( "$enabled" == enabled || "$enabled" == enabled-runtime ) ]] || return 0
+  local state="${XDG_STATE_HOME:-$HOME/.local/state}/memory-pressure-monitor/baseline.json"
+  local modified now boot summary app_policy terminal_policy
+  local units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  modified="$(stat -c %Y -- "$state" 2>/dev/null)" || modified=0
+  now="$(date +%s)"
+  if ((modified < now - 300)); then
+    warn "memory pressure: no recent timer sample"
+    return
+  fi
+  read -r boot </proc/sys/kernel/random/boot_id || boot=
+  app_policy="$(stat -Lc '%d:%i:%Y' -- "$units/app.slice.d/50-memory-limit.conf" 2>/dev/null)" || app_policy=
+  terminal_policy="$(stat -Lc '%d:%i:%Y' -- "$units/app-terminals.slice" 2>/dev/null)" || terminal_policy=
+  if ! summary="$(jq -er --arg boot "$boot" --arg app "$app_policy" --arg terminals "$terminal_policy" '
+    select(.boot_id == $boot) |
+    ["app.slice:max", "app.slice:swap.max", "app-terminals.slice:high",
+     "app-terminals.slice:max", "app-terminals.slice:swap.max"] as $required |
+    [.limit_status[$required[]]] as $limits |
+    [if .swap.last_known == "lost" then "expected swap last seen missing" else empty end,
+     if (.capabilities | type) != "object" or
+        (.capabilities | any(to_entries[]; if .key | endswith("_missing") then .value else (.value | not) end))
+     then "one or more sampler capabilities unavailable" else empty end,
+     if $app == "" or $terminals == "" then "installed slice policy unreadable"
+     elif .policy_files["app.slice.d/50-memory-limit.conf"] != $app or .policy_files["app-terminals.slice"] != $terminals
+     then "installed slice policy changed since the sample" else empty end,
+     if ($limits | any(. == "stale")) then "loaded slice limits differ from installed policy" else empty end,
+     if ($limits | any(. == "drift")) then "loaded and kernel slice limits differ" else empty end,
+     if ($limits | any(. != "match" and . != "drift" and . != "stale")) then
+       "slice limits unavailable or inactive (" +
+       ([$required[] as $key | select(.limit_status[$key] != "match" and
+                                     .limit_status[$key] != "drift" and .limit_status[$key] != "stale") | $key]
+        | join(", ")) + ")"
+     else empty end] |
+    if length == 0 then "ok" else join(", ") end' "$state" 2>/dev/null)"; then
+    warn "memory pressure: timer sample unavailable for this boot"
+  elif [[ "$summary" == ok ]]; then
+    pass "memory pressure: sampled capabilities and slice limits available"
+  else
+    warn "memory pressure: $summary"
+  fi
+}
+
 # host_profile: HOST_PROFILE, else ops/detect-host.sh.
 host_profile() { printf '%s\n' "${HOST_PROFILE:-$(bash "$ROOT/ops/detect-host.sh" 2>/dev/null)}"; }
 
@@ -577,6 +626,7 @@ audit_live() {
   in_git && before="$(tree_state)"
   live_chezmoi
   live_systemd
+  live_memory_pressure
   live_nix_profile
   live_sysupdate
   live_main_checkout

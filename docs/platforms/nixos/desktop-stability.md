@@ -224,3 +224,88 @@ If verification reports a corrupt file, record its exact name and result private
 ```
 
 For current boot health and read-only EXT4 rescue, use the [first-boot handoff](niri-first-boot-handoff.md).
+
+## Warn-only memory-pressure trial
+
+The monitor samples Linux memory PSI and a bounded shortlist of user and
+system cgroups once per minute. It follows the actual systemd cgroup paths
+through their ancestors. Compare local throttle and max events, PSI deltas and
+refaults using each group's own baseline. Nix builders and containers can
+contribute outside `app.slice`. An I/O stall is supporting evidence. Compare it
+with the backing-device counters. The 7 December capture showed substantial
+service-level reclaim and file refaults with zero instantaneous memory
+`full avg10` at capture. Its overlapping OOM counters left the victim and OOM
+origin unresolved. [ADR-0054](../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md)
+[T-0069](../../work/active/T-0069-memory-pressure-monitor/ticket.md)
+
+The trial enters WARN/CRITICAL after two samples of host or bounded cgroup
+memory `full avg60` at or above 5%/15%. Two samples below 10% downgrade
+CRITICAL, and two below 3% clear WARN. Swap occupancy levels of 80%/95% are
+capacity advisories with clear points below 75%/90%. Expected swap loss and a
+new global kernel OOM are immediately critical on detection. Repeated desktop
+alerts for the same unit and reason have a 10-minute cooldown. Escalations can
+bypass it, and restoration is journalled once. Current, peak and swap bytes
+are tracked separately, including zero swap ceilings. Kernel global and memcg
+OOMs have separate labels. A systemd-oomd journal selection records a queued
+action with unknown completion, even if
+the cgroup disappears before the next poll. A cgroup xattr increase alone
+leaves provenance unknown. During pressure the incident record can include
+sampled paths reported by oomd and possible candidates inferred from its
+monitored roots. Journal evidence records selection separately.
+
+Standalone GNOME leaves swap policy unknown until the owner verifies it.
+A host with verified swap can declare `expectedSwap = "present"` and pin
+device identities with `myConfig.memoryPressureMonitor.swapDevices`. Integrated
+Niri expects `/dev/zram0` when its layout enables zram. Set
+`expectedSwap = "absent"` for an intentionally swap-free profile. That option
+takes precedence over inherited devices. A missing read and confirmed loss are
+distinct states.
+
+GNOME Shell normally owns `org.freedesktop.Notifications`. The stock Niri
+configuration declares no notification daemon. The optional Dux trial can
+claim the same name when started explicitly. Every alert goes to the user
+journal. Desktop delivery requires an active local graphical session and a
+notification name owner on that user's bus. Verify the owner and delivery
+from the session during the trial.
+
+Both desktop profiles leave the timer disabled by default. Ordinary profile
+switches leave the trial off.
+
+1. Before seeking approval, record successful evaluation and build evidence
+   for the opted-in GNOME Home Manager activation package and the integrated
+   Niri system toplevel, which includes its Home Manager activation package.
+   In disposable guests, verify GNOME delivery, the stock Niri journal fallback,
+   journal fallback without a graphical session, and sibling, compositor, and
+   locker survival during a bounded leaf incident. Record overhead measurements
+   and the working generation. After owner approval, set
+   `myConfig.memoryPressureMonitor.enable = true` in only the intended host's
+   Home Manager configuration. On standalone GNOME use `sys-update --apply`
+   from the reviewed clean checkout. On integrated Niri follow the generation
+   staging and boot procedure in the [Niri handoff](niri-first-boot-handoff.md).
+2. In the session, check `systemctl --user list-timers memory-pressure-monitor.timer`
+   and `busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus NameHasOwner s org.freedesktop.Notifications`.
+   Review `journalctl --user -u memory-pressure-monitor.service` and run
+   `bash ops/audit.sh --live` for capability and slice-limit drift. Audit
+   requires complete readback for both managed slices and compares loaded and
+   kernel values with the installed Home Manager policy. The private
+   evidence lives at `${XDG_STATE_HOME:-$HOME/.local/state}/memory-pressure-monitor/`.
+   Each JSONL file is capped at 1 MiB with two rotations. `baseline.json`
+   holds the latest poll, and the evidence log holds transitions and anomalous
+   captures.
+3. To pause the trial, run `systemctl --user stop memory-pressure-monitor.timer`.
+   To remove it on the next managed activation, set
+   `myConfig.memoryPressureMonitor.enable = false`. For generation rollback,
+   use the recorded standalone `sys-update rollback` path on GNOME or select
+   the previous working Niri boot entry with the same graphics variant.
+   Keep the private evidence for review.
+
+### Seven-day observation acceptance
+
+| Measure | Trial acceptance | Observed |
+| --- | --- | --- |
+| Workload coverage | Seven representative days including concurrent builds, agents, browsers and monitoring services. Record missed samples and inactive sessions. | Pending |
+| PSI and attribution | Review every alert with local throttle/max deltas, full PSI, refaults and the limiting ancestor. Transient stalls and high I/O PSI alone produce no memory alarm. | Pending |
+| Swap | Record normal occupancy, any loss and its one recovery event. Check fixture evidence for loss if none occurs naturally. | Pending |
+| OOM and resilience | Target zero new global OOMs. Report kernel memcg, oomd and unknown events separately. Verify desktop, lock and recovery access during ordinary work. | Pending |
+| Delivery and repetition | Verify GNOME delivery, Niri journal fallback and any explicitly configured Niri provider. Confirm cooldown, escalation and clear behaviour. | Pending |
+| Cost and rollback | Record poll wall time and CPU/RSS, D-Bus timing and evidence growth. Confirm the monitor timer can be paused and the prior generation is available. | Pending |

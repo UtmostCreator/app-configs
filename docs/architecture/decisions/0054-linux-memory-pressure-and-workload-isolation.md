@@ -145,3 +145,16 @@ This is a documentation-only proposal. No workstation commands, Nix builds, regr
 [T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md) imported the existing application limit and the shared terminal budget into the integrated Niri user without changing a percentage. It also placed swayidle, swaylock and the polkit agent in `session.slice`. A 4 GiB Niri guest on systemd 262.2 reported the declared percentages in the kernel files, including the swap ceilings with no swap device present. A 64 MiB leaf in the terminal slice absorbed a cgroup OOM while its sibling, the tab and the session kept running. The ticket lists the launch paths that were not exercised.
 
 This ADR stays proposed. The guest result covers the Niri row of the work table. The daily GNOME host items are unchanged: swap diagnosis, launch isolation through Vicinae, Gradle, containers, monitoring and the independent crashes.
+
+## Follow-up note (2026-12-07, desktop monitor trial)
+
+[T-0069](../../work/active/T-0069-memory-pressure-monitor/ticket.md) records the
+gap in the repository's audit and monitoring setup. The proposed trial uses a
+minute-scale, warn-only user timer and bounded local evidence. Both desktop
+profiles leave the timer disabled pending explicit host opt-in. The weekly live
+audit reuses those samples for capability and effective-limit drift reporting.
+The existing activation, resource-limit and swap owners retain responsibility
+for their policies. Stock Niri has a journal fallback. Any later change to
+memory protection, swap policy or oomd needs its own measured decision under
+this ADR. Status remains proposed. Guest delivery, overhead and daily-host
+acceptance are pending.

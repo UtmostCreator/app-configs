@@ -1,0 +1,28 @@
+# T-0069 Desktop memory-pressure monitor
+
+Opened 2026-12-07 · Source: local · Child of T-0068 · Status: implementation for owner review
+
+Add warn-only observation on standalone GNOME and integrated Niri under
+[ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md).
+Take a week of representative measurements before adopting the trial thresholds.
+
+## Gap check on a381fcd4
+
+| Existing owner | Evidence | Capability gap |
+| --- | --- | --- |
+| Home Manager weekly audit | [audit.nix](../../../../nix/modules/home/audit.nix) starts [repo-audit.sh](../../../../nix/modules/home/scripts/repo-audit.sh) on Sunday. The wrapper raises a notification on audit FAIL. | No sustained memory PSI, interval throttle counters, cgroup headroom or expected-swap detection. |
+| Live audit | [ops/audit.sh](../../../../ops/audit.sh) checks failed units, chezmoi drift, profile collisions, updates, checkout state, indexed projects and scratch. This gap check inspected source because the live command checks the owner checkout. | The baseline has no memory metrics or effective limit readback. The live audit now reports capabilities and slice drift from the sampler. |
+| Repository monitoring | [ADR-0037](../../../architecture/decisions/0037-system-monitoring-diagnostics-device-software.md) lists interactive monitors. [NixOS desktop stability](../../../../nix/modules/nixos/desktop-stability.nix) configures SMART, fwupd and opt-in zram. [Project health monitor](../../../../ops/projects/health/monitor.sh) watches workspace checks. | No configured alert path for sustained host/cgroup memory pressure or expected swap loss. The separate observability Compose stack identified in ADR-0054 was outside this checkout. Its active coverage and overhead remain unknown. |
+
+## Acceptance
+
+- Replay sustained and transient PSI, hysteresis, swap loss/recovery, local and
+  hierarchical deltas, recreated groups, OOM provenance and notifier fallback.
+  Check both desktop declarations and verify that the sampler writes only
+  private evidence and state.
+- Before activation, measure poll and notification overhead. In a disposable
+  graphical guest verify timers, notification delivery or journal fallback,
+  and survival of sibling work, compositor and locker during a bounded leaf
+  incident. Use fixtures for global OOM and missing swap.
+- After each approved rollout, complete the seven-day table and record the
+  known-good generation and rollback result. [Desktop stability runbook](../../../platforms/nixos/desktop-stability.md#warn-only-memory-pressure-trial)

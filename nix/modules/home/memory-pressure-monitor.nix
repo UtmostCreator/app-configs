@@ -16,7 +16,20 @@ let
     ];
     text = ''
       monitor_program=${./scripts/memory-pressure-monitor.py}
-      set -- ${lib.escapeShellArgs ([ "--swap" cfg.expectedSwap "--unit-dir" "${config.xdg.configHome}/systemd/user" ] ++ lib.concatMap (device: [ "--swap-device" device ]) cfg.swapDevices)} "$@"
+      set -- ${
+        lib.escapeShellArgs (
+          [
+            "--swap"
+            cfg.expectedSwap
+            "--unit-dir"
+            "${config.xdg.configHome}/systemd/user"
+          ]
+          ++ lib.concatMap (device: [
+            "--swap-device"
+            device
+          ]) cfg.swapDevices
+        )
+      } "$@"
       ${builtins.readFile ./scripts/memory-pressure-monitor.sh}
     '';
   };

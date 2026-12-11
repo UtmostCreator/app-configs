@@ -127,6 +127,52 @@ bind_of() {
     [ "$(bind_of 'Alt\+Space')" = 'Alt+Space { spawn "vicinae" "toggle"; }' ]
 }
 
+# niri's own window management (the defaults of the pinned niri). Without
+# these, monitors, column moves, sizes, floating and numbered workspaces are
+# mouse-only or unreachable.
+@test "niri's window-management actions are bound" {
+    for action in \
+        focus-monitor-left focus-monitor-right focus-monitor-up focus-monitor-down \
+        move-column-to-monitor-left move-column-to-monitor-right \
+        move-column-to-monitor-up move-column-to-monitor-down \
+        move-column-left move-column-right move-window-up move-window-down \
+        move-column-to-first move-column-to-last \
+        consume-or-expel-window-left consume-or-expel-window-right \
+        consume-window-into-column expel-window-from-column \
+        toggle-column-tabbed-display \
+        switch-preset-column-width switch-preset-window-height reset-window-height \
+        set-column-width set-window-height expand-column-to-available-width \
+        center-column toggle-window-floating switch-focus-between-floating-and-tiling \
+        fullscreen-window maximize-window-to-edges maximize-column \
+        move-column-to-workspace-up move-column-to-workspace-down; do
+        echo "action: $action"
+        grep -vE '^[[:space:]]*//' "$KDL" | grep -qE "\{ $action[ ;]"
+    done
+    for n in 1 2 3 4 5 6 7 8 9; do
+        [ "$(bind_of "Mod\\+$n")" = "Mod+$n { focus-workspace $n; }" ]
+        [ "$(bind_of "Mod\\+Ctrl\\+$n")" = "Mod+Ctrl+$n { move-column-to-workspace $n; }" ]
+    done
+}
+
+# On this host Mod+Shift+Page_Up/Down move the column; niri's default moves
+# the whole workspace with those keys.
+@test "Mod+Shift+Page_Up/Down keep moving the column to another workspace" {
+    [ "$(bind_of 'Mod\+Shift\+Page_Up')" = 'Mod+Shift+Page_Up   { move-column-to-workspace-up; }' ]
+    [ "$(bind_of 'Mod\+Shift\+Page_Down')" = 'Mod+Shift+Page_Down { move-column-to-workspace-down; }' ]
+}
+
+@test "Mod+Escape restores shortcuts that an application inhibits" {
+    [ "$(bind_of 'Mod\+Escape')" = 'Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }' ]
+}
+
+@test "every media and brightness key works while the screen is locked" {
+    run grep -cE '^[[:space:]]*XF86(Audio|MonBrightness)' "$KDL"
+    [ "$output" -ge 10 ]
+    if grep -E '^[[:space:]]*XF86(Audio|MonBrightness)' "$KDL" | grep -vF 'allow-when-locked=true'; then
+        return 1
+    fi
+}
+
 # Letter bindings work under the Russian layout in the guest (T-0031 probe).
 @test "the KDL has no Cyrillic twins" {
     run grep -c 'Cyrillic' "$KDL"

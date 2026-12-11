@@ -157,7 +157,7 @@ bind_of() {
 # On this host Mod+Shift+Page_Up/Down move the column; niri's default moves
 # the whole workspace with those keys.
 @test "Mod+Shift+Page_Up/Down keep moving the column to another workspace" {
-    [ "$(bind_of 'Mod\+Shift\+Page_Up')" = 'Mod+Shift+Page_Up   { move-column-to-workspace-up; }' ]
+    [ "$(bind_of 'Mod\+Shift\+Page_Up')" = 'Mod+Shift+Page_Up { move-column-to-workspace-up; }' ]
     [ "$(bind_of 'Mod\+Shift\+Page_Down')" = 'Mod+Shift+Page_Down { move-column-to-workspace-down; }' ]
 }
 

@@ -326,7 +326,8 @@ last() { tail -n 1 "$STATE/evidence.jsonl" | jq -e "$@"; }
     sample 0.00
     last '.alerts[0].level == 2 and (.alerts[0].message | contains("capacity advisory"))'
     [ "$(grep -c -- '--urgency=normal' "$FIXTURE/notifications")" -eq 2 ]
-    ! grep -q -- '--urgency=critical' "$FIXTURE/notifications"
+    run grep -q -- '--urgency=critical' "$FIXTURE/notifications"
+    [ "$status" -eq 1 ]
     swap 100 90
     sample 0.00
     jq -e '.swap.usage == 2' "$STATE/baseline.json"
@@ -484,7 +485,8 @@ last() { tail -n 1 "$STATE/evidence.jsonl" | jq -e "$@"; }
            and ([.groups[] | select(.unit | endswith(".scope"))] | length == 24)
            and (.groups | any(.unit == "app-terminals.slice") and any(.unit == "user@1000.service"))' "$STATE/baseline.json"
     [ ! -e "$FIXTURE/forbidden" ]
-    ! grep -Eq 'GetAll|Environment|ExecStart|ListUnits|ghostty-surface' "$FIXTURE/bus-calls"
+    run grep -Eq 'GetAll|Environment|ExecStart|ListUnits|ghostty-surface' "$FIXTURE/bus-calls"
+    [ "$status" -eq 1 ]
     [ "$(grep -c ' GetUnit ' "$FIXTURE/bus-calls")" -eq 30 ]
     [ "$(grep -c ' get-property ' "$FIXTURE/bus-calls")" -eq 22 ]
 }
@@ -570,7 +572,8 @@ last() { tail -n 1 "$STATE/evidence.jsonl" | jq -e "$@"; }
     last --arg app "$APP" '.oomd_observed_paths == [$app]
         and .oomd_possible_candidate_paths == [$app + "/app-ghostty-surface-transient-one.scope"]
         and .provenance == {}'
-    ! grep -Eq 'private-work|fixture-only-value' "$STATE/evidence.jsonl"
+    run grep -Eq 'private-work|fixture-only-value' "$STATE/evidence.jsonl"
+    [ "$status" -eq 1 ]
     touch "$FIXTURE/no-oomd-owner"
     sample 5.00
     last '.oomd_observed_paths == null and .oomd_possible_candidate_paths == null'

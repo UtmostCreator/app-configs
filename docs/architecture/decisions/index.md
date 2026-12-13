@@ -106,6 +106,7 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0061](0061-linux-cloud-storage-transfer-and-recovery.md) | Linux cloud storage, transfer and recovery | proposed | 2026-12-08 |
 | [0062](0062-linux-system-wide-text-expansion.md) | Linux system-wide text expansion | proposed | 2026-12-08 |
 | [0064](0064-niri-resource-monitoring.md) | Niri resource monitoring: btop, native cgroup and OOM diagnostics, optional GUI trial | partly-decided | 2026-12-13 |
+| [0065](0065-nix-package-discovery.md) | Nix discovery: small executable index and pinned interactive Comma trial, native Nix for repeatable work | proposed | 2026-12-13 |
 
 **Unfinished follow-up (2026-12-08):** ADR-0055–ADR-0062 are proposed Linux desktop/everyday CLI comparisons. Complete weighted matrices, pinned-version evidence, trials and owner decision gates before implementation. ADR-0013, ADR-0048 and ADR-0053 retain desktop-shell, launcher and terminal-workspace trial authority. No package or default changes are authorised by these drafts.
 

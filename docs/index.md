@@ -26,6 +26,7 @@ the topic you need.
 | How bugs are found: every check, the bug types it catches, where it runs (`mise run audit`) | [`bug-detection.md`](reference/bug-detection.md) |
 | Setup index: base requirements, then your platform | [`platforms/index.md`](platforms/index.md) |
 | Investigate Niri memory pressure, workload limits, OOM or GPU usage | [Niri resource diagnostics](platforms/nixos/niri-resource-diagnostics.md) |
+| Find Nix packages and run temporary tools | [Nix package discovery](platforms/nixos/nix-package-discovery.md) |
 | Windows 11 fresh setup: local account, Brave, Git, SSH key, Claude Code | [`windows/setup.md`](platforms/windows/setup.md) |
 | WSL2 setup: wsl.conf, install, readiness checks, macOS differences | [`wsl/setup.md`](platforms/wsl/setup.md) |
 | Windows vs WSL2 choices: edition, where to run Claude, Docker, reboots, restore points | [`wsl/windows-and-wsl.md`](platforms/wsl/windows-and-wsl.md) |

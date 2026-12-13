@@ -29,6 +29,8 @@ One status per row.
 | Overlays, games, runtimes | Overlays, Steam and Aimlabs: P, by hand, out of scope. The VC++, .NET and VSTO runtimes are dependencies: never removed by hand | none | P; runtimes P+W | Pr | Manual |
 
 ## Consequences
+
+- [ADR-0064](0064-niri-resource-monitoring.md) selects the Niri diagnostic baseline and records the optional GUI trial.
 - Nothing is installed or removed by this ADR.
 
 ### Proposed follow-up: ADR-0056 (2026-12-08)

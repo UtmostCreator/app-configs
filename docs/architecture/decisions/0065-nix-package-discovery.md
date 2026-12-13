@@ -65,8 +65,10 @@ adoption for Linux desktop and CLI. Check each WSL profile separately.
 When a profile adopts the wrapper, remove its redundant bare nix-index
 declaration in the same change. Retain macOS's existing package.
 
-The reviewed small wrappers evaluate against the repo's nixpkgs pin.
-Integration, index reads, executable resolution, overhead and the
-release-specific security review remain open. Assess functionality (25%),
+The [disposable Niri VM trial](../../platforms/nixos/nix-package-discovery.md#disposable-niri-vm-result)
+read the small index, matched Comma's GNU hello executable to the exact
+pinned native Nix path, and confirmed that a missing executable exited
+without invoking Nix. Integration, stale attributes, launch failures,
+overhead and release-specific security review remain open. Assess functionality (25%),
 reliability (25%), compatibility (20%), resource use (10%), usability (10%)
 and maintenance (10%) once those measurements exist.

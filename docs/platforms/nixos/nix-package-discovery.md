@@ -56,6 +56,41 @@ Comma. The outer shell limits cover wrapper realisation. Temporary execution
 populates the store. Avoid Comma's install flag and automatic
 command-not-found hooks.
 
+## Disposable Niri VM result
+
+On 2026-12-13, the three requested checks passed on committed revision
+`821e705ffa80b80135c47b292f0d9656d9710d01`. The stock
+`niri-session-vm-test.driver` booted a disposable x86-64 QEMU guest with
+4 GiB RAM. The test authenticated through tuigreet and checked that
+`niri.service` was active. The guest reported NixOS 27.05test, Niri 26.04,
+Nix 2.35.6, nix-index 0.1.11 and Comma 2.4.2.
+
+The host realised the two wrappers and GNU hello using the database revision
+and nixpkgs pin above (`478c8314389ef60a6286b825d8ab363ab62f73bd`). The
+guest used the driver's read-only shared Nix store and registered the fixture
+closures in its own Nix database. The test ran as the ordinary guest user
+with substitution disabled, `NIX_PATH` unset and Comma cache level 0.
+`COMMA_NIXPKGS_FLAKE` pointed to the immutable `path:` from
+`nix flake archive --json "$pin"`. The native reference path came from
+`nix build --offline --no-link --print-out-paths "$COMMA_NIXPKGS_FLAKE#hello"`
+inside the guest and matched the independently realised host fixture.
+
+| Criterion | Result | Evidence |
+| --- | --- | --- |
+| Small executable index works | pass | `nix-locate --whole-name --at-root /bin/hello` and `comma --print-packages hello` returned `hello.out` among the candidates. The small index returned no match for `/lib/libc.so.6`. |
+| Comma uses the exact pin | pass | The test picker selected `hello.out`. Both `comma --print-path hello` and the native reference produced `/nix/store/dcg4mi1h810kl0q5skk995b8nb2idg1g-hello-2.12.3/bin/hello`. Both `comma hello` and `, hello` printed `Hello, world!` and exited successfully. |
+| An executable absent from the index fails safely | pass | For `app-configs-adr0060-no-such-executable-e8143d`, the index returned no candidates. `comma`, `,`, `comma --print-packages` and `comma --print-path` each exited 1, left stdout empty and reported the missing executable on stderr. |
+
+A guest `strace -f -e trace=execve,execveat` recorded the Nix launch for a
+successful `comma --print-path hello` control. The traces of the four
+missing-command checks recorded no Nix launch. The guest user's
+`nix profile list --json` snapshot was identical before and after the
+trial. The guest shut down and the driver exited 0.
+
+This was a preloaded trial of the upstream wrappers. Integrated Home
+Manager ownership, cold-cache downloads, stale indexed attributes,
+executable launch failures and resource costs remain unverified.
+
 ## Before enabling the wrappers in Niri
 
 - Check the guest's installed tools, registry, Nix search path, free memory

@@ -2,6 +2,47 @@
 
 **Fresh installation and recovery.** The Kingston installation has booted on the destination laptop. For that working installation, use the [existing-system upgrade instructions](niri-first-boot-handoff.md#adopt-this-profile-on-an-existing-niri-installation). Keep the working NixOS/GNOME PC available throughout. The milestone is a blank target disk, a fresh home, and an authenticated first Niri login with a working terminal, launcher and network. Record build, VM and laptop results separately in [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md).
 
+## Choose a session or a clean install
+
+**On the existing Niri laptop, keep Niri as the daily session.** This profile
+already uses greetd, tuigreet and swaylock, with GNOME Shell and GDM excluded.
+The GNOME-named screencast portal and GNOME Keyring serve separate roles. Keep
+them until their replacements pass the portal and login tests.
+[GNOME dependency boundary](../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md)
+
+**On a GNOME machine where you need to try both desktops, keep one greeter.**
+The build-only `linux-desktop-pilot` profile already declares GDM, GNOME as
+the default, and Niri as an additional session. Its storage settings are
+placeholders. Use it in a VM, or as a reference when preparing a candidate
+against the target machine's own hardware and storage configuration. Before
+any physical trial, preserve and boot-test a known-good GNOME generation and
+keep a recovery TTY available. [Desktop decision](../../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md)
+
+Save your work, log out of GNOME, select your account at GDM, choose
+**Niri** in the gear menu and sign in. To switch back, log out and select
+**GNOME** there. The session locker protects the running session and unlock
+returns to it. If you need to keep GNOME logged in during an experiment, test
+GDM's **Switch User** with a separate disposable account. Logging out first
+keeps the same account's systemd user services, portals and session
+environment from being shared by two active desktops. Validate both
+sessions' lock/unlock, suspend/resume, display hotplug and login before
+relying on that machine for daily work.
+[GDM session-selection procedure](https://ubuntu.com/project/docs/maintainers/test-plans/desktop-team/GDM/#test-case-1)
+
+**For a clean installation, select the verified Niri installer USB from the
+firmware's one-time UEFI boot menu.** The installer is a separate boot choice
+from the installed OS and its recovery generations. Keep the normal boot
+entry first. Boot the USB for preflight or rescue and explicitly start
+installation only after verifying the intended blank target. Disconnect
+unrelated writable disks for the first install on a machine. Use the
+existing-system upgrade workflow for an already installed Niri disk.
+[Installer media guide](niri-install-media.md) · [NixOS USB boot instructions](https://nixos.org/manual/nixos/stable/#sec-booting-from-usb)
+
+If the GNOME machine later moves to Niri permanently, remove GNOME Shell and
+GDM in a separately reviewed Niri generation after the physical checks and a
+rollback rehearsal. Retain the known-good GNOME generation until the new
+configuration proves reliable.
+
 For an external Kingston alongside Windows, start with the [step-by-step walkthrough](kingston-install-walkthrough.md).
 
 Media preparation has a separate [flash drive and Kingston guide](niri-install-media.md).

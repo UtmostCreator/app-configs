@@ -8,7 +8,7 @@ if [[ ${1:-} == -h || ${1:-} == --help ]]; then
   exit 0
 fi
 
-if (( $# > 1 )); then
+if (($# > 1)); then
   printf 'Expected one user unit. See --help.\n' >&2
   exit 2
 fi

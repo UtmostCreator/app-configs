@@ -202,13 +202,21 @@ setup() {
 @test "ui_run hands the ticker the pid of the shell running the update" {
   run bash -c '
     source "$1/ops/lib/update-ui.sh"; ui_init ""
-    UI_PROGRESS=1 UI_TICK=0.05
-    _ui_progress() { printf "%s\n" "$3" > "$2.watched"; sleep 5; }
-    ui_run step sleep 0.4 > /dev/null
-    watched_file="$UI_LAST_LOG.watched"
+    UI_PROGRESS=1
+    watched_file="$2"
+    _ui_progress() { printf "%s\n" "$3" > "$watched_file"; }
+    await_ticker() {
+      local attempt
+      for ((attempt = 0; attempt < 100; attempt++)); do
+        if [[ -s "$watched_file" ]]; then return 0; fi
+        sleep 0.02
+      done
+      return 1
+    }
+    trap ui_cleanup EXIT
+    ui_run step await_ticker > /dev/null || exit 1
     printf "main=%s ticker-watched=%s\n" "$$" "$(cat "$watched_file")"
-    rm -f -- "$watched_file"; ui_cleanup
-  ' _ "$REPO_ROOT"
+  ' _ "$REPO_ROOT" "$BATS_TEST_TMPDIR/watched"
   [ "$status" -eq 0 ]
   main="${output#main=}"; main="${main%% *}"
   [ "$output" = "main=$main ticker-watched=$main" ]

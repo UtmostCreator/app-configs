@@ -56,13 +56,15 @@ add_conflict() {
     [[ "$output" == *"neither jq nor nix"* ]]
 }
 
-@test "without jq the check borrows it from nixpkgs (a fresh bootstrap has no jq)" {
-    printf '#!/usr/bin/env bash\nprintf "nix %%s\\n" "$*" >> "$CALLS"\n[ "$1" = run ] && exit 0\nprintf "%%s\\n" "$BATS_TEST_TMPDIR/out"\n' >"$STUBS/nix"
+@test "without jq the first-run check borrows it from the flake lock" {
     local t
     for t in bash tail cut sort paste dirname cat sed grep find; do ln -sf "$(command -v "$t")" "$STUBS/$t"; done
+    mkdir -p "$BATS_TEST_TMPDIR/out/bin"
+    ln -s "$(command -v jq)" "$BATS_TEST_TMPDIR/out/bin/jq"
+    add_conflict
     run env PATH="$STUBS" "$BASH" -c "source '$REPO_ROOT/ops/lib/hm-switch.sh'; hm_check_conflicts /repo/nix p; echo status=\$?"
-    [[ "$output" == *"status=0"* ]]
-    grep -q '^nix run nixpkgs#jq -- ' "$CALLS"
+    [[ "$output" == *"status=1"* ]]
+    grep -qx 'nix build --no-link --print-out-paths --no-update-lock-file --no-write-lock-file --inputs-from path:/repo/nix nixpkgs#jq' "$CALLS"
 }
 
 @test "a profile without a manifest is an error" {

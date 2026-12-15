@@ -150,7 +150,8 @@ case \"\$1\" in
     for f in \"\$STUBS\"/*.pending; do [ ! -e \"\$f\" ] || mv \"\$f\" \"\${f%.pending}\"; done ;;
   flake) [ -z \"\${NIX_STUB_SLEEP:-}\" ] || sleep \"\$NIX_STUB_SLEEP\"
     [ -z \"\${NIX_STUB_FLAKE_FAIL:-}\" ] || exit \"\$NIX_STUB_FLAKE_FAIL\" ;;
-  --version) echo 'nix (stub) 0' ;;
+  --version) echo \"\${NIX_STUB_VERSION:-nix (stub) 0}\" ;;
+  --extra-experimental-features) echo 'Version: 2.34.5' ;;
 esac
 [ -z \"\${STUB_FAIL_NIX:-}\" ] || exit \"\$STUB_FAIL_NIX\"
 exit 0"
@@ -353,8 +354,9 @@ restricted_path() {
     run env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     echo "$output"
     [ "$status" -eq 0 ]
-    grep -q 'args=profile install nixpkgs#mise$' "$STUB_LOG"
-    [ "$(grep -c 'nixpkgs#chezmoi\|nixpkgs#lefthook\|nixpkgs#home-manager' "$STUB_LOG")" -eq 0 ]
+    actual="$(grep -F "args=profile install " "$STUB_LOG")"
+    [[ "$actual" == *"args=profile install --no-update-lock-file --no-write-lock-file path:$FAKE/nix#mise" ]]
+    [ "$(grep -Ec '#(chezmoi|lefthook|home-manager)( |$)' "$STUB_LOG")" -eq 0 ]
 }
 
 @test "home-manager is never profile-installed (Home Manager ships it; a copy collides with the first switch)" {
@@ -403,10 +405,14 @@ printf 'curl %s\n' "$out" >>"$STUB_LOG"
 [ -z "${STUB_FAIL_CURL:-}" ] || exit "$STUB_FAIL_CURL"
 cat >"$out" <<INST
 #!/bin/sh
+if [ "\$1" = --version ]; then echo 'nix-installer 3.25.0'; exit 0; fi
 printf 'installer %s\n' "\$*" >>"$STUB_LOG"
 mv "$STUBS/nix.hold" "$STUBS/nix"
 INST
 EOF
+    stub "$STUBS/sha256sum" 'printf "%s  %s\n" 3feff37da1ddc2b08c814706b7e595aca661639a42b96643c7011a08fb3c376c "$1"'
+    stub "$STUBS/uname" 'case "$1" in -s) echo Linux ;; -m) echo x86_64 ;; *) echo Linux ;; esac'
+    export NIX_STUB_VERSION='nix (Determinate Nix 3.25.0) 2.34.5'
     chmod +x "$STUBS/curl"
     restricted_path
     NONIXOS="INSTALL_NIXOS_MARKER=$BATS_TEST_TMPDIR/none INSTALL_OS_RELEASE=$BATS_TEST_TMPDIR/none"
@@ -416,7 +422,7 @@ EOF
     no_nix_host
     run env $NONIXOS USER=utmostcreator STUB_FAIL_CURL=22 PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 22 ]
-    [[ "$output" == *"[install:error] command failed (exit 22): curl"* ]]
+    [[ "$output" == *"[install:error] command failed (exit 22): bootstrap_install_nix"* ]]
     [[ "$output" != *"nix still not on PATH"* ]]
     ! grep -q '^installer' "$STUB_LOG"
 }
@@ -434,8 +440,8 @@ EOF
     no_nix_host
     run env $NONIXOS USER=utmostcreator DRY_RUN=1 PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"would run: curl"*"-o "* ]]
-    [[ "$output" == *"would run: sh "*"install --no-confirm"* ]]
+    [[ "$output" == *"Determinate Nix 3.25.0 (SHA-256 verified)"* ]]
+    [[ "$output" == *"would run: bootstrap_install_nix"* ]]
     [[ "$output" == *"login-user check will run after a real install"* ]]
     [[ "$output" != *"| sh"* ]]
     [ ! -e "$STUB_LOG" ]

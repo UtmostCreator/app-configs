@@ -27,8 +27,8 @@
 # into the nix profile as a bootstrap tool, so it always collides on the first
 # switch. hm_switch removes that element (after resolving the binary it still
 # needs) and any other collision still stops, fail closed. install.sh no longer
-# installs it; with no home-manager on PATH the switch runs it through
-# `nix run nixpkgs#home-manager`.
+# installs it; with no home-manager on PATH the switch runs the repository's
+# locked Home Manager package.
 
 # shellcheck source=ops/lib/profile-conflicts.sh
 source "${BASH_SOURCE[0]%/*}/profile-conflicts.sh"
@@ -84,16 +84,21 @@ hm_check_conflicts() {
   if [[ ! -e "$manifest" && ! -e "$(dirname "$manifest")" ]]; then
     return 0
   fi
-  # A fresh bootstrap has a nix profile but often no jq yet. Installing jq into
-  # the profile would itself collide with Home Manager, so borrow it from nixpkgs.
+  # Keep jq out of the profile so the first Home Manager switch can own it.
   if ! command -v jq >/dev/null 2>&1; then
-    if command -v nix >/dev/null 2>&1; then
-      jq() { nix run nixpkgs#jq -- "$@"; }
-    else
+    if ! command -v nix >/dev/null 2>&1; then
       HM_CHECK_MSG="cannot check nix-profile conflicts: neither jq nor nix is on PATH"
       HM_CHECK_FIX="put nix on PATH (source /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh)"
       return 2
     fi
+    local jq_out jq_flake
+    jq_flake="path:$(selection_url_path "${flake_dir#path:}")"
+    if ! jq_out="$(nix build --no-link --print-out-paths --no-update-lock-file --no-write-lock-file \
+      --inputs-from "$jq_flake" nixpkgs#jq)" || [[ ! -x "$jq_out/bin/jq" ]]; then
+      HM_CHECK_MSG="cannot check nix-profile conflicts: could not build jq from the flake lock"
+      return 2
+    fi
+    local PATH="$jq_out/bin:$PATH"
   fi
   if [[ ! -f "$manifest" ]]; then
     HM_CHECK_MSG="cannot check nix-profile conflicts: $manifest is missing"
@@ -128,16 +133,17 @@ hm_check_conflicts() {
 # failing the switch. Home Manager aborts when that backup already exists, so
 # the failure message names the way out.
 hm_switch_raw() {
-  local flake_dir="$1" profile="$2" rc=0 hm
+  local flake_dir="$1" profile="$2" rc=0 hm package_ref
   selection_args
   # HM_BIN: a binary hm_switch resolved before removing the profile element that
-  # provided it. No home-manager at all (a fresh machine): run it from nixpkgs.
+  # provided it. A fresh machine runs the locked Home Manager package.
   if [[ -n "${HM_BIN:-}" ]]; then
     hm=("$HM_BIN")
   elif command -v home-manager >/dev/null 2>&1; then
     hm=(home-manager)
   else
-    hm=(nix run nixpkgs#home-manager --)
+    package_ref="path:$(selection_url_path "${flake_dir#path:}")#home-manager"
+    hm=(nix run --no-update-lock-file --no-write-lock-file "$package_ref" --)
   fi
   "${hm[@]}" switch -b "$HM_BACKUP_EXT" --flake "$flake_dir#$profile" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} || rc=$?
   if ((rc == 0)); then

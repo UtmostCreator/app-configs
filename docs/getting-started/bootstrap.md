@@ -146,8 +146,16 @@ environment; while bootstrapping you may push with
 warning because the push was not scanned. A *verified* environment has the
 tools from `nix/modules/home/dev.nix` installed, so an ordinary push with
 the hooks enabled is scanned and the test task really runs. The local hooks
-can be bypassed (`SKIP_HOOKS=1`, `--no-verify`), and no independent CI scan
-enforces it yet; that backstop is tracked in T-0058.
+can be bypassed (`SKIP_HOOKS=1`, `--no-verify`). The independent GitHub
+security workflow checks committed history after a push or PR. Its first
+hosted run is pending under T-0058.
+
+## Bootstrap reproducibility
+
+The Linux and Apple Silicon macOS entry points download a pinned Determinate
+installer asset when Nix is missing, check its SHA-256, then verify the installed
+client and daemon before continuing. Missing base tools are resolved from the
+repository lock. Existing Nix installations follow the usual preflight.
 
 ## Dependency updates
 

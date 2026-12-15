@@ -92,6 +92,8 @@ source "$REPO_ROOT/ops/lib/hm-switch.sh"
 source "$REPO_ROOT/ops/lib/selection.sh"
 # shellcheck source=ops/lib/preflight.sh
 source "$REPO_ROOT/ops/lib/preflight.sh"
+# shellcheck source=ops/lib/bootstrap-nix.sh
+source "$REPO_ROOT/ops/lib/bootstrap-nix.sh"
 # shellcheck source=ops/lib/chezmoi-source.sh
 source "$REPO_ROOT/ops/lib/chezmoi-source.sh"
 
@@ -161,14 +163,15 @@ fi
 DEGRADED=()
 
 # ─── 1. Nix ──────────────────────────────────────────────────────────────────
+fresh_nix=false
 if ! command -v nix >/dev/null 2>&1; then
   if [[ "$MODE" == "dry-run" ]]; then
-    log "would: install Nix (Determinate Systems installer)"
+    log "would: install Determinate Nix $BOOTSTRAP_NIX_VERSION (SHA-256 verified)"
   else
-    log "Installing Nix (Determinate Systems installer)…"
-    curl --proto '=https' --tlsv1.2 -sSf -L \
-      https://install.determinate.systems/nix \
-      | sh -s -- install --no-confirm
+    [[ -e /etc/NIXOS ]] && fail "NixOS but 'nix' not on PATH — open a login shell and re-run"
+    log "Installing Determinate Nix $BOOTSTRAP_NIX_VERSION…"
+    bootstrap_install_nix
+    fresh_nix=true
   fi
 else
   log "nix: $(nix --version 2>/dev/null | head -n1)"
@@ -193,24 +196,27 @@ fi
 
 have_nix=false
 command -v nix >/dev/null 2>&1 && have_nix=true
+if $fresh_nix; then bootstrap_verify_nix || fail "installed Nix verification failed"; fi
 
 # ─── 2. Base tools via nix profile ──────────────────────────────────────────
-# TODO(T-0008 follow-up): these are unpinned nixpkgs#... (current channel
-# registry); pin them via repo flake outputs.
+# Keep individual profile entries so Home Manager can take over its executable.
 if [[ "$MODE" == "dry-run" ]]; then
   if $have_nix; then
-    log "would: nix profile install nixpkgs#{chezmoi,mise,home-manager,lefthook}"
+    log "would: install missing locked tools from $REPO_ROOT/nix (chezmoi, mise, home-manager, lefthook)"
   else
     log "missing nix; with --yes would install Nix first, then base tools"
   fi
 else
   $have_nix || fail "nix install completed but 'nix' is still not on PATH (open a new shell and re-run)"
-  log "Installing base tools via nix profile…"
-  nix profile install \
-    nixpkgs#chezmoi \
-    nixpkgs#mise \
-    nixpkgs#home-manager \
-    nixpkgs#lefthook
+  base_ref="path:$(selection_url_path "$REPO_ROOT/nix")"
+  missing_base=()
+  for cmd in chezmoi mise home-manager lefthook; do
+    command -v "$cmd" >/dev/null 2>&1 || missing_base+=("$base_ref#$cmd")
+  done
+  if (( ${#missing_base[@]} )); then
+    log "Installing missing base tools from the locked flake…"
+    nix profile install --no-update-lock-file --no-write-lock-file "${missing_base[@]}"
+  fi
   for cmd in chezmoi mise home-manager lefthook; do
     command -v "$cmd" >/dev/null 2>&1 \
       || fail "expected '$cmd' on PATH after nix profile install"
@@ -222,7 +228,7 @@ if [[ "$MODE" == "dry-run" ]]; then
   log "would: nix flake check $REPO_ROOT/nix"
 else
   log "Validating nix flake (./nix)…"
-  nix flake check "$REPO_ROOT/nix"
+  nix flake check --no-update-lock-file --no-write-lock-file "$REPO_ROOT/nix"
 fi
 
 # ─── 4. chezmoi ─────────────────────────────────────────────────────────────

@@ -348,11 +348,26 @@ mutated() { grep -Eq '^(nix profile|nix flake|chezmoi (init|apply)|mise (trust|i
     bs_fixture
     bs --yes
     [ "$status" -eq 0 ]
-    grep -q '^nix profile install' "$CALLS"
+    if grep -q '^nix profile install' "$CALLS"; then return 1; fi
     grep -q '^chezmoi apply' "$CALLS"
     grep -q '^home-manager switch' "$CALLS"
     grep -qx 'doctor.sh ' "$CALLS"
     [[ "$output" == *"bootstrap complete"* ]]
+}
+
+@test "bootstrap installs a missing tool using the locked flake" {
+    bs_fixture
+    ln -s "$(command -v mv)" "$BSYS/mv"
+    mv "$BSTUBS/mise" "$BSTUBS/mise.pending"
+    cat >>"$BSTUBS/nix-install-tools" <<'STUB'
+#!/usr/bin/env bash
+mv "${0%/*}/mise.pending" "${0%/*}/mise"
+STUB
+    chmod +x "$BSTUBS/nix-install-tools"
+    sed -i '/^exit 0$/i [[ "$1 ${2:-}" != "profile install" ]] || exec "${0%/*}/nix-install-tools"' "$BSTUBS/nix"
+    bs --yes
+    [ "$status" -eq 0 ]
+    grep -F "nix profile install --no-update-lock-file --no-write-lock-file path:$FX/nix#mise " "$CALLS"
 }
 
 @test "bootstrap --yes installs the git hooks, then checks them; lefthook install is never run" {

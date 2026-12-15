@@ -94,6 +94,16 @@
         system: treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} ./treefmt.nix
       );
 
+      bootstrapPackages =
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          inherit (pkgs) chezmoi mise lefthook;
+          home-manager = home-manager.packages.${system}.default;
+        };
+
       # Per-profile extra overlays. nix-openclaw's overlay adds top-level
       # attrs (openclaw, qmd, ...), so only the profile that uses it gets it.
       # TEMPORARY: the OpenClaw stack is built from nixpkgs-last-good (see the
@@ -239,8 +249,18 @@
       # Pinned nix-darwin CLI (from the nix-darwin input) so bootstrap can run
       # it before darwin-rebuild is installed:
       #   sudo nix run <repo>/nix#darwin-rebuild -- switch --flake <repo>/nix#macos
-      packages.${vars.profiles.macos.system}.darwin-rebuild =
+      packages.aarch64-darwin.darwin-rebuild =
         nix-darwin.packages.${vars.profiles.macos.system}.darwin-rebuild;
+
+      packages.x86_64-linux.chezmoi = (bootstrapPackages "x86_64-linux").chezmoi;
+      packages.x86_64-linux.mise = (bootstrapPackages "x86_64-linux").mise;
+      packages.x86_64-linux.lefthook = (bootstrapPackages "x86_64-linux").lefthook;
+      packages.x86_64-linux.home-manager = (bootstrapPackages "x86_64-linux").home-manager;
+
+      packages.aarch64-darwin.chezmoi = (bootstrapPackages "aarch64-darwin").chezmoi;
+      packages.aarch64-darwin.mise = (bootstrapPackages "aarch64-darwin").mise;
+      packages.aarch64-darwin.lefthook = (bootstrapPackages "aarch64-darwin").lefthook;
+      packages.aarch64-darwin.home-manager = (bootstrapPackages "aarch64-darwin").home-manager;
 
       packages.x86_64-linux.disko = inputs.disko.packages.x86_64-linux.disko;
 

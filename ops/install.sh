@@ -148,6 +148,8 @@ esac
 
 # shellcheck source=ops/lib/preflight.sh
 source "$REPO_ROOT/ops/lib/preflight.sh"
+# shellcheck source=ops/lib/bootstrap-nix.sh
+source "$REPO_ROOT/ops/lib/bootstrap-nix.sh"
 
 # Test guard (ops/lib/preflight.sh): under bats, never mutate the real home or
 # the real repository.
@@ -437,27 +439,21 @@ esac
 
 # ── 2. Nix ──────────────────────────────────────────────────────────────────
 step "Nix"
+fresh_nix=false
 if have nix; then
   log "nix present: $(nix --version 2>/dev/null | head -n1)"
 elif is_nixos; then
   fail "NixOS but 'nix' not on PATH — open a login shell and re-run"
 else
-  warn "Nix not found; installing via Determinate Systems installer (non-NixOS)."
-  # Download to a file, then run it. In `curl | sh` a failed download is hidden
-  # by the pipe (sh just reads an empty script and exits 0).
-  if [[ "$DRY_RUN" == 1 ]]; then
-    nix_installer="${TMPDIR:-/tmp}/nix-installer.XXXXXX"
-  else
-    nix_installer="$(mktemp)" || fail "cannot create a temp file for the Nix installer"
-    CLEANUP+=("$nix_installer")
-  fi
-  run curl --proto '=https' --tlsv1.2 -sSfL -o "$nix_installer" https://install.determinate.systems/nix
-  run sh "$nix_installer" install --no-confirm
+  warn "Nix not found; installing Determinate Nix $BOOTSTRAP_NIX_VERSION (SHA-256 verified)."
+  run bootstrap_install_nix
+  [[ "$DRY_RUN" == 1 ]] || fresh_nix=true
 fi
 
 # Test seams INSTALL_NIX_DEFAULT_PROFILE / INSTALL_ETC_PROFILE_D / NIX_PATH_REFRESH=0
 # are honoured inside preflight_refresh_nix_path (ops/lib/preflight.sh).
 preflight_refresh_nix_path
+if $fresh_nix; then bootstrap_verify_nix || fail "installed Nix verification failed"; fi
 have nix || { [[ "$DRY_RUN" == 1 ]] || fail "nix still not on PATH after install"; }
 if ((USER_CHECKED == 0)); then
   if have nix; then
@@ -478,17 +474,18 @@ step "Base tools (chezmoi, mise, lefthook)"
 # (programs.home-manager.enable), so a profile copy collides with the first
 # switch (ops/lib/hm-switch.sh). The switch runs it through `nix run` when it is
 # not on PATH, and removes a copy an earlier install left behind.
+base_ref="path:$(selection_url_path "$REPO_ROOT/nix")"
 missing_base=()
-for t in chezmoi mise lefthook; do have "$t" || missing_base+=("nixpkgs#$t"); done
+for t in chezmoi mise lefthook; do have "$t" || missing_base+=("$base_ref#$t"); done
 if (( ${#missing_base[@]} )); then
-  RUN_EXPECT="1-5 minutes (downloads)" run nix profile install "${missing_base[@]}"
+  RUN_EXPECT="1-5 minutes (downloads)" run nix profile install --no-update-lock-file --no-write-lock-file "${missing_base[@]}"
 else
   log "base tools already present"
 fi
 
 # ── 4. flake check ──────────────────────────────────────────────────────────
 step "Validate flake"
-RUN_EXPECT="1-10 minutes on a first install (evaluates every profile)" run nix flake check "$REPO_ROOT/nix"
+RUN_EXPECT="1-10 minutes on a first install (evaluates every profile)" run nix flake check --no-update-lock-file --no-write-lock-file "$REPO_ROOT/nix"
 
 # ── 4b. install selection ───────────────────────────────────────────────────
 # Which groups and profile this host installs (nix/profiles/*.toml, the local

@@ -39,7 +39,7 @@ case "$1 ${2:-}" in
     # Like the real thing: the element's binary leaves PATH with it.
     for n in "$@"; do jq --arg n "$n" 'del(.elements[$n])' "$m" >"$m.new" && mv "$m.new" "$m"; rm -f "$STUBS/$n"; done ;;
   "build --no-link") printf '%s\n' "$OUT" ;;
-  run*) printf 'nix-run %s\n' "$*" >>"$CALLS"; shift; [ "$1" = nixpkgs#home-manager ] && { shift; [ "$1" = -- ] && shift; "$STORE/home-manager/bin/home-manager" "$@"; } ;;
+  run*) printf 'nix-run %s\n' "$*" >>"$CALLS"; shift; [ "$1 $2" = "--no-update-lock-file --no-write-lock-file" ] || exit 2; shift 2; [[ "$1" == path:*#home-manager ]] && { shift; [ "$1" = -- ] && shift; "$STORE/home-manager/bin/home-manager" "$@"; } ;;
 esac
 exit 0
 STUB
@@ -93,8 +93,15 @@ refute_remove() { if grep -q 'profile remove' "$CALLS"; then echo "unexpected re
     run hm_switch /repo/nix wsl
     echo "$output"
     [ "$status" -eq 0 ]
-    grep -qx 'nix run nixpkgs#home-manager -- switch -b hm-bak --flake /repo/nix#wsl-nixos' "$CALLS"
+    grep -qx 'nix run --no-update-lock-file --no-write-lock-file path:/repo/nix#home-manager -- switch -b hm-bak --flake /repo/nix#wsl-nixos' "$CALLS"
     no manifest_has home-manager
+}
+
+@test "the Home Manager fallback accepts a prefixed path with spaces" {
+    rm "$STUBS/home-manager"
+    run hm_switch_raw 'path:/repo with space/nix' wsl-nixos
+    [ "$status" -eq 0 ]
+    grep -Fq 'nix run --no-update-lock-file --no-write-lock-file path:/repo%20with%20space/nix#home-manager -- switch' "$CALLS"
 }
 
 @test "a genuine user collision still fails closed, and nothing is removed" {

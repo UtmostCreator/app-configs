@@ -1,0 +1,37 @@
+Source: local
+
+# T-0074: Stabilise the Codebase Memory MCP dashboard
+
+Status: startup restart path reproduced with stubs; live root cause unverified
+
+## Baseline and reproduction
+
+On 2026-12-15, the loopback health check on port 9749 received no HTTP response.
+The UI service was in auto-restart after its main process received SIGTERM.
+That snapshot does not identify who sent the signal.
+
+The UI has its own startup HTTP check and restart backoff. The separate
+two-minute health timer also requests a restart after any failed HTTP probe.
+I ran the health command from `nix/modules/home/dev.nix` with fixture commands.
+It requested a restart with the simulated UI both activating and active when
+HTTP was unavailable. It did not request a restart when HTTP was ready.
+This confirms the command can request a restart during startup. It does not
+prove the timer caused the live SIGTERM.
+
+## Acceptance
+
+- Compare real startup, HTTP readiness, health-timer firing and termination
+  timestamps. Establish the cause of the live failure separately from the
+  reproduced startup race.
+- Keep the UI's startup check and systemd backoff responsible for
+  initialisation and auto-restart. The periodic health check must leave an
+  activating or auto-restarting instance alone. Retain recovery for a
+  running UI whose listener stops responding.
+- Add regressions for an activating UI, a unit in auto-restart, a healthy
+  running UI, and a running UI whose listener fails. Verify they produce
+  the intended restart decisions using disposable state.
+- Verify the dashboard responds during an observation window covering at
+  least three health checks, with zero unnecessary health-triggered
+  restarts. Compare startup time, failed HTTP probes, restart count, and
+  available memory and CPU counters. Preserve existing MCP clients and
+  shared indexes.

@@ -1,0 +1,24 @@
+Source: local
+
+# T-0073: Diagnose OpenClaw gateway configuration exits
+
+Status: investigation pending
+
+## Baseline
+
+On 2026-12-15, the Linux user unit `openclaw-gateway.service` was in
+`activating (auto-restart)` after 30 restarts. Its last process exit was
+78 (`EX_CONFIG`), and the next restart delay was 10 minutes. The backoff is
+working. The specific configuration failure is unverified.
+
+## Acceptance
+
+- Identify the rejecting setting or startup condition with a safe, sanitised
+  diagnostic and reproduce it with a disposable configuration. Protect
+  pairing state and credentials during diagnosis.
+- Correct the cause through the owning configuration or startup path. Add a
+  regression test for the reproduced failure and retain the existing backoff.
+- Verify gateway readiness and a Telegram round trip. Observe for at least
+  three configured maximum backoff intervals with zero unexpected restarts.
+- Record before and after elapsed observation time, restart counts, and
+  available service memory and CPU counters. Keep the existing gateway.

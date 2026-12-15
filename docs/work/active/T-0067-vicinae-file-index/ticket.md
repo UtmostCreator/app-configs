@@ -2,7 +2,7 @@ Source: local
 
 # T-0067: Bound Vicinae file indexing on Linux
 
-Status: search scope agreed. Local exclusion configuration and live verification pending.
+Status: bounded roots committed. Local rollout and live verification pending.
 
 Opened 2026-12-06. The owner asked to document the Vicinae index growth and
 exclude Git internals, temporary files and other low-value paths while keeping
@@ -25,6 +25,12 @@ worktrees, backups and temporary directories. On disk, `~/.cache` accounted for
 held about 56,000 files. Those are source-tree measurements, independent of the
 database size. The clipboard database was measured separately at 302 MB plus
 external clipboard data. Clipboard cleanup has its own owner.
+
+On 2026-12-15, the database had grown to 15.81 GB. The service's active
+timestamp preceded `22291ac1`, which declared the bounded roots and
+exclusions. This does not prove which settings the active indexer was
+using. Read back the effective roots after deployment and use 15.81 GB as
+the new on-disk baseline.
 
 ## Cause and supported controls
 
@@ -100,7 +106,12 @@ present at rebuild time.
   Only existing configured roots should have successful full scans. Confirm a
   known document and project source file appear, and a known file in a
   skipped subtree is absent.
-- [ ] Open an application, use recent projects and open clipboard history.
+- [ ] Open an application, use recent projects and open clipboard history
+  through the existing shortcuts.
+- [ ] Compare database plus sidecar bytes, indexed row count, and indexer
+  memory and CPU or disk activity after startup and scan completion. Record
+  a substantial reduction from the 15.81 GB baseline with the measured
+  reduction stated. Preserve the old index until verification passes.
 
 The [desktop stability runbook](../../../platforms/nixos/desktop-stability.md#vicinae-file-index)
 covers apply, one-time rebuild, measurement and rollback. Keep the old index

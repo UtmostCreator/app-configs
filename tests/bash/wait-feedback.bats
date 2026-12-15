@@ -32,11 +32,6 @@ slow() { sleep 3; echo "payload"; return "${1:-0}"; }
     [[ "${stderr_lines[-1]}" == *"done"*"exit 0"* ]]
 }
 
-@test "stdout carries only the command's own output" {
-    run --separate-stderr wait_run "x" "y" slow
-    [ "$output" = payload ]
-}
-
 @test "the ticker is gone afterwards on success" {
     wait_run "x" "y" slow >/dev/null 2>&1
     local pid; pid="$(cat "$WAIT_TICKER_PIDFILE")"

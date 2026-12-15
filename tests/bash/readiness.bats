@@ -40,7 +40,7 @@ stub() { printf '#!/bin/sh\nexit 0\n' >"$S/$1"; chmod +x "$S/$1"; }
     [[ "$output" == *"[TODO] no secret scanner"* ]]
 }
 
-@test "unknown argument is rejected on stderr with exit 2" {
+@test "unknown argument is rejected on stderr with exit 64" {
     run --separate-stderr bash "$SCRIPT" --bogus
     [ "$status" -eq 64 ]
     [[ "$stderr" == *"unknown argument"* ]]

@@ -229,11 +229,11 @@ EOF
 @test "install-record.sh uses no bash 4 features, reads no input and sources cleanly with mapfile disabled" {
     local f="$REPO_ROOT/ops/lib/install-record.sh"
     run grep -nE '(^|[^[:alnum:]_])read[[:space:]]' "$f"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     run grep -nE '(declare|local|typeset) +-[A-Za-z]*[An]|(^|[^[:alnum:]_])(mapfile|readarray)([^[:alnum:]_]|$)' "$f"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     run grep -nE '\$\{[A-Za-z_]+(,,|\^\^)|&>>|\|&' "$f"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     run env -i PATH="$PATH" HOME="$HOME" APP_CONFIGS_STATE_DIR="$APP_CONFIGS_STATE_DIR" bash -c '
         enable -n mapfile readarray
         set -euo pipefail

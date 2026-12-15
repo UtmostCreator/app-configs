@@ -371,8 +371,10 @@ host_file_fixture() { # host_file_fixture <value> <hostProfile-line> <gui-line>
 @test "no warning when HOST_PROFILE is set or the host file is absent" {
   host_file_fixture linux-cli 'hostProfile: "linux-desktop"' 'gui: true'
   HOST_PROFILE=linux-cli run bash "$FAKE/ops/update-all.sh"
-  [[ "$output" != *"detected host"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Report only"* && "$output" != *"detected host"* ]]
   rm -f "$APP_CONFIGS_HOST_FILE"
   run bash "$FAKE/ops/update-all.sh"
-  [[ "$output" != *"detected host"* ]]
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Report only"* && "$output" != *"detected host"* ]]
 }

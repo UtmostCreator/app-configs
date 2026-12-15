@@ -33,6 +33,6 @@ EOF
 
 @test "pr-watch: event lookup passes the name via strenv, not interpolation" {
     run grep -F 'events.\"$name\"' "$P/github/pr-watch.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     grep -Fq 'strenv' "$P/github/pr-watch.sh"
 }

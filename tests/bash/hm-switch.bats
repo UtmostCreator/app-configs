@@ -180,7 +180,7 @@ mk_selection() {
 
 @test "selection: no prompt can run in hm-switch.sh, selection.sh, selection-facts.sh, selection-diff.sh, install-record.sh or selection-preview.sh" {
     run grep -nE '(^|[^[:alnum:]_])read[[:space:]]' "$REPO_ROOT/ops/lib/hm-switch.sh" "$REPO_ROOT/ops/lib/selection.sh" "$REPO_ROOT/ops/lib/selection-facts.sh" "$REPO_ROOT/ops/lib/selection-diff.sh" "$REPO_ROOT/ops/lib/install-record.sh" "$REPO_ROOT/ops/lib/selection-preview.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }
 
 @test "selection: a directory with a space, ?, # or % is percent-encoded in the URL and the printed form" {

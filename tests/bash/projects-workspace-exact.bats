@@ -119,6 +119,6 @@ fn_of() {
 
 @test "verify-workspace.sh: session probe uses an exact target" {
     run grep -E 'has-session -t "\$SESSION"' "$REPO_ROOT/ops/projects/health/verify-workspace.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     grep -Fq 'has-session -t "=$SESSION"' "$REPO_ROOT/ops/projects/health/verify-workspace.sh"
 }

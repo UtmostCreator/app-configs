@@ -707,8 +707,8 @@ JSON
   [ "$status" -ne 0 ]
   [[ "$output" == *"snapshot failed"* ]]
   [[ "$output" == *"managed exploded"* ]]
-  run ! grep -q '^nix flake update' "$STUB_LOG"
-  run ! grep -q '^home-manager switch' "$STUB_LOG"
+  run -1 grep -q '^nix flake update' "$STUB_LOG"
+  run -1 grep -q '^home-manager switch' "$STUB_LOG"
 }
 
 # ── T-0010 lock, run id, metadata, pruning ──────────────────────────────────
@@ -1148,7 +1148,7 @@ STUB
   grep -q '^lefthook run pre-commit --no-stage-fixed --no-auto-install$' "$STUB_LOG"
   # lefthook itself is never asked to install or uninstall hooks.
   run grep -E '^lefthook (un)?install' "$STUB_LOG"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
 }
 
 @test "S46b: a failing git hook check is a warning that says how to repair it" {
@@ -2037,7 +2037,7 @@ mk_selection() {
   # the check stays on the committed default, like CI
   grep -q '^nix flake check' "$STUB_LOG"
   run grep -E '^nix flake .*override-input' "$STUB_LOG"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
 }
 
 @test "selection: without a local file every host command line is unchanged" {
@@ -2058,7 +2058,7 @@ mk_selection() {
   [ "$status" -eq 1 ]
   grep -q -- '--override-input selection' "$STUB_LOG"
   run grep -E '^(chezmoi apply|home-manager switch)' "$STUB_LOG"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
 }
 
 @test "selection: no prompt runs in an update (stdin closed, selection present)" {
@@ -2066,7 +2066,7 @@ mk_selection() {
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup --skip-verify </dev/null
   [ "$status" -eq 0 ]
   run grep -nE 'selection_(preview|write|prompt)|read -p' "$REPO_ROOT/ops/update-all.sh" "$REPO_ROOT/ops/lib/hm-switch.sh" "$REPO_ROOT/ops/ci.sh"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
 }
 
 # ── T-0043: the applied-state record ────────────────────────────────────────

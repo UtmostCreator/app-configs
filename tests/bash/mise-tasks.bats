@@ -98,6 +98,6 @@ staged_whitespace_repo() {
     HOST_PROFILE=macos PATH="$S:$PATH" run bash -c "$(task_body sync:dry-run)"
     [ "$status" -eq 0 ]
     run grep -q '^darwin-rebuild' "$LOG"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     grep -q '^nix build --no-link --dry-run --no-update-lock-file ./nix#darwinConfigurations.macos.system' "$LOG"
 }

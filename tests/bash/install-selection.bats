@@ -366,7 +366,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [ "$status" -eq 0 ]
     grep -q 'Preview (nothing applied)' "$BATS_TEST_TMPDIR/stdout.txt"
     run grep -F '[Y/n]' "$BATS_TEST_TMPDIR/stdout.txt"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }
 
 @test "--reconfigure on a TTY pre-selects the current effective values" {
@@ -869,7 +869,7 @@ preview_sourcers() {
     local f
     for f in ops/update-all.sh ops/bootstrap.sh ops/lib/hm-switch.sh ops/audit.sh; do
         run grep -n 'selection-preview' "$REPO_ROOT/$f"
-        [ "$status" -ne 0 ] || { echo "$f names selection-preview"; return 1; }
+        [ "$status" -eq 1 ] || { echo "$f names selection-preview"; return 1; }
     done
 }
 
@@ -887,23 +887,6 @@ preview_sourcers() {
     [[ "$output" == *"ops/update-all.sh"* ]]
     [[ "$output" == *"ops/lib/hm-switch.sh"* ]]
     [[ "$output" == *"ops/lib/selection.sh"* ]]
-}
-
-@test "AC7g: seeded: sourcing selection-preview.sh from another script is caught, a comment is not" {
-    local copy="$BATS_TEST_TMPDIR/seed"
-    mkdir -p "$copy/ops/lib"
-    cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-all.sh" "$copy/ops/"
-    cp "$REPO_ROOT/ops/lib/selection.sh" "$REPO_ROOT/ops/lib/selection-preview.sh" "$REPO_ROOT/ops/lib/hm-switch.sh" "$copy/ops/lib/"
-    run preview_sourcers "$copy"
-    [ -z "$output" ]
-    printf '# source ops/lib/selection-preview.sh is not allowed here\n' >>"$copy/ops/update-all.sh"
-    run preview_sourcers "$copy"
-    [ -z "$output" ]
-    printf '\nsource "$REPO_ROOT/ops/lib/selection-preview.sh"\n' >>"$copy/ops/update-all.sh"
-    printf '\n. "${BASH_SOURCE[0]%%/*}/selection-preview.sh"\n' >>"$copy/ops/lib/hm-switch.sh"
-    run preview_sourcers "$copy"
-    [[ "$output" == *"ops/update-all.sh"* ]]
-    [[ "$output" == *"ops/lib/hm-switch.sh"* ]]
 }
 
 # facts_callers <root>: every file under ops, scripts, home, nix and mise.toml
@@ -948,7 +931,7 @@ facts_sourcers() {
     local f
     for f in ops/bootstrap.sh ops/lib/hm-switch.sh ops/audit.sh; do
         run grep -n 'selection-facts' "$REPO_ROOT/$f"
-        [ "$status" -ne 0 ] || { echo "$f names selection-facts"; return 1; }
+        [ "$status" -eq 1 ] || { echo "$f names selection-facts"; return 1; }
     done
 }
 
@@ -971,24 +954,6 @@ facts_sourcers() {
     [[ "$output" != *"ops/install.sh"* ]]
 }
 
-@test "T-0043: seeded: sourcing selection-facts.sh from another script is caught, a comment is not" {
-    local copy="$BATS_TEST_TMPDIR/seed"
-    mkdir -p "$copy/ops/lib"
-    cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-all.sh" "$copy/ops/"
-    cp "$REPO_ROOT/ops/lib/selection.sh" "$REPO_ROOT/ops/lib/selection-facts.sh" "$REPO_ROOT/ops/lib/hm-switch.sh" "$copy/ops/lib/"
-    run facts_sourcers "$copy"
-    [ -z "$output" ]
-    printf '# source ops/lib/selection-facts.sh is not allowed here\n' >>"$copy/ops/lib/hm-switch.sh"
-    run facts_sourcers "$copy"
-    [ -z "$output" ]
-    printf '\nsource "$REPO_ROOT/ops/lib/selection-facts.sh"\n' >>"$copy/ops/lib/hm-switch.sh"
-    printf '\n. "${BASH_SOURCE[0]%%/*}/selection-facts.sh"\n' >>"$copy/ops/lib/selection.sh"
-    run facts_sourcers "$copy"
-    [[ "$output" == *"ops/lib/hm-switch.sh"* ]]
-    [[ "$output" == *"ops/lib/selection.sh"* ]]
-    [[ "$output" != *"ops/update-all.sh"* ]]
-}
-
 # diff_sourcers <root>: every file that sources selection-diff.sh, except
 # update-all.sh, the only script that runs --selection-diff.
 diff_sourcers() {
@@ -1001,7 +966,7 @@ diff_sourcers() {
     [ -z "$output" ] || { echo "$output"; return 1; }
     grep -Eq '^ *source "\$REPO_ROOT/ops/lib/selection-diff\.sh"' "$REPO_ROOT/ops/update-all.sh"
     run grep -n 'selection-diff\.sh' "$REPO_ROOT/ops/install.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }
 
 # record_sourcers <root>: every file that sources install-record.sh, except
@@ -1018,37 +983,42 @@ record_sourcers() {
     grep -Eq '^source "\$REPO_ROOT/ops/lib/install-record\.sh"' "$REPO_ROOT/ops/update-all.sh"
 }
 
-@test "T-0043: seeded: sourcing install-record.sh from another script is caught, a comment is not" {
-    local copy="$BATS_TEST_TMPDIR/seed"
-    mkdir -p "$copy/ops/lib"
-    cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-all.sh" "$copy/ops/"
-    cp "$REPO_ROOT/ops/lib/hm-switch.sh" "$copy/ops/lib/"
-    run record_sourcers "$copy"
-    [ -z "$output" ]
-    printf '# source ops/lib/install-record.sh is not allowed here\n' >>"$copy/ops/lib/hm-switch.sh"
-    run record_sourcers "$copy"
-    [ -z "$output" ]
-    printf '\nsource "$REPO_ROOT/ops/lib/install-record.sh"\n' >>"$copy/ops/lib/hm-switch.sh"
-    run record_sourcers "$copy"
-    [[ "$output" == *"ops/lib/hm-switch.sh"* ]]
-}
-
-@test "T-0043: seeded: sourcing selection-diff.sh from install.sh or a library is caught, update-all.sh and a comment are not" {
-    local copy="$BATS_TEST_TMPDIR/seed"
-    mkdir -p "$copy/ops/lib"
-    cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-all.sh" "$copy/ops/"
-    cp "$REPO_ROOT/ops/lib/selection.sh" "$REPO_ROOT/ops/lib/hm-switch.sh" "$copy/ops/lib/"
-    run diff_sourcers "$copy"
-    [ -z "$output" ]
-    printf '# source ops/lib/selection-diff.sh is not allowed here\n' >>"$copy/ops/install.sh"
-    run diff_sourcers "$copy"
-    [ -z "$output" ]
-    printf '\nsource "$REPO_ROOT/ops/lib/selection-diff.sh"\n' >>"$copy/ops/install.sh"
-    printf '\n. "${BASH_SOURCE[0]%%/*}/selection-diff.sh"\n' >>"$copy/ops/lib/hm-switch.sh"
-    run diff_sourcers "$copy"
-    [[ "$output" == *"ops/install.sh"* ]]
-    [[ "$output" == *"ops/lib/hm-switch.sh"* ]]
-    [[ "$output" != *"ops/update-all.sh"* ]]
+# One seeded test for the four sourcer checks (preview, facts, diff, record):
+# each helper is clean on a copy of the real scripts, ignores a comment that
+# names its library, and flags a real source line (or a dot-source) added to a
+# script that may not load it. The diff library is also refused from install.sh.
+@test "seeded: sourcing a guarded selection library from a forbidden script is caught, a comment is not" {
+    local helper lib victim seeded
+    for helper in preview_sourcers:selection-preview facts_sourcers:selection-facts \
+        diff_sourcers:selection-diff record_sourcers:install-record; do
+        lib="${helper#*:}"; helper="${helper%%:*}"
+        local copy="$BATS_TEST_TMPDIR/seed-$lib"
+        mkdir -p "$copy/ops/lib"
+        cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-all.sh" "$REPO_ROOT/ops/bootstrap.sh" "$copy/ops/"
+        cp "$REPO_ROOT/ops/lib/"{selection,hm-switch,selection-preview,selection-facts,selection-diff,install-record}.sh "$copy/ops/lib/"
+        run "$helper" "$copy"
+        [ -z "$output" ] || { echo "$helper: clean copy flagged: $output"; return 1; }
+        printf '# source ops/lib/%s.sh is not allowed here\n' "$lib" >>"$copy/ops/lib/hm-switch.sh"
+        run "$helper" "$copy"
+        [ -z "$output" ] || { echo "$helper: a comment was flagged: $output"; return 1; }
+        printf '\nsource "$REPO_ROOT/ops/lib/%s.sh"\n' "$lib" >>"$copy/ops/lib/hm-switch.sh"
+        printf '\n. "${BASH_SOURCE[0]%%%%/*}/%s.sh"\n' "$lib" >>"$copy/ops/lib/selection.sh"
+        seeded="ops/lib/hm-switch.sh ops/lib/selection.sh"
+        if [ "$lib" = selection-preview ]; then
+            printf '\nsource "$REPO_ROOT/ops/lib/%s.sh"\n' "$lib" >>"$copy/ops/update-all.sh"
+            seeded="$seeded ops/update-all.sh"
+        elif [ "$lib" = selection-diff ]; then
+            printf '\nsource "$REPO_ROOT/ops/lib/%s.sh"\n' "$lib" >>"$copy/ops/install.sh"
+            seeded="$seeded ops/install.sh"
+        fi
+        run "$helper" "$copy"
+        for victim in $seeded; do
+            [[ "$output" == *"$victim"* ]] || { echo "$helper: $victim not caught: $output"; return 1; }
+        done
+        if [ "$lib" != selection-preview ]; then
+            [[ "$output" != *"ops/update-all.sh"* ]] || { echo "$helper flagged update-all.sh"; return 1; }
+        fi
+    done
 }
 
 @test "AC7g: sourcing selection.sh or hm-switch.sh does not load the preview code" {

@@ -73,7 +73,8 @@ refused() {
 
 @test "cleanup.sh without --apply is a report and still runs" {
     run env PATH="$STUBS:$PATH" bash "$OUTSIDE/ops/cleanup.sh"
-    [[ "$output" != *"from a bats test"* ]]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[cleanup:report]"* && "$output" != *"from a bats test"* ]]
 }
 
 @test "uninstall.sh --apply refuses an outside repo" {

@@ -128,14 +128,14 @@ not_called() { run grep -q -- "$1" "$STUB_LOG"; [ "$status" -ne 0 ]; }
   grep -q '^nix-collect-garbage $' "$STUB_LOG"
 }
 
-@test "non-numeric protected generation is rejected before anything runs" {
+@test "a missing, empty or non-numeric --protect-hm-generation value is rejected before anything runs" {
   clean --apply --yes --gc --protect-hm-generation abc
   [ "$status" -ne 0 ]
   [ ! -s "$STUB_LOG" ]
-}
-
-@test "--protect-hm-generation without a value is rejected" {
   clean --apply --yes --protect-hm-generation
+  [ "$status" -ne 0 ]
+  [ ! -s "$STUB_LOG" ]
+  clean --apply --yes --gc --protect-hm-generation ""
   [ "$status" -ne 0 ]
   [ ! -s "$STUB_LOG" ]
 }
@@ -165,12 +165,6 @@ STUB
   [[ "$output" == *"protection not established"* ]]
   not_called 'nix-collect-garbage'
   not_called 'remove-generations'
-}
-
-@test "empty --protect-hm-generation value is rejected, nothing runs" {
-  clean --apply --yes --gc --protect-hm-generation ""
-  [ "$status" -ne 0 ]
-  [ ! -s "$STUB_LOG" ]
 }
 
 @test "PROTECT_HM_GENERATIONS set but with no valid id is rejected" {

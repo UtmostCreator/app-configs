@@ -57,7 +57,7 @@ new_release_fixture() {
   [[ "$output" == *"stable release: 9.9.9"* ]]
   [[ "$output" == *"would change"* ]]
   cmp "$REPO_ROOT/nix/packages/codebase-memory-mcp/release.json" "$LOCK"
-  run ! rg -q '127.0.0.1' "$CURL_LOG"
+  run -1 rg -q '127.0.0.1' "$CURL_LOG"
 }
 
 @test "apply writes the genuinely different release, with its checksums" {
@@ -167,8 +167,8 @@ STUB
   run bash "$FAKE/ops/update-codebase-memory-mcp.sh" --apply
   [ "$status" -eq 0 ]
   rg -F 'home-manager switch' "$CALL_LOG"
-  run ! rg -q systemctl "$CALL_LOG"
-  run ! rg -q '127.0.0.1' "$CURL_LOG"
+  run -1 rg -q systemctl "$CALL_LOG"
+  run -1 rg -q '127.0.0.1' "$CURL_LOG"
 }
 
 @test "broken dashboard fails apply and keeps the lock of the live generation" {
@@ -192,7 +192,7 @@ STUB
   [[ "$output" == *"home-manager generations"* ]]
   [[ "$output" != *"Activation failed; restored previous release.json"* ]]
   # `run !` replaces $output, so keep it after the output assertions.
-  run ! rg -q '127.0.0.1' "$CURL_LOG"
+  run -1 rg -q '127.0.0.1' "$CURL_LOG"
 }
 
 @test "failed home-manager switch skips systemd and restores the previous release lock" {
@@ -203,7 +203,7 @@ STUB
   cmp "$LOCK" "$BATS_TEST_TMPDIR/original-lock"
   [[ "$output" == *"restored previous release.json"* ]]
   [[ "$output" != *"new generation"* ]]
-  run ! rg -q systemctl "$CALL_LOG"
+  run -1 rg -q systemctl "$CALL_LOG"
 }
 
 @test "apply fails when the activated binary is the wrong version" {

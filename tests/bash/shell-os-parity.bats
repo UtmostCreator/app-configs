@@ -11,7 +11,8 @@ setup_file() {
             "path:$REPO_ROOT/nix#homeConfigurations.wsl.pkgs.zsh.out" 2>/dev/null | head -n1)"
         [ -n "$p" ] && export BATS_ZSH="$p/bin/zsh"
     else
-        export BATS_ZSH="$(command -v zsh)"
+        BATS_ZSH="$(command -v zsh || true)"   # empty means: the zsh tests skip
+        export BATS_ZSH
     fi
 }
 
@@ -77,6 +78,7 @@ macos_only='Library/Application Support|/Applications/Herd|/opt/homebrew'
     f="$(render linux dot_zshrc.tmpl)"
     run env -i HOME="$BATS_TEST_TMPDIR" PATH="/usr/bin:/bin" TERM=dumb \
         "$BATS_ZSH" -c "source $f" 2>&1
+    [ "$status" -eq 0 ]
     [ -z "$output" ]
 }
 

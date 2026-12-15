@@ -656,6 +656,8 @@ prepare_existing() {
   printf '{ }\n' > "$FIX/configuration.nix"
   run env HOST_PROFILE=linux-desktop SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" \
     USER_NAME=alice SYSTEM_TIMEZONE=Europe/London bash "$REPO_ROOT/ops/system-setup.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"[system-setup:report]"*"Target user: alice"* ]]
   [[ "$output" != *"systemPackages"* ]]
   [[ "$output" != *"experimental-features"* ]]
 }

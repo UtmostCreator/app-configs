@@ -717,7 +717,7 @@ last_run() { # last_run <meta text>
     [ "$output" = 0 ]
     # and no command that reads content is given the path
     run grep -nE '(cat|source|head|tail|sed|awk|grep|sha256sum|shasum|od|xxd)[[:space:]]+[^#|;]*(SD_MACHINE_DATA_REL|personal\.yaml)' "$f"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }
 
 @test "a temporary worktree without the machine data reports it missing and does not borrow the main checkout's file" {

@@ -630,9 +630,10 @@ drift() { # drift <repo> <profile>: run the library function, capture its lines
     local warn_pos chezmoi_pos
     warn_pos="$(printf '%s' "$output" | grep -bo 'detected host: linux-cli' | head -n1 | cut -d: -f1)"
     chezmoi_pos="$(printf '%s' "$output" | grep -bo 'chezmoi (init' | head -n1 | cut -d: -f1)"
+    [ -n "$warn_pos" ]
+    [ -n "$chezmoi_pos" ]
     [ "$warn_pos" -lt "$chezmoi_pos" ]
     [ "$(sha256sum "$FAKE/home/.chezmoidata/personal.yaml")" = "$before" ]
-    # the chezmoi apply stub ran only after the warning, never with a changed file
     grep -q '^chezmoi' "$STUB_LOG"
 }
 

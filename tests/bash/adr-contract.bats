@@ -157,7 +157,7 @@ dir_of() { printf '%s/docs/architecture/decisions' "$1"; }
 }
 
 @test "seeded: a missing index row, a stale index status and a duplicate row are caught" {
-    local c="$BATS_TEST_TMPDIR/repo"; repo_copy "$c"; local i="$(dir_of "$c")/index.md"
+    local c="$BATS_TEST_TMPDIR/repo"; repo_copy "$c"; local i; i="$(dir_of "$c")/index.md"
     seed "$i" '/\[0009\](/d'
     seed "$i" 's/^\(| \[0014\].*\)| decided |/\1| trial |/'
     grep '^| \[0001\]' "$i" >>"$i.dup"; sed -i '/^## Layers/e cat '"$i.dup" "$i"

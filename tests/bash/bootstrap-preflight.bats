@@ -62,13 +62,6 @@ STUB
 dry_run() { run env PATH="$STUBS:$PATH" HOST_PROFILE="${HOST_PROFILE:-linux-desktop}" bash "$REPO_ROOT/ops/bootstrap.sh" --dry-run; }
 apply() { run env PATH="$STUBS:$PATH" HOST_PROFILE=linux-desktop bash "$FAKE/ops/bootstrap.sh" --yes; }
 
-@test "a dry run never runs chezmoi init (it writes ~/.config/chezmoi)" {
-    dry_run
-    [ "$status" -eq 0 ]
-    refute_grep '^chezmoi init' "$CALLS"
-    [[ "$output" == *"would: chezmoi init"* ]]
-}
-
 @test "bootstrap enables nix-command for its username eval on a Nix that lacks it" {
     # show-config reports no features and eval refuses without nix-command, as a
     # real Nix does. Bootstrap must turn the features on for this run (not
@@ -197,14 +190,6 @@ host_checks() {
     apply
     [ "$status" -eq 0 ]
     [ -f "$FAKE/home/.chezmoidata/personal.yaml" ]
-}
-
-@test "apply initialises chezmoi and a failing diff stops before anything is applied" {
-    FAIL_DIFF=1 apply
-    [ "$status" -ne 0 ]
-    grep -q "^chezmoi init --source=$FAKE" "$CALLS"
-    refute_grep '^chezmoi apply' "$CALLS"
-    refute_grep '^home-manager' "$CALLS"
 }
 
 @test "apply switches Home Manager with -b hm-bak" {

@@ -703,7 +703,19 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
 }
 
 @test "--live scratch: du is always called with -x (one filesystem)" {
-    grep -q 'du -x -k --max-depth=1' "$REPO_ROOT/ops/audit.sh"
+    export T_TMPDIR="$BATS_TEST_TMPDIR/scratch"
+    rm -f "$BIN/du"
+    {
+        printf '#!/usr/bin/env bash\n'
+        printf 'printf "%%s\\n" "$*" >>%q\n' "$BATS_TEST_TMPDIR/du-args"
+        printf '%s\n' 'printf "1\t%s\n" "${@: -1}"'
+    } >"$BIN/du"
+    chmod +x "$BIN/du"
+    audit --live
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ -s "$BATS_TEST_TMPDIR/du-args" ]
+    run grep -Evq -- '^-x -k --max-depth=1 -- ' "$BATS_TEST_TMPDIR/du-args"
+    [ "$status" -eq 1 ]
 }
 
 # -- default mode and the read-only guarantee ----------------------------------

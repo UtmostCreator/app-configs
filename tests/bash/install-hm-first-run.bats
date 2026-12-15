@@ -133,5 +133,5 @@ refute_remove() { if grep -q 'profile remove' "$CALLS"; then echo "unexpected re
 
 @test "the install base-tools step no longer profile-installs home-manager" {
     run grep -nE 'for t in chezmoi mise home-manager lefthook' "$REPO_ROOT/ops/install.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }

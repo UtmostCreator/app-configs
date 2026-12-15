@@ -9,52 +9,11 @@ setup() {
     # exported XDG_CONFIG_HOME (tests that want a selection set their own).
     export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/no-selection"
     mkdir -p "$STUBS"
-    PROC="$BATS_TEST_TMPDIR/version"
     # Isolate from the host: no inherited WSL env or WSL filesystem markers.
     unset WSL_DISTRO_NAME
     export DETECT_HOST_WSL_RUN="$BATS_TEST_TMPDIR/no-wsl-run" DETECT_HOST_WSL_INTEROP="$BATS_TEST_TMPDIR/no-wsl-interop"
     # The host is not NixOS unless a test says so (wsl maps to wsl-nixos there).
     export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-NIXOS" DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release"
-}
-
-fake_uname() {
-    printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"
-    chmod +x "$STUBS/uname"
-}
-
-detect() {
-    PATH="$STUBS:$PATH" DETECT_HOST_PROC_VERSION="$PROC" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" run env -u HOST_PROFILE \
-        bash "$REPO_ROOT/ops/detect-host.sh"
-}
-
-# ── host detection ──────────────────────────────────────────────────────────
-
-@test "detect-host: Darwin is macos" {
-    fake_uname Darwin
-    detect
-    [ "$status" -eq 0 ]
-    [ "$output" = "macos" ]
-}
-
-@test "detect-host: WSL2 kernel is wsl" {
-    fake_uname Linux
-    echo 'Linux version 6.6.87.2-microsoft-standard-WSL2 (gcc) #1 SMP' >"$PROC"
-    detect
-    [ "$output" = "wsl" ]
-}
-
-@test "detect-host: plain Linux is linux-desktop, not wsl" {
-    fake_uname Linux
-    echo 'Linux version 6.18.33 (nixbld@localhost) #1-NixOS SMP' >"$PROC"
-    detect
-    [ "$output" = "linux-desktop" ]
-}
-
-@test "detect-host: HOST_PROFILE override wins and is validated" {
-    run env HOST_PROFILE=wsl bash "$REPO_ROOT/ops/detect-host.sh"
-    [ "$output" = "wsl" ]
-    run env HOST_PROFILE=windows bash "$REPO_ROOT/ops/detect-host.sh"
-    [ "$status" -ne 0 ]
 }
 
 # ── chezmoi source resolution ───────────────────────────────────────────────
@@ -319,7 +278,7 @@ mutated() { grep -Eq '^(nix profile|nix flake|chezmoi (init|apply)|mise (trust|i
     bs --dry-run
     [ "$status" -eq 0 ]
     run grep -Eq '^(chezmoi|nix flake|home-manager)' "$CALLS"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }
 
 @test "bootstrap is dry-run by default and ignores the MODE env var" {
@@ -461,7 +420,7 @@ STUB
     [[ "$output" != *"bootstrap complete"* ]]
     grep -q '^chezmoi diff' "$CALLS"
     run grep -Eq '^(chezmoi apply|home-manager|mise|snapshot-home)' "$CALLS"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }
 
 @test "bootstrap prompts on stderr, so redirected stdout does not hide them" {
@@ -538,8 +497,11 @@ STUB
     bs_fixture
     STUB_FAIL="chezmoi diff" bs --yes
     [ "$status" -ne 0 ]
+    grep -q '^chezmoi init' "$CALLS"
     run grep -q '^chezmoi apply' "$CALLS"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    run grep -q '^home-manager' "$CALLS"
+    [ "$status" -eq 1 ]
 }
 
 @test "bootstrap fails when the switch preview fails and never switches" {
@@ -585,7 +547,7 @@ STUB
     grep -q "^nix build --no-link $FX/nix#darwinConfigurations.macos.system" "$CALLS"
     grep -q "^sudo nix --extra-experimental-features nix-command flakes run $FX/nix#darwin-rebuild -- switch --flake $FX/nix#macos" "$CALLS"
     run grep -q 'darwin-rebuild check' "$CALLS"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }
 
 @test "bootstrap macOS with darwin-rebuild on PATH uses sudo darwin-rebuild" {
@@ -594,7 +556,7 @@ STUB
     [ "$status" -eq 0 ]
     grep -q "^sudo darwin-rebuild switch --flake $FX/nix#macos" "$CALLS"
     run grep -q "^sudo nix " "$CALLS"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }
 
 @test "bootstrap reports a degraded ssh-agent step instead of plain success" {
@@ -685,10 +647,12 @@ bs_nohost() { # like bs, but HOST_PROFILE stays unset
     bs_hostfile linux-cli
     printf 'hostProfile: "linux-cli"\ngui: false\n' >"$FX/home/.chezmoidata/personal.yaml"
     bs_nohost --dry-run
-    [[ "$output" != *"detected host"* ]]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Host: linux-cli"* && "$output" != *"detected host"* ]]
     printf 'hostProfile: "linux-desktop"\ngui: true\n' >"$FX/home/.chezmoidata/personal.yaml"
     bs --dry-run
-    [[ "$output" != *"detected host"* ]]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Host: linux-cli"* && "$output" != *"detected host"* ]]
 }
 
 @test "bootstrap dry-run on wsl: the preview and the switch name the same output (wsl without NixOS, wsl-nixos with it)" {

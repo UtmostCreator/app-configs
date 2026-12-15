@@ -141,7 +141,7 @@ NIX
 
 @test "managed template never marks conflict patterns deletable" {
   run grep -E '^\(\?d\).*sync-conflict' "$REPO_ROOT/reference/syncthing/obsidian.stignore"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   grep -qxF '**.sync-conflict-*' "$REPO_ROOT/reference/syncthing/obsidian.stignore"
 }
 
@@ -159,7 +159,7 @@ OLD
   run bash "$SCRIPT" --apply --folder "$FOLDER"
   [ "$status" -eq 0 ]
   run grep -E '^\(\?d\).*sync-conflict' "$FOLDER/.stignore"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   grep -qxF 'my-own-rule' "$FOLDER/.stignore"
   all_survive
 }

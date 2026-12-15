@@ -56,5 +56,8 @@ setup() {
         "$REPO_ROOT/ops/projects/logging/test/log-workspace.bats"
     alive=0; tmux -S "$sock" has-session -t mine 2>/dev/null && alive=1
     tmux -S "$sock" kill-server 2>/dev/null || true
+    # the nested run must really have executed tests, or "alive" proves nothing
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"ok "* ]] || { echo "nested bats ran no test: $output"; return 1; }
     [ "$alive" -eq 1 ] || { echo "the test run killed the caller's tmux server"; return 1; }
 }

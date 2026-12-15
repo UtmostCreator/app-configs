@@ -160,7 +160,7 @@ lib_state() {
     done
     # the inline copy in readiness.sh is gone
     run grep -n 'readlink -f' "$REPO_ROOT/ops/readiness.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }
 
 @test "T-0009: the library uses no bash 4 feature (it runs from install.sh on a fresh Mac)" {

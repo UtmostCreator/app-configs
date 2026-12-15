@@ -50,7 +50,7 @@ setup() {
     [[ "$output" != *"'yq'"* ]]
 }
 
-@test "unknown argument is rejected on stderr with exit 2" {
+@test "unknown argument is rejected on stderr with exit 64" {
     run --separate-stderr bash "$DOCTOR" --bogus
     [ "$status" -eq 64 ]
     [[ "$stderr" == *"unknown argument"* ]]

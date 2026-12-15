@@ -133,16 +133,6 @@ called() { grep -qxF "$1" "$STUB_LOG"; }
     [ "$status" -eq 1 ]
 }
 
-@test "update-all runs the installer and then --check; uninstall unsets hooksPath and deletes dest" {
-    cd "$REPO_ROOT"
-    grep -q 'install-git-hooks.sh' ops/update-all.sh
-    grep -q 'install-git-hooks.sh" --check' ops/update-all.sh
-    grep -q 'core.hooksPath' ops/uninstall.sh
-    grep -q 'app-configs-hooks' ops/uninstall.sh
-    run grep -nE '^[^#]*lefthook +uninstall' ops/uninstall.sh
-    [ "$status" -eq 1 ]
-}
-
 # ── pre-commit: refusal and the invariant ───────────────────────────────────
 
 @test "a partially staged path with spaces, brackets and a star is refused; nothing changes" {
@@ -749,15 +739,6 @@ STUB
     run install_hooks --check
     [ "$status" -eq 0 ]
     [[ "$output" == *"global core.hooksPath"* ]]
-}
-
-@test "update-all installs the hooks before its COMMIT phase" {
-    cd "$REPO_ROOT"
-    inst="$(grep -n 'install-git-hooks.sh' ops/update-all.sh | head -1 | cut -d: -f1)"
-    commit="$(grep -n 'commit --only "${COMMIT_ARGS\[@\]}"' ops/update-all.sh | head -1 | cut -d: -f1)"
-    [ -n "$inst" ]
-    [ -n "$commit" ]
-    [ "$inst" -lt "$commit" ]
 }
 
 # ── --check ─────────────────────────────────────────────────────────────────

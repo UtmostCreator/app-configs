@@ -187,7 +187,7 @@ bind_of() {
 
 @test "the GNOME host does not import the Niri module" {
     run grep -rl 'niri-window-actions' "$REPO_ROOT/nix/hosts/linux-desktop"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
 }
 
 # --- Evaluated config (needs nix) ---------------------------------------------

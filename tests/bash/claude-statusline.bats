@@ -401,8 +401,9 @@ remote_setup() {
 @test "git cache is per repo" {
     export STATUSLINE_GIT_TTL=5
     make_repo "$WORK/second" trunk
-    run statusline
+    statusline >/dev/null    # prime the cache for the first repo
     run statusline "$(jq -n --arg d "$WORK/second" '{workspace: {project_dir: $d, current_dir: $d}}')"
+    [ "$status" -eq 0 ]
     [[ "$output" == "second ⎇ trunk │ "* ]]
 }
 
@@ -477,18 +478,6 @@ FULLER='{"context_window": {"remaining_percentage": 45.2}}'
     [ "${lines[0]}" = "advanced-gym main │ Opus:H │ Ctx 55% │ 5h 72% · 7d 41%" ]
 }
 
-@test "every line fits the terminal for widths down to 60" {
-    edit_tracked
-    full="$(jq -n --argjson a "$FULL" --argjson b "$FULLER" --argjson c "$EXTRAS" '$a * $b * $c')"
-    for cols in 200 140 125 119 100 90 80 70 60; do
-        COLUMNS=$cols run statusline "$full"
-        [ "$status" -eq 0 ]
-        for l in "${lines[@]}"; do
-            [ "$(width "$l")" -le "$cols" ] || { echo "cols=$cols width=$(width "$l"): $l"; false; }
-        done
-    done
-}
-
 @test "minimal layout gives up effort first, then the lower quota, then the other" {
     export COLUMNS=53
     run statusline "$FULL"
@@ -503,7 +492,8 @@ FULLER='{"context_window": {"remaining_percentage": 45.2}}'
 
 @test "the statusline does not print the permission/auto mode (native footer owns it)" {
     run statusline '{"permission_mode": "auto", "vim": {"mode": "NORMAL"}}'
-    [[ "$output" != *auto* ]]
+    [ "$status" -eq 0 ]
+    [[ "$output" == "advanced-gym"* && "$output" != *auto* ]]
 }
 
 @test "one invocation stays fast" {
@@ -543,7 +533,8 @@ cache_file() {
     mkdir -p -m 700 "$(dirname "$file")"
     printf '%s\tevil\033[31mbranch\t0\t0\t0\t0\t0\t0\t0\t0\n' "$NOW" >"$file"
     run bash -c "jq -n --arg d '$REPO' '{workspace: {project_dir: \$d, current_dir: \$d}}' | bash '$SCRIPT'"
-    [[ "$output" != *evil* ]]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"advanced-gym"* && "$output" != *evil* ]]
 }
 
 @test "cache: a symlinked cache directory is not followed or chmodded" {
@@ -636,7 +627,8 @@ cache_file() {
 @test "bars appear only on the full layout" {
     export COLUMNS=100
     run statusline '{"rate_limits": {"seven_day": {"used_percentage": 41}}}'
-    [[ "$output" != *█* && "$output" != *░* ]]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"7d 41%"* && "$output" != *█* && "$output" != *░* ]]
 }
 
 @test "NO_COLOR: no escape codes at all, same layout" {
@@ -704,13 +696,13 @@ cache_file() {
     done
 }
 
-@test "width: no line exceeds the terminal at 60, 80, 100, 120 and 160 columns" {
+@test "width: no line exceeds the terminal from 60 to 200 columns, across the layout breakpoints, in UTF-8 and C locales" {
     edit_tracked
     full="$(jq -n --argjson a "$FULL" --argjson b "$FULLER" --argjson c "$EXTRAS" \
         '$a * $b * $c * {agent: {name: "release-auditor"}, cost: {total_cost_usd: 12.34, total_duration_ms: 3720000},
           prompt_cache: {caching_observed: true, warm: false, hit_ratio: 0.42},
           rate_limits: {five_hour: {used_percentage: 90, resets_at: 1738425040}, seven_day: {used_percentage: 97, resets_at: 1738679200}}}')"
-    for cols in 60 80 100 120 160; do
+    for cols in 200 160 140 125 120 119 100 90 80 70 60; do
         for loc in C.UTF-8 C; do
             LC_ALL=$loc COLUMNS=$cols run statusline "$full"
             [ "$status" -eq 0 ]

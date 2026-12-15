@@ -382,7 +382,7 @@ release_fixture() {
     run release_target
     [ "$status" -ne 0 ]
     run grep -q cryptsetup "$calls"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     unset failing_call
     # A mount the profile does not know keeps the mapper open as well.
     release_fixture
@@ -390,7 +390,7 @@ release_fixture() {
     run release_target
     [ "$status" -ne 0 ]
     run grep -q cryptsetup "$calls"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     unset leftover
     release_fixture
     mapper_left=1

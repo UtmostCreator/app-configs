@@ -140,19 +140,19 @@ casks() {
         "${args[@]}" --apply 'cs: map (c: c.name) cs'
 }
 
-# hmjson <host> <fixture> <attr under config>: evaluate to JSON.
+# hmjson <host> <fixture> <attr under config> [nix eval args]: evaluate to JSON.
 hmjson() {
-    local args=()
-    mapfile -t args < <(sel "$2")
-    timeout 600 nix eval --json "path:$REPO_ROOT/nix#homeConfigurations.$1.config.$3" "${args[@]}"
+    local host="$1" fixture="$2" attr="$3" args=()
+    shift 3
+    mapfile -t args < <(sel "$fixture")
+    timeout 600 nix eval --json "path:$REPO_ROOT/nix#homeConfigurations.$host.config${attr:+.$attr}" \
+        "${args[@]}" "$@"
 }
 
 # pkgs <host> <fixture>: sorted package names of home.packages, as JSON.
 pkgs() {
-    local args=()
-    mapfile -t args < <(sel "$2")
-    timeout 600 nix eval --json "path:$REPO_ROOT/nix#homeConfigurations.$1.config.home.packages" \
-        "${args[@]}" --apply 'ps: map (x: x.pname or x.name or "") ps' | jq -c 'sort'
+    hmjson "$1" "$2" home.packages \
+        --apply 'ps: builtins.sort builtins.lessThan (map (x: x.pname or x.name or "") ps)'
 }
 
 # recorded <name>: a value recorded by setup_file; on an empty value, print the
@@ -446,14 +446,17 @@ validate_fixture() {
 # ── Phase 3: WSL2 (AC15) ──
 
 @test "AC15: the wsl profile evaluates with a non-default selection" {
-    run --separate-stderr hmjson wsl media-go-off myConfig.groups
+    run --separate-stderr hmjson wsl media-go-off "" --apply 'c: {
+        inherit (c.myConfig) groups;
+        packages = map (x: x.pname or x.name or "") c.home.packages;
+    }'
     [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
-    run jq -e '. == {go: false, macInput: true, media: false, security: true}' <<<"$output"
-    [ "$status" -eq 0 ]
-    run --separate-stderr pkgs wsl media-go-off
-    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
-    run jq -e '(["ffmpeg","go"] - . == ["ffmpeg","go"]) and (["fish","ripgrep","git"] - . == [])' <<<"$output"
-    [ "$status" -eq 0 ]
+    run jq -e '
+        .groups == {go: false, macInput: true, media: false, security: true}
+        and (.packages | (["ffmpeg","go"] - . == ["ffmpeg","go"])
+            and (["fish","ripgrep","git"] - . == []))
+    ' <<<"$output"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
 # selection_dir with a WSL-style environment. The directory must come from the

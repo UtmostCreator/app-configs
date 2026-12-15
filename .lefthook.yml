@@ -1,3 +1,5 @@
+no_tty: true
+
 pre-commit:
   parallel: false
   commands:
@@ -9,7 +11,7 @@ pre-commit:
 pre-push:
   commands:
     validate-config:
-      run: bash ops/validate-config.sh
+      run: bash ops/validate-config.sh --quiet
     shared-prepush:
       use_stdin: true
       # Ensure old dispatchers reach the protocol check even on fileless pushes.

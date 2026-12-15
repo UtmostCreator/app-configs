@@ -891,3 +891,17 @@ nochezmoi_path() {
     [ "$status" -ne 0 ]
     [ "$(grep -c 'collides with chezmoi source' <<<"$output")" -eq 1 ]
 }
+
+@test "quiet mode reports text coverage and preserves validation failures" {
+    git -C "$R" add -A
+    run bash "$R/ops/validate-config.sh" --quiet
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PASS configuration invariants"* ]]
+    [[ "$output" == *"NOT RUN Nix evaluation"* ]]
+    [[ "$output" != *"[OK]"* ]]
+    printf 'wrong\n' > "$R/.chezmoiroot"
+    run bash "$R/ops/validate-config.sh" --quiet
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"[FAIL]"* ]]
+    [[ "$output" != *"PASS configuration invariants"* ]]
+}

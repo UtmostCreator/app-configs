@@ -2,7 +2,7 @@ Source: local
 
 # T-0072: Fix pre-push scan coverage and reporting (bug)
 
-Status: in progress
+Status: implemented locally; native macOS verification pending
 Priority: P0 confirmed local security coverage defect
 Relates to: T-0051, T-0058
 
@@ -22,4 +22,9 @@ Relates to: T-0051, T-0058
 
 ## Verification status
 
-Reproductions and baseline tests are complete. Implementation, acceptance tests, installation verification and before-and-after performance measurement remain open.
+- The coverage commit passed the hook regressions before reporting changes. The installed dispatcher was refreshed from that commit and passed `--check`.
+- The combined changes passed 177 focused hook and validator tests and the full 2,322-case Bats run with the default timing gate enabled (four workers).
+- Linux lookup fallback completed in 5.06 seconds without GNU timeout. The fixture child and grandchild were no longer running and the synthetic credential did not appear in output. A malformed advertisement with a valid-looking prefix was discarded in full.
+- Real Lefthook gave the same pass and fail outcomes under a PTY and with redirected output. Captured output showed no spinner fragments or synthetic credential marker.
+- Existing-ref hook benchmark, 20 alternating samples per version after warmup, recorded medians of 46.44 ms before and 63.64 ms after. The 17.20 ms increase was within the 25 ms tolerance.
+- Native macOS verification remains **MISSING**.

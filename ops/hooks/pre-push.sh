@@ -71,14 +71,18 @@ budgeted() {
 # exceeds the budget, or when no scanner is installed (fail closed).
 scan_secrets() {
     local local_sha="$1" log_range="$2" revisions="$3" revision remaining deadline=$((SECONDS + scan_budget)) rc=0
+    local scanner count
+    count="$(grep -c . <<<"$revisions")"
     if command -v gitleaks >/dev/null 2>&1; then
+        scanner=Gitleaks
         # shellcheck disable=SC2016 # Arguments expand in the budgeted shell.
         budgeted bash -c '
             source "$1"
-            security_gitleaks "$2" "$3" "$4"
+            security_gitleaks "$2" "$3" "$4" warn
         ' scan "$(dirname "${BASH_SOURCE[0]}")/../lib/committed-security.sh" \
             "$local_sha" "$log_range" "$scan_budget" || rc=$?
     elif command -v trufflehog >/dev/null 2>&1; then
+        scanner=TruffleHog
         while IFS= read -r revision; do
             snap="$(mktemp -d "${TMPDIR:-/tmp}/app-configs-pushed.XXXXXX")"
             remaining=$((deadline - SECONDS))
@@ -97,7 +101,7 @@ scan_secrets() {
         # Deliberate bootstrap escape hatch: the push goes through, but loudly.
         {
             echo "[pre-push] ************************************************************"
-            echo "[pre-push] WARNING: no secret scanner installed; pushed commits were NOT scanned."
+            echo "[pre-push] WARNING: SKIPPED secret scanning (bootstrap exception); pushed commits were NOT scanned."
             echo "[pre-push] APP_CONFIGS_ALLOW_MISSING_SCANNER=1 is set, so this push is allowed."
             echo "[pre-push] Use this only while bootstrapping; install gitleaks (sys-update) next."
             echo "[pre-push] ************************************************************"
@@ -106,7 +110,7 @@ scan_secrets() {
     else
         # Security gate: fail closed so a push never looks scanned when it was not.
         {
-            echo "[pre-push] no secret scanner found (need gitleaks or trufflehog); push blocked."
+            echo "[pre-push] NOT RUN secret scanning: no secret scanner found (need gitleaks or trufflehog); push blocked."
             echo "[pre-push] Install: gitleaks is provided by nix/modules/home/dev.nix; run sys-update."
             echo "[pre-push] Bootstrap only: APP_CONFIGS_ALLOW_MISSING_SCANNER=1 git push ... (skips the scan)"
         } >&2
@@ -114,15 +118,16 @@ scan_secrets() {
     fi
     if ((rc == 124)); then
         {
-            echo "[pre-push] the secret scan exceeded its time budget of ${scan_budget}s; push blocked."
+            echo "[pre-push] FAIL $scanner: the secret scan exceeded its time budget of ${scan_budget}s; push blocked."
             echo "[pre-push] Raise it for this push: APP_CONFIGS_SECRET_SCAN_TIMEOUT=60 git push"
         } >&2
         return 1
     fi
     if ((rc != 0)); then
-        echo "[pre-push] the secret scan reported a possible secret in the pushed commits; push blocked." >&2
+        echo "[pre-push] FAIL $scanner: the secret scan reported a possible secret in the pushed commits or could not complete; push blocked." >&2
         return 1
     fi
+    printf '[pre-push] PASS %s · %s commits scanned\n' "$scanner" "$count"
 }
 
 protected="${PUSH_PROTECTED_BRANCHES:-}"
@@ -132,7 +137,11 @@ remote_commits=''
 # git passes: <local_ref> <local_sha> <remote_ref> <remote_sha> per pushed ref.
 for ((i=0; i<count; i++)); do
     read -r _ local_sha remote_ref remote_sha <<<"${updates[i]}"
-    [[ "$local_sha" =~ ^0+$ ]] && continue # branch deletion
+    printf '[pre-push] Ref %s\n' "$remote_ref"
+    if [[ "$local_sha" =~ ^0+$ ]]; then
+        echo '[pre-push] NOT APPLICABLE commit checks (ref deletion).'
+        continue
+    fi
 
     branch="${remote_ref#refs/heads/}"
     if [[ -n "$protected" && "$remote_ref" == refs/heads/* && "$branch" =~ $protected ]]; then
@@ -189,17 +198,26 @@ for ((i=0; i<count; i++)); do
         # git on large diffs and pipefail would then report "no match".
         git show --diff-merges=first-parent --format= --unified=0 "$sha" >"$diff"
         if grep -aE "^\+(<{7}|>{7})( |${cr}?\$)" "$diff" >/dev/null; then
-            echo "[pre-push] conflict markers added in commit $sha"
+            echo "[pre-push] FAIL conflict markers added in commit $sha"
             exit 1
         fi
     done <<<"$shas"
 
     # Nothing new to push for this ref: nothing to scan.
-    [[ -n "$shas" ]] || continue
+    if [[ -z "$shas" ]]; then
+        echo '[pre-push] NOT APPLICABLE commit checks (no commits selected).'
+        continue
+    fi
+    printf '[pre-push] PASS conflict marker check · %s commits\n' "$(grep -c . <<<"$shas")"
     scan_secrets "$local_sha" "$log_range" "$shas" || exit 1
 
     changed="$(git log --diff-merges=first-parent --format=%H "${range[@]}" -- .github)"
     if [[ -n "$changed" ]]; then
         security_workflow_history "$local_sha"$'\n'"$changed" local || exit 1
+    else
+        echo '[pre-push] NOT APPLICABLE workflow checks (no GitHub configuration changes).'
     fi
 done
+if (( count == 0 )); then
+    echo '[pre-push] NOT APPLICABLE commit checks (no ref updates).'
+fi

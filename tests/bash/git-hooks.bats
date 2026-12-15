@@ -586,3 +586,16 @@ STUB
     [ "$(wc -l <"$BATS_TEST_TMPDIR/scans")" -eq 2 ]
     grep -F -- "--log-opts=--root --diff-merges=first-parent $tip ^$base" "$BATS_TEST_TMPDIR/scans"
 }
+
+@test "workflow reporting retains Zizmor suppressions and identifies the snapshot" {
+    lint_stubs
+    printf '#!/usr/bin/env bash\necho "No findings to report. Good job! (7 suppressed)"\n' >"$STUB/zizmor"
+    cd "$WORK"
+    commit_workflow
+    local tip
+    tip="$(git rev-parse HEAD)"
+    run_prepush "$tip" "$ZERO" APP_CONFIGS_ALLOW_MISSING_SCANNER=1
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PASS actionlint at $tip"* ]]
+    [[ "$output" == *"PASS zizmor at $tip"*"7 suppressed"* ]]
+}

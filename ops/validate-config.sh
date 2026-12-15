@@ -22,16 +22,18 @@
 set -uo pipefail
 
 EVAL=0
+QUIET=0
 for arg in "$@"; do
   case "$arg" in
     --eval) EVAL=1 ;;
+    --quiet) QUIET=1 ;;
     -h | --help)
-      printf 'Usage: bash ops/validate-config.sh [--eval] [-h|--help]\n'
+      printf 'Usage: bash ops/validate-config.sh [--eval] [--quiet] [-h|--help]\n'
       printf 'Checks the repository invariants (read-only); --eval also evaluates the flake.\n'
       exit 0
       ;;
     *)
-      printf 'usage: validate-config.sh [--eval]\n' >&2
+      printf 'usage: validate-config.sh [--eval] [--quiet]\n' >&2
       exit 2
       ;;
   esac
@@ -42,8 +44,12 @@ ROOT_DIR="${VALIDATE_CONFIG_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pw
 cd "$ROOT_DIR" || exit 1
 
 ERRORS=0
-ok()  { printf '[OK]   %s\n' "$*"; }
+ok()  { if (( ! QUIET )); then printf '[OK]   %s\n' "$*"; fi; }
 err() { printf '[FAIL] %s\n' "$*" >&2; ERRORS=$((ERRORS + 1)); }
+
+if (( QUIET && ! EVAL )); then
+  printf '[validate-config] NOT RUN Nix evaluation (text-only mode)\n'
+fi
 
 if ! command -v git >/dev/null 2>&1; then
   err "git not found; cannot validate"
@@ -901,4 +907,8 @@ if ((ERRORS > 0)); then
   printf '[validate-config] %d invariant violation(s)\n' "$ERRORS" >&2
   exit 1
 fi
-printf '[validate-config] all invariants pass\n'
+if (( QUIET )); then
+  printf '[validate-config] PASS configuration invariants\n'
+else
+  printf '[validate-config] all invariants pass\n'
+fi

@@ -64,8 +64,15 @@ def run_workload_isolation(machine, user, password):
         return placed
 
     def unlock():
-        # swaylock unlocks on SIGUSR1. The PIDs come from this guest only.
-        machine.succeed("kill -USR1 $(pidof swaylock)")
+        # The foreground process can exit before pidof sees the daemon.
+        # Require a signal to reach a live locker before checking it exited.
+        machine.wait_until_succeeds(
+            'pids=$(pidof swaylock) && signalled=0 && '
+            'for pid in $pids; do '
+            'if kill -USR1 "$pid" 2>/dev/null; then signalled=1; fi; '
+            'done && test "$signalled" = 1',
+            timeout=timedelta(seconds=30),
+        )
         machine.wait_until_fails("pidof swaylock", timeout=timedelta(seconds=30))
 
     with subtest("compositor, idle controller and polkit agent run outside app.slice"):

@@ -85,6 +85,9 @@ curated=(
   ops/lib/update-facts.sh ops/lib/update-ui.sh ops/lib/profile-conflicts.sh
   ops/lib/selection.sh ops/lib/install-record.sh ops/lib/selection-facts.sh ops/lib/selection-diff.sh ops/lib/selection-preview.sh
   ops/generate-package-matrix.sh ops/doctor.sh
+  ops/ci.sh ops/ci-local.sh ops/ci-release.sh ops/ci-security.sh
+  ops/niri/deployment-state.sh
+  ops/hooks/pre-push.sh ops/lib/committed-security.sh ops/lib/bootstrap-nix.sh
   ops/install.sh ops/update-all.sh ops/cleanup.sh ops/readiness.sh
   ops/system-setup.sh ops/tailscale-setup.sh ops/vscode-extensions.sh
   ops/detect-os-disks.sh ops/syncthing-obsidian-stignore.sh ops/bootstrap.sh

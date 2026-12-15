@@ -25,18 +25,31 @@ set -uo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage: bash ops/ci.sh [-h|--help]
-Runs every pre-merge check; takes no other arguments.
+Usage: bash ops/ci.sh [--level fast|integration] | --level release TARGET
+  fast         Existing pre-merge validation (default).
+  integration  Build GDM pilot, Niri session and workload isolation VM tests.
+  release      Build a clean candidate and emit JSON evidence to stdout.
+               Targets: linux-desktop, linux-niri, linux-niri-btrfs.
 USAGE
 }
+level=fast
 case "$#:${1:-}" in
   0:) ;;
+  2:--level)
+    case "$2" in fast|integration) level="$2" ;; *) usage >&2; exit 2 ;; esac ;;
+  3:--level)
+    [[ "$2" == release ]] || { usage >&2; exit 2; }
+    exec bash "$(dirname "${BASH_SOURCE[0]}")/ci-release.sh" "$3" ;;
   1:-h | 1:--help) usage; exit 0 ;;
   *) printf 'ci: unknown argument(s): %s\n' "$*" >&2; usage >&2; exit 2 ;;
 esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
+
+lock_flags=(--no-update-lock-file --no-write-lock-file)
+lock_before="$(git hash-object nix/flake.lock)" || exit 1
+verify_lock() { [[ "$(git hash-object nix/flake.lock)" == "$lock_before" ]]; }
 
 results=()
 step() { # step <name> <command...>
@@ -49,23 +62,42 @@ build_homes() {
   local h ok=0
   # shellcheck disable=SC2086 # word-splitting the profile list is intended
   for h in ${CI_BUILD_PROFILES-linux-cli wsl wsl-nixos}; do
-    nix build --no-link "path:$ROOT/nix#homeConfigurations.$h.activationPackage" || { echo "build failed: $h"; ok=1; }
+    nix build "${lock_flags[@]}" --no-link "path:./nix#homeConfigurations.$h.activationPackage" || { echo "build failed: $h"; ok=1; }
   done
   return "$ok"
 }
 
-step "validate-config" bash ops/validate-config.sh
-step "lint:shell" bash ops/lint-shell.sh
-step "bats" bash ops/run-bats.sh
-step "nix flake check" nix flake check "path:$ROOT/nix"
-step "nix flake check --all-systems --no-build" nix flake check "path:$ROOT/nix" --all-systems --no-build
-if [[ "$(uname -s)" != Linux ]]; then
-  results+=("SKIP  linux activation build (not Linux)")
-elif [[ -z "${CI_BUILD_PROFILES-linux-cli wsl wsl-nixos}" ]]; then
-  results+=("SKIP  linux activation build (CI_BUILD_PROFILES is empty)")
+if [[ "$level" == integration ]]; then
+  if [[ "$(uname -s):$(uname -m)" != Linux:x86_64 ]]; then
+    echo 'integration: requires an x86_64 Linux builder' >&2
+    exit 1
+  fi
+  checkout_status="$(git status --porcelain --untracked-files=all)" || exit 1
+  if [[ -n "$checkout_status" ]]; then
+    echo 'integration: requires a clean checkout of the reviewed candidate' >&2
+    exit 1
+  fi
+  revision="$(git rev-parse HEAD)" || exit 1
+  # The GDM pilot imports the Niri configuration from home/ alongside nix/.
+  source_ref="git+file:.?rev=$revision&dir=nix"
+  for output in pilot-vm-test niri-session-vm-test niri-workload-isolation-vm-test; do
+    step "$output" nix build "${lock_flags[@]}" --no-link "$source_ref#$output"
+  done
 else
-  step "linux activation build" build_homes
+  step "validate-config" bash ops/validate-config.sh
+  step "lint:shell" bash ops/lint-shell.sh
+  step "bats" bash ops/run-bats.sh
+  step "nix flake check" nix flake check "${lock_flags[@]}" "path:./nix"
+  step "nix flake check --all-systems --no-build" nix flake check "${lock_flags[@]}" "path:./nix" --all-systems --no-build
+  if [[ "$(uname -s)" != Linux ]]; then
+    results+=("SKIP  linux activation build (not Linux)")
+  elif [[ -z "${CI_BUILD_PROFILES-linux-cli wsl wsl-nixos}" ]]; then
+    results+=("SKIP  linux activation build (CI_BUILD_PROFILES is empty)")
+  else
+    step "linux activation build" build_homes
+  fi
 fi
+step "unchanged flake lock" verify_lock
 
 printf '\n== summary ==\n'
 printf '%s\n' "${results[@]}"

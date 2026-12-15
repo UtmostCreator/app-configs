@@ -23,7 +23,7 @@ export NIXBIN CI_HOME
 if (($#)); then cmd=("$@"); else cmd=(bash ops/ci.sh); fi
 
 # shellcheck disable=SC2016 # expanded by the inner bash, on purpose
-nix shell --inputs-from ./nix "${installables[@]}" --command bash -c '
+nix shell --no-update-lock-file --no-write-lock-file --inputs-from ./nix "${installables[@]}" --command bash -c '
   p="$(printf %s "$PATH" | tr : "\n" | grep "^/nix/store" | paste -sd:):$NIXBIN"
   exec env -i HOME="$CI_HOME" TERM=dumb PATH="$p" CI=true \
     NIX_CONFIG="experimental-features = nix-command flakes" "$@"' ci-local "${cmd[@]}"

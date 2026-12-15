@@ -148,6 +148,20 @@ Each `sys-*` command wraps an `ops/*.sh` script and has a `mise run` equivalent
 (`install`, `update:apply`, `cleanup:apply`, `readiness`). Optional extras
 (dive, fx, navi, glow, gum): `mise run tools:optional:install`.
 
+`mise run test:bash` and CI time every Bats test and fail if any test takes
+more than 1,000 ms. If a test still needs longer after optimisation, add its
+suite filename, exact test title and reason to the tab-separated
+[`tests/bash-timing-exceptions.tsv`](tests/bash-timing-exceptions.tsv).
+Repeat the test on an idle machine before adding an exception. Remove the
+exception when the test reliably runs within budget.
+
+Use `RUN_BATS_PROFILE=0 mise run test:bash` when timing gets in the way of
+debugging. For a CSV and the suite wall time, run
+`python3 ops/profile-bats.py --jobs 8 --output /tmp/bats-timings.csv`.
+To resume at a particular test, pass `--start-from 1640` with the same job
+count and checkout. A resumed CSV keeps the full suite's test numbers. The
+terminal numbers the selected tests from 1.
+
 Shell shortcuts (abbreviations, git aliases, port/log helpers):
 [`docs/reference/cli-shortcuts.md`](docs/reference/cli-shortcuts.md). WSL2
 setup and checks: [`docs/platforms/wsl/setup.md`](docs/platforms/wsl/setup.md).

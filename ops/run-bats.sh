@@ -89,7 +89,8 @@ printf '[user]\n\tname = bats\n\temail = bats@example.invalid\n[init]\n\tdefault
 # them too, or they silently stop being exercised. This is the one list of test
 # roots: parallel mode below expands tests/bash from it.
 roots=(tests/bash ops/projects/logging/test)
-args=("${roots[@]}")
+args=()
+files=("${roots[@]}")
 
 IN_FILE_MIN_JOBS=12
 jobs="${RUN_BATS_JOBS:-}"
@@ -129,11 +130,113 @@ if [[ "$user_jobs" == 0 && "$jobs" =~ ^[0-9]+$ && "$jobs" -gt 1 ]] \
     if (( jobs < IN_FILE_MIN_JOBS )); then
         args+=(--no-parallelize-within-files)
     fi
-    args+=("${files[@]}")
+fi
+
+start_from="${RUN_BATS_START_FROM:-1}"
+if [[ ! "$start_from" =~ ^[1-9][0-9]*$ ]]; then
+    echo "[test:bash] RUN_BATS_START_FROM must be a positive test number." >&2
+    exit 2
+fi
+if [ "$start_from" != 1 ]; then
+    # Use Bats' discovery order, including the slow files moved to the front.
+    plan="$scratch/resume-plan"
+    total="$(bats --count --tempdir "$plan" --no-tempdir-cleanup "${files[@]}")"
+    if ((${#start_from} > ${#total} || start_from > total)); then
+        echo "[test:bash] Test $start_from is outside the $total-test suite." >&2
+        exit 2
+    fi
+    count=0 previous='' prefix=0 skipped_in_first=0
+    files=()
+    while IFS=$'\t' read -r file _; do
+        count=$((count + 1))
+        if [ "$file" != "$previous" ]; then prefix=0; fi
+        if ((count < start_from)); then
+            prefix=$((prefix + 1))
+        elif ((count == start_from)); then
+            skipped_in_first="$prefix"
+            files+=("$file")
+        elif [ "$file" != "$previous" ]; then
+            files+=("$file")
+        fi
+        previous="$file"
+    done <"$plan/test_list_file.txt"
+    if ((skipped_in_first)); then
+        # The files before the boundary are already gone. Within the first
+        # remaining file, exclude its earlier cases by exact description.
+        filter="$(python3 - "${files[0]}" "$skipped_in_first" <<'PY'
+import re
+import sys
+
+patterns = (
+    re.compile(r"^[ \t]*@test[ \t]+(.*\S)[ \t]+\{.*$"),
+    re.compile(r"^[ \t]*(?:function[ \t]+)?([^ \t()]+)[ \t]*\(?\)?[ \t]+\{[ \t]+#[ \t]*@test[ \t]*$"),
+)
+names = []
+with open(sys.argv[1], encoding="utf-8") as source:
+    for line in source:
+        for pattern in patterns:
+            match = pattern.match(line)
+            if match:
+                name = match[1]
+                if name[:1] in ("'", '"'):
+                    name = name[1:]
+                if name[-1:] in ("'", '"'):
+                    name = name[:-1]
+                names.append(name)
+                break
+        if len(names) == int(sys.argv[2]):
+            break
+if len(names) != int(sys.argv[2]):
+    sys.exit("could not resolve the tests before the starting point")
+print("^(" + "|".join(map(re.escape, names)) + ")$")
+PY
+)"
+        remaining="$(bats --count --negative-filter "$filter" "${files[@]}")"
+        if [ "$remaining" -ne "$((count - start_from + 1))" ]; then
+            echo "[test:bash] Could not select the exact suffix. Try starting at a test-file boundary." >&2
+            exit 2
+        fi
+        args+=(--negative-filter "$filter")
+    fi
+    printf '[test:bash] Starting at original test %s of %s\n' "$start_from" "$count"
+fi
+args+=("${files[@]}")
+
+profile="${RUN_BATS_PROFILE:-1}"
+case "$profile" in
+    0 | 1) ;;
+    *) echo "[test:bash] RUN_BATS_PROFILE must be 0 or 1." >&2; exit 2 ;;
+esac
+timings_dir="${RUN_BATS_TIMINGS_DIR:-}"
+if [[ "$profile" == 1 && -z "$timings_dir" ]]; then
+    timings_dir="$scratch/timings"
+fi
+skip_value=0
+for arg in "$@"; do
+    if (( skip_value )); then
+        skip_value=0
+        continue
+    fi
+    case "$arg" in
+        -c | --count | -h | --help | -v | --version) timings_dir=""; break ;;
+        -f | --filter | --negative-filter | --filter-status | --filter-tags | \
+        -F | --formatter | --report-formatter | -o | --output | -j | --jobs | \
+        --code-quote-style | --line-reference-format | --gather-test-outputs-in | \
+        --parallel-binary-name | --tempdir) skip_value=1 ;;
+    esac
+done
+timing_args=()
+if [[ -n "$timings_dir" ]]; then
+    mkdir -p "$timings_dir"
+    timing_args=(--timing --report-formatter junit --output "$timings_dir")
 fi
 
 status=0
-bats "${args[@]}" "$@" || status=$?
+bats "${args[@]}" "$@" "${timing_args[@]}" || status=$?
+
+if [[ "$profile" == 1 && -n "$timings_dir" && "$status" == 0 ]]; then
+    python3 ops/check-bats-timings.py "$timings_dir/report.xml" tests/bash-timing-exceptions.tsv || status=$?
+fi
 
 # Tests must write inside their own temp dirs. Anything left in the shared
 # scratch HOME would have landed in the real HOME on a plain `bats` run.

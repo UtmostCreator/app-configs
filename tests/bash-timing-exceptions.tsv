@@ -1,0 +1,347 @@
+# Measured cases that currently exceed the 1,000 ms Bats budget.
+# Suite filename, exact Bats test name, reason (tab-separated).
+ai-auth-status.bats	units: ai-auth-status is installed and checked every morning	Evaluates the Home Manager timer and service definitions with Nix.
+arg-contract.bats	every entry-point script answers --help with usage, exit 0 and no mutating call	Probes multiple shell entry points with isolated command stubs.
+arg-contract.bats	every entry-point script rejects an unknown flag without a mutating call	Probes multiple shell entry points with isolated command stubs.
+arg-contract.bats	seeded: a script that ignores --help and runs a mutating tool is caught	Probes multiple shell entry points with isolated command stubs.
+arg-contract.bats	waivers are still needed: a waived check that now passes must lose its waiver	Probes multiple shell entry points with isolated command stubs.
+audit.bats	--deep shell: SC2148 under nix/modules/home/scripts is expected, anywhere else is a FAIL	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live chezmoi: pending is WARN, a hand-edited managed file is FAIL, a modify_ target is not	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live memory monitor: requires complete readback from the current policy and warns on drift	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live nix-profile: a colliding hand-installed package is a FAIL, an unbuilt package a WARN	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live nix-profile: the eval carries the local selection override only when a file exists	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live on a healthy machine: PASS lines, exit 0	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live scratch: a bad GB value (1.5, abc) warns and the rest of the live section still runs	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live scratch: a du timeout is a WARN, never a PASS	Waits for a real one-second du timeout to verify the warning.
+audit.bats	--live scratch: a filesystem above the used-space threshold WARNs	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live scratch: a timeout with partial sizes over the limit WARNs 'at least' and lists the top 5	Waits for a real du timeout and checks the partial result above the limit.
+audit.bats	--live scratch: a timeout with partial sizes under the limit WARNs unknown with a lower bound	Waits for a real du timeout and checks the partial result below the limit.
+audit.bats	--live scratch: du is always called with -x (one filesystem)	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live scratch: without du it degrades to a WARN	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live scratch: without timeout nothing is measured and it WARNs	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live sys-update: a failed or unfinished run is a FAIL, none or an old one a WARN	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live sys-update: an activating record distinguishes an active lock from an interrupted update	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live systemd: a failed user unit is a FAIL, an unreachable manager a WARN	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	--live systemd: historical transient OOM scopes warn, but recent and durable failures fail	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	T-0009: --live chezmoi on an unconfigured host passes --source=<repo>, so status does not fail	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	no flag runs ci, deep and live; missing restsift only warns	Executes the audit and its feature probes against an isolated host fixture.
+audit.bats	the whole audit never writes into the repository	Executes the audit and its feature probes against an isolated host fixture.
+bootstrap-preflight.bats	a login user that does not match the nix username is refused	Exercises the bootstrap preflight and install path with an isolated host fixture.
+bootstrap-preflight.bats	an apply run seeds a missing personal.yaml	Exercises the bootstrap preflight and install path with an isolated host fixture.
+bootstrap-safety.bats	bootstrap --apply on a TTY asks again after chezmoi diff; declining applies nothing	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap --apply without a TTY and without --yes fails, whatever CI is	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap --yes does not prompt on a TTY	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap --yes installs the git hooks, then checks them; lefthook install is never run	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap dry-run runs no chezmoi, flake check or switch preview	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap installs a missing tool using the locked flake	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap is dry-run by default and ignores the MODE env var	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap macOS apply on a TTY validates sudo with sudo -v before mutating	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap macOS first run: sudo nix run pinned darwin-rebuild, preview via nix build	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap macOS with darwin-rebuild on PATH uses sudo darwin-rebuild	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap reports a degraded ssh-agent step instead of plain success	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap stays quiet when personal.yaml agrees, or HOST_PROFILE is set	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap with a local selection: macOS preview build and both sudo forms carry it	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap with a local selection: preview and switch carry the override (linux)	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+bootstrap-safety.bats	bootstrap without a local selection: switch lines are unchanged	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
+cbm-ui-wrapper.bats	cbm ui wrapper: creates CBM_ALLOWED_ROOT with mkdir -p before it runs the binary	Evaluates and exercises the packaged Nix wrapper.
+chezmoi-source.bats	T-0009: the library, selection-facts and readiness agree for configured and unconfigured sources	Runs several consumers against the same isolated chezmoi fixture.
+chezmoiignore-selection.bats	AC12 parity: the template's host default profile equals myConfig.profile for every host	Compares the rendered host profile with real Nix evaluations.
+claude-remote-control-watchdog.bats	nix: timer every 5 minutes, --notify service, post-switch activation step	Evaluates the installed service configuration with Nix.
+claude-statusline.bats	every layout fits at 160, 120, 100, 80, 60 and 40 columns, never losing a quota at 85%+	Exercises multiple real shell renders across terminal widths, locales or colour modes.
+claude-statusline.bats	minimal layout drops RC, then effort, then quotas below 85%; the agent tag is shortened and kept to the end	Exercises multiple real shell renders across terminal widths, locales or colour modes.
+claude-statusline.bats	wide: terminal widths 60 to 200 never overflow and always keep the agent tag	Exercises multiple real shell renders across terminal widths, locales or colour modes.
+claude-statusline.bats	width: no line exceeds the terminal from 60 to 200 columns, across the layout breakpoints, in UTF-8 and C locales	Exercises multiple real shell renders across terminal widths, locales or colour modes.
+claude-subagent-statusline.bats	label is added only when the room left after the model padding is at least 8	Renders multiple widths to verify the exact column where a task label becomes visible.
+codex-remote-control-check.bats	nix: 10-minute calendar timer, --notify service, takeover, post-switch step	Evaluates the installed timer and takeover configuration with Nix.
+git-hooks.bats	pre-push blocks, and says so, when the secret scan exceeds its time budget	Executes the Git hook with real repository history or a scanner deadline.
+git-switch-pick.bats	gsw rows show last commit age, short hash, author, branch and subject	Creates multiple branches in an isolated Git repository to exercise the picker.
+git-switch-pick.bats	gsw starts fzf in the default layout, unsorted so the newest row stays next to the prompt	Creates multiple branches in an isolated Git repository to exercise the picker.
+git-switch-pick.bats	gsw with arguments skips fzf and passes them to git switch	Creates multiple branches in an isolated Git repository to exercise the picker.
+git-switch-pick.bats	gswr lists remote branches newest first, without HEAD, marking those with a local branch	Creates multiple branches in an isolated Git repository to exercise the picker.
+git-switch-pick.bats	gswr on a remote-only slashed branch creates a tracking branch named without the remote	Creates multiple branches in an isolated Git repository to exercise the picker.
+git-switch-pick.bats	with no other branch it prints no branches and does not start fzf	Creates multiple branches in an isolated Git repository to exercise the picker.
+gitconfig-template.bats	useGitDelta=false omits all delta configuration	Checks aliases with real Git repositories and refs.
+githooks.bats	--check fails after HEAD moved a dispatcher blob, and says to re-run the installer	Exercises real Git hooks and index operations in isolated repositories.
+githooks.bats	--check still fails for each dispatcher without +x, even when _lefthook.sh has it	Exercises real Git hooks and index operations in isolated repositories.
+githooks.bats	1000 staged long paths are checked in batches and pass; one unstaged edit among them is named	Exercises real Git hooks and index operations in isolated repositories.
+install-host.bats	--host --dry-run writes nothing and says what it would write	Drives the real installer through host selection with an isolated fixture.
+install-host.bats	--reconfigure --dry-run asks but writes nothing	Drives the real installer through host selection with an isolated fixture.
+install-host.bats	--reconfigure asks the host first, defaulting to the current file value, then the selection	Drives the real installer through host selection with an isolated fixture.
+install-host.bats	--reconfigure can change the remembered host	Drives the real installer through host selection with an isolated fixture.
+install-host.bats	--reconfigure without a file asks with the heuristic default	Drives the real installer through host selection with an isolated fixture.
+install-host.bats	HOST_PROFILE set: no question and no write, even on a TTY and with --reconfigure	Drives the real installer through host selection with an isolated fixture.
+install-host.bats	WSL2 never asks and never writes, with --reconfigure too	Drives the real installer through host selection with an isolated fixture.
+install-host.bats	no TTY, no file, dry run: also no write and the hint	Drives the real installer through host selection with an isolated fixture.
+install-host.bats	the default comes from DISPLAY, and from XDG_SESSION_TYPE x11, wayland or mir	Drives the real installer through host selection with an isolated fixture.
+install-preflight.bats	a failing slow step still ends with the install error line and no ticker	Runs a full isolated installer path including the progress timer and cleanup.
+install-preflight.bats	a slow step announces itself, heartbeats on stderr, and leaves plain output and no ticker (non-TTY)	Runs a full isolated installer path including the progress timer and cleanup.
+install-preflight.bats	only the missing base tools are installed	Runs a full isolated installer path including the progress timer and cleanup.
+install-selection.bats	--profile --dry-run without a TTY prints the preview, writes nothing and never prompts	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	--profile repairs an invalid local file instead of failing on it	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	--profile with a failing preview stops the install: nothing written, no chezmoi, no switch	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	--reconfigure on a TTY pre-selects the current effective values	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	--reconfigure with an invalid file shows the error and pre-fills from the host default	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC13: on macOS the prompt offers macInput, and n lists both input casks as staying installed	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7: --profile drops the group overrides and the preview says they are replaced	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7: --profile on a TTY asks nothing either	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7: --profile writes only profile, previews and continues without asking	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7: a second run with the file present asks nothing	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7: the preview lists additions and removals with versions	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7a: package rows compare installed with proposed, split into your selection and pending changes	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7b: Home Manager files and units: removed, annotated as user units	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7b: pending changes in files are reported separately from the selection's	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7d: Linux prints no cask section and never calls brew	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7d: macOS casks: adds marked, removed installed casks stay installed, unmanaged only counted	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7f: EOF at the a/c/q prompt cancels and writes nothing	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7f: a dry-run on a TTY prompts, previews and on a only says what it would write	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7f: a on a TTY writes only the deltas and the install continues	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7f: all defaults for the host profile write only the profile line	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7f: an empty answer at the a/c/q prompt asks again	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7f: c returns to the prompts with the current answers pre-filled	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7f: q writes nothing, runs no chezmoi and no switch, and says what was not done	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7h: no result link, no selection file and no temp dir is left behind	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7h: the preview runs only nix eval with IFD off, nix-store -q, chezmoi status and brew list	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7j: with no Home Manager profile the first-install header shows and every selected item is an add	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	AC7l: comparing an identical configuration shows no package changes, the noise list applied	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	F2: an invalid-file reconfigure and a plain apply work with mapfile disabled	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	F2: the prompt path works with mapfile and readarray disabled, on macOS	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	N2: after a in a dry run the output says the real run then passes the override	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	N6: the Selection line shows the profile of single-quoted and empty files	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	S1: the macOS present-state row counts the input casks against brew	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	S1: the macOS prompt label for macInput names the casks	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	S1: the outcome row says deselected input casks stay installed	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	outcome by group says keep, add, remove and stays off from installed and proposed	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	personal -> work on linux-desktop lists the removal of the personal apps	Exercises the installer and selection preview with isolated command fixtures.
+install-selection.bats	prompts go to stderr and the preview to stdout	Exercises the installer and selection preview with isolated command fixtures.
+log-workspace.bats	a configuration fingerprint change replaces the session	Exercises real tmux sessions and viewer process startup or cleanup.
+log-workspace.bats	a dead viewer is repaired without rebuilding a matching session	Exercises real tmux sessions and viewer process startup or cleanup.
+log-workspace.bats	a structurally altered session is transactionally restored	Exercises real tmux sessions and viewer process startup or cleanup.
+log-workspace.bats	healthy sessions use direct attach and in-tmux switch targets	Exercises real tmux sessions and viewer process startup or cleanup.
+log-workspace.bats	literal glob arguments discover the next dated Integration file	Exercises real tmux sessions and viewer process startup or cleanup.
+log-workspace.bats	older lnav selects the clearly labelled less fallback	Exercises real tmux sessions and viewer process startup or cleanup.
+log-workspace.bats	paths with spaces quotes dollars and shell metacharacters stay data	Exercises real tmux sessions and viewer process startup or cleanup.
+log-workspace.bats	rebuild is transactional and a failed candidate preserves the old session	Exercises real tmux sessions and viewer process startup or cleanup.
+log-workspace.bats	stopping a fallback session also ends a tail that ignores hangups	Exercises real tmux sessions and viewer process startup or cleanup.
+managed-writers.bats	seeded: a write guarded by chezmoi_managed is accepted	Scans tested writer patterns across the repository or seeded copies.
+managed-writers.bats	seeded: a write through a variable and sed -i on a managed file are caught	Scans tested writer patterns across the repository or seeded copies.
+managed-writers.bats	seeded: an unguarded append to ~/.zshrc is caught	Scans tested writer patterns across the repository or seeded copies.
+managed-writers.bats	seeded: cp, install and tee onto managed files are caught	Scans tested writer patterns across the repository or seeded copies.
+managed-writers.bats	seeded: writes to unmanaged files are accepted	Scans tested writer patterns across the repository or seeded copies.
+memory-pressure-monitor.bats	48-cgroup ceiling preserves fixed units and ancestors ahead of leaf discovery	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	Nix evaluation: both desktops default off and explicit opt-in installs only Linux timers	Evaluates both real desktop Nix configurations with the monitor off and explicitly enabled.
+memory-pressure-monitor.bats	active local desktop and notification bus required; failures remain visible in journal	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	ancestor headroom and local events identify the limiting boundary without summing hierarchy	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	cgroup shortlist expands without D-Bus reads of transient units or unapproved properties	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	cooldown suppresses repeat WARN, permits escalation and journals hysteretic recovery	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	evidence is private, capped at one MiB per file and keeps exactly two rotations	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	full cooldown table retains unexpired keys during scope churn	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	gone and recreated groups and decreasing counters never reuse interval deltas	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	individually responsive bus reads still share a manager deadline	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	intentionally absent swap and undeclared policy are distinct; a wrong active device counts as loss	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	journal classifier distinguishes quiet and denied reads and retains both oomd selections after cgroup exit	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	loaded and kernel slice limits are compared with the installed policy	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	missing PSI and a sampling gap break sustained pressure streaks	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	oomd evidence keeps sampled paths and possible candidates and bounds dump input	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	swap 80/95 levels are capacity advisories with 75/90 hysteresis	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	swap device aliases keep the same policy identity when the device disappears and returns	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	swap loss with no PSI alerts immediately, survives unknown readings and journals one restoration	Exercises several monitor samples and reads under simulated host pressure.
+memory-pressure-monitor.bats	transient stalls and high some/I/O stay diagnostic; sustained full warns after two samples	Exercises several monitor samples and reads under simulated host pressure.
+niri-config.bats	niri config: the pinned niri accepts it (niri validate)	Runs validation with the pinned Niri executable.
+niri-smart-monitoring.bats	Niri has persistent journaling and enables SMART only for an explicit whole-disk identity	Evaluates NixOS storage monitoring policy with Nix.
+niri-window-actions-wiring.bats	evaluated: the Niri host installs the helpers with the niri backend inlined	Evaluates and checks the inlined Home Manager helpers with Nix.
+nixos-wsl-module.bats	wsl keeps targets.genericLinux; wsl-nixos turns it off	Evaluates multiple host configurations with Nix.
+path-contract.bats	seeded: a mise task pointing at a missing script is caught	Scans repository paths against a seeded source tree.
+selection-diff.bats	--apply never turns the diff into an apply, in either argument order, and creates no lock or state	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	--json: a control character in a name is escaped and the envelope still parses	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	--json: stdout holds only JSON, diagnostics go to stderr, and it parses	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	--json: stdout is exactly the golden envelope, for a path with a space, a quote and a backslash	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	--json: unchanged items appear only as counts	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	--json: unknown sources are entries, not zero counts	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	--yes, --no-pull and --verbose are accepted and ignored	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	a Home Manager file link that differs is a change, a missing one an add	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	a changed package version: exit 10, CHANGE lists it with both versions	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	a conflict together with an add is still 11	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	a finished, successful last run does not matter	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	a group key that this host does not have is listed as unsupported	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	a last run that failed in activate is manual action required and says so	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	a package the selection adds: exit 10, ADD lists it	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	a package the selection removes: exit 10, REMOVE comes before ADD and CHANGE	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	a section lists 30 entries and then says how many more, with the full count in the header	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	a tab in a path never breaks the JSON: it is shown as \t and by_apply stays true	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	an unfinished last run (no exit code) is manual action required and its record is untouched	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	chezmoi edited here and in the repo (MM): a conflict, exit 11	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	chezmoi status fails: exit 11 with the source unknown	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	chezmoi: a repo that is not the configured source is still diffed with --source	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	chezmoi: add, change, remove and script rows are counted; a local-only change is a keep	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	chezmoi: the configured source dir reached through a symlink is diffed without --source	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	fail closed: a classifier that fails is exit 1, never a quiet in sync	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	it never prompts: a stdin that nobody writes to is not read	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	it never takes, waits for or probes the lock: a held sys-update lock does not block it	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	macOS brew failing: casks error with reason brew_failed; other components stay verified	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	macOS: a deselected cask that stays installed is MANUAL and does not count towards the exit code	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	macOS: a missing cask is an add (exit 10) next to the manual ones	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	macOS: brew fails: exit 11, the cask source is unknown	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	machine data empty or malformed (chezmoi fails): error chezmoi_failed with a fixed class, never the raw message	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	machine data missing: chezmoi is unknown with a structured reason, the rest stays verified, exit 11, chezmoi never runs	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	machine data unreadable: unknown with reason machine_data_unreadable	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	read-only: the repo, .git, the state, selection and record dirs are byte-identical and nothing is left behind	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	record invalid or absent: unknown causes, an explicit state, never a false in sync for the attribution	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	record ok: the causes are filled, and a selection that changed since is named with its applied hash	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	record: repo_changed is no only when both sides are clean at the same rev; clean vs dirty is yes; dirty on both is unknown	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	the header names the selected profile and where each value comes from	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	the installed generation cannot be read: exit 11, unknown, never a zero keep	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	the last run: unfinished is unknown (run_unfinished), failed is error (last_run_failed); the record is a limitation only	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	the stub log shows evaluation and status only: no build, switch, apply, commit, pull or install	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	wrapper: the bash sys-update always adds --apply, and sys-update --selection-diff still runs the diff, not an apply	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection.bats	AC11: macInput is on by default and gates exactly karabiner-elements and linearmouse, in place	Evaluates or validates profiles and override fixtures with real Nix.
+selection.bats	AC15: the wsl profile evaluates with a non-default selection	Evaluates or validates profiles and override fixtures with real Nix.
+selection.bats	S2: a wrong-type macInput fails the macos and darwin builds too	Evaluates or validates profiles and override fixtures with real Nix.
+selection.bats	a selection directory with a space, ? and # in its path works with a real --override-input	Evaluates or validates profiles and override fixtures with real Nix.
+selection.bats	a selection profile overrides the host profile	Evaluates or validates profiles and override fixtures with real Nix.
+selection.bats	an evaluation with a local selection leaves nix/flake.lock byte-identical	Evaluates or validates profiles and override fixtures with real Nix.
+selection.bats	default: every group is on	Evaluates or validates profiles and override fixtures with real Nix.
+selection.bats	group deltas override the profile defaults	Evaluates or validates profiles and override fixtures with real Nix.
+selection.bats	macInput=false changes no Linux package set	Evaluates or validates profiles and override fixtures with real Nix.
+selection.bats	selection_validate accepts the valid fixtures	Evaluates or validates profiles and override fixtures with real Nix.
+selection.bats	selection_validate rejects each invalid fixture and shows the line that names the key	Evaluates or validates profiles and override fixtures with real Nix.
+single-owner.bats	every host build, switch and eval passes the selection arguments (rule 1 file set, hms included)	Runs repository-wide ownership scans on real or seeded call sites.
+single-owner.bats	home-manager switch is invoked only through ops/lib/hm-switch.sh	Runs repository-wide ownership scans on real or seeded call sites.
+single-owner.bats	seeded: a host build, a switch and an eval without the selection arguments are caught	Runs repository-wide ownership scans on real or seeded call sites.
+single-owner.bats	seeded: a second home-manager switch in a script is caught	Runs repository-wide ownership scans on real or seeded call sites.
+single-owner.bats	seeded: a second spelling of the host file path is caught	Runs repository-wide ownership scans on real or seeded call sites.
+single-owner.bats	seeded: dropping the arguments from a real call site is caught, adding them is accepted	Runs repository-wide ownership scans on real or seeded call sites.
+single-owner.bats	seeded: the || fail form, home-manager -b x switch and a variable build target are caught	Runs repository-wide ownership scans on real or seeded call sites.
+sync-open.bats	a leading-zero timeout is decimal, not an octal error	Exercises the actual UI wait deadline and its polling behavior.
+sync-open.bats	does not open the UI and exits 1 when it never becomes ready	Exercises the actual UI wait deadline and its polling behavior.
+sync-open.bats	the wait is bounded by the overall deadline	Exercises the actual UI wait deadline and its polling behavior.
+syncthing-obsidian-stignore.bats	sys-update apply path keeps conflict files	Runs a complete updater path against isolated Syncthing folder fixtures.
+syncthing-obsidian-stignore.bats	sys-update reports the total across folders, not the first folder	Runs a complete updater path against isolated Syncthing folder fixtures.
+system-setup.bats	AC1: an outdated or missing stability copy is never skipped by the early exit	Exercises multiple system setup and activation paths against isolated command fixtures.
+system-setup.bats	AC2: regenerating for a stale stability copy keeps every managed setting and import	Exercises multiple system setup and activation paths against isolated command fixtures.
+system-setup.bats	any other switch failure (exit 1, 3, 100) restores exactly, as before	Exercises multiple system setup and activation paths against isolated command fixtures.
+system-setup.bats	convergence: old files on disk and a failed unit on a running new generation end in a clean run	Exercises multiple system setup and activation paths against isolated command fixtures.
+system-setup.bats	no host file: a bare module gets neither tailscale nor stability, and explicit values win	Exercises multiple system setup and activation paths against isolated command fixtures.
+system-setup.bats	no host file: apply keeps tailscale and stability that the module has, and says so	Exercises multiple system setup and activation paths against isolated command fixtures.
+system-setup.bats	stability apply: ENABLE_DESKTOP_STABILITY=0 drops the import and removes the stale copy	Exercises multiple system setup and activation paths against isolated command fixtures.
+system-setup.bats	stability apply: the copy is written, imported once, enabled and recorded in the backup manifest	Exercises multiple system setup and activation paths against isolated command fixtures.
+system-setup.bats	stability: zram is opt-in (DESKTOP_STABILITY_ZRAM=1), and toggling it regenerates	Exercises multiple system setup and activation paths against isolated command fixtures.
+system-setup.bats	tailscale apply: ENABLE_TAILSCALE=0 drops the entry from the managed module and keeps linger	Exercises multiple system setup and activation paths against isolated command fixtures.
+unit-suites.bats	health runner Python tests pass (ops/projects/health/test_health.py)	Runs the complete health Python unit suite through Bats.
+update-all-apply.bats	--allow-dirty commits only the lock and leaves other changes alone	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	--force turns a hand-edited managed file into a warning and overwrites it	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	Brave metadata failure stops before configuration is applied	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	Brave updates are committed with the flake lock and the next run stays clean	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	F-01: rolling back a failed run does not claim a restore of a file it kept	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	G-09: a failed nix flake update stops the run and leaves the lock uncommitted	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	R3-01: an updater interrupted during the snapshot leaves no sys-update-snapshot temp file	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S01: a running update holds the flock lock: exit 5 and no rm hint	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S05: only the owner removes a mkdir lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S07: two runs in the same second get distinct run ids	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S08: a failed snapshot leaves the previous last-run pointer alone	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S09: the last-run record is complete, atomic and carries the run status	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S12: the Home Manager profile follows XDG_STATE_HOME	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S12: without an XDG profile directory the per-user Nix profile directory is used	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S13: an empty second build result stops before dotfiles or the switch	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S14: a failing second build stops before dotfiles or the switch	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S17: the Brave release hash is recorded after the writer, even when it fails	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S20: a successful update records every phase, in order	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S24: a verified update records verified and commits afterwards	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S25b: an empty xdg-mime answer is advisory, not a failure	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S25c: with no graphical session a wrong mapping is advisory	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S26: --skip-verify records that the update was not runtime-verified	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S27: a failing advisory check warns and never blocks the committed update	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S28: a pull that moved HEAD continues in the updated updater	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S28: the re-executed updater appends to the run log of its parent	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S29: the re-exec happens before anything is snapshotted or changed	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S30: a second update started while the re-exec'd one runs is refused	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S30: mkdir-mode lock ownership survives the re-exec	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S30: the lock is held across the re-exec and free afterwards	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S30: the re-exec is a plain restart: no pull happens in the child	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S32: a rollback whose activate leaves the profile elsewhere sets the profile itself	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S33: a rollback that cannot move the profile fails and keeps the lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S34: rolling back twice is harmless: the second finds the profile on target	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S35b: a run recorded as started restores a clean lock and activates nothing	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S35b: a run that stopped while preparing has nothing to roll back	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S36: a rollback uses the profile the run recorded, not one found today	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S37: a rollback is refused while an update holds the lock, and changes nothing	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S38: in mkdir mode a refused rollback leaves the foreign lock alone	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S39: two rollbacks cannot run at once	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S40: a failed rollback frees its lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S40: an interrupted rollback frees its lock and rolls nothing further	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S43: cleanup is told which Home Manager generation to protect	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S43: no protect flag when the generation number is unknown	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S44: a previous generation that cleanup collected is reported as a lost rollback handle	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S45: KEEP_DAYS from the environment sets the GC root lifetime	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S45: pruning never removes the run that last-run points at	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S45: pruning removes the oldest runs' files and keeps the newest	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S46: the git hooks are installed, then checked, in a repository path containing a quote and a space	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S46b: a failing git hook check is a warning that says how to repair it	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S48: the progress ticker does not keep the lock after SIGINT on a terminal	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	S51: an empty Home Manager package set counts as zero packages, not one	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	T-0009: a chezmoi already configured with this repo is called without --source	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	T-0009: a configured source reached through a symlink is also called without --source	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	T-0009: a default source path that does not exist (real chezmoi prints it with rc 0) applies with --source	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	T-0009: unconfigured chezmoi: apply, status and diff carry --source=<repo>	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	T-0009: unconfigured chezmoi: the post-apply drift check (verify) carries --source=<repo>	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	T-0011: a normal exit, SIGINT and SIGTERM leave no ticker behind	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	T-0011: after SIGKILL of the updater the ticker exits and the next run gets the lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a clean run keeps raw command output off the terminal	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a failed update leaves the lock uncommitted	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a hand edit that already matches the repo is not a conflict	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a lock changed by something else during the run is not committed	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a nix-profile entry that collides with Home Manager stops before the switch	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a re-exec environment without an inherited lock is not adopted	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a record without a host is rolled back with a detected host, and fails closed when detection fails	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a rollback handle is recorded before anything is applied	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a rollback keeps a lock that was edited after the update	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a rollback whose restore commit fails says how to settle the repository	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	a successful update commits the new lock so the next run starts clean	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	changed flake inputs are counted, not dumped	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	checks: a degraded manager lists the failed units (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	checks: on WSL2 an offline user manager names the wsl.conf fix (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	checks: systemd running with no failed units still says so (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	checks: systemd user manager offline is reported, never a false 'no failed units' (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	chezmoi is applied without --force unless it is asked for	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	chezmoi never prompts: a hand-edited target fails the step instead	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	home-manager switch backs up files it would clobber	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	macOS Homebrew step reaches the stub brew and never a real one	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	macOS builds the darwin system before activation	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	macOS rollback restores the files and says the system switch is manual	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	macOS switch runs under sudo, and the sudo check comes first	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	nix profile is never asked to upgrade what Home Manager owns	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	noisy warnings are re-stated as classified notes	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	report mode never writes to the run record named by a stray re-exec environment	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	rollback restores both the browser release and flake lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	rollback restores the previous generation and the previous lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	selection: with a local file both host builds and the switch carry the override, the flake check does not	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	the flake lock is only checked for this host unless --full-check	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	the host closure builds before dotfiles are applied	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	the raw output is kept in a run log	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	the snapshot dir is taken from --print-dir, not parsed from logs	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	verification says how long until the AI CLIs need a new login	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-recovery.bats	a failed run does not revert a foreign Brave edit on a host that never wrote it	Exercises the updater failure and rollback paths in a writable Git fixture.
+update-all-recovery.bats	a failed step puts the pre-run lock and browser lock back	Exercises the updater failure and rollback paths in a writable Git fixture.
+update-all-recovery.bats	rollback commits nothing when a file it wrote was kept	Exercises the updater failure and rollback paths in a writable Git fixture.
+update-all-recovery.bats	rollback commits the restored files so the next sys-update starts clean	Exercises the updater failure and rollback paths in a writable Git fixture.
+update-all-recovery.bats	rollback does not commit a lock that had local edits before it ran	Exercises the updater failure and rollback paths in a writable Git fixture.
+update-all-recovery.bats	rollback leaves a Brave bump committed by another session on a host that never wrote it	Exercises the updater failure and rollback paths in a writable Git fixture.
+validate-config.bats	--eval: an evaluated xdg key that is also a chezmoi source fails	Runs repository policy and ownership checks against seeded fixtures.
+validate-config.bats	--eval: violations in the evaluated config fail	Runs repository policy and ownership checks against seeded fixtures.
+validate-config.bats	rule 12: an allowlisted target that is also a chezmoi source fails	Runs repository policy and ownership checks against seeded fixtures.
+validate-config.bats	rule 12: dynamic home.file declarations are a NOTE, never an [OK]	Runs repository policy and ownership checks against seeded fixtures.
+validate-config.bats	rule 12: home.file collides with every chezmoi source spelling and nested targets	Runs repository policy and ownership checks against seeded fixtures.
+validate-config.bats	rule 12: home.file on a chezmoi-owned path fails in every spelling	Runs repository policy and ownership checks against seeded fixtures.
+validate-config.bats	rule 12: host-gated ignores that make Linux ownership unambiguous are accepted	Runs repository policy and ownership checks against seeded fixtures.
+validate-config.bats	rule 12: ignores that leave Linux ownership ambiguous or unset fail and name the hosts	Runs repository policy and ownership checks against seeded fixtures.
+validate-config.bats	rule 12: wrapped attrset literals stay decidable	Runs repository policy and ownership checks against seeded fixtures.
+validate-config.bats	rules 11/12: the dedicated Niri home owns KDL only if chezmoi ignores it on that host	Runs repository policy and ownership checks against seeded fixtures.
+wait-feedback.bats	a bad interval falls back to 30 seconds (no heartbeat within a 3 second wait)	Exercises real heartbeat intervals, process exit or ticker cleanup.
+wait-feedback.bats	a failure ends with a result line carrying the exit code	Exercises real heartbeat intervals, process exit or ticker cleanup.
+wait-feedback.bats	inside command substitution it does not hang on the ticker's stdout	Exercises real heartbeat intervals, process exit or ticker cleanup.
+wait-feedback.bats	no escape sequences or carriage returns (non-TTY and CI logs stay plain)	Exercises real heartbeat intervals, process exit or ticker cleanup.
+wait-feedback.bats	says what and how long first, heartbeats on stderr, then a result line	Exercises real heartbeat intervals, process exit or ticker cleanup.
+wait-feedback.bats	the caller's EXIT trap runs once, in the caller, however fast the command returns	Exercises real heartbeat intervals, process exit or ticker cleanup.
+wait-feedback.bats	the ticker is gone afterwards on failure, and the exit code is kept	Exercises real heartbeat intervals, process exit or ticker cleanup.
+wait-feedback.bats	the ticker is gone afterwards on success	Exercises real heartbeat intervals, process exit or ticker cleanup.
+wait-feedback.bats	the ticker stops by itself when its parent is killed	Exercises real heartbeat intervals, process exit or ticker cleanup.
+wait-feedback.bats	the ticker stops when a SUBSHELL caller is killed (the owner is the caller, not the top-level script)	Exercises real heartbeat intervals, process exit or ticker cleanup.

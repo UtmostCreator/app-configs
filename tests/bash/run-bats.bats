@@ -10,6 +10,9 @@ setup() {
     mkdir -p "$STUB"
     # the outer run's own setting must not leak into these runs
     unset RUN_BATS_JOBS
+    unset RUN_BATS_START_FROM RUN_BATS_TIMINGS_DIR
+    unset APP_CONFIGS_TEST_SCRATCH APP_CONFIGS_TEST_REAL_HOME
+    export RUN_BATS_PROFILE=0
     export APP_CONFIGS_TEST_SANDBOXED=1
     local t
     for t in bash env dirname mktemp mkdir chmod rm; do
@@ -220,4 +223,45 @@ echo "brew-rc=$?"'
     [ "$status" -eq 1 ]
     [[ "$output" == *"tests/lib/isolation.sh is missing"* ]]
     [[ "$output" != *"bats-stub"* ]]
+}
+
+@test "run-bats enforces the timing budget by default and can disable it for debugging" {
+    ln -sf "$(command -v python3)" "$STUB/python3"
+    stub bats '
+while (( $# )); do
+    if [[ "$1" == --output ]]; then
+        printf "%s\n" "<testsuite><testcase classname=\"fixture.bats\" name=\"slow fixture\" time=\"1.001\"/></testsuite>" >"$2/report.xml"
+        exit 0
+    fi
+    shift
+done'
+    run env -u RUN_BATS_PROFILE PATH="$STUB" bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"1001"*exceeds*"fixture.bats: slow fixture"* ]]
+
+    run env PATH="$STUB" RUN_BATS_PROFILE=0 bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"[test:timing]"* ]]
+}
+
+@test "the Bats timing budget accepts 1000 ms, skips and only exact exceptions" {
+    local report="$BATS_TEST_TMPDIR/report.xml"
+    local exceptions="$BATS_TEST_TMPDIR/exceptions.tsv"
+    cat >"$report" <<'XML'
+<testsuite>
+    <testcase classname="fixture.bats" name="at the limit" time="1.000"/>
+    <testcase classname="/tmp/fixture.bats" name="known slow case" time="2.000"/>
+    <testcase classname="fixture.bats" name="skipped slow case" time="3.000"><skipped/></testcase>
+</testsuite>
+XML
+    printf 'fixture.bats\tknown slow case\tExercises a real deadline.\n' >"$exceptions"
+    run python3 "$REPO_ROOT/ops/check-bats-timings.py" "$report" "$exceptions"
+    [ "$status" -eq 0 ]
+
+    printf 'another.bats\tknown slow case\tA different suite.\n' >"$exceptions"
+    run python3 "$REPO_ROOT/ops/check-bats-timings.py" "$report" "$exceptions"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"fixture.bats: known slow case"* ]]
+    [[ "$output" != *"at the limit"* ]]
+    [[ "$output" != *"skipped slow case"* ]]
 }

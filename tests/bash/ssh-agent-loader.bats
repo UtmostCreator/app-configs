@@ -10,6 +10,7 @@ setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     SCRIPT="$REPO_ROOT/home/dot_config/app-configs/ssh-agent.sh"
     [ -f "$SCRIPT" ]
+    PYTHON="$(command -v python3)"
 
     export HOME="$BATS_TEST_TMPDIR/home"
     STUBS="$BATS_TEST_TMPDIR/bin"
@@ -40,10 +41,34 @@ isolate_path() {
     printf '%s' "$STUBS"
 }
 
+# Parallel Bats puts the test in a background process group. Interactive
+# Bash still needs -i, but its job-control startup must not see a terminal.
+interactive_bash() {
+    "$PYTHON" -c '
+from contextlib import suppress
+import os
+import signal
+import subprocess
+import sys
+
+with subprocess.Popen(
+    ["bash", "--norc", "--noprofile", "-i", "-c", *sys.argv[1:]],
+    stdin=subprocess.DEVNULL,
+    start_new_session=True,
+) as shell:
+    try:
+        sys.exit(shell.wait(timeout=10))
+    except subprocess.TimeoutExpired:
+        with suppress(ProcessLookupError):
+            os.killpg(shell.pid, signal.SIGKILL)
+        sys.exit(124)
+' "$@"
+}
+
 # load_agent: source the loader in an interactive bash (it no-ops otherwise)
 # and print the agent socket it left behind.
 load_agent() {
-    PATH="$(isolate_path)" bash --norc --noprofile -i -c \
+    PATH="$(isolate_path)" interactive_bash \
         '. "$1"; printf "sock=%s\n" "${SSH_AUTH_SOCK:-}"' _ "$SCRIPT" 2>/dev/null
 }
 
@@ -187,7 +212,7 @@ esac'
 @test "bash: keychain --eval syntax is POSIX even when SHELL is fish" {
     shell_aware_keychain_stub
     SHELL=/usr/bin/fish PATH="$(isolate_path)" \
-        bash --norc --noprofile -i -c '. "$1"; echo "sock=${KC_SOCK:-}" >"$HOME/out"' _ "$SCRIPT" 2>/dev/null
+        interactive_bash '. "$1"; echo "sock=${KC_SOCK:-}" >"$HOME/out"' _ "$SCRIPT" 2>/dev/null
     grep -q 'sock=/tmp/kc.sock' "$HOME/out"
 }
 
@@ -218,7 +243,7 @@ multi_key_setup() {
 @test "bash: every key in a multi-key APP_CONFIGS_SSH_KEYS is loaded" {
     multi_key_setup
     APP_CONFIGS_SSH_KEYS="k1   k2" SSH_ADD_L_STATUS=1 PATH="$(isolate_path)" \
-        bash --norc --noprofile -i -c '. "$1"' _ "$SCRIPT" 2>/dev/null
+        interactive_bash '. "$1"' _ "$SCRIPT" 2>/dev/null
     grep -qF "$HOME/.ssh/k1" "$HOME/added.log"
     grep -qF "$HOME/.ssh/k2" "$HOME/added.log"
 }
@@ -247,7 +272,7 @@ KEYCHAIN_WANT=$'arg=--eval\narg=--quiet\narg=--timeout\narg=480\narg=k1\narg=k2'
 @test "bash: keychain receives one argv entry per key" {
     keychain_argv_setup
     APP_CONFIGS_SSH_KEYS="k1  k2" PATH="$(isolate_path)" \
-        bash --norc --noprofile -i -c '. "$1"' _ "$SCRIPT" 2>/dev/null
+        interactive_bash '. "$1"' _ "$SCRIPT" 2>/dev/null
     [ "$(cat "$HOME/kc.log")" = "$KEYCHAIN_WANT" ]
 }
 
@@ -257,7 +282,7 @@ KEYCHAIN_WANT=$'arg=--eval\narg=--quiet\narg=--timeout\narg=480\narg=k1\narg=k2'
     stub keychain 'printf "%s\n" "$*" >"$HOME/keychain-args"; echo "export KC_SOURCED=yes"'
     touch "$HOME/.ssh/present"
     APP_CONFIGS_SSH_KEYS="present" PATH="$(isolate_path)" \
-        bash --norc --noprofile -i -c '. "$1"; printf "kc=%s\n" "${KC_SOURCED:-}" >"$HOME/kc-out"' _ "$SCRIPT" 2>/dev/null
+        interactive_bash '. "$1"; printf "kc=%s\n" "${KC_SOURCED:-}" >"$HOME/kc-out"' _ "$SCRIPT" 2>/dev/null
     if grep -q -- '--agents' "$HOME/keychain-args"; then echo 'assertion failed: --agents passed' >&2; return 1; fi
     grep -q -- '--eval' "$HOME/keychain-args"
     grep -q 'present' "$HOME/keychain-args"
@@ -291,8 +316,11 @@ lifetime_keychain_stub() {
 
 # bash_keychain_args VALUE...: env assignments for the run, e.g. APP_CONFIGS_SSH_KEY_LIFETIME=24
 bash_keychain_args() {
-    env "$@" APP_CONFIGS_SSH_KEYS=present PATH="$(isolate_path)" \
-        bash --norc --noprofile -i -c '. "$1"' _ "$SCRIPT" 2>"$HOME/stderr"
+    (
+        if (($#)); then export "$@"; fi
+        APP_CONFIGS_SSH_KEYS=present PATH="$(isolate_path)" \
+            interactive_bash '. "$1"' _ "$SCRIPT" 2>"$HOME/stderr"
+    ) || return
     cat "$HOME/keychain-args"
 }
 
@@ -405,14 +433,14 @@ plain_lifetime_setup() {
 @test "bash plain agent: default adds the key with ssh-add -t 28800" {
     plain_lifetime_setup
     APP_CONFIGS_SSH_KEYS=present SSH_ADD_L_STATUS=1 PATH="$(isolate_path)" \
-        bash --norc --noprofile -i -c '. "$1"' _ "$SCRIPT" 2>/dev/null
+        interactive_bash '. "$1"' _ "$SCRIPT" 2>/dev/null
     [ "$(cat "$HOME/added.log")" = "-t 28800 $HOME/.ssh/present" ]
 }
 
 @test "bash plain agent: lifetime 0 adds the key without -t" {
     plain_lifetime_setup
     APP_CONFIGS_SSH_KEY_LIFETIME=0 APP_CONFIGS_SSH_KEYS=present SSH_ADD_L_STATUS=1 PATH="$(isolate_path)" \
-        bash --norc --noprofile -i -c '. "$1"' _ "$SCRIPT" 2>/dev/null
+        interactive_bash '. "$1"' _ "$SCRIPT" 2>/dev/null
     [ "$(cat "$HOME/added.log")" = "$HOME/.ssh/present" ]
 }
 
@@ -435,7 +463,7 @@ plain_lifetime_setup() {
     stub uname 'echo Darwin'
     stub keychain 'echo called >"$HOME/kc-called"'
     APP_CONFIGS_SSH_KEY_LIFETIME=24 APP_CONFIGS_SSH_KEYS=present SSH_ADD_L_STATUS=1 PATH="$(isolate_path)" \
-        bash --norc --noprofile -i -c '. "$1"' _ "$SCRIPT" 2>/dev/null
+        interactive_bash '. "$1"' _ "$SCRIPT" 2>/dev/null
     [ "$(cat "$HOME/added.log")" = "--apple-use-keychain $HOME/.ssh/present" ]
     [ ! -f "$HOME/kc-called" ]
 }

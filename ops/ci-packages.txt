@@ -31,3 +31,5 @@ lsof
 file
 util-linux
 procps
+actionlint
+zizmor

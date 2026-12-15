@@ -3,10 +3,9 @@
 #   1. Optionally block direct pushes to protected branches.
 #   2. Reject conflict markers added by the pushed commits.
 #   3. Scan the pushed commits for secrets (gitleaks, else trufflehog), within
-#      a time budget. This is the only secret scan: pre-commit does none.
-#   4. Lint GitHub workflows with actionlint and zizmor, only when a pushed
-#      commit changes a file under .github/workflows/. This is the only place
-#      those two run.
+#      a time budget. Pre-commit does no secret scan.
+#   4. Lint committed workflow snapshots with actionlint and zizmor when the
+#      push changes GitHub workflow configuration. CI checks independently.
 #
 # Protection is opt-in because this repo is normally pushed to main directly:
 #   PUSH_PROTECTED_BRANCHES='^(main|release/.*)$' git push
@@ -22,13 +21,19 @@ if [[ "${SKIP_HOOKS:-0}" == "1" ]]; then
     exit 0
 fi
 
+# shellcheck source=ops/lib/committed-security.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/committed-security.sh"
+
 diff="$(mktemp "${TMPDIR:-/tmp}/app-configs-prepush.XXXXXX")"
 snap=""
 cr=$'\r' # CRLF files end markers with \r
 trap 'rm -f "$diff"; [[ -z "$snap" ]] || rm -rf "$snap"' EXIT
 
 scan_budget="${APP_CONFIGS_SECRET_SCAN_TIMEOUT:-10}"
-workflows_changed=0
+if [[ ! "$scan_budget" =~ ^[1-9][0-9]*$ ]]; then
+    echo "[pre-push] APP_CONFIGS_SECRET_SCAN_TIMEOUT must be a positive integer"
+    exit 1
+fi
 
 # budgeted CMD...: run CMD under the time budget when `timeout` exists (stock
 # macOS has none; the scan then runs unbounded rather than not at all).
@@ -40,21 +45,28 @@ budgeted() {
     fi
 }
 
-# scan_secrets LOCAL_SHA LOG_RANGE: fail the push on a finding, on a scan that
+# scan_secrets LOCAL_SHA LOG_RANGE REVISIONS: fail the push on a finding, on a scan that
 # exceeds the budget, or when no scanner is installed (fail closed).
 scan_secrets() {
-    local local_sha="$1" log_range="$2" rc=0
+    local local_sha="$1" log_range="$2" revisions="$3" revision remaining deadline=$((SECONDS + scan_budget)) rc=0
     if command -v gitleaks >/dev/null 2>&1; then
-        # `gitleaks git` is the supported form (protect is deprecated);
-        # --log-opts limits it to the commits being pushed.
-        budgeted gitleaks git --redact --verbose --no-banner --log-opts="$log_range" . || rc=$?
+        # shellcheck disable=SC2016 # Arguments expand in the budgeted shell.
+        budgeted bash -c '
+            source "$1"
+            security_gitleaks "$2" "$3" "$4"
+        ' scan "$(dirname "${BASH_SOURCE[0]}")/../lib/committed-security.sh" \
+            "$local_sha" "$log_range" "$scan_budget" || rc=$?
     elif command -v trufflehog >/dev/null 2>&1; then
-        # A snapshot of the pushed commit, not the worktree.
-        snap="$(mktemp -d "${TMPDIR:-/tmp}/app-configs-pushed.XXXXXX")"
-        git archive "$local_sha" | tar -x -C "$snap"
-        budgeted trufflehog filesystem "$snap" --results=verified,unknown --fail || rc=$?
-        rm -rf "$snap"
-        snap=""
+        while IFS= read -r revision; do
+            snap="$(mktemp -d "${TMPDIR:-/tmp}/app-configs-pushed.XXXXXX")"
+            git archive "$revision" | tar -x -C "$snap"
+            remaining=$((deadline - SECONDS))
+            if ((remaining <= 0)); then rc=124; break; fi
+            scan_budget="$remaining" budgeted trufflehog filesystem "$snap" --results=verified,unknown --fail >/dev/null 2>&1 || rc=$?
+            rm -rf "$snap"
+            snap=""
+            ((rc == 0)) || break
+        done <<<"$revisions"
     elif [[ "${APP_CONFIGS_ALLOW_MISSING_SCANNER:-}" == "1" ]]; then
         # Deliberate bootstrap escape hatch: the push goes through, but loudly.
         {
@@ -132,33 +144,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 
     # Nothing new to push for this ref: nothing to scan.
     [[ -n "$shas" ]] || continue
-    scan_secrets "$local_sha" "$log_range" || exit 1
+    scan_secrets "$local_sha" "$log_range" "$shas" || exit 1
 
-    if git log --format= --name-only "${range[@]}" -- .github/workflows | grep -q .; then
-        workflows_changed=1
+    changed="$(git log --diff-merges=first-parent --format=%H "${range[@]}" -- .github)"
+    if [[ -n "$changed" ]]; then
+        security_workflow_history "$local_sha"$'\n'"$changed" local || exit 1
     fi
 done
-
-# Workflow lint, once, and only when a pushed commit changed a workflow. Run on
-# the working tree's workflow files (what the push normally carries). A missing
-# linter is noted, not fatal: both are optional developer tools.
-if ((workflows_changed)) && [[ -d .github/workflows ]]; then
-    if command -v actionlint >/dev/null 2>&1; then
-        if ! actionlint; then
-            echo "[pre-push] actionlint found problems in .github/workflows; push blocked." >&2
-            exit 1
-        fi
-    else
-        echo "[pre-push] note: actionlint not installed; workflow syntax was not checked."
-    fi
-    if command -v zizmor >/dev/null 2>&1; then
-        if ! zizmor --offline --no-progress .github/workflows; then
-            echo "[pre-push] zizmor found security problems in .github/workflows; push blocked." >&2
-            exit 1
-        fi
-    else
-        echo "[pre-push] note: zizmor not installed; workflow security was not checked."
-    fi
-fi
-
-exit 0

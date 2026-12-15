@@ -315,15 +315,15 @@ EOS
     run_prepush "$tip" "$base" GITLEAKS_ARGS="$BATS_TEST_TMPDIR/gargs"
     [ "$status" -eq 0 ]
     [ "$(sed -n 1p "$BATS_TEST_TMPDIR/gargs")" = git ]
-    grep -qx -- "--log-opts=$base..$tip" "$BATS_TEST_TMPDIR/gargs"
+    grep -qx -- "--log-opts=--root --diff-merges=first-parent $base..$tip" "$BATS_TEST_TMPDIR/gargs"
     grep -qx -- '--redact' "$BATS_TEST_TMPDIR/gargs"
     run grep -nE '^[[:space:]]*gitleaks protect' "$HOOKS/pre-push.sh"
     [ "$status" -eq 1 ]
 }
 
 # --- pre-push workflow lint ---------------------------------------------------
-# actionlint and zizmor run in one place only: a push that changes a GitHub
-# workflow file. Stubs record their calls; the scanner is bypassed here.
+# These local hook cases only lint pushes that change GitHub configuration.
+# Stubs record the linter calls.
 lint_stubs() {
     prepush_env
     export LINT_CALLS="$BATS_TEST_TMPDIR/lint-calls"
@@ -426,7 +426,7 @@ commit_workflow() {
 }
 
 # --- pre-push trufflehog fallback ------------------------------------------------
-@test "pre-push trufflehog fallback scans a snapshot of the pushed commit, not the worktree" {
+@test "pre-push trufflehog fallback scans intermediate pushed commits after a secret is removed" {
     prepush_env
     cat >"$STUB/trufflehog" <<'EOS'
 #!/usr/bin/env bash
@@ -440,7 +440,7 @@ EOS
     chmod +x "$STUB/trufflehog"
     cd "$WORK"
     printf 'PUSHED_SECRET_MARKER\n' >s.txt && git add s.txt && git commit -q -m "chore: s"
-    # Worktree differs from the commit: only the pushed snapshot has the marker.
+    git rm -q s.txt && git commit -qm "chore: remove marker"
     printf 'clean\n' >s.txt
     run_prepush "$(git rev-parse HEAD)" "$ZERO" TRUFFLE_ARGS="$BATS_TEST_TMPDIR/targs"
     [ "$status" -ne 0 ]
@@ -477,4 +477,68 @@ EOS
     run_precommit APP_CONFIGS_ALLOW_MISSING_SCANNER=1
     [ "$status" -ne 0 ]
     [[ "$output" == *"env file staged"* ]]
+}
+
+@test "pre-push lints committed workflow content even when the worktree differs" {
+    prepush_env
+    cd "$WORK"
+    base="$(git rev-parse HEAD)"
+    mkdir -p .github/workflows
+    printf 'committed\n' >.github/workflows/ci.yml
+    git add .github && git commit -qm "ci: add workflow"
+    printf 'dirty\n' >.github/workflows/ci.yml
+    cat >"$STUB/actionlint" <<'STUB'
+#!/usr/bin/env bash
+grep -qx committed "$1"
+STUB
+    printf '#!/usr/bin/env bash\nexit 0\n' >"$STUB/gitleaks"
+    chmod +x "$STUB/actionlint" "$STUB/gitleaks"
+    run_prepush "$(git rev-parse HEAD)" "$base"
+    [ "$status" -eq 0 ]
+}
+
+@test "CI history scan still rejects a fake secret after a local bypass and removal" {
+    command -v gitleaks >/dev/null 2>&1 || skip "gitleaks not installed"
+    command -v actionlint >/dev/null 2>&1 || skip "actionlint not installed"
+    command -v zizmor >/dev/null 2>&1 || skip "zizmor not installed"
+    cd "$WORK"
+    base="$(git rev-parse HEAD)"
+    key="$(fake_key)"
+    printf 'aws_access_key_id = %s\n' "$key" >synthetic.txt
+    git add synthetic.txt && git commit -qm "test: add synthetic credential"
+    git rm -q synthetic.txt && git commit -qm "test: remove synthetic credential"
+    tip="$(git rev-parse HEAD)"
+    run bash -c 'printf "refs/heads/main %s refs/heads/main %s\n" "$1" "$2" | SKIP_HOOKS=1 bash "$3"' \
+        push "$tip" "$base" "$HOOKS/pre-push.sh"
+    [ "$status" -eq 0 ]
+    run env SKIP_HOOKS=1 APP_CONFIGS_ALLOW_MISSING_SCANNER=1 bash "$REPO_ROOT/ops/ci-security.sh" push "$base" "$tip"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"leaks found"* ]]
+    [[ "$output" != *"$key"* ]]
+}
+
+@test "CI checks a PR merge diff independently from its introduced commits" {
+    prepush_env
+    lint_stubs
+    cd "$WORK"
+    base="$(git rev-parse HEAD)"
+    git checkout -qb proposed
+    git commit --allow-empty -qm "test: branch"
+    head="$(git rev-parse HEAD)"
+    git checkout -q main
+    git merge -q --no-ff proposed -m "test: merge candidate"
+    merge="$(git rev-parse HEAD)"
+    export SCANS="$BATS_TEST_TMPDIR/scans"
+    cat >"$STUB/gitleaks" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$@" >>"$SCANS"
+STUB
+    chmod +x "$STUB/gitleaks"
+    run env PATH="$STUB" bash "$REPO_ROOT/ops/ci-security.sh" pr "$base" "$head" "$merge"
+    [ "$status" -eq 0 ]
+    grep -Fx -- "--log-opts=--root --diff-merges=first-parent $base..$merge ^$head" "$SCANS"
+    grep -Fx -- "--log-opts=--root --diff-merges=first-parent $base..$head" "$SCANS"
+    run env PATH="$STUB" bash "$REPO_ROOT/ops/ci-security.sh" pr "$head" "$base" "$merge"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"does not match the PR parents"* ]]
 }

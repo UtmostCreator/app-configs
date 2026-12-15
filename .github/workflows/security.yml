@@ -1,0 +1,50 @@
+name: committed security
+
+on:
+  push:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  committed-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
+      - name: Check out the PR base policy
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: policy
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Scan pushed commits
+        if: github.event_name == 'push'
+        working-directory: candidate
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: bash ops/ci-local.sh bash ops/ci-security.sh push "$BEFORE" "$AFTER"
+      - name: Scan PR history and tested merge candidate
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          MERGE: ${{ github.sha }}
+        run: |
+          policy="$GITHUB_WORKSPACE/policy"
+          bash "$policy/ops/ci-local.sh" bash -c '
+            cd "$1"
+            exec bash "$2" pr "$3" "$4" "$5"
+          ' security "$GITHUB_WORKSPACE/candidate" "$policy/ops/ci-security.sh" "$BASE" "$HEAD" "$MERGE"

@@ -14,7 +14,27 @@
 #   APP_CONFIGS_SECRET_SCAN_TIMEOUT   seconds allowed per pushed ref (default 10);
 #                                     a scan that runs over blocks the push.
 #   APP_CONFIGS_ALLOW_MISSING_SCANNER=1   bootstrap only: push without a scanner.
+set +x
 set -euo pipefail
+
+bad_frame() {
+    echo '[pre-push] invalid or incompatible dispatcher input; reinstall the Git hooks with bash ops/install-git-hooks.sh.' >&2
+    exit 1
+}
+IFS= read -r line && [[ "$line" == app-configs-pre-push-v1 ]] || bad_frame
+IFS= read -r -d '' destination || bad_frame
+updates=()
+count=0
+frame_complete=0
+oid='([0-9a-f]{40}|[0-9a-f]{64})'
+record="^[^[:space:]]+ $oid refs/[^[:space:]]+ $oid$"
+while IFS= read -r line; do
+    if [[ "$line" == app-configs-pre-push-end-v1 ]]; then frame_complete=1; break; fi
+    [[ "$line" =~ $record ]] || bad_frame
+    updates[count++]="$line"
+done
+((frame_complete)) || bad_frame
+if IFS= read -r line || [[ -n "$line" ]]; then bad_frame; fi
 
 if [[ "${SKIP_HOOKS:-0}" == "1" ]]; then
     echo "[pre-push] skipped (SKIP_HOOKS=1)"
@@ -23,6 +43,7 @@ fi
 
 # shellcheck source=ops/lib/committed-security.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/committed-security.sh"
+deadline_runner="${BASH_SOURCE[0]%/*}/pre-push-deadline.py"
 
 diff="$(mktemp "${TMPDIR:-/tmp}/app-configs-prepush.XXXXXX")"
 snap=""
@@ -35,13 +56,14 @@ if [[ ! "$scan_budget" =~ ^[1-9][0-9]*$ ]]; then
     exit 1
 fi
 
-# budgeted CMD...: run CMD under the time budget when `timeout` exists (stock
-# macOS has none; the scan then runs unbounded rather than not at all).
 budgeted() {
     if command -v timeout >/dev/null 2>&1; then
-        timeout "$scan_budget" "$@"
+        timeout "$scan_budget" "$@" </dev/null
+    elif command -v python3 >/dev/null 2>&1; then
+        python3 -I "$deadline_runner" "$scan_budget" "$@" </dev/null
     else
-        "$@"
+        echo '[pre-push] cannot enforce the scan budget; install timeout or Python 3.' >&2
+        return 1
     fi
 }
 
@@ -59,7 +81,11 @@ scan_secrets() {
     elif command -v trufflehog >/dev/null 2>&1; then
         while IFS= read -r revision; do
             snap="$(mktemp -d "${TMPDIR:-/tmp}/app-configs-pushed.XXXXXX")"
-            git archive "$revision" | tar -x -C "$snap"
+            remaining=$((deadline - SECONDS))
+            if ((remaining <= 0)); then rc=124; break; fi
+            # shellcheck disable=SC2016 # The timed Bash expands these arguments.
+            scan_budget="$remaining" budgeted bash -o pipefail -c 'git archive "$1" | tar -x -C "$2"' archive "$revision" "$snap" || rc=$?
+            ((rc == 0)) || break
             remaining=$((deadline - SECONDS))
             if ((remaining <= 0)); then rc=124; break; fi
             scan_budget="$remaining" budgeted trufflehog filesystem "$snap" --results=verified,unknown --fail >/dev/null 2>&1 || rc=$?
@@ -99,13 +125,14 @@ scan_secrets() {
     fi
 }
 
-zero="0000000000000000000000000000000000000000"
 protected="${PUSH_PROTECTED_BRANCHES:-}"
+looked_up=0
+remote_commits=''
 
 # git passes: <local_ref> <local_sha> <remote_ref> <remote_sha> per pushed ref.
-while read -r local_ref local_sha remote_ref remote_sha; do
-    [[ -n "${local_ref:-}" ]] || continue
-    [[ "$local_sha" == "$zero" ]] && continue # branch deletion
+for ((i=0; i<count; i++)); do
+    read -r _ local_sha remote_ref remote_sha <<<"${updates[i]}"
+    [[ "$local_sha" =~ ^0+$ ]] && continue # branch deletion
 
     branch="${remote_ref#refs/heads/}"
     if [[ -n "$protected" && "$remote_ref" == refs/heads/* && "$branch" =~ $protected ]]; then
@@ -114,10 +141,35 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         exit 1
     fi
 
-    if [[ "$remote_sha" == "$zero" ]]; then
-        range=("$local_sha" --not --remotes)
-        log_range="$local_sha --not --remotes"
+    if ! local_sha="$(git rev-parse --verify "$local_sha^{commit}" 2>/dev/null)"; then
+        echo '[pre-push] pushed object must resolve to a commit; push blocked.' >&2
+        exit 1
+    fi
+    if [[ "$remote_sha" =~ ^0+$ ]]; then
+        if ((looked_up == 0)); then
+            looked_up=1
+            if [[ -n "$destination" ]] && command -v python3 >/dev/null 2>&1 &&
+                advertised="$(printf '%s' "$destination" | python3 -I "$deadline_runner" lookup 2>/dev/null)"; then
+                while IFS= read -r sha; do
+                    [[ -n "$sha" ]] || continue
+                    if commit="$(git rev-parse --verify "$sha^{commit}" 2>/dev/null)"; then
+                        [[ " $remote_commits " == *" ^$commit "* ]] || remote_commits+=" ^$commit"
+                    fi
+                    # Bound the scanner's single --log-opts argument.
+                    (( ${#remote_commits} < 24000 )) || break
+                done <<<"$advertised"
+            fi
+        fi
+        read -r -a range <<<"$local_sha$remote_commits"
+        log_range="$local_sha$remote_commits"
+        if [[ -z "$remote_commits" ]]; then
+            echo '[pre-push] FALLBACK: no verified destination baseline; scanning full reachable history.'
+        fi
     else
+        if ! git rev-parse --verify "$remote_sha^{commit}" >/dev/null 2>&1; then
+            echo "[pre-push] cannot list commits for $remote_ref; previous object is unavailable or is not a commit." >&2
+            exit 1
+        fi
         range=("$remote_sha..$local_sha")
         log_range="$remote_sha..$local_sha"
     fi

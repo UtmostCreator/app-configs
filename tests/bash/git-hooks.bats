@@ -46,7 +46,7 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     printf '<<<<<<< HEAD\nx\n' >f.txt
     git add f.txt && git commit -q --no-verify -m "chore: bad"
     sha="$(git rev-parse HEAD)"
-    run bash -c "echo 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
+    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
     [ "$status" -eq 1 ]
     [[ "$output" == *"conflict markers"* ]]
 }
@@ -59,7 +59,7 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     { printf '<<<<<<< HEAD\n'; seq 1 200000; } >big.txt
     git add big.txt && git commit -q --no-verify -m "chore: big"
     sha="$(git rev-parse HEAD)"
-    run bash -c "echo 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
+    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
     [ "$status" -eq 1 ]
     [[ "$output" == *"conflict markers"* ]]
 }
@@ -69,7 +69,7 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     printf 'Title\n=======\n' >f.md
     git add f.md && git commit -q -m "docs: ok"
     sha="$(git rev-parse HEAD)"
-    run bash -c "echo 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
+    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
     [ "$status" -eq 0 ]
 }
 
@@ -80,7 +80,7 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     { printf '<<<<<<< HEAD\n'; seq 1 400000; } >big.txt
     git add big.txt && git commit -q --no-verify -m "chore: big bad"
     sha="$(git rev-parse HEAD)"
-    run bash -c "echo 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
+    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
     [ "$status" -eq 1 ]
     [[ "$output" == *"conflict markers"* ]]
 }
@@ -96,7 +96,7 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     printf '<<<<<<< HEAD\nx\n' >evil.txt && git add evil.txt
     git commit -q --no-verify -m "Merge branch 'side'"
     sha="$(git rev-parse HEAD)"
-    run bash -c "echo 'refs/heads/main $sha refs/heads/main $base' | bash '$HOOKS/pre-push.sh'"
+    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main $base' | bash '$HOOKS/pre-push.sh'"
     [ "$status" -eq 1 ]
     [[ "$output" == *"conflict markers"* ]]
 }
@@ -104,7 +104,7 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
 @test "pre-push fails closed when the pushed range cannot be listed" {
     cd "$WORK"
     sha="$(git rev-parse HEAD)"
-    run bash -c "echo 'refs/heads/main $sha refs/heads/main 1111111111111111111111111111111111111111' | bash '$HOOKS/pre-push.sh'"
+    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main 1111111111111111111111111111111111111111' | bash '$HOOKS/pre-push.sh'"
     [ "$status" -ne 0 ]
 }
 
@@ -113,7 +113,7 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     printf '<<<<<<<\r\nx\r\n' >f.txt
     git add f.txt && git commit -q --no-verify -m "chore: crlf"
     sha="$(git rev-parse HEAD)"
-    run bash -c "echo 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
+    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
     [ "$status" -eq 1 ]
 }
 
@@ -121,9 +121,9 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     cd "$WORK"
     sha="$(git rev-parse HEAD)"
     line="refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000"
-    run bash -c "echo '$line' | bash '$HOOKS/pre-push.sh'"
+    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' '$line' | bash '$HOOKS/pre-push.sh'"
     [ "$status" -eq 0 ]
-    run bash -c "echo '$line' | PUSH_PROTECTED_BRANCHES='^main\$' bash '$HOOKS/pre-push.sh'"
+    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' '$line' | PUSH_PROTECTED_BRANCHES='^main\$' bash '$HOOKS/pre-push.sh'"
     [ "$status" -eq 1 ]
 }
 
@@ -203,7 +203,7 @@ run_prepush() {
     local l="$1" r="$2"
     shift 2
     run env -u APP_CONFIGS_ALLOW_MISSING_SCANNER PATH="$STUB" "$@" \
-        bash -c "echo 'refs/heads/main $l refs/heads/main $r' | bash '$HOOKS/pre-push.sh'"
+        bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $l refs/heads/main $r' | bash '$HOOKS/pre-push.sh'"
 }
 
 fake_key() { printf 'AKIA%s' "QZ7XK3M2PL5NW4RT"; } # built at runtime: no detectable key in this file
@@ -508,7 +508,7 @@ STUB
     git add synthetic.txt && git commit -qm "test: add synthetic credential"
     git rm -q synthetic.txt && git commit -qm "test: remove synthetic credential"
     tip="$(git rev-parse HEAD)"
-    run bash -c 'printf "refs/heads/main %s refs/heads/main %s\n" "$1" "$2" | SKIP_HOOKS=1 bash "$3"' \
+    run bash -c 'printf "app-configs-pre-push-v1\n\000refs/heads/main %s refs/heads/main %s\napp-configs-pre-push-end-v1\n" "$1" "$2" | SKIP_HOOKS=1 bash "$3"' \
         push "$tip" "$base" "$HOOKS/pre-push.sh"
     [ "$status" -eq 0 ]
     run env SKIP_HOOKS=1 APP_CONFIGS_ALLOW_MISSING_SCANNER=1 bash "$REPO_ROOT/ops/ci-security.sh" push "$base" "$tip"
@@ -541,4 +541,48 @@ STUB
     run env PATH="$STUB" bash "$REPO_ROOT/ops/ci-security.sh" pr "$head" "$base" "$merge"
     [ "$status" -ne 0 ]
     [[ "$output" == *"does not match the PR parents"* ]]
+}
+
+@test "pre-push rejects unframed, unsupported and truncated input" {
+    cd "$WORK"
+    run bash "$HOOKS/pre-push.sh" <<<"refs/heads/main legacy"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"reinstall the Git hooks"* ]]
+    run bash "$HOOKS/pre-push.sh" <<<"app-configs-pre-push-v2"
+    [ "$status" -ne 0 ]
+    run bash -c 'printf "app-configs-pre-push-v1\n\000app-configs-pre-push-end-v1" | bash "$1"' frame "$HOOKS/pre-push.sh"
+    [ "$status" -ne 0 ]
+    run bash -c 'printf "app-configs-pre-push-v1\n\000invalid row\napp-configs-pre-push-end-v1\n" | bash "$1"' frame "$HOOKS/pre-push.sh"
+    [ "$status" -ne 0 ]
+}
+
+@test "new refs scan commits absent from the destination despite other and stale tracking refs" {
+    prepush_env
+    ln -sf "$(command -v python3)" "$STUB/python3"
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"$SCAN_CALLS"\n' >"$STUB/gitleaks"
+    chmod +x "$STUB/gitleaks"
+    cd "$WORK"
+    local base tip destination="$BATS_TEST_TMPDIR/destination with spaces.git"
+    base="$(git rev-parse HEAD)"
+    git init -q --bare "$destination"
+    git init -q --bare "$BATS_TEST_TMPDIR/other.git"
+    git remote add target "$destination"
+    git remote add other "$BATS_TEST_TMPDIR/other.git"
+    git push -q target main
+    git commit -q --allow-empty -m 'test: unpublished work'
+    tip="$(git rev-parse HEAD)"
+    git push -q other main
+    git push -q target HEAD:refs/heads/stale
+    git --git-dir="$destination" update-ref -d refs/heads/stale
+
+    run env -u APP_CONFIGS_ALLOW_MISSING_SCANNER PATH="$STUB" SCAN_CALLS="$BATS_TEST_TMPDIR/scans" \
+        bash -c '
+            { printf "app-configs-pre-push-v1\n%s\000" "$1"
+              printf "refs/heads/main %s refs/heads/%s %s\n" "$2" first "$3" "$2" second "$3"
+              printf "app-configs-pre-push-end-v1\n"
+            } | bash "$4"
+        ' frame "$destination" "$tip" "$ZERO" "$HOOKS/pre-push.sh"
+    [ "$status" -eq 0 ]
+    [ "$(wc -l <"$BATS_TEST_TMPDIR/scans")" -eq 2 ]
+    grep -F -- "--log-opts=--root --diff-merges=first-parent $tip ^$base" "$BATS_TEST_TMPDIR/scans"
 }

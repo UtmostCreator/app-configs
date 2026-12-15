@@ -12,7 +12,9 @@ pre-push:
       run: bash ops/validate-config.sh
     shared-prepush:
       use_stdin: true
-      run: bash ops/hooks/pre-push.sh
+      # Ensure old dispatchers reach the protocol check even on fileless pushes.
+      files: printf '%s\n' .lefthook.yml
+      run: ': {files}; bash ops/hooks/pre-push.sh'
 
 post-merge:
   commands:

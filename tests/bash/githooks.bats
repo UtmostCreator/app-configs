@@ -30,7 +30,7 @@ setup() {
   echo "config=\${LEFTHOOK_CONFIG-}"
   echo "cwd=\$PWD"
 } >>"$STUB_LOG"
-if [ "\${2:-}" = pre-push ]; then echo "stdin=\$(cat)" >>"$STUB_LOG"; fi
+if [ "\${2:-}" = pre-push ]; then echo "stdin=\$(tr '\\000' '|')" >>"$STUB_LOG"; fi
 exit 0
 STUB
     chmod +x "$STUBS/lefthook"
@@ -368,8 +368,10 @@ stage_one() { printf 'staged\n' >"$R/a.txt"; git -C "$R" add a.txt; }
     cd "$R"
     run bash -c "printf 'refs/heads/x aaa refs/heads/x bbb\n' | bash '$DEST/pre-push' origin url"
     [ "$status" -eq 0 ]
-    called "args=run pre-push --no-auto-install origin url"
-    called "stdin=refs/heads/x aaa refs/heads/x bbb"
+    called "args=run pre-push --no-auto-install --force"
+    called "stdin=app-configs-pre-push-v1"
+    called "url|refs/heads/x aaa refs/heads/x bbb"
+    called "app-configs-pre-push-end-v1"
 }
 
 @test "post-merge dispatches with --no-auto-install" {
@@ -928,4 +930,31 @@ STUB
     run bash "$R/ops/uninstall.sh" --apply --yes
     [ "$status" -eq 0 ]
     [ "$(git -C "$R" config --local core.hooksPath)" = /somewhere/else ]
+}
+
+@test "real Lefthook rejects an outdated pre-push dispatcher and runs the new one once on a fileless push" {
+    command -v lefthook >/dev/null || skip "lefthook not installed"
+    export PATH="$REAL_PATH"
+    mkrepo frame-compat
+    cd "$R"
+    cp "$REPO_ROOT/.lefthook.yml" .
+    mkdir -p ops/hooks
+    printf '#!/usr/bin/env bash\nexit 0\n' > ops/validate-config.sh
+    cat > ops/hooks/pre-push.sh <<'EOF_HOOK'
+#!/usr/bin/env bash
+IFS= read -r version
+[[ "$version" == app-configs-pre-push-v1 ]] || { echo 'invalid frame'; exit 1; }
+IFS= read -r -d '' destination || exit 1
+[[ "$destination" == *fixture-marker* ]] || exit 1
+cat >/dev/null
+printf 'called\n' >> "$FRAME_CALLS"
+EOF_HOOK
+    export FRAME_CALLS="$BATS_TEST_TMPDIR/frame-calls"
+    run bash -c 'LEFTHOOK_CONFIG="$PWD/.lefthook.yml" lefthook run pre-push --no-auto-install origin local-fixture </dev/null'
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"invalid frame"* ]]
+    run bash -x ops/githooks/pre-push origin 'https://fixture:fixture-marker@example.invalid/repo'
+    [ "$status" -eq 0 ]
+    [[ "$output" != *fixture-marker* ]]
+    [ "$(cat "$FRAME_CALLS")" = called ]
 }

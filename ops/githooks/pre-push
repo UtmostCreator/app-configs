@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # pre-push dispatcher (T-0051): refuse the bypasses in _lefthook.sh, then run
-# lefthook. exec keeps stdin: pre-push receives the pushed refs on it.
+# lefthook. Destination metadata travels only through stdin.
+set +x
+set -o pipefail
 dir="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
 # shellcheck source=ops/githooks/_lefthook.sh
 . "$dir/_lefthook.sh" || exit 1
-exec lefthook run pre-push --no-auto-install "$@"
+{
+  printf 'app-configs-pre-push-v1\n%s\0' "${2:-}" &&
+    cat && printf 'app-configs-pre-push-end-v1\n'
+} | lefthook run pre-push --no-auto-install --force

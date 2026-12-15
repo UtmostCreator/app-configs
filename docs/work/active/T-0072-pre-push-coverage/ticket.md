@@ -1,0 +1,25 @@
+Source: local
+
+# T-0072: Fix pre-push scan coverage and reporting (bug)
+
+Status: in progress
+Priority: P0 confirmed local security coverage defect
+Relates to: T-0051, T-0058
+
+## Evidence
+
+- On 2026-12-15, disposable repositories with two remotes reproduced two omissions. When only the other remote had the tip, and when only a stale tracking ref for the destination pointed to the tip, the destination was missing one relevant commit. The hook selected zero commits and never called the scanner in both cases.
+- Lefthook 2.1.5 skipped the pre-push job when its push-file list was empty. Forced execution ran the job and preserved a binary stdin frame byte for byte. A job-level fixed files selector referenced through its template also reached the compatibility check when invoked without force.
+- Six existing focused tests passed before changes, covering scanner success and timeout, workflow findings, advisory missing tools, committed snapshots, and stdin forwarding.
+
+## Implementation and acceptance
+
+1. **Coverage and dispatcher fix.** Use forced execution and a versioned private stdin frame containing the destination, ref rows and an end marker. Reject missing, malformed, truncated and unsupported frames. Verify that the previous installed dispatcher reaches the rejection even with no matching files and that the refreshed dispatcher runs the job once. Reinstall from committed HEAD with `bash ops/install-git-hooks.sh` and verify with `--check`.
+2. **Destination-aware ranges.** Keep existing-ref ranges and make no lookup for existing-ref-only pushes. Query the actual push destination at most once per push with new refs. Validate complete advertised-ref output and exclude only locally resolvable commit tips. If the destination is uncertain, scan full reachable history under the existing budget and reject a timeout. Verify exact sets for both reproductions, multiple refs and destinations, different fetch and push URLs, missing objects, empty destinations and tag handling. Peel commit tags and reject non-commit tags.
+3. **Confidentiality and portability.** Keep destination credentials out of Lefthook arguments and hook-generated output, even with shell tracing at entry and a lookup echoing the URL on stderr. Verify the five-second deadline without GNU timeout on Linux and macOS, including cleanup of the lookup process, child and grandchild. Require fallback within six seconds. Native macOS evidence is currently **MISSING**.
+4. **Separate reporting commit.** Disable the spinner, label each ref and workflow snapshot, preserve diagnostic detail and suppression counts, and distinguish checks that passed, failed, did not run, did not apply, were skipped under explicit policy, or used fallback. Compact the validator only during pre-push. Keep local missing workflow tools advisory and keep the independent CI policy.
+5. **Release evidence.** Verify the coverage commit before applying the logging commit. Run real Lefthook under a PTY and with redirected output, focused hook and validator tests, and the full default-profiled Bats suite. Warm up and alternate 20 benchmark runs per version using the same existing-ref fixture. Require the candidate median to stay within the larger of 10% or 25 ms of baseline, with zero additional lookup requests.
+
+## Verification status
+
+Reproductions and baseline tests are complete. Implementation, acceptance tests, installation verification and before-and-after performance measurement remain open.

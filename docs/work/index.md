@@ -66,5 +66,6 @@ closes, move its directory from [`active/`](active/README.md) to
 | [T-0069: Warn-only desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | implemented for owner review; activation and seven-day trial pending | 2026-12-07 |
 | [T-0070: Immutable Nix release verification](active/T-0070-nix-verification/ticket.md) | implementation and candidate verification in progress | 2026-12 |
 | [T-0071: Reproducible Nix bootstrap inputs](active/T-0071-reproducible-bootstrap/ticket.md) | implementation and cold-install validation in progress | 2026-12 |
+| [T-0072: Fix pre-push scan coverage and reporting](active/T-0072-pre-push-coverage/ticket.md) | in progress | 2026-12 |
 
 Archived tickets: see [archive/](archive/README.md).

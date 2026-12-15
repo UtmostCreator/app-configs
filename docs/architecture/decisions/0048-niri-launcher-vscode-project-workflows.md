@@ -29,6 +29,8 @@ The repo already has **two different implementation surfaces**:
 - The installed Niri KDL bound Alt+E to the locked VS Code recents extension until 2026-12-04. By owner decision it now runs the repo's `vscode-recent-projects`, as on GNOME, which starts VS Code through niri and focuses the chosen project's window; the extension stays installed and reachable from Vicinae. Alt+V is clipboard history and Alt+Space is Vicinae. GNOME keeps its existing Alt+E binding. T-0032 checks the shortcuts under both keyboard layouts and the selected project with multiple windows open.
 - Opening **recent VS Code projects** and **focusing an existing VS Code window** are separate actions. Test both; avoid a naïve launcher that opens a duplicate `code` instance for every click.
 
+- The 2026-12-15 follow-up proposes application-scoped MRU switching under Alt+Shift+E using the existing window backend. [T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md#application-scoped-mru-and-shortcut-parity-follow-up-2026-12-15) owns GNOME diagnosis, toggle semantics and shortcut parity. Alt+E remains the workflow for opening or focusing an explicitly selected project. Verify both workflows independently in the launcher trial.
+
 ## Candidate comparison (paper research; all runtime scores unverified)
 
 | Launcher | Strengths / why it might be better | Limitations / what must be added | VS Code project path |

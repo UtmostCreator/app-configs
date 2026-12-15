@@ -233,6 +233,22 @@ def run_storage_rehearsal(
         boot_target()
         target.succeed(f"test $(readlink -f /run/booted-system) = {other}")
         target.fail("systemctl is-active greetd.service")
+        with subtest("guest GC keeps the known-good closure and boot entry"):
+            root = "/nix/var/nix/gcroots/rehearsal-known-good"
+            target.succeed(f"nix-store --add-root {root} --realise {good}")
+            target.succeed(f"test $(readlink -f {root}) = {good}")
+            target.succeed(
+                f"nix-store --gc --print-roots | grep -F -- '{root}' | grep -F -- '{good}'"
+            )
+            marker = target.succeed(
+                "printf '%s\\n' protected-generation-rehearsal > /var/tmp/recovery-gc-probe; "
+                "nix-store --add /var/tmp/recovery-gc-probe"
+            ).strip()
+            target.succeed(f"nix-store --delete {marker}")
+            target.fail(f"test -e {marker}")
+            target.fail(f"nix-store --delete {good}")
+            target.succeed(f"test $(readlink -f {profile}-{good_generation}-link) = {good}")
+            target.succeed(f"grep -Fl 'init={good}/init ' /boot/loader/entries/*.conf")
         login_on_tty2()
         target.send_chars(f"sys-update rollback {good_generation} > /tmp/rollback-report 2>&1; echo $? > /tmp/rollback-status\n")
         target.wait_until_succeeds("test -s /tmp/rollback-status", timeout=60)
@@ -475,18 +491,24 @@ def failure_containment(target, user, device, storage_check, boot_target):
             available = int(target.succeed("df -B1 --output=avail /var | tail -1"))
             assert available > 1024**3, available
             remaining, offset = available, 0
-            for _ in range(14):
+            allocation_limit = 1024**3
+            for _ in range(48):
                 if remaining <= 1024**3:
                     break
-                chunk = min(1024**3, remaining - 512 * 1024**2)
+                chunk = min(allocation_limit, remaining - 512 * 1024**2)
                 code, detail = target.execute(
                     f"LC_ALL=C fallocate -o {offset} -l {chunk} {fill} 2>&1"
                 )
-                if code != 0:
-                    assert "No space left on device" in detail, detail
-                    break
-                offset += chunk
                 remaining = int(target.succeed("df -B1 --output=avail /var | tail -1"))
+                if code == 0:
+                    offset += chunk
+                else:
+                    # Btrfs can refuse a large reservation while df still
+                    # counts space available for smaller data extents.
+                    assert "No space left on device" in detail, detail
+                    allocation_limit = chunk // 2
+                    if allocation_limit < 1024**2:
+                        break
             assert 0 <= remaining <= 1024**3, (available, remaining, offset)
             code, detail = target.execute(
                 f"LC_ALL=C fallocate -l {available + 1024**3} {fill}.overflow 2>&1"

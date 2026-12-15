@@ -27,11 +27,13 @@ setup() {
         [[ "$1" == --storage-only && ${unhealthy:-0} == 0 ]]
     }
     nix() {
-        [[ "$*" == *"--no-update-lock-file"* && "$*" == *"rev=111111"* ]] || return 2
+        [[ "$*" == *"--no-update-lock-file"* && "$*" == *"--no-write-lock-file"* &&
+            "$*" == *"rev=111111"* ]] || return 2
         echo "$candidate"
     }
     nixos-rebuild() {
-        [[ "$(cat "$default")" == nixos-old.conf && "$1" == boot && "$*" == *"--sudo"* ]] || return 2
+        [[ "$(cat "$default")" == nixos-old.conf && "$1" == boot && "$*" == *"--sudo"* &&
+            "$*" == *"--no-update-lock-file"* && "$*" == *"--no-write-lock-file"* ]] || return 2
         echo staged >> "$history"
         ln -s "$candidate" "$profile-2-link"
         ln -sfn system-2-link "$profile"

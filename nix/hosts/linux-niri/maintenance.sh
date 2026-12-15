@@ -77,7 +77,7 @@ stage_update() {
   app-configs-verify-first-boot --storage-only || die 'Storage verification failed.'
   path=$(jq -nr --arg path "$repo" '$path | split("/") | map(@uri) | join("/")')
   flake="git+file://$path?dir=nix&rev=$revision"
-  expected=$(nix build --no-update-lock-file --max-jobs 1 --cores 2 --no-link --print-out-paths \
+  expected=$(nix build --no-update-lock-file --no-write-lock-file --max-jobs 1 --cores 2 --no-link --print-out-paths \
     "$flake#nixosConfigurations.$output.config.system.build.toplevel")
   # sys-update never changes the filesystem layout under a running system.
   [[ $(storage_output "$expected") == "$output" ]] ||
@@ -104,7 +104,7 @@ stage_update() {
     # Pin the working entry before changing the system profile or loader.conf.
     sudo bootctl --esp-path=/boot set-default "$old_id" || die 'Could not preserve the working boot entry.'
     printf 'INFO  Rollback entry: %s (generation %s)\n' "$old_id" "$generation"
-    nixos-rebuild boot --sudo --max-jobs 1 --cores 2 --no-update-lock-file --flake "$flake#$output" ||
+    nixos-rebuild boot --sudo --max-jobs 1 --cores 2 --no-update-lock-file --no-write-lock-file --flake "$flake#$output" ||
       die "$failure_message"
   fi
   current=$(readlink -e "$profile")

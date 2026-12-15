@@ -52,7 +52,7 @@ closes, move its directory from [`active/`](active/README.md) to
 | [T-0055: Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)](active/T-0055-windows-safe-settings/ticket.md) | in progress (T1-T3 landed: ADRs 86ff52e, boundary checker 98d200d, catalogue ace86dd; T4 -WindowsSnapshot next; T5+ need Windows) | 2026-11-16 |
 | [T-0056: Remove the DeepSeek harness and its remote access, for now (chore)](active/T-0056-remove-deepseek-harness/ticket.md) | done, pending human (removed on main e889726; live leftovers on the desktop: dsh-remote*, its unit, mise conf.d). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026 | 2026-11-16 |
 | [T-0057: Enable Tailscale by default only on the personal desktop (feature)](active/T-0057-tailscale-desktop-only/ticket.md) | done, pending human (landed on main b1699c0; owner: sys-install --host linux-desktop (step 0) and work-host cleanup) | 2026-11-16 |
-| [T-0058: Secret scan and workflow lint must not depend on local hooks alone (bug)](active/T-0058-push-secret-scan-and-workflow-lint-in-ci/ticket.md) | open (verified 2026-11-21 from an external audit; not started) | 2026-11-21 |
+| [T-0058: Secret scan and workflow lint must not depend on local hooks alone (bug)](active/T-0058-push-secret-scan-and-workflow-lint-in-ci/ticket.md) | in progress (implemented locally; hosted verification pending) | 2026-11-21 |
 | [T-0059: OpenCode OTel plugin: verify against a live session, redact at the source (bug)](active/T-0059-opencode-otel-plugin-verification/ticket.md) | open (verified 2026-11-21 from an external audit; owner to decide keep or remove) | 2026-11-21 |
 | [T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)](active/T-0060-github-date-userscript-modifier-clicks/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
 | [T-0061: Karabiner docs say Right Cmd, the config uses Left Cmd (docs)](active/T-0061-karabiner-left-cmd-docs/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
@@ -62,5 +62,7 @@ closes, move its directory from [`active/`](active/README.md) to
 | [T-0065: Disposable development VM for unfamiliar repositories](active/T-0065-disposable-development-vm/ticket.md) | open (design and manual workflow drafted) | 2026-11-30 |
 | [T-0066: Adopt Btrfs for NixOS/Niri storage](active/T-0066-btrfs-niri-storage/ticket.md) | in progress (8/9 implemented, 6/9 verified. Guest installation, update, recovery, snapshots and health passed. Paired VM benchmarks missed workload and write-latency limits. Independent restore and physical acceptance remain open) | 2026-12-05 |
 | [T-0069: Warn-only desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | implemented for owner review; activation and seven-day trial pending | 2026-12-07 |
+| [T-0070: Immutable Nix release verification](active/T-0070-nix-verification/ticket.md) | implementation and candidate verification in progress | 2026-12 |
+| [T-0071: Reproducible Nix bootstrap inputs](active/T-0071-reproducible-bootstrap/ticket.md) | implementation and cold-install validation in progress | 2026-12 |
 
 Archived tickets: see [archive/](archive/README.md).

@@ -2,7 +2,7 @@ Source: local
 
 # T-0058: Secret scan and workflow lint must not depend on local hooks alone (bug)
 
-Status: open (verified 2026-11-21 from an external audit; not started)
+Status: in progress (local implementation, hosted CI and independent review pending)
 Relates to: ADR-0005, T-0051
 
 Written 2026-11-21 against main 0b09964 from a read-only verification of an external audit.
@@ -23,3 +23,12 @@ Written 2026-11-21 against main 0b09964 from a read-only verification of an exte
 
 ## Progress
 - 2026-11-21: `docs/getting-started/bootstrap.md` now describes the pre-push scan (it said pre-commit) and names the local bypasses and this ticket. When the CI backstop lands, document it there too.
+
+- 2026-12-13: Added an independent push/PR workflow and shared committed-history checks. The workflow scans the PR merge candidate separately, has no cancellation group, and runs on a GitHub-hosted runner. The pre-push fallback walks each pushed commit and the linters check committed snapshots. [ADR-0066](../../../architecture/decisions/0066-immutable-nix-verification.md) amends ADR-0005.
+
+The PR job takes its scanner implementation, tool lock and policy from the PR
+base revision. The workflow definition still comes from the PR's evaluated
+workflow. Review edits to the security workflow explicitly or enforce this
+workflow through a protected GitHub ruleset before treating a green PR check as
+an independently enforced gate. The first PR run requires these scripts on its
+base branch.

@@ -12,6 +12,11 @@ Blocks: T-0032
 Evidence: `docs/research/desktop-migration-claim-audit.md`
 Live gate: record the evidence from the existing-PC backup and rollback procedure below before the first live `/etc/nixos` takeover.
 
+**13 December direction:** prepare PC 1 as a build-only GNOME baseline first.
+Review the exact candidate and require separate approval for activation. The
+[PC 1 build and rollback plan](plan.md) records the current build blockers,
+generation 17 protection and the GNOME parity gate before optional Niri.
+
 ## Summary
 Add `nixosConfigurations.linux-desktop` so the flake owns the running system.
 Today the system comes from a hand-edited `/etc/nixos/configuration.nix` plus

@@ -20,7 +20,7 @@ Status: decided (Windows commit-tooling step built in ops/windows/bootstrap.ps1 
 - Linux and macOS: automatic in `ops/install.sh` (chezmoi and lefthook in step 3, `lefthook install` in step 9; gitleaks comes from `nix/modules/home/dev.nix`). Windows: the bootstrap's commit-tooling step (step C, built).
 - Rules: never bypass a failing hook (no `--no-verify`); commit only where the hooks are installed and pass.
 - Amended 2026-11-20 (owner): the secret scan runs when commits are pushed, not at commit. `ops/hooks/pre-push.sh` scans only the pushed commits with gitleaks, within a time budget (10 s by default, `APP_CONFIGS_SECRET_SCAN_TIMEOUT`); a scan that runs over, a finding, or a missing scanner blocks the push. `ops/hooks/pre-commit.sh` runs no scanner. gitleaks is used in a repository only where a scan stays within 5 to 10 seconds; here the full history takes about 5 s and a typical push well under 1 s.
-- Amended 2026-11-20 (owner): actionlint and zizmor run in one place, the pre-push hook, and only when a pushed commit changes a file under `.github/workflows/`. No OpenSSF Scorecard workflow for now.
+- Amended 2026-11-20 (owner): the pre-push hook runs actionlint and zizmor when workflows change. The 2026-12-13 amendment in [ADR-0066](0066-immutable-nix-verification.md) adds an independent CI backstop for committed history and workflow snapshots (T-0058). No OpenSSF Scorecard workflow for now.
 
 ## Why
 - A secret or a broken config must be stopped before it leaves the machine, on every machine, not only the main one. Since the 2026-11-20 amendment a secret can exist in a local commit until the push is attempted; the push is the gate, and the commit stays fast.

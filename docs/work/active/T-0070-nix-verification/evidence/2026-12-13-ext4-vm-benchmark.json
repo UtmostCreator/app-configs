@@ -1,0 +1,440 @@
+{
+  "storage": "ext4",
+  "runs": 5,
+  "rows": [
+    {
+      "workload": "git-checkout-status",
+      "seconds": 0.45486870500000265,
+      "user_seconds": 0.18,
+      "system_seconds": 0.24,
+      "peak_kib": 6296
+    },
+    {
+      "workload": "composer-phpunit",
+      "seconds": 0.8650577100000021,
+      "user_seconds": 0.17,
+      "system_seconds": 0.17,
+      "peak_kib": 56900
+    },
+    {
+      "workload": "pnpm-build",
+      "seconds": 0.07522045400000366,
+      "user_seconds": 0.02,
+      "system_seconds": 0.04,
+      "peak_kib": 37292
+    },
+    {
+      "workload": "fio-random-write",
+      "seconds": 15.325360065000005,
+      "user_seconds": 1.34,
+      "system_seconds": 10.62,
+      "peak_kib": 10436,
+      "write_p95_ns": 185344,
+      "write_p99_ns": 236544,
+      "write_bytes_per_second": 97952859
+    },
+    {
+      "workload": "qcow2-write-read",
+      "seconds": 2.737898811000001,
+      "user_seconds": 0.08,
+      "system_seconds": 0.76,
+      "peak_kib": 537416
+    },
+    {
+      "workload": "nix-build",
+      "seconds": 0.46412043999999497,
+      "user_seconds": 0.27,
+      "system_seconds": 0.14,
+      "peak_kib": 60660
+    },
+    {
+      "workload": "nix-gc",
+      "seconds": 0.1284325250000009,
+      "user_seconds": 0.06,
+      "system_seconds": 0.04,
+      "peak_kib": 53648
+    },
+    {
+      "workload": "docker-build",
+      "seconds": 2.847990736,
+      "user_seconds": 0.56,
+      "system_seconds": 1.67,
+      "peak_kib": 67832
+    },
+    {
+      "workload": "postgres-initialize",
+      "seconds": 1.6523806800000003,
+      "user_seconds": 0.05,
+      "system_seconds": 0.01,
+      "peak_kib": 5936
+    },
+    {
+      "workload": "postgres-transactions",
+      "seconds": 1.577094854000002,
+      "user_seconds": 0.02,
+      "system_seconds": 0.06,
+      "peak_kib": 5892
+    },
+    {
+      "workload": "git-checkout-status",
+      "seconds": 0.2109879879999994,
+      "user_seconds": 0.11,
+      "system_seconds": 0.09,
+      "peak_kib": 6236
+    },
+    {
+      "workload": "composer-phpunit",
+      "seconds": 0.2128203439999936,
+      "user_seconds": 0.12,
+      "system_seconds": 0.07,
+      "peak_kib": 57300
+    },
+    {
+      "workload": "pnpm-build",
+      "seconds": 0.07529364799999883,
+      "user_seconds": 0.02,
+      "system_seconds": 0.04,
+      "peak_kib": 36720
+    },
+    {
+      "workload": "fio-random-write",
+      "seconds": 15.326083060999999,
+      "user_seconds": 1.24,
+      "system_seconds": 9.6,
+      "peak_kib": 10372,
+      "write_p95_ns": 189440,
+      "write_p99_ns": 246784,
+      "write_bytes_per_second": 88380599
+    },
+    {
+      "workload": "qcow2-write-read",
+      "seconds": 3.109380939999994,
+      "user_seconds": 0.09,
+      "system_seconds": 0.46,
+      "peak_kib": 537128
+    },
+    {
+      "workload": "nix-build",
+      "seconds": 0.47287462499998867,
+      "user_seconds": 0.27,
+      "system_seconds": 0.14,
+      "peak_kib": 61036
+    },
+    {
+      "workload": "nix-gc",
+      "seconds": 0.11745571000000155,
+      "user_seconds": 0.05,
+      "system_seconds": 0.04,
+      "peak_kib": 53584
+    },
+    {
+      "workload": "docker-build",
+      "seconds": 2.941044740999999,
+      "user_seconds": 0.54,
+      "system_seconds": 1.7,
+      "peak_kib": 69880
+    },
+    {
+      "workload": "postgres-initialize",
+      "seconds": 0.5305780479999953,
+      "user_seconds": 0.04,
+      "system_seconds": 0.0,
+      "peak_kib": 5960
+    },
+    {
+      "workload": "postgres-transactions",
+      "seconds": 1.3806115019999936,
+      "user_seconds": 0.02,
+      "system_seconds": 0.05,
+      "peak_kib": 5948
+    },
+    {
+      "workload": "git-checkout-status",
+      "seconds": 0.2933258279999933,
+      "user_seconds": 0.16,
+      "system_seconds": 0.11,
+      "peak_kib": 6224
+    },
+    {
+      "workload": "composer-phpunit",
+      "seconds": 0.22117112700000519,
+      "user_seconds": 0.14,
+      "system_seconds": 0.07,
+      "peak_kib": 57108
+    },
+    {
+      "workload": "pnpm-build",
+      "seconds": 0.06826649799999984,
+      "user_seconds": 0.04,
+      "system_seconds": 0.03,
+      "peak_kib": 37316
+    },
+    {
+      "workload": "fio-random-write",
+      "seconds": 15.32443899799999,
+      "user_seconds": 1.34,
+      "system_seconds": 10.09,
+      "peak_kib": 10568,
+      "write_p95_ns": 191488,
+      "write_p99_ns": 264192,
+      "write_bytes_per_second": 92360281
+    },
+    {
+      "workload": "qcow2-write-read",
+      "seconds": 3.4422103930000105,
+      "user_seconds": 0.09,
+      "system_seconds": 0.4,
+      "peak_kib": 537316
+    },
+    {
+      "workload": "nix-build",
+      "seconds": 0.47454802199999335,
+      "user_seconds": 0.27,
+      "system_seconds": 0.13,
+      "peak_kib": 60692
+    },
+    {
+      "workload": "nix-gc",
+      "seconds": 0.1169489420000076,
+      "user_seconds": 0.06,
+      "system_seconds": 0.03,
+      "peak_kib": 53664
+    },
+    {
+      "workload": "docker-build",
+      "seconds": 2.882429191,
+      "user_seconds": 0.54,
+      "system_seconds": 1.68,
+      "peak_kib": 68660
+    },
+    {
+      "workload": "postgres-initialize",
+      "seconds": 0.8389728310000066,
+      "user_seconds": 0.04,
+      "system_seconds": 0.01,
+      "peak_kib": 6076
+    },
+    {
+      "workload": "postgres-transactions",
+      "seconds": 1.6106189479999955,
+      "user_seconds": 0.03,
+      "system_seconds": 0.05,
+      "peak_kib": 5916
+    },
+    {
+      "workload": "git-checkout-status",
+      "seconds": 0.2931786030000012,
+      "user_seconds": 0.16,
+      "system_seconds": 0.11,
+      "peak_kib": 6340
+    },
+    {
+      "workload": "composer-phpunit",
+      "seconds": 0.211811277999999,
+      "user_seconds": 0.13,
+      "system_seconds": 0.07,
+      "peak_kib": 57056
+    },
+    {
+      "workload": "pnpm-build",
+      "seconds": 0.06992480899999975,
+      "user_seconds": 0.02,
+      "system_seconds": 0.04,
+      "peak_kib": 37188
+    },
+    {
+      "workload": "fio-random-write",
+      "seconds": 16.57583435699999,
+      "user_seconds": 1.29,
+      "system_seconds": 10.24,
+      "peak_kib": 10536,
+      "write_p95_ns": 187392,
+      "write_p99_ns": 252928,
+      "write_bytes_per_second": 86822360
+    },
+    {
+      "workload": "qcow2-write-read",
+      "seconds": 2.885040975999985,
+      "user_seconds": 0.08,
+      "system_seconds": 0.4,
+      "peak_kib": 537296
+    },
+    {
+      "workload": "nix-build",
+      "seconds": 0.46179891599999223,
+      "user_seconds": 0.27,
+      "system_seconds": 0.14,
+      "peak_kib": 60764
+    },
+    {
+      "workload": "nix-gc",
+      "seconds": 0.11987305599998876,
+      "user_seconds": 0.05,
+      "system_seconds": 0.04,
+      "peak_kib": 53908
+    },
+    {
+      "workload": "docker-build",
+      "seconds": 3.6956250019999857,
+      "user_seconds": 0.56,
+      "system_seconds": 1.4,
+      "peak_kib": 67000
+    },
+    {
+      "workload": "postgres-initialize",
+      "seconds": 0.6674585739999941,
+      "user_seconds": 0.05,
+      "system_seconds": 0.01,
+      "peak_kib": 6036
+    },
+    {
+      "workload": "postgres-transactions",
+      "seconds": 1.3999589329999935,
+      "user_seconds": 0.02,
+      "system_seconds": 0.05,
+      "peak_kib": 6080
+    },
+    {
+      "workload": "git-checkout-status",
+      "seconds": 0.29762302200001045,
+      "user_seconds": 0.16,
+      "system_seconds": 0.12,
+      "peak_kib": 6144
+    },
+    {
+      "workload": "composer-phpunit",
+      "seconds": 0.21443982399998163,
+      "user_seconds": 0.12,
+      "system_seconds": 0.07,
+      "peak_kib": 57188
+    },
+    {
+      "workload": "pnpm-build",
+      "seconds": 0.0696820410000214,
+      "user_seconds": 0.02,
+      "system_seconds": 0.04,
+      "peak_kib": 36588
+    },
+    {
+      "workload": "fio-random-write",
+      "seconds": 15.326999379,
+      "user_seconds": 1.34,
+      "system_seconds": 10.54,
+      "peak_kib": 10468,
+      "write_p95_ns": 185344,
+      "write_p99_ns": 244736,
+      "write_bytes_per_second": 97529907
+    },
+    {
+      "workload": "qcow2-write-read",
+      "seconds": 2.52930246599999,
+      "user_seconds": 0.1,
+      "system_seconds": 0.46,
+      "peak_kib": 537328
+    },
+    {
+      "workload": "nix-build",
+      "seconds": 0.5058243440000183,
+      "user_seconds": 0.29,
+      "system_seconds": 0.16,
+      "peak_kib": 60540
+    },
+    {
+      "workload": "nix-gc",
+      "seconds": 0.12097822500001598,
+      "user_seconds": 0.06,
+      "system_seconds": 0.04,
+      "peak_kib": 53524
+    },
+    {
+      "workload": "docker-build",
+      "seconds": 3.537659115999986,
+      "user_seconds": 0.49,
+      "system_seconds": 1.56,
+      "peak_kib": 68344
+    },
+    {
+      "workload": "postgres-initialize",
+      "seconds": 0.6383322460000045,
+      "user_seconds": 0.04,
+      "system_seconds": 0.01,
+      "peak_kib": 5860
+    },
+    {
+      "workload": "postgres-transactions",
+      "seconds": 1.1912480500000129,
+      "user_seconds": 0.01,
+      "system_seconds": 0.05,
+      "peak_kib": 5988
+    }
+  ],
+  "summary": {
+    "composer-phpunit": {
+      "median_seconds": 0.21443982399998163
+    },
+    "docker-build": {
+      "median_seconds": 2.941044740999999
+    },
+    "fio-random-write": {
+      "median_seconds": 15.326083060999999,
+      "median_write_p95_ns": 187392
+    },
+    "git-checkout-status": {
+      "median_seconds": 0.2933258279999933
+    },
+    "nix-build": {
+      "median_seconds": 0.47287462499998867
+    },
+    "nix-gc": {
+      "median_seconds": 0.11987305599998876
+    },
+    "pnpm-build": {
+      "median_seconds": 0.06992480899999975
+    },
+    "postgres-initialize": {
+      "median_seconds": 0.6674585739999941
+    },
+    "postgres-transactions": {
+      "median_seconds": 1.3999589329999935
+    },
+    "qcow2-write-read": {
+      "median_seconds": 2.885040975999985
+    }
+  },
+  "generated_tree_filesystem_used_delta_bytes": 100843520,
+  "generated_tree_allocated_file_bytes": 100663296,
+  "generated_tree_physical_file_bytes": 100663296,
+  "kernel": "6.18.66",
+  "mount": "/dev/mapper/linux-niri-root ext4 rw,relatime",
+  "versions": {
+    "nix": "nix (Nix) 2.35.6",
+    "git": "git version 2.56.1",
+    "php": "PHP 8.4.28 (cli) (built: Nov 17 2026 20:29:32) (NTS)",
+    "composer": "Composer version 2.11.3 2026-11-24 10:14:18",
+    "phpunit": "PHPUnit 13.4.8 by Sebastian Bergmann and contributors.",
+    "node": "v22.23.5",
+    "pnpm": "12.9.0",
+    "esbuild": "0.27.2",
+    "fio": "fio-3.42",
+    "qemu-img": "qemu-img version 11.1.2",
+    "docker": "Docker version 29.9.3, build v29.9.3",
+    "pgbench": "pgbench (PostgreSQL) 18.7"
+  },
+  "baseline": {
+    "cpus": 4,
+    "memory_kib": 3919668,
+    "filesystem_size_and_free_bytes": [
+      49332047872,
+      33734090752
+    ],
+    "docker_storage_driver": "overlay2"
+  },
+  "cache": "primed package and build tools; fresh output and pruned Docker build cache each run",
+  "host_samples": {
+    "elapsed_seconds": 138.09,
+    "nvme_busy_percent": 91.81,
+    "swap_pages_in": 2425,
+    "swap_pages_out": 0
+  },
+  "nix_result": "/nix/store/q7ql4c260wy4lmj3f0d6w2qkzrcswxb2-vm-test-run-linux-niri-ext4-benchmark"
+}

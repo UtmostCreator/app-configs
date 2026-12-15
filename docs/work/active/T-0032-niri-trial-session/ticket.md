@@ -354,3 +354,78 @@ Source: [bpavlo reference configuration](https://github.com/bpavlo/nix-config/tr
 - [ ] Test restored and fresh XDG defaults (directory, image, audio/video, PDF, browser, VS Code, mailto and app URI), selected utility launches, open/save dialogs and USB audio/storage on the actual session. Preserve restored user choices with the existing mutable MIME merge; optional applications follow the ADR owners and T-0042 selection policy.
 
 Do not use this review to select themes, greeters, Btrfs/Snapper, TPM2/Secure Boot, additional cloud services or runtime plugins. Those remain separate decisions.
+
+## VM verification and laptop handoff (2026-12-08)
+
+The desktop VM candidate was the local `codex-t0066-20261205` worktree at
+`1f636c968eae97dd4cc890c89ad80a36e84781eb` plus its Nix and Bash test diff
+(SHA-256 `49ef601db451ef268fbb716f0a20265854d2c6e570261990017dbf69609ab820`).
+The flake lock SHA-256 was
+`1ac949fc26a60449ed786240b17fe07d65676d5ddb2f1039b4440fe28a23735d`.
+These results apply to that candidate.
+
+| Check | Result |
+| --- | --- |
+| `nix build --no-link ./nix#niri-session-vm-test` | 3/3. Includes tuigreet login and availability of FileChooser, ScreenCast and Secret Service. |
+| `nix build --no-link ./nix#niri-workload-isolation-vm-test` | 8/8. Includes both bounded OOM cases, the kernel workload ceilings and both lock paths. |
+| `niri-graphical-vm-driver` with a test-script override | 27/27 in 209 seconds. Includes GTK open/save, clipboard, native KeePassXC screenshot redaction, exact VS Code project focus, terminal isolation, Dux notification and logout behaviour, Soteria authentication, and keyring persistence. |
+| `bats tests/bash/mimeapps-migration.bats` | 7/7 with synthetic restored XDG files. Includes merging existing associations, repeat activation and refusal to overwrite conflicting backups or unexpected links. |
+| `niri-btrfs-rehearsal-test.driver` and a continuation on its disposable disk | 12 checks passed on the initial run, including Disko, UEFI/LUKS, staging, rollback, mount-only recovery, Snapper, scrub and interrupted-write recovery. The last three cases passed in a focused continuation on the same disk after adjusting the low-space fixture. |
+
+The original keyring probe used `systemctl --user -M USER@.host`. In the
+guest this opened extra PAM sessions through `systemd-stdio-bridge` around
+the same time as greetd. All three targeted runs with that probe failed.
+One first login had no `login` or `default` Secret Service alias even after
+20 seconds. Two runs left the login collection locked after relogin.
+Changing only the user-manager probe to
+`runuser -u USER -- env XDG_RUNTIME_DIR=/run/user/UID systemctl --user`
+resolved the failure in three targeted runs. Every run confirmed an unlocked
+login collection before and after a new greetd session and retrieved a dummy
+item through a new keyring daemon.
+
+The full graphical repeat used the same rebuilt guest. Its fixture changes
+also disable VS Code's first-run sign-in dialog, wait for Dux bar IPC
+registration and use `run0` with the guest account to test Soteria. The
+fixture checks the actual login collection and confirms that the old user
+manager and keyring daemon have exited before relogin. The tested fixture
+patch was saved separately for review against the candidate's in-progress
+worktree.
+
+The initial Btrfs run stopped at the 1 GiB free-space fixture threshold.
+A large reservation returned `ENOSPC` with 1,195,327,488 bytes still
+reported available by `df`. The test override tries a smaller reservation
+after that error, keeping the 1 GiB threshold, the oversized reservation
+failure and the checkpoint hash assertion. A full rerun timed out waiting
+for the LUKS prompt on the staged-generation boot. The focused continuation
+used the earlier run's disposable disk and passed the low-space, unsafe
+mount and checksum-corruption cases. The fixture patch was saved separately.
+Run the full storage rehearsal and offline ISO gate again from the chosen
+release revision before freezing the kit.
+
+For a read-only keyring check from the installed Niri session, query
+`org.freedesktop.Secret.Service.ReadAlias` on `org.freedesktop.secrets`
+at `/org/freedesktop/secrets` for the `login` alias. Expect a collection
+object path. Check that its `org.freedesktop.Secret.Collection.Locked`
+property is false. A running Secret Service or a PAM startup message alone
+cannot establish that the login collection is usable. Use a disposable item
+to test persistence and clear it afterward.
+
+The laptop delivery count remains 5 of 10. The local storage branch records
+39 of 50 Btrfs criteria, including offline installation, staged update, rollback
+and snapshot recovery in disposable guests. The older T-0066 row above is the
+initial restore checkpoint. The separate independent Kopia restore, benchmark
+thresholds and physical Btrfs adoption remain open. Preserve the paired benchmark
+results. Repeat the comparison on a host with stable storage I/O before judging
+the thresholds again. This session observed `io full avg300` around 77% in
+`/proc/pressure/io`, so it ran functional storage checks without collecting
+new throughput or latency figures.
+
+For the next laptop session, restore a representative project, vault and app
+settings to independent storage before an update or write-capable recovery.
+Record the booted closure and NVIDIA entry on the existing Kingston, compare them
+with the deployment record, and verify the initial login and filesystem health.
+Then prove authenticated TTY fallback and offline USB access before changing the
+running generation. Use the existing [recovery and acceptance runbook](../../../platforms/nixos/niri-install.md#5-prove-recovery-before-selecting-a-shell)
+and the [physical acceptance checklist](#deferred-physical-acceptance) for the
+hardware, a real screen share with dummy sensitive content, and daily workflows.
+A new Btrfs installation requires a separately approved blank target.

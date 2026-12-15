@@ -47,7 +47,7 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0002](0002-windows-provisioning-bootstrap-winget.md) | One PowerShell bootstrap (committed); winget is the only Windows package manager | decided | 2026-11-15 |
 | [0003](0003-docker-on-wsl-one-engine-in-nixos.md) | One declarative Docker engine inside NixOS-WSL; no automatic docker group | decided-unverified | 2026-11-15 |
 | [0004](0004-tailscale-on-windows-only.md) | Tailscale on the Windows host only | decided-unverified | 2026-11-15 |
-| [0005](0005-commit-tooling-first-hooks-everywhere.md) | lefthook, gitleaks and chezmoi before the first commit, hooks never bypassed; secrets scanned at push | decided | 2026-11-15 |
+| [0005](0005-commit-tooling-first-hooks-everywhere.md) | lefthook, gitleaks and chezmoi before the first commit, push scanning and a committed-history CI backstop | decided | 2026-11-15 |
 | [0006](0006-ai-clis-claude-code-and-codex.md) | Keep Claude Code and Codex; install only when missing; Claude runs in WSL | decided-unverified | 2026-11-15 |
 | [0007](0007-safety-net-restore-points-and-pinned-downloads.md) | Restore point, exports, pinned image, three distinct recoveries | decided | 2026-11-15 |
 | [0008](0008-git-editor-per-host-profile.md) | Git editor nvim on wsl and linux-cli, `code --wait` elsewhere | decided-unverified | 2026-11-15 |
@@ -105,8 +105,11 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0060](0060-nix-package-discovery-and-on-demand-execution.md) | Nix package discovery and on-demand execution | proposed | 2026-12-08 |
 | [0061](0061-linux-cloud-storage-transfer-and-recovery.md) | Linux cloud storage, transfer and recovery | proposed | 2026-12-08 |
 | [0062](0062-linux-system-wide-text-expansion.md) | Linux system-wide text expansion | proposed | 2026-12-08 |
+| [0063](0063-nixos-recovery-retention.md) | Explicit recovery generations, GC roots and boot entries | decided-unverified | 2026-12-13 |
 | [0064](0064-niri-resource-monitoring.md) | Niri resource monitoring: btop, native cgroup and OOM diagnostics, optional GUI trial | partly-decided | 2026-12-13 |
 | [0065](0065-nix-package-discovery.md) | Nix discovery: small executable index and pinned interactive Comma trial, native Nix for repeatable work | proposed | 2026-12-13 |
+| [0066](0066-immutable-nix-verification.md) | Immutable verification levels, release evidence and committed security | decided-unverified | 2026-12-13 |
+| [0067](0067-reproducible-nix-bootstrap.md) | Pinned installer assets and locked bootstrap tools | decided-unverified | 2026-12-13 |
 
 **Unfinished follow-up (2026-12-08):** ADR-0055–ADR-0062 are proposed Linux desktop/everyday CLI comparisons. Complete weighted matrices, pinned-version evidence, trials and owner decision gates before implementation. ADR-0013, ADR-0048 and ADR-0053 retain desktop-shell, launcher and terminal-workspace trial authority. No package or default changes are authorised by these drafts.
 

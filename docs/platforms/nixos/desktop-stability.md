@@ -1,6 +1,6 @@
 # NixOS desktop stability
 
-Audit of a `linux-desktop` host after a session loss. It covers one long-running boot.
+Audit and runbook for the standalone GNOME `linux-desktop` host.
 
 ## What happened
 
@@ -9,6 +9,112 @@ Audit of a `linux-desktop` host after a session loss. It covers one long-running
 - The memory hog: nine parallel `shellcheck` processes from a repo verify tool.
 - The OOM victim (a small editor process) was not the hog. Read the kernel's task dump, not only `Killed process`.
 - After relogin, Ghostty crashed on every start (an input-method bug, unrelated to the OOM).
+
+## 6 December 2026 memory and I/O incident
+
+The owner measured thrashing between 15:00 and 15:45 UTC on NixOS 26.11,
+kernel 6.18.33. The host had 31 GiB RAM and 33.6 GiB disk swap on
+`nvme1n1p3`, with no zram. The ext4 root on the SK hynix P41 NVMe was 83%
+full. The second NVMe held Windows NTFS and was unused by Linux. Swap use
+reached 16 GiB, `MemAvailable` fell below 1 GiB, page-cache re-reads ran at
+about 2 GB/s, load reached 48, and Gradle tests timed out. Gradle and Kotlin
+daemons accounted for about 12 GiB of RSS, including daemons idle for 14
+hours. Brave accounted for about 8 GiB. The sustained writers included
+GNOME `localsearch-3` at about 9 MB/s and a user batch job. Vicinae's
+indexer contributed little write traffic during the incident, despite its
+roughly 9.8 GB index including the WAL.
+
+After recovery, host I/O PSI stayed near 90% with the root NVMe about 5%
+busy and no tasks in D state. I/O PSI in `app.slice/vicinae.service` was
+99–100%. That cgroup held Ghostty 1.4.0 with idle threads in
+`io_cqring_wait`, plus Telegram and a Vicinae Node extension. The kernel
+can account io_uring completion waits as I/O stalls even for idle waiters.
+For workload admission on this host, use sustained low `MemAvailable`
+and sampled busy time on the Linux backing disk. Compute busy percent as
+`100 × Δio_ms / elapsed_ms`, using field 13 (statistic 10) of the backing
+disk's whole-disk row in `/proc/diskstats`. Identify that disk on the current
+boot before sampling. This estimates busy time and cannot
+establish NVMe saturation on its own. Use cgroup PSI to locate waiters
+during diagnosis.
+[Linux I/O statistics](https://docs.kernel.org/admin-guide/iostats.html)
+· [Linux MemAvailable](https://docs.kernel.org/filesystems/proc.html#meminfo)
+· [io_uring wait accounting](https://man7.org/linux/man-pages/man3/io_uring_set_iowait.3.html)
+
+The desktop baseline keeps zram as an opt-in benchmark. If the owner
+approves a trial, use the existing 25%-of-RAM logical zram device at priority
+100 with disk swap still active. Compare compression and CPU cost, disk swap
+traffic, memory headroom and interactive latency under a representative
+workload. Keep `vm.swappiness=60`, `vfs_cache_pressure=100`, the observed
+dirty ratios of 20/10 and current watermarks as the baseline. Lowering
+swappiness would bias reclaim toward file-backed pages and make less use
+of compressed swap in a future trial. The episode shows high concurrent
+memory demand. It supplies no allocation or reclaim
+counters that would justify changing watermarks, and the write rates alone
+do not establish a dirty-page bottleneck. Keep the active systemd-oomd
+policy while launcher coverage is verified. Gradle daemon heap, worker
+count and idle timeout belong to `advanced-gym`.
+[Desktop stability module](../../../nix/modules/nixos/desktop-stability.nix)
+· [ADR-0054 (proposed)](../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md)
+· [Linux VM tunables](https://docs.kernel.org/admin-guide/sysctl/vm.html)
+
+### Proposed GNOME launch scopes and search index
+
+The pending `linux-desktop` change would give Vicinae's applications provider
+a `systemd-run --user --scope --slice=app.slice` launch prefix. For new
+processes it launches through the XDG app provider, systemd creates a scope
+alongside `vicinae.service` inside the existing `app.slice` budget. The
+scope inherits the launch environment, activation token and working
+directory. Existing processes keep their cgroups. Extension-spawned
+processes and other launch paths that bypass the applications provider can
+still share `vicinae.service`. An app may also hand off to an existing
+instance. Vicinae starts the prefix detached, so a failure after starting
+`systemd-run` may appear silent. Keep the service's existing kill policy.
+[Vicinae 0.30.1 preference](https://github.com/vicinaehq/vicinae/blob/v0.30.1/src/server/src/services/app-service/app-preferences.hpp#L48-L54)
+· [XDG launch implementation](https://github.com/vicinaehq/vicinae/blob/v0.30.1/src/server/src/services/app-service/xdg/xdg-app-database.cpp#L506-L577)
+· [systemd-run scope semantics](https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html)
+
+The installed LocalSearch 3.11.1 schema uses
+`org.freedesktop.Tracker3.Miner.Files`, with recursive `$HOME` as the
+default and an empty nonrecursive list. The proposed desktop profile sets
+`index-recursive-directories` to the XDG Desktop, Documents, Downloads,
+Music, Pictures and Videos locations, and clears `index-single-directories`.
+With standard XDG locations this keeps `~/Projects` (including its build
+trees), `~/Android`, `~/.gradle` and home caches outside the GNOME index.
+GNOME can still crawl unindexed locations in Files. The pending Vicinae
+index policy retains project source search.
+[LocalSearch 3.11.1 schema](https://github.com/GNOME/localsearch/blob/3.11.1/data/org.freedesktop.Tracker.Miner.Files.gschema.xml#L87-L113)
+· [GNOME upstream rationale and search behavior](https://discourse.gnome.org/t/a-more-comprehensive-localsearch-index-for-gnome-50/32030)
+
+Run the rollout below after the GNOME configuration has landed and passed
+its build and launcher checks. Record the current Home Manager generation
+and the two current dconf overrides before switching. Confirm the XDG
+locations resolve to the intended document and media directories.
+
+```bash
+home-manager generations
+dconf read /org/freedesktop/tracker/miner/files/index-recursive-directories
+dconf read /org/freedesktop/tracker/miner/files/index-single-directories
+home-manager switch -b hm-bak --flake ./nix#linux-desktop
+```
+
+Save work before switching or restarting Vicinae. Launch a fresh app from
+Vicinae with no existing instance, then use `systemctl --user status <PID>`
+or `cat /proc/<PID>/cgroup` to confirm a sibling `run-*.scope` under
+`app.slice`. Check a desktop action and a terminal entry. Once the test
+app has a verified scope, confirm it survives a Vicinae restart. Check
+the two effective values with `gsettings get org.freedesktop.Tracker3.Miner.Files
+<key>`, confirm indexed search for a known document, and recheck LocalSearch
+writes after indexing settles. A LocalSearch database reset can trigger a
+full rescan. Rebuild the Vicinae index only after its reviewed configuration
+is active.
+
+For rollback, activate the recorded generation with
+`/nix/store/<generation>/activate`. Restore either dconf key with
+`dconf write <path> '<recorded GVariant value>'`, or use `dconf reset <path>`
+if it had no override. If the Vicinae index was rebuilt, use its separate
+rollback below. To retain the file-index configuration in a future
+generation, remove only the GNOME launch prefix and LocalSearch settings
+from the source before switching again.
 
 ## Issues
 
@@ -19,11 +125,116 @@ Audit of a `linux-desktop` host after a session loss. It covers one long-running
 | Ghostty segfault at start | ibus GTK4 module recursion (stack overflow) | Ghostty-only wrapper with GTK's simple IM | Fixed |
 | Restart storms (thousands of restarts per service) | `Restart=always` with no back-off on a persistent error | Exponential back-off to 10 min | Fixed |
 | openclaw down after upgrade | New build needs a DB migration; Nix mode blocks `doctor` repairs | Rehearsed migration (see below) | Open, gateway stopped |
-| Launcher apps share one cgroup | Apps opened from Vicinae run inside `vicinae.service` | The `app.slice` cap bounds them as a group; per-app limits still need a scope-per-app launcher | Partly fixed |
+| Launcher apps share one cgroup | Apps opened from Vicinae can inherit `vicinae.service` | Use a launch prefix to scope supported desktop launches under `app.slice` | Niri guest verified, GNOME change pending |
 | dGPU (nouveau) RPC timeouts, hung tasks | Driver/firmware; seen after the OOM, not before | Driver decision (see below) | Open |
 | GNOME "Settings stopped" notice | Upstream crash in the global-shortcuts dialog | None; upstream | Documented |
 | "Device nearly full" notice | Unknown; no filesystem was near full when checked | Detect scratch growth first | Monitoring |
+| Vicinae file index grew to 9.58 GB plus a 294 MB WAL | Whole-home scans covered high-churn directories | Index user documents, media and project source with exclusions, then rebuild the file index once | Configuration review and live verification pending |
 | Fish `Unsupported use of '='` at login | Managed fish file older than the repo fix | Applied the managed file | Fixed |
+
+## Vicinae file index
+
+The proposed policy for both Linux desktops limits
+Vicinae's file index to `~/Desktop`, `~/Documents`, `~/Downloads`, `~/Pictures`
+and `~/Projects`. It excludes discovered build output, caches, project archives,
+agent state and paths with recognizable credential or private-file names.
+`~/Scratch`, `~/Archive`, top-level home caches and state, `/tmp` and `/nix`
+are outside the index.
+[T-0067](../../work/active/T-0067-vicinae-file-index/ticket.md)
+
+Vicinae 0.30.1 consumes `providers.files.preferences.indexingPaths` and
+`excludedIndexingPaths`. The latter matches exact file and directory paths.
+The scanner skips `.git`, `node_modules`, `.gradle` and other built-in basenames.
+It also skips symlink entries encountered during traversal. For a generated
+directory deeper inside an indexed root, add its exact absolute path to
+`excludedIndexingPaths`. The Linux watcher can still attach shallow watches
+outside the search roots, but filters incoming scans by the configured roots
+and exclusions. [File Search manual](https://docs.vicinae.com/file-search)
+· [v0.30.1 preferences](https://github.com/vicinaehq/vicinae/blob/v0.30.1/src/server/src/builtins/file/file-extension.hpp#L60-L106)
+· [Built-in basenames](https://github.com/vicinaehq/vicinae/blob/v0.30.1/src/file-indexer/src/entry-filter.cpp#L61-L95)
+· [Entry filter](https://github.com/vicinaehq/vicinae/blob/v0.30.1/src/file-indexer/src/entry-filter.cpp#L209-L233)
+· [Watcher scope](https://github.com/vicinaehq/vicinae/blob/v0.30.1/src/file-indexer/src/file-system-watcher.cpp#L9-L42)
+
+Before putting a new repository or private file under a search root, review
+names with `find -P` and `-name` or `-iname`. Prune built-in exclusions, excluded
+paths and agent-state directories before descending. Look through the full
+repository depth because generated output and local credentials can sit inside
+modules. Keep machine-specific exact paths in local configuration before
+applying the exclusions. For a private tree with unpredictable
+names, exclude its parent path before putting files there. File search is an
+index of paths and this list records the locations known at review time.
+
+### Apply and rebuild once
+
+Wait for the reviewed index configuration and local exclusions before
+switching or rebuilding the database.
+
+From the repo root, on the existing standalone `linux-desktop` installation:
+
+```bash
+home-manager switch -b hm-bak --flake ./nix#linux-desktop
+```
+
+On an already installed Niri system with integrated Home Manager, run
+`sudo nixos-rebuild switch --flake ./nix#linux-niri` for the ext4 profile or
+`sudo nixos-rebuild switch --flake ./nix#linux-niri-btrfs` for the matching Btrfs
+profile. Record the current generation before switching.
+
+After a successful switch, stop Vicinae and check that no helper still has the
+database or its sidecars open. `lsof` should list no open handles for them.
+Use the Vicinae service's `XDG_CACHE_HOME` if it differs from your shell.
+
+```bash
+index_dir="${XDG_CACHE_HOME:-$HOME/.cache}/vicinae/file-indexer"
+systemctl --user stop vicinae.service
+lsof +d "$index_dir"
+```
+
+With the service stopped and no open handles, move the old directory aside on
+the same filesystem. Save the printed backup path for rollback. If the index
+directory is absent, start Vicinae directly.
+
+```bash
+(
+  set -eu
+  backup_dir=$(mktemp -d "${index_dir}.pre-scope.XXXXXX")
+  mv -- "$index_dir" "$backup_dir/"
+  printf 'Vicinae index backup: %s\n' "$backup_dir/file-indexer"
+  systemctl --user start vicinae.service
+)
+```
+
+Wait for the initial scans to finish. Use `vicinae fs query` to confirm a known
+document and a project source file appear, and that a known filename in a
+skipped subtree is absent.
+Try opening an application, opening a recent project and accessing clipboard
+history.
+Check successful full-scan roots (`type = 0`, `status = 4` in 0.30.1), row count
+and disk usage:
+
+```bash
+sqlite3 -readonly "$index_dir/file-indexer.db" \
+  'SELECT entrypoint, indexed_file_count FROM scan_history WHERE type = 0 AND status = 4;
+   SELECT count(*) FROM indexed_file;'
+du -ch -- "$index_dir"/file-indexer.db*
+```
+
+The metadata-only simulation retained about 101,000 files, including about
+37,000 project files. The database also stores directories. Expect full scans
+for the existing configured roots and a substantially smaller index than the
+original 3,488,423 rows and 9.58 GB plus WAL. The backup occupies its
+original space until the owner deletes it after verification. Clipboard data
+is stored separately under `${XDG_DATA_HOME:-$HOME/.local/share}/vicinae`.
+
+### Roll back
+
+Activate the prior Home Manager generation listed by `home-manager generations`
+using its `/nix/store/<generation>/activate` path, or roll back the integrated
+Niri system with `sudo nixos-rebuild switch --rollback` if the previous system
+generation is the one you recorded. Then stop Vicinae and verify the index
+files are closed before moving the new index directory aside. Move the saved
+`file-indexer` directory back to `"$index_dir"` to restore the old index, or
+leave that path empty to rebuild under the previous policy. Start Vicinae.
 
 ## Fixed in this repo
 
@@ -47,8 +258,12 @@ What the memory limits do and don't do:
 - Home Manager switches no longer restart `app-terminals.slice` (`X-SwitchMethod=keep-old` in `nix/modules/home/terminal-memory-limits.nix`). On 2026-11-24 a switch applied changed slice limits by restarting the slice, which stopped every terminal tab and every `claude-remote-control@` service inside it. `Restart=always` does not undo a deliberate stop, so the machine was missing from the Claude app's Code tab until 2026-11-28. A second layer, `claude-remote-control-watchdog.timer` (every 5 minutes, and once after each switch; `nix/modules/home/claude-remote-control.nix`), starts any enabled server that is down, skips masked units and missing project folders, and sends a desktop notification when it had to act. Check it with `systemctl --user list-timers claude-remote-control-watchdog.timer` and `journalctl --user -u claude-remote-control-watchdog.service`. To stop a project's server for good, `systemctl --user disable claude-remote-control@<project>.service`.
 - Codex remote control is managed the same way (`nix/modules/home/codex-remote-control.nix`, replacing the hand-made units): every 10 minutes (calendar timer) `codex-remote-control.service` reads the daemon's own records (`remoteControlEnabled` in `~/.codex/app-server-daemon/settings.json`, the pid file's pid, boot id and start time, and the control socket) and does nothing when the daemon is healthy or turned off. Only a down daemon gets `codex remote-control start --json`; because pairing state is only visible through that command, a full check also runs at most every 6 hours (`CODEX_RC_FULL_CHECK_HOURS`). The status goes to `~/.local/state/codex-remote-control/status`, with one notification when it stops being `connected`. The hand-made timer it replaces called `start` every 2 minutes regardless. After each Home Manager switch, first setup included, the service starts straight away; if Codex is not connected it runs `codex remote-control pair` when someone is at the terminal, or prints that command otherwise.
 - `MemoryMax=50%` on the remote-control services (about 15.3 GiB on a 32 GB machine) can stop a session that peaks above it (18-19 GiB was seen). The restart back-off then applies. That is the intended trade-off.
-- Where the Ghostty main process runs depends on how it was launched: from the GNOME launcher it is `app-com.mitchellh.ghostty.service`, outside the slice; from Vicinae it runs in `vicinae.service`, outside the terminal budget and bounded only by the `app.slice` cap.
-- GNOME is outside the slice, which lowers the risk. It is not a guarantee: tabs opened before the change keep their old limits, and apps launched from Vicinae share one cgroup bounded only by the 90% `app.slice` cap.
+- Ghostty's main process ran in `app-com.mitchellh.ghostty.service` from
+  the GNOME launcher, or shared `vicinae.service` from Vicinae. The pending
+  GNOME change would give fresh Vicinae application launches a sibling
+  scope under `app.slice`, outside the terminal tab budget.
+- GNOME Shell runs outside `app.slice`. Terminal tabs retain the limits of
+  their existing scopes until reopened.
 
 ## Baseline audit
 

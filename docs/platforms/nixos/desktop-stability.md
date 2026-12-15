@@ -159,10 +159,12 @@ Before putting a new repository or private file under a search root, review
 names with `find -P` and `-name` or `-iname`. Prune built-in exclusions, excluded
 paths and agent-state directories before descending. Look through the full
 repository depth because generated output and local credentials can sit inside
-modules. Keep machine-specific exact paths in local configuration before
-applying the exclusions. For a private tree with unpredictable
-names, exclude its parent path before putting files there. File search is an
-index of paths and this list records the locations known at review time.
+modules. Store machine-specific exclusions in
+`${XDG_CONFIG_HOME:-$HOME/.config}/vicinae/file-index.local.json` using the
+`providers.files.preferences.excludedIndexingPaths` JSON key. The local array
+replaces the shared array, so include any shared exclusions you still need.
+For a private tree with unpredictable names, exclude its parent path before
+putting files there. Restart Vicinae after adding the local file.
 
 ### Apply and rebuild once
 

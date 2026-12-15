@@ -1,13 +1,40 @@
 {
+  config,
   pkgs,
   inputs,
   lib,
   ...
 }:
+let
+  homePath = path: "${config.home.homeDirectory}/${path}";
+  searchRoots = map homePath [
+    "Desktop"
+    "Documents"
+    "Downloads"
+    "Pictures"
+    "Projects"
+  ];
+
+  commonExclusions = [
+    ".agents"
+    ".claude"
+    ".codex"
+    ".kotlin"
+    "Backups"
+    "backup"
+    "backups"
+    "build"
+    "cache"
+    "dist"
+    "target"
+    "temp"
+    "tmp"
+  ];
+in
 {
   # Vicinae launcher, managed via its official Home-Manager module
-  # (programs.vicinae, provided by the `vicinae` flake input and imported in
-  # nix/hosts/linux-desktop/home.nix), with declarative extension installation.
+  # (programs.vicinae, provided by the `vicinae` flake input), with declarative
+  # extension installation on the GNOME and Niri desktops.
   #
   # Why the module instead of just a package:
   #   - `extensions` installs Vicinae extensions reproducibly at build time, so
@@ -27,11 +54,7 @@
   # and ensure vicinae.cachix.org actually has a matching build (else expect a
   # source compile).
   #
-  # GNOME Wayland: USE_LAYER_SHELL=1 lets the launcher render as a layer surface.
-  # The vicinae@dagimg-dot GNOME extension (gnome-extensions.nix) is still
-  # required for window-management + clipboard integration and is unaffected.
-  #
-  # Linux-desktop only; guarded on isLinux so an accidental non-Linux import is
+  # Guarded on isLinux so an accidental non-Linux import is
   # a no-op (Vicinae is Linux-only).
   config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     programs.vicinae = {
@@ -41,10 +64,17 @@
       systemd = {
         enable = true;
         autoStart = true;
-        environment = {
-          USE_LAYER_SHELL = "1";
-        };
       };
+      # T-0067: Vicinae 0.30.1 only accepts exact paths for exclusions.
+      # Prune common disposable folders directly inside the allowed roots.
+      settings.providers.files.preferences = {
+        indexingPaths = searchRoots;
+        excludedIndexingPaths = lib.concatMap (
+          root: map (name: "${root}/${name}") commonExclusions
+        ) searchRoots;
+      };
+      # The optional runtime file can replace the list with machine-specific paths.
+      settingOverrides = [ "${config.xdg.configHome}/vicinae/file-index.local.json" ];
       # Declaratively installed extensions. Attr names match the folder names in
       # github:vicinaehq/extensions/extensions/<name>.
       extensions = with inputs.vicinae-extensions.packages.${pkgs.stdenv.hostPlatform.system}; [

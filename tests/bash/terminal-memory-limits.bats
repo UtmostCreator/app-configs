@@ -146,8 +146,6 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
     [ "$(niri_field .vicinaePrefix)" = "niri msg action spawn --" ]
 }
 
-# niri does not run on the GNOME desktop: a niri prefix there would break
-# every launch.
-@test "linux-desktop: Vicinae keeps its own launcher" {
-    [ "$(field .vicinaePrefix)" = "" ]
+@test "linux-desktop: Vicinae starts applications in sibling app.slice scopes" {
+    [[ "$(field .vicinaePrefix)" == /nix/store/*/bin/systemd-run" --user --scope --slice=app.slice --quiet --expand-environment=no --" ]]
 }

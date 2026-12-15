@@ -1,4 +1,9 @@
-{ inputs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 {
   imports = [
     ../../modules/common
@@ -19,6 +24,26 @@
     inputs.nix-openclaw.homeManagerModules.openclaw
     ../../modules/home/openclaw.nix
   ];
+
+  # Render the launcher as a layer surface on GNOME Wayland.
+  programs.vicinae.systemd.environment.USE_LAYER_SHELL = "1";
+
+  # Put new desktop app processes in sibling scopes under the existing app budget.
+  programs.vicinae.settings.providers.applications.preferences.launchPrefix =
+    "${lib.getExe' pkgs.systemd "systemd-run"} --user --scope --slice=app.slice --quiet --expand-environment=no --";
+
+  # Bound GNOME's index to document and media roots. Vicinae indexes project source.
+  dconf.settings."org/freedesktop/tracker/miner/files" = {
+    index-recursive-directories = [
+      "&DESKTOP"
+      "&DOCUMENTS"
+      "&DOWNLOAD"
+      "&MUSIC"
+      "&PICTURES"
+      "&VIDEOS"
+    ];
+    index-single-directories = lib.hm.gvariant.mkEmptyArray lib.hm.gvariant.type.string;
+  };
 
   # Personal machine: pull in personal-only GUI apps (Vesktop, Telegram,
   # syncthing) declared in gui.nix behind `config.myConfig.profile == "personal"`.

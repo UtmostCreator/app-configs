@@ -10,6 +10,29 @@
 
 bats_require_minimum_version 1.5.0
 
+# Prepare immutable inputs once. Each test gets a writable copy of all
+# scripts, stubs and symlinks, so fixture mutations stay local to that case.
+setup_file() {
+    local REPO_ROOT FIXD UNAME=utmostcreator FAKE STUBS SYSBIN
+    REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+    FIXD="$BATS_TEST_DIRNAME/fixtures/selection"
+    FAKE="$BATS_FILE_TMPDIR/repo"
+    STUBS="$BATS_FILE_TMPDIR/bin"
+    SYSBIN="$BATS_FILE_TMPDIR/sysbin"
+    mkdir -p "$STUBS" "$SYSBIN"
+    # One lookup and one ln for the whole list: two forks per tool cost about
+    # 85 ms in every test.
+    local p links=()
+    while IFS= read -r p; do
+        if [ -x "$p" ]; then links+=("$p"); fi
+    done < <(command -v bash env git sed awk cat dirname head tail find xargs stat sort grep \
+        uname mkdir tr rm cp mv chmod ls readlink basename sleep date wc cut id comm \
+        mktemp ln timeout sh touch diff sha256sum tty seq flock mkfifo ps fish 2>/dev/null)
+    ln -sf "${links[@]}" "$SYSBIN/"
+    rm -f "$SYSBIN/git"
+    make_fake
+}
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     FIXD="$BATS_TEST_DIRNAME/fixtures/selection"
@@ -28,20 +51,11 @@ setup() {
     RECDIR="$BATS_TEST_TMPDIR/app-state"        # APP_CONFIGS_STATE_DIR: absent unless a test makes it
     REAL_GIT="$(command -v git)"
     HOLD_PID=""
-    STUBS="$BATS_TEST_TMPDIR/bin"; SYSBIN="$BATS_TEST_TMPDIR/sysbin"
-    mkdir -p "$STUBS" "$SYSBIN"
-    # One lookup and one ln for the whole list: two forks per tool cost about
-    # 85 ms in every test.
-    local p links=()
-    while IFS= read -r p; do
-        if [ -x "$p" ]; then links+=("$p"); fi
-    done < <(command -v bash env git sed awk cat dirname head tail find xargs stat sort grep \
-        uname mkdir tr rm cp mv chmod ls readlink basename sleep date wc cut id comm \
-        mktemp ln timeout sh touch diff sha256sum tty seq flock mkfifo ps fish 2>/dev/null)
-    ln -sf "${links[@]}" "$SYSBIN/"
-    rm -f "$SYSBIN/git"
+    FAKE="$BATS_TEST_TMPDIR/repo"
+    STUBS="$BATS_TEST_TMPDIR/bin"
+    SYSBIN="$BATS_TEST_TMPDIR/sysbin"
     TPATH="$STUBS:$SYSBIN"
-    make_fake
+    cp -a "$BATS_FILE_TMPDIR"/{repo,bin,sysbin} "$BATS_TEST_TMPDIR/"
 }
 
 teardown() {
@@ -52,7 +66,6 @@ teardown() {
 # and stub tools. .git is an empty directory (the repo revision is unknown)
 # until a test calls real_git.
 make_fake() {
-    FAKE="$BATS_TEST_TMPDIR/repo"
     mkdir -p "$FAKE/ops" "$FAKE/nix/vars" "$FAKE/nix/profiles" "$FAKE/home/.chezmoidata" "$FAKE/.git"
     cp "$REPO_ROOT/ops/update-all.sh" "$REPO_ROOT/ops/update-version-report.sh" "$REPO_ROOT/ops/detect-host.sh" "$FAKE/ops/"
     cp -R "$REPO_ROOT/ops/lib" "$FAKE/ops/lib"

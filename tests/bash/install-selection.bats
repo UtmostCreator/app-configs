@@ -10,6 +10,28 @@
 # always pinned with APP_CONFIGS_SELECTION_DIR. TTY flows run under script(1),
 # like tests/bash/bootstrap-safety.bats.
 
+# Prepare immutable inputs once. Each test gets a writable copy of all
+# scripts, stubs and symlinks, so fixture mutations stay local to that case.
+setup_file() {
+    local REPO_ROOT FIXD UNAME=utmostcreator FAKE STUBS SYSBIN
+    REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+    FIXD="$BATS_TEST_DIRNAME/fixtures/selection"
+    FAKE="$BATS_FILE_TMPDIR/repo"
+    STUBS="$BATS_FILE_TMPDIR/bin"
+    SYSBIN="$BATS_FILE_TMPDIR/sysbin"
+    mkdir -p "$STUBS" "$SYSBIN"
+    # One lookup and one ln for the whole list: two forks per tool cost about
+    # 85 ms in every test.
+    local p links=()
+    while IFS= read -r p; do
+        if [ -x "$p" ]; then links+=("$p"); fi
+    done < <(command -v bash env git curl sed awk cat dirname head tail find xargs stat sort grep \
+        uname mkdir tee tr rm cp mv chmod ls readlink basename sleep date wc cut id comm \
+        mktemp ln script timeout sh touch diff sha256sum tty stty seq 2>/dev/null)
+    ln -sf "${links[@]}" "$SYSBIN/"
+    make_fake
+}
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     FIXD="$BATS_TEST_DIRNAME/fixtures/selection"
@@ -27,25 +49,16 @@ setup() {
     export TMPDIR="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$TMPDIR"
     export STUB_LOG="$BATS_TEST_TMPDIR/calls.log"; : >"$STUB_LOG"
     export STUB_STATE_DIR="$FIXD/state"
-    STUBS="$BATS_TEST_TMPDIR/bin"; SYSBIN="$BATS_TEST_TMPDIR/sysbin"
-    mkdir -p "$STUBS" "$SYSBIN"
-    # One lookup and one ln for the whole list: two forks per tool cost about
-    # 85 ms in every test.
-    local p links=()
-    while IFS= read -r p; do
-        if [ -x "$p" ]; then links+=("$p"); fi
-    done < <(command -v bash env git curl sed awk cat dirname head tail find xargs stat sort grep \
-        uname mkdir tee tr rm cp mv chmod ls readlink basename sleep date wc cut id comm \
-        mktemp ln script timeout sh touch diff sha256sum tty stty seq 2>/dev/null)
-    ln -sf "${links[@]}" "$SYSBIN/"
+    FAKE="$BATS_TEST_TMPDIR/repo"
+    STUBS="$BATS_TEST_TMPDIR/bin"
+    SYSBIN="$BATS_TEST_TMPDIR/sysbin"
     TPATH="$STUBS:$SYSBIN"
-    make_fake
+    cp -a "$BATS_FILE_TMPDIR"/{repo,bin,sysbin} "$BATS_TEST_TMPDIR/"
 }
 
 # make_fake: a scratch repo with install.sh, the shared libs, the profile
 # files and stub tools. Nothing in it is real except the scripts under test.
 make_fake() {
-    FAKE="$BATS_TEST_TMPDIR/repo"
     mkdir -p "$FAKE/ops" "$FAKE/nix/vars" "$FAKE/nix/profiles" "$FAKE/home/.chezmoidata" "$FAKE/.git"
     cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-version-report.sh" "$REPO_ROOT/ops/detect-host.sh" "$FAKE/ops/"
     printf '#!/usr/bin/env bash\nexit 0\n' >"$FAKE/ops/install-git-hooks.sh" # hook install has its own tests (githooks.bats)

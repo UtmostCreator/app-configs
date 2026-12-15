@@ -7,6 +7,25 @@
 
 bats_require_minimum_version 1.5.0
 
+# Reuse the initial commit. Each test still owns its working tree, Git index,
+# refs and hooks under a path containing a quote and a space.
+setup_file() {
+  local REPO_ROOT FAKE="$BATS_FILE_TMPDIR/repo-template"
+  REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+  local HOME="$BATS_FILE_TMPDIR/template-home"
+  mkdir -p "$HOME"
+  mkdir -p "$FAKE/nix"
+  cp -a "$REPO_ROOT/ops" "$FAKE/ops"
+  # The hook installer has its own tests (githooks.bats); by default it must
+  # not put a guard on the fixture's own commits. S46 restores the real one.
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$FAKE/ops/install-git-hooks.sh"
+  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"old"}}}}\n' > "$FAKE/nix/flake.lock"
+  printf '{ outputs = _: { }; }\n' > "$FAKE/nix/flake.nix"
+  git -C "$FAKE" init -q
+  git -C "$FAKE" add -A
+  git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -m init
+}
+
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   export NO_COLOR=1
@@ -48,16 +67,7 @@ ACT
 
   # A quote and a space in the path: the updater must quote its own repo path.
   FAKE="$BATS_TEST_TMPDIR/it's a repo"
-  mkdir -p "$FAKE/nix"
-  cp -a "$REPO_ROOT/ops" "$FAKE/ops"
-  # The hook installer has its own tests (githooks.bats); by default it must
-  # not put a guard on the fixture's own commits. S46 restores the real one.
-  printf '#!/usr/bin/env bash\nexit 0\n' > "$FAKE/ops/install-git-hooks.sh"
-  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"old"}}}}\n' > "$FAKE/nix/flake.lock"
-  printf '{ outputs = _: { }; }\n' > "$FAKE/nix/flake.nix"
-  git -C "$FAKE" init -q
-  git -C "$FAKE" add -A
-  git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -m init
+  cp -a "$BATS_FILE_TMPDIR/repo-template" "$FAKE"
 
   # A profile with one flake-installed entry and one Home Manager owns.
   cat > "$HOME/.nix-profile/manifest.json" <<'JSON'

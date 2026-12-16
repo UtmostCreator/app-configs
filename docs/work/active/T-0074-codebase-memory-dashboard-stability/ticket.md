@@ -2,7 +2,7 @@ Source: local
 
 # T-0074: Stabilise the Codebase Memory MCP dashboard
 
-Status: startup restart path reproduced with stubs; live root cause unverified
+Status: health-check guard implemented and fixture-tested; live activation and diagnosis pending
 
 ## Baseline and reproduction
 
@@ -17,6 +17,20 @@ It requested a restart with the simulated UI both activating and active when
 HTTP was unavailable. It did not request a restart when HTTP was ready.
 This confirms the command can request a restart during startup. It does not
 prove the timer caused the live SIGTERM.
+
+The health command now probes only an active instance with an invocation ID
+and checks that the same instance is still active after a failed probe.
+Recovery uses a conditional restart and refuses to replace a conflicting
+systemd job. Startup and automatic backoff stay with the UI service. The
+fixture regressions cover activating, inactive and failed units, and a
+changed invocation during the probe.
+
+On 2026-12-16, the installed v0.13.0 Linux binary failed before startup
+because it needed GLIBC_2.43 and the host supplied glibc 2.42. This explains
+the observed CLI failure. The official portable asset for the same release
+passed its checksum and startup checks. After a CBM-only activation, the UI
+returned HTTP 200 and the reindex dry run found 19 available repositories.
+The timer guard still needs separate live verification.
 
 ## Acceptance
 

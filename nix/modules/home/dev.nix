@@ -240,8 +240,22 @@ in
     Service = {
       Type = "oneshot";
       ExecStart = pkgs.writeShellScript "codebase-memory-mcp-health" ''
-        ${pkgs.curl}/bin/curl --fail --silent --max-time 10 http://127.0.0.1:9749/ --output /dev/null \
-          || ${pkgs.systemd}/bin/systemctl --user restart codebase-memory-mcp-ui.service
+        unit=codebase-memory-mcp-ui.service
+        snapshot() {
+          ${pkgs.systemd}/bin/systemctl --user show --property=ActiveState,InvocationID "$unit"
+        }
+
+        # ExecStartPost and the service restart policy own startup and backoff.
+        before=$(snapshot) || exit 1
+        [[ $'\n'"$before"$'\n' == *$'\nActiveState=active\n'* ]] || exit 0
+        invocation_pattern=$'\nInvocationID=[[:xdigit:]]{32}\n'
+        [[ $'\n'"$before"$'\n' =~ $invocation_pattern ]] || exit 0
+        ${pkgs.curl}/bin/curl --fail --silent --max-time 10 http://127.0.0.1:9749/ --output /dev/null && exit 0
+
+        # A failed probe may belong to an instance that is already stopping.
+        after=$(snapshot) || exit 1
+        [[ "$before" == "$after" ]] || exit 0
+        ${pkgs.systemd}/bin/systemctl --user --job-mode=fail try-restart "$unit"
       '';
     };
   };

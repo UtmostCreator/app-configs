@@ -7,6 +7,8 @@ usage() {
 Usage: reindex-cbm [--all] [--dry-run]
 
 Select one available Codebase Memory repository to re-index.
+The indexed repository containing the current directory appears closest
+to the prompt. Nested repositories take precedence over their parents.
 
   --all      Re-index every available repository.
   --dry-run  Show the selected repositories without indexing them.
@@ -87,7 +89,31 @@ else
         exit 127
     fi
 
-    selected="$(printf '%s\n' "${available[@]}" | fzf --height 40% --border --no-multi --prompt 'Re-index CBM > ')" || exit 0
+    preferred=-1
+    preferred_length=-1
+    if cwd="$(pwd -P)"; then
+        for i in "${!available[@]}"; do
+            root="$(CDPATH='' cd -P -- "${available[i]}" && pwd -P)" || continue
+            root="${root%/}"
+            if [[ "$cwd" == "$root" || "$cwd" == "$root/"* ]] && (( ${#root} > preferred_length )); then
+                preferred=$i
+                preferred_length=${#root}
+            fi
+        done
+    fi
+
+    selected="$(
+        {
+            if (( preferred >= 0 )); then
+                printf '%s\n' "${available[preferred]}"
+            fi
+            for i in "${!available[@]}"; do
+                if (( i != preferred )); then
+                    printf '%s\n' "${available[i]}"
+                fi
+            done
+        } | fzf --height 40% --border --layout=default --no-sort --no-multi --prompt 'Re-index CBM > '
+    )" || exit 0
     planned=("$selected")
 fi
 

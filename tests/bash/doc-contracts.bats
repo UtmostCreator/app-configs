@@ -22,6 +22,22 @@ setup() {
     done
 }
 
+@test "local AI tool artifacts are ignored without hiding shared project files" {
+    for f in graphify-out/graph.json nested/graphify-out/graph.json \
+        .ai-logs/session.log .ai-backups/item .copilot-logs/session.log \
+        .codebase-memory/index .restsift/cache .glyphbrace/local/settings; do
+        git -c core.excludesfile=/dev/null check-ignore --no-index -q "$f" ||
+            { echo "not ignored: $f"; return 1; }
+    done
+    for f in .ai-logs/README.md .vscode/settings.json .github/workflows/test.yml \
+        docs/example.md scripts/example.sh AGENTS.md mise.toml; do
+        if git -c core.excludesfile=/dev/null check-ignore --no-index -q "$f"; then
+            echo "unexpectedly ignored: $f"
+            return 1
+        fi
+    done
+}
+
 @test "the pre-commit guard refuses staged private data files" {
     grep -q 'bash ops/hooks/no-personal-yaml.sh' .lefthook.yml || { echo ".lefthook.yml does not run the guard script"; return 1; }
     grep -q 'projects' ops/hooks/no-personal-yaml.sh || { echo "guard script does not cover projects.yaml"; return 1; }

@@ -76,7 +76,6 @@ mechatroner.rainbow-csv
 mehedidracula.php-namespace-resolver
 mhutchie.git-graph
 ms-azuretools.vscode-containers
-ms-azuretools.vscode-docker
 ms-playwright.playwright
 ms-vscode-remote.remote-containers
 ms-vscode-remote.remote-wsl

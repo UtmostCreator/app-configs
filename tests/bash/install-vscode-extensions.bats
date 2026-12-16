@@ -58,3 +58,11 @@ stub() {
     [ -f "$MARKS/hooks" ]
     [ -f "$MARKS/doctor" ]
 }
+
+@test "extension provisioning selects Container Tools without the legacy Docker pack" {
+    stub "$STUBS/code" '[[ "$1" == --list-extensions ]]'
+    run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/vscode-extensions.sh" --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *ms-azuretools.vscode-containers* ]]
+    [[ "$output" != *ms-azuretools.vscode-docker* ]]
+}

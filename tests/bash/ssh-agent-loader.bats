@@ -353,8 +353,11 @@ no_lifetime_noise() {
     [ "$output" = "--eval --quiet --timeout 1440 present" ]
 }
 
-@test "bash: lifetime 0 or empty passes no --timeout" {
+@test "bash: lifetime 0, empty or boot passes no --timeout" {
     lifetime_keychain_stub
+    run bash_keychain_args APP_CONFIGS_SSH_KEY_LIFETIME=boot
+    [ "$status" -eq 0 ]
+    [ "$output" = "--eval --quiet present" ]
     run bash_keychain_args APP_CONFIGS_SSH_KEY_LIFETIME=0
     [ "$output" = "--eval --quiet present" ]
     run bash_keychain_args APP_CONFIGS_SSH_KEY_LIFETIME=
@@ -386,6 +389,14 @@ no_lifetime_noise() {
     lifetime_keychain_stub
     run fish_keychain_args 'set -g APP_CONFIGS_SSH_KEY_LIFETIME 08'
     [ "$output" = "--eval --quiet --timeout 480 present" ]
+}
+
+@test "fish: lifetime boot passes no --timeout" {
+    command -v fish >/dev/null || skip "fish not installed"
+    lifetime_keychain_stub
+    run fish_keychain_args 'set -g APP_CONFIGS_SSH_KEY_LIFETIME boot'
+    [ "$status" -eq 0 ]
+    [ "$output" = "--eval --quiet present" ]
 }
 
 @test "fish: default lifetime gives keychain --timeout 480 before the keys" {

@@ -137,19 +137,19 @@ Install `keychain` whenever possible — it's < 100 KB.
 | Variable                  | Default            | Effect                                                                  |
 | ------------------------- | ------------------ | ----------------------------------------------------------------------- |
 | `APP_CONFIGS_SSH_KEYS`    | `id_ed25519`       | Space-separated list of keys to auto-load. Bare names → `~/.ssh/<name>`. Absolute paths used as-is. |
-| `APP_CONFIGS_SSH_KEY_LIFETIME` | `8`          | Hours the agent remembers the passphrase (Linux / WSL). `0` or empty: until the agent dies. Anything that is not a non-negative integer (`abc`, `-1`) is ignored and the default kept. Not used on macOS, where the Keychain stores the passphrase and the loader re-adds the key at login. |
+| `APP_CONFIGS_SSH_KEY_LIFETIME` | `8`          | Hours the agent retains keys (Linux / WSL). `boot` (or `0`, or empty) disables the timeout. Keys stay loaded until the agent exits, which can happen at logout or reboot. Invalid values such as `abc` and `-1` use the default. On macOS the Keychain stores the passphrase and the loader re-adds the key at login. |
 
 Set it in three places, in order of precedence:
 
 1. Before sourcing the snippet in `~/.bashrc` / `~/.zshrc`:
    ```bash
    export APP_CONFIGS_SSH_KEYS="<github-key> <work-key>"
-   export APP_CONFIGS_SSH_KEY_LIFETIME=24   # optional, hours
+   export APP_CONFIGS_SSH_KEY_LIFETIME=24   # optional, hours; boot disables expiry
    ```
 2. As a fish universal variable:
    ```fish
    set -Ux APP_CONFIGS_SSH_KEYS <github-key> <work-key>
-   set -Ux APP_CONFIGS_SSH_KEY_LIFETIME 24   # optional, hours
+   set -Ux APP_CONFIGS_SSH_KEY_LIFETIME 24   # optional, hours; boot disables expiry
    ```
 3. Via the installer's environment, which writes (1) for you:
    ```bash

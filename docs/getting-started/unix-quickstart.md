@@ -2,7 +2,8 @@
 
 Copy-paste runbook to make `git@github.com:...` (and any other SSH host)
 work from any shell with the passphrase prompted **about once per 8 hours**
-on Linux/WSL (`APP_CONFIGS_SSH_KEY_LIFETIME`, default 8), and **at most once ever** on macOS (stored in Keychain).
+on Linux/WSL (`APP_CONFIGS_SSH_KEY_LIFETIME`, default 8; `boot` keeps keys until
+the agent exits), and **at most once ever** on macOS (stored in Keychain).
 
 Works on:
 

@@ -19,10 +19,12 @@
 #   Paths are resolved against $HOME/.ssh/.
 #
 #   Keys are forgotten by the agent after APP_CONFIGS_SSH_KEY_LIFETIME hours
-#   (default 8). Export it the same way; 0 or empty keeps keys until the agent
-#   dies; anything that is not a non-negative integer is ignored (default
-#   kept). Not used on macOS. Keys already in a running agent keep their old
-#   lifetime until it restarts (`keychain --clear`, or log out).
+#   (default 8). Export it the same way. Optional "once per boot" mode:
+#     export APP_CONFIGS_SSH_KEY_LIFETIME=boot
+#   (0 or empty mean the same) disables the timeout. Keys stay loaded until
+#   the agent exits (reboot, or the last logout if sessions are not lingering).
+#   Other invalid values use the default. Not used on macOS. Keys already in
+#   a running agent keep their old lifetime until it restarts.
 #
 # Source this file from ~/.bashrc or ~/.zshrc:
 #   [ -f "$HOME/.config/app-configs/ssh-agent.sh" ] && . "$HOME/.config/app-configs/ssh-agent.sh"
@@ -42,8 +44,8 @@ _app_configs_ssh_uname="$(uname -s 2>/dev/null || echo unknown)"
 
 _app_configs_ssh_lifetime_hours() {
     # Echo the key lifetime in whole hours, or nothing for "no limit".
-    # Unset -> 8. Empty or 0 -> no limit. Not a non-negative integer of at
-    # most 6 digits -> 8, silently. Leading zeros are read as decimal.
+    # Unset -> 8. Empty, 0 or "boot" -> no limit. Other values must be
+    # non-negative integers of at most six digits, read as decimal.
     local v
     if [ "${APP_CONFIGS_SSH_KEY_LIFETIME+set}" != set ]; then
         echo 8
@@ -51,7 +53,7 @@ _app_configs_ssh_lifetime_hours() {
     fi
     v="$APP_CONFIGS_SSH_KEY_LIFETIME"
     case "$v" in
-        '') return 0 ;;
+        ''|boot) return 0 ;;
         *[!0-9]*) echo 8; return 0 ;;
     esac
     [ "${#v}" -le 6 ] || { echo 8; return 0; }

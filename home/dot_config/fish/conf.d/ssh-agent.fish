@@ -11,10 +11,12 @@
 # Keys are forgotten by the agent after APP_CONFIGS_SSH_KEY_LIFETIME hours
 # (default 8):
 #   set -Ux APP_CONFIGS_SSH_KEY_LIFETIME 24
-# 0 or empty keeps keys until the agent dies; anything that is not a
-# non-negative integer is ignored (default kept). Not used on macOS. Keys
-# already in a running agent keep their old lifetime until it restarts
-# (`keychain --clear`, or log out).
+# Optional "once per boot" mode, no timeout, keys stay until the agent dies
+# (reboot, or the last logout if user sessions are not lingering):
+#   set -Ux APP_CONFIGS_SSH_KEY_LIFETIME boot
+# (0 or empty mean the same.) Other invalid values use the default.
+# Not used on macOS. Keys already in a running agent keep their old lifetime
+# until it restarts.
 
 if not status is-interactive
     exit 0
@@ -28,6 +30,8 @@ end
 set -l __hours 8
 if set -q APP_CONFIGS_SSH_KEY_LIFETIME
     if test (count $APP_CONFIGS_SSH_KEY_LIFETIME) -eq 0; or test -z "$APP_CONFIGS_SSH_KEY_LIFETIME[1]"
+        set __hours
+    else if test "$APP_CONFIGS_SSH_KEY_LIFETIME[1]" = boot
         set __hours
     else if string match -qr '^[0-9]{1,6}$' -- $APP_CONFIGS_SSH_KEY_LIFETIME[1]
         set __hours (math $APP_CONFIGS_SSH_KEY_LIFETIME[1])

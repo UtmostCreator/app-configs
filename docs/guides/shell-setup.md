@@ -24,6 +24,15 @@ Primary interactive shell is **fish**; zsh and bash configs are still shipped.
 On **NixOS**, making fish the *login* shell is a system-level change — see
 "Login shell on NixOS" below.
 
+The prompt keeps Starship's untracked `[U:n]` indicator and adds
+`[UT:nF/mL]` for untracked files and UTF-8 text lines. A `≥` marks a lower
+bound when entries or lines could not be counted, including binary or
+non-UTF-8 files, symlinks, nested repositories, errors, or scan limits.
+Ignored files are excluded. The scan inspects at most 200 entries and reads
+at most 512 KiB per file and 4 MiB total; Git's initial enumeration is not
+bounded by those limits. If the custom command fails or times out, the
+existing `[U:n]` remains available.
+
 ## Files (chezmoi-managed)
 
 Source files live in `home/` under the chezmoi tree.

@@ -9,6 +9,7 @@ format = """
 $directory\
 $git_branch\
 $git_status\
+${custom.untracked}\
 $git_state\
 $git_commit\
 $git_metrics\
@@ -47,8 +48,7 @@ Pictures = "󰋩"
 symbol = " "
 style = "bold fg:green"
 format = "[$symbol$branch ]($style)"
-truncation_length = 32
-truncation_symbol = "…"
+truncation_length = 999
 only_attached = false
 
 [git_status]
@@ -68,6 +68,76 @@ ahead = "[⇡${count}](fg:green)"
 behind = "[⇣${count}](fg:red)"
 diverged = "[⇕⇡${ahead_count}⇣${behind_count}](fg:orange)"
 up_to_date = "[✓](fg:green)"
+
+[custom.untracked]
+description = "Untracked files and text lines"
+require_repo = true
+when = true
+shell = ["python3"]
+use_stdin = true
+style = "fg:cyan"
+format = '([\[$output\]]($style) )'
+command = '''
+import os
+import stat
+import subprocess
+
+root = subprocess.check_output(["git", "rev-parse", "--show-toplevel"])[:-1]
+entries = subprocess.check_output(
+    ["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=root
+).split(b"\0")
+entries = [entry for entry in entries if entry]
+if not entries:
+    raise SystemExit(0)
+
+nested = any(entry.endswith(b"/") for entry in entries)
+file_count = sum(not entry.endswith(b"/") for entry in entries)
+lines = 0
+partial = nested
+budget = 4 * 1024 * 1024
+
+for index, entry in enumerate(entries):
+    if index >= 200 or budget <= 0:
+        partial = True
+        break
+    if entry.endswith(b"/"):
+        continue
+    try:
+        fd = os.open(
+            os.path.join(root, entry),
+            os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW,
+        )
+        with os.fdopen(fd, "rb") as file:
+            before = os.fstat(file.fileno())
+            if not stat.S_ISREG(before.st_mode):
+                partial = True
+                continue
+            limit = min(budget, 512 * 1024)
+            if before.st_size > limit:
+                partial = True
+                continue
+            data = file.read(limit)
+            budget -= len(data)
+            after = os.fstat(file.fileno())
+        if (
+            len(data) != before.st_size
+            or before.st_size != after.st_size
+            or before.st_mtime_ns != after.st_mtime_ns
+            or before.st_ctime_ns != after.st_ctime_ns
+            or b"\0" in data
+        ):
+            partial = True
+            continue
+        data.decode("utf-8")
+        lines += data.count(b"\n")
+        lines += int(bool(data) and not data.endswith(b"\n"))
+    except (OSError, UnicodeDecodeError):
+        partial = True
+
+file_prefix = "≥" if nested else ""
+line_prefix = "≥" if partial else ""
+print(f"UT:{file_prefix}{file_count}F/{line_prefix}{lines}L")
+'''
 
 [git_state]
 format = '\([$state( $progress_current/$progress_total)]($style)\) '

@@ -22,9 +22,14 @@ Linux and macOS before atomically refreshing
 `nix/packages/codebase-memory-mcp/release.json`; Nix verifies the downloaded
 archive against that hash. It does not use the binary's self-updater because
 the installed executable belongs to the immutable Nix store.
+Linux uses the upstream portable archive to avoid depending on a newer host
+glibc. If that asset or its verified checksum is missing, the updater keeps
+the current pin. Native package builds run the pinned binary's version check
+before Home Manager can activate it.
 
-With `--apply` (what the timer runs), a changed release is written to the lock
-and, when the installed version differs, Home Manager is switched for the
+With `--apply` (what the timer runs), a changed release is written to the lock.
+If the pinned archive changes or the installed binary reports a different
+version or fails to start, Home Manager is switched for the
 detected host (`-b hm-bak`, after the nix-profile conflict check) and the
 dashboard is restarted. Home Manager applies the current configuration in this
 checkout, including other local configuration edits. No flake inputs are

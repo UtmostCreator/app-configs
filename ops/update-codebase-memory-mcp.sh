@@ -16,7 +16,7 @@ usage() { echo "Usage: $0 [--apply]" >&2; exit 2; }
 apply=0
 case "$#" in
   0) ;;
-  1) [[ "$1" == --apply ]] && apply=1 || usage ;;
+  1) [[ "$1" == --apply ]] || usage; apply=1 ;;
   *) usage ;;
 esac
 
@@ -56,13 +56,17 @@ release="$(curl --fail --silent --show-error --location --retry 3 --connect-time
 jq -e '.draft == false and .prerelease == false' <<< "$release" >/dev/null
 version="$(jq -er '.tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")) | ltrimstr("v")' <<< "$release")"
 archives='{}'
-for pair in x86_64-linux:linux-amd64 aarch64-darwin:darwin-arm64; do
+# The portable Linux asset avoids newer host glibc requirements.
+for pair in x86_64-linux:linux-amd64-portable aarch64-darwin:darwin-arm64; do
   system="${pair%:*}"; platform="${pair#*:}"
   name="codebase-memory-mcp-ui-${platform}.tar.gz"
   url="https://github.com/DeusData/codebase-memory-mcp/releases/download/v${version}/${name}"
   digest="$(jq -er --arg name "$name" --arg url "$url" \
     '[.assets[] | select(.name == $name and .browser_download_url == $url)] |
-     select(length == 1) | .[0].digest | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$release")"
+     select(length == 1) | .[0].digest | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$release")" || {
+    printf 'Release %s has no verified checksum for %s; keeping the current pin.\n' "$version" "$name" >&2
+    exit 1
+  }
   archives="$(jq --arg system "$system" --arg url "$url" --arg hash "${digest#sha256:}" \
     '. + {($system): {url: $url, hash: $hash}}' <<< "$archives")"
 done
@@ -100,9 +104,9 @@ if [[ "$changed" == 1 ]]; then
 fi
 
 installed="$(codebase-memory-mcp --version 2>/dev/null || true)"
-if [[ "$installed" != "codebase-memory-mcp $version" ]]; then
+if [[ "$changed" == 1 || "$installed" != "codebase-memory-mcp $version" ]]; then
   profile="$(bash "$repo_root/ops/detect-host.sh")"
-  # Conflict check, then `home-manager switch -b hm-bak` (ops/lib/hm-switch.sh).
+  # Build-time startup checks run before Home Manager can activate the package.
   hm_switch "path:$repo_root/nix" "$profile"
   restore_on_exit=0
   activated=1

@@ -2,8 +2,8 @@
   "version": "0.13.0",
   "archives": {
     "x86_64-linux": {
-      "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-ui-linux-amd64.tar.gz",
-      "hash": "599b1acb8330842e7a696265e33fbf00b9a251a52feb7e95fbb8fc84c9d20b89"
+      "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-ui-linux-amd64-portable.tar.gz",
+      "hash": "1d5faa15a19db9237fc5ccba5820f9c8c097b9e5001e28e99df7af98614c7681"
     },
     "aarch64-darwin": {
       "url": "https://github.com/DeusData/codebase-memory-mcp/releases/download/v0.13.0/codebase-memory-mcp-ui-darwin-arm64.tar.gz",

@@ -78,6 +78,15 @@ new_release_fixture() {
   cmp "$REPO_ROOT/nix/packages/codebase-memory-mcp/release.json" "$LOCK"
 }
 
+@test "the updater refuses a release without the portable Linux archive" {
+  jq '.assets |= map(.name |= sub("-portable"; "") | .browser_download_url |= sub("-portable"; ""))' \
+    "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp"
+  mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"
+  run bash "$FAKE/ops/update-codebase-memory-mcp.sh"
+  [ "$status" -ne 0 ]
+  cmp "$REPO_ROOT/nix/packages/codebase-memory-mcp/release.json" "$LOCK"
+}
+
 @test "missing checksum leaves the existing release lock untouched" {
   jq 'del(.assets[0].digest)' "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp"
   mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"

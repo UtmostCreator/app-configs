@@ -133,12 +133,11 @@ lock_version() { jq -r .version "$FAKE/$LOCK_REL"; }
   [ ! -s "$CALL_LOG" ]
 }
 
-@test "an already-current install still commits a changed lock" {
+@test "an archive change at the installed version still switches before committing" {
   printf '#!/usr/bin/env bash\njq -r '"'"'"codebase-memory-mcp " + (.tag_name | ltrimstr("v"))'"'"' "$RELEASE_FIXTURE"\n' > "$STUBS/codebase-memory-mcp"
   update --apply
   [ "$status" -eq 0 ]
-  [[ "$output" == *"already current"* ]]
-  refute_grep '^home-manager' "$CALL_LOG"
+  grep -q '^home-manager switch' "$CALL_LOG"
   [ -z "$(git -C "$FAKE" status --porcelain)" ]
   [ "$(commits)" -eq 2 ]
 }

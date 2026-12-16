@@ -11,6 +11,11 @@ On 2026-12-15, the Linux user unit `openclaw-gateway.service` was in
 78 (`EX_CONFIG`), and the next restart delay was 10 minutes. The backoff is
 working. The specific configuration failure is unverified.
 
+The follow-up sample reached 33 restarts with the same exit status. The
+[desktop stability runbook](../../../platforms/nixos/desktop-stability.md#issues)
+records a previous upgrade-related database migration failure in Nix mode.
+Check that lead against the current failure before making any state changes.
+
 ## Acceptance
 
 - Identify the rejecting setting or startup condition with a safe, sanitised

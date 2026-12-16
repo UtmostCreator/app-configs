@@ -10,7 +10,7 @@ forbids: []
 amends: [11]
 supersedes: []
 superseded_by: []
-related: [12, 13, 19, 20, 21, 46, 47, 48, T-0041, T-0042]
+related: [12, 13, 19, 20, 21, 46, 47, 48, T-0041, T-0042, T-0075]
 ---
 # ADR-0027: Launcher, clipboard, window management, input and macOS UX: Raycast on Windows, PowerToys
 Status: partly-decided (the Windows launcher and the PowerToys exception are decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 (reverses the "Raycast/Vicinae/PowerToys Run" launcher discard; resolves the launcher, PowerToys and Ditto items) · Sources: tool-selection design round 3
@@ -66,3 +66,26 @@ GNOME's launcher/top-bar extensions are not required in the eventual Niri sessio
 ### Proposed follow-up: ADR-0062 (2026-12-08)
 
 [ADR-0062](0062-linux-system-wide-text-expansion.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.
+
+### Proposed follow-up: Niri clipboard sanitisation (2026-12-16)
+
+The owner requested automatic removal of ChatGPT Mermaid anchors and tracking
+parameters from copied text, including embedded occurrences. [T-0075](../../work/active/T-0075-clipboard-sanitisation/ticket.md)
+records the proposed implementation and acceptance gates.
+
+- Keep clipboard **history** and **text transformation** separate. Vicinae
+  stays the single history owner during the Dux → Noctalia trial under ADR-0013;
+  the permanent provider remains open under ADR-0048 and ADR-0046 G06.
+- Trial a stateless, Niri-only, Home Manager-managed text sanitiser using the
+  pinned wl-clipboard event transport and a small pure filter. No second
+  history database, no CopyQ installation, no change to the existing portable
+  clipcopy contract, no additional shell or launcher selection.
+- Preserve non-matching text, other MIME types, sensitive selections and
+  normal history. A plain-text watcher can race a fast copy/paste, can expose
+  the raw entry to history, and cannot preserve all rich clipboard formats
+  through wl-copy alone. Do not activate until T-0075 safety, history and
+  performance checks pass. Consider source-level browser sanitisation if
+  those limitations block the required ChatGPT workflow.
+
+This is a proposed Niri-only refinement, not a change to the Windows/macOS
+decisions, an implemented feature or a closure of G06.

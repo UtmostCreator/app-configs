@@ -12,9 +12,8 @@ in
 {
   imports = [ ./terminal-memory-limits.nix ];
 
-  # GUI packages for Linux desktops. macOS gets GUI apps via nix-darwin
-  # Homebrew casks (see nix/modules/darwin/homebrew.nix); this module is
-  # imported only by linux-desktop (nix/hosts/linux-desktop/home.nix).
+  # Linux desktop packages. The macOS host also imports this module,
+  # but gets its GUI apps via nix/modules/darwin/homebrew.nix.
   #
   # Cross-platform mapping for these apps lives in
   # repo-docs/software-and-cli-tools.md ("Cross-platform install matrix").
@@ -162,28 +161,17 @@ in
       # Per-app TOGGLE helper bound to the app keybindings (see
       # nix/modules/home/gnome-keybindings.nix). Behavior:
       #   - if a window of the app is FOCUSED (foreground)  -> minimize it (hide)
-      #   - else if a window of the app exists              -> activate/focus the
-      #                                                        MOST-RECENTLY-USED
-      #                                                        window of that app
-      #   - else                                            -> launch it
-      # This gives a true toggle (press to show, press again to hide) and never
-      # spawns a duplicate instance.
+      #   - otherwise focus a matching window, preferring the last one used
+      #   - launch if the list has no match, which can race with app startup
       #
-      # MRU stability: when an app has several windows (e.g. two VS Code projects
-      # projectA + projectB, each a separate top-level window), the activate path
-      # must return to the LAST one you actually used, not whichever happens to be
-      # first in the compositor's window list. The Vicinae/Windows D-Bus `List`
-      # method exposes no per-window last-focus timestamp, so a small user service
-      # below records the currently-focused window id per wm_class under
-      # $XDG_RUNTIME_DIR. Every Activate updates it too. So: focus projectA,
-      # switch to the F1 browser, press Alt+Shift+E again -> projectA returns
-      # (not projectB).
+      # The GNOME window list lacks focus timestamps. The tracker below and
+      # the toggle helper remember a window ID per class. If the remembered
+      # ID is missing or stale, the first matching window is used.
       #
       # Usage: vicinae-toggle-app <app_id> [wm_class]
       #   app_id   = desktop-entry id (used to launch), e.g. brave-browser
       #   wm_class = window class to match running windows; defaults to app_id.
-      #              VS Code / Telegram report a different wm_class than their
-      #              app_id, so the keybinding passes it explicitly.
+      #              Telegram and KeePassXC pass an explicit class.
       #
       # Built on the Vicinae GNOME extension D-Bus interface
       # (org.gnome.Shell.Extensions.Windows: List, Activate, Minimize) — the same
@@ -237,9 +225,8 @@ in
       # Source of truth: VS Code persists recently-opened folders/workspaces in
       # its globalStorage SQLite DB under the key
       # `history.recentlyOpenedPathsList`. Newer builds may also mirror it into a
-      # shared-storage DB, so we read both (read-only) and de-duplicate, newest
-      # first. We use python3's stdlib sqlite3 because the `sqlite3` CLI is not a
-      # repo dependency; python3 is already on PATH via Nix.
+      # shared-storage DB. We use Python sqlite3 to read both in order,
+      # keeping the first occurrence of each folder.
       #
       # Logic lives in scripts/vscode-recent-projects.sh (tested by
       # tests/bash/vscode-recent-projects.bats). This wrapper gives it its tools
@@ -274,9 +261,7 @@ in
       vesktop # Discord + Vencord (https://github.com/Vendicated/Vencord)
       telegram-desktop # Telegram
       syncthing # continuous file sync (https://syncthing.net). Runs as a HM
-      #           user service (services.syncthing below) so the Web UI at
-      #           http://127.0.0.1:8384 is live immediately on Linux. Driven via
-      #           the sync-start / sync-open / sync-stop helpers below.
+      #           user service on Linux. sync-open waits for the Web UI.
     ]
     # Syncthing control helpers (Linux personal profile only — they manage the
     # HM-declared `syncthing.service` user unit, see services.syncthing below).
@@ -429,16 +414,9 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
-  # Syncthing as a Home Manager user service so the Web UI at
-  # http://127.0.0.1:8384 is live immediately on Linux (personal profile only,
-  # matching the syncthing package gate above). This declares the
-  # `syncthing.service` user unit; the sync-start / sync-open / sync-stop helpers
-  # (see home.packages above) drive it via `systemctl --user`.
-  #
-  # tray = false: we drive it via the Web UI + the sync-* commands, no tray app.
-  # The bind address stays at Syncthing's default 127.0.0.1:8384 (GUI is
-  # loopback-only). Folder/device config remains user-owned in the Web UI; this
-  # only manages the daemon lifecycle, not the synced folders.
+  # The Linux personal profile manages syncthing.service without the tray.
+  # sync-open probes the default UI at http://127.0.0.1:8384 unless overridden.
+  # Users control the bind address, devices and folders in Syncthing.
   services.syncthing =
     pkgs.lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && config.myConfig.profile == "personal")
       {
@@ -446,15 +424,13 @@ in
         tray.enable = false;
       };
 
-  # Kanto ORA4 high-quality audio, shipped declaratively so every Linux-desktop
-  # PC built from this repo gets the same best-real-world setup for the speaker.
+  # Kanto ORA4 audio settings for matching Linux desktop devices.
   #
   # Hardware scan (cat /proc/asound/card<N>/stream0) shows the ORA4 enumerates as
   # a USB AUDIO device on a FULL-SPEED (12 Mbit/s) link supporting 16/24-bit at
   # 44.1/48/96 kHz, 2ch. On a full-speed link 24-bit/96kHz (~4.6 Mbit/s payload)
   # fits the bus (about 38% of 12 Mbit/s) but leaves less isochronous headroom
-  # when other devices share the controller, for NO audible gain on this
-  # DAC/driver pair, so the conservative high-quality target is 24-bit / 48 kHz.
+  # when other devices share the controller. Target 24-bit / 48 kHz.
   #
   # This is a WirePlumber 0.5+ drop-in (SPA-JSON in wireplumber.conf.d/). It is
   # MATCHED TO THE ORA4 BY NAME (node.name prefix), so machines without the
@@ -482,9 +458,8 @@ in
   # device has no attenuation headroom left, so the control collapses toward its
   # min and the output falls off a cliff to silence — that is the "stops working
   # below 50%" behaviour. Setting soft-mixer makes PipeWire attenuate digitally
-  # instead, giving smooth, linear, granular volume across the full 0-100% range
-  # with no dead zone. Tradeoff: digital attenuation at very low levels trims a
-  # few bits of headroom, but on a 24-bit stream this is inaudible.
+  # instead, allowing attenuation below the hardware minimum. Digital
+  # attenuation can reduce effective resolution at low levels.
   #
   # Verify after a rebuild + relog (or `systemctl --user restart wireplumber`):
   #   pactl list sinks | grep -A6 -i kanto   # Sample Spec should read s24le 48000Hz
@@ -538,8 +513,8 @@ in
               # DELL monitor's built-in speakers show up under an unrecognizable
               # chipset name in GNOME Sound / pavucontrol, so they look "missing".
               #
-              # Scoped by PCI address to the two GPU audio functions on this
-              # host, so HDMI sinks of any other device are NOT renamed:
+              # Match GPU PCI addresses, not monitor identities. A different
+              # display on either controller will receive the same label.
               #   0000:06:00.1  AMD iGPU HDMI audio (card1 "HD-Audio Generic",
               #                 vendor 0x1002); the DELL ELD is currently here
               #   0000:01:00.1  NVIDIA dGPU HDMI audio (card0 "HDA NVidia")

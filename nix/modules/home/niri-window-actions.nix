@@ -1,16 +1,16 @@
 { lib, pkgs, ... }:
 let
   # The window helpers of gui.nix, installed for the Niri host (T-0031). gui.nix
-  # stays the GNOME packaging: it inlines the GNOME backend and is imported only
-  # by linux-desktop. Here the same helper bodies get the Niri backend instead,
+  # packages the GNOME backend for linux-desktop.
+  # Here the same helper bodies get the Niri backend instead,
   # inlined the same way (backend file first, then window-backend.sh, which skips
   # sourcing a backend that is already defined) after the wrapper's tool setup,
   # so an installed helper stays one file and sources nothing at run time.
   # WINDOW_BACKEND is exported ahead of it because window-backend.sh reads it
   # when it is sourced. Tested by tests/bash/niri-window-actions-wiring.bats.
   #
-  # Packaged: vicinae-toggle-app and vscode-recent-projects, which need only
-  # wb_list and wb_focus, and vicinae-resize, which on niri hands the window
+  # vicinae-toggle-app and vscode-recent-projects use backend window and
+  # launch operations. On niri, vicinae-resize hands the window
   # id and the percentages to the compositor (wb_resize_percent) in place of
   # the absolute geometry niri has not. Not packaged: vicinae-focus-tracker.
   # It polls to write a state file that only the GNOME path reads; niri keeps

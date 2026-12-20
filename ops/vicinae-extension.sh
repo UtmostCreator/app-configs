@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
-# vicinae-extension.sh — set up a Raycast-compatible extension for Vicinae from
-# source, reproducibly. Vicinae runs most Raycast extensions; this automates the
-# official "from source" path (https://vicinae.com/docs) so it is one command.
+# Build a Raycast-compatible extension for Vicinae from source. A local
+# checkout lets you debug and rebuild it. Upstream revisions and npm
+# dependencies may change between runs. For ready-to-use extensions see
+# docs/reference/vicinae-extensions.md.
 #
-# Why from source: extensions installed from a store are pre-bundled and cannot
-# be debugged/rebuilt. Building from source gives you a development build you
-# control. For ready-to-use extensions, prefer the in-app Store (see
-# docs/reference/vicinae-extensions.md).
-#
-# What it does (idempotent):
+# Steps:
 #   1. Verifies vicinae + node + npm + git are present.
 #   2. Clones (or updates) the raycast/extensions monorepo into a cache dir.
 #   3. cd into extensions/<name>, runs `npm install` and adds the Vicinae SDK

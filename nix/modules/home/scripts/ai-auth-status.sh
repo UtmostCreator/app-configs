@@ -1,22 +1,18 @@
 # Usage: ai-auth-status [--summary | --notify]
 #
-# How long until Claude Code and Codex need an interactive login again, so it
-# can be done at home instead of failing while away. Tested by
-# tests/bash/ai-auth-status.bats; run daily by ai-auth-check.timer and by
-# sys-update's verification (nix/modules/home/ai-cli-updates.nix).
+# Inspect local login records without testing server acceptance. Tested by
+# tests/bash/ai-auth-status.bats. Called by ai-auth-check.timer and, when
+# installed, by the advisory checks in sys-update.
 #
 #   Claude Code  ~/.claude/.credentials.json  claudeAiOauth.refreshTokenExpiresAt
-#                is a hard deadline (epoch ms). Background token refreshes do
-#                not move it; only `claude auth login` does.
-#   Codex        ~/.codex/auth.json  last_refresh + JWT access-token expiry.
-#                Codex renews the access token on use; the refresh token is
-#                opaque, so there is no readable deadline beyond "signed in".
+#                gives the recorded expiry in epoch ms when available.
+#   Codex        Check for local credentials. Access-token expiry and last
+#                refresh are informational. No refresh deadline is inferred.
 #
-# Exit 1 when a login is missing, expired, or due within AI_AUTH_WARN_DAYS
-# (default 7). --notify always exits 0 and, only when something needs
-# attention, sends a desktop notification (a Windows toast on WSL2 when
-# notify-send fails) and logs the warning to stderr. Token values are never
-# printed.
+# Exit 1 for missing credentials or an expired or near-expiry Claude record
+# (AI_AUTH_WARN_DAYS defaults to 7). In --notify mode, report issues on
+# stderr and attempt a desktop notification, with a Windows toast fallback
+# on WSL2. Login warnings in this mode return 0.
 set -uo pipefail
 
 mode="${1:-}"

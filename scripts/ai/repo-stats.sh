@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # repo-stats.sh - print per-file and per-directory line/size metrics for a repo.
-# Stdout only. No files written.
-# Ignore model: .repomixignore -> .ignore -> .gitignore (via git or fd natively).
+# Reports go to stdout and progress to stderr.
+# Git or fd selects files. Extra .repomixignore and .ignore entries are
+# also matched as paths, directory prefixes or shell patterns.
 # Counting engine: scc --by-file --format json.
 # Aggregation: jq (flatten) + awk (recursive dir totals).
 

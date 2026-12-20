@@ -43,13 +43,9 @@ in
   #   - `systemd.autoStart` runs the Vicinae server as a user service — a single
   #     source of truth for startup.
   #
-  # Package: uses the nixpkgs build (pkgs.vicinae), which is built by Hydra and
-  # cached on cache.nixos.org — so it installs WITHOUT compiling Vicinae from
-  # source. We deliberately do NOT use the `vicinae` flake's own build: for our
-  # current lock it is a cache miss against vicinae.cachix.org and would trigger
-  # a long C++/Qt source build. We still consume the flake's Home-Manager MODULE
-  # (programs.vicinae) and the `vicinae-extensions` packages — only the binary
-  # comes from nixpkgs. If you later want the newer upstream Vicinae, set
+  # Choose pkgs.vicinae so a matching binary can come from cache.nixos.org.
+  # A cache miss can still require a source build. Keep the upstream Home
+  # Manager module and vicinae-extensions packages. To try the upstream build, set
   # `package = inputs.vicinae.packages.${pkgs.stdenv.hostPlatform.system}.default`
   # and ensure vicinae.cachix.org actually has a matching build (else expect a
   # source compile).
@@ -59,7 +55,7 @@ in
   config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     programs.vicinae = {
       enable = true;
-      # Hydra-cached nixpkgs build (no source compile). See note above.
+      # Prefer the nixpkgs build. See the cache note above.
       package = pkgs.vicinae;
       systemd = {
         enable = true;

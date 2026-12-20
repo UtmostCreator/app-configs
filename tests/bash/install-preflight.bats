@@ -4,10 +4,9 @@
 # (chezmoi --source, mise cwd, Nix download and features, base tools, macOS sudo,
 # NixOS advisory, degraded summary, temp cleanup).
 #
-# The first tests run the real ops/install.sh in dry-run. The later ones run a
-# scratch copy with every tool stubbed on PATH and every host path (Nix profile,
-# /etc/profile.d, NixOS markers) redirected to scratch, so nothing real is
-# installed and the host cannot change a result.
+# The first tests run the real ops/install.sh in dry-run. Later tests use
+# scratch copies with selected installation commands stubbed and host paths
+# redirected where needed.
 
 bats_require_minimum_version 1.5.0
 
@@ -109,8 +108,8 @@ setup() {
 }
 
 # ── username diagnostic and lefthook quoting ────────────────────────────────
-# These run install.sh from a scratch repo copy. Every tool it calls is a PATH
-# stub and every ops/ helper is a stub script, so nothing real is installed.
+# The scratch copy retains detect-host.sh and ops/lib. make_repo stubs
+# selected tools and helpers.
 
 stub() {
     printf '#!/usr/bin/env bash\n%s\n' "$2" >"$1"
@@ -128,7 +127,8 @@ exit 0"
 
 # stub_nix: answers `nix eval --raw -f <file> username` by reading the file,
 # `nix show-config` from $NIX_STUB_CONFIG, and fails eval when $NIX_STUB_EVAL_FAIL
-# is set. Everything else is logged and succeeds.
+# is set. Profile and flake calls also simulate installation and failure
+# modes.
 stub_nix() {
     stub "$STUBS/nix" "printf 'nix cwd=%s nixcfg=[%s] args=%s\n' \"\$PWD\" \"\${NIX_CONFIG:-}\" \"\$*\" >>\"\$STUB_LOG\"
 case \"\$1\" in

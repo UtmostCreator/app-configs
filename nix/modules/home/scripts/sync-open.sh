@@ -1,9 +1,9 @@
 # sync-open: ensure the Syncthing user service is running, wait for its Web UI,
 # then open it. Tools come from PATH (pinned by the Nix wrapper in gui.nix).
 #
-# The wait has ONE overall deadline (SYNC_OPEN_TIMEOUT seconds, default 15),
-# covering every curl attempt and sleep. If the UI is not ready by then this
-# exits 1 WITHOUT calling xdg-open, so no "connection refused" tab is opened.
+# SYNC_OPEN_TIMEOUT (default 15 seconds) starts after service startup.
+# Check the deadline after each failed probe. The final sleep and probe
+# can run past it, and a late successful response still opens the UI.
 set -euo pipefail
 
 url="${SYNC_OPEN_URL:-http://127.0.0.1:8384/}"
@@ -24,9 +24,8 @@ fi
 
 deadline=$((SECONDS + timeout_s))
 while :; do
-  # --max-time 1 keeps a single attempt well inside the deadline. Any HTTP
-  # response counts as ready (a login-protected UI answers 401/403); only a
-  # connection failure/timeout yields "000".
+  # Limit each probe to one second. Any HTTP status, including an error
+  # response, is enough to open the URL.
   code="$(curl -sS --max-time 1 -o /dev/null -w '%{http_code}' "$url" 2>/dev/null || true)"
   if [ -n "$code" ] && [ "$code" != "000" ]; then
     exec xdg-open "$url"

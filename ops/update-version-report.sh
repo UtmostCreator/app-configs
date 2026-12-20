@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
 # Package reporting for ops/update-all.sh.
 #
-# What changed is asked of the *top-level* package sets before and after the
-# update — the things you actually asked to have installed. Closure diffs are
-# deliberately not used: they report dependency churn ("libqmi: -60.1 MiB"),
-# which is noise in an answer to "what did this update do to my tools?".
-#
-# Every function here is side-effect free, so a failed comparison can never
-# change what the updater did.
+# Compare top-level package reports before and after the update. Direct
+# store references can include generated helpers. Avoid full closure diffs
+# so dependency changes do not dominate the report.
 
 _UVR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ops/lib/update-facts.sh

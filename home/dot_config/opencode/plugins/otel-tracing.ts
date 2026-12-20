@@ -12,32 +12,20 @@ import type { Plugin } from "@opencode-ai/plugin"
 // STATUS: NOT YET VERIFIED AGAINST A REAL RUNNING OPENCODE SESSION. OpenCode's
 // public docs list plugin event/hook *names* (`tool.execute.before`,
 // `tool.execute.after`, `session.idle`, etc.) but not their full payload schemas.
-// This plugin was written defensively against that gap (never throws, degrades
-// gracefully if an expected field is missing/renamed) but the exact fields below
-// — especially whether `tool.execute.before`/`tool.execute.after` share the same
-// `input` object reference, and what `session.idle`'s event payload actually
-// contains — are assumptions, not confirmed facts. If spans don't appear, or
-// appear with unexpected/empty attributes, that is the most likely cause: add a
-// temporary `console.error(JSON.stringify(input/output/event))` at the relevant
-// hook to see the real shape, then adjust the field access here to match.
+// Span export catches transport errors. Hook payloads and call IDs may
+// vary. To diagnose missing spans, check field names and types using a
+// synthetic event. Raw payloads may contain credentials or private content.
 //
-// Multi-repo separation: this plugin automatically derives a per-repo project
-// name from the OpenCode `directory`/`project` context it already receives — no
-// manual per-repo environment variable exports needed (unlike the Claude Code
-// OTel setup, which requires OTEL_RESOURCE_ATTRIBUTES set per shell/repo). Set
-// OPENCODE_OTEL_PROJECT to override the derived name if you ever need to.
+// OPENCODE_OTEL_PROJECT overrides the project name or directory basename.
+// Different repositories can share a name.
 
 const OTLP_ENDPOINT = process.env.OPENCODE_OTEL_ENDPOINT || "http://localhost:4318/v1/traces"
 const PROJECT_OVERRIDE = process.env.OPENCODE_OTEL_PROJECT
 const SEND_TIMEOUT_MS = 1500
-// Opt-in, off by default — mirrors Claude Code's OTEL_LOG_TOOL_DETAILS pattern. When enabled,
-// captures the tool call's raw arguments (e.g. a Bash command string, a file path) as a `tool.args`
-// attribute. `tool.error` (the failure message, if any) is always captured regardless of this flag
-// — a message alone is lower-risk than full arguments, but see the redaction note below either way.
-// BOTH `tool.args` and `tool.error` are in otel/collector-config.yaml's redact_for_langfuse delete
-// list — Phoenix (local) gets them, Langfuse (cloud) does not. If you add this plugin's attributes
-// to a *different* Collector config that doesn't have that redaction list, these will reach
-// wherever that Collector sends traces, unfiltered.
+// Tool arguments are opt-in. Matching them requires a shared call ID.
+// The plugin can send tool.error and error.message even with argument capture
+// off. Errors may include sensitive data. Verify redaction and destinations
+// in the active collector configuration before enabling export.
 const CAPTURE_ARGS = process.env.OPENCODE_OTEL_CAPTURE_ARGS === "1"
 const MAX_ATTR_LENGTH = 2000
 
@@ -140,12 +128,9 @@ export const OtelTracingPlugin: Plugin = async ({ directory, project }) => {
     directory.split("/").filter(Boolean).pop() ||
     "opencode-unknown-repo"
 
-  // One trace per "turn": starts lazily at the first tool call, exported (as a
-  // root span covering that turn) when session.idle fires. If session.idle never
-  // fires as expected, the root span is simply never sent — individual tool spans
-  // below still export independently the moment each tool call finishes, so the
-  // most valuable data (what ran, how long, success/fail) is not blocked on this
-  // grouping working correctly.
+  // A tool call or completed assistant message can start a trace. State is
+  // shared by this plugin instance, so overlapping sessions may be grouped.
+  // session.idle exports the root span. Child spans export independently.
   let traceId: string | undefined
   let rootSpanId: string | undefined
   let turnStartNs: bigint | undefined

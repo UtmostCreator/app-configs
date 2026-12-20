@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# sys-install — re-run the fully-automated, unattended install of the whole
-# stack (Nix base tools, all applications + CLI via home-manager, dotfiles,
-# git hooks). Idempotent. Usable from any shell, anywhere.
+# Rerun the installer. Interactive first runs can prompt for host and
+# profile selection. Integrated linux-niri delegates to the system wrapper.
 set -euo pipefail
 if [[ -e /etc/app-configs/linux-niri ]]; then
   exec /run/current-system/sw/bin/sys-install "$@"

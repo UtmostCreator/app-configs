@@ -1,8 +1,7 @@
 #!/usr/bin/env bats
 # T-0051 no-stash guard: the tracked dispatchers in ops/githooks/ and the
-# installer ops/install-git-hooks.sh. Every test runs in a scratch repository
-# with a lefthook STUB that records its arguments, so nothing here touches the
-# real repository's hooks, config or stash.
+# installer ops/install-git-hooks.sh. Run hooks in scratch repositories. Most
+# cases stub lefthook. Separate integration tests use real lefthook.
 #
 # Run:  bats tests/bash/githooks.bats
 
@@ -21,8 +20,8 @@ setup() {
     STUB_LOG="$BATS_TEST_TMPDIR/stub.log"
     STUBS="$BATS_TEST_TMPDIR/bin"
     mkdir -p "$STUBS"
-    # The stub's own variables must not start with LEFTHOOK: the dispatcher
-    # refuses every such variable.
+    # Keep fixture variables outside LEFTHOOK* because the dispatcher allows
+    # only selected names and values.
     cat >"$STUBS/lefthook" <<STUB
 #!/usr/bin/env bash
 {

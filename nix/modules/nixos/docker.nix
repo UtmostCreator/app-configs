@@ -2,22 +2,12 @@
 #
 # Declarative Docker daemon (engine) for NixOS hosts.
 #
-# The Docker CLI is already shipped in the Home Manager layer
-# (nix/modules/home/dev.nix), but the daemon is a SYSTEM service
-# (virtualisation.docker.*). Home Manager cannot set it; only a NixOS system
-# configuration can. So this module lives in the nixos system layer and only
-# applies when imported by /etc/nixos and activated with
-# `sudo nixos-rebuild switch` (wire via sys-setup, like timezone/browserPolicies).
+# Home Manager ships the CLI. Import this NixOS module and enable
+# myConfig.docker.enable to configure the rootful or rootless daemon.
 #
-# Inert until `myConfig.docker.enable = true;`. Reproducible: contains zero
-# host-specific values. The user added to the "docker" group is overridable via
-# `myConfig.docker.user`. The module is copied standalone into /etc/nixos by
-# ops/system-setup.sh, so it cannot import nix/vars; its default is a literal
-# kept equal to nix/vars/default.nix username by tests/bash/nix-identity.bats.
-#
-# NOTE: `sudo systemctl start docker` starts an already-installed daemon
-# imperatively. This module is the declarative equivalent: it installs and
-# enables the daemon so it starts on boot and survives rebuilds.
+# For rootful Docker, myConfig.docker.user selects the docker group member.
+# ops/system-setup.sh copies this module standalone, so tests/bash/nix-identity.bats
+# checks the literal username default against nix/vars/default.nix.
 
 { config, lib, ... }:
 

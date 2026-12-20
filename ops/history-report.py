@@ -4,8 +4,8 @@ r"""Sanitising shell-history workflow report.
 Reads shell history (atuin sqlite / atuin jsonl export / fish_history /
 bash_history) plus optional sys-update run logs and a dotfiles repo, and
 writes aggregate metrics only: first tokens, argument-collapsed patterns,
-workflow timings, failures, n-grams and tool adoption. Raw commands, paths,
-hosts, URLs and free-form arguments never reach the output.
+workflow timings, failures, n-grams and tool adoption. Review before sharing.
+Flag names and short attached values can survive token masking.
 
 Usage:
   python3 -I ops/history-report.py --auto --out DIR        # this machine
@@ -192,7 +192,7 @@ def norm_token(t):
         if t.startswith("--"):
             ok = re.fullmatch(r"--[a-z][a-z0-9-]{0,24}", name)
             return (name + ("=<v>" if eq else "")) if ok else "--<flag>"
-        # short flags: keep a cluster of letters (-la), mask attached values (-Pxyz)
+        # Keep up to three alphanumeric flag characters, including short attached values.
         return name if re.fullmatch(r"-[a-zA-Z0-9]{0,3}", name) else name[:2] + "<v>"
     if PATHISH.search(t):
         return "<path>"

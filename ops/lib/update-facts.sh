@@ -78,10 +78,9 @@ nix_packages_from_paths() {
 
 # nix_toplevel_packages <profile or buildEnv store path> -> "pname\tversion" list
 #
-# The direct references of a Home Manager `home-path` (or of a Nix profile) are
-# exactly the packages that were asked for — their dependencies are one level
-# deeper and deliberately not reported. Fails when nix-store fails, so a
-# half-read closure is never mistaken for the package list.
+# Direct store references approximate the top-level package set. Generated
+# helpers can also appear. Avoid walking transitive dependencies and
+# propagate nix-store failures instead of reporting a partial list.
 nix_toplevel_packages() {
   local target="$1" resolved refs
   [[ -n "$target" ]] || return 1

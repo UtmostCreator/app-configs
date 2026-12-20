@@ -79,10 +79,9 @@ ui_section() { printf '\n%s%s%s\n' "$UI_C_BOLD" "$1" "$UI_C_OFF"; ui_log_only "=
 # Runs the command with its output captured. Returns the command's own status
 # so the caller decides whether that means ok, warn or error.
 #
-# The command gets no stdin: its output is hidden, so a prompt would wait
-# forever on input nobody can see. It fails on EOF instead and the step
-# reports it. On a terminal a live line shows the step is still running and
-# where to follow its output, so a long build never looks like a hang.
+# Give the command EOF on stdin to avoid waiting on a hidden prompt. The
+# command decides whether EOF is an error. On a terminal, show progress
+# and the log location.
 ui_run() {
   local label="$1"; shift
   if [[ "$UI_DRY_RUN" == 1 ]]; then

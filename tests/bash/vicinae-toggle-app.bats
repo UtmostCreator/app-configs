@@ -25,9 +25,8 @@ EOF
     chmod +x "$BATS_TEST_TMPDIR/bin/"*
     export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
     unset BUS_FAIL ACTIVATE_FAIL
-    # A title containing an apostrophe makes gdbus quote/escape its entire
-    # JSON string differently. Double quotes, newlines and slashes must also
-    # survive both the D-Bus string and JSON decoding layers.
+    # Exercise quotes, backslashes and newlines in the window list wrapped by
+    # busctl. The gdbus stub only records actions.
     jq -n --arg title $'Creator\047s "terminal" \\ path\nnext line' '[
       {id: 10, wm_class: "com.mitchellh.ghostty", title: $title, has_focus: false},
       {id: 20, wm_class: "Brave-browser", title: $title, has_focus: false},

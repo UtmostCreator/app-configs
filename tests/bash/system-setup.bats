@@ -1,9 +1,9 @@
 #!/usr/bin/env bats
 #
 # ops/system-setup.sh detection: which settings does the user's own
-# configuration.nix already satisfy?  Only ACTIVE Nix text for the TARGET user
-# may count. Tests run report mode only, against a fixture directory standing in
-# for /etc/nixos (never the real one) — nothing is mutated.
+# configuration.nix already satisfy? Only active Nix text for the target user counts.
+# Report tests inspect fixture configurations. Apply tests modify scratch
+# files and stub nixos-rebuild.
 
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -633,9 +633,9 @@ prepare_existing() {
 }
 
 # -- bare NixOS-WSL needs system tools before Home Manager exists ---------------
-# ops/install.sh:312 (git, fatal), ops/doctor.sh:73 (bash git curl, run by install
-# and the pre-commit hook), ops/update-all.sh:817 (git nix chezmoi). A stock
-# NixOS-WSL has no git; the desktop gets it from its own /etc/nixos.
+# The installer requires Git, doctor checks Bash, Git and curl, and sys-update
+# requires Git, Nix and chezmoi. Provide Git and curl before Home Manager
+# runs.
 
 @test "wsl report: git and curl are system packages, and flakes are enabled" {
   run_wsl

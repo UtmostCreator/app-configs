@@ -12,9 +12,9 @@
 # ops/lib/selection-facts.sh (it uses their functions and variables). A grep
 # rule in tests/bash/install-selection.bats keeps every other script from
 # sourcing it or calling its prompt, preview or write functions. It defines
-# functions only. Prompts go to stderr, the preview to stdout. The preview is
-# evaluation only (see selection-facts.sh): it builds nothing, so it leaves no
-# ./result link and does not touch nix/flake.lock.
+# functions and variables. Prompts go to stderr and the preview to stdout.
+# Evaluation creates no build result link. Only --selection-diff explicitly
+# prevents Nix from writing an updated lock file.
 
 SEL_PRESENT_SHOWN=0
 
@@ -345,8 +345,8 @@ _sel_proposal_section() {
 # Prints the whole preview to stdout; "proposal" (after selection_propose) adds
 # the blocks that compare the current selection with the proposed one. With no
 # proposal only the present state and the pending repo changes are shown. Reads
-# the files selection_facts and selection_propose wrote; runs no evaluation, so
-# nothing printed can be followed by a failure. SEL_REPLACE=1 (--profile) adds
+# the files selection_facts and selection_propose wrote, so evaluation is
+# complete before printing. SEL_REPLACE=1 (--profile) adds
 # the line saying existing group overrides are dropped.
 SEL_WITH_PROPOSAL=0
 SEL_REPLACE=0

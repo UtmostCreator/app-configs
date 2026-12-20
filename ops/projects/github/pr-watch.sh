@@ -3,12 +3,11 @@
 #
 # Polls `gh pr list` for PRs in repos listed under
 # ~/.config/projects/config.yaml github.pr_watch.include_repos.
-# On a state transition (new PR, review_requested, merged, closed,
-# CI failure) prints one line and emits a terminal bell unless
-# `events.<name>.enabled = false`.
+# Report observed changes. Ring only for enabled events (opened, review
+# requested, merged or CI failed). Closing without a merge only logs.
 #
-# State across runs lives at $XDG_STATE_HOME/projects/pr-watch-state.json
-# so transitions are detected reliably even across restarts.
+# Save the previous poll in $XDG_STATE_HOME/projects/pr-watch-state.json
+# for comparison after a restart.
 #
 # Modes:
 #   default   — poll forever

@@ -3,9 +3,9 @@
 # runs under set -e and stops at the first bad extension) must only warn, so
 # lefthook and doctor still run.
 #
-# install.sh runs in apply mode against a scratch repo copy. Every tool it
-# calls (nix, chezmoi, home-manager, mise, lefthook) is a PATH stub and every
-# ops/ helper it calls is a stub script, so nothing real is installed.
+# The apply test runs a scratch copy with selected tools and installer helpers
+# stubbed. The dry-run test calls the real extension script with a stubbed
+# code command.
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

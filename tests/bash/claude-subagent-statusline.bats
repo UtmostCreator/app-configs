@@ -2,9 +2,8 @@
 # Tests for home/dot_claude/executable_subagent-statusline.sh — the per-agent
 # rows in Claude Code's agent panel (settings.json `subagentStatusLine`).
 #
-# Contract (Claude Code statusline docs): stdin is one JSON object with
-# `columns` and `tasks[]` ({id, name, type, status, description, label,
-# startTime (epoch ms), model, effort, contextWindowSize, tokenCount, cwd});
+# Input fixtures use columns and tasks[]. Synthetic fixtures also exercise
+# name. Start times are in epoch milliseconds.
 # stdout is one {"id", "content"} JSON line per row to override.
 # Row order: status glyph, agent type (#n when several share a type), runtime,
 # context, model:effort, task.

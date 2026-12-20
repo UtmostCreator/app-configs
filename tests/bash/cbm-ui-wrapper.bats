@@ -1,9 +1,8 @@
 #!/usr/bin/env bats
 # The codebase-memory-mcp UI user unit (nix/modules/home/dev.nix). The binary
 # rejects a CBM_ALLOWED_ROOT that does not exist ("daemon session context was
-# rejected", exit 1), and Restart=always then loops the unit in `activating`
-# forever on a fresh home, so the wrapper must create the root first. The
-# wrapper is read from the evaluated flake; nothing is activated.
+# rejected", exit 1). A missing root can cause a restart loop. Check that the
+# evaluated wrapper creates it before launch without starting the service.
 
 bats_require_minimum_version 1.5.0
 

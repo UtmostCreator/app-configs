@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
-# The legacy GNOME pilot uses the chezmoi config at home/dot_config/niri/config.kdl is
-# deployed to ~/.config/niri/config.kdl. It is niri's shipped default (pinned
-# nixpkgs, 26.04) with the fewest changes that fit this desktop: the same US
+# For the legacy GNOME pilot, chezmoi deploys home/dot_config/niri/config.kdl
+# to ~/.config/niri/config.kdl.
+# The pilot adapts the shipped Niri 26.04 configuration. Tests cover the US
 # and Russian layouts and Super+Space switch as GNOME, the installed terminal
 # and launcher instead of the default's alacritty and fuzzel, and no bar or
 # lock autostart (those wait for the shell choice, ADR-0013).

@@ -10,7 +10,6 @@
     ./audit.nix # weekly read-only ops/audit.sh --live timer (Linux)
     ./memory-limit.nix # RAM + swap cap on the systemd user app.slice (Linux)
     ./shell-packages.nix
-    ./profile.nix # declares myConfig.profile (read by gui.nix). Option only;
-    #               installs nothing unless a host sets it to "personal".
+    ./profile.nix # Profile and group options for work and personal installs.
   ];
 }

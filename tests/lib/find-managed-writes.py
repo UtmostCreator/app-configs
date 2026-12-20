@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Find scripts that write to files chezmoi manages without checking.
 
-Used by tests/bash/managed-writers.bats (bug type 4: double ownership). A
-script that rewrites a chezmoi-managed file makes `sys-update` refuse to run
-(hand-edited managed file) and the next `chezmoi apply` undoes the edit.
+Used by tests/bash/managed-writers.bats. Unguarded writes can block sys-update
+or be overwritten during apply. The updater exempts modify_ targets from its
+managed-file conflict check.
 
   python3 -I find-managed-writes.py ROOT [--allow FILE] [--list-managed]
                                           [--nix-overlap]
@@ -25,10 +25,11 @@ rule. A write is guarded when `chezmoi_managed` or `chezmoi source-path`
 appears within GUARD_LINES lines before it.
 
 --nix-overlap lists targets that nix/modules/home sets through
-xdg.configFile / home.file and that chezmoi also manages (double ownership).
+xdg.dataFile / xdg.configFile / home.file and that chezmoi also manages (double ownership).
 
 Allowlist: `file-glob | target-glob | reason` lines; `#` comments.
-Exit 1 when anything is reported.
+Exit 1 for findings or requested unused-allowlist failures. --list-managed
+prints targets and exits 0.
 """
 import fnmatch
 import os

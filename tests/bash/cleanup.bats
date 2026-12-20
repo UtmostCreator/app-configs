@@ -1,8 +1,7 @@
 #!/usr/bin/env bats
 #
-# ops/cleanup.sh against stub tools only: the real system is never touched.
-# Every external command (nix, mise, npm, home-manager, nix-collect-garbage)
-# is a stub that logs its argv to $STUB_LOG and fails when FAIL_<NAME>=1.
+# Stub nix, mise, npm, home-manager and nix-collect-garbage. Log calls and
+# simulate failures with FAIL_<NAME>=1 except for the generations query.
 
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

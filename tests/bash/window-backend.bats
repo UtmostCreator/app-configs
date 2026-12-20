@@ -213,8 +213,8 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
     [ "$status" -eq 0 ]
 }
 
-# Launching belongs to the backends that start applications in a scope of
-# their own (niri). On GNOME the helpers keep launching through Vicinae.
+# Niri implements wb_launch. On GNOME the toggle helper tries Vicinae and the
+# recent-projects helper runs code directly.
 @test "wb_launch: unsupported on GNOME, fails without calling anything" {
     wb wb_supports launch
     [ "$status" -ne 0 ]

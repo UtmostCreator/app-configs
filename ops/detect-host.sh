@@ -38,9 +38,8 @@
 # DETECT_HOST_WSL_INTEROP (default /proc/sys/fs/binfmt_misc/WSLInterop),
 # DETECT_HOST_NIXOS_MARKER and DETECT_HOST_OS_RELEASE (--hm-attr only) and
 # DETECT_HOST_WSL_RUN (default /run/WSL), APP_CONFIGS_HOST_FILE (the host file).
-# Under bats the DEFAULT host file path is read only when it is inside
-# $BATS_TEST_TMPDIR (like preflight_bats_guard), so a test never reads the
-# developer's real file; APP_CONFIGS_HOST_FILE is always honoured.
+# Under Bats the default file must have a scratch path prefix. This check
+# does not resolve symlinks. APP_CONFIGS_HOST_FILE bypasses the check.
 
 set -euo pipefail
 
@@ -171,8 +170,7 @@ if [[ "$mode" == hostfile ]]; then
   exit 0
 fi
 
-# Under bats the default path counts only inside the test's scratch directory.
-# A ".." segment could climb out of it, so it is refused too.
+# Check the default path lexically and reject parent traversal.
 host_file_readable_here() {
   local f="$1"
   [[ -n "${APP_CONFIGS_HOST_FILE:-}" || -z "${BATS_TEST_TMPDIR:-}" ]] && return 0

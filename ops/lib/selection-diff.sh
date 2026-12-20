@@ -12,11 +12,10 @@
 # reads the terminal. A grep rule in tests/bash/install-selection.bats keeps
 # every other script from sourcing it.
 #
-# Read-only, strictly: it builds nothing (`nix eval` only, with
-# --no-write-lock-file), writes nothing outside a private temp directory that
-# its own EXIT trap removes, runs `chezmoi status` and `brew list --cask`, reads
-# the last-run record with sed, and never takes, waits for or probes the
-# sys-update lock. It never recovers an interrupted run.
+# Compare without applying changes or taking the update lock. Use
+# --no-write-lock-file for nix eval, query chezmoi and Homebrew and read
+# the last-run record. Work files go in a private temporary directory.
+# External tools may update their own caches.
 #
 # Three sources, each with a per-check state (in_sync, pending, unknown, error):
 #   Selected  the local selection.toml (present or absent), effective profile and
@@ -863,8 +862,8 @@ selection_diff_main() {
 }
 
 # selection_diff_run: selection_diff_main in a private work dir. Call it in a
-# subshell: its EXIT trap removes the directory on every way out, including a
-# signal, and the caller's own traps are not touched.
+# subshell so the EXIT cleanup trap is local. An uncatchable termination
+# can leave the work directory behind.
 selection_diff_run() {
   SELECTION_WORK="$(mktemp -d)" || { _sd_err "cannot create a temporary directory"; exit 1; }
   trap 'rm -rf -- "$SELECTION_WORK"' EXIT

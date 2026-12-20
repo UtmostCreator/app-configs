@@ -21,7 +21,8 @@
 # Agents sharing a type are numbered #1, #2 (start time, then id). Runtime and
 # context are padded to the widest row so the model and task columns line up.
 # The trailing task text is cut to the columns left and dropped when fewer than
-# 8 remain, so a row never exceeds `columns`. Names are coloured by agent type,
+# 8 remain. jq counts characters, so wide glyphs or long fixed fields can
+# still overflow the terminal. Names are coloured by agent type,
 # models by price tier (Haiku 62, Sonnet 67, Opus 39, Fable/Mythos 45; unknown neutral),
 # the effort by level (low 96, medium 133, high 170, xhigh 207, max 213, brighter =
 # more effort), same tables as statusline.sh. jq cannot read agent definition files,

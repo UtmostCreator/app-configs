@@ -128,7 +128,7 @@ sd() {
         timeout 120 bash "$FAKE/ops/update-all.sh" "$@" </dev/null
 }
 
-# tree_sum <dir>: sha256 of every file and symlink target below it, sorted.
+# Print file SHA-256 hashes and literal symlink targets in sorted path order.
 tree_sum() {
     [ -e "$1" ] || { echo "absent: $1"; return 0; }
     (cd "$1" && find . \( -type f -o -type l \) | LC_ALL=C sort | while IFS= read -r f; do

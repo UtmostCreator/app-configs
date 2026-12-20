@@ -3,7 +3,7 @@
 #
 # Required, machine-checked: adr (= filename number), status and platforms
 # (closed sets), amends/supersedes/superseded_by (positive integers naming
-# existing ADRs; a superseded ADR needs superseded_by; an amended ADR's body
+# existing ADRs; a superseded ADR needs superseded_by; the amended file
 # must mention the amender), exactly one index row per ADR whose status column
 # equals the frontmatter status, and a human "Status:" line that does not
 # contradict it. areas, permits, forbids and related are optional: their
@@ -11,8 +11,8 @@
 # platform needs ADR-0019 in amends or related; earlier ADRs are exempt.
 #
 # It checks the ADRs that exist in the tree; an ADR that lands from another
-# branch must bring frontmatter and an index row. Seeded tests copy the
-# repository, inject one defect and assert it is caught.
+# branch must bring frontmatter and an index row. Seeded tests copy the ADRs
+# and their index, inject one defect and check it is caught.
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

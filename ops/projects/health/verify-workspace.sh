@@ -665,10 +665,8 @@ else
     _fail "Vite dev server" "nothing on port 5173" "ws-stop-stack && ws-stack"
 fi
 
-# backend app URL (full HTTP check — retry covers PHP/nginx warmup)
-# Accepts any HTTP response code other than 000 (connection failure).
-# A 404 means nginx+PHP are serving the app; using curl -f would cause a false
-# negative on branches where the app has no content at the root URL.
+# Probe HTTP reachability during startup. Even a 404 counts because some
+# branches have no root page. This cannot establish application readiness.
 if [[ "$RENDER_TEXT" == "1" ]]; then
     printf "  ${DIM}Waiting for ${WS_APP_URL} …${RESET}\n"
 fi
@@ -702,8 +700,8 @@ else
     fi
 fi
 
-# Test against /login/system — the first real page Integration serves.
-# A 200 means the app is fully up; a 302 redirect to /login/system is also healthy.
+# Accept 200, 301 or 302 from /login/system. This probe checks neither
+# the page content nor the redirect destination.
 _INTEGRATION_CHECK_URL="${INTEGRATION_APP_URL}/login/system"
 if [[ "$RENDER_TEXT" == "1" ]]; then
     printf "  ${DIM}Waiting for ${_INTEGRATION_CHECK_URL} …${RESET}\n"
@@ -729,7 +727,7 @@ case "$_INTEGRATION_HTTP" in
 esac
 
 # =============================================================================
-# 6. Frontend (Frontend)
+# 6. Frontend
 # =============================================================================
 _section "Frontend (Frontend)"
 

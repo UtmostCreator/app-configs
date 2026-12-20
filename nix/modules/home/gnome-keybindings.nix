@@ -20,10 +20,10 @@ let
   # in gui.nix) which TOGGLES the app:
   #   - focused/foreground -> minimize it (send to background)
   #   - running but not focused -> activate/focus it
-  #   - not running -> launch it (never spawns a duplicate)
+  #   - no matching window in the list -> launch it
   # `app_id` is the desktop-entry filename without ".desktop" (used to launch).
   # `wm_class` is the running-window match class; it defaults to app_id and is
-  # only passed explicitly when the two differ (VS Code, Telegram). Built on the
+  # passed explicitly for Telegram and KeePassXC. Built on the
   # Vicinae GNOME extension (vicinae@dagimg-dot) D-Bus window API on Wayland.
   #
   # Telegram + Vesktop come from the personal profile (see gui.nix + the host
@@ -98,8 +98,7 @@ let
     keepassxc = {
       name = "KeePassXC password manager";
       # KeePassXC's StartupWMClass is `keepassxc` (lowercase) while its desktop
-      # id is org.keepassxc.KeePassXC, so pass the wm_class explicitly (like VS
-      # Code / Telegram). Package shipped in gui.nix.
+      # id is org.keepassxc.KeePassXC, so pass the class explicitly.
       command = "${toggleApp} org.keepassxc.KeePassXC keepassxc";
       binding = "<Alt>1";
     };
@@ -229,7 +228,7 @@ in
   #   Super+E      Files (Nautilus)      (raise-or-launch; Win+E parity)
   #   Super+D      Show desktop / restore windows (Win+D parity)
   #   Alt+Shift+F  Resize focused window to 75% width / full height / centered
-  #   F4           Screenshot: select area (GNOME, -> clipboard)
+  #   F4           Select an area with Flameshot and copy to clipboard
   #   Alt+Shift+S  Screenshot: repeat last region (Flameshot, -> clipboard)
   #   Alt+P        Screenshot: pin selected area to screen (Flameshot)
   #

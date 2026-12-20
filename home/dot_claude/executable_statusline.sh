@@ -3,14 +3,14 @@
 # (see `statusLine` in settings.json). Field reference:
 # https://code.claude.com/docs/en/statusline#available-data
 #
-# Four layouts (width picks one; CLAUDE_STATUSLINE_MODE=wide|full|compact|minimal pins it):
+# Width selects a layout. CLAUDE_STATUSLINE_MODE can override the choice.
 #   wide (>=160, COLUMNS known)  two rows, metrics right-aligned to COLUMNS minus a 3-cell margin:
 #                 RC │ ◆ agent │ project ⎇ branch* │ Opus 5.5:H        Ctx ██░░░░░░░░ 14% · 140k/1M · ~860k left │ 5h 88% ↻1h24m · 7d 92% ↻Tue
 #                 Git ✚83 …87 +A/-R │ WT name · PR #184 approved                Cost $1.23 · Session 1h02m · Cache 91%
-#                 5h joins 7d only when it is the more urgent one (or at 85%+); Cache is muted
+#                 5h joins 7d when usage is at least as high or reaches 85%; Cache is muted
 #                 grey when healthy. A row that cannot fit (left + right + a 2-cell gap) first
 #                 gives up the bar, then the reset times and the Cost/Session labels; if it still
-#                 cannot fit the layout falls back to full. The margin (WIDE_MARGIN) keeps clear
+#                 cannot fit, try the width-based layouts. The margin (WIDE_MARGIN) keeps clear
 #                 of Claude Code's right-side notifications. CLAUDE_STATUSLINE_WIDE_MIN moves the
 #                 breakpoint (a very large value turns auto-wide off).
 #   full (>=120)  RC │ ◆ agent │ project ⎇ branch* │ Opus 5.5 high
@@ -30,9 +30,9 @@
 # >=95. A field the payload lacks shows "Ctx —" (never a fake 0%). RC leads line 1 while the session is connected to Remote Control.
 #
 # Optional segments appear only when their payload field exists (never a fake 0):
-#   "~452k left"     context_window.remaining_percentage (wide, after the token count)
+#   "~452k left"     context_window.remaining_percentage (wide, full or compact)
 #   Ctx colour       green <75%, yellow <85%, orange <95%, bold red above
-#   bars             wide only: "Ctx ██████░░░░ 55%" and "7d ███░░░░░░░ 41%" (10 cells;
+#   bars             context in wide and full, 7d in full (10 cells,
 #                    "#"/"-" when the locale is not UTF-8); dropped first when tight
 #   NO_COLOR         when set and non-empty: no escape codes, same layout
 #   ●S ✚U …N ↑A↓B   staged/unstaged/untracked paths (only when 2+ paths changed,
@@ -717,7 +717,7 @@ render_wide() {
     (( level >= 1 )) && ctx_group=$ctx_short
     [[ -n "$ctx_used" && -n "$ctx_size" ]] && ctx_group+=" $DOT ${ctx_used}/${ctx_size}"
     [[ -n "$ctx_left" ]] && ctx_group+=" $DOT ~${ctx_left} left"
-    # 7d always; 5h only when it is the more urgent window or at QUOTA_KEEP+.
+    # Show available 7d usage. Keep 5h alone, at least tied or at QUOTA_KEEP+.
     if [[ -n "$q7_pct" ]]; then
         q7="$(level_color "$q7_pct")7d ${q7_pct}%${NC}"
         (( level < 2 )) && [[ -n "$q7_reset" ]] && q7+=" ↻$q7_reset"

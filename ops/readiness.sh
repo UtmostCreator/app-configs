@@ -114,8 +114,8 @@ if [[ "$HOST_PROFILE" == wsl ]]; then
 fi
 
 # The CBM UI unit exists only where Home Manager installed it (Linux with a
-# running systemd user manager). Restart=always keeps a crashing unit in
-# `activating` and never reaches `failed`, so NRestarts is read as well.
+# running systemd user manager). A restart loop may show as activating
+# between failures, so also check NRestarts.
 # Skipped without output on macOS, without systemctl, with no user manager
 # (show prints nothing) and when the unit is not installed (LoadState=not-found).
 if [[ "$(uname -s 2>/dev/null)" == Linux ]] && have systemctl; then

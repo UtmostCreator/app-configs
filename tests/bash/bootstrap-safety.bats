@@ -180,8 +180,8 @@ first_install() { # first_install <host>
 
 # ── ops/bootstrap.sh safety contract (T-0008) ───────────────────────────────
 # Runs a copy of bootstrap.sh inside a fixture repo with stub tools and a temp
-# HOME. Every stub appends "<name> <args> [pwd=<dir>]" to $CALLS; nothing real
-# is ever installed or applied.
+# HOME. CALLS.raw records even the chezmoi calls that return before logging to
+# CALLS.
 
 bs_fixture() {
     FX="$BATS_TEST_TMPDIR/fx"
@@ -218,7 +218,8 @@ bs_fixture() {
 #!/usr/bin/env bash
 if [ "$s" = chezmoi ]; then
   # An unconfigured chezmoi (sourceDir not persisted by \`chezmoi init --source\`):
-  # every subcommand but init fails without --source=<repo>. CALLS gets the call
+  # Calls other than init and plain source-path require --source. CALLS gets
+  # the call
   # without that flag (stable greps); the raw call goes to CALLS.raw.
   echo "chezmoi \$*" >>"$CALLS.raw"
   _src=0; _a=()
@@ -582,8 +583,8 @@ STUB
 }
 
 # -- remembered linux host (T-0044) ----------------------------------------------
-# bootstrap never asks and never writes the host file; it reads it through
-# detect-host and warns when personal.yaml disagrees, before chezmoi apply.
+# Bootstrap reads the host file through detect-host without prompting for a
+# host. It warns about personal.yaml drift before chezmoi apply.
 
 bs_hostfile() { # bs_hostfile <value>: HOST_PROFILE unset, a pinned host file
     export APP_CONFIGS_HOST_FILE="$BATS_TEST_TMPDIR/cfg/app-configs/host"

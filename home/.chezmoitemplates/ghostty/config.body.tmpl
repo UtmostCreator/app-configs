@@ -84,20 +84,16 @@ keybind = ctrl+t=new_tab
 {{- end }}
 {{- if eq .chezmoi.os "darwin" }}
 # ---------- Memory safety (macOS) ----------
-# macOS has no cgroups. ~/.local/bin/terminal-memory-guard (LaunchAgent
-# com.local.terminal-memory-guard) applies the same percent-of-RAM limits as
-# Linux: tab soft 40% / hard 50%, all tabs soft 60% / hard 70%.
+# The com.local.terminal-memory-guard LaunchAgent samples RSS and can
+# warn or send SIGTERM. Usage may exceed thresholds between samples.
 # See docs/platforms/macos/setup.md.
 {{- end }}
 {{- if eq .chezmoi.os "linux" }}
 # ---------- Memory safety (Linux) ----------
-# Each tab or split runs in its own systemd scope (linux-cgroup defaults to
-# single-instance, which is how GNOME launches Ghostty). Its memory limits
-# (soft 40% / hard 50% of RAM) come from a systemd drop-in in
-# nix/modules/home/gui.nix, not from linux-cgroup-memory-limit, which only
-# takes a fixed byte size. Incident: nine parallel shellcheck processes in one
-# tab filled RAM and swap and the global OOM killed the desktop session.
-# See docs/platforms/nixos/desktop-stability.md. Only affects new tabs.
+# When Ghostty creates a matching systemd scope for a new surface,
+# the drop-in from nix/modules/home/terminal-memory-limits.nix requests
+# per-surface ceilings. Check the live scope and parent slice to confirm
+# the effective limits. See docs/platforms/nixos/desktop-stability.md.
 {{- end }}
 # ---------- Config management ----------
 keybind = cmd+shift+e=open_config

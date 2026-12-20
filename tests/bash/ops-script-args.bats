@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # readiness.sh, doctor.sh, ci.sh and detect-host.sh used to ignore their
 # arguments and run the full checks for `--help` or a typo. They now print
-# usage for -h/--help and exit 2 for anything unknown, before doing any work.
+# usage for -h/--help. Unknown arguments exit 64 in readiness and doctor, 2 in
+# ci and detect-host.
 #
 # The scripts run from a scratch copy of ops/ whose heavy dependencies
 # (validate-config, lint-shell, run-bats, doctor, ...) are marker-writing

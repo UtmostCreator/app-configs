@@ -2,11 +2,10 @@
 # Body of `mise run test:bash`: run the bats suite, and fail (not skip) when
 # bats is missing so the task never reports success without running tests.
 #
-# The suite runs against a throwaway HOME, XDG base dirs, global git config,
-# tmux socket dir and runtime dir, so a test that forgets to isolate itself
-# writes to scratch space instead of the real ~/.config, ~/.local/state,
-# ~/.gitconfig, tmux server or systemd user bus. PATH is kept as is: tests
-# need the real Nix profile.
+# Redirect HOME, XDG paths, global Git configuration and tmux sockets to
+# scratch space. Prepend guard wrappers to PATH while keeping Nix tools
+# available. Tests can still access explicit host paths and must isolate
+# their own writes.
 #
 # Files and tests run in parallel (bats --jobs) when GNU parallel is
 # available. RUN_BATS_JOBS=<n> picks the job count; RUN_BATS_JOBS=1 runs
@@ -78,7 +77,7 @@ unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME GIT_CONFIG_GLOBAL
 export XDG_CACHE_HOME="$HOME/.cache"
 export XDG_RUNTIME_DIR="$scratch/runtime"
 export TMUX_TMPDIR="$scratch/tmux"
-# Never reach the developer's tmux server, ssh agent or session bus.
+# Drop inherited connection hints for tmux, the SSH agent and session bus.
 unset TMUX TMUX_PANE SSH_AUTH_SOCK DBUS_SESSION_BUS_ADDRESS
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR" "$TMUX_TMPDIR"
 chmod 700 "$XDG_RUNTIME_DIR" "$TMUX_TMPDIR"
@@ -239,7 +238,7 @@ if [[ "$profile" == 1 && -n "$timings_dir" && "$status" == 0 ]]; then
 fi
 
 # Tests must write inside their own temp dirs. Anything left in the shared
-# scratch HOME would have landed in the real HOME on a plain `bats` run.
+# scratch HOME could affect the developer's HOME on a plain Bats run.
 # Exempt: the git identity, GNU parallel's state and ~/.cache (disposable,
 # and shared by tests that set their own HOME under bats --jobs).
 shopt -s dotglob nullglob

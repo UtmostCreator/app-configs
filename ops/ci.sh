@@ -1,26 +1,13 @@
 #!/usr/bin/env bash
-# The checks a change must pass before it lands on main. Run by
-# .github/workflows/ci.yml and runnable locally (`mise run ci`).
+# Validation levels used by CI and available locally.
+#   fast         Repo invariants, shell lint, Bats, native flake checks,
+#                all-system evaluation and selected Linux activation builds.
+#   integration  GDM pilot, Niri session and workload isolation VM checks.
+#   release      Clean-candidate validation and JSON evidence for one release target.
 #
-#   1. ops/validate-config.sh     repo invariants
-#   2. ops/lint-shell.sh          bash -n on every script + ShellCheck
-#   3. ops/run-bats.sh            the whole bats suite (scratch HOME)
-#   4. nix flake check            native: formatting + this system's checks
-#   5. nix flake check            --all-systems --no-build: evaluates every
-#                                 system's checks (incl. aarch64-darwin)
-#   6. nix build, Linux only      activationPackage of CI_BUILD_PROFILES
-#
-# Levels: 4 builds the check derivations, which are evaluation sentinels (see
-# the CHECK LEVELS comment in nix/flake.nix); 5 only evaluates, and covers
-# every home-* and darwin-macos check, so no separate per-host eval step; 6 is
-# the one real closure build. CI_BUILD_PROFILES (space-separated, default
-# "linux-cli wsl wsl-nixos") leaves out linux-desktop: its closure (android-studio,
-# browsers, the OpenClaw pin) would take hours on a CI runner, and sys-update
-# builds it. The variable only takes effect when running this script directly
-# (`mise run ci`); ops/ci-local.sh clears the environment, so CI always uses
-# the default. An empty value skips step 6 and reports SKIP.
-#
-# Every step runs; the script fails if any step failed, and prints a summary.
+# CI_BUILD_PROFILES selects the fast level's Linux activation builds when
+# running this script directly. It defaults to "linux-cli wsl wsl-nixos".
+# An empty value skips those builds. ops/ci-local.sh clears the environment.
 set -uo pipefail
 
 usage() {

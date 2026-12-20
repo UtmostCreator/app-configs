@@ -359,9 +359,8 @@ niri|msg|action|focus-window-previous' ]
     [ "$output" = 0 ]
 }
 
-# The toggle helper follows the backend's own order on niri (T-0031). Its
-# state file is only written by the GNOME focus tracker, so on niri a leftover
-# id must never beat niri's most-recently-focused order.
+# The toggle helper writes MRU IDs too. On Niri it ignores saved IDs and
+# follows the compositor's focus order.
 
 @test "wb_supports: only niri declares recency_order (list is most recently focused first)" {
     wb wb_supports recency_order

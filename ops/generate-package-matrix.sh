@@ -2,7 +2,7 @@
 # shellcheck disable=SC2016
 # Package-ownership helper for the dotfiles migration (Phase 3).
 #
-# Read-only. Extracts candidate tool names from repo-docs/install-dev-tools.sh,
+# Extracts candidate tool names from repo-docs/install-dev-tools.sh,
 # cross-references repo-docs/software-and-cli-tools.md, optionally probes
 # nixpkgs/Homebrew availability when those tools are present, and writes
 # a draft matrix under .ai-logs/migration/ with TBD

@@ -417,7 +417,7 @@ _sel_state_files() { awk -F '\t' '$1 == "F" { print $2 "\t" $3 }' "$1" | LC_ALL=
 # _sel_chezmoi_status: `chezmoi status` of the repo into SELECTION_WORK/chezmoi.out
 # (stderr into chezmoi.err). Sets SEL_CHEZMOI to ok, or to unavailable with the
 # reason in SEL_CHEZMOI_WHY (chezmoi missing, or the first line of its error).
-# Read-only: status never writes chezmoi's state (T-0043 spike).
+# The T-0043 probe observed no chezmoi state write during status.
 SEL_CHEZMOI=""
 SEL_CHEZMOI_WHY=""
 SEL_CHEZMOI_SOURCE_ARG=""

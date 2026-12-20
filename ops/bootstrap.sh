@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Cold-start bootstrap for macOS / Linux desktop / Linux CLI / WSL2.
 #
-# Defaults to --dry-run: a strictly read-only plan. Dry-run only inspects
-# (host detection, `doctor.sh --preflight`, which tools are on PATH) and prints
-# the commands it would run. It never installs, sources, previews, initialises
-# chezmoi or runs `nix flake check`. When Nix is already installed it does run
-# two read-only Nix queries for the login-user check (ops/lib/preflight.sh):
+# Defaults to --dry-run. Load shared helpers, detect the host, run preflight
+# and print the plan without installing tools, initialising chezmoi or
+# running flake checks. Probes may use temporary files and tool caches.
+# With Nix installed the login-user check uses two queries (ops/lib/preflight.sh):
 # `nix show-config` and `nix eval --raw -f nix/vars/default.nix username`; if
 # this Nix lacks nix-command or flakes they are enabled for that process only
 # (NIX_CONFIG), never written to nix.conf. Without Nix the check falls back to
@@ -128,7 +127,7 @@ preflight_host_checks "$REPO_ROOT" "$HOST_PROFILE"
 preflight_personal_yaml "$REPO_ROOT" "$HOST_PROFILE" run
 
 # A host read from the host file can disagree with personal.yaml (chezmoi renders
-# from it): warn here, before the chezmoi apply. Bootstrap never asks or writes.
+# from it). Warn here without prompting for or writing the host choice.
 if [[ "$(bash "$REPO_ROOT/ops/detect-host.sh" --source 2>/dev/null)" == file ]]; then
   if ! host_drift="$(preflight_host_data_drift "$REPO_ROOT" "$HOST_PROFILE")"; then
     while IFS= read -r host_drift_line; do warn "$host_drift_line"; done <<<"$host_drift"
@@ -178,7 +177,7 @@ else
 fi
 
 # Apply only: make freshly installed nix-profile tools visible to this process.
-# Dry-run must not source anything. ~/.nix-profile/bin is prepended because
+# Only apply sources the Nix profile. ~/.nix-profile/bin is prepended because
 # `nix profile install` puts the bootstrap tools there and they must win over
 # older copies; the system nix profile dir is only appended.
 if [[ "$MODE" == "apply" ]]; then
@@ -312,7 +311,7 @@ if [[ -x "$REPO_ROOT/ops/vscode-extensions.sh" ]]; then
 fi
 
 # ─── 8. git hooks (no-stash guard) ──────────────────────────────────────────
-# Not `lefthook install`: its hooks fail open and stash (T-0051).
+# Use the repository's guarded hooks and no-stash policy (T-0051).
 if [[ -e "$REPO_ROOT/.git" ]]; then
   if [[ "$MODE" == "dry-run" ]]; then
     log "would: bash ops/install-git-hooks.sh (then --check)"

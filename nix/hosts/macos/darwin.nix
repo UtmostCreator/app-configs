@@ -1,13 +1,9 @@
 { vars, ... }:
 {
-  # Top-level nix-darwin host stub. Populated in Phase 8 with system defaults
-  # and Homebrew casks. This minimal form keeps the flake evaluating today.
+  # The imported Darwin modules configure system defaults and Homebrew.
   system.stateVersion = 5;
-  # Determinate Nix mode: ops/install.sh installs Determinate Nix, whose own
-  # daemon owns the Nix package, /etc/nix/nix.conf and garbage collection.
-  # nix-darwin must not also manage Nix, so nix.enable = false (nix-darwin then
-  # rejects nix.settings/nix.gc, hence none here). Flakes are on by default in
-  # Determinate Nix. Evaluated only on Linux; not run on a Mac.
+  # Leave Nix and its daemon to the existing installation. The bootstrap
+  # uses Determinate Nix when Nix is missing.
   nix.enable = false;
   users.users.${vars.username}.home = vars.profiles.macos.homeDirectory;
   imports = [ ../../modules/darwin ];

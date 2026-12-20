@@ -72,12 +72,9 @@ slow() { sleep 3; echo "payload"; return "${1:-0}"; }
     [[ "$stderr" != *"still running"* ]]
 }
 
-# The ticker is a forked subshell. Stopped with a signal it can still catch, it
-# ran the caller's EXIT trap whenever the stop arrived before the fork had
-# dropped the inherited traps, which is whenever the command returns at once:
-# an updater's "restore the lock" cleanup then ran in the middle of a good run.
-# On one CPU the stop always arrives first, so the script is pinned where
-# taskset exists; elsewhere the 100 calls only make a hit likely.
+# A fast command can stop the ticker before it drops inherited traps. Repeat
+# 100 times and pin to one CPU where possible to increase the chance of
+# exposing this race.
 @test "the caller's EXIT trap runs once, in the caller, however fast the command returns" {
     local ran="$BATS_TEST_TMPDIR/exit-trap-runs" cpu
     local -a pin=()

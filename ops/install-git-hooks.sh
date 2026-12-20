@@ -226,7 +226,7 @@ for e in "$dest"/* "$dest"/.[!.]*; do
   rm -f "$e"
 done
 
-# Manifest LAST: a manifest exists only when every copy above is in place.
+# Publish the new manifest last. An interrupted upgrade may leave the old one.
 m="$dest/.manifest.tmp.$$"
 tmpfiles+=("$m")
 {

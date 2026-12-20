@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Non-destructive uninstall / handoff helper for the dotfiles setup.
-#
-# Default behavior is "report only" — prints what each tool would do and
-# leaves the host untouched. Pass --apply to actually run the listed
-# commands. Pass --yes to skip the confirmation prompt.
+# Report uninstall steps by default. With --apply, run the selected tools
+# and remove the repository's installed hooks. Use --yes to skip confirmation.
 #
 # What this DOES NOT do (intentional):
 #   - delete files in $HOME beyond what each tool's own uninstall handles

@@ -246,9 +246,10 @@ android:
     license: paid
     android: { status: paid-option, note: Try Samsung Modes and Routines first. }
 
-# Tool-selection decisions (owner, 2026-11-16). Documentation only; nothing here
-# is installed by this repo yet. Parity and profile rules: ADR-0021. Status
-# values are the ADR row statuses: D decided, DU decided-unverified.
+# Tool-selection snapshot from 2026-11-16. The built field records progress
+# at that date. Consult the linked decisions and package declarations for
+# current coverage. ADR-0021 defines parity and profiles. D means decided
+# and DU means decided-unverified.
 tool_selection_decisions:
   - { adr: 22, item: "Brave stable everywhere", status: DU, built: false }
   - { adr: 23, item: "KeePassXC primary; Bitwarden allowed; op for dev secrets", status: DU, built: partial }

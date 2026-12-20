@@ -1,9 +1,6 @@
 #!/usr/bin/env bats
-# Tests for home/.chezmoiignore: which hosts receive the Linux VS Code user
-# settings at ~/.config/Code. Only a Linux desktop runs a Linux VS Code. macOS
-# reads ~/Library/Application Support/Code, and on WSL2 the Windows VS Code
-# reads %APPDATA% while the Remote-WSL server reads ~/.vscode-server, so
-# ~/.config/Code would be dead files there.
+# Test the .config/Code ignore rules on linux-desktop, macOS and WSL. The
+# latter two use different settings paths in this setup.
 #
 # Run:  bats tests/bash/chezmoiignore-vscode.bats
 

@@ -7,9 +7,9 @@ Used by tests/bash/path-contract.bats (bug type 7: stale references).
 
 --check-allow-used also fails on allowlist entries that matched nothing.
 
-Existence is judged against the file set (git tracked + untracked-not-ignored,
-or a plain walk when ROOT has no .git), never against the disk, so a
-gitignored local file cannot make the check pass here and fail in CI.
+When ROOT/.git is a directory, use existing tracked files and untracked files
+allowed by Git. Otherwise walk the tree, including ignored files. This fallback
+also applies to linked worktrees with a .git file.
 
 Sources scanned:
   shell     ops/**, scripts/**, home/dot_local/bin/*, home/**/*.{tmpl,fish,sh,zsh},
@@ -20,10 +20,9 @@ Sources scanned:
               resolved only when the file defines it from BASH_SOURCE (the
               `$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)` idiom), or it
               is a known template variable; anything else is not guessed.
-  nix       every ./relative or ../relative path literal in *.nix, resolved
-            from the .nix file (imports, readFile, ExecStart scripts).
-  markdown  relative links and backticked ops/ home/ nix/ tests/ docs/
-            scripts/ paths in *.md outside docs/plans and docs/research.
+nix       regex-matched relative paths outside full-line # comments.
+  markdown  relative links and backticked repository paths outside triple-backtick
+            fences, docs/plans and docs/research.
 
 Allowlist file: one entry per line, `source-glob | path-glob | reason`;
 `#` starts a comment. Globs are fnmatch patterns over the repo-relative

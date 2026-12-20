@@ -198,8 +198,8 @@ in
       # fish/zsh) and the GitHub Copilot CLI (`copilot`). Both unfree.
       pkgs._1password-cli
       pkgs.github-copilot-cli
-      # One ssh-agent per boot, passphrase asked once (conf.d/ssh-agent.fish
-      # prefers keychain; macOS uses the system Keychain instead).
+      # Reuse an SSH agent across shells. Keys can expire and prompt again.
+      # macOS uses the system Keychain instead.
       pkgs.keychain
     ]
   # On macOS the `mysql` client comes from Homebrew `mysql-client`
@@ -302,10 +302,9 @@ in
       # ~/app-configs. chezmoi is on PATH via the profile bin dir above.
       # Logic in scripts/codebase-memory-mcp-update.sh (tested by
       # tests/bash/bootstrap-safety.bats).
-      # NOTE: with --apply the script runs `home-manager switch` when a new
-      # release lock is found, i.e. a full Home Manager activation from a
-      # background timer. Accepted by design (it is what installs the update);
-      # it only runs for a changed, verified release.
+      # With --apply the timer can switch the full Home Manager checkout
+      # for a new release or to repair a missing or mismatched installation
+      # even when the pin is unchanged. Other pending edits can apply too.
       ExecStart = "${pkgs.writeShellScript "codebase-memory-mcp-update" (
         builtins.readFile ./scripts/codebase-memory-mcp-update.sh
       )}";

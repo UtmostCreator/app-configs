@@ -8,8 +8,8 @@ set -euo pipefail
 #
 # Important:
 #   Git does not permanently store true branch ancestry.
-#   This script is "always correct" in strict mode because it only returns
-#   a branch when Git still has direct evidence. Otherwise it returns Unknown.
+#   Strict mode looks for creation or checkout evidence in local reflogs.
+#   Entries can expire or refer to a branch name that has since been reused.
 #
 # Usage:
 #   git branch-origin
@@ -17,7 +17,7 @@ set -euo pipefail
 #   git branch-origin --guess <branch>
 #
 # Exit codes:
-#   0  exact result, or heuristic result when --guess is used
+#   0  reflog-based result, or heuristic result when --guess is used
 #   2  unknown / not provable
 #   64 usage error
 

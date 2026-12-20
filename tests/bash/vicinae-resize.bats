@@ -4,8 +4,8 @@
 #
 # Regression: monitor geometry came from XWayland's `xrandr`, which is not
 # GNOME's logical layout. After a resolution/scale change the window was sized
-# from the wrong numbers. Geometry now comes from Mutter's DisplayConfig
-# (GetCurrentState, read as JSON via busctl), which is always current.
+# from the wrong numbers. On GNOME the helper reads a snapshot from Mutter's
+# DisplayConfig.GetCurrentState via busctl.
 #
 # D-Bus is stubbed: `gdbus` records MoveResize, `busctl` serves the focused
 # window and a DisplayConfig state built by `display_state`, and `xrandr`

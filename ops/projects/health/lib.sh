@@ -12,7 +12,7 @@ PROJECTS_HEALTH_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=ops/projects/lib.sh
 source "$PROJECTS_HEALTH_LIB_DIR/../lib.sh"
 
-# Retry an http GET. Returns 0 on first 2xx within $tries.
+# Retry until curl -f succeeds. Redirects can count as success.
 proj_health_http_ok() {
   local url="$1" tries="${2:-5}" sleep_secs="${3:-2}"
   for ((i=1; i<=tries; i++)); do

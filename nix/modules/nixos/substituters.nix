@@ -32,10 +32,8 @@ in
   nix.settings = {
     extra-substituters = caches;
 
-    # Also mark these as trusted-substituters so they are honored for every
-    # build, not just when the requesting user is in trusted-users. Without
-    # this, a non-trusted user sees "ignoring untrusted substituter" and the
-    # cache is silently skipped (falling back to compiling from source).
+    # Allow unprivileged users to request these caches. Substitution also
+    # depends on a matching store path and trust in its signature.
     extra-trusted-substituters = caches;
 
     extra-trusted-public-keys = [

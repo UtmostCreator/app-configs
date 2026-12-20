@@ -113,7 +113,7 @@ strip_block() {
 # leaving the file untouched, when the markers are not a single clean pair.
 # Writes through `cat >` so the file keeps its mode, owner and symlink.
 # Callers check chezmoi_managed first for rc files; ~/.ssh/config is not a
-# chezmoi target. $tmp and $bak are mktemp files outside $HOME.
+# chezmoi target. mktemp uses TMPDIR with /tmp as the fallback.
 remove_block() {
     local f="$1" tmp bak
     [ -f "$f" ] || return 0
@@ -226,9 +226,8 @@ install_posix_snippet() {
     log "Wired $rc to source the snippet."
 }
 
-# remove_installed_file <path> <repo-source>: delete a deployed loader only
-# when this installer created it. chezmoi-managed files are never touched, and
-# a file that differs from the repo snippet was written by someone else.
+# Remove an unmanaged loader when its contents match the repository copy.
+# Matching contents alone cannot identify who created the file.
 remove_installed_file() {
     local path="$1" src="$2"
     [ -f "$path" ] || return 0

@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Run ops/ci.sh (checks, cross-platform evaluation, Linux activation builds;
-# see its header) the way a fresh CI runner sees the repo: tools only from the
-# flake-pinned nixpkgs (ops/ci-packages.txt), PATH limited to the Nix store
-# plus nix itself, an empty HOME, and no inherited environment. Anything the
-# tests silently take from this machine (~/.nix-profile, /run/current-system,
-# your HOME) shows up as a failure here. Extra args run instead of ci.sh,
+# Approximate CI with the flake-pinned packages in ops/ci-packages.txt, a
+# temporary HOME and a minimal environment. PATH keeps Nix store entries
+# from nix shell (including inherited store paths) and adds nix itself.
+# Extra arguments run instead of ops/ci.sh,
 # e.g. `bash ops/ci-local.sh bats tests/bash/clipcopy.bats`.
 set -euo pipefail
 

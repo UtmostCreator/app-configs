@@ -9,7 +9,8 @@
 #
 # Protection is opt-in because this repo is normally pushed to main directly:
 #   PUSH_PROTECTED_BRANCHES='^(main|release/.*)$' git push
-# Escape hatch for a single push: SKIP_HOOKS=1 git push
+# The standalone script accepts SKIP_HOOKS=1. The installed dispatcher
+# rejects SKIP_HOOKS before calling this script.
 # Secret scan: only the commits being pushed are scanned, so it stays fast.
 #   APP_CONFIGS_SECRET_SCAN_TIMEOUT   seconds allowed per pushed ref (default 10);
 #                                     a scan that runs over blocks the push.

@@ -5,14 +5,12 @@
 # behaviour is how a failed switch once removed home-manager-path and how
 # only update-all.sh checked for profile conflicts.
 #
-#   1. `home-manager switch` runs only through ops/lib/hm-switch.sh.
+# 1. Check direct home-manager switch calls against the exceptions below.
 #   2. The WSL1 refusal, nix-username check and bats real-HOME guard live in
 #      ops/lib/preflight.sh; install.sh and bootstrap.sh call them, they do not
 #      carry their own copy.
-#   3. Every script with an apply mode contains the bats real-HOME guard.
-#   5. every host build, switch and eval in ops/ passes the local install
-#      selection (T-0042): ops/lib/selection.sh is the one source of the
-#      override arguments.
+# 3. Check APPLY_SCRIPTS for guard references. Check host commands for local
+# selection arguments, excluding validators, CI and documented hints.
 #   4. fish and zsh twins: see tests/bash/ws-shell-parity.bats (ws-* names and
 #      the script each one runs) and tests/bash/cli-abbr.bats (shortcuts).
 #

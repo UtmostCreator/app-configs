@@ -42,8 +42,7 @@ if [[ -s "$staged_list" ]]; then
     done <"$staged_list"
 fi
 
-# Secrets are scanned when commits are pushed (ops/hooks/pre-push.sh), not
-# here. The local push scan can be explicitly bypassed.
+# Local secret scanning runs in ops/hooks/pre-push.sh when pushing.
 
 if [[ -s "$staged_list" ]]; then
     # Delegate the project health check to the scripts we actually ship.

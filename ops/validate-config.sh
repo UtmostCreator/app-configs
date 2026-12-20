@@ -573,23 +573,19 @@ for f in repo-docs/migration-source-of-truth.md repo-docs/migration-package-owne
   fi
 done
 
-# 10. No untracked *.nix under nix/. Nix flakes evaluate ONLY git-tracked files
-# (`nix/flake.nix` is consumed via the git tree), so a new module that is on
-# disk but never `git add`-ed is invisible to evaluation. If that module is
-# imported, the build dies with "Path '...' is not tracked by Git"; if it is a
-# new flake input/module not yet imported it can still pass locally and break
-# in CI/a clean checkout. Either way it is a latent build break, so flag it.
-# Known caveat (note only): intent-to-add (`git add -N`) makes a file count as
-# tracked here and for flakes, but its content is not staged, so a commit
-# would not contain it. This rule cannot see that; review the staged diff.
+# 10. Explicit path: flakes can see untracked files, while local Git-backed
+# flakes use only files added to Git. Require staging so the same Nix sources
+# are available in Git-backed evaluation and a clean checkout.
+# Intent-to-add entries count as tracked here. Verify their contents are
+# staged before committing.
 if [[ -d nix ]]; then
   if ! untracked_nix="$(git ls-files --others --exclude-standard -- 'nix/**/*.nix' 'nix/*.nix')"; then
     err "git ls-files failed; cannot check for untracked *.nix under nix/"
   elif [[ -n "$untracked_nix" ]]; then
-    err "untracked *.nix under nix/ — flakes ignore untracked files; run 'git add' so evaluation can see them:"
+    err "untracked *.nix under nix/ — Git-backed flakes and clean checkouts omit them; run 'git add':"
     printf '%s\n' "$untracked_nix" | sed 's/^/      /' >&2
   else
-    ok "no untracked *.nix under nix/ (flake can see every module)"
+    ok "no untracked *.nix under nix/ (Git-backed evaluation uses files added to Git)"
   fi
 fi
 

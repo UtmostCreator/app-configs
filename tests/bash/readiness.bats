@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # ops/readiness.sh owns installed-state checks: nix, chezmoi, mise,
-# home-manager, lefthook, jq, yq and a secret scanner (fail-closed, like the
-# pre-commit hook).
+# home-manager, lefthook, jq, yq and a secret scanner (required by default, as
+# in the pre-push hook).
 
 bats_require_minimum_version 1.5.0
 

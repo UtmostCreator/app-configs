@@ -51,9 +51,9 @@ end
 
 switch (uname -s)
     case Darwin
-        # macOS: launchd's agent is already running. Add keys via the
-        # Keychain so the passphrase is asked at most once ever (the key
-        # lifetime does not apply here).
+        # Try Keychain integration with the macOS agent before plain ssh-add.
+        # Prompts depend on Keychain access and saved passphrases.
+        # The Linux key lifetime does not apply.
         set -l loaded (ssh-add -l 2>/dev/null)
         for path in (__app_configs_ssh_key_paths)
             set -l fp (ssh-keygen -lf $path 2>/dev/null | awk '{print $2}')

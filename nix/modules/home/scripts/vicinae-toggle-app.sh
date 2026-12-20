@@ -55,9 +55,8 @@ launch() {
   exit 1
 }
 
-# Per-wm_class MRU state. Lives in the runtime dir (tmpfs, cleared on
-# logout) so stale window ids never survive a session. One file per app,
-# keyed by a sanitized wm_class, holding just the last-used window id.
+# Remember one window ID per sanitized class under the runtime directory
+# or /tmp. Files can outlive a session, so check against the current list.
 state_dir="${XDG_RUNTIME_DIR:-/tmp}/vicinae-toggle-app"
 mkdir -p "$state_dir" 2>/dev/null || true
 mru_key="$(printf '%s' "$wm_class" | tr '[:upper:]' '[:lower:]' | sed 's#[^A-Za-z0-9._-]#_#g')"
@@ -123,8 +122,7 @@ elif [ -n "$any_id" ]; then
   # keeps multi-window apps (e.g. two VS Code projects) stable on the last
   # project you used instead of jumping to whichever is first in the list.
   # A backend whose list is already most-recently-focused first (niri) makes
-  # any_id the answer; the state file is only written by the GNOME focus
-  # tracker, so on such a backend it would hold a stale id.
+  # any_id the answer. Ignore the saved ID on that backend.
   target_id="$any_id"
   mru_id=""
   wb_supports recency_order || mru_id="$(mru_read)"

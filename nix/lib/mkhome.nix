@@ -22,8 +22,8 @@ inputs.home-manager.lib.homeManagerConfiguration {
   modules = modules ++ [
     {
       home = { inherit username homeDirectory stateVersion; };
-      # The ONLY allowed programs.<x>.enable; everything else is
-      # `home.packages = [ ... ]` only per v2 architecture.
+      # Install the Home Manager CLI for standalone profiles.
+      # See ops/validate-config.sh for the programs allowlist.
       programs.home-manager.enable = true;
     }
   ];

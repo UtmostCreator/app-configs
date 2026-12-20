@@ -28,7 +28,7 @@
 #   selection_sha256=<64 hex>|none   (the hash of the file bytes, never the content)
 #
 # The write is atomic (umask 077, mktemp in the target directory, mv -f) and
-# only ever runs after a successful apply (and verify, in sys-update). A failed
+# follows activation and any enabled verification gate. A failed
 # write warns and returns 1; the caller never fails the apply for it.
 # Reading it is pure: it writes nothing.
 #

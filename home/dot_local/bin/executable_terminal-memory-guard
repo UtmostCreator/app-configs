@@ -1,15 +1,11 @@
 #!/bin/bash
-# terminal-memory-guard: macOS stand-in for the Linux systemd memory caps on
-# Ghostty tabs. macOS has no cgroups, so this polls resident memory (RSS) and
-# applies the same percentage limits as nix/modules/home/gui.nix:
+# Poll macOS Ghostty process trees. The RSS thresholds mirror the RAM
+# percentages in nix/modules/home/terminal-memory-limits.nix, but polling
+# cannot enforce a cgroup ceiling.
 #
-#   one tab (login + shell + everything it started)  soft 40%  hard 50% of RAM
-#   all Ghostty tabs together                        soft 60%  hard 70% of RAM
-#
-# Soft limit: a notification, rate limited. Hard limit: SIGTERM to the largest
-# non-shell process in the offending tab (or, for the group limit, in any tab),
-# like the kernel OOM killer picking a victim inside a cgroup. The shell and the
-# tab stay alive. Process identity and ancestry are rechecked before signalling.
+# In enforce mode a soft threshold triggers a rate-limited notification.
+# At a hard threshold try SIGTERM on the largest eligible process in the
+# tab or group. Exclude known shells and recheck identity and ancestry.
 # The snapshot and signal are separate operations, so a race remains possible.
 #
 # Default mode is --check: report only, no signals, no notifications. The

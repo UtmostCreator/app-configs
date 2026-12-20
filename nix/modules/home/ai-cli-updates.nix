@@ -8,8 +8,8 @@
 # of Nix packages: Claude Code (~/.local/share/claude) and Codex (~/.codex).
 # sys-update does not touch them; these timers do. Logic lives in
 # scripts/{claude,codex}-auto-update.sh, tested by
-# tests/bash/ai-cli-auto-update.bats. A daily ai-auth-check timer also warns
-# before either CLI needs a new interactive login.
+# tests/bash/ai-cli-auto-update.bats. A daily ai-auth-check timer checks
+# local login records and warns about recorded Claude expiry dates.
 #
 # Calendar timers with Persistent=true, not OnBootSec/OnUnitActiveSec: the
 # monotonic versions these replace stopped rescheduling after a reload and sat
@@ -73,8 +73,7 @@ let
     })
   ];
 
-  # Days left before Claude Code / Codex need an interactive login, so it is
-  # done at home instead of failing while away. Logic lives in
+  # Check local login records without contacting providers. Logic lives in
   # scripts/ai-auth-status.sh, tested by tests/bash/ai-auth-status.bats.
   # Not writeShellApplication: its forced errexit would abort on the script's
   # deliberate failing jq probes.
@@ -143,12 +142,10 @@ let
   # peak far above the terminal caps. Cap each one at soft 40% / hard 50% of
   # physical RAM (systemd resolves the percentage), the same as a terminal
   # tab. MemorySwapMax=12% scales against physical RAM on systemd 260.1.
-  # MemoryMax is a hard limit. A session that peaks above it is stopped,
-  # and the restart back-off above then applies. That is the intended
-  # trade-off. The move into the shared app-terminals.slice budget is
-  # desktop-only and lives in nix/modules/home/gui.nix; elsewhere (WSL, CLI
-  # hosts) nothing caps the services' total. Changed limits and the slice move take effect at
-  # the next restart of each service (restarting is the owner's call).
+  # At MemoryMax, failed reclaim can trigger a cgroup OOM kill. Service
+  # restart policy then determines recovery. gui.nix additionally groups
+  # desktop services under app-terminals.slice. Elsewhere, parent slice
+  # limits can still apply. Restart services to pick up changed unit settings.
   agentMemory = ''
     [Service]
     MemoryHigh=40%

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Safe, non-destructive system cleanup for the Nix-based stack.
+# Clean caches and optionally expire old Nix generations.
 #
-# Philosophy: reclaim disk WITHOUT destroying your ability to roll back.
-# Two tiers:
+# The default apply avoids expiring generations. Opting into --gc can
+# remove rollback targets.
 #
 #   SAFE (default, --apply):
 #     - nix store --optimise   (hard-link identical files; never deletes refs)
 #     - mise cache prune        (remove stale download cache)
-#     - npm cache verify        (integrity check + dedupe, non-destructive)
+#     - npm cache verify        (integrity check and cache maintenance)
 #     - report reclaimed space + Home Manager generation count
 #
 #   AGED (opt-in, --gc):

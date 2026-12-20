@@ -25,8 +25,8 @@ fi
 # shellcheck disable=SC2034  # read by the wb_* functions
 WB_BUSCTL="$busctl_bin" WB_JQ="$jq_bin" WB_GDBUS="$gdbus_bin"
 
-# Extract recent folders (newest first, de-duplicated) from VS Code's
-# state DBs, then let the user pick one via Vicinae's dmenu popup.
+# Keep each folder's first occurrence in database and history order,
+# then let the user pick one via Vicinae's dmenu popup.
 selected="$(
   "$python3_bin" - <<'PY' | vicinae dmenu --navigation-title "VS Code" --placeholder "Open recent project…"
 from pathlib import Path
@@ -94,21 +94,16 @@ case "$proj_name" in
   *.code-workspace) proj_name="${proj_name%.code-workspace} (Workspace)" ;;
 esac
 
-# The ids of the VS Code windows that exist before the open. A VS Code window
-# that is not among them afterwards was created by the open. When the list
-# cannot be read, nothing is known and only a title can identify the project.
+# Snapshot existing VS Code window IDs so a new ID can serve as a fallback
+# when the title has yet to change. Without a snapshot, use titles alone.
 # shellcheck disable=SC2016  # $c is a jq variable, not a shell one
 before="$(wb_list | "$jq_bin" -c --arg c "$wm_class" '
   [ .[] | select((.wm_class // "" | ascii_downcase) == ($c | ascii_downcase)) | .id ]' 2>/dev/null)" || before=""
 [ -n "$before" ] || before=null
 
-# Open the folder. `code` reuses the existing VS Code instance and opens
-# the folder INTO it, but on GNOME Wayland it does NOT raise/focus the
-# window when VS Code was already running in the background. So we open
-# the folder, then explicitly focus the project's window through the same
-# window backend as vicinae-toggle-app.
-# Failures are surfaced (stderr + exit status), not swallowed: a failed
-# open must not look like success. `code` output stays quiet on success.
+# A background VS Code instance may open the folder without raising the
+# window on GNOME Wayland. Request focus explicitly after opening. Report
+# direct command failures and rejected backend launch requests.
 #
 # A backend that launches applications (niri) starts `code` itself, in a scope
 # of its own; as a child of this script VS Code would share the script's scope.
@@ -137,7 +132,7 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
   # same folder name cannot be told apart; the first listed wins.
   # Failing that, a `code` window that did not exist before the open: VS Code
   # shows "Visual Studio Code" for a while before the name appears.
-  # Never any other VS Code window: that would raise an unrelated project.
+  # This heuristic can select another window opened at the same time.
   # shellcheck disable=SC2016  # $c, $n and $before are jq variables, not shell ones
   win_id="$(printf '%s' "$json" | "$jq_bin" -r --arg c "$wm_class" --arg n "$proj_name" --argjson before "$before" '
     [ .[] | select((.wm_class // "" | ascii_downcase) == ($c | ascii_downcase)) ]
@@ -150,6 +145,6 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
   fi
   sleep 0.3
 done
-# Window backend unavailable or no window of the project yet -> `code` already
-# did the open; exit cleanly so the hotkey never wedges.
+# No matching window found. The open request was accepted, but we cannot
+# confirm the project was displayed or focused.
 exit 0

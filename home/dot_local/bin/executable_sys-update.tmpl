@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# sys-update — update everything installed by this stack: applications and CLI
-# tools (via nix flake update + home-manager switch + nix profile upgrade),
-# mise-managed tools, dotfiles (chezmoi), git hooks, then a safe cleanup.
-# The Linux/NixOS equivalent of macOS `brewup`. Usable from any shell, anywhere.
-#
-# Preconditions are checked before anything is mutated (a dirty worktree stops
-# the run; --allow-dirty overrides). `sys-update rollback` undoes the last run.
-# See: bash ops/update-all.sh --help
+# Standalone updates acquire a lock and create run state before prechecks.
+# Rollback can recover supported pins and a recorded Home Manager generation.
+# Restore dotfiles manually from the snapshot. Tool and cache changes may remain.
+# See bash ops/update-all.sh --help. Integrated linux-niri uses its system wrapper.
 set -euo pipefail
 if [[ -e /etc/app-configs/linux-niri ]]; then
   exec /run/current-system/sw/bin/sys-update "$@"

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# post-merge: after a pull/merge, say what needs re-applying. Prints hints
-# only; it never runs anything, so it cannot fail or surprise a merge.
+# Inspect merged changes and print reapply hints without applying them.
 set -uo pipefail
 
 base="$(git rev-parse --verify --quiet ORIG_HEAD || true)"

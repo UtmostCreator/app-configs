@@ -1,12 +1,6 @@
 #!/usr/bin/env bats
-# Tests for nix/modules/home/scripts/ai-auth-status.sh: how long until Claude
-# Code / Codex need an interactive login again, so it happens at home rather
-# than failing while travelling.
-#
-# Claude Code stores a hard deadline (claudeAiOauth.refreshTokenExpiresAt, ms).
-# Codex stores last_refresh and a JWT access token that it renews on use; its
-# refresh token is opaque, so only "signed in" and the refresh age are known.
-#
+# Exercise local sign-in indicators, recorded token expiry and refresh age.
+# These fixtures cannot predict when a provider will require another login.
 # Fixtures contain fake tokens only. NOW pins the clock.
 #
 # Run:  bats tests/bash/ai-auth-status.bats
@@ -38,8 +32,8 @@ claude_expires_in_days() {
                           expiresAt: 0, refreshTokenExpiresAt: $ms}}' >"$CLAUDE_CREDENTIALS"
 }
 
-# Stubs plus only the tools the script needs, so a notify-send or
-# powershell.exe installed on the test host cannot leak in.
+# Prepend stubs, then add directories containing required tools. Other
+# programs in those directories remain visible.
 minimal_path() {
     local p="$BATS_TEST_TMPDIR/bin" t
     for t in bash jq timeout date base64 tr; do p+=":$(dirname "$(command -v "$t")")"; done

@@ -2,10 +2,9 @@
 # ssh-agent auto-loader for bash and zsh (Linux + macOS).
 #
 # Behavior:
-# - macOS: relies on the launchd-started agent + Keychain (`UseKeychain yes`
-#   in ~/.ssh/config). The passphrase is asked at most once ever; macOS
-#   stores it in the user keychain, so the key lifetime below does not apply. We just `ssh-add --apple-use-keychain`
-#   the configured keys if they are not already loaded.
+# - macOS uses the launchd agent. Try Keychain integration for missing
+#   keys, falling back to plain ssh-add. Prompts depend on Keychain access
+#   and saved passphrases. The Linux key lifetime does not apply.
 # - Linux: if `keychain` is installed, use it (passphrase asked about once
 #   per APP_CONFIGS_SSH_KEY_LIFETIME hours, default 8, reused across every
 #   shell). Otherwise fall back to a single
@@ -80,7 +79,7 @@ _app_configs_ssh_key_paths() {
 
 _app_configs_ssh_macos() {
     # macOS flow: agent is already running under launchd. Add keys to it
-    # using the Keychain integration so the passphrase is stored once.
+    # preferring Keychain integration when available.
     local fp loaded key_file
     loaded="$(ssh-add -l 2>/dev/null || true)"
     while IFS= read -r key_file; do

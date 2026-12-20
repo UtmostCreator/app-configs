@@ -31,9 +31,9 @@
     };
 
     # Vicinae launcher flake — we consume ONLY its Home-Manager module
-    # (programs.vicinae) used by the linux-desktop host
+    # (programs.vicinae) used by linux-desktop and integrated linux-niri
     # (nix/modules/home/vicinae.nix). The Vicinae BINARY comes from nixpkgs
-    # (pkgs.vicinae, Hydra-cached) to avoid a source compile, so we do not rely
+    # (pkgs.vicinae) so it can use a matching NixOS cache entry. We do not rely
     # on the upstream flake's build or its Cachix cache. We still avoid
     # `inputs.nixpkgs.follows = "nixpkgs"` here, matching Vicinae's documented
     # guidance and keeping the door open to the upstream build later.
@@ -195,8 +195,8 @@
       #      over a drvPath: tiny per-system derivations that this level never
       #      builds.
       #   2. NATIVE CHECK BUILD: plain `nix flake check ./nix` builds only the
-      #      current system's checks (formatting plus the sentinels); other
-      #      systems, e.g. aarch64-darwin on Linux, are skipped. Building a
+      #      current system's checks, including formatting, the sentinels and
+      #      Niri config validation on x86_64-linux. Building a
       #      sentinel does NOT build the host closure; it only proves the
       #      configuration evaluates.
       #   3. REAL BUILD: `nix build --no-link

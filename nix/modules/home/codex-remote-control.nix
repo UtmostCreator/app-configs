@@ -10,9 +10,9 @@
 #
 #   codex-remote-control.service  oneshot check. It reads the daemon's own
 #     records (remoteControlEnabled, pid with boot id and start time, control
-#     socket) and does nothing when the daemon is healthy or turned off. Only
-#     a down daemon gets `codex remote-control start --json`; pairing state is
-#     refreshed that way at most every 6 hours. KillMode=process keeps a
+#     socket). A down daemon triggers `codex remote-control start --json`.
+#     Setup and periodic pairing checks also run it for a healthy daemon
+#     (every 6 hours by default). KillMode=process keeps a
 #     forked daemon alive after the oneshot exits, inside this unit's cgroup,
 #     so closing or OOM-killing a terminal does not take remote control down.
 #     Notifies once when the status stops being "connected". Memory caps and

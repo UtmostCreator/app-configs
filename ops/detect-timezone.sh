@@ -2,9 +2,8 @@
 # Detect the current system time zone (IANA name), e.g. "Europe/London".
 #
 # Single source of truth for the timedatectl parse used by install.sh,
-# readiness.sh, and system-setup.sh. Prints "unknown" if it cannot be read
-# (non-systemd host, timedatectl missing). Always exits 0 so callers can do
-# `tz="$(bash ops/detect-timezone.sh)"` without tripping `set -e`.
+# readiness.sh and system-setup.sh. Fall back to /etc/localtime when the
+# query fails. Print "unknown" and exit successfully if neither works.
 #
 # Usage:
 #   bash ops/detect-timezone.sh        # -> Europe/London

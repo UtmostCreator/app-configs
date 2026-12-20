@@ -1,7 +1,7 @@
 # Cross-OS hotkey comparison table (macOS vs NixOS vs Windows).
 #
-# DOCUMENTATION ONLY. Nothing reads, parses or applies this file. It is not
-# automation and not an import format for any tool.
+# Reference for comparing bindings. Configuration lives in the tools and
+# repository sources named in each row.
 #
 # - macOS is the reference column: the current bindings, as the Karabiner
 #   profile and the Raycast hotkeys produce them. "Win" on macOS means the
@@ -15,9 +15,9 @@
 #   Palette), ADR-0036 (Flameshot), ADR-0011:47 and ADR-0025:25 (Windows
 #   Terminal; VS Code at ADR-0011:47). Windows os-default cells are documented
 #   Windows behaviour and are NOT verified on the owner's PC. Windows changes are
-#   manual until a Windows ADR citing ADR-0019 exists; ADR-0011 forbids
-#   hotkey scripts and AutoHotkey, and ADR-0019 forbids Windows settings
-#   automation. None of this is installed or configured on the Windows host.
+#   manual for these proposals. Windows automation requires a specific
+#   owner decision and an ADR citing ADR-0019. The presence of an installed
+#   tool does not establish that a proposed binding is configured.
 # - The owner reviews this table before anything changes.
 # - Windows app hotkeys are per machine (ADR-0021 profiles): a shortcut keeps
 #   one purpose, and the app behind it may differ between the personal (P) and
@@ -40,8 +40,7 @@
 #   repo-automated  declared in the repo and applied by it (Nix, chezmoi)
 #   repo-manual     a repo doc or reference records it, applied by hand
 #   os-default      the OS or a bundled app provides it; the repo does not declare it
-#   proposed        a recommendation (possibly of an OS default); not declared
-#                   or applied anywhere
+#   proposed        a recommendation awaiting confirmation on the target PC
 #   none            no binding exists or none is proposed (binding "none",
 #                   tool "none" unless a tool is known)
 # src is plain text: a repo file:line, or "none" where nothing in the repo declares it.

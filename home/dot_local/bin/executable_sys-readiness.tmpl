@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# sys-readiness — "am I all set?" Verifies the whole stack is installed and
-# usable and reports what (if anything) is left, including a pending NixOS
-# system rebuild. Read-only. Usable from any shell, anywhere.
+# Report installation checks and pending setup work for the selected host.
+# Integrated linux-niri uses the system wrapper.
 set -euo pipefail
 if [[ -e /etc/app-configs/linux-niri ]]; then
   exec /run/current-system/sw/bin/sys-readiness "$@"

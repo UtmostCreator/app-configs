@@ -20,7 +20,7 @@ repo_copy() {
     repo_files | tar -C "$REPO_ROOT" -cf - -T - | tar -C "$1" -xf -
 }
 
-# From `run =` to the next table header: the commands, not the descriptions.
+# Read from a run = line up to the next [tasks header or end of file.
 mise_run_blocks() {
     awk '/^\[tasks/{r=0} /^run = /{r=1} r' "$1/mise.toml"
 }

@@ -14,10 +14,9 @@
 #                                     is alive only if that exact process still
 #                                     runs (a reused pid does not count).
 #   app-server-control/app-server-control.sock  must point at a socket.
-# Only when the daemon is down does it run `codex remote-control start --json`
-# to bring it back. Pairing state is only visible through that command, so a
-# full check also runs when the last one is older than
-# CODEX_RC_FULL_CHECK_HOURS (default 6; 0 = never on a timer run).
+# Run `codex remote-control start --json` for recovery and to refresh
+# pairing status during setup or when a periodic full check is due.
+# CODEX_RC_FULL_CHECK_HOURS defaults to 6. Zero disables periodic refresh.
 #
 #   (no flag)  the above; prints a line only when it acted or found a problem.
 #   --notify   the same, plus one desktop notification when the recorded status

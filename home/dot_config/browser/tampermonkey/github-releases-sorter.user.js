@@ -27,9 +27,8 @@
    *   - Toggle the feature on/off.
    *   - Re-order the entries in every such list, either grouped by author
    *     (alphabetical) or by PR id (numeric).
-   *   - Colour-code each distinct contributor. Colours are derived from the
-   *     login string (a stable hash) so NO owners are hardcoded -- every login
-   *     discovered on the page gets its own consistent colour.
+   *   - Colour contributors by their place in the page's sorted login set.
+   *     Adding or removing contributors can change the assigned colours.
    *   - Render entries authored by the currently signed-in user ("you") in a
    *     bolder font. "You" is detected from GitHub's own DOM, so that too is
    *     not hardcoded.
@@ -148,11 +147,7 @@
         return cachedMe;
     }
 
-    // ---------- Colour derivation (unique per user, no repeats) ----------
-    // Strategy: scan EVERY non-owner login on the page first, then deterministically
-    // assign each one a colour drawn from evenly spread points on the HSL wheel so
-    // that no two distinct users ever share (or sit too close to) the same colour.
-    // The owner is intentionally excluded so GitHub's default colour is preserved.
+    // Build a palette for the page, leaving the owner's colour unchanged.
     function hashString(str) {
         let h = 5381;
         for (let i = 0; i < str.length; i++) {
@@ -168,14 +163,11 @@
         colorRegistry = new Map();
     }
 
-    // Build a list of N visually distinct HSL colours. Hues are spread evenly
-    // across the wheel; saturation/lightness alternate slightly so even users that
-    // land on near-identical hues (only when N is large) remain distinguishable.
+    // Space hues evenly and vary saturation and lightness. Rounded hues can
+    // repeat and large palettes may be difficult to distinguish.
     function buildDistinctColors(n) {
         const colors = [];
         if (n <= 0) return colors;
-        // Use the golden-angle for a good spread, but anchor to an even division so
-        // small N sets are maximally separated and never collide.
         const step = 360 / n;
         for (let i = 0; i < n; i++) {
             const hue = Math.round((i * step) % 360);
@@ -188,9 +180,7 @@
         return colors;
     }
 
-    // Given the full set of non-owner logins, assign every one a unique colour.
-    // Deterministic: logins are sorted (by stable hash, then name) before the
-    // evenly-spread palette is dealt out, so the same page always looks the same.
+    // Sort by stable hash and name for repeatable colours given the same logins.
     function assignColors(logins) {
         resetColorRegistry();
         const unique = Array.from(new Set(logins.filter(Boolean)));
@@ -363,8 +353,7 @@
         ul.setAttribute(PROCESSED_ATTR, '1');
     }
 
-    // Walk every release list and collect all distinct non-owner logins so we can
-    // assign each a unique colour before any styling happens.
+    // Collect non-owner logins across all lists before styling.
     function scanAllLogins(lists) {
         const me = getCurrentUser();
         const logins = [];
@@ -387,7 +376,7 @@
     function applyAll() {
         if (!isEnabled()) return;
         const lists = findReleaseLists();
-        // Phase 1: scan every user across all lists and assign unique colours.
+        // Scan all lists before assigning colours.
         assignColors(scanAllLogins(lists));
         // Phase 2: reorder + apply the assigned colours.
         lists.forEach((ul) => applyToList(ul));

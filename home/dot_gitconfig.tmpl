@@ -53,8 +53,8 @@
 	ahead = log --oneline --decorate --graph @{u}..HEAD
 	behind= log --oneline --decorate --graph HEAD..@{u}
 	# --- Safer sync (party coordination) ---
-	# git fp [args]: fetch --prune, never deleting local tags. --no-prune-tags
-	# overrides fetch.pruneTags and remote.<name>.pruneTags for every remote. A
+	# git fp uses --prune --no-prune-tags by default. Extra arguments such
+	# as --prune-tags or explicit tag refspecs can override that protection. A
 	# fetch refspec whose destination is refs/tags/* or refs/* (mirror) makes
 	# --prune delete local-only tags regardless, so fp refuses while ANY remote
 	# has one (--all, --multiple and fetch.all fetch more than the named remote).
@@ -62,11 +62,9 @@
 	# or fptags to prune tags on purpose.
 	fp    = "!f() { if git config --get-regexp '^remote\\..*\\.fetch$' | grep -qE ':refs/(tags/|\\*$)'; then echo 'git fp: a remote fetch refspec stores refs/tags/*, so --prune would delete local-only tags. Use git fetch --no-prune to fetch without pruning, or git fptags to prune tags on purpose.' >&2; exit 1; fi; git fetch --prune --no-prune-tags \"$@\"; }; f"
 	# Also drops local tags that are absent on the remote: deletes local-only tags.
-	# (plain `fp` prunes stale remote-tracking branches; tags are kept)
 	fptags = fetch --prune --prune-tags
-	# git up [args]: pull --rebase, but only on a clean tree (untracked files
-	# count). No autostash: refs/stash is shared by every worktree, so a failed
-	# re-apply would leave an entry there for the wrong session to pop.
+	# git up refuses changes listed by git status, including untracked files.
+	# The alias omits --autostash. Git configuration and caller flags still apply.
 	up    = "!f() { if [ -n \"$(git status --porcelain --untracked-files=normal)\" ]; then echo 'git up: working tree not clean (staged, unstaged or untracked changes). Commit them, move them aside (git wtn for a new worktree, or a WIP commit), then retry. git stash is not used: it is shared by every worktree.' >&2; exit 1; fi; git pull --rebase \"$@\"; }; f"
 	pf    = push --force-with-lease
 	# --- Undo kit (time turner + rollback saves) ---
@@ -165,7 +163,7 @@
 	wip    = commit -am "WIP"
 	# Empty checkpoint commit to mark a spot (easy to drop later)
 	cempty = commit --allow-empty -m
-	# Interactive partial staging (add -p) then commit
+	# Stage selected hunks interactively. Commit separately.
 	addp   = add --patch
 
 	# --- Branching & switching (modern porcelain) ---
@@ -221,9 +219,8 @@
 	rdiff = range-diff
 
 	# --- Cleanup (working tree) ---
-	# Preview what clean would delete (untracked, NOT ignored), then act. Ignored
-	# files (.env, vendor, node_modules, local state) are never touched; there is
-	# deliberately no -x variant.
+	# Preview untracked files before cleaning. The default commands respect
+	# ignore rules. Check that local files are actually ignored before confirming.
 	cleann = clean -dn
 	cleanf = "!f(){ git clean -dn; printf 'Delete ALL of the above untracked files (ignored files are kept)? [y/N] '; read -r a; [ \"$a\" = y ] || { echo aborted; return 1; }; git clean -df; }; f"
 
@@ -354,19 +351,14 @@
 [commit]
 	template = ~/.config/git/commit-template.txt
 
-# SSH-only GitHub auth. An empty helper resets the helper list, so a
-# system-level helper (Homebrew Git's osxkeychain, which raised repeated
-# Keychain prompts after app updates) is never called. SSH key passphrases
-# still use the Keychain via ssh-add (dot_config/app-configs/ssh-agent.sh).
-# Helpers defined after this line or per URL (credential.<url>.helper) still
-# apply.
+# Clear credential helpers accumulated so far to avoid unwanted Keychain
+# prompts. Later helpers can still apply. This setting also affects hosts
+# other than GitHub. SSH keys use the agent configured separately.
 [credential]
 	helper =
 
-# Send GitHub HTTPS Git URLs over SSH, so clones pasted as https:// never need
-# a password or token. Only matches https://github.com/ (not gist.github.com,
-# not the REST API). Public clones such as lazy.nvim plugins also go over SSH,
-# so they need a loaded key that GitHub knows.
+# Rewrite Git URLs starting with https://github.com/ to SSH. This includes
+# public repositories, so SSH authentication must work for plugin clones.
 [url "git@github.com:"]
 	insteadOf = https://github.com/
 

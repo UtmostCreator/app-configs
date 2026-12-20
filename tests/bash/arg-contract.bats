@@ -9,11 +9,9 @@
 # Bug type 2 ("arguments silently ignored"): a script without a parser ran its
 # full job for `--help` or a typo, and `--dry-run` once ran a real install.
 #
-# Each script runs in a sandbox: a copy of the repository under
-# $BATS_TEST_TMPDIR, a scratch HOME and XDG dirs, an empty environment, and a
-# PATH whose first entries are recording stubs for every mutating tool. Any
-# stub call is a violation. See tests/lib/contract.bash for how entry points
-# are discovered.
+# Run probes in a repository copy with scratch HOME and XDG paths, env -i and
+# recording stubs for MUTATORS before the filtered host PATH. Calls to these
+# stubs fail the check. See tests/lib/contract.bash for discovery.
 
 load ../lib/contract
 load ../lib/throttle
@@ -77,7 +75,7 @@ sandbox_init() {
         printf '#!/bin/sh\necho "%s $*" >>"%s"\nexit 1\n' "$t" "$SB_CALLS" >"$SB_STUBS/$t"
         chmod +x "$SB_STUBS/$t"
     done
-    # git: reads pass through, history-writing subcommands are recorded.
+    # Record calls with a push or commit argument. Pass other calls to Git.
     realgit="$(command -v git)"
     cat >"$SB_STUBS/git" <<EOF
 #!/bin/sh

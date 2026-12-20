@@ -4,8 +4,8 @@
 # with `code`, then focuses the VS Code window of that project (T-0031).
 #
 # Which window: one whose title names the project between " - " separators (or
-# is the name), else one that did not exist before the open. Never another VS
-# Code window: the earlier "focused window, else first window" fallback and the
+# is the name), else a newly opened VS Code window. This is a heuristic.
+# The earlier "focused window, else first window" fallback and the
 # substring match raised unrelated projects (owner decision, 2026-12-04). The
 # titles in the fixtures are the forms VS Code 1.x showed in the linux-niri
 # graphical guest on 2026-12-04, plus the repo's own window.title format.
@@ -250,8 +250,8 @@ one_code_window() { # title
     grep -q '\.Activate 5$' "$CALLS"
 }
 
-# A window that the open created is the project's, whatever its title says:
-# VS Code shows "Visual Studio Code" for seconds before the folder name.
+# Simulate a new window appearing before its folder title. A new ID alone
+# cannot distinguish concurrent opens.
 @test "a window that appeared after the open is focused before its title names the project" {
     export SELECTED="/work/fresh"
     cp "$WINDOWS" "$WINDOWS_BEFORE"

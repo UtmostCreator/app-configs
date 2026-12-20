@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Body of `mise run lint:shell`.
 #
-# 1. bash -n on EVERY committed shell script, one file per call. `bash -n a b`
+# 1. bash -n on tracked .sh files and selected shell helpers and hook
+#    dispatchers, one file per call. `bash -n a b`
 #    only parses a (b is just an argument), and the old task also hid failures
 #    behind `|| echo`, so broken scripts passed.
 #    Chezmoi *.tmpl scripts with a shell shebang are rendered with

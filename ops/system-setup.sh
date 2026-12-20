@@ -6,25 +6,18 @@
 # baseline (fwupd discovery, smartd; zram opt-in; nix/modules/nixos/
 # desktop-stability.nix). Then runs `nixos-rebuild switch`.
 #
-# Requires sudo (it edits /etc/nixos and rebuilds the system). It is:
-#   - idempotent: skips settings already present; safe to re-run
-#   - backed up: before any write it records every file it may touch (content,
+# Apply requires root to edit /etc/nixos and rebuild the system.
+#   - Skip settings detected in configuration.nix.
+#   - Before editing, record each managed configuration file (content,
 #     mode, owner, symlink, or absent) in <nixos dir>.app-configs-backup-<stamp>/
-#     and copies configuration.nix to a timestamped .bak
-#   - validated: `nixos-rebuild dry-build` runs before the real rebuild; on a
-#     dry-build or rebuild failure every file is restored exactly as recorded.
-#     Exception, on every host: a `switch` that exits 4 (switch-to-configuration:
-#     the new generation IS activated, but some units failed) or 2 (its activate
-#     script failed, after the profile had already moved) keeps the new files,
-#     because they match the running system and restoring them would leave
-#     /etc/nixos and the running generation disagreeing. The failed units are
-#     listed, the rollback command and the later restore step are printed, and
-#     the run exits with that same code (never ignored). Exit 100 (the build or
-#     the profile switch itself failed, nothing activated) and every other
-#     code restore. The classification relies on nixos-rebuild-ng passing
-#     switch-to-configuration's exit code through; the legacy nixos-rebuild
-#     reports an activation failure as exit 1, which restores.
-#   - report-first: default prints the plan; pass --apply to mutate
+#     and copy configuration.nix to a timestamped .bak.
+#   - Run dry-build before rebuilding. On failure, file recovery is best
+#     effort and does not roll back the running generation. For switch exits
+#     2 and 4 the profile may have moved or activation may be partial. Keep
+#     the new files, report the failure and print manual recovery steps.
+#     This classification assumes nixos-rebuild-ng forwards activation exit
+#     codes. A legacy exit 1 takes the file recovery path.
+#   - Print a plan by default. Pass --apply to make changes.
 #
 # NixOS-WSL (HOST_PROFILE=wsl, or detect-host says wsl): the same, plus the
 # wsl module (wsl.defaultUser) and programs.nix-ld.enable, Docker and Tailscale OFF by default
@@ -62,7 +55,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO_ROOT/ops/lib/preflight.sh"
 log()  { printf '[system-setup:%s] %s\n' "$MODE" "$*"; }
 
-# Backup/restore of every file an apply run may touch (see snapshot_state). The
+# Backup and restore of managed configuration files (see snapshot_state). The
 # globals are filled in by snapshot_state; until then restore_state does nothing.
 BACKUP_DIR=""
 CREATED_FILES=()
@@ -70,9 +63,8 @@ SWITCH_STARTED=0
 BOOT_STARTED=0
 SNIPPET=""
 
-# Put every recorded file back exactly as it was: absent stays absent, a file
-# or symlink is copied back with cp -a (content, mode, owner, link target), and
-# the .bak files this run created are removed. Cannot recurse into itself.
+# Attempt to restore recorded files and symlinks with cp -a, remove paths
+# previously absent and clean up this run's .bak files.
 restore_state() {
   [[ -n "$BACKUP_DIR" && -f "$BACKUP_DIR/manifest.tsv" ]] || return 0
   local bd="$BACKUP_DIR" p st mode own name tgt f rc=0
@@ -253,7 +245,7 @@ ENABLE_TAILSCALE="${ENABLE_TAILSCALE:-$([[ "$HOST_PROFILE" == linux-desktop && "
 #   have_*  = is this setting ALREADY satisfied on the live system or in $MODULE?
 #             Used only for the "nothing to do" early exit.
 #
-# Detection looks only at ACTIVE Nix text, deliberately without parsing strings:
+# Approximate active Nix text with a line filter, without parsing strings.
 # lines whose first non-blank character is `#`, and `/* ... */` blocks that
 # START a line, are ignored; everything else counts (so a "/home/*/.cache"
 # glob or a URL #fragment inside a string can never hide a real setting). A
@@ -306,8 +298,8 @@ gc_disabled_re='nix\.gc\.automatic\s*=\s*false|nix\.gc\s*=\s*\{[^}]*automatic\s*
 trusted_re() { printf 'trusted-users[^;]*("%s"|"@wheel")' "$USER_NAME"; }
 
 # NixOS-WSL only. configuration.nix must already be a NixOS-WSL config: it
-# mentions nixos-wsl and sets wsl.enable = true (active text only, comments do
-# not count). We never edit a wsl.* line; this only checks. Re-checked after
+# looks for nixos-wsl and wsl.enable = true with the text filter above.
+# Inline comments or strings can match. No wsl.* line is edited. Re-checked after
 # the wiring so a bad edit is caught before any rebuild.
 wsl_guard() {
   local t; t="$(active_nix "$SYS")"
@@ -444,8 +436,8 @@ if (( IS_WSL == 1 )); then
 fi
 
 # Apply-mode environment. A real run needs root. The bats fixture run (APPLY_SEAM)
-# refuses root and needs the stub nixos-rebuild from the bats temp dir on PATH,
-# so a test can never reach the real nixos-rebuild.
+# refuses root and requires the nixos-rebuild path to resolve inside the
+# Bats scratch directory at check time.
 require_apply_env() {
   if (( APPLY_SEAM == 1 )); then
     [[ "$(id -u)" -ne 0 ]] || fail "the fixture apply (bats seam) refuses to run as root"
@@ -458,9 +450,8 @@ require_apply_env() {
   fi
 }
 
-# Validate with dry-build on EVERY host, then the real rebuild. A failure here
-# goes through fail(), which restores every recorded file; after a started
-# switch it also prints the rollback command.
+# Validate with dry-build before rebuilding. Switch exits 2 and 4 require
+# manual recovery. Other rebuild failures trigger a file restore attempt.
 rebuild_system() {
   log "Validating with nixos-rebuild dry-build…"
   # shellcheck disable=SC2086
@@ -601,10 +592,9 @@ fi
 
 require_apply_env
 
-# Record EVERY file this run may touch before the first write: content, mode,
-# owner, symlink target, or "absent". restore_state (called by fail) puts them
-# back exactly. One stamped dir next to the nixos dir (not inside it: a pure
-# flake copies its whole directory into the store). manifest.tsv columns, tab
+# Record managed configuration paths for restore_state before editing them.
+# Keep the stamped backup beside the nixos directory (outside the flake, as a
+# pure flake copies its directory into the store). manifest.tsv columns, tab
 # separated: path, state (file|symlink|absent), mode, owner:group, name of the
 # copy under files/, symlink target ("-" when none). cp -a keeps a symlink a
 # symlink and keeps mode, owner and times.

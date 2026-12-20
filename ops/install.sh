@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
-# Fully-automated, unattended, idempotent installer for the chezmoi + mise +
-# Nix/Home-Manager + Lefthook stack. Run it once and walk away.
-#
-# Unlike ops/bootstrap.sh (which defaults to a dry-run and prompts before
-# chezmoi apply), this script is non-interactive by design: it auto-confirms,
-# is NixOS-aware (it will NOT run the Determinate Systems Nix installer when
-# Nix is already system-owned), and snapshots $HOME before any chezmoi apply.
+# Idempotent installer for chezmoi, mise, Nix, Home Manager and Lefthook.
+# Interactive first runs can prompt for host and profile selection. The
+# installer auto-confirms the apply steps and uses system-owned Nix on NixOS.
 #
 # It is idempotent: re-running installs only what is missing and re-applies the
 # declared state. Every step is logged. Any required step that fails aborts
@@ -18,7 +14,7 @@
 #   4. nix flake check ./nix
 #   4b. install selection: a local selection file, --profile, or (on a TTY with
 #       no file) the profile and group prompts; always before chezmoi or a switch
-#   5. chezmoi init + snapshot $HOME + chezmoi apply --force
+#   5. chezmoi init + copy existing managed files and symlinks + chezmoi apply --force
 #   6. home-manager switch  OR  darwin-rebuild switch  (per host)
 #   7. mise trust + mise install   (runtimes come from Nix on NixOS; near no-op)
 #   8. VS Code extensions (if code CLI is present)
@@ -28,15 +24,15 @@
 #  12. ops/install-git-hooks.sh --check
 #
 # Usage:
-#   bash ops/install.sh                 # full unattended install
-#   bash ops/install.sh --dry-run       # show what would happen, mutate nothing
+#   bash ops/install.sh                 # install, with selection prompts if needed
+#   bash ops/install.sh --dry-run       # preview only, may use temp files and caches
 #   DRY_RUN=1 bash ops/install.sh       # same as --dry-run (DRY_RUN must be 0 or 1)
 #   HOST_PROFILE=linux-cli bash ops/install.sh
 #   bash ops/install.sh --profile work  # write profile = work (group overrides are
-#                                       # dropped), preview, continue; never asks
+#                                       # dropped), skip profile prompts
 #   bash ops/install.sh --reconfigure   # ask again (needs a TTY; exit 1 without one)
 #   bash ops/install.sh --host linux-cli  # remember linux-cli (or linux-desktop) for this
-#                                       # machine; never asks (plain Linux only)
+#                                       # machine, skip host prompt (plain Linux only)
 #   bash ops/install.sh --host linux-niri  # build the pinned NixOS system only
 #   bash ops/install.sh --host linux-niri --dry-run  # preview that build
 # The Niri target takes no --profile or --reconfigure. The build does not
@@ -48,19 +44,20 @@
 # this script writes it. With no file on a TTY it asks once (default from a
 # graphical-session check, or a valid HOST_PROFILE_DEFAULT when no host file
 # exists yet), then writes it; --reconfigure asks again, before the
-# selection questions; --host writes without asking. With no file and no TTY it
-# writes nothing, never blocks and prints a hint. HOST_PROFILE, WSL2 and macOS
+# selection questions. --host saves the choice without a host prompt. With
+# no explicit choice, file or TTY, it prints a hint and skips saving the host.
+# HOST_PROFILE, WSL2 and macOS
 # never read or write the file, and --host is refused there (exit 2). q or end of
 # input at the question stops the install (exit 1) before anything is changed.
-# --dry-run asks but writes nothing: "dry run: would write <file> (<value>)".
+# --dry-run can prompt and report the proposed host without saving it.
 #
-# Install selection (ops/lib/selection.sh, nix/profiles/*.toml): with a local file
+# Install selection without --profile or --reconfigure: with a local file
 # selection.toml (default ~/.config/app-configs/selection/) the install uses it
-# and prints one line, never asking. With no file on a TTY it asks for the profile
-# and each group, shows a read-only preview and writes only the differences from
-# the profile defaults. With no file and no TTY it writes nothing and uses the
+# and skips selection prompts. With no file on a TTY it asks for the profile
+# and each group, previews the result and saves only the differences from
+# the profile defaults. With no file and no TTY it saves no selection and uses the
 # committed default. q or end of input at a prompt stops the install (exit 1)
-# before chezmoi and any switch. --dry-run asks and previews but writes nothing.
+# before chezmoi and any switch. --dry-run previews without saving the selection.
 #
 # Exit codes:
 #   0  success, or finished with degraded steps (listed instead of
@@ -282,9 +279,8 @@ host_guess() {
 }
 
 # host_choice_write FILE VALUE: the only writer of the host file. The temp file
-# is in the same directory, so mv -f is an atomic replace and nothing is left
-# behind on failure. Under bats the path must be inside the test's scratch
-# directory (preflight_bats_path_guard).
+# is in the same directory for atomic replacement. Under Bats check the
+# destination with preflight_bats_path_guard.
 host_choice_write() {
   local file="$1" value="$2" dir tmp
   preflight_bats_path_guard install "the host file" "$file"
@@ -412,7 +408,7 @@ fi
 # WSL1 refusal and the login-user check live in ops/lib/preflight.sh (shared
 # with bootstrap). Nix may not be installed yet (fresh machine): the
 # authoritative user check then runs right after the Nix step, once Nix exists.
-# Until then a best-effort sed match only warns, before anything is written.
+# Until then the sed check only warns. A host choice may already be saved.
 USER_CHECKED=0
 if have nix; then
   preflight_ensure_nix_features
@@ -717,7 +713,7 @@ fi
 # ── 9. lefthook ─────────────────────────────────────────────────────────────
 step "git hooks (no-stash guard)"
 if [[ -e "$REPO_ROOT/.git" ]]; then
-  # Not `lefthook install`: its hooks fail open and stash (T-0051). The
+  # Use the guarded hooks and no-stash policy (T-0051). The
   # installer cds to its own repo, and the path is an argument, never part of
   # a script text, so quotes or shell syntax in it cannot break or inject.
   run bash "$REPO_ROOT/ops/install-git-hooks.sh"

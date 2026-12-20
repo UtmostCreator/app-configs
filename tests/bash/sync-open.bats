@@ -3,8 +3,8 @@
 #
 # Regression: sync-open ran xdg-open even when the Web UI never became ready
 # (opening a "connection refused" tab) and its wait was not bounded by one
-# overall deadline. Now: ready -> xdg-open; not ready by the deadline -> exit 1,
-# no xdg-open.
+# overall deadline. A failed probe at or past the deadline exits 1. A successful
+# probe can still open the UI after the deadline.
 #
 # systemctl, curl, xdg-open and sleep are stubbed on PATH.
 #

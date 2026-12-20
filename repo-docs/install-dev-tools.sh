@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# macOS Homebrew developer-tool bootstrap.
+# Legacy Homebrew bootstrap retained as input to ops/generate-package-matrix.sh.
 #
 # Usage:
 #   chmod +x install-dev-tools.sh
@@ -445,30 +445,6 @@ check_required() {
 
     append_report_row "fail" "$label" "$command_text" "$err_line"
     failures=$((failures + 1))
-  fi
-}
-
-check_optional() {
-  label="$1"
-  shift
-
-  command_text="$*"
-
-  if "$@" >/tmp/dev-tools-check.out 2>/tmp/dev-tools-check.err; then
-    first_line="$(head -n 1 /tmp/dev-tools-check.out 2>/dev/null || true)"
-    [ -n "$first_line" ] || first_line="$(head -n 1 /tmp/dev-tools-check.err 2>/dev/null || true)"
-
-    if [ -n "$first_line" ]; then
-      printf 'PASS %s: %s\n' "$label" "$first_line"
-    else
-      printf 'PASS %s\n' "$label"
-    fi
-
-    append_report_row "ok" "$label" "$command_text" "$first_line"
-  else
-    err_line="$(head -n 1 /tmp/dev-tools-check.err 2>/dev/null || true)"
-    printf 'WARN optional missing: %s\n' "$label"
-    append_report_row "optional-missing" "$label" "$command_text" "$err_line"
   fi
 }
 

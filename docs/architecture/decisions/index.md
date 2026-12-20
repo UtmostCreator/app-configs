@@ -111,6 +111,8 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0066](0066-immutable-nix-verification.md) | Immutable verification levels, release evidence and committed security | decided-unverified | 2026-12-13 |
 | [0067](0067-reproducible-nix-bootstrap.md) | Pinned installer assets and locked bootstrap tools | decided-unverified | 2026-12-13 |
 | [0068](0068-heavy-job-slice-and-queue.md) | Heavy developer jobs: separate CPU and memory slice, native systemd queue, one transient service per job | decided-unverified | 2026-12-19 |
+| [0069](0069-workstation-resource-health-and-rollout.md) | Workstation resource safeguards, job evidence and recovery rollout | proposed | 2026-12-20 |
+| [0070](0070-desktop-resource-health-display.md) | Read-only desktop health bar, conditional indicators and UI rollout | proposed | 2026-12-20 |
 
 **Unfinished follow-up (2026-12-08):** ADR-0055–ADR-0062 are proposed Linux desktop/everyday CLI comparisons. Complete weighted matrices, pinned-version evidence, trials and owner decision gates before implementation. ADR-0013, ADR-0048 and ADR-0053 retain desktop-shell, launcher and terminal-workspace trial authority. No package or default changes are authorised by these drafts.
 

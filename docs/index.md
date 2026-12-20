@@ -23,6 +23,8 @@ the topic you need.
 | Setting up a clean machine | [`bootstrap.md`](getting-started/bootstrap.md) |
 | Understanding who owns what tool | [`architecture/tool-ownership.md`](architecture/tool-ownership.md) |
 | Listing every dev CLI tool | [`software-and-cli-tools.md`](../repo-docs/software-and-cli-tools.md) |
+| Search books and verify semantic indexing | [QMD library](guides/qmd-library.md) |
+| Find code symbols and callers or refresh the repository graph | [Codebase Memory MCP](guides/codebase-memory-mcp.md) |
 | Shell prompt / zsh / starship | [`shell-setup.md`](guides/shell-setup.md) |
 | 1Password vault secrets: `op` references and the composer wrapper | [`1password-vault-secrets.md`](guides/1password-vault-secrets.md) |
 | Neovim | [`nvim-setup.md`](reference/nvim/setup.md) |

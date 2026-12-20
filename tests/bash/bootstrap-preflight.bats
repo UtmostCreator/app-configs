@@ -3,8 +3,7 @@
 # refusal, login-user check, personal.yaml seeding. And a dry run must not
 # write chezmoi state or hide why a preview failed.
 #
-# Apply-mode runs use a scratch copy of the repo, a scratch HOME and PATH
-# stubs for every tool, so nothing real is installed or switched.
+# Apply tests use scratch copies and prepend selected tool stubs to PATH.
 
 # `! cmd` in the middle of a bats test does not fail it (set -e ignores a
 # negated command), so assert absence explicitly.
@@ -48,7 +47,7 @@ STUB
         chmod +x "$STUBS/$tool"
     done
 
-    # A scratch repo copy with every helper stubbed, for apply-mode runs.
+    # Copy the ops helpers and replace the five scripts below.
     FAKE="$BATS_TEST_TMPDIR/repo"
     mkdir -p "$FAKE/nix/vars" "$FAKE/home/.chezmoidata" "$FAKE/.git"
     cp -a "$REPO_ROOT/ops" "$FAKE/ops"
@@ -201,4 +200,25 @@ host_checks() {
 @test "the dry-run preview of the switch carries -b hm-bak too" {
     dry_run
     [[ "$output" == *"home-manager switch -b hm-bak --flake $REPO_ROOT/nix#linux-desktop"* ]]
+}
+
+@test "test path guard refuses symlink escapes and accepts new files inside scratch" {
+    mkdir -p "$BATS_TEST_TMPDIR/inside" "$BATS_FILE_TMPDIR/outside"
+    ln -s "$BATS_FILE_TMPDIR/outside" "$BATS_TEST_TMPDIR/escape"
+    ln -s "$BATS_FILE_TMPDIR/outside/absent" "$BATS_TEST_TMPDIR/dangling"
+    ln -s ../escape "$BATS_TEST_TMPDIR/inside/hop"
+    ln -s inside/hop "$BATS_TEST_TMPDIR/nested"
+    for path in escape/new/file dangling nested/missing/file; do
+        run bash -c 'source "$1"; preflight_bats_path_guard test target "$2"' \
+            _ "$BATS_TEST_DIRNAME/../../ops/lib/preflight.sh" "$BATS_TEST_TMPDIR/$path"
+        [ "$status" -eq 3 ]
+    done
+    run bash -c 'source "$1"; HOME="$2"; preflight_bats_guard test apply "$3"' \
+        _ "$BATS_TEST_DIRNAME/../../ops/lib/preflight.sh" "$BATS_TEST_TMPDIR/escape" "$BATS_TEST_TMPDIR/inside"
+    [ "$status" -eq 3 ]
+    ln -s inside "$BATS_TEST_TMPDIR/link"
+    ln -s "$BATS_TEST_TMPDIR" "$BATS_FILE_TMPDIR/alias-$BATS_TEST_NUMBER"
+    run bash -c 'source "$1"; preflight_bats_path_guard test target "$2"' \
+        _ "$BATS_TEST_DIRNAME/../../ops/lib/preflight.sh" "$BATS_FILE_TMPDIR/alias-$BATS_TEST_NUMBER/link/new/file"
+    [ "$status" -eq 0 ]
 }

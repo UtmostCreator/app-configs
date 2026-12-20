@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # Preflight checks shared by install.sh, bootstrap.sh, update-all.sh and the
-# other mutating ops scripts, so one cannot lose a guard the others have.
+# other mutating ops scripts. Each caller must invoke the relevant guards.
 #
 # Contract for callers: define fail "<message>" (print and exit non-zero) and
 # warn "<message>" before calling the functions that report through them.
 #
-#   preflight_bats_guard TAG WHAT REPO_ROOT   refuse to mutate from a bats test
+#   preflight_bats_guard TAG WHAT REPO_ROOT   check the repo and home paths under Bats
 #   preflight_bats_path_guard TAG WHAT PATH   refuse a write outside the test scratch dir
 #   preflight_ensure_nix_features             enable nix-command/flakes for this run
 #                                             when this Nix lacks them (once)
@@ -25,15 +25,41 @@
 #                                             personal.yaml disagrees with the host
 #   preflight_refresh_nix_path                make fresh nix-profile tools visible
 
-# True when $1 is inside $2, comparing as given and with $2 resolved, so a
-# symlinked temp root (macOS /var -> /private/var) does not defeat the guard.
+# The suffix preserves trailing newlines in path names across command substitution.
+_preflight_physical_dir() (
+  CDPATH='' cd -P -- "$1" 2>/dev/null && printf '%s.' "$PWD"
+)
+
+# Resolve the existing part of an absolute destination. Missing components
+# are allowed, but unresolved links and parent traversals fail closed.
 _preflight_under() {
-  local path="$1" root="$2" real
-  # Anchored: the root itself or a path inside it. A bare prefix match also
-  # accepted siblings such as "$root-evil".
-  [[ "$path" == "$root" || "$path" == "$root"/* ]] && return 0
-  real="$(cd -P "$root" 2>/dev/null && pwd)" || return 1
-  [[ "$path" == "$real" || "$path" == "$real"/* ]]
+  local path="$1" root="$2" real parent target links=0
+  [[ "$path" == /* && "/${path#/}/" != */../* ]] || return 1
+  root="$(_preflight_physical_dir "$root")" || return 1
+  root="${root%.}"
+  while [[ "$path" != / && "$path" == */ ]]; do path="${path%/}"; done
+  while [[ ! -d "$path" ]]; do
+    parent="${path%/*}"
+    parent="${parent:-/}"
+    if [[ -L "$path" ]]; then
+      ((links += 1))
+      ((links <= 40)) || return 1
+      [[ -e "$path" ]] || return 1
+      parent="$(_preflight_physical_dir "$parent")" || return 1
+      parent="${parent%.}"
+      target="$(readlink "$path" && printf .)" || return 1
+      target="${target%$'\n.'}"
+      case "$target" in
+        /*) path="$target" ;;
+        *) path="$parent/$target" ;;
+      esac
+    else
+      path="$parent"
+    fi
+  done
+  real="$(_preflight_physical_dir "$path")" || return 1
+  real="${real%.}"
+  [[ "$real" == "$root" || "$real" == "$root"/* ]]
 }
 
 # Under bats a mutating run must stay inside the test's scratch directory:
@@ -44,8 +70,7 @@ _preflight_under() {
 preflight_bats_guard() {
   local tag="$1" what="$2" repo_root="$3"
   [[ -n "${BATS_TEST_TMPDIR:-}" ]] || return 0
-  # A ".." segment could climb back out of the scratch dir, so it is refused too.
-  if [[ "$HOME" != */../* && "$HOME" != */.. ]] && _preflight_under "$HOME" "$BATS_TEST_TMPDIR" && _preflight_under "$repo_root" "$BATS_TEST_TMPDIR"; then
+  if _preflight_under "$HOME" "$BATS_TEST_TMPDIR" && _preflight_under "$repo_root" "$BATS_TEST_TMPDIR"; then
     return 0
   fi
   printf '[%s] refusing %s from a bats test (HOME=%s, repo=%s); use a dry run, or a scratch HOME and a repo copy under $BATS_TEST_TMPDIR\n' \
@@ -55,20 +80,21 @@ preflight_bats_guard() {
 
 # Under bats a file this run would write must be inside the test's scratch
 # directory (a pinned path such as APP_CONFIGS_HOST_FILE), never the
-# developer's real one. Exit status 3, like preflight_bats_guard.
+# developer's real one. This checks the current path, so callers still need
+# controlled fixtures. Exit status 3, like preflight_bats_guard.
 preflight_bats_path_guard() {
   local tag="$1" what="$2" path="$3"
   [[ -n "${BATS_TEST_TMPDIR:-}" ]] || return 0
-  if [[ "$path" != */../* && "$path" != */.. ]] && _preflight_under "$path" "$BATS_TEST_TMPDIR"; then
+  if _preflight_under "$path" "$BATS_TEST_TMPDIR"; then
     return 0
   fi
   printf '[%s] refusing to write %s %s from a bats test; pin its path under $BATS_TEST_TMPDIR\n' "$tag" "$what" "$path" >&2
   exit 3
 }
 
-# An existing Nix may lack nix-command/flakes, which `nix eval` and every later
-# step need. Enable them for this run only (NIX_CONFIG reaches every child
-# process); the user's nix.conf is not edited. Runs once; preflight_check_login_user
+# Enable nix-command/flakes for this run if missing. Commands that inherit
+# NIX_CONFIG see these settings. The user's nix.conf is unchanged.
+# Runs once. preflight_check_login_user
 # calls it before the first `nix eval`. If the probe itself fails, treat the
 # features as missing. No-op without nix.
 PREFLIGHT_NIX_FEATURES_DONE=0

@@ -1,12 +1,8 @@
 #!/usr/bin/env bats
-# The bats guard of every mutating ops script: under bats an apply run must
-# stay inside the test's scratch directory. HOME alone is not enough: a test
-# that points HOME at scratch but runs the real repository's script would
-# still mutate that repository (and its host).
-#
-# The scripts run from a copy of ops/ that lives OUTSIDE $BATS_TEST_TMPDIR, so
-# if a guard were missing the run could only reach PATH stubs, never the
-# developer's repository.
+# Check that the apply paths below refuse a scratch HOME paired with a
+# repository outside the test directory. The scripts run from a disposable
+# copy of ops/. Selected tools are stubbed first on PATH, with the host PATH
+# still available.
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

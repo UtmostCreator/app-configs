@@ -246,3 +246,19 @@ mk_selection() {
     [ "$status" -ne 0 ]
     [[ "$output" == *"#<unknown>"* ]]
 }
+
+@test "a colliding package still blocks activation without Bash 4 builtins" {
+    add_conflict
+    run bash -c 'enable -n mapfile readarray; source "$1/ops/lib/hm-switch.sh"; hm_switch /repo/nix linux-desktop' _ "$REPO_ROOT"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"nix profile remove parallel"* ]]
+    refute_grep '^home-manager' "$CALLS"
+}
+
+@test "a malformed profile stops Home Manager before switching" {
+    printf '{' >"$HOME/.nix-profile/manifest.json"
+    run hm_switch /repo/nix linux-desktop
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"cannot check nix-profile conflicts"* ]]
+    refute_grep '^home-manager' "$CALLS"
+}

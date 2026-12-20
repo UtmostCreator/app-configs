@@ -15,12 +15,24 @@
 #
 # Reads profile manifest version 2 (list) and 3 (object). Elements with
 # "active": false are ignored. Missing inputs are not an error: nothing is
-# printed.
+# printed. An unreadable or malformed manifest returns a failure.
 profile_hm_conflicts() {
   local manifest="$1" home_path="$2"
   [[ -f "$manifest" && -d "$home_path" ]] || return 0
-  command -v jq >/dev/null 2>&1 || return 0
-  local name p rel
+  command -v jq >/dev/null 2>&1 || return 1
+  local name p rel entries
+  # Capture jq's status before consuming rows. An empty elements array is
+  # valid, but an empty file, invalid JSON or multiple manifests are not.
+  entries="$(jq -sr '
+    if length != 1 then error("expected one manifest") else .[0].elements end
+    | if type == "object"
+        then to_entries[] | select(.value.active != false)
+             | .key as $n | (.value.storePaths // [])[] | [$n, .]
+        elif type == "array" then .[] | select(.active != false)
+             | ((.attrPath // "") | split(".") | last) as $n
+             | (.storePaths // [])[] | [$n, .]
+        else error("invalid elements") end
+    | @tsv' "$manifest" 2>/dev/null)" || return 1
   # One row per (element, store path): paths may contain spaces.
   while IFS=$'\t' read -r name p; do
     [[ -z "$name" || -z "$p" || "$name" == home-manager-path ]] && continue
@@ -34,13 +46,21 @@ profile_hm_conflicts() {
       [[ -e "$home_path/$rel" && ! -d "$home_path/$rel" ]] || continue
       printf '%s\t%s\n' "$name" "$rel"
     done < <(cd "$p" && find . \( -type f -o -type l \) 2>/dev/null | LC_ALL=C sort)
-  done < <(jq -r '
-    .elements
-    | if type == "object"
-        then to_entries[] | select(.value.active != false)
-             | .key as $n | (.value.storePaths // [])[] | [$n, .]
-        else .[] | select(.active != false)
-             | ((.attrPath // "") | split(".") | last) as $n
-             | (.storePaths // [])[] | [$n, .] end
-    | @tsv' "$manifest" 2>/dev/null)
+  done <<<"$entries"
+}
+
+# Both the standalone preflight and sys-update check the built home-path.
+# Keep paths intact and deduplicate the package names for the removal hint.
+hm_collect_conflicts() {
+  local row rows
+  HM_CONFLICTS=()
+  HM_CONFLICT_PKGS=()
+  rows="$(profile_hm_conflicts "$1" "$2")" || return 1
+  [[ -n "$rows" ]] || return 0
+  while IFS= read -r row; do
+    HM_CONFLICTS+=("$row")
+  done <<<"$rows"
+  while IFS= read -r row; do
+    HM_CONFLICT_PKGS+=("$row")
+  done < <(cut -f1 <<<"$rows" | sort -u)
 }

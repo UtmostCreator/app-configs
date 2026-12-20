@@ -159,7 +159,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     APP_CONFIGS_AUDIT_TMP_FS_WARN_PCT="${T_FS_PCT:-101}" \
     ${T_DU_TIMEOUT:+APP_CONFIGS_AUDIT_TMP_DU_TIMEOUT="$T_DU_TIMEOUT"} \
     ${T_WARN_KB:+APP_CONFIGS_AUDIT_TMP_WARN_KB="$T_WARN_KB"} ${T_WARN_GB:+APP_CONFIGS_AUDIT_TMP_WARN_GB="$T_WARN_GB"} \
-    bash "$COPY/ops/audit.sh" "$@"; }
+    ${T_BASH_ENV:+BASH_ENV="$T_BASH_ENV"} bash "$COPY/ops/audit.sh" "$@"; }
 
 # -- arguments -----------------------------------------------------------------
 
@@ -436,12 +436,12 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     printf '%s' "$out" >"$FIX/nix-out"
     printf '{"version":3,"elements":{}}\n' >"$HM_PROFILE_MANIFEST"
     audit --live
-    grep -qE '^nix eval --raw path:.*#homeConfigurations\.[a-z-]+\.activationPackage\.outPath$' "$CALLS"
+    grep -qE '^nix eval --no-write-lock-file --raw path:.*#homeConfigurations\.[a-z-]+\.activationPackage\.outPath$' "$CALLS"
     : >"$CALLS"
     # the default location under the (scratch) HOME; audit runs under env -i
     mkdir -p "$sel"; printf 'profile = "work"\n' >"$sel/selection.toml"
     audit --live
-    grep -qE "^nix eval --raw path:.*activationPackage\\.outPath --override-input selection path:$sel\$" "$CALLS"
+    grep -qE "^nix eval --no-write-lock-file --raw path:.*activationPackage\\.outPath --override-input selection path:$sel\$" "$CALLS"
 }
 
 @test "--live sys-update: a failed or unfinished run is a FAIL, none or an old one a WARN" {
@@ -722,7 +722,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     audit --live
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [ -s "$BATS_TEST_TMPDIR/du-args" ]
-    run grep -Evq -- '^-x -k --max-depth=1 -- ' "$BATS_TEST_TMPDIR/du-args"
+    run grep -Evq -- '^-x -k -d 1 /' "$BATS_TEST_TMPDIR/du-args"
     [ "$status" -eq 1 ]
 }
 
@@ -764,8 +764,44 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     grep -qF "res $cmd" "$REPO_ROOT/ops/audit.sh"
 }
 
-@test "the hand-edited-managed-file test is the one ops/update-all.sh uses (twin guard)" {
-    local rule='substr($0,1,1)=="M" && substr($0,2,1)!=" " {print substr($0,4)}'
-    grep -qF "$rule" "$REPO_ROOT/ops/update-all.sh"
-    grep -qF "$rule" "$REPO_ROOT/ops/audit.sh"
+@test "the audit and updater use the same managed-file conflict check" {
+    local file
+    for file in ops/audit.sh ops/update-all.sh; do
+        grep -qE '^[[:space:]]+chezmoi_collect_conflicts ' "$REPO_ROOT/$file"
+        if grep -q '== modify_\*' "$REPO_ROOT/$file"; then return 1; fi
+    done
+}
+
+@test "--live detects edits without Bash 4 builtins and preserves spaces" {
+    printf 'enable -n mapfile readarray\n' >"$FIX/old-bash"
+    printf 'MM folder/file name\n M pending\nM  unchanged\n' >"$FIX/chezmoi-status"
+    T_BASH_ENV="$FIX/old-bash" audit --live
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  chezmoi: 1 managed file(s) edited by hand: folder/file name"* ]]
+}
+
+@test "--live scratch accepts BSD du and a prefixed timeout" {
+    printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$(command -v timeout)" >"$BIN/gtimeout"
+    chmod +x "$BIN/gtimeout"
+    rm "$BIN/timeout"
+    rm "$BIN/du"
+    cat >"$BIN/du" <<'SH'
+#!/usr/bin/env bash
+[[ "$1 $2 $3 $4" == "-x -k -d 1" ]] || exit 64
+printf '12\t%s\n' "${!#}"
+SH
+    chmod +x "$BIN/du"
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PASS  scratch:"*"holds 12 KB"* ]]
+}
+
+@test "--live warns when a malformed profile prevents checking collisions" {
+    export HM_PROFILE_MANIFEST="$BATS_TEST_TMPDIR/manifest.json"
+    mkdir -p "$BATS_TEST_TMPDIR/hm-out/home-path"
+    printf '%s' "$BATS_TEST_TMPDIR/hm-out" >"$FIX/nix-out"
+    printf '{' >"$HM_PROFILE_MANIFEST"
+    audit --live
+    [[ "$output" == *"WARN  nix-profile:"*"conflicts not checked"* ]]
+    [[ "$output" != *"PASS  nix-profile:"* ]]
 }

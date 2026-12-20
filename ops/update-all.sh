@@ -754,9 +754,10 @@ else
       if [[ "$ALLOW_DIRTY" == 1 ]]; then
         # Git-backed flakes omit untracked files. Report them before a missing
         # import can break evaluation.
-        mapfile -t UNTRACKED_NIX < <(git -C "$REPO_ROOT" ls-files --others --exclude-standard -- nix/ 2>/dev/null)
-        if ((${#UNTRACKED_NIX[@]})); then
-          precheck_fail "flake" "untracked files under nix/ are invisible to the flake; run: git add ${UNTRACKED_NIX[*]}"
+        if ! untracked_nix="$(git -C "$REPO_ROOT" ls-files --others --exclude-standard -- nix/ 2>/dev/null)"; then
+          precheck_fail "flake" "could not check for untracked files under nix/"
+        elif [[ -n "$untracked_nix" ]]; then
+          precheck_fail "flake" "Git-backed flakes omit untracked files under nix/; run: git add ${untracked_nix//$'\n'/ }"
         fi
         ui_warn "worktree" "$GIT_MODIFIED modified, $GIT_UNTRACKED untracked — updating anyway (--allow-dirty)"
         ui_note warn git "updated from a dirty worktree: $GIT_MODIFIED modified, $GIT_UNTRACKED untracked"
@@ -833,14 +834,8 @@ if [[ "$HM_PROFILE_DIR_OK" == 0 && "$HOST_PROFILE" != "macos" ]]; then
   fi
 fi
 
-# Hand-edited managed files. chezmoi asks before overwriting a target that
-# changed since it last wrote it, and with --no-tty that question ends in an
-# unexplained EOF halfway through the update. Ask it here instead, while
-# nothing has been mutated. The first status column is "changed since chezmoi
-# wrote it", the second "apply would change it"; only both together prompt.
-# Targets owned by a modify_ script never prompt: chezmoi feeds them the live
-# file and writes the merge (e.g. ~/.claude/settings.json, VS Code's
-# settings.json), so an app rewriting them is expected, not a conflict.
+# Check for hand-edited targets before applying with --no-tty. The live audit
+# uses the same conflict rules, including the exemption for modify_ scripts.
 CHEZMOI_CONFLICTS=()
 CHEZMOI_STATUS_OK=1
 if have chezmoi; then
@@ -856,24 +851,14 @@ if have chezmoi; then
   fi
   # A failing `chezmoi status` is not "no local edits": it means unknown.
   if _chezmoi_status="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} status 2>/dev/null)"; then
-    mapfile -t _chezmoi_edited < <(printf '%s\n' "$_chezmoi_status" \
-      | awk 'substr($0,1,1)=="M" && substr($0,2,1)!=" " {print substr($0,4)}')
+    chezmoi_collect_conflicts "$_chezmoi_status"
   else
     CHEZMOI_STATUS_OK=0
-    _chezmoi_edited=()
     if [[ "$MODE" == "apply" ]]; then
       precheck_fail "managed files" "chezmoi status failed, so local edits cannot be ruled out (run: chezmoi $(chezmoi_source_hint)status)"
     else
       ui_warn "managed files" "chezmoi status failed, so local edits cannot be ruled out (run: chezmoi $(chezmoi_source_hint)status)"
     fi
-  fi
-  if [[ "${#_chezmoi_edited[@]}" -gt 0 ]]; then
-    _chezmoi_dest="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} target-path 2>/dev/null || true)"
-    for _target in "${_chezmoi_edited[@]}"; do
-      _source="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} source-path "${_chezmoi_dest:-$HOME}/$_target" 2>/dev/null || true)"
-      [[ "${_source##*/}" == modify_* ]] && continue
-      CHEZMOI_CONFLICTS+=("$_target")
-    done
   fi
   if [[ "$CHEZMOI_STATUS_OK" == 0 ]]; then
     :   # already reported above
@@ -906,14 +891,13 @@ fi
 [[ -f "$REPO_ROOT/nix/flake.nix" ]] || precheck_fail "flake" "$REPO_ROOT/nix/flake.nix not found"
 
 if [[ "$PRECHECK_FAILED" == 1 ]]; then
-  printf '\n%sUpdate stopped before anything was changed.%s\n\n' "$UI_C_BOLD" "$UI_C_OFF"
+  printf '\n%sUpdate stopped before package updates or activation.%s\n\n' "$UI_C_BOLD" "$UI_C_OFF"
   if [[ "$GIT_STATE" == "dirty" && "$ALLOW_DIRTY" != 1 ]]; then
     # Name the files: a bare count sends people to --allow-dirty instead of
     # committing (or porting) the actual change.
-    mapfile -t _changed < <(git -C "$REPO_ROOT" status --short --untracked-files=all 2>/dev/null)
     printf '  Changed:\n'
-    printf '    %s\n' "${_changed[@]:0:10}"
-    (( ${#_changed[@]} > 10 )) && printf '    … and %d more\n' "$(( ${#_changed[@]} - 10 ))"
+    git -C "$REPO_ROOT" status --short --untracked-files=all 2>/dev/null |
+      awk 'NR <= 10 {print "    " $0} END {if (NR > 10) printf "    … and %d more\n", NR - 10}'
     printf '  Resolve:   git -C %s status\n' "$REPO_ROOT"
     printf '             git -C %s commit -am "chore(config): local changes"\n' "$REPO_ROOT"
     printf '             git -C %s diff --binary HEAD > <private dir>/wip.patch && git -C %s restore --staged --worktree -- .\n' "$REPO_ROOT" "$REPO_ROOT"
@@ -1093,9 +1077,7 @@ if [[ "$MODE" == "apply" ]]; then
   # Keep the last N runs. Logs are cheap, but not unbounded. Everything a run
   # owns is named "<run id>.*"; the run last-run points at is never pruned.
   KEEP_RUNS="${SYS_UPDATE_KEEP_RUNS:-20}"
-  mapfile -t OLD_RUNS < <(find "$RUN_DIR" -maxdepth 1 -name '*.meta' -type f 2>/dev/null \
-    | LC_ALL=C sort -r | tail -n "+$((KEEP_RUNS + 1))")
-  for old_meta in ${OLD_RUNS[@]+"${OLD_RUNS[@]}"}; do
+  while IFS= read -r old_meta; do
     [[ "$old_meta" == "$RUN_META" ]] && continue
     old_id="$(basename "$old_meta" .meta)"
     [[ -n "$old_id" ]] || continue
@@ -1103,16 +1085,16 @@ if [[ "$MODE" == "apply" ]]; then
       [[ -e "$old_file" ]] && rm -f -- "$old_file"
     done
     rm -rf -- "${STATE_DIR:?}/gcroots/$old_id"
-  done
+  done < <(find "$RUN_DIR" -maxdepth 1 -name '*.meta' -type f 2>/dev/null \
+    | LC_ALL=C sort -r | tail -n "+$((KEEP_RUNS + 1))")
   # GC roots also expire with age (the same KEEP_DAYS as sys-cleanup), except
   # the one of the run last-run now points at.
   GCROOT_KEEP_DAYS="${KEEP_DAYS:-14}"
   [[ "$GCROOT_KEEP_DAYS" =~ ^[0-9]+$ ]] || GCROOT_KEEP_DAYS=14
-  mapfile -t OLD_ROOTS < <(find "$STATE_DIR/gcroots" -mindepth 1 -maxdepth 1 -type d \
-    -mtime "+$((10#$GCROOT_KEEP_DAYS))" ! -name "$RUN_ID" 2>/dev/null)
-  for old_root in ${OLD_ROOTS[@]+"${OLD_ROOTS[@]}"}; do
+  while IFS= read -r -d '' old_root; do
     [[ -n "$old_root" ]] && rm -rf -- "$old_root"
-  done
+  done < <(find "$STATE_DIR/gcroots" -mindepth 1 -maxdepth 1 -type d \
+    -mtime "+$((10#$GCROOT_KEEP_DAYS))" ! -name "$RUN_ID" -print0 2>/dev/null)
   PHASE=prepare
 fi
 
@@ -1251,11 +1233,11 @@ if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
   if [[ -z "$BUILD_OUT" || ! -d "$BUILD_OUT" ]]; then
     step_fail "host build" "could not resolve the built closure (nix build --print-out-paths failed or printed no directory) — nothing was applied"
   elif [[ "$HOST_PROFILE" != macos ]]; then
-    mapfile -t PROFILE_CONFLICTS < <(profile_hm_conflicts "$HOME/.nix-profile/manifest.json" "$BUILD_OUT/home-path")
-    if ((${#PROFILE_CONFLICTS[@]})); then
-      mapfile -t CONFLICT_PKGS < <(printf '%s\n' "${PROFILE_CONFLICTS[@]}" | cut -f1 | sort -u)
-      step_fail "nix profile" "${#CONFLICT_PKGS[@]} hand-installed package(s) collide with Home Manager: ${PROFILE_CONFLICTS[*]//$'\t'/ ships }"
-      printf '  Fix:       nix profile remove %s   (Home Manager now provides it), then sys-update\n' "${CONFLICT_PKGS[*]}"
+    if ! hm_collect_conflicts "$HOME/.nix-profile/manifest.json" "$BUILD_OUT/home-path"; then
+      step_fail "nix profile" "cannot check nix-profile conflicts: inspect the manifest with nix profile list"
+    elif ((${#HM_CONFLICTS[@]})); then
+      step_fail "nix profile" "${#HM_CONFLICT_PKGS[@]} hand-installed package(s) collide with Home Manager: ${HM_CONFLICTS[*]//$'\t'/ ships }"
+      printf '  Fix:       nix profile remove %s   (Home Manager now provides it), then sys-update\n' "${HM_CONFLICT_PKGS[*]}"
     fi
   fi
 fi

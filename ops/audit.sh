@@ -290,27 +290,16 @@ audit_deep() {
 # ---------------------------------------------------------------- live
 live_chezmoi() {
   if ! have chezmoi; then warn "chezmoi: not installed; drift not checked"; return; fi
-  local status_out edited=() target source dest pending
+  local status_out pending CHEZMOI_CONFLICTS=()
   chezmoi_source_set "$ROOT"
   if ! status_out="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} status 2>&1)"; then
     warn "chezmoi: chezmoi status failed: $(head -n1 <<<"$status_out")"
     return
   fi
-  # Same test as ops/update-all.sh: first column M = the target was edited
-  # since chezmoi wrote it. A target owned by a modify_ script never prompts.
-  mapfile -t edited < <(awk 'substr($0,1,1)=="M" && substr($0,2,1)!=" " {print substr($0,4)}' <<<"$status_out")
-  local conflicts=()
-  if ((${#edited[@]})); then
-    dest="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} target-path 2>/dev/null || true)"
-    for target in "${edited[@]}"; do
-      source="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} source-path "${dest:-$HOME}/$target" 2>/dev/null || true)"
-      [[ "${source##*/}" == modify_* ]] && continue
-      conflicts+=("$target")
-    done
-  fi
+  chezmoi_collect_conflicts "$status_out"
   pending="$(grep -c . <<<"$status_out" || true)"
-  if ((${#conflicts[@]})); then
-    fail "chezmoi: ${#conflicts[@]} managed file(s) edited by hand (sys-update refuses to run): ${conflicts[*]}"
+  if ((${#CHEZMOI_CONFLICTS[@]})); then
+    fail "chezmoi: ${#CHEZMOI_CONFLICTS[@]} managed file(s) edited by hand: ${CHEZMOI_CONFLICTS[*]}"
     printf '        port the edit into the repo source, or: chezmoi %sdiff\n' "$(chezmoi_source_hint)"
   elif ((pending > 0)); then
     warn "chezmoi: $pending pending change(s) (chezmoi $(chezmoi_source_hint)diff; sys-update applies them)"
@@ -431,7 +420,7 @@ live_nix_profile() {
   # Evaluate, do not build: when the activation package is already in the
   # store (sys-update built it) the check is free, otherwise skip it.
   selection_args
-  if ! out="$(nix eval --raw "path:$ROOT/nix#homeConfigurations.$attr.activationPackage.outPath" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null)" || [[ -z "$out" ]]; then
+  if ! out="$(nix eval --no-write-lock-file --raw "path:$ROOT/nix#homeConfigurations.$attr.activationPackage.outPath" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null)" || [[ -z "$out" ]]; then
     warn "nix-profile: could not evaluate the $host activation package; conflicts not checked"
     return
   fi
@@ -439,8 +428,9 @@ live_nix_profile() {
     warn "nix-profile: the $host activation package is not built yet; run: nix build --no-link \"path:$ROOT/nix#homeConfigurations.$attr.activationPackage\"$(selection_args_text) then re-run"
     return
   fi
-  conflicts="$(profile_hm_conflicts "$manifest" "$out/home-path")"
-  if [[ -n "$conflicts" ]]; then
+  if ! conflicts="$(profile_hm_conflicts "$manifest" "$out/home-path")"; then
+    warn "nix-profile: could not read $manifest; conflicts not checked"
+  elif [[ -n "$conflicts" ]]; then
     fail "nix-profile: hand-installed package(s) collide with Home Manager: $(awk -F'\t' '{printf "%s ships %s; ", $1, $2}' <<<"$conflicts")"
     printf '        fix: nix profile remove %s\n' "$(cut -f1 <<<"$conflicts" | sort -u | paste -sd' ' -)"
   else
@@ -543,7 +533,8 @@ fmt_kb() {
 # is never a PASS.
 live_scratch() {
   local limit_kb t u keep skip out rc total partial pct top n note real audit_real
-  local targets=()
+  local targets=() timer=timeout
+  if ! have timeout && have gtimeout; then timer=gtimeout; fi
   if ! have du; then warn "scratch: du not found; temp and agent scratch growth not checked"; return; fi
   if [[ -n "$SCRATCH_WARN_KB" ]]; then
     [[ "$SCRATCH_WARN_KB" =~ ^(0|[1-9][0-9]*)$ ]] || { warn "scratch: APP_CONFIGS_AUDIT_TMP_WARN_KB is not a whole number; temp growth not checked"; return; }
@@ -559,18 +550,18 @@ live_scratch() {
   for t in "$ORIG_TMPDIR" "$SCRATCH_AGENT_DIR"; do
     real="$(cd -- "$t" 2>/dev/null && pwd -P)" || continue
     skip=0 keep=()
-    for u in "${targets[@]}"; do
+    for u in ${targets[@]+"${targets[@]}"}; do
       if [[ "$real" == "$u" || "$real" == "${u%/}"/* ]]; then skip=1; keep+=("$u")
       elif [[ "$u" != "${real%/}"/* ]]; then keep+=("$u")
       fi
     done
-    targets=("${keep[@]}")
+    targets=(${keep[@]+"${keep[@]}"})
     ((skip)) || targets+=("$real")
   done
-  for t in "${targets[@]}"; do
-    have timeout || { warn "scratch: timeout not found; $t not measured"; continue; }
+  for t in ${targets[@]+"${targets[@]}"}; do
+    have "$timer" || { warn "scratch: timeout not found; $t not measured"; continue; }
     rc=0
-    out="$(timeout "$SCRATCH_DU_TIMEOUT" du -x -k --max-depth=1 -- "$t" 2>/dev/null)" || rc=$?
+    out="$("$timer" "$SCRATCH_DU_TIMEOUT" du -x -k -d 1 "$t" 2>/dev/null)" || rc=$?
     top="$(awk -F'\t' -v t="$t" -v a="$audit_real" '$2 != t && $2 != a && $1 ~ /^[0-9]+$/ { print }' <<<"$out" | sort -rn | head -n 5)"
     if ((rc == 124)); then
       partial="$(awk -F'\t' -v t="$t" '$2 != t && $1 ~ /^[0-9]+$/ { s += $1 } END { print s + 0 }' <<<"$out")"

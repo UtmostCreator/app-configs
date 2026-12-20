@@ -67,3 +67,24 @@ chezmoi_source_set() {
 chezmoi_source_hint() {
   if [[ "${#CHEZMOI_SOURCE_ARGS[@]}" -gt 0 ]]; then printf '%q ' "${CHEZMOI_SOURCE_ARGS[0]}"; fi
 }
+
+# Call after chezmoi_source_set and a successful status. A target is a
+# conflict when edited locally (M) and due to change on apply. A modify_
+# script merges the live file. If the source lookup fails, keep the conflict.
+chezmoi_collect_conflicts() {
+  local line target source dest=""
+  CHEZMOI_CONFLICTS=()
+  while IFS= read -r line; do
+    [[ "${line:0:1}" == M && "${line:1:1}" != " " && -n "${line:3}" ]] || continue
+    target="${line:3}"
+    if [[ -z "$dest" ]]; then
+      dest="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} target-path </dev/null 2>/dev/null)" || dest=""
+      dest="${dest:-$HOME}"
+    fi
+    if source="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} source-path "$dest/$target" </dev/null 2>/dev/null)" &&
+        [[ "${source##*/}" == modify_* ]]; then
+      continue
+    fi
+    CHEZMOI_CONFLICTS+=("$target")
+  done <<<"$1"
+}

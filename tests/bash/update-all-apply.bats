@@ -673,6 +673,8 @@ STUB
 {"elements":{"parallel":{"active":true,"originalUrl":"flake:nixpkgs","storePaths":["$pkg"]},
              "home-manager-path":{"active":true,"storePaths":["/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-home-manager-path"]}}}
 JSON
+  printf 'enable -n mapfile readarray\n' >"$BATS_TEST_TMPDIR/old-bash"
+  export BASH_ENV="$BATS_TEST_TMPDIR/old-bash"
   STUB_HM_OUT="$out" run_update
   [ "$status" -ne 0 ]
   [[ "$output" == *"nix profile remove parallel"* ]]
@@ -2200,4 +2202,12 @@ mk_selection() {
     [[ "$output" == *"cannot choose the Home Manager output for host $p"* ]]
     if grep -q 'nix flake update\|nix build\|home-manager switch\|chezmoi apply' "$STUB_LOG"; then cat "$STUB_LOG" >&2; return 1; fi
   done
+}
+
+@test "a malformed profile stops sys-update before activation" {
+  printf '{' >"$HOME/.nix-profile/manifest.json"
+  run_update
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"cannot check nix-profile conflicts"* ]]
+  if grep -Eq '^(home-manager switch|chezmoi apply)' "$STUB_LOG"; then return 1; fi
 }

@@ -116,10 +116,13 @@ hm_check_conflicts() {
     return 2
   fi
 
-  mapfile -t HM_CONFLICTS < <(profile_hm_conflicts "$manifest" "$out/home-path")
+  if ! hm_collect_conflicts "$manifest" "$out/home-path"; then
+    HM_CHECK_MSG="cannot check nix-profile conflicts: invalid or unreadable $manifest"
+    HM_CHECK_FIX="nix profile list"
+    return 2
+  fi
   if ((${#HM_CONFLICTS[@]})); then
-    local pkgs
-    pkgs="$(printf '%s\n' "${HM_CONFLICTS[@]}" | cut -f1 | sort -u | paste -sd' ' -)"
+    local pkgs="${HM_CONFLICT_PKGS[*]}"
     # One line per package: "  <package>: <n> file(s), first <file>".
     HM_CHECK_MSG="hand-installed nix-profile package(s) collide with Home Manager:"$'\n'"$(printf '%s\n' "${HM_CONFLICTS[@]}" \
       | awk -F'\t' '{ n[$1]++; if (!($1 in first)) { first[$1] = $2; order[++k] = $1 } } END { for (i = 1; i <= k; i++) printf "  %s: %d file(s), first %s\n", order[i], n[order[i]], first[order[i]] }')"

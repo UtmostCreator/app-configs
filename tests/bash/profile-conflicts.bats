@@ -101,3 +101,12 @@ JSON
     run profile_hm_conflicts "$T/manifest-sp.json" "$T/hm/home-path"
     [ "$output" = $'spacey\tbin/git' ]
 }
+
+@test "a malformed profile cannot be mistaken for an empty set of conflicts" {
+    local data
+    for data in '' '{' '{}' '{"elements":42}' '{"elements":{}}{"elements":{}}'; do
+        printf '%s' "$data" >"$T/broken.json"
+        run profile_hm_conflicts "$T/broken.json" "$T/hm/home-path"
+        [ "$status" -ne 0 ]
+    done
+}

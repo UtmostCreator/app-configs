@@ -378,3 +378,14 @@ host_file_fixture() { # host_file_fixture <value> <hostProfile-line> <gui-line>
   [ "$status" -eq 0 ]
   [[ "$output" == *"Report only"* && "$output" != *"detected host"* ]]
 }
+
+@test "managed edits and untracked flake files are reported without mapfile" {
+  stub_chezmoi
+  export CHEZMOI_STATUS='MM folder/file name'
+  printf 'enable -n mapfile readarray\n' >"$BATS_TEST_TMPDIR/old-bash"
+  touch "$FAKE/nix/extra.nix"
+  run env BASH_ENV="$BATS_TEST_TMPDIR/old-bash" PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --allow-dirty
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"nix/extra.nix"* ]]
+  [[ "$output" == *"1 edited since chezmoi wrote them: folder/file name"* ]]
+}

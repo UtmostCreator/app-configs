@@ -1,11 +1,11 @@
 { lib, pkgs, ... }:
 # Budget and queue for heavy developer jobs (T-0076, ADR-0068). The slice sits
-# beside app-terminals.slice, so a build cannot throttle the tabs and AI
-# sessions that started it. Jobs enter it only through `heavy-run`.
+# beside app-terminals.slice. Both contribute to the shared app.slice budget.
+# heavy-run submits jobs to this slice.
 #
 # CPUWeight=idle makes jobs yield to other app.slice units. It does not apply
 # against session.slice, and Nix builds run in the daemon, outside this slice.
-# MemoryMax bounds a job, which is killed when reclaim is not enough. There is
+# MemoryMax and MemorySwapMax cap aggregate usage in this slice. There is
 # deliberately no MemoryHigh: the kernel documents it for use with an external
 # monitor.
 # ConcurrencySoftMax (systemd 258+) queues further jobs.

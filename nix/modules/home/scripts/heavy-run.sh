@@ -2,9 +2,10 @@
 # Packaged by nix/modules/home/heavy-jobs.nix, which adds the shebang and
 # strict mode. Tested by tests/bash/heavy-run.bats.
 #
-# The job is a transient service, so leftover children die with it. A service
-# does not inherit this environment: only DEFAULT_ENV, HEAVY_RUN_ENV and --env
-# names are forwarded. Their values are readable in the unit's properties.
+# The transient service cleans up leftover children. DEFAULT_ENV,
+# HEAVY_RUN_ENV and --env select explicit forwarding from the calling shell.
+# The service also inherits the systemd user manager's environment. Forwarded
+# values are readable in unit properties. The allowlist cannot isolate secrets.
 set -euo pipefail
 
 slice=${HEAVY_RUN_SLICE:-app-heavy.slice}
@@ -12,6 +13,7 @@ cgroup_file=${HEAVY_RUN_CGROUP_FILE:-/proc/self/cgroup}
 queue_timeout=${HEAVY_RUN_QUEUE_TIMEOUT:-1800}
 DEFAULT_ENV=(PATH LANG LC_ALL TERM NO_COLOR CI TMPDIR JAVA_HOME)
 cpu_quota=
+cpu_quota_requested=0
 allow_unbounded=0
 names=()
 job_limits=()
@@ -30,7 +32,7 @@ Queue a heavy job so it yields CPU time to your other apps.
   --label NAME         include a non-sensitive job name in failure reports
   --cpu-quota PCT      also cap the job; 100 is one CPU thread
   --env NAME           forward this variable (repeatable); never use for secrets
-  --allow-unbounded    run without limits when the slice is unavailable
+  --allow-unbounded    allow direct execution if the slice is unavailable and no limits were requested
 
 Exit: the job's own code, or 64 usage, 69 slice unavailable, 75 queue timeout,
 130/143 interrupted. Put extra variable names in HEAVY_RUN_ENV.
@@ -64,7 +66,7 @@ while (($#)); do
       [[ $2 =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$ ]] || die 64 "invalid job label"
       label=$2
       shift 2 ;;
-    --cpu-quota) need_value $# "$1"; cpu_quota=$2; shift 2 ;;
+    --cpu-quota) need_value $# "$1"; cpu_quota=$2; cpu_quota_requested=1; shift 2 ;;
     --env) need_value $# "$1"; names+=("$2"); shift 2 ;;
     --allow-unbounded) allow_unbounded=1; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -75,7 +77,10 @@ while (($#)); do
 done
 (($#)) || { usage >&2; exit 64; }
 [[ $queue_timeout =~ ^[1-9][0-9]{0,5}$ ]] || die 64 "--queue-timeout needs whole seconds"
-[[ -z $cpu_quota || $cpu_quota =~ ^[1-9][0-9]{0,5}$ ]] || die 64 "--cpu-quota needs a whole percentage"
+if ((cpu_quota_requested)); then
+  [[ $cpu_quota =~ ^[1-9][0-9]{0,5}$ ]] || die 64 "--cpu-quota needs a whole percentage"
+  job_limits+=("--property=CPUQuota=$cpu_quota%")
+fi
 
 read -ra extra <<<"${HEAVY_RUN_ENV:-}"
 names+=("${extra[@]}")
@@ -109,7 +114,6 @@ run=(systemd-run --user --quiet --wait --pipe --collect --same-dir
   "--description=heavy-run job" --property=OOMPolicy=kill --property=MemoryAccounting=yes
   "--property=ExecStopPost=-$heavy_run_reporter $unit ${label:-$unit}"
   "${job_limits[@]}")
-if [[ -n $cpu_quota ]]; then run+=("--property=CPUQuota=$cpu_quota%"); fi
 for name in "${DEFAULT_ENV[@]}" "${names[@]}"; do
   if [[ -n ${!name+set} ]]; then
     export "${name?}"

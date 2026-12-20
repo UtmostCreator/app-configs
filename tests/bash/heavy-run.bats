@@ -135,8 +135,8 @@ heavy() { timeout 20 bash "$SCRIPT" "$@"; }
     [ ! -e "$FIXTURE/run-args" ]
 }
 
-# systemd starts queued units of equal weight in name order, so the name has to
-# sort by submission time (T-0076 findings).
+# T-0076 observed name ordering for equally weighted queued units. These stub
+# tests check generated names only.
 @test "unit names sort by submission time, so the queue is first come, first served" {
     local previous='' name i
     for i in 1 2 3; do
@@ -206,4 +206,16 @@ heavy() { timeout 20 bash "$SCRIPT" "$@"; }
     [ "$status" -eq 64 ]
     run heavy --unknown true
     [ "$status" -eq 64 ]
+}
+
+@test "CPU quota is required in nested and unavailable-slice paths" {
+    echo '0::/user.slice/app.slice/app-heavy.slice/outer.service' >"$HEAVY_RUN_CGROUP_FILE"
+    run heavy --cpu-quota 100 printf 'ran\n'
+    [ "$status" -eq 69 ]
+    [[ "$output" != *$'\nran'* ]]
+    echo '0::/user.slice/app.slice/tab.scope' >"$HEAVY_RUN_CGROUP_FILE"
+    echo not-found >"$FIXTURE/load-state"
+    run heavy --allow-unbounded --cpu-quota 100 printf 'ran\n'
+    [ "$status" -eq 69 ]
+    [ ! -e "$FIXTURE/run-args" ]
 }

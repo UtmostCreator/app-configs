@@ -1,7 +1,6 @@
 #!/usr/bin/env bats
-# macOS terminal memory guard: the same percentage limits as the Linux systemd
-# caps (tab soft 40% / hard 50%, all tabs soft 60% / hard 70% of RAM).
-# Uses a ps fixture, so it never reads or signals real processes.
+# The macOS guard checks sampled RSS against per-tab and shared thresholds.
+# Fixtures exercise warnings and signal selection without live process targets.
 #
 # Run:  bats tests/bash/terminal-memory-guard.bats
 

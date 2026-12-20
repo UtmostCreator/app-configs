@@ -43,8 +43,8 @@
         # happened on 2026-11-24 when changed limits were switched in, and the
         # Claude Remote Control servers stayed down for days. After changing the
         # limits below, check `systemctl --user show app-terminals.slice -p
-        # MemoryHigh -p MemoryMax`; if they did not apply, they will at the next
-        # login (restarting the slice by hand also stops everything in it).
+        # MemoryHigh -p MemoryMax`. If unchanged, check again when the slice
+        # next starts. Restarting it by hand also stops everything in it.
         X-SwitchMethod = "keep-old";
       };
       Slice = {

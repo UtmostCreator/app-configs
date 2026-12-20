@@ -254,6 +254,24 @@ def run_workload_isolation(machine, user, password):
         assert_percent(apps, "memory.max", 90)
         assert_percent(apps, "memory.swap.max", 75)
 
+    with subtest("heavy-run forwards selected shell variables and inherits the user manager environment"):
+        machine.succeed(user_systemctl + "set-environment HEAVY_MANAGER_SENTINEL=manager'")
+        try:
+            job_env = machine.succeed(
+                f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} "
+                "HEAVY_SHELL_SENTINEL=shell HEAVY_UNSELECTED_SENTINEL=unselected "
+                "timeout 30 heavy-run --env HEAVY_SHELL_SENTINEL -- printenv "
+                "HEAVY_MANAGER_SENTINEL HEAVY_SHELL_SENTINEL'"
+            ).splitlines()
+            assert job_env == ["manager", "shell"]
+            machine.fail(
+                f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} "
+                "HEAVY_UNSELECTED_SENTINEL=unselected timeout 30 heavy-run -- "
+                "printenv HEAVY_UNSELECTED_SENTINEL'"
+            )
+        finally:
+            machine.succeed(user_systemctl + "unset-environment HEAVY_MANAGER_SENTINEL'")
+
     with subtest("a heavy job dies alone at the app-heavy.slice ceiling"):
         # T-0076, ADR-0068. The slice ceiling is lowered at run time so a
         # finite 512 MiB allocation is enough. The guest has more free memory

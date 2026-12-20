@@ -5,64 +5,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
 source "$SCRIPT_DIR/../workspace/config.sh"
 
-# Tmux workspace bootstrap.
-#
-# ┌──────────────────────────────────────────────────────────────────────────────┐
-# │                                   app-log                                    │
-# │                              backend log output                              │
-# │                             (LOG_PERCENT = 25%)                              │
-# ├───────────────────────────────────────┬──────────────────────────────────────┤
-# │                                       │                                      │
-# │          ui-components-shell          │            payments-shell            │
-# │           (UI_PERCENT = 25%)          │       (PAYMENTS_PERCENT = 25%)       │
-# │                                       │                                      │
-# ├───────────────────────────────────────┼──────────────────────────────────────┤
-# │                                       │          web-frontend-shell          │
-# │             backend-shell             │       (FRONTEND_PERCENT = 30%)       │
-# │        (remaining left height)        ├──────────────────────────────────────┤
-# │                                       │          integration-shell           │
-# │                                       │       (remaining right height)       │
-# └───────────────────────────────────────┴──────────────────────────────────────┘
-#
-# PERCENTAGE MODEL, absolute and window-relative:
-#
-#   LOG_PERCENT      = 25%  → app-log, top, full width
-#   UI_PERCENT       = 25%  → ui-components, left, below log
-#   PAYMENTS_PERCENT = 25%  → payments, right, below log
-#   FRONTEND_PERCENT = 30%  → web-frontend, right, below payments
-#
-#   backend          = 100 − LOG − UI
-#                    = 100 − 25 − 25
-#                    = 50%
-#
-#   integration      = 100 − LOG − PAYMENTS − FRONTEND
-#                    = 100 − 25 − 25 − 30
-#                    = 20%
-#
-# ORDER MODEL:
-#
-#   1. Create tmux panes.
-#   2. Start/check non-backend projects:
-#        - ui-components
-#        - payments
-#        - web-frontend
-#        - integration
-#   3. Start services:
-#        - backend dev stack
-#        - frontend dev stack
-#        - log watcher
-#   4. In the backend pane:
-#        - run verify-workspace.sh
-#        - only if verification succeeds, run the backend git workflow
-#
-# NOTES:
-# - All percentages are relative to the full tmux window height.
-# - Left and right columns overlap vertically; their percentages do not sum together.
-# - Vertical tmux splits consume one row for a border.
-# - Final pane heights may differ by ±1 row due to integer rounding.
-#
-# Usage:
-#   bash <open-workspace-script> [--detached] [--force]
+# The log pane spans the window. Below it, UI sits above the backend on
+# the left, and payments above the frontend and integration on the right.
+# Percentages use the full window height. Each column gives its remaining
+# rows to the bottom pane after subtracting split borders.
 
 SESSION="$WS_TMUX_SESSION"
 MAIN_WINDOW="workspace"
@@ -271,7 +217,7 @@ FRONTEND_ROWS=$(percent_rows "$TOTAL_ROWS" "$FRONTEND_PERCENT")
 
 P_LOG=$(tmux display-message -p -t "$WINDOW_TARGET" '#{pane_id}')
 tmux select-pane -t "$P_LOG" -T "APP-logs"
-tmux set-option -p -t "$P_LOG" @workspace_role "app-logs"
+tmux set-option -p -t "$P_LOG" @workspace_role "$WS_PANE_LOG"
 
 BOTTOM_ROWS=$(( TOTAL_ROWS - LOG_ROWS - 1 ))
 
@@ -346,13 +292,8 @@ tmux select-pane -t "$P_SERVICES_FRONTEND" -T "$WS_PANE_FRONTEND"
 tmux set-option -p -t "$P_SERVICES_FRONTEND" @workspace_role "$WS_PANE_FRONTEND"
 run_bootstrap_in_pane "$P_SERVICES_FRONTEND" "bash $WS_SCRIPT_START_FRONTEND"
 
-# Run this last.
-#
-# This is intentionally one chained command in the backend pane:
-#   verify-workspace.sh && backend git workflow
-#
-# Therefore, the backend checkout/pull logic cannot run unless
-# verify-workspace.sh has completed successfully.
+# Pane commands run asynchronously. Chain verification and Git in the
+# backend shell so a failed check stops the checkout and pull.
 send_backend_verify_then_git_workflow "$P_BACKEND"
 
 tmux select-window -t "$WINDOW_TARGET"

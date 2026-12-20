@@ -2,8 +2,7 @@
 # render.sh — terminal rendering for the backend health monitor.
 #
 # `source` this file from monitor.sh. It owns the alt-screen handling,
-# status glyphs/labels, the header, and the full dashboard frame. Behavior is
-# identical to the original inline implementation.
+# status glyphs/labels, the header, and the full dashboard frame.
 #
 # Depends on globals/vars defined by the monitor: colour vars (RED/GREEN/...),
 # USE_ALT_SCREEN, ALT_SCREEN_ACTIVE, SHOW_RAW_CHECKS, VERIFY_SCRIPT,
@@ -12,14 +11,6 @@
 
 is_tty() {
   [[ -t 1 ]]
-}
-
-term_lines() {
-  if is_tty && command -v tput >/dev/null 2>&1; then
-    tput lines 2>/dev/null || printf '40\n'
-  else
-    printf '40\n'
-  fi
 }
 
 enter_alt_screen() {

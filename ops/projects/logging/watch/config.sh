@@ -89,13 +89,3 @@ log_workspace_role_patterns() {
       ;;
   esac
 }
-
-log_workspace_role_label() {
-  case "$1" in
-    all) printf 'ALL' ;;
-    integration) printf 'INTEGRATION' ;;
-    ws) printf 'backend' ;;
-    frontend) printf 'FRONTEND' ;;
-    *) return 1 ;;
-  esac
-}

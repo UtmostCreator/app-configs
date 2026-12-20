@@ -183,22 +183,6 @@ proj_tmux_pane_id() {
   tmux display-message -p -t "=$session:$window" '#{pane_id}'
 }
 
-proj_term_lines() {
-  if proj_have_cmd tput; then
-    tput lines 2>/dev/null || printf '40\n'
-  else
-    printf '40\n'
-  fi
-}
-
-proj_term_cols() {
-  if proj_have_cmd tput; then
-    tput cols 2>/dev/null || printf '120\n'
-  else
-    printf '120\n'
-  fi
-}
-
 # emit a single JSON object on stdout. Used by health/checks.d/*.sh.
 # Usage: proj_emit ok|fail "section" "note" ["fix command"]
 proj_emit() {

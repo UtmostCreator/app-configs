@@ -1,12 +1,6 @@
 #!/usr/bin/env bats
-# T-0028 follow-up: ws-* stop/restart/stop-watch/verify tmux targets are exact.
-#
-# stop.sh and restart.sh run real stop scripts, so the tmux functions are cut
-# out of the scripts and run alone. tmux is a PATH stub that logs argv, or a
-# wrapper pinned to a private socket (temp dir, killed in teardown). Nothing
-# here touches the user's real tmux server.
-#
-# Run:  bats tests/bash/projects-workspace-exact.bats
+# Use a private tmux server or PATH stubs. Restart tests replace the real
+# stop and launch scripts or extract just the function under test.
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -121,4 +115,44 @@ fn_of() {
     run grep -E 'has-session -t "\$SESSION"' "$REPO_ROOT/ops/projects/health/verify-workspace.sh"
     [ "$status" -eq 1 ]
     grep -Fq 'has-session -t "=$SESSION"' "$REPO_ROOT/ops/projects/health/verify-workspace.sh"
+}
+
+@test "workspace verification finds renamed panes by role only in the exact session" {
+    isolated_tmux ws-dev ws-dev-restart-helper-1
+    "$REAL_TMUX" -S "$SOCK" select-pane -t '=ws-dev:' -T 'changed | title'
+    "$REAL_TMUX" -S "$SOCK" set-option -p -t '=ws-dev:' @workspace_role app-logs
+    "$REAL_TMUX" -S "$SOCK" select-pane -t '=ws-dev-restart-helper-1:' -T ws-backend
+    {
+        echo 'SESSION=ws-dev'
+        fn_of "$REPO_ROOT/ops/projects/health/verify-workspace.sh" _first_alive_pane
+        echo '_first_alive_pane "$@"'
+    } >"$BATS_TEST_TMPDIR/find.sh"
+    run env PATH="$STUBS:$PATH" bash "$BATS_TEST_TMPDIR/find.sh" APP-logs app-logs
+    [ "$status" -eq 0 ]
+    [ "$output" = app-logs ]
+    run env PATH="$STUBS:$PATH" bash "$BATS_TEST_TMPDIR/find.sh" ws-backend
+    [ "$status" -eq 1 ]
+    "$REAL_TMUX" -S "$SOCK" select-pane -t '=ws-dev:' -T APP-LOG
+    run env PATH="$STUBS:$PATH" bash "$BATS_TEST_TMPDIR/find.sh" APP-LOG app-logs
+    [ "$output" = APP-LOG ]
+}
+
+@test "restart refuses to launch after a failed stop in foreground and worker mode" {
+    local root="$BATS_TEST_TMPDIR/projects"
+    mkdir -p "$root/workspace" "$root/tmux"
+    cp "$WS/restart.sh" "$WS/config.sh" "$root/workspace/"
+    cp "$WS/../lib.sh" "$root/"
+    printf 'exit 7\n' >"$root/workspace/stop.sh"
+    printf 'echo "opened $*" >>"%s"\n' "$LOG" >"$root/tmux/master.sh"
+    stub tmux 'exit 1'
+    run env PATH="$STUBS:$PATH" bash "$root/workspace/restart.sh"
+    [ "$status" -ne 0 ]
+    run env PATH="$STUBS:$PATH" bash "$root/workspace/restart.sh" --worker
+    [ "$status" -ne 0 ]
+    [ ! -s "$LOG" ]
+
+    printf 'exit 0\n' >"$root/workspace/stop.sh"
+    run env PATH="$STUBS:$PATH" bash "$root/workspace/restart.sh" --worker
+    [ "$status" -eq 0 ]
+    grep -Fxq 'opened --detached' "$LOG"
 }

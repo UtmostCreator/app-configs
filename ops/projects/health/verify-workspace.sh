@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-# verify-workspace.sh
-#
-# Checks that every backend workspace service is healthy.
-# Emits  SUCCESS  or  NEEDS RESTART  for each check, with the exact
-# command to fix anything that is failing.
-#
-# Auto-runs in the ws-shell pane when `ws` opens.
-# Re-run manually at any time:  ws-verify
+# ws-verify checks the development workspace before the backend Git workflow.
+# The monitor requests JSON. Interactive runs include suggested fixes.
 
 set -uo pipefail
 
@@ -341,18 +335,10 @@ _dns_fix_hint() {
     printf 'open -a Herd && herd start\n'
 }
 
-# Returns the port= value from Herd's user dnsmasq.conf.
-# Defaults to "53" when the port= line is absent (Herd's out-of-box default).
 _dnsmasq_conf_port() {
-    grep -E "^port=" "$HERD_DNSMASQ_CONF" 2>/dev/null \
+    grep -E "^port=" "$WS_HERD_DNSMASQ_CONF" 2>/dev/null \
         | cut -d= -f2 | tr -d '[:space:]' \
-        || echo "53"
-}
-
-# Returns the port directive from /etc/resolver/test.
-# Defaults to "53" when absent (macOS default: query port 53).
-_resolver_test_port() {
-    grep -E "^port " "$WS_RESOLVER_TEST_FILE" 2>/dev/null | awk '{print $2}' || echo "$WS_DNSMASQ_DEFAULT_PORT"
+        || echo "$WS_DNSMASQ_DEFAULT_PORT"
 }
 
 # retry <max> <sleep_secs> <cmd …>
@@ -440,14 +426,6 @@ INTEGRATION_HOST="${INTEGRATION_APP_URL#https://}"
 INTEGRATION_HOST="${INTEGRATION_HOST#http://}"
 INTEGRATION_HOST="${INTEGRATION_HOST%%/*}"
 
-# ── Herd dnsmasq config ────────────────────────────────────────────────────────
-# Herd's bundled dnsmasq provides wildcard *.test DNS (address=/.test/127.0.0.1).
-# Hostnames pinned in /etc/hosts resolve regardless of dnsmasq state:
-#   echo '127.0.0.1 newsite.test' | sudo tee -a /etc/hosts
-#   sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder
-HERD_DNSMASQ_CONF="$WS_HERD_DNSMASQ_CONF"
-DNSMASQ_DEFAULT_PORT="$WS_DNSMASQ_DEFAULT_PORT" # Herd default
-
 # ── Header ────────────────────────────────────────────────────────────────────
 if [[ "$RENDER_TEXT" == "1" ]]; then
     printf "\n${BOLD}╔══════════════════════════════════════════════╗${RESET}\n"
@@ -456,32 +434,22 @@ if [[ "$RENDER_TEXT" == "1" ]]; then
     printf "${BOLD}╚══════════════════════════════════════════════╝${RESET}\n"
 fi
 
-# =============================================================================
-# 1. tmux workspace integrity
-# =============================================================================
 _section "tmux workspace"
 
-_pane_alive() {
-    local title="$1"
-    local dead
-    dead="$(tmux list-panes -a \
-        -F '#{session_name}	#{pane_title}	#{@ws_workspace_role}	#{pane_dead}' 2>/dev/null \
-        | awk -F'\t' -v s="$SESSION" -v t="$title" \
-            '$1==s && ($2==t || $3==t) { print $4; exit }')"
-    [[ "$dead" == "0" ]]
-}
-
+# Titles can change after startup. Match the launcher's role and the older
+# role key too, preserving the caller's preference order for display.
 _first_alive_pane() {
-    local title dead
-    for title in "$@"; do
-        dead="$(tmux list-panes -a \
-            -F '#{session_name}|#{pane_title}|#{@ws_workspace_role}|#{pane_dead}' 2>/dev/null \
-            | awk -F'|' -v s="$SESSION" -v t="$title" \
-                '$1==s && ($2==t || $3==t) { print $4; exit }')"
-        if [[ "$dead" == "0" ]]; then
-            printf '%s\n' "$title"
-            return 0
-        fi
+    local panes name dead role legacy title
+    panes="$(tmux list-panes -s -t "=$SESSION:" \
+        -F '#{pane_dead}|#{@workspace_role}|#{@ws_workspace_role}|#{pane_title}' 2>/dev/null)" || return 1
+    for name in "$@"; do
+        while IFS='|' read -r dead role legacy title; do
+            [[ "$dead" == 0 ]] || continue
+            if [[ "$name" == "$role" || "$name" == "$legacy" || "$name" == "$title" ]]; then
+                printf '%s\n' "$name"
+                return 0
+            fi
+        done <<<"$panes"
     done
     return 1
 }
@@ -492,30 +460,28 @@ else
     _fail "tmux session" "session not found" "ws"
 fi
 
-_LOG_PANE="$(_first_alive_pane "APP-logs" "APP-LOGS" "ws-logs" "APP-LOG" "ws-log" || true)"
+LOG_PANE_NAMES=("APP-logs" "$WS_PANE_LOG" "APP-LOGS" "ws-logs" "APP-LOG" "ws-log")
+_LOG_PANE="$(_first_alive_pane "${LOG_PANE_NAMES[@]}" || true)"
 if [[ -n "$_LOG_PANE" ]]; then
     _ok "pane: ${_LOG_PANE}" "alive"
 else
     _fail "pane: APP-logs" "dead or missing" "tmux kill-session -t ws-dev && ws"
 fi
 
-_HERD_PANE="$(_first_alive_pane "backend-HERD" "ws-backend" || true)"
+_HERD_PANE="$(_first_alive_pane "backend-HERD" "$WS_PANE_BACKEND" || true)"
 if [[ -n "$_HERD_PANE" ]]; then
     _ok "pane: ${_HERD_PANE}" "alive"
 else
     _fail "pane: ws-backend" "dead or missing" "tmux kill-session -t ws-dev && ws"
 fi
 
-_NUXT_PANE="$(_first_alive_pane "backend-FRONTEND" "ws-frontend" || true)"
+_NUXT_PANE="$(_first_alive_pane "backend-FRONTEND" "$WS_PANE_FRONTEND" || true)"
 if [[ -n "$_NUXT_PANE" ]]; then
     _ok "pane: ${_NUXT_PANE}" "alive"
 else
     _fail "pane: ws-frontend" "dead or missing" "tmux kill-session -t ws-dev && ws"
 fi
 
-# =============================================================================
-# 2. Herd — nginx · PHP-FPM · DNS
-# =============================================================================
 _section "Herd — nginx · PHP-FPM · DNS"
 
 # Herd desktop process (explicitly report app state so closing Herd is visible
@@ -554,14 +520,8 @@ else
     _fail "PHP-FPM" "no master process" "ws-stop-stack && ws-stack"
 fi
 
-# ── dnsmasq (Herd wildcard DNS) ──────────────────────────────────────────────
-# Herd's bundled dnsmasq provides wildcard *.test DNS (address=/.test/127.0.0.1).
-#
-# FAIL — dnsmasq not running:
-#   open -a Herd && herd start && ws-verify
-# ─────────────────────────────────────────────────────────────────────────────
 _CONF_PORT="$(_dnsmasq_conf_port)"
-# Wait up to 16s for dnsmasq — herd start launches it asynchronously
+# Herd starts dnsmasq asynchronously. Fast mode caps retries.
 _retry 8 2 _dnsmasq_running || true
 _DNSMASQ_RUNNING="$(pgrep -q dnsmasq 2>/dev/null && echo yes || echo no)"
 
@@ -605,9 +565,6 @@ else
     fi
 fi
 
-# =============================================================================
-# 3. Docker · Colima · Redis
-# =============================================================================
 _section "Docker · Colima · Redis"
 
 if ! command -v docker >/dev/null 2>&1; then
@@ -643,9 +600,6 @@ else
     fi
 fi
 
-# =============================================================================
-# 4. backend dev server (Vite · backend)
-# =============================================================================
 _section "backend dev server (Vite · backend)"
 
 # Node process inside backend working directory (retried — npm spawns node after a moment)
@@ -682,9 +636,6 @@ else
     _fail "backend app HTTP" "${WS_APP_URL} not responding" "ws-stop-stack && ws-stack"
 fi
 
-# =============================================================================
-# 5. Frontend (Frontend)
-# =============================================================================
 _section "Integration"
 
 if _INTEGRATION_RESOLVED="$(_resolve_host_ip "$INTEGRATION_HOST" 2>/dev/null)"; then
@@ -726,9 +677,6 @@ case "$_INTEGRATION_HTTP" in
         ;;
 esac
 
-# =============================================================================
-# 6. Frontend
-# =============================================================================
 _section "Frontend (Frontend)"
 
 _FRONTEND_PID="$(_frontend_process_pid)"
@@ -853,9 +801,6 @@ else
         "ws-stop-frontend && ws-frontend"
 fi
 
-# =============================================================================
-# 7. Endpoint response checks (10s)
-# =============================================================================
 _section "Endpoint response checks (10s)"
 
 _EP_TIMEOUT="10"
@@ -888,9 +833,6 @@ else
     _fail "Frontend endpoint" "${_EP_FRONTEND_URL} → HTTP ${_FE_HTTP:-000} (expected 200)" "ws-stop-frontend && ws-frontend"
 fi
 
-# =============================================================================
-# 8. Frontend cache token
-# =============================================================================
 _section "Frontend cache token"
 
 _BACKEND_ENV="$WS_BACKEND_APP_DIR/.env"
@@ -925,12 +867,9 @@ if [[ -n "$_BACKEND_CACHE_TOKEN" && -n "$_FE_CACHE_TOKEN" ]]; then
     fi
 fi
 
-# =============================================================================
-# 9. Log watcher
-# =============================================================================
 _section "Log watcher"
 
-_LOG_PANE="$(_first_alive_pane "APP-logs" "APP-LOGS" "ws-logs" "APP-LOG" "ws-log" || true)"
+_LOG_PANE="$(_first_alive_pane "${LOG_PANE_NAMES[@]}" || true)"
 if [[ -n "$_LOG_PANE" ]]; then
     _ok "log watcher" "${_LOG_PANE} pane alive"
 else

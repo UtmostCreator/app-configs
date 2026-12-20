@@ -83,6 +83,7 @@ mise.local.toml
 # Installed AI agent and skill guidance (Glyphbrace, Claude, Codex, Copilot,
 # OpenCode). Kept local per checkout; never committed.
 /.claude/agents/
+/.claude/agents_disabled/
 /.claude/skills/
 /.codex/
 /.agents/

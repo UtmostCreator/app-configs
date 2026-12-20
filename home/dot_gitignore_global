@@ -51,3 +51,5 @@ graphify-out/
 
 .claude/settings.local.json
 .opencode/node_modules/
+
+**/.claude/settings.local.json

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0043
+  kind: guide
+  status: active
+  summary: "WSL2 bootstrap: what success looks like"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # WSL2 bootstrap: what success looks like
 
 Each run prints lines starting with "[bootstrap] step ...". Rows marked

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0099
+  kind: index
+  status: active
+  summary: "Locate reference material for application settings and shortcuts"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Reference Material
 
 This directory contains non-runtime reference and learning material.

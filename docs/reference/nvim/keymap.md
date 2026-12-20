@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0054
+  kind: reference
+  status: active
+  summary: "Neovim Keymap Reference — VS Code (PhpStorm-style) to Neovim"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Neovim Keymap Reference — VS Code (PhpStorm-style) to Neovim
 
 > **Reference document.** Generated against **Neovim 0.12 defaults** under **Strategy E:

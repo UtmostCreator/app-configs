@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0021
+  kind: ticket
+  status: closed
+  summary: "ssh-agent installer injection and data safety (P0)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0021: ssh-agent installer injection and data safety (P0)

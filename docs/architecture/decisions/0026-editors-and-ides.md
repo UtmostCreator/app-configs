@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [8, 11, 19, 21, T-0037, T-0042]
+documentation:
+  schema_version: 1
+  id: ADR-0026
+  kind: adr
+  status: partly-decided
+  summary: "Editors and IDEs: VS Code, Neovim, Android Studio on Linux"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0026: Editors and IDEs: VS Code, Neovim, Android Studio on Linux
 Status: partly-decided (2026-11-21: the Notepad++ Windows row is owner-decided; every other row is proposed and nothing else is built) · Date: 2026-11-16 · Sources: tool-selection design round 3
 

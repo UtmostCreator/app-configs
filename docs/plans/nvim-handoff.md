@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0025
+  kind: plan
+  status: proposed
+  summary: "Neovim Migration — Session Handoff"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Neovim Migration — Session Handoff
 
 Session entry point. Read this file first. It is self-contained: you can start Phase 0 from this

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0045
+  kind: ticket
+  status: in_progress
+  summary: "WSL: systemd requirement and codebase-memory-mcp units (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0045: WSL: systemd requirement and codebase-memory-mcp units (bug)

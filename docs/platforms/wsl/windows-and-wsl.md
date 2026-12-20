@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0045
+  kind: guide
+  status: active
+  summary: "Windows and WSL2: choices"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Windows and WSL2: choices
 
 The WSL distro = NixOS-WSL, the same path as the NixOS desktop (sys-setup + standalone HM). Plan: T-0047. Items marked (planned) are not built.

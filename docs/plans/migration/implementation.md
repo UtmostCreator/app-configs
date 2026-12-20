@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0020
+  kind: plan
+  status: active
+  summary: "Dotfiles Migration — Implementation Plan (v2)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Dotfiles Migration — Implementation Plan (v2)
 
 A phased, checkboxed working document for migrating the dotfiles repo to a `chezmoi + mise + Nix/Home Manager + nix-darwin + Lefthook` stack.

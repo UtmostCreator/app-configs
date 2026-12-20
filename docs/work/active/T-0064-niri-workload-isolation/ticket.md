@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0064
+  kind: ticket
+  status: in_progress
+  summary: "Protect the integrated Niri session from runaway developer workloads"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0064: Protect the integrated Niri session from runaway developer workloads

@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0070
+  kind: evidence
+  status: recorded
+  summary: "T-0038 evidence (2026-11-21, base main b89c510)"
+  relations:
+    related: [T-0038]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0038 evidence (2026-11-21, base main b89c510)
 
 Home Manager activation drvPaths, same flake.lock, before and after moving colima behind isDarwin:

@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0026
-  kind: template
-  status: template
-  summary: Templates
+  kind: index
+  status: active
+  summary: "Templates"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Templates
 
 Seeded by Glyphbrace, filled by you. Copy one next to the work it describes; do not fill a

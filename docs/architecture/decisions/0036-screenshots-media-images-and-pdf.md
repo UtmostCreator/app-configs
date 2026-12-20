@@ -11,7 +11,17 @@ amends: [11]
 supersedes: []
 superseded_by: []
 related: [13, 14, 19, 20, 21, 45, 46, 47, 49, T-0032, T-0042]
+documentation:
+  schema_version: 1
+  id: ADR-0036
+  kind: adr
+  status: partly-decided
+  summary: "Screenshots, media, images and PDF: Flameshot, Preview, Edge PDF, IINA, Paint.NET"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0036: Screenshots, media, images and PDF: Flameshot, Preview, Edge PDF, IINA, Paint.NET
 Status: partly-decided (Windows personal screenshots, macOS PDF and four exceptions are decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 (the ShareX rejection reason, "Flameshot runs everywhere", is no longer true: no macOS cask) · Sources: tool-selection design round 3
 

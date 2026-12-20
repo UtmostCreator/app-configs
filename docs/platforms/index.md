@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0027
+  kind: index
+  status: active
+  summary: "Choose the setup instructions for a host platform"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Setup
 
 For the fresh Niri laptop start with [Claude and install preparation](nixos/niri-install.md). For the other hosts, start with [`base.md`](base.md), then your platform. Scope: [project scope](../architecture/project-scope.md).

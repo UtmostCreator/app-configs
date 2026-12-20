@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0013
+  kind: guide
+  status: active
+  summary: "System time zone (Europe/London)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # System time zone (Europe/London)
 
 This repo ships a reproducible system time-zone default of **Europe/London**.

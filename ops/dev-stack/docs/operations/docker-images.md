@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0108
+  kind: reference
+  status: recorded
+  summary: "Review Docker images used in the external development stack"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Docker images
 
 > **Reference only, not runnable.** These pages describe a Docker Compose dev stack whose

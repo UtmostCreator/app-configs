@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0095
+  kind: reference
+  status: recorded
+  summary: "Find package owners recorded during the migration"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Package ownership matrix (final)
 
 Reviewed copy of `repo-docs/migration-package-ownership.draft.md`. Phase 6 reads

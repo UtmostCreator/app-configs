@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0042
+  kind: guide
+  status: active
+  summary: "WinUtil (optional reference, manual)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # WinUtil (optional reference, manual)
 
 Owner request 2026-11-16: "add separate link for windows to allow tools selection and installation or reference his repo".

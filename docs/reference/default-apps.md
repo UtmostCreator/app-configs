@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0050
+  kind: reference
+  status: active
+  summary: "Default applications"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Default applications
 
 How this repo sets the OS "default app" for a file type or URL scheme, per

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0056
+  kind: reference
+  status: active
+  summary: "Kanto ORA4 USB audio"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Kanto ORA4 USB audio
 
 Tools shipped for this device (Linux desktop profile, see `gui.nix`):

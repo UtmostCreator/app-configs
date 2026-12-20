@@ -11,7 +11,17 @@ amends: [2, 10, 11, 18]
 supersedes: []
 superseded_by: []
 related: []
+documentation:
+  schema_version: 1
+  id: ADR-0019
+  kind: adr
+  status: decided
+  summary: "Platform scope: Linux, macOS and WSL2 first; Windows stays bounded"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0019: Platform scope: Linux, macOS and WSL2 first; Windows stays bounded
 Status: decided (owner decision 2026-11-16) · Date: 2026-11-16 · Amends: ADR-0002, ADR-0010, ADR-0011, ADR-0018 · Sources: owner decision 2026-11-16, [project scope](../project-scope.md)
 

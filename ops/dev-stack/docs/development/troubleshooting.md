@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0107
+  kind: reference
+  status: recorded
+  summary: "Diagnose issues with the external development stack"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Troubleshooting
 
 > **Reference only, not runnable.** These pages describe a Docker Compose dev stack whose

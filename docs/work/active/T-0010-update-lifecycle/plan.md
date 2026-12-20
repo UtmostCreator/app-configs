@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0067
+  kind: plan
+  status: active
+  summary: "T-0010 update-all lifecycle, locking and rollback: execution plan"
+  relations:
+    related: [T-0010]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0010 update-all lifecycle, locking and rollback: execution plan
 
 - **Status:** draft

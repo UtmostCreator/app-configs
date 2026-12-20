@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0056
+  kind: ticket
+  status: pending_review
+  summary: "Remove the DeepSeek harness (DSH) and its remote access, for now (chore)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0056: Remove the DeepSeek harness (DSH) and its remote access, for now (chore)

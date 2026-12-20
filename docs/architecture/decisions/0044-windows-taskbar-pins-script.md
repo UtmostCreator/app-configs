@@ -11,7 +11,17 @@ amends: [11]
 supersedes: []
 superseded_by: []
 related: [19, 20, 21, 36, 43, T-0041]
+documentation:
+  schema_version: 1
+  id: ADR-0044
+  kind: adr
+  status: decided-unverified
+  summary: "Windows taskbar: a user-run script pins the profile's apps and unpins Edge, Copilot and Outlook"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0044: Windows taskbar: a user-run script pins the profile's apps and unpins Edge, Copilot and Outlook
 Status: decided-unverified 2026-11-21 (owner: "add pins for task panel for the apps we install that are avaiable and if we can add script to unpin from it copilot and edge as well as outlook"; the pin policy is not yet confirmed on Windows 11 Home) · Date: 2026-11-21 · Cites: ADR-0019 (Windows additions need an ADR and an owner decision) · Amends: ADR-0011 (registry tweaks: two HKCU policy values) · Sources: [Configure pinned apps on the taskbar](https://learn.microsoft.com/en-us/windows/configuration/taskbar/pinned-apps) (read 2026-11-21), `Get-StartApps` and the shell verbs on this PC (Windows 11 Home 26H2, build 26300)
 

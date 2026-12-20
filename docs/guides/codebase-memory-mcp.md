@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0008
+  kind: guide
+  status: active
+  summary: "Codebase Memory MCP dashboard and updates"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Codebase Memory MCP dashboard and updates
 
 Open <http://127.0.0.1:9749/?tab=stats>. On Linux, Home Manager enables
@@ -18,7 +30,7 @@ journalctl --user -u codebase-memory-mcp-ui.service -n 40
 `codebase-memory-mcp-update.timer` checks stable GitHub releases every Monday
 at 10:00 local time, with up to 15 minutes of jitter. Missed runs happen at the
 next login. The updater validates release asset URLs and SHA-256 metadata for
-Linux and macOS before atomically refreshing
+Linux and macOS before refreshing
 `nix/packages/codebase-memory-mcp/release.json`; Nix verifies the downloaded
 archive against that hash. It does not use the binary's self-updater because
 the installed executable belongs to the immutable Nix store.
@@ -27,25 +39,27 @@ glibc. If that asset or its verified checksum is missing, the updater keeps
 the current pin. Native package builds run the pinned binary's version check
 before Home Manager can activate it.
 
-With `--apply` (what the timer runs), a changed release is written to the lock.
-If the pinned archive changes or the installed binary reports a different
-version or fails to start, Home Manager is switched for the
-detected host (`-b hm-bak`, after the nix-profile conflict check) and the
-dashboard is restarted. Home Manager applies the current configuration in this
-checkout, including other local configuration edits. No flake inputs are
-updated and nothing is pushed. It takes the same state lock as `sys-update`,
-so the two never run together.
-On macOS the updater only runs `home-manager switch`: the dashboard service is
-a Linux systemd user unit, so there is no restart or dashboard probe.
+With `--apply` (what the timer runs), the updater takes the same state lock
+as `sys-update` and checks for staged or unstaged edits to `release.json`.
+If it finds edits, it exits before writing the pin or switching Home Manager.
+Both updaters need the same state directory to coordinate. Flock mode can
+recover a dead flock-mode owner. If a mkdir-only run leaves `lock.d` behind,
+check that the updater has stopped before removing it.
 
-The lock is never left modified, because a dirty worktree stops the next
-`sys-update`. If `home-manager switch` fails, the previous `release.json` is
-put back. Once the switch succeeds, the lock is committed on its own
-(`chore(nix): update codebase-memory-mcp release to …`), provided it matched
-HEAD before the run; a lock with local edits is left for you to commit. If the
-restart, dashboard probe or version check then fails, the new generation stays
-active and the committed lock records it; the updater says so on stderr and
-points at `home-manager generations` for going back.
+If the archive changes or the installed version differs, the updater runs
+Home Manager for the detected host with `-b hm-bak` after checking for Nix
+profile conflicts. The switch applies the current checkout, including other
+local configuration edits. On Linux the updater restarts and probes the
+dashboard after committing. On macOS it checks the activated binary without
+a dashboard restart or probe.
+
+If the switch or commit fails, the updater restores the previous pin when
+the file still contains its update. If the file changed during activation
+or restoration fails, the diagnostic gives the saved pin's location.
+Restoring the previous pin leaves the Home Manager generation as it was at
+the end of the switch attempt. If restart, dashboard probing or the activated
+version check fails after the commit, the committed pin records the
+new generation. Use `home-manager generations` to find the previous generation.
 The timer finds the checkout through `chezmoi source-path`, so the clone can
 live anywhere chezmoi is configured to use.
 

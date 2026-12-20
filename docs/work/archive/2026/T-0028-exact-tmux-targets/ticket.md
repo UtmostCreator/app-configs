@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0028
+  kind: ticket
+  status: closed
+  summary: "Exact tmux targets in project workspace scripts (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0028: Exact tmux targets in project workspace scripts (bug)

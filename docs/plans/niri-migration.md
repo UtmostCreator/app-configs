@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0022
+  kind: plan
+  status: active
+  summary: "NixOS and Niri migration"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # NixOS and Niri migration
 
 Build one locked `nixosConfigurations.linux-niri` for the laptop, with a dedicated integrated Home Manager user and Disko storage. The existing NixOS/GNOME PC is the working machine throughout preparation, installation and recovery. It can build the target and run Claude while the destination reboots. Start with the [installation runbook](../platforms/nixos/niri-install.md).

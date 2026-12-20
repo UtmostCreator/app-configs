@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [45, 46, 47, 48, 49]
+documentation:
+  schema_version: 1
+  id: ADR-0013
+  kind: adr
+  status: trial
+  summary: "Desktop shell, bar and notifications: trial order, not yet selected"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0013: Desktop shell, bar and notifications: trial order, not yet selected
 Status: trial (user decision 2026-11-15 on the order only) · Date: 2026-11-15 · Sources: `docs/plans/niri-migration.md` (shell, ownership and decisions sections), `docs/research/desktop-migration-claim-audit.md`, `docs/research/nix-config-borrow-analysis.md`
 

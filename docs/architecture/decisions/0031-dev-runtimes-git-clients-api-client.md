@@ -11,7 +11,17 @@ amends: [11]
 supersedes: []
 superseded_by: []
 related: [14, 16, 19, 21, T-0042, T-0051]
+documentation:
+  schema_version: 1
+  id: ADR-0031
+  kind: adr
+  status: proposed
+  summary: "Dev runtimes, Git clients and API client"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0031: Dev runtimes, Git clients and API client
 Status: proposed (no row is owner-decided; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the Git for Windows conflict) · Sources: tool-selection design round 3
 

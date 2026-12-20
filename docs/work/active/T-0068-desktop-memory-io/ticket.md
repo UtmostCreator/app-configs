@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0068
+  kind: ticket
+  status: in_progress
+  summary: "Reduce GNOME desktop memory and I/O contention"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0068: Reduce GNOME desktop memory and I/O contention

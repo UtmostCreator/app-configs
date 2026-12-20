@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0085
+  kind: plan
+  status: active
+  summary: "T-0047 NixOS-WSL, desktop-first: execution plan"
+  relations:
+    related: [T-0047]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0047 NixOS-WSL, desktop-first: execution plan
 
 - **Status:** WSL2 setup complete and verified after landing at 531c4d8 (2026-11-16); pending (b), the owner sign-ins and decisions, then the open ACs (see "Final design and outcome")

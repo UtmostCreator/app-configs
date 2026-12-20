@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0013
+  kind: ticket
+  status: closed
+  summary: "detect-host validation (P0)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0013: detect-host validation (P0)

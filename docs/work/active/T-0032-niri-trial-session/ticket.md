@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0032
+  kind: ticket
+  status: in_progress
+  summary: "Prove the Niri installation and trial session"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0032: Prove the Niri installation and trial session

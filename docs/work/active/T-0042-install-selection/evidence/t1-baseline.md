@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0071
+  kind: evidence
+  status: recorded
+  summary: "T-0042 T1: baselines and the selection-input spike"
+  relations:
+    related: [T-0042]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0042 T1: baselines and the selection-input spike
 
 Gate evidence for AC0. Nothing in nix/ was changed in the repository; the spike ran in a

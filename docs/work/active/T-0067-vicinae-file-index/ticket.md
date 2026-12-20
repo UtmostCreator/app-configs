@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0067
+  kind: ticket
+  status: pending_review
+  summary: "Bound Vicinae file indexing on Linux"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0067: Bound Vicinae file indexing on Linux

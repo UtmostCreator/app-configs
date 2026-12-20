@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0011
+  kind: guide
+  status: active
+  summary: "Set up fish, zsh, Bash and the shared shell prompt"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Shell setup
 
 ## Stack

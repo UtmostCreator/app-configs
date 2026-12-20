@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0091
+  kind: plan
+  status: active
+  summary: "Heavy job isolation implementation plan"
+  relations:
+    related: [T-0076]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0076 plan
 
 Status: steps 1, 4, 5 and 6 done, step 2 mostly done. Step 7 is activated, with

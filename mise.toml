@@ -1,11 +1,7 @@
-# Tool versions are intentionally NOT pinned in the repo mise.toml so that
-# repo tasks (doctor, lint, sync, etc.) work on any host without forcing a
-# specific PHP build. Per-user runtime pins live under
-# `home/dot_config/mise/config.toml.tmpl` (chezmoi-managed) so each machine
-# picks its own version without polluting this shared file.
+# Repository tasks inherit the host's runtime selection. The managed user
+# template leaves [tools] empty and Home Manager supplies Node.js on Nix hosts.
 #
-# If you need a strict per-repo PHP/Node/etc. pin (e.g. for CI), uncomment
-# and set the version below.
+# For a project-specific runtime selection, set the version below.
 #
 # [tools]
 # php = "8.4"
@@ -30,11 +26,11 @@ run = "bash ops/lint-shell.sh"
 
 [tasks."test:bash"]
 description = "Run bats tests for shell scripts (deterministic, no live hardware)"
-# Fails when bats is missing (see ops/run-bats.sh); it never reports a skip as success.
+# A missing Bats runner fails the task. Individual tests can report skips.
 run = "bash ops/run-bats.sh"
 
 [tasks.ci]
-description = "Everything CI runs: invariants, shell lint, bats, flake check, host evaluation"
+description = "Run fast CI checks including shell lint, Bats and Nix checks"
 run = "bash ops/ci.sh"
 
 [tasks."ci:local"]
@@ -48,6 +44,10 @@ run = "res arch check --grade source --loc --fragmentation --subdirs-warn-at 12 
 [tasks."history:report"]
 description = "Sanitised shell-history workflow report for this machine (aggregates only)"
 run = 'python3 -I ops/history-report.py --auto --out "${XDG_STATE_HOME:-$HOME/.local/state}/history-report" && echo "open: ${XDG_STATE_HOME:-$HOME/.local/state}/history-report/report.md"'
+
+[tasks."docs:frontmatter"]
+description = "Validate documentation metadata, IDs and ADR status with RestSift"
+run = "python3 ops/check-docs-frontmatter.py"
 
 [tasks."repo:validate"]
 description = "Architecture invariant guard"
@@ -94,7 +94,7 @@ chezmoi apply
 # ─── Sync semantics: default safe preview, explicit apply path ──────────────
 
 [tasks."sync:dry-run"]
-description = "Preview full sync (chezmoi + HM/darwin + mise + lefthook) without mutating"
+description = "Preview sync without activation. Nix and other tools can populate caches."
 shell = "bash -c -o errexit"
 run = """
 set -e
@@ -115,8 +115,7 @@ case "$HOST" in
   macos)
     if command -v nix >/dev/null 2>&1 && [ -d nix ]; then
       # Same local install selection as sync:apply (ops/lib/selection.sh).
-      # darwin-rebuild check needs root; a dry-run build of the system needs
-      # nothing and changes nothing (T-0020).
+      # Preview the Darwin build without root or activation (T-0020).
       . ops/lib/selection.sh; selection_args
       nix build --no-link --dry-run --no-update-lock-file ./nix#darwinConfigurations.macos.system ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
       # sync:apply switches with darwin-rebuild; say so now, without failing the preview.
@@ -229,7 +228,7 @@ run = "mise run sync:dry-run"
 description = "Cold-start: ops/bootstrap.sh (default dry-run)"
 run = "bash ops/bootstrap.sh"
 
-# ─── One-shot install / update / cleanup (set-and-forget) ───────────────────
+# ─── Installation, update and cleanup ───────────────────
 
 [tasks.install]
 description = "Fully-automated unattended install (NixOS-aware). DRY_RUN=1 to preview."
@@ -287,8 +286,7 @@ run = "nix flake show ./nix"
 
 [tasks."nix:fmt"]
 description = "Format all Nix files (nixfmt RFC style)"
-# git ls-files, not nix/**/*.nix: mise runs tasks without globstar, so the
-# glob only reached 5 of 40 files.
+# Enumerate tracked files at every depth independently of shell glob settings.
 run = "git ls-files -z '*.nix' | xargs -0 nixfmt"
 
 [tasks."nix:lint"]
@@ -354,15 +352,9 @@ for tool in dive fx gum; do
 done
 """
 
-# ─── Observability tooling (npm-only; Phoenix + promptfoo stack) ────────────
-# promptfoo itself ships via Nix (nix/modules/home/dev.nix). The Arize Phoenix
-# CLIs exist only on npm, and global `npm install -g` fails on the Nix
-# read-only prefix — so they are pinned via mise's npm backend into the same
-# conf.d pattern as the optional tools above. Binaries provided:
-#   @arizeai/phoenix-cli -> px, phoenix-cli, pxi (Phoenix trace/span/dataset CLI)
-#   @arizeai/phoenix-mcp -> stdio MCP server for Phoenix (.mcp.json still uses
-#     npx so consuming repos need no mise; this pin is for offline/direct use)
-
+# Home Manager supplies promptfoo. Install the Phoenix CLI and MCP server
+# through mise's npm backend so they can use a writable user prefix.
+# Their selections live in conf.d/observability-tools.toml.
 [tasks."tools:observability:install"]
 description = "Install + pin npm-only Phoenix CLIs (@arizeai/phoenix-cli, @arizeai/phoenix-mcp) to ~/.config/mise/conf.d/observability-tools.toml"
 run = """

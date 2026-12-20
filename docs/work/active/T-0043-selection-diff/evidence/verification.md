@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0077
+  kind: evidence
+  status: recorded
+  summary: "T-0043 verification"
+  relations:
+    related: [T-0043]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0043 verification
 
 Run on the linux-desktop host from the feat/selection-diff worktree, with a

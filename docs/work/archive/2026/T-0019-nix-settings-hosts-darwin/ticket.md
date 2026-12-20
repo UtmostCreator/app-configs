@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0019
+  kind: ticket
+  status: closed
+  summary: "nix settings, hosts and darwin modules"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0019: nix settings, hosts and darwin modules

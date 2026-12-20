@@ -11,7 +11,17 @@ amends: [11]
 supersedes: []
 superseded_by: []
 related: [2, 19, 21, 22, 23, 24, 26, 28, 29, 31, 32, 33, 36, 37, 39, 44, T-0041]
+documentation:
+  schema_version: 1
+  id: ADR-0043
+  kind: adr
+  status: decided
+  summary: "Windows apps: one winget import manifest per profile, run by hand"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0043: Windows apps: one winget import manifest per profile, run by hand
 Status: decided 2026-11-21 (owner: "now create those manifests for installion home/work profiles") · Date: 2026-11-21 · Cites: ADR-0019 (Windows additions need an ADR and an owner decision) · Amends: ADR-0011 (manual app list), T-0041 ("no automation") · Sources: [apps.md](../../platforms/windows/apps.md), `winget show --id <id> --exact` on this PC 2026-11-21
 

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0025
+  kind: ticket
+  status: open
+  summary: "failure-prevention registry (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0025: failure-prevention registry (feature)

@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [12, 13, 23, 27, 28, 33, 36, 38, 41, 45, 46, 47, 48, T-0029, T-0030, T-0031, T-0032, T-0033]
+documentation:
+  schema_version: 1
+  id: ADR-0049
+  kind: adr
+  status: decided-unverified
+  summary: "Staged installation and recovery of linux-niri"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0049: Staged installation and recovery of linux-niri
 Status: decided-unverified · Date: 2026-11-22
 

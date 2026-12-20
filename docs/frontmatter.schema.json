@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "App-configs documentation",
+  "type": "object",
+  "required": ["documentation"],
+  "properties": {
+    "documentation": {
+      "type": "object",
+      "required": ["schema_version", "id", "kind", "status", "summary", "review"],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "id": { "type": "string", "pattern": "^(ADR|T|DOC|TPL)-[0-9]{4}$" },
+        "kind": {
+          "enum": ["adr", "ticket", "plan", "evidence", "findings", "reference", "guide", "index", "research", "template"]
+        },
+        "status": {
+          "enum": [
+            "active", "draft", "recorded", "template", "proposed", "parked", "open",
+            "in_progress", "blocked", "pending_review", "done", "closed", "superseded",
+            "partly_superseded", "decided", "decided-unverified", "partly-decided", "trial", "rejected"
+          ]
+        },
+        "summary": { "type": "string", "pattern": "\\S" },
+        "review": {
+          "type": "object",
+          "required": ["approval_ref", "summary_by"],
+          "properties": {
+            "approval_ref": { "type": "string", "pattern": "\\S" },
+            "summary_by": { "type": "string", "pattern": "\\S" }
+          }
+        },
+        "relations": {
+          "type": "object",
+          "properties": {
+            "related": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^(ADR|T|DOC|TPL)-[0-9]{4}$" }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "adr" } } },
+          "then": {
+            "properties": {
+              "id": { "pattern": "^ADR-" },
+              "status": { "enum": ["decided", "decided-unverified", "partly-decided", "proposed", "trial", "superseded", "rejected"] }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "ticket" } } },
+          "then": {
+            "properties": {
+              "id": { "pattern": "^T-" },
+              "status": {
+                "enum": ["open", "proposed", "in_progress", "blocked", "pending_review", "done", "closed", "partly_superseded", "superseded"]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

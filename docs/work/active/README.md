@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0037
-  kind: template
-  status: template
-  summary: Active work
+  kind: index
+  status: active
+  summary: "Create local tickets, assign stable IDs and keep plans with their evidence"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Active work
 
 One directory per work item. Create only the files the work needs; a temporary

@@ -11,7 +11,17 @@ amends: [27]
 supersedes: []
 superseded_by: []
 related: [14, 21, 23, 47, 48, 54]
+documentation:
+  schema_version: 1
+  id: ADR-0062
+  kind: adr
+  status: proposed
+  summary: "Linux system-wide text expansion"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0062: Linux system-wide text expansion
 Status: proposed · Date: 2026-12-08
 

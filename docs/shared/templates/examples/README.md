@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0028
-  kind: template
-  status: template
-  summary: Fictional examples
+  kind: index
+  status: active
+  summary: "Fictional examples"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Fictional examples
 
 These examples demonstrate the structure without creating a live project domain or

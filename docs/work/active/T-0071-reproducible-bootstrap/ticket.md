@@ -1,4 +1,18 @@
-# T-0071 — Reproducible Nix bootstrap inputs
+---
+documentation:
+  schema_version: 1
+  id: T-0071
+  kind: ticket
+  status: in_progress
+  summary: "Reproducible Nix bootstrap inputs"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
+Source: local
+
+# T-0071: Reproducible Nix bootstrap inputs
 
 Status: In progress. Implements [ADR-0067](../../../architecture/decisions/0067-reproducible-nix-bootstrap.md).
 Follow-up to T-0008 and input to T-0063.

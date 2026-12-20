@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0105
+  kind: reference
+  status: recorded
+  summary: "Review environment settings for the external development stack"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Environment
 
 > **Reference only, not runnable.** These pages describe a Docker Compose dev stack whose

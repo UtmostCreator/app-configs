@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [33, 40, 46, 47, 49]
+documentation:
+  schema_version: 1
+  id: ADR-0050
+  kind: adr
+  status: proposed
+  summary: "NixOS and Niri home directory layout"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0050: NixOS and Niri home directory layout
 Status: proposed · Date: 2026-11-22
 

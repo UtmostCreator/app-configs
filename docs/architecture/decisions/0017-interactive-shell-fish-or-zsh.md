@@ -5,11 +5,23 @@ status: trial
 date: 2026-11-16
 platforms: [linux, nixos, macos, wsl]
 areas: [shell]
+permits: [fish-trial, zsh-alternative, bash-fallback]
+forbids: []
 amends: []
 supersedes: []
 superseded_by: []
 related: [T-0036]
+documentation:
+  schema_version: 1
+  id: ADR-0017
+  kind: adr
+  status: trial
+  summary: "Interactive shell: fish as primary, on trial against zsh"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0017: Interactive shell: fish as primary, on trial against zsh
 Status: trial (owner decision 2026-11-16: fish was selected for testing purposes) · Date: 2026-11-16 · Sources: `docs/guides/shell-setup.md`, `home/dot_bashrc.tmpl`, `ops/system-setup.sh`, `ops/readiness.sh`, owner-supplied AI-assisted comparisons (estimates, not measurements)
 

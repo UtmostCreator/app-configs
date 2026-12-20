@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0022
+  kind: ticket
+  status: closed
+  summary: "tool ownership policy docs"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0022: tool ownership policy docs

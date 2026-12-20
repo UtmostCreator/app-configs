@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [12, 41, 49, 51, 66, T-0010, T-0029, T-0032, T-0066]
+documentation:
+  schema_version: 1
+  id: ADR-0063
+  kind: adr
+  status: decided-unverified
+  summary: "NixOS recovery by explicit generation retention"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0063 — NixOS recovery by explicit generation retention
 Status: decided-unverified · Date: 2026-12-13
 

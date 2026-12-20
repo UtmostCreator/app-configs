@@ -11,7 +11,17 @@ amends: [2, 10, 11, 19]
 supersedes: []
 superseded_by: []
 related: [16, 34, 35, T-0041, T-0042, T-0047, T-0048, T-0052, T-0055]
+documentation:
+  schema_version: 1
+  id: ADR-0020
+  kind: adr
+  status: decided-unverified
+  summary: "Windows safe settings: committed settings snapshot first, opt-in step W, rollback"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0020: Windows safe settings: committed settings snapshot first, opt-in step W, rollback
 Status: decided-unverified (owner decision 2026-11-16; not built. Once built, Appx removal and re-registration are unit-tested only, and the HKCU write path is verified by human check H1) · Date: 2026-11-16 · Amends: ADR-0002, ADR-0010, ADR-0011, ADR-0019 · Sources: T-0055, T-0048 windows.yaml, T-0052
 

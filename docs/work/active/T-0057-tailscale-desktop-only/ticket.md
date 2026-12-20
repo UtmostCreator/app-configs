@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0057
+  kind: ticket
+  status: pending_review
+  summary: "Enable Tailscale by default only on the personal desktop (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0057: Enable Tailscale by default only on the personal desktop (feature)

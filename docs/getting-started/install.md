@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0005
+  kind: guide
+  status: active
+  summary: "Install & maintenance guide"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Install & maintenance guide
 
 One place for: **install once unattended**, **keep it updated**, and **clean

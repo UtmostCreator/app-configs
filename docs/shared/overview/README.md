@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0019
-  kind: template
-  status: template
-  summary: Overview
+  kind: index
+  status: active
+  summary: "Overview"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Overview
 
 For work that crosses repositories, read [project interaction](project-interaction.md) first, together with [the documentation map](../../index.md).

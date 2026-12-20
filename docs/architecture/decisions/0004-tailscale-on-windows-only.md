@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [T-0047]
+documentation:
+  schema_version: 1
+  id: ADR-0004
+  kind: adr
+  status: decided-unverified
+  summary: "Tailscale runs on the Windows host only"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0004: Tailscale runs on the Windows host only
 Status: decided (not yet verified) · Date: 2026-11-15 · Sources: T-0047 ticket and plan, docs/platforms/wsl/windows-and-wsl.md
 

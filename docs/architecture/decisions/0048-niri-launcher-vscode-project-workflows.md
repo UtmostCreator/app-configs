@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [12, 13, 21, 26, 27, 45, 46, 47, 49, T-0031, T-0032]
+documentation:
+  schema_version: 1
+  id: ADR-0048
+  kind: adr
+  status: partly-decided
+  summary: "Niri launcher: feature-first Vicinae comparison and VS Code project-opening parity"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0048: Niri launcher: feature-first Vicinae comparison and VS Code project-opening parity
 Status: partly-decided (the existing Vicinae launcher stays for the current pilot to preserve workflows; permanent Niri launcher and clipboard-history provider are **not selected**) · Date: 2026-11-22 · Sources: ADR-0013/0027/0046/0047; `nix/modules/home/vicinae.nix`, `nix/modules/home/gui.nix`, [Vicinae features](https://github.com/vicinaehq/vicinae).
 

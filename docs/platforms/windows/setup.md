@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0040
+  kind: guide
+  status: active
+  summary: "Windows setup (shortest path)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Windows setup (shortest path)
 
 From a fresh Windows 11 install to cloning these repos over SSH and running

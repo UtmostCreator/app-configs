@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0024
-  kind: template
-  status: template
-  summary: Platform
+  kind: index
+  status: active
+  summary: "Platform"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Platform
 
 Cross-cutting mechanism that is not a business domain: graphql, caching, apis, auth,

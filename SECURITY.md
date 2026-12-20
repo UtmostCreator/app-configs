@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0093
+  kind: guide
+  status: active
+  summary: "Report a security issue and describe its impact"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Security Policy
 
 ## Reporting

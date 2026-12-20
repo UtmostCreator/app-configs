@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0014
+  kind: ticket
+  status: closed
+  summary: "validate-config rule enforcement"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0014: validate-config rule enforcement

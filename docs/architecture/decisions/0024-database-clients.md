@@ -11,7 +11,17 @@ amends: [11]
 supersedes: []
 superseded_by: []
 related: [19, 21, T-0042]
+documentation:
+  schema_version: 1
+  id: ADR-0024
+  kind: adr
+  status: partly-decided
+  summary: "Database clients: Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0024: Database clients: Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows
 Status: partly-decided (Beekeeper, DBeaver on macOS and HeidiSQL are decided-unverified and Sequel Ace is decided, owner 2026-11-16; the mysql CLI row is proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 (HeidiSQL changes from discarded to a permanent exception) · Sources: tool-selection design round 3
 

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0034
+  kind: ticket
+  status: superseded
+  summary: "WSL2 before/after state snapshot and backup runbook (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0034: WSL2 before/after state snapshot and backup runbook (feature)

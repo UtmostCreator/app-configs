@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0062
+  kind: research
+  status: recorded
+  summary: "niri shell: Dux Modular Shell vs Noctalia v5"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # niri shell: Dux Modular Shell vs Noctalia v5
 
 **Installation/selection status:** [ADR-0046](../architecture/decisions/0046-niri-desktop-installation-decision-register.md) is the current registry. This issue assessment is evidence for the Dux → Noctalia trial, **not** a permanent shell selection or proof that a reported issue remains open in the pinned release.

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0001
+  kind: index
+  status: active
+  summary: "Decision register, status definitions and rules for adding an ADR"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Architecture decision records
 
 Scope: [project scope](../project-scope.md) (ADR-0019). Short records of what was chosen, what lost and why. Most WSL items come from T-0047.
@@ -13,7 +25,7 @@ Scope: [project scope](../project-scope.md) (ADR-0019). Short records of what wa
 
 ## Frontmatter
 
-Every ADR starts with a YAML block. Keep the human "Status: ... · Date: ..." line under the title. The tags were chosen by hand from reading each ADR; no automated keyword analysis was used.
+Every ADR starts with a YAML block. Include the [common documentation fields](../../shared/operations/documentation-maintenance.md#front-matter) alongside the decision fields. Mirror the exact decision status in `documentation.status` and use the zero-padded ADR number for `documentation.id`. Keep the human "Status: ... · Date: ..." line under the title. The tags were chosen by hand from reading each ADR; no automated keyword analysis was used.
 
 | Key | Required | Meaning |
 |-----|:--------:|---------|

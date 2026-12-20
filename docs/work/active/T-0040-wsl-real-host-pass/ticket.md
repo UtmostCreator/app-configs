@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0040
+  kind: ticket
+  status: in_progress
+  summary: "Real WSL2 host acceptance pass (human verification)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0040: Real WSL2 host acceptance pass (human verification)

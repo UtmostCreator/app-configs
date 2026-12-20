@@ -11,6 +11,15 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [13, 19, 33, 37, 45, 51, 52, 54, 59, 63, 64, 68, 70, T-0064, T-0066, T-0068, T-0069, T-0076]
+documentation:
+  schema_version: 1
+  id: ADR-0069
+  kind: adr
+  status: proposed
+  summary: "Workstation resource safeguards, incident evidence and rollout"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
 
 # ADR-0069: Workstation resource safeguards, incident evidence and rollout

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0047
+  kind: reference
+  status: active
+  summary: "Application list (single-script install)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Application list (single-script install)
 
 Canonical list of every CLI tool and GUI app this repo installs, with the

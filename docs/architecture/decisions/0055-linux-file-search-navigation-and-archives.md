@@ -11,7 +11,17 @@ amends: [28]
 supersedes: []
 superseded_by: []
 related: [14, 21, 46, 47, 50, 54]
+documentation:
+  schema_version: 1
+  id: ADR-0055
+  kind: adr
+  status: proposed
+  summary: "Linux file search, navigation and archive management"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0055: Linux file search, navigation and archive management
 Status: proposed · Date: 2026-12-08
 

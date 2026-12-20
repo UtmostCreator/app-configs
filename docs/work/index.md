@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0039
-  kind: template
-  status: template
-  summary: Work
+  kind: index
+  status: active
+  summary: "Active tickets, implementation status and links to archived work"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Work
 
 **Niri migration cross-ticket status and installation choices:** [ADR-0046](../architecture/decisions/0046-niri-desktop-installation-decision-register.md) links T-0029–T-0033, existing shell/greeter decisions and the P0–P2 gaps. The ticket rows below retain their individual implementation status.
@@ -38,7 +39,7 @@ closes, move its directory from [`active/`](active/README.md) to
 | [T-0037: VS Code on WSL2: report a missing `code`, skip the extension installer (bug)](active/T-0037-vscode-on-wsl/ticket.md) | partly superseded by T-0047 (code check dropped); extension-installer skip on WSL still open | 2026-11 |
 | [T-0038: Colima darwin-only; confirm the Docker Compose plugin (bug)](active/T-0038-colima-darwin-only/ticket.md) | done (colima macOS-only, ~/.colima ignored on Linux/WSL, compose ships with docker; 2026-11-21); archive | 2026-11 |
 | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | NixOS-WSL pass done via T-0047 Slice 4 (2026-11-16); Ubuntu real-distro pass still needs a person on Windows | 2026-11 |
-| [T-0041: Windows-side copy-only app list (docs)](active/T-0041-windows-app-list/ticket.md) | not started (approved 2026-11-14, documentation only; apps.md not written, PowerToys/launcher question open) | 2026-11 |
+| [T-0041: Windows-side copy-only app list (docs)](active/T-0041-windows-app-list/ticket.md) | in progress (manual catalogue and profile manifests delivered under ADR-0043, acceptance review pending) | 2026-11 |
 | [T-0042: Install selection: committed profiles, a local per-host selection, first-run choice (feature)](active/T-0042-install-selection/ticket.md) | done, pending human (T1-T8 on main; real-Mac checks via T-0046; extension questions Q1-Q11 await owner, Q6 answered by T-0044) | 2026-11-14 |
 | [T-0043: sys-update --selection-diff: a read-only diff of the selection, and the applied-state record (feature)](active/T-0043-selection-diff/ticket.md) | done, pending human (landed on main 572be3f..2639d0c; pending a macOS run, a real bash 3.2 install run, a real apply that writes the record) | 2026-11 |
 | [T-0044: Remember linux-desktop versus linux-cli per machine (feature)](active/T-0044-remember-linux-host/ticket.md) | done, pending human (landed on main 17156d7..6ceea7b; pending a real headless Linux sys-install and a macOS bash 3.2 dry run) | 2026-11 |
@@ -71,5 +72,6 @@ closes, move its directory from [`active/`](active/README.md) to
 | [T-0074: Stabilise the Codebase Memory MCP dashboard](active/T-0074-codebase-memory-dashboard-stability/ticket.md) | health guard fixture-tested; live activation and diagnosis pending | 2026-12 |
 | [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | proposed, P1 (design documented; implementation and live safety/history gates pending) | 2026-12-16 |
 | [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | active on the GNOME desktop, guest test passed (daily-host trial and caller adoption pending) | 2026-12-19 |
+| [T-0077: Validate documentation front matter](active/T-0077-document-frontmatter/ticket.md) | pending review | 2026-12-20 |
 
 Archived tickets: see [archive/](archive/README.md).

@@ -11,6 +11,15 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [13, 19, 37, 45, 59, 64, 69, T-0032, T-0068, T-0069, T-0076]
+documentation:
+  schema_version: 1
+  id: ADR-0070
+  kind: adr
+  status: proposed
+  summary: "Desktop resource health display"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
 
 # ADR-0070: Desktop resource health display

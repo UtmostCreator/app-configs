@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [T-0047]
+documentation:
+  schema_version: 1
+  id: ADR-0005
+  kind: adr
+  status: decided
+  summary: "Commit tooling first, hooks everywhere"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0005: Commit tooling first, hooks everywhere
 Status: decided (Windows commit-tooling step built in ops/windows/bootstrap.ps1 and observed 2026-11-15, expected-results.md row 2) · Date: 2026-11-15 · Sources: docs/platforms/base.md, `.lefthook.yml`, `ops/hooks/pre-commit.sh`, `ops/install.sh` (steps 3, 9), T-0047 plan (task T2), `repo-docs/migration-source-of-truth.md` (line 77)
 

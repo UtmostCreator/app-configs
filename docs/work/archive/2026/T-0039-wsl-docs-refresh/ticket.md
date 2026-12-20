@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0039
+  kind: ticket
+  status: superseded
+  summary: "Refresh the WSL2 docs (docs)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0039: Refresh the WSL2 docs (docs)

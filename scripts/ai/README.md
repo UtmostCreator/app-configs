@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0100
+  kind: guide
+  status: active
+  summary: "Use repository statistics and the optional Codex status line"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # AI Scripts
 
 This directory holds the scripts listed below. Earlier revisions of this README described

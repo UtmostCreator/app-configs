@@ -11,7 +11,17 @@ amends: [36]
 supersedes: []
 superseded_by: []
 related: [12, 45, 46, 47, 49, 50, 54]
+documentation:
+  schema_version: 1
+  id: ADR-0057
+  kind: adr
+  status: proposed
+  summary: "Wayland screenshots and lightweight image editing"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0057: Wayland screenshots and lightweight image editing
 Status: proposed · Date: 2026-12-08
 

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0010
+  kind: guide
+  status: active
+  summary: "OpenClaw Telegram bot (Linux desktop)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # OpenClaw Telegram bot (Linux desktop)
 
 [OpenClaw](https://github.com/openclaw/openclaw) runs as a local gateway and

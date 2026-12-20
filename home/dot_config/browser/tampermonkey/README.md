@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0102
+  kind: guide
+  status: active
+  summary: "Locate Tampermonkey userscripts and their browser profile settings"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Tampermonkey Userscripts
 
 Scripts for the work-profile Tampermonkey extension, version `5.5.1`, ID

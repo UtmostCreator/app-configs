@@ -11,7 +11,17 @@ amends: [2, 6]
 supersedes: []
 superseded_by: []
 related: [T-0052, 19]
+documentation:
+  schema_version: 1
+  id: ADR-0016
+  kind: adr
+  status: decided-unverified
+  summary: "Native Windows Claude status line: the repo script through Git Bash"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0016: Native Windows Claude status line: the repo script through Git Bash, installed by the bootstrap
 Status: decided-unverified (owner decision 2026-11-16: "yes add claude statu line windows implement"; implemented, not yet run on this PC or seen in Windows Terminal) · Date: 2026-11-15 · Amends: ADR-0002, ADR-0006 · Sources: T-0052, code.claude.com/docs/en/statusline (Windows configuration)
 

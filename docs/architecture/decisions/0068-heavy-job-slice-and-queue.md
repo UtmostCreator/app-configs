@@ -11,7 +11,17 @@ amends: [54]
 supersedes: []
 superseded_by: []
 related: [37, 64, T-0064, T-0067, T-0068, T-0069, T-0076]
+documentation:
+  schema_version: 1
+  id: ADR-0068
+  kind: adr
+  status: decided-unverified
+  summary: "Separate budget and native queue for heavy developer jobs"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0068: Separate budget and native queue for heavy developer jobs
 Status: decided-unverified · Date: 2026-12-19 (owner accepted the revised proposal; active on the GNOME desktop, daily-host checks pending)
 

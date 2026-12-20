@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0001
+  kind: ticket
+  status: open
+  summary: "Audit remediation program (umbrella)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0001: Audit remediation program (umbrella)

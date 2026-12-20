@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [11, 17, 19, 21, T-0042]
+documentation:
+  schema_version: 1
+  id: ADR-0025
+  kind: adr
+  status: proposed
+  summary: "Terminal environment: terminal, multiplexer, prompt, font, PowerShell"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0025: Terminal environment: terminal, multiplexer, prompt, font, PowerShell
 Status: proposed (no row is owner-decided; nothing here is built) · Date: 2026-11-16 · Sources: tool-selection design round 3
 

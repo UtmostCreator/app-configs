@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0029
+  kind: ticket
+  status: in_progress
+  summary: "NixOS system ownership via nixosConfigurations (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0029: NixOS system ownership via nixosConfigurations (feature)

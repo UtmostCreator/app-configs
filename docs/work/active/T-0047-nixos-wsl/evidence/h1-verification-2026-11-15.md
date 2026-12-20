@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0083
+  kind: evidence
+  status: recorded
+  summary: "H1 verification after the two runs (2026-11-15)"
+  relations:
+    related: [T-0047]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # H1 verification after the two runs (2026-11-15)
 Read-only checks on the Windows PC after the elevated and normal runs.
 

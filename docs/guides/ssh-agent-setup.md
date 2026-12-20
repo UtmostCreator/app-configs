@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0012
+  kind: guide
+  status: active
+  summary: "SSH Agent Setup (Linux / macOS / WSL) — Reference"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # SSH Agent Setup (Linux / macOS / WSL) — Reference
 
 Long-form reference for the persistent ssh-agent setup. For the

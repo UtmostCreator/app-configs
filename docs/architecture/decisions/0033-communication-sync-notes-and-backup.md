@@ -11,7 +11,17 @@ amends: [11]
 supersedes: []
 superseded_by: []
 related: [19, 20, 21, 38, 46, 47, T-0041, T-0042]
+documentation:
+  schema_version: 1
+  id: ADR-0033
+  kind: adr
+  status: partly-decided
+  summary: "Communication, sync, notes and backup: Kopia plus Time Machine"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0033: Communication, sync, notes and backup: Kopia plus Time Machine
 Status: partly-decided (the backup choice is decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 (Telegram narrowed to P; the Syncthing deferral reversed; the T-0042 Q8 items for Vesktop, Slack and Zoom resolved) · Sources: tool-selection design round 3
 

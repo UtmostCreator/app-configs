@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0026
+  kind: guide
+  status: active
+  summary: "Base requirements (all systems)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Base requirements (all systems)
 
 ## Order

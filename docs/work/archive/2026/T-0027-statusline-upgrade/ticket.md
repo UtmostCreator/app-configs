@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0027
+  kind: ticket
+  status: closed
+  summary: "Claude statusline upgrade (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0027: Claude statusline upgrade (feature)

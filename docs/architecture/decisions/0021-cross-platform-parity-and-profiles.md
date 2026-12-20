@@ -11,7 +11,17 @@ amends: [11]
 supersedes: []
 superseded_by: []
 related: [14, 19, 20, 34, T-0029, T-0041, T-0042]
+documentation:
+  schema_version: 1
+  id: ADR-0021
+  kind: adr
+  status: partly-decided
+  summary: "Cross-platform parity, the native exception, host profiles and one owner per binary"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0021: Cross-platform parity, the native exception, host profiles and one owner per binary
 Status: partly-decided (P1, P2a, P3a, P4 and the P5a gate are owner-decided 2026-11-16; the P2b test wording, the P3b definitions, P5b and P6 are proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 · Sources: tool-selection design round 3, T-0042
 

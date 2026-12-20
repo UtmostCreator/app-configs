@@ -11,7 +11,17 @@ amends: [37]
 supersedes: []
 superseded_by: []
 related: [34, 47, 52, 54, T-0064]
+documentation:
+  schema_version: 1
+  id: ADR-0059
+  kind: adr
+  status: proposed
+  summary: "Linux system resource monitoring and diagnostics"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0059: Linux system resource monitoring and diagnostics
 Status: proposed · Date: 2026-12-08
 

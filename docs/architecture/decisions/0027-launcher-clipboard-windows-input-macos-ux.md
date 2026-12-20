@@ -11,7 +11,17 @@ amends: [11]
 supersedes: []
 superseded_by: []
 related: [12, 13, 19, 20, 21, 46, 47, 48, T-0041, T-0042, T-0075]
+documentation:
+  schema_version: 1
+  id: ADR-0027
+  kind: adr
+  status: partly-decided
+  summary: "Launcher, clipboard, window management, input and macOS UX: Raycast on Windows, PowerToys"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0027: Launcher, clipboard, window management, input and macOS UX: Raycast on Windows, PowerToys
 Status: partly-decided (the Windows launcher and the PowerToys exception are decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 (reverses the "Raycast/Vicinae/PowerToys Run" launcher discard; resolves the launcher, PowerToys and Ditto items) · Sources: tool-selection design round 3
 

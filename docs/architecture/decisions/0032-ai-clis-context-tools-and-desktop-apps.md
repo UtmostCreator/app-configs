@@ -11,7 +11,17 @@ amends: [6]
 supersedes: []
 superseded_by: []
 related: [11, 16, 19, 20, 21, T-0042, T-0047, T-0056]
+documentation:
+  schema_version: 1
+  id: ADR-0032
+  kind: adr
+  status: partly-decided
+  summary: "AI CLIs, context tools and desktop apps: packers removed after audit"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0032: AI CLIs, context tools and desktop apps: packers removed after audit
 Status: partly-decided (the packer-removal and dsh-removal decisions are decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0006 (adds macOS and packer rows; Claude and Codex rows unchanged) · Sources: tool-selection design round 3
 

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0039
+  kind: guide
+  status: active
+  summary: "Manual Windows application installation by profile"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Windows apps
 
 Installed by the owner, in a normal PowerShell on Windows (never from WSL), with

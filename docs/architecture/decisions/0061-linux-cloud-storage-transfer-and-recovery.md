@@ -11,7 +11,17 @@ amends: [33]
 supersedes: []
 superseded_by: []
 related: [23, 28, 29, 38, 49, 50, 51]
+documentation:
+  schema_version: 1
+  id: ADR-0061
+  kind: adr
+  status: proposed
+  summary: "Linux cloud storage, transfer and recovery"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0061: Linux cloud storage, transfer and recovery
 Status: proposed · Date: 2026-12-08
 

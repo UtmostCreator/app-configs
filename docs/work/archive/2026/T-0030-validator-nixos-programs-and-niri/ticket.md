@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0030
+  kind: ticket
+  status: closed
+  summary: "Validate ownership on the integrated Niri host"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0030: Validate ownership on the integrated Niri host

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0005
+  kind: ticket
+  status: closed
+  summary: "projects/lib.sh injection and masking (P1)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0005: projects/lib.sh injection and masking (P1)

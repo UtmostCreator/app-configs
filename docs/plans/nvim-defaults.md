@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0024
+  kind: plan
+  status: proposed
+  summary: "Neovim Plan - Defaults-First (Strategy E)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Neovim Plan - Defaults-First (Strategy E)
 
 > **Status: PLAN ONLY.** Nothing in this document has been implemented. No

@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0069
+  kind: evidence
+  status: recorded
+  summary: "Physical Niri installation incident, 24 November 2026"
+  relations:
+    related: [T-0032]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Physical Niri installation incident, 24 November 2026
 
 The destination laptop boots its installed Niri desktop according to the operator. The reported earlier EXT4 emergency read-only state remains unexplained. The reviewed installer revision is `26f3bbdc116a474d175d2d8c2ff09145cf64e889` in repository history. Confirm the booted store path separately against the deployment receipt, including the NVIDIA specialisation when selected.

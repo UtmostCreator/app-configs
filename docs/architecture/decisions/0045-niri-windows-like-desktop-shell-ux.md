@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [12, 13, 27, 28, 46, 47, 48, 49, T-0031, T-0032]
+documentation:
+  schema_version: 1
+  id: ADR-0045
+  kind: adr
+  status: proposed
+  summary: "Niri desktop shell: taskbar, dock, window controls, features and ecosystem"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0045: Niri desktop shell: taskbar, dock, window controls, features and ecosystem
 Status: proposed (comparison and acceptance criteria only; no permanent shell selected or live activation authorised) · Date: 2026-11-22 · Sources: ADR-0012, ADR-0013, T-0031/T-0032 and upstream links in References.
 

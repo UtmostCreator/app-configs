@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0042
+  kind: ticket
+  status: pending_review
+  summary: "Install selection: committed profiles, a local per-host selection, first-run choice (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0042: Install selection: committed profiles, a local per-host selection, first-run choice (feature)

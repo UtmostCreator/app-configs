@@ -11,7 +11,17 @@ amends: [2, 10, 11, 19, 20]
 supersedes: []
 superseded_by: []
 related: [7, 10, 34, T-0048, T-0055]
+documentation:
+  schema_version: 1
+  id: ADR-0035
+  kind: adr
+  status: decided-unverified
+  summary: "Telemetry reduction for the personal setup profile; the work profile touches no telemetry"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0035: Telemetry reduction for the personal setup profile; the work profile touches no telemetry
 Status: decided-unverified (owner decision 2026-11-16; not built) · Date: 2026-11-16 · Amends: ADR-0002, ADR-0010, ADR-0011, ADR-0019, ADR-0020 · Sources: T-0055, Microsoft Learn "Configure Windows diagnostic data in your organization" (https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization)
 

@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [12, 13, 23, 38, 46, 47, 49, T-0029, T-0032]
+documentation:
+  schema_version: 1
+  id: ADR-0041
+  kind: adr
+  status: proposed
+  summary: "Login greeter: greetd with tuigreet on the GNOME-free niri install; GDM stays on the existing GNOME system"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0041: Login greeter: greetd with tuigreet on the GNOME-free niri install; GDM stays on the existing GNOME system
 Status: proposed (greetd with **tuigreet** is the first greeter of the GNOME-free niri install, which follows from the owner's direction of 2026-11-22 that it carries no GNOME desktop; unverified on hardware. **ReGreet** is the graphical feature benchmark and **gtkgreet** the lean graphical alternative, neither ranked. GDM on the existing GNOME system is untouched) · Date: 2026-11-22 · Sources: [greetd upstream](https://github.com/kennylevinsen/greetd), [tuigreet](https://github.com/tuigreet/tuigreet), [gtkgreet](https://github.com/kennylevinsen/gtkgreet), [ReGreet](https://github.com/rharish101/ReGreet), [NixOS greetd guidance](https://wiki.nixos.org/wiki/Greetd), ADR-0012 and T-0032.
 

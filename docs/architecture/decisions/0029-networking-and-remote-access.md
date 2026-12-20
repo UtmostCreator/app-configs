@@ -11,7 +11,17 @@ amends: [4]
 supersedes: []
 superseded_by: []
 related: [11, 19, 21, T-0029]
+documentation:
+  schema_version: 1
+  id: ADR-0029
+  kind: adr
+  status: partly-decided
+  summary: "Networking and remote access: no Tailscale on work hosts, SSH, WinSCP"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0029: Networking and remote access: no Tailscale on work hosts, SSH, WinSCP
 Status: partly-decided (no Tailscale on work hosts and the WinSCP exception are decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0004 (Tailscale is personal-profile only) · Sources: tool-selection design round 3
 

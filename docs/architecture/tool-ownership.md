@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0003
+  kind: reference
+  status: active
+  summary: "Which tool installs and manages each part of the development environment"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Tool ownership
 
 Canonical statement of which tool owns which concern in this repository.

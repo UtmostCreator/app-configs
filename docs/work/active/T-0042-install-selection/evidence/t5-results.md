@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0074
+  kind: evidence
+  status: recorded
+  summary: "T-0042 T5 results: sys-install --profile, --reconfigure, prompt, preview and write"
+  relations:
+    related: [T-0042]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0042 T5 results: sys-install --profile, --reconfigure, prompt, preview and write
 
 Base 972422f, Nix 2.34.7, host linux-desktop (NixOS). Code: ops/lib/selection.sh (write, prompts, preview), ops/install.sh (flags and the "Selection" step), tests/bash/install-selection.bats (new, 71 tests after review round 1, counted with `bats --count`), stubs and TSV states under tests/bash/fixtures/selection/{stubs,state}.

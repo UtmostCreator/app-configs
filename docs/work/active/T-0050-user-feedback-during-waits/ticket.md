@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0050
+  kind: ticket
+  status: in_progress
+  summary: "Always show user feedback during waits (bug + rule)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0050: Always show user feedback during waits (bug + rule)

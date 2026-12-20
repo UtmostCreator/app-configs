@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0059
+  kind: reference
+  status: active
+  summary: "Terminal scrollback"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Terminal scrollback
 
 How much output each terminal keeps so you can scroll back to it. This is

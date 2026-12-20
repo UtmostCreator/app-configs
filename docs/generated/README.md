@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0006
-  kind: template
-  status: template
-  summary: Generated
+  kind: index
+  status: active
+  summary: "Where to keep generated documentation and how to identify its source"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Generated
 
 Machine output: scorecards, structure maps, verification logs, graph exports.

@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [T-0047]
+documentation:
+  schema_version: 1
+  id: ADR-0006
+  kind: adr
+  status: decided-unverified
+  summary: "AI CLIs: keep Claude Code and Codex, install only when missing, run Claude in WSL"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0006: AI CLIs: keep Claude Code and Codex, install only when missing, run Claude in WSL
 Status: decided-unverified (installer not yet built) · Date: 2026-11-15 · Sources: T-0047 plan (decisions, S3-5, Milestone 2), `nix/modules/home/ai-cli-updates.nix`, docs/platforms/wsl/windows-and-wsl.md
 

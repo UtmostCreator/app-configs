@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0065
+  kind: plan
+  status: active
+  summary: "T-0001 Audit remediation: execution plan"
+  relations:
+    related: [T-0001]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0001 Audit remediation: execution plan
 
 - **Status:** draft

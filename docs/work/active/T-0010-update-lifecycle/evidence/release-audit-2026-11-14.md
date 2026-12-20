@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0066
+  kind: evidence
+  status: recorded
+  summary: "T-0010 release audit record, 2026-11-14"
+  relations:
+    related: [T-0010]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0010 release audit record, 2026-11-14
 
 Record of the release-auditor's final report on `af13fb0`, taken verbatim in

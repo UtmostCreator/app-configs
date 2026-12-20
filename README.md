@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0092
+  kind: index
+  status: active
+  summary: "Install and maintain app-configs on supported hosts"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 <div align="center">
 
 # app-configs

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0029
+  kind: guide
+  status: active
+  summary: "NixOS desktop stability"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # NixOS desktop stability
 
 Audit and runbook for the standalone GNOME `linux-desktop` host.
@@ -272,15 +284,23 @@ What the memory limits do and don't do:
 Active on the GNOME desktop since 2026-12-19 ([T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md),
 [ADR-0068](../../architecture/decisions/0068-heavy-job-slice-and-queue.md)).
 `heavy-run <command>` queues a build or test suite in `app-heavy.slice`, beside
-the terminal slice. A job there yields CPU time to other applications, can use at
-most 45% of RAM, and waits while another heavy job runs. It does not limit
-`nix build`, which runs in the Nix daemon.
+the terminal slice. The heavy slice declares a shared 45% RAM ceiling, a 5%
+swap ceiling and admission for one job at a time. It has idle CPU weight.
+Nix daemon builds run outside this slice.
+
+These limits are ceilings. Heavy jobs, terminal tabs and other applications
+in `app.slice` compete for capacity under their common parent. Check the live
+cgroup and its ancestors to see which configured limits took effect.
 
 ```bash
 heavy-run --label certify --memory-max 2G --swap-max 256M --runtime-max 600 -- your-test-command
 ```
 
 The example values are trial budgets. The runtime limit starts after the queue.
+`--cpu-quota` optionally caps CPU time. Calls that request a per-job limit
+require a transient service, including calls made from within a running heavy
+job. Only selected calling-shell variables are forwarded explicitly. The user
+manager may supply additional variables.
 Keep labels free of sensitive data. A failed service reports its systemd result
 and status on stderr, with available cgroup peak memory, swap, hard limits,
 memory events and full-stall time. Save that report with the test output.

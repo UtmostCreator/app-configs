@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0101
+  kind: guide
+  status: active
+  summary: "Launch and troubleshoot the backend log workspace"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # backend log workspace
 
 `log-workspace` opens a persistent tmux investigation workspace on the default

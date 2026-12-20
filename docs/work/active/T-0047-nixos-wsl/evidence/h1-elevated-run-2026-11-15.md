@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0081
+  kind: evidence
+  status: recorded
+  summary: "H1: first elevated run of the Windows bootstrap (2026-11-15)"
+  relations:
+    related: [T-0047]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # H1: first elevated run of the Windows bootstrap (2026-11-15)
 
 ## How it was started

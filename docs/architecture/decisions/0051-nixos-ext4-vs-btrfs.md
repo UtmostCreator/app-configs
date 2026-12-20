@@ -11,7 +11,17 @@ amends: [33, 38, 46, 49, 50]
 supersedes: []
 superseded_by: []
 related: [30, 33, 38, 46, 49, 50, T-0032, T-0066]
+documentation:
+  schema_version: 1
+  id: ADR-0051
+  kind: adr
+  status: decided-unverified
+  summary: "NixOS storage: ext4 versus Btrfs"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0051: NixOS storage: ext4 versus Btrfs
 Status: decided-unverified (Btrfs selected on 2026-12-05 as the long-term filesystem of new Niri installations; the Btrfs profile is restored as the experimental output `linux-niri-btrfs` with VM evidence only, and `linux-niri` stays ext4 and the default; the ext4-only decision of 2026-12-04 is superseded and kept as history) · Date: 2026-12-03 · Decided: 2026-12-05
 

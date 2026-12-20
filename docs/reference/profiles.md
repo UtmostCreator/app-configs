@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0057
+  kind: reference
+  status: active
+  summary: "Machine profiles (`myConfig.profile`)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Machine profiles (`myConfig.profile`)
 
 A Home Manager option selects an opt-in app set per host.

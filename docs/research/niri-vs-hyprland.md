@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0063
+  kind: research
+  status: recorded
+  summary: "niri vs Hyprland — Compositor Decision for app-configs"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # niri vs Hyprland — Compositor Decision for app-configs
 
 **Current selected/unknown desktop components:** [ADR-0046](../architecture/decisions/0046-niri-desktop-installation-decision-register.md). This older compositor comparison contains pin and module assumptions flagged for T-0033; do not use it to override ADR-0012 or committed PC 2 configuration.

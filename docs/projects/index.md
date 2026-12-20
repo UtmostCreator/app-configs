@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0046
+  kind: index
+  status: active
+  summary: "Project orchestrator"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Project orchestrator
 
 Generic tmux + health + GitHub PR helpers for N sibling project repos.

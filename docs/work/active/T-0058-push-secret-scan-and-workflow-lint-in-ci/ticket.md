@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0058
+  kind: ticket
+  status: in_progress
+  summary: "Secret scan and workflow lint must not depend on local hooks alone (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0058: Secret scan and workflow lint must not depend on local hooks alone (bug)

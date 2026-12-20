@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0009
+  kind: ticket
+  status: in_progress
+  summary: "install.sh safety and preflight"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0009: install.sh safety and preflight

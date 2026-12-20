@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0076
+  kind: evidence
+  status: recorded
+  summary: "T1 spike: three facts the selection diff depends on"
+  relations:
+    related: [T-0043]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T1 spike: three facts the selection diff depends on
 
 Run on the linux-desktop host, chezmoi v2.70.3, in scratch directories (a

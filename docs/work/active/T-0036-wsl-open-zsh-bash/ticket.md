@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0036
+  kind: ticket
+  status: open
+  summary: "WSL open/BROWSER in zsh and the bash fallback (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0036: WSL open/BROWSER in zsh and the bash fallback (bug)

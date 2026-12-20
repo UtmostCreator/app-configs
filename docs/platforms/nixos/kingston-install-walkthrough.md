@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0031
+  kind: guide
+  status: active
+  summary: "Install NixOS on an external Kingston and keep Windows bootable"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Install NixOS on an external Kingston and keep Windows bootable
 
 Use two devices. The small USB flash drive boots the **project installer ISO**. The external Kingston receives a full NixOS installation with its own EFI System Partition (ESP), encrypted root, account and checkout. The Windows SSD keeps its own bootloader. Leave all backup disks disconnected throughout.

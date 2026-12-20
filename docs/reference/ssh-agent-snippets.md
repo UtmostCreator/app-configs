@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0058
+  kind: reference
+  status: active
+  summary: "ssh-agent shell snippets (Linux + macOS)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # ssh-agent shell snippets (Linux + macOS)
 
 Drop-in shell config that makes ssh-agent persistent and prompts for the

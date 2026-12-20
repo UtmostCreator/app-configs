@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0053
+  kind: ticket
+  status: closed
+  summary: "Git aliases that delete tags or change repository state while looking read-only (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0053: Git aliases that delete tags or change repository state while looking read-only (bug)

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0037
+  kind: guide
+  status: active
+  summary: "NixOS system rebuild (`nixos-rebuild`)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # NixOS system rebuild (`nixos-rebuild`)
 
 On **linux-niri**, rebuild the complete system and integrated Home Manager user from the reviewed checkout. On the working PC use `bash ops/install.sh --host linux-niri` to build. On the installed laptop use the target-specific boot/recovery procedure. [Niri runbook](niri-install.md)

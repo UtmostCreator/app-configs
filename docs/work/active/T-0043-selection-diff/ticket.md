@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0043
+  kind: ticket
+  status: pending_review
+  summary: "sys-update --selection-diff: a read-only diff of the selection (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0043: sys-update --selection-diff: a read-only diff of the selection (feature)

@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0008
-  kind: template
-  status: template
-  summary: Domains
+  kind: index
+  status: active
+  summary: "Domains"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Domains
 
 Feature and business knowledge, one directory per domain. This is the longest-lived

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0048
+  kind: ticket
+  status: in_progress
+  summary: "Cross-OS settings inventory, baseline and per-host overrides (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0048: Cross-OS settings inventory, baseline and per-host overrides (feature)

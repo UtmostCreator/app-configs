@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0041
+  kind: guide
+  status: active
+  summary: "Windows taskbar pins"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Windows taskbar pins
 
 Owner requests: 2026-11-16 "also add yaml and if we can setup this task panel pinned"; 2026-11-21 pins for the

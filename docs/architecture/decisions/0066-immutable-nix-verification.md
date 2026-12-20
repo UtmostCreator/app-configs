@@ -11,7 +11,17 @@ amends: [5]
 supersedes: []
 superseded_by: []
 related: [12, 41, 49, 51, 52, T-0058, T-0070]
+documentation:
+  schema_version: 1
+  id: ADR-0066
+  kind: adr
+  status: decided-unverified
+  summary: "Immutable Nix verification levels"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0066 — Immutable Nix verification levels
 Status: decided-unverified · Date: 2026-12-13
 

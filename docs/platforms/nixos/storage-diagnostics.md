@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0038
+  kind: guide
+  status: active
+  summary: "Linux storage read and write checks"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Linux storage read and write checks
 
 Use these checks after a storage incident or when accepting a test disk. Preserve anything you need on independent storage before stressing a drive that has reported I/O errors. Keep diagnostics private because SMART can include device identifiers.

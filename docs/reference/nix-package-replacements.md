@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0052
+  kind: reference
+  status: active
+  summary: "Nix-specific pieces & cross-distro replacements"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Nix-specific pieces & cross-distro replacements
 
 Honest assessment: **almost nothing in this repo is locked to Nix.** The CLI

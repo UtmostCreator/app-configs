@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0007
+  kind: guide
+  status: active
+  summary: "1Password CLI secret references"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # 1Password CLI secret references
 
 How this repo's shell setup pulls tokens from 1Password (`op`) at runtime. This page

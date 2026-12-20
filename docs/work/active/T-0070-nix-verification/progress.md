@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0089
+  kind: evidence
+  status: recorded
+  summary: "NixOS implementation meter"
+  relations:
+    related: [T-0070]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # NixOS implementation meter
 
 Updated 2026-12-13. **0 of 6 batches accepted.** Count a batch only when its

@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [14, 19, 25, 30, 32, 37, 46, 47, 48, 49, 52, 53, T-0025, T-0030, T-0031, T-0032, T-0064, T-0065]
+documentation:
+  schema_version: 1
+  id: ADR-0054
+  kind: adr
+  status: proposed
+  summary: "Linux memory pressure, swap safety and workload isolation"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0054: Linux memory pressure, swap safety and workload isolation
 Status: proposed · Date: 2026-12-03
 

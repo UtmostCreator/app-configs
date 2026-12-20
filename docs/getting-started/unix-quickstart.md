@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0006
+  kind: guide
+  status: active
+  summary: "Linux / macOS / WSL SSH Agent — QUICKSTART"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Linux / macOS / WSL SSH Agent — QUICKSTART
 
 Copy-paste runbook to make `git@github.com:...` (and any other SSH host)

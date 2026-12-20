@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0063
+  kind: ticket
+  status: open
+  summary: "Install and bootstrap docs disagree on the first-run command (docs)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0063: Install and bootstrap docs disagree on the first-run command (docs)

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0103
+  kind: index
+  status: recorded
+  summary: "Find the reference documents for the external Docker Compose stack"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Documentation
 
 > **Reference only, not runnable.** These pages describe a Docker Compose dev stack whose

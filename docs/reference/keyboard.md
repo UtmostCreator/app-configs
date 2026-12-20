@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0051
+  kind: reference
+  status: active
+  summary: "Keyboard mappings and platform-specific shortcuts"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Keyboard
 
 ## Shortcut sources

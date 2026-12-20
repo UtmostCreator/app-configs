@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0038
-  kind: template
-  status: template
-  summary: Archived work
+  kind: index
+  status: active
+  summary: "File historical work by year and preserve its decisions and evidence"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Archived work
 
 Closed tickets, investigations, and releases are retained by year:

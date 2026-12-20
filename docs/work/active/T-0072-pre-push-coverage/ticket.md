@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0072
+  kind: ticket
+  status: pending_review
+  summary: "Fix pre-push scan coverage and reporting (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0072: Fix pre-push scan coverage and reporting (bug)

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0051
+  kind: ticket
+  status: pending_review
+  summary: "Git hooks must work on Windows end to end (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0051: Git hooks must work on Windows end to end (bug)

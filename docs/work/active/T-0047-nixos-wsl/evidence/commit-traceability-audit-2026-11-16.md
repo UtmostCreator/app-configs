@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0079
+  kind: evidence
+  status: recorded
+  summary: "Commit traceability audit (2026-11-16)"
+  relations:
+    related: [T-0047]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Commit traceability audit (2026-11-16)
 
 Later record for immutable, already published commits; the commits are not rewritten.

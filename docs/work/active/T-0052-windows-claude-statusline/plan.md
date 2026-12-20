@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0087
+  kind: plan
+  status: active
+  summary: "T-0052 Claude Code status line on native Windows: execution plan"
+  relations:
+    related: [T-0052]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0052 Claude Code status line on native Windows: execution plan
 
 - **Status:** implemented in reduced form (T2 to T5 content), uncommitted; independent review and T6 real run pending

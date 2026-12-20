@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0088
+  kind: plan
+  status: active
+  summary: "NixOS architecture follow-up"
+  relations:
+    related: [T-0070]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # NixOS architecture follow-up
 
 The approved first batch covers verification and bootstrap. Recovery planning

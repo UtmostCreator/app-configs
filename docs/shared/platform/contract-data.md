@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0025
-  kind: template
-  status: template
-  summary: Contract Data
+  kind: reference
+  status: active
+  summary: "Contract Data"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Contract Data
 
 Use this location for project-owned JSON or YAML contracts that agents, skills, or

@@ -11,7 +11,17 @@ amends: [23]
 supersedes: []
 superseded_by: []
 related: [11, 19, 21, T-0041]
+documentation:
+  schema_version: 1
+  id: ADR-0039
+  kind: adr
+  status: decided-unverified
+  summary: "Windows work profile: KeePassXC (Bitwarden allowed) installed by hand with winget"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0039: Windows work profile: KeePassXC (Bitwarden allowed) installed by hand with winget
 Status: decided-unverified (owner decision 2026-11-20; the winget ids were not run on a Windows host) · Date: 2026-11-20 · Amends: ADR-0023 (its Windows work-vault row was "none") · Cites: [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md)
 

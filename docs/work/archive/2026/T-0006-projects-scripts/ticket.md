@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0006
+  kind: ticket
+  status: closed
+  summary: "projects scripts correctness (P1)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0006: projects scripts correctness (P1)

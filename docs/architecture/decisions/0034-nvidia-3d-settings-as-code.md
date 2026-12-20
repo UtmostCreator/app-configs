@@ -11,7 +11,17 @@ amends: [2, 10, 19, 20]
 supersedes: []
 superseded_by: []
 related: [7, 35, T-0055]
+documentation:
+  schema_version: 1
+  id: ADR-0034
+  kind: adr
+  status: decided-unverified
+  summary: "NVIDIA global 3D settings as code (personal profile, NVIDIA hardware only): captured Profile Inspector profile, snapshot first"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0034: NVIDIA global 3D settings as code (personal profile, NVIDIA hardware only): captured Profile Inspector profile, snapshot first
 Status: decided-unverified (owner decision 2026-11-16; not built; staged) · Date: 2026-11-16 · Amends: ADR-0002, ADR-0010, ADR-0019, ADR-0020 · Sources: T-0055, NVIDIA Profile Inspector (MIT, https://github.com/Orbmu2k/nvidiaProfileInspector, winget id `Orbmu2k.nvidiaProfileInspector`)
 

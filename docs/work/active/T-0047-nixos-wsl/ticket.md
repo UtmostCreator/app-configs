@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0047
+  kind: ticket
+  status: pending_review
+  summary: "WSL2 on NixOS-WSL, desktop-first (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0047: WSL2 on NixOS-WSL, desktop-first (feature)

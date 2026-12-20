@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [9, 14, 19, 25, 32, 37, 49, 52, T-0028, T-0064, T-0065]
+documentation:
+  schema_version: 1
+  id: ADR-0053
+  kind: adr
+  status: proposed
+  summary: "Agent-aware terminal workspaces: Herdr versus tmux and Zellij"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0053: Agent-aware terminal workspaces: Herdr versus tmux and Zellij
 Status: proposed · Date: 2026-12-03
 

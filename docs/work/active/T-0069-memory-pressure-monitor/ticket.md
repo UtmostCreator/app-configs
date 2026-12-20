@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0069
+  kind: ticket
+  status: pending_review
+  summary: "Desktop memory-pressure monitor"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0069 Desktop memory-pressure monitor
 
 Opened 2026-12-07 · Source: local · Child of T-0068 · Status: implementation for owner review

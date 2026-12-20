@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0022
-  kind: template
-  status: template
+  kind: reference
+  status: active
   summary: "System Architecture: How Projects Interact"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # System Architecture: How Projects Interact
 
 > Request access to other projects on demand when investigation requires files, data, logs, runtime traces, or repository context outside the current project boundary.

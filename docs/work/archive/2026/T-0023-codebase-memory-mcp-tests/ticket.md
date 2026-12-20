@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0023
+  kind: ticket
+  status: closed
+  summary: "codebase-memory-mcp updater test quality (P2)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0023: codebase-memory-mcp updater test quality (P2)

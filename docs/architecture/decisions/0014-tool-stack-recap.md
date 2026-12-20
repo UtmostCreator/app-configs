@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: []
+documentation:
+  schema_version: 1
+  id: ADR-0014
+  kind: adr
+  status: decided
+  summary: "Tool stack recap: one owner per concern"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0014: Tool stack recap: one owner per concern
 Status: decided (recap of an existing decision) · Date: not recorded (original migration plan) · Sources: `docs/plans/migration/implementation.md`, `docs/architecture/tool-ownership.md`, `repo-docs/software-and-cli-tools.md`, `repo-docs/migration-package-ownership.md`
 

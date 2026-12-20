@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0044
+  kind: guide
+  status: active
+  summary: "Set up the Linux development environment on WSL2"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # WSL2 setup
 
 NixOS-WSL is the default distro (ADR-0001, ADR-0015), installed by the Windows bootstrap (see [`../windows/setup.md`](../windows/setup.md), T-0047). Ubuntu is the supported alternative (section "Alternative: Ubuntu").

@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0072
+  kind: evidence
+  status: recorded
+  summary: "T-0042 T2 and T3 results"
+  relations:
+    related: [T-0042]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0042 T2 and T3 results
 
 Evidence for AC1 (drvPaths), AC2, AC3, AC4, AC5 and AC9 after T2 (selection input, profiles, groups option) and T3 (media, security and go gated in place). Nix 2.34.7, base 972422f.

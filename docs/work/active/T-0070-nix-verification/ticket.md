@@ -1,4 +1,18 @@
-# T-0070 — Immutable Nix release verification
+---
+documentation:
+  schema_version: 1
+  id: T-0070
+  kind: ticket
+  status: in_progress
+  summary: "Immutable Nix release verification"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
+Source: local
+
+# T-0070: Immutable Nix release verification
 
 Status: In progress. Implements [ADR-0066](../../../architecture/decisions/0066-immutable-nix-verification.md).
 The [delivery map and recovery rehearsal](plan.md) track the wider review.

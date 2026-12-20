@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0017
+  kind: plan
+  status: active
+  summary: "Future upgrade plan"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Future upgrade plan
 
 Borrow candidates discovered by reviewing two external NixOS configs:

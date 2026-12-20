@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0036
+  kind: guide
+  status: active
+  summary: "Nix package discovery and temporary tools"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Nix package discovery and temporary tools
 
 ## Use native Nix for a known package

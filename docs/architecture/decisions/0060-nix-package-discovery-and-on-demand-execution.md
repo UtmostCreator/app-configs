@@ -11,7 +11,17 @@ amends: [14]
 supersedes: []
 superseded_by: []
 related: [19, 21, 25, 52, 54]
+documentation:
+  schema_version: 1
+  id: ADR-0060
+  kind: adr
+  status: proposed
+  summary: "Nix package discovery and on-demand execution"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0060: Nix package discovery and on-demand execution
 Status: proposed · Date: 2026-12-08
 

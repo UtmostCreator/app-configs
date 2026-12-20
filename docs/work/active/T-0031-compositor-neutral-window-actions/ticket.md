@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0031
+  kind: ticket
+  status: in_progress
+  summary: "Compositor-neutral window actions (refactor)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0031: Compositor-neutral window actions (refactor)

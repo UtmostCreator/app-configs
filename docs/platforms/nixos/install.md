@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0030
+  kind: guide
+  status: active
+  summary: "Installing this repo on NixOS"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Installing this repo on NixOS
 
 **Fresh Niri laptop:** use the [linux-niri installation and recovery runbook](niri-install.md). The steps below are for the older standalone Home Manager setup on an already installed OS.

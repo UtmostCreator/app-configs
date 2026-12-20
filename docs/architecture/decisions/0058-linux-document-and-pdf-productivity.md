@@ -11,7 +11,17 @@ amends: [36]
 supersedes: []
 superseded_by: []
 related: [14, 21, 22, 33, 47]
+documentation:
+  schema_version: 1
+  id: ADR-0058
+  kind: adr
+  status: proposed
+  summary: "Native Linux document and PDF productivity"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0058: Native Linux document and PDF productivity
 Status: proposed · Date: 2026-12-08
 

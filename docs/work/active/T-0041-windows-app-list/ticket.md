@@ -1,18 +1,29 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0041
+  kind: ticket
+  status: in_progress
+  summary: "Windows-side copy-only app list (docs)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0041: Windows-side copy-only app list (docs)
 
-Status: not started (approved 2026-11-14, documentation only; apps.md not written, PowerToys/launcher question open)
-(`docs/plans/migration/implementation.md` Appendix A excludes Windows package managers).
+Status: in progress (manual catalogue and profile manifests delivered under ADR-0043, acceptance review pending)
+The original migration plan excluded Windows package managers. [ADR-0043](../../../architecture/decisions/0043-windows-winget-app-manifests.md) records the later decision to support owner-run imports.
 Update 2026-11-15: TrafficMonitor Lite added (user decision); System Informer kept discarded; launcher question added.
-Depends on: user approval. No WSL2 ticket depends on this one.
+Owner approval is recorded under Decision. No WSL2 ticket depends on this one.
 Sequencing: edits implementation.md; do not run in parallel with T-0039.
 
 ## Summary
-Once approved, document one list of Windows apps the user installs by hand with
+The original request was to document one list of Windows apps the owner installs by hand with
 winget, limited to apps already used on macOS or Linux (plus dated, user-approved Windows-only exceptions listed under Decision), plus a "Discarded or
-deferred, and why" section. No automation: repo scripts never run winget,
-wsl.exe or PowerShell.
+deferred, and why" section. The owner runs the app imports manually.
 
 ## Owned files (write boundary)
 - docs/platforms/windows/apps.md (new)

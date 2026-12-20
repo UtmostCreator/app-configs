@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0038
+  kind: ticket
+  status: done
+  summary: "Colima darwin-only; confirm the Docker Compose plugin (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0038: Colima darwin-only; confirm the Docker Compose plugin (bug)

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0044
+  kind: ticket
+  status: pending_review
+  summary: "Remember linux-desktop versus linux-cli per machine (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0044: Remember linux-desktop versus linux-cli per machine (feature)

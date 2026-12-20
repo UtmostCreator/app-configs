@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0068
+  kind: plan
+  status: blocked
+  summary: "PC 1 ownership migration and generation 17 recovery plan"
+  relations:
+    related: [T-0029]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # PC 1 ownership migration and generation 17 recovery plan
 
 Status: blocked on build inputs and local store capacity

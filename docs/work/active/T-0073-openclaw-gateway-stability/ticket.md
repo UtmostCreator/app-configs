@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0073
+  kind: ticket
+  status: open
+  summary: "Diagnose OpenClaw gateway configuration exits"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0073: Diagnose OpenClaw gateway configuration exits

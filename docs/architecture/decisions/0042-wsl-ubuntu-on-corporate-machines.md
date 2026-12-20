@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [1, 11, 15, 19, 21, T-0040]
+documentation:
+  schema_version: 1
+  id: ADR-0042
+  kind: adr
+  status: proposed
+  summary: "WSL2 on corporate machines: Ubuntu when IT requires a standard distro, NixOS-WSL otherwise"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0042: WSL2 on corporate machines: Ubuntu when IT requires a standard distro, NixOS-WSL otherwise
 Status: proposed 2026-11-21 (awaiting owner decision; the Ubuntu path has never run on a real distro) · Date: 2026-11-21 · Builds on: ADR-0015 (both distros, one `wsl` profile) · Sources: session estimate 2026-11-21, [WSL setup](../../platforms/wsl/setup.md), T-0047 evidence (NixOS-WSL run on a real PC, 2026-11-16)
 

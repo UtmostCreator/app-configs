@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0002
+  kind: reference
+  status: active
+  summary: "Project scope: Linux, macOS and WSL2 first"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Project scope: Linux, macOS and WSL2 first
 
 This repository configures Linux (NixOS and `linux-cli`), macOS and WSL2. It is

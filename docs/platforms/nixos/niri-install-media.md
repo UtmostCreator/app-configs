@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0033
+  kind: guide
+  status: active
+  summary: "Prepare a Niri installer USB or a bootable Kingston SSD"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Prepare a Niri installer USB or a bootable Kingston SSD
 
 The flash drive carries the installer. The Kingston holds the installed, encrypted NixOS system. Both operations overwrite the selected device. Start from the [build and test record](../../work/active/T-0032-niri-trial-session/ticket.md#verification-record) for the exact image, checksum and target system. The older laptop is the first physical trial.

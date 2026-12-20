@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0075
+  kind: ticket
+  status: proposed
+  summary: "Declarative Niri clipboard sanitisation"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0075: Declarative Niri clipboard sanitisation

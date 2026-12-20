@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0007
+  kind: ticket
+  status: closed
+  summary: "health runner exit status and test gaps (P1)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0007: health runner exit status and test gaps (P1)

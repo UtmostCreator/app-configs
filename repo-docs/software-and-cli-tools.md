@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0097
+  kind: reference
+  status: active
+  summary: "Look up macOS development tools and their uses"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # macOS Development Environment
 
 My daily macOS setup for full-stack development, terminal workflows, containers, APIs, databases, and CLI automation.

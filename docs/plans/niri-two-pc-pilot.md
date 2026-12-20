@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0023
+  kind: plan
+  status: active
+  summary: "Use the working PC while installing the Niri laptop"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Use the working PC while installing the Niri laptop
 
 | Machine | During the rehearsal | During the laptop install |

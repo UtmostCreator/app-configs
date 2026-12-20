@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0060
+  kind: reference
+  status: active
+  summary: "Vicinae extensions (Raycast-compatible)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Vicinae extensions (Raycast-compatible)
 
 Vicinae is the Linux launcher this repo ships (`nix/modules/home/gui.nix`,

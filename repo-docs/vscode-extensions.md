@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0098
+  kind: reference
+  status: active
+  summary: "Review the VS Code extension inventory"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # VS Code Extensions
 
 Workflow:

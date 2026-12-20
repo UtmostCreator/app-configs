@@ -11,7 +11,17 @@ amends: [11]
 supersedes: []
 superseded_by: []
 related: [19, 20, 21, 34, 35]
+documentation:
+  schema_version: 1
+  id: ADR-0037
+  kind: adr
+  status: proposed
+  summary: "System monitoring, diagnostics and device software"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0037: System monitoring, diagnostics and device software
 Status: proposed (no row is owner-decided; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 (TrafficMonitor Lite narrowed to P) · Sources: tool-selection design round 3
 

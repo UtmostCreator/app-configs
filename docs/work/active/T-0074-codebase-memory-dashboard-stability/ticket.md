@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0074
+  kind: ticket
+  status: pending_review
+  summary: "Stabilise the Codebase Memory MCP dashboard"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0074: Stabilise the Codebase Memory MCP dashboard

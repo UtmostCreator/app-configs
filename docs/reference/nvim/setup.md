@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0055
+  kind: reference
+  status: active
+  summary: "Neovim setup and editor prerequisites"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Neovim setup
 
 ## Stack

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0014
+  kind: guide
+  status: active
+  summary: "Reaching local services over Tailscale (NixOS desktop)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Reaching local services over Tailscale (NixOS desktop)
 
 Scope: the NixOS desktop. Tailscale is personal-only

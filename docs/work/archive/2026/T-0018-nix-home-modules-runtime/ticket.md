@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0018
+  kind: ticket
+  status: closed
+  summary: "Home Manager dev/gui module runtime issues"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0018: Home Manager dev/gui module runtime issues

@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0082
+  kind: evidence
+  status: recorded
+  summary: "H1: first normal (non-elevated) run of the Windows bootstrap (2026-11-15)"
+  relations:
+    related: [T-0047]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # H1: first normal (non-elevated) run of the Windows bootstrap (2026-11-15)
 
 Second run, in a normal PowerShell after the restart that followed the elevated run (see h1-elevated-run-2026-11-15.md).

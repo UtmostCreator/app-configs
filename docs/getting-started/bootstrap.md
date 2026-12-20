@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0004
+  kind: guide
+  status: active
+  summary: "Bootstrap the app-configs development environment on a new host"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Bootstrap
 
 Cold-start procedure for the chezmoi + mise + Nix/Home Manager + nix-darwin

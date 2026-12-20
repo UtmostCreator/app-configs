@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0033
+  kind: ticket
+  status: in_progress
+  summary: "Refresh stale migration docs (docs)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0033: Refresh stale migration docs (docs)

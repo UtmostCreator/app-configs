@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0094
+  kind: reference
+  status: recorded
+  summary: "Review configuration ownership decisions made during migration"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Configuration ownership decisions
 
 | Decision | Choice | Notes |

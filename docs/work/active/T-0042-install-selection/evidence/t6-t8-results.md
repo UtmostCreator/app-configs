@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0075
+  kind: evidence
+  status: recorded
+  summary: "T-0042 T6-T8 results: docs, macInput and chezmoi gating, WSL2 check"
+  relations:
+    related: [T-0042]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0042 T6-T8 results: docs, macInput and chezmoi gating, WSL2 check
 
 Base 972422f, Nix 2.34.7, host linux-desktop (NixOS), chezmoi v2.70.3. Branch feat/install-selection.

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0024
+  kind: ticket
+  status: closed
+  summary: "ops reporting accuracy (P2)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0024: ops reporting accuracy (P2)

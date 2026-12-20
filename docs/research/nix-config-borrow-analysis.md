@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0064
+  kind: research
+  status: recorded
+  summary: "nix-config — borrow analysis"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # nix-config — borrow analysis
 
 Read-only research against `~/projects/nix-config` (a personal NixOS

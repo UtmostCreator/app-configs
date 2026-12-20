@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0073
+  kind: evidence
+  status: recorded
+  summary: "T-0042 T4 results: the selection reaches every host build, switch and eval"
+  relations:
+    related: [T-0042]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0042 T4 results: the selection reaches every host build, switch and eval
 
 Base 972422f, Nix 2.34.7. Source of the arguments: ops/lib/selection.sh (the only file under ops that contains the override flag).

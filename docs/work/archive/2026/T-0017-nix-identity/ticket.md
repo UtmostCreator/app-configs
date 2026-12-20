@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0017
+  kind: ticket
+  status: closed
+  summary: "nix identity: username and homeDirectory"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0017: nix identity: username and homeDirectory

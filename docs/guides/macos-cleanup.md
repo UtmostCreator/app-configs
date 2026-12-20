@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0009
+  kind: guide
+  status: active
+  summary: "macOS disk cleanup: inspect first, then decide"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # macOS disk cleanup: inspect first, then decide
 
 Goal: free space without breaking apps or losing data. The policy is

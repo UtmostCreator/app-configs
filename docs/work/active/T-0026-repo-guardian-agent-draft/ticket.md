@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0026
+  kind: ticket
+  status: blocked
+  summary: "repo-guardian agent draft (inactive)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0026: repo-guardian agent draft (inactive)

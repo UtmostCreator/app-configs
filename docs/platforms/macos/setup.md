@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0028
+  kind: guide
+  status: active
+  summary: "Configure a macOS development host"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # macOS setup
 
 macOS uses the `macos` host profile: nix-darwin (system, Homebrew casks) plus

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0053
+  kind: reference
+  status: active
+  summary: "Neovim Cheatsheet — Week 1-2 Daily Driver"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Neovim Cheatsheet — Week 1-2 Daily Driver
 
 Leader is `Space`. CapsLock is remapped to `Esc`. Print this; do not memorise it.

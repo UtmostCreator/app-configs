@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [T-0047]
+documentation:
+  schema_version: 1
+  id: ADR-0009
+  kind: adr
+  status: decided
+  summary: "Two machines, one history: push/pull, desktop first, file ownership"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0009: Two machines, one history: push/pull, desktop first, file ownership
 Status: decided · Date: 2026-11-15 · Sources: T-0047 ticket (Transfer, Coordination) and plan (Decisions), `AGENTS.md`
 

@@ -11,7 +11,17 @@ amends: [37]
 supersedes: []
 superseded_by: []
 related: [47, 54, T-0064, T-0069]
+documentation:
+  schema_version: 1
+  id: ADR-0064
+  kind: adr
+  status: partly-decided
+  summary: "Niri resource monitoring and diagnostics"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0064 — Niri resource monitoring and diagnostics
 Status: partly-decided · Date: 2026-12-13
 

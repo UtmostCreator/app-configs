@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0078
+  kind: findings
+  status: draft
+  summary: "T-0046 findings (DRAFT): issues likely on macOS, predicted from the Windows WSL2 setup"
+  relations:
+    related: [T-0046]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0046 findings (DRAFT): issues likely on macOS, predicted from the Windows WSL2 setup
 
 **Status: predicted, NOT verified on a Mac.** Each row is a hypothesis to check on the first real-Mac run. Nothing here was run on macOS. Evidence is from reading the repo, mainly `docs/work/active/T-0046-macos-first-run-readiness/ticket.md` ("ticket") and `docs/platforms/macos/setup.md` ("setup"). Rows marked "general macOS knowledge, unverified" have no repo support.

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0015
+  kind: guide
+  status: active
+  summary: "Microsoft Teams (macOS): messages not sending, reactions reverting"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Microsoft Teams (macOS): messages not sending, reactions reverting
 
 Symptoms: messages stay unsent, emoji reactions appear and then disappear.

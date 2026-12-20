@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0016
+  kind: index
+  status: active
+  summary: "Setup guides, platform references and project decisions for app-configs"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Repo Docs
 
 Repository-owned setup guides for the chezmoi + mise + Nix / Home Manager +

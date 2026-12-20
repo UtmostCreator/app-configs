@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0104
+  kind: reference
+  status: recorded
+  summary: "Review the service architecture of the external development stack"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Architecture
 
 > **Reference only, not runnable.** These pages describe a Docker Compose dev stack whose

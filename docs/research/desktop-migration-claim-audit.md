@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0061
+  kind: research
+  status: recorded
+  summary: "Desktop migration claim audit (niri / KDE / Hyprland / GNOME)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Desktop migration claim audit (niri / KDE / Hyprland / GNOME)
 
 **Decision status as of 2026-11-22:** [ADR-0046](../architecture/decisions/0046-niri-desktop-installation-decision-register.md) links this historical claim audit to the deployed configuration and open hardware checks. Actual ISO, VM and recovery results are in [T-0032](../work/active/T-0032-niri-trial-session/ticket.md). Evidence labels and issue status must be re-verified against current pinned versions.

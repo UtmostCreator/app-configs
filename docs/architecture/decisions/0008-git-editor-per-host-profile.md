@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [T-0047]
+documentation:
+  schema_version: 1
+  id: ADR-0008
+  kind: adr
+  status: decided-unverified
+  summary: "Git editor per host profile"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0008: Git editor per host profile
 Status: decided (not yet implemented; T-0047 task S3-4) · Date: 2026-11-15 · Sources: T-0047 ticket (Decision) and plan, `home/dot_gitconfig.tmpl`
 

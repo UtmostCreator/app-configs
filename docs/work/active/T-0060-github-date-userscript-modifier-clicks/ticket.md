@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0060
+  kind: ticket
+  status: open
+  summary: "GitHub date userscript blocks modifier and middle clicks on timestamps (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)

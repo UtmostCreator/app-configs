@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0037
+  kind: ticket
+  status: partly_superseded
+  summary: "VS Code on WSL2: report a missing `code`, skip the extension installer (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0037: VS Code on WSL2: report a missing `code`, skip the extension installer (bug)

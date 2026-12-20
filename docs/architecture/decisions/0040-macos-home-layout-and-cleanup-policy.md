@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [28, 32, 33, 21, T-0046, T-0048]
+documentation:
+  schema_version: 1
+  id: ADR-0040
+  kind: adr
+  status: proposed
+  summary: "macOS home directory layout and report-only cleanup policy"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0040: macOS home directory layout and report-only cleanup policy
 Status: proposed (a read-only inspection of one work Mac and outside reviews recommended it; no owner decision yet; this change adds ADR text only and nothing in the home directory is created, moved or removed) · Date: 2026-11-20 · Sources: a read-only inspection on 2026-11-20 (sizes, counts and `git status --no-optional-locks` only)
 

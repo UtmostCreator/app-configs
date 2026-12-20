@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0055
+  kind: ticket
+  status: in_progress
+  summary: "Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0055: Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)

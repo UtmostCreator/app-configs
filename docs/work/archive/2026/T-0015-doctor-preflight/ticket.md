@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0015
+  kind: ticket
+  status: closed
+  summary: "doctor/readiness preflight (P1)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0015: doctor/readiness preflight (P1)

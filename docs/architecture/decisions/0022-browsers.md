@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [11, 19, 20, 21, T-0041, T-0042]
+documentation:
+  schema_version: 1
+  id: ADR-0022
+  kind: adr
+  status: partly-decided
+  summary: "Browsers: Brave stable everywhere, Firefox secondary"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0022: Browsers: Brave stable everywhere, Firefox secondary
 Status: partly-decided (Brave stable and the Beta discard are decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Sources: tool-selection design round 3
 

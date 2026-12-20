@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0018
+  kind: plan
+  status: parked
+  summary: "Migration Plan — GNOME → Hyprland"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Migration Plan — GNOME → Hyprland
 
 > Home: `docs/plans/hyprland-migration.md`

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0035
+  kind: ticket
+  status: done
+  summary: "sys-readiness must not print ALL SET while TODO items remain (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0035: sys-readiness must not print ALL SET while TODO items remain (bug)

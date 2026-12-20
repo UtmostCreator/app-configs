@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0004
+  kind: ticket
+  status: closed
+  summary: "Git hook marker and scanner detection (P0 false success)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0004: Git hook marker and scanner detection (P0 false success)

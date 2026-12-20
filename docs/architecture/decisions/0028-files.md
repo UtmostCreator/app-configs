@@ -11,7 +11,17 @@ amends: [11]
 supersedes: []
 superseded_by: []
 related: [19, 21, 46, 47, 49, T-0042]
+documentation:
+  schema_version: 1
+  id: ADR-0028
+  kind: adr
+  status: partly-decided
+  summary: "Files: file managers, disk usage, duplicates and archives"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0028: Files: file managers, disk usage, duplicates and archives
 Status: partly-decided (the two disk-usage exceptions are decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the T-0042 Q8 7-Zip item) · Sources: tool-selection design round 3
 

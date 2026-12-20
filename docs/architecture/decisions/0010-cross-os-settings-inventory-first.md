@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [T-0048]
+documentation:
+  schema_version: 1
+  id: ADR-0010
+  kind: adr
+  status: decided
+  summary: "Cross-OS settings: inventory before alignment"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0010: Cross-OS settings: inventory before alignment
 Status: decided; phase 1 (Windows inventory) done, read-only · Date: 2026-11-15 · Sources: T-0048 ticket and windows.yaml (docs/work/active/T-0048-cross-os-settings)
 

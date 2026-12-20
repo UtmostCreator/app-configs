@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0084
+  kind: findings
+  status: recorded
+  summary: "T-0047 findings: issues faced during the Windows 11 WSL2 setup"
+  relations:
+    related: [T-0047]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0047 findings: issues faced during the Windows 11 WSL2 setup
 
 Date range: 2026-11-15..16. One line per issue. Commit-message audit: [evidence/commit-traceability-audit-2026-11-16.md](evidence/commit-traceability-audit-2026-11-16.md).

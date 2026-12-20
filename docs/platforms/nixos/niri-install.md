@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0034
+  kind: guide
+  status: active
+  summary: "Install and recover linux-niri"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Install and recover linux-niri
 
 **Fresh installation and recovery.** The Kingston installation has booted on the destination laptop. For that working installation, use the [existing-system upgrade instructions](niri-first-boot-handoff.md#adopt-this-profile-on-an-existing-niri-installation). Keep the working NixOS/GNOME PC available throughout. The milestone is a blank target disk, a fresh home, and an authenticated first Niri login with a working terminal, launcher and network. Record build, VM and laptop results separately in [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md).

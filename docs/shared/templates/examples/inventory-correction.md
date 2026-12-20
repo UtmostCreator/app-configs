@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0029
-  kind: template
-  status: template
-  summary: Inventory correction example
+  kind: reference
+  status: active
+  summary: "Inventory correction example"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Inventory correction example
 
 ## Current plan

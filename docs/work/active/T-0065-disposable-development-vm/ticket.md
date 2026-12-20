@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0065
+  kind: ticket
+  status: open
+  summary: "Disposable development VM for unfamiliar repositories"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0065: Disposable development VM for unfamiliar repositories

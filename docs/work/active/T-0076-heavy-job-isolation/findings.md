@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0090
+  kind: findings
+  status: recorded
+  summary: "Heavy job isolation investigation and measurements"
+  relations:
+    related: [T-0076]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0076 findings
 
 Collected 2026-12-19 on the NixOS GNOME desktop with systemd 260.1. Hardware

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0032
+  kind: guide
+  status: active
+  summary: "Kingston installation handoff"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Kingston installation handoff
 
 Use this checklist with the [step-by-step external Kingston installation](kingston-install-walkthrough.md), the [installation runbook](niri-install.md), and the [trial ticket](../../work/active/T-0032-niri-trial-session/ticket.md). Prepare the Kingston from the verified live USB on the destination laptop or an isolated UEFI helper. Verify the destination hardware first and use a clean deployment commit and its matching artifacts. Keep the attached-disk route on the running daily PC closed until its disk guards pass.

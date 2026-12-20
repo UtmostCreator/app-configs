@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [6, 9, 12, 13, 21, 22, 23, 25, 26, 27, 28, 33, 36, 38, 40, 41, 45, 47, 48, 49, 50, 54, T-0029, T-0030, T-0031, T-0032, T-0033, T-0042, T-0064, T-0075]
+documentation:
+  schema_version: 1
+  id: ADR-0046
+  kind: adr
+  status: partly-decided
+  summary: "Niri desktop migration: central installation decisions, component owners and gaps"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0046: Niri desktop migration: central installation decisions, component owners and gaps
 Status: partly-decided (central **inventory**, not an approval to install, select a shell or cut over) · Date: 2026-11-22 · Sources: ADR-0012/0013/0038/0041/0045; T-0029–T-0033; `docs/plans/niri-migration.md`, `docs/plans/niri-two-pc-pilot.md`, and the pilot Nix configuration.
 

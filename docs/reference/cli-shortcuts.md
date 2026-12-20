@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0049
+  kind: reference
+  status: active
+  summary: "Command abbreviations, Git aliases and project helpers"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # CLI shortcuts
 
 Shortcuts chosen from about 27,000 commands of real shell history and the

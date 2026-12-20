@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0066
+  kind: ticket
+  status: in_progress
+  summary: "Adopt Btrfs for NixOS/Niri storage"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0066: Adopt Btrfs for NixOS/Niri storage

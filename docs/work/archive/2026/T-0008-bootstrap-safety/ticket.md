@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0008
+  kind: ticket
+  status: closed
+  summary: "bootstrap.sh safety and dry-run contract"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0008: bootstrap.sh safety and dry-run contract

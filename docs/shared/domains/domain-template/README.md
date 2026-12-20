@@ -1,4 +1,3 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
@@ -10,6 +9,8 @@ documentation:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # [DOMAIN NAME]
 
 Copy this directory to `docs/shared/domains/<your-domain>/`, then link it from

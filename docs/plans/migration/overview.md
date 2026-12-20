@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0021
+  kind: plan
+  status: active
+  summary: "Niri migration overview"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Niri migration overview
 
 The first deployment is an x86-64 laptop with its own encrypted disk, Niri session and integrated Home Manager user. The current NixOS/GNOME PC stays available for Claude, builds and recovery throughout installation.

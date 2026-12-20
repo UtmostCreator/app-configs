@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0015
-  kind: template
-  status: template
-  summary: Project knowledge index
+  kind: index
+  status: active
+  summary: "Project knowledge index"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Project knowledge index
 
 Yours. Glyphbrace creates a file here only when it is absent; it never modifies

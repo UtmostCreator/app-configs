@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0046
+  kind: ticket
+  status: in_progress
+  summary: "macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)

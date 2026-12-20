@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0061
+  kind: ticket
+  status: open
+  summary: "Karabiner docs say Right Cmd, the config uses Left Cmd (docs)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0061: Karabiner docs say Right Cmd, the config uses Left Cmd (docs)

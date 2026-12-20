@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0052
+  kind: ticket
+  status: pending_review
+  summary: "Claude Code status line on native Windows (feature)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0052: Claude Code status line on native Windows (feature)

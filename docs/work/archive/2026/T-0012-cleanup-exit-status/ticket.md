@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0012
+  kind: ticket
+  status: closed
+  summary: "cleanup.sh exit status (P1)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0012: cleanup.sh exit status (P1)

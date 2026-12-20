@@ -1,15 +1,16 @@
-<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 ---
 documentation:
   schema_version: 1
   id: TPL-0030
-  kind: template
-  status: template
-  summary: Parcel tracking example
+  kind: reference
+  status: active
+  summary: "Parcel tracking example"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
+
+<!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Parcel tracking example
 
 ## README navigation

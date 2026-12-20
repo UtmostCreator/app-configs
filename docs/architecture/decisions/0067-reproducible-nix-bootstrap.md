@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [14, 66, T-0008, T-0063, T-0071]
+documentation:
+  schema_version: 1
+  id: ADR-0067
+  kind: adr
+  status: decided-unverified
+  summary: "Reproducible Nix bootstrap inputs"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0067 — Reproducible Nix bootstrap inputs
 Status: decided-unverified · Date: 2026-12-13
 

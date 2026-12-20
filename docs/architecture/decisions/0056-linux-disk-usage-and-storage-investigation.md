@@ -11,7 +11,17 @@ amends: [28, 37]
 supersedes: []
 superseded_by: []
 related: [33, 38, 50, 51, 54]
+documentation:
+  schema_version: 1
+  id: ADR-0056
+  kind: adr
+  status: proposed
+  summary: "Linux disk usage and storage investigation"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0056: Linux disk usage and storage investigation
 Status: proposed · Date: 2026-12-08
 

@@ -11,7 +11,17 @@ amends: [3, 11]
 supersedes: []
 superseded_by: []
 related: [15, 19, 21, T-0038, T-0042]
+documentation:
+  schema_version: 1
+  id: ADR-0030
+  kind: adr
+  status: proposed
+  summary: "Containers and local services: one CLI owner, engine per host, Docker Desktop discarded"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0030: Containers and local services: one CLI owner, engine per host, Docker Desktop discarded
 Status: proposed (no row is owner-decided; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0003 and ADR-0011 (ADR-0011's Docker Desktop deferral becomes a discard) · Sources: tool-selection design round 3
 

@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0076
+  kind: ticket
+  status: in_progress
+  summary: "Stop heavy developer jobs from freezing the desktop and AI sessions"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions
 
 Source: local

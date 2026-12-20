@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0059
+  kind: ticket
+  status: open
+  summary: "OpenCode OTel plugin: verify against a live session, redact at the source (bug)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0059: OpenCode OTel plugin: verify against a live session, redact at the source (bug)

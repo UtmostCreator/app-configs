@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0003
+  kind: ticket
+  status: closed
+  summary: "snapshot-home fail-closed (P1 fail-open)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0003: snapshot-home fail-closed (P1 fail-open)

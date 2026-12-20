@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0010
+  kind: ticket
+  status: pending_review
+  summary: "update-all lifecycle, locking and rollback"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 Source: local
 
 # T-0010: update-all lifecycle, locking and rollback

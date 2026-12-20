@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [12, 33, 46, 47, 49, T-0029]
+documentation:
+  schema_version: 1
+  id: ADR-0038
+  kind: adr
+  status: decided-unverified
+  summary: "Declarative storage for fresh NixOS hosts"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0038: Declarative storage for fresh NixOS hosts
 Status: decided-unverified · Date: 2026-11-22
 

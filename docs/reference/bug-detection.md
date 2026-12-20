@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0048
+  kind: reference
+  status: active
+  summary: "Repository checks and the defects each check detects"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Bug detection
 
 Every way this repo finds bugs, what each one catches, and where it runs. The

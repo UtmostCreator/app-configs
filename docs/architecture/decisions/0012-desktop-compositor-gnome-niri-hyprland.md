@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [41, 46, 47, 48, 49]
+documentation:
+  schema_version: 1
+  id: ADR-0012
+  kind: adr
+  status: partly-decided
+  summary: "Desktop compositor: GNOME on the existing system, niri without the GNOME desktop on the new install, Hyprland parked"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0012: Desktop compositor: GNOME on the existing system, niri without the GNOME desktop on the new install, Hyprland parked
 Status: GNOME decided for the existing system (stay for now); a niri install without the GNOME desktop is built and tested in a VM, with the older-laptop trial pending; Hyprland deferred · Date: 2026-11-15 (niri plan; the GNOME decision date is not recorded) · Sources: `docs/plans/future-upgrades.md` (section 12), `docs/plans/niri-migration.md`, `docs/research/niri-vs-hyprland.md`, `docs/research/desktop-migration-claim-audit.md`, `docs/plans/hyprland-migration.md`, `docs/work/active/T-0029-nixos-system-ownership/ticket.md`
 

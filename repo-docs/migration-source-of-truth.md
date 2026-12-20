@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0096
+  kind: reference
+  status: recorded
+  summary: "Trace configuration sources and destinations recorded during migration"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Source-of-truth matrix (final)
 
 Reviewed copy of `repo-docs/migration-source-of-truth.draft.md`. Phase 2 reads only

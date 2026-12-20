@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [T-0047]
+documentation:
+  schema_version: 1
+  id: ADR-0001
+  kind: adr
+  status: decided-unverified
+  summary: "WSL2 base is NixOS-WSL, on the desktop path"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0001: WSL2 base is NixOS-WSL, on the desktop path
 Status: decided (not yet verified on a real WSL install) · Date: 2026-11-15 · Sources: T-0047 ticket and plan (Decision), docs/platforms/wsl/windows-and-wsl.md, `docs/architecture/tool-ownership.md`
 

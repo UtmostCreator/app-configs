@@ -1,3 +1,17 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0086
+  kind: findings
+  status: recorded
+  summary: "T-0050 findings: additions to the ticket"
+  relations:
+    related: [T-0050]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # T-0050 findings: additions to the ticket
 Date: 2026-11-15 · The ticket file itself is frozen; this file adds to it.
 

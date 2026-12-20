@@ -1,3 +1,15 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0035
+  kind: guide
+  status: active
+  summary: "Niri resource diagnostics"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
 # Niri resource diagnostics
 
 Start with the read-only checks as the affected desktop user. Capture the

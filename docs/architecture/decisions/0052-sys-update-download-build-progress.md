@@ -11,7 +11,17 @@ amends: []
 supersedes: []
 superseded_by: []
 related: [9, 14, 18, 19, 25, 37, 38, 49, 51]
+documentation:
+  schema_version: 1
+  id: ADR-0052
+  kind: adr
+  status: proposed
+  summary: "Lightweight sys-update download and build progress"
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
+
 # ADR-0052: Lightweight sys-update download and build progress
 Status: proposed · Date: 2026-12-03
 

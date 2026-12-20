@@ -347,7 +347,6 @@ selection_diff_collect() {
   : >"$w/entries.tsv"
   SELECTION_REPO_ROOT="$REPO_ROOT"
   SELECTION_HOST="$HOST_PROFILE"
-  SEL_EVAL_EXTRA=(--no-write-lock-file)
   SEL_FACTS_TAG=selection-diff
 
   if ! command -v nix >/dev/null 2>&1; then

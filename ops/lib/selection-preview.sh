@@ -13,8 +13,7 @@
 # rule in tests/bash/install-selection.bats keeps every other script from
 # sourcing it or calling its prompt, preview or write functions. It defines
 # functions and variables. Prompts go to stderr and the preview to stdout.
-# Evaluation creates no build result link. Only --selection-diff explicitly
-# prevents Nix from writing an updated lock file.
+# The shared evaluator suppresses flake.lock writes. Nix may populate caches.
 
 SEL_PRESENT_SHOWN=0
 

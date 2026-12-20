@@ -766,7 +766,8 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     bad="$(awk '
       $1 == "nix" {
         if ($2 == "--version" || $2 == "show-config") next
-        if ($2 == "eval" && ($0 ~ /--option allow-import-from-derivation false/ || $0 ~ / -f /)) next
+        if ($2 == "eval" && $0 ~ / -f /) next
+        if ($2 == "eval" && $0 ~ /--option allow-import-from-derivation false/ && $0 ~ / --no-write-lock-file /) next
         print; next }
       $1 == "nix-store" { if ($2 == "-q" && $3 == "--references") next; print; next }
       $1 == "chezmoi" { if ($2 == "source-path" && NF == 2) next; if ($2 ~ /^--source=/ && $3 == "status" && $4 == "--no-tty") next; print; next }

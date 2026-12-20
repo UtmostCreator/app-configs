@@ -416,7 +416,7 @@ GOOD_EVAL='{"packages":["jq","home-manager"],"programs":["home-manager","man","v
 # eval_with <json>: stub nix to print the JSON for every profile; calls are logged
 eval_with() {
     printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/eval.json"
-    printf '#!/bin/sh\necho called >>"%s/nix.log"\ncat "%s/eval.json"\n' "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR" >"$STUBS/nix"
+    printf '#!/bin/sh\necho "$1 $2 $3" >>"%s/nix.log"\ncat "%s/eval.json"\n' "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR" >"$STUBS/nix"
     chmod +x "$STUBS/nix"
     git -C "$R" add -A
     PATH="$STUBS:$PATH" run bash "$R/ops/validate-config.sh" --eval
@@ -426,6 +426,7 @@ eval_with() {
     eval_with "$GOOD_EVAL"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [[ "$output" == *"evaluated Home Manager config follows the policy"* ]]
+    [ "$(grep -c -- " --no-write-lock-file " "$BATS_TEST_TMPDIR/nix.log")" -eq 6 ]
     [ "$(wc -l <"$BATS_TEST_TMPDIR/nix.log")" -eq 6 ]  # Five standalone profiles and the integrated Niri home
 }
 

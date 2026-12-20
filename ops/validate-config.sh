@@ -853,7 +853,7 @@ if ((EVAL)); then
         query="users: let names = builtins.attrNames users; in assert builtins.length names == 1; ($EVAL_QUERY) users.\${builtins.head names}"
         allowed_services+=" swayidle"
       fi
-      if ! json="$(nix eval --no-eval-cache --json "path:$ROOT_DIR/nix#$attr" --apply "$query" 2>"$eval_err")" ||
+      if ! json="$(nix eval --no-write-lock-file --no-eval-cache --json "path:$ROOT_DIR/nix#$attr" --apply "$query" 2>"$eval_err")" ||
          ! jq -e 'has("packages") and has("programs") and has("services") and has("xdg") and has("files")' <<<"$json" >/dev/null 2>&1; then
         err "nix eval failed for $attr"
         tail -n 5 "$eval_err" | sed 's/^/      /' >&2

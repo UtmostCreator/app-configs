@@ -18,10 +18,8 @@
 # Context. The caller sets SELECTION_REPO_ROOT, SELECTION_HOST (HOST_PROFILE)
 # and SELECTION_WORK, a private temp dir it removes on exit. Evaluation only:
 # `nix eval` with import-from-derivation off, `nix-store -q --references` on the
-# installed generation, `chezmoi status` and `brew list`. It builds nothing, so
-# it leaves no ./result link. SEL_EVAL_EXTRA holds extra `nix eval` flags that
-# only the selection diff sets (--no-write-lock-file); SEL_FACTS_TAG is the tag
-# of the progress line on stderr.
+# installed generation, `chezmoi status` and `brew list`. Flake evaluations
+# leave flake.lock alone, including when no selection override is used.
 
 SELECTION_REPO_ROOT=""
 SELECTION_HOST=""
@@ -161,10 +159,7 @@ _SEL_MEMBERS_DARWIN="let gen = $_SEL_MEMBERS_BODY; in d: let u = builtins.head (
 _SEL_CHECK_HM='m: builtins.deepSeq m.groups m.profile'
 _SEL_CHECK_DARWIN='us: let m = (builtins.head (builtins.attrValues us)).myConfig; in builtins.deepSeq m.groups m.profile'
 
-# Extra `nix eval` flags and the tag of the progress line. Only the selection
-# diff sets the first (--no-write-lock-file, so a stale lock is never written);
-# install keeps its flags.
-SEL_EVAL_EXTRA=()
+# Progress label for the caller.
 SEL_FACTS_TAG="install"
 
 _sel_flake() { printf '%s/nix' "$(_sel_repo)"; }
@@ -172,7 +167,9 @@ _sel_flake() { printf '%s/nix' "$(_sel_repo)"; }
 # _sel_eval OUT ERR ATTR APPLY: evaluates with the selection in SELECTION_ARGS,
 # like every other host evaluation (the committed default when it is empty).
 _sel_eval() {
-  nix eval --option allow-import-from-derivation false --raw "$(_sel_flake)#$3" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} ${SEL_EVAL_EXTRA[@]+"${SEL_EVAL_EXTRA[@]}"} --apply "$4" >"$1" 2>"$2"
+  nix eval --no-write-lock-file --option allow-import-from-derivation false \
+    --raw "$(_sel_flake)#$3" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} \
+    --apply "$4" >"$1" 2>"$2"
 }
 
 # _sel_eval_for KIND OUT ERR ATTR APPLY: _sel_eval with another selection in

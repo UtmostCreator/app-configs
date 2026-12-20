@@ -201,3 +201,37 @@ The supplied reviewer also demonstrates mobile terminal control in Rex, Herdr De
 ## Consequences
 
 The proposal keeps tmux as the dependable foundation while assessing whether a specialised terminal workspace actually reduces supervision. If Herdr fails but Zellij passes the same gates, propose Zellij to the owner instead. If neither shows a material improvement, keep tmux without another dependency. Heavy GUI managers require demonstrated additional need. No change to ADR-0025's default or other ADR statuses is authorised by this record. No installation, config change, agent run, model spend, new branch, issue or PR is performed by creating this ADR.
+
+## Trial launcher (2026-12-20)
+
+The owner asked to prepare a Herdr TUI trial for GNOME and integrated Niri.
+Both Home Manager profiles expose **Herdr Trial** in their application launcher
+and `herdr-trial` for use from a terminal. The trial uses Herdr 0.9.5 from the
+existing Nixpkgs pin and opens a separate Ghostty window from the desktop menu.
+It attaches to one named session, `app-configs-trial`, on each host. There is
+no startup service. The baseline comparison and adoption decision remain open.
+
+The trial uses Catppuccin to match tmux, with Latte for light mode to follow
+Ghostty's system appearance. The Herdr prefix is **Ctrl+B**, distinct from
+tmux's **Ctrl+S**. Pane focus uses **h/j/k/l** after the prefix. Use **|** or
+**v** for a side-by-side split, **-** for a stacked split, and **c** for a
+Herdr tab. Ghostty's **Ctrl+T** still opens an outer tab. This borrows the
+familiar key layout from tmux-style Herdr configs while keeping a distinct
+prefix on Linux. [tmux-style example](https://github.com/jonhill90/dotfiles/blob/main/docs/herdr-shortcuts.md)
+
+Herdr's agent labels stay visible on pane borders, with popup and sound
+notifications off for the first trial. Mouse capture is on. Hold **Shift**
+while dragging to use Ghostty's selection and clipboard. The trial uses
+Herdr's 10 MB scrollback budget per pane, leaves automatic agent resume and
+persisted screen history off, and disables version and manifest checks.
+The named session can still save layout and working directories. Provider
+integrations remain a separate decision. [Config reference](https://herdr.dev/tui/docs/config-reference/) · [Session state and restore](https://herdr.dev/tui/docs/session-state/)
+
+The launcher starts the trial in a scope under `app-terminals.slice` with
+the existing per-terminal 40% soft RAM, 50% hard RAM, and 12% swap limits.
+The server and its panes share that one scope, and detaching leaves the server
+in it. Use `heavy-run` for expensive commands that need their own failure
+boundary. Use **Ctrl+B, q** to detach, **Herdr Trial** to reattach, and
+`herdr-trial stop` after finishing work to stop this named server. A server
+stop ends its live pane processes. `herdr-trial check` validates the shipped
+config, and `herdr-trial status` shows the named server's status.

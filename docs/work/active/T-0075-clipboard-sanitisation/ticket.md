@@ -50,12 +50,12 @@ The shell trial order and launcher comparison remain unchanged.
 | wl-clipboard + stateless Python standard-library filter | Preferred Niri trial: use the data-control event watcher, no polling and no second history database. Plain-text changes only; independent of the history frontend. Test limitations below before selecting/activating. |
 | Source-level browser sanitisation | Alternative if cleaning before clipboard publication or preserving rich text is required. Scope to ChatGPT, verify both selected-content copy and programmatic Copy buttons; not a system-wide replacement. |
 
-Propose a Home Manager module `nix/modules/home/clipboard-sanitiser.nix`,
-imported only by the integrated `linux-niri` profile. Package a small pure
-filter and a separate clipboard adapter in
-`nix/modules/home/scripts/clipboard-sanitise.py` with absolute pinned Python
-and wl-clipboard paths. Expose a manual stdin mode for testing and intentional
-clean copies. Do not silently alter `clipcopy` or other platforms.
+Propose a Home Manager module named `clipboard-sanitiser.nix` in
+`nix/modules/home/`, imported only by the integrated `linux-niri` profile.
+Package a small pure filter and a separate clipboard adapter in
+`clipboard-sanitise.py` under `nix/modules/home/scripts/` with absolute pinned
+Python and wl-clipboard paths. Expose a manual stdin mode for testing and
+intentional clean copies. Do not silently alter `clipcopy` or other platforms.
 
 The optional user service should be session-bound (`graphical-session.target`
 or the verified Niri-specific target, with matching stop lifecycle), restart
@@ -144,10 +144,11 @@ ordinary headings or code that merely contain `chatgpt-mermaid`.
   RSS/CPU, process launches per changed/unchanged copy and journal metadata
   on the existing guest. No polling, no second history store and no
   significant regression to normal clipboard operations.
-- [ ] Add pure-filter and stubbed-watcher tests
-  (`tests/bash/clipboard-sanitiser.bats`), retain existing clipcopy tests,
-  then extend the [graphical guest checks](../../../../nix/tests/niri-graphical.py)
-  and applicable session/ownership checks. Save only synthetic fixture data.
+- [ ] Add pure-filter and stubbed-watcher tests in a new
+  `clipboard-sanitiser.bats` suite under `tests/bash/`. Retain the existing
+  clipcopy tests, then extend the
+  [graphical guest checks](../../../../nix/tests/niri-graphical.py) and
+  applicable session/ownership checks. Save only synthetic fixture data.
 - [ ] Run affected Bats suites, repository validation hooks,
   `nix flake check ./nix`, integrated Niri toplevel build, and the applicable
   authenticated session/graphical tests. Record outcomes before landing code;

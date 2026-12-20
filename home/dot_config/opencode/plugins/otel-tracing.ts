@@ -22,11 +22,6 @@ import type { Plugin } from "@opencode-ai/plugin"
 const OTLP_ENDPOINT = process.env.OPENCODE_OTEL_ENDPOINT || "http://localhost:4318/v1/traces"
 const PROJECT_OVERRIDE = process.env.OPENCODE_OTEL_PROJECT
 const SEND_TIMEOUT_MS = 1500
-// Tool arguments are opt-in. Matching them requires a shared call ID.
-// The plugin can send tool.error and error.message even with argument capture
-// off. Errors may include sensitive data. Verify redaction and destinations
-// in the active collector configuration before enabling export.
-const CAPTURE_ARGS = process.env.OPENCODE_OTEL_CAPTURE_ARGS === "1"
 const MAX_ATTR_LENGTH = 2000
 
 function hexId(byteLength: number): string {
@@ -135,12 +130,14 @@ export const OtelTracingPlugin: Plugin = async ({ directory, project }) => {
   let rootSpanId: string | undefined
   let turnStartNs: bigint | undefined
 
-  // Tool-call start times, keyed defensively: prefer a real call id if the plugin
-  // API exposes one; otherwise fall back to a per-tool-name stack (imperfect if
-  // many calls to the SAME tool name run concurrently — see STATUS note above).
-  const startsByKey = new Map<string, bigint>()
+  // Tool arguments are opt-in. Matching them requires a shared call ID.
+  // The plugin can send tool.error and error.message even with argument capture
+  // off. Errors may include sensitive data. Verify redaction and destinations
+  // in the active collector configuration before enabling export.
+  const captureArgs = process.env.OPENCODE_OTEL_CAPTURE_ARGS === "1"
+  const pending = new Map<string, { start: bigint; args?: unknown }>()
+  // Without an ID, only timing is estimated using per-tool LIFO order.
   const stackByToolName = new Map<string, bigint[]>()
-  const argsByKey = new Map<string, unknown>()
 
   // Assistant-message ids already exported as an LLM span. `message.updated` fires
   // repeatedly as a message streams and again once it completes, so we dedupe on id
@@ -162,18 +159,21 @@ export const OtelTracingPlugin: Plugin = async ({ directory, project }) => {
   return {
     event: async ({ event }: { event: any }) => {
       if (event?.type === "session.idle" && traceId && rootSpanId && turnStartNs) {
+        // Detach the completed turn before awaiting transport. A new call
+        // may arrive while the collector is still receiving the root span.
+        const root = { traceId, spanId: rootSpanId, startNs: turnStartNs }
+        traceId = undefined
+        rootSpanId = undefined
+        turnStartNs = undefined
+        pending.clear()
+        stackByToolName.clear()
         await sendSpan({
-          traceId,
-          spanId: rootSpanId,
+          ...root,
           name: "opencode.turn",
-          startNs: turnStartNs,
           endNs: nowNs(),
           attributes: { repo: repoName },
           repoName,
         })
-        traceId = undefined
-        rootSpanId = undefined
-        turnStartNs = undefined
       }
 
       // LLM span: one per completed assistant message. This is what makes token/cost
@@ -250,14 +250,11 @@ export const OtelTracingPlugin: Plugin = async ({ directory, project }) => {
       const callId = input?.callID ?? output?.callID
       const start = nowNs()
       if (callId) {
-        startsByKey.set(String(callId), start)
+        pending.set(String(callId), { start, args: captureArgs ? output?.args : undefined })
       } else {
         const stack = stackByToolName.get(toolName) ?? []
         stack.push(start)
         stackByToolName.set(toolName, stack)
-      }
-      if (CAPTURE_ARGS && output?.args) {
-        argsByKey.set(String(callId ?? `${toolName}:${start}`), output.args)
       }
     },
 
@@ -265,16 +262,9 @@ export const OtelTracingPlugin: Plugin = async ({ directory, project }) => {
       if (!traceId || !rootSpanId) return
       const toolName = String(input?.tool ?? "unknown")
       const callId = input?.callID ?? output?.callID
-      const argsKey = String(callId ?? `${toolName}:pending`)
-      let startNs: bigint | undefined
-      if (callId && startsByKey.has(String(callId))) {
-        startNs = startsByKey.get(String(callId))
-        startsByKey.delete(String(callId))
-      } else {
-        const stack = stackByToolName.get(toolName)
-        startNs = stack?.pop()
-      }
-      if (!startNs) startNs = nowNs() // fallback: zero-duration span rather than dropping it
+      const call = callId ? pending.get(String(callId)) : undefined
+      if (callId) pending.delete(String(callId))
+      const startNs = callId ? call?.start : stackByToolName.get(toolName)?.pop()
 
       // Best-effort: exact field names for failure state/message are unconfirmed (see STATUS
       // note) — absent/undefined is treated as success; several plausible field names are tried
@@ -294,15 +284,11 @@ export const OtelTracingPlugin: Plugin = async ({ directory, project }) => {
         success: !isFailure,
       }
       if (errorMessage) attributes["tool.error"] = truncate(errorMessage)
-      if (CAPTURE_ARGS) {
-        const args = argsByKey.get(argsKey)
-        argsByKey.delete(argsKey)
-        if (args !== undefined) {
-          try {
-            attributes["tool.args"] = truncate(JSON.stringify(args))
-          } catch {
-            // args not JSON-serializable — skip rather than throw.
-          }
+      if (call?.args !== undefined) {
+        try {
+          attributes["tool.args"] = truncate(JSON.stringify(call.args))
+        } catch {
+          // Ignore arguments that cannot be serialized.
         }
       }
 
@@ -311,7 +297,7 @@ export const OtelTracingPlugin: Plugin = async ({ directory, project }) => {
         spanId: hexId(8),
         parentSpanId: rootSpanId,
         name: `opencode.tool.${toolName}`,
-        startNs,
+        startNs: startNs ?? nowNs(),
         endNs: nowNs(),
         attributes,
         repoName,

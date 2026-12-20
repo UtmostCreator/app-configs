@@ -11,9 +11,8 @@ personal.yaml.example
 # from that into ~/.config/projects/config.yaml.
 projects.yaml.example
 
-# opencode writes runtime/plugin junk next to its config (node_modules,
-# package.json, lockfiles, .bak backups). We ship only opencode.jsonc; never
-# manage or clobber the generated files.
+# Keep OpenCode runtime files out of chezmoi while managing opencode.jsonc
+# and the tracing plugin.
 .config/opencode/node_modules
 .config/opencode/node_modules/**
 .config/opencode/package.json

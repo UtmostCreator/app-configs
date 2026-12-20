@@ -16,7 +16,7 @@ render_ghostty() {
     printf '{}\n' >"$BATS_TEST_TMPDIR/chezmoi.json"
     chezmoi --config "$BATS_TEST_TMPDIR/chezmoi.json" \
         --persistent-state "$BATS_TEST_TMPDIR/state.boltdb" \
-        --source "$REPO_ROOT/home" execute-template <"$GHOSTTY_TMPL"
+        --source "$REPO_ROOT/home" execute-template "$@" <"$GHOSTTY_TMPL"
 }
 
 # Evaluate the linux-desktop Home Manager facts once per file: every
@@ -45,6 +45,17 @@ hm_value() {
     run render_ghostty
     [ "$status" -eq 0 ]
     grep -qx 'keybind = ctrl+t=new_tab' <<<"$output"
+}
+
+@test "ghostty: Linux uses epoll for idle terminal waits and macOS keeps its default" {
+    run render_ghostty --override-data '{"chezmoi":{"os":"linux"}}'
+    [ "$status" -eq 0 ]
+    [ "$(grep -E '^async-backend[[:space:]]*=' <<<"$output")" = 'async-backend = epoll' ]
+
+    run render_ghostty --override-data '{"chezmoi":{"os":"darwin"}}'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'window-theme = system'* ]]
+    [[ "$output" != *'async-backend'* ]]
 }
 
 @test "ghostty: scrollback uses the 1.4 line and byte keys, not the deprecated one" {

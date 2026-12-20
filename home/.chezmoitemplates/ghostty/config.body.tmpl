@@ -29,6 +29,10 @@ window-padding-y = 6
 window-padding-balance = true
 mouse-hide-while-typing = true
 cursor-style-blink = false
+{{- if eq .chezmoi.os "linux" }}
+# Keep idle terminal waits out of Linux I/O pressure metrics (Ghostty #10700).
+async-backend = epoll
+{{- end }}
 # ---------- Shell / workflow ----------
 shell-integration = detect
 shell-integration-features = cursor,title,sudo,ssh-env,ssh-terminfo

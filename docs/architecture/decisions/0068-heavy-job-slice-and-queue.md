@@ -5,8 +5,8 @@ status: decided-unverified
 date: 2026-12-19
 platforms: [linux, nixos]
 areas: [cpu, memory, cgroup, systemd, builds, agents, desktop]
-permits: [dedicated-heavy-job-slice, native-slice-concurrency-limit, per-job-transient-service]
-forbids: [kill-by-process-name, live-host-stress-test, secret-values-in-unit-environment]
+permits: [dedicated-heavy-job-slice, native-slice-concurrency-limit, per-job-transient-service, per-job-hard-limits, in-cgroup-failure-report]
+forbids: [kill-by-process-name, live-host-stress-test, secret-values-in-unit-environment, command-arguments-in-failure-report]
 amends: [54]
 supersedes: []
 superseded_by: []
@@ -97,3 +97,26 @@ memory only. This ADR amends it with CPU priority and queueing.
 
 Status becomes `decided` only after the guest and daily-host checks in the
 [T-0076 plan](../../work/active/T-0076-heavy-job-isolation/plan.md) pass.
+
+## Amendment (2026-12-20, per-job failure evidence)
+
+Let callers set a hard RAM limit, a swap limit and a runtime limit on the
+transient service. The slice's shared ceilings still apply. The runtime clock
+starts when the service starts. Systemd stops the service cgroup on expiry and
+escalates after a five-second stop grace period. An explicit job limit requires
+an independent unit, so set these options on the outer call.
+
+Capture failure evidence in the service's stop hook while the cgroup is still
+available. Write a bounded stderr report with the service result, exit status,
+unit name, optional caller label, and available cgroup peaks, limits, counters
+and memory pressure. A numeric exit status alone does not establish an OOM kill.
+Unknown kernel readings remain unknown. The report omits arguments, environment
+values and command output. Callers can retain the stderr report alongside their
+test results.
+
+The host-wide warn-only monitor and its rollout stay under
+[ADR-0064](0064-niri-resource-monitoring.md) and
+[T-0069](../../work/active/T-0069-memory-pressure-monitor/ticket.md).
+Application-level allocation and test-runner fixes belong to the workload owner.
+The disposable Niri VM checks OOM attribution, descendant cleanup and session
+survival. The representative host trial remains an open acceptance check.

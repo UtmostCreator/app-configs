@@ -14,6 +14,8 @@ DEFAULT_ENV=(PATH LANG LC_ALL TERM NO_COLOR CI TMPDIR JAVA_HOME)
 cpu_quota=
 allow_unbounded=0
 names=()
+job_limits=()
+label=
 
 usage() {
   cat <<'USAGE'
@@ -22,6 +24,10 @@ Usage: heavy-run [options] [--] command [args...]
 Queue a heavy job so it yields CPU time to your other apps.
 
   --queue-timeout SEC  give up after waiting this long (default 1800)
+  --runtime-max SEC    stop the job and its descendants after it starts
+  --memory-max SIZE    cap the job's RAM, for example 2G or 512M
+  --swap-max SIZE      cap the job's swap (0 disables it)
+  --label NAME         include a non-sensitive job name in failure reports
   --cpu-quota PCT      also cap the job; 100 is one CPU thread
   --env NAME           forward this variable (repeatable); never use for secrets
   --allow-unbounded    run without limits when the slice is unavailable
@@ -41,6 +47,23 @@ need_value() { [[ $1 -ge 2 ]] || die 64 "$2 needs a value"; }
 while (($#)); do
   case $1 in
     --queue-timeout) need_value $# "$1"; queue_timeout=$2; shift 2 ;;
+    --runtime-max)
+      need_value $# "$1"
+      [[ $2 =~ ^[1-9][0-9]{0,5}$ ]] || die 64 "$1 needs whole seconds"
+      job_limits+=("--property=RuntimeMaxSec=$2" "--property=TimeoutStopSec=5s")
+      shift 2 ;;
+    --memory-max|--swap-max)
+      need_value $# "$1"
+      if [[ $1 == --memory-max ]]; then property=MemoryMax; else property=MemorySwapMax; fi
+      [[ $2 =~ ^[1-9][0-9]{0,5}[MG]$ || ( $1 == --swap-max && $2 == 0 ) ]] ||
+        die 64 "$1 needs a positive M or G size (swap also accepts 0)"
+      job_limits+=("--property=$property=$2")
+      shift 2 ;;
+    --label)
+      need_value $# "$1"
+      [[ $2 =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$ ]] || die 64 "invalid job label"
+      label=$2
+      shift 2 ;;
     --cpu-quota) need_value $# "$1"; cpu_quota=$2; shift 2 ;;
     --env) need_value $# "$1"; names+=("$2"); shift 2 ;;
     --allow-unbounded) allow_unbounded=1; shift ;;
@@ -65,10 +88,14 @@ for name in "${names[@]}"; do
 done
 
 # A nested job would wait for the slot its own parent holds.
-if grep -qF "/$slice/" "$cgroup_file" 2>/dev/null; then exec "$@"; fi
+if grep -qF "/$slice/" "$cgroup_file" 2>/dev/null; then
+  ((${#job_limits[@]} == 0)) || die 69 "set job limits on the outer heavy-run call"
+  exec "$@"
+fi
 
 load_state=$(systemctl --user show -p LoadState --value "$slice" 2>/dev/null) || load_state=
 if [[ $load_state != loaded ]]; then
+  ((${#job_limits[@]} == 0)) || die 69 "$slice is unavailable; cannot apply the requested job limits"
   ((allow_unbounded)) || die 69 "$slice is unavailable; use --allow-unbounded to run anyway"
   echo "heavy-run: $slice is unavailable, running without limits" >&2
   exec "$@"
@@ -79,7 +106,9 @@ fi
 unit=heavy-run-${EPOCHREALTIME//[!0-9]/}-$$.service
 run=(systemd-run --user --quiet --wait --pipe --collect --same-dir
   --expand-environment=no "--slice=$slice" "--unit=$unit"
-  "--description=heavy-run job" --property=OOMPolicy=kill)
+  "--description=heavy-run job" --property=OOMPolicy=kill --property=MemoryAccounting=yes
+  "--property=ExecStopPost=-$heavy_run_reporter $unit ${label:-$unit}"
+  "${job_limits[@]}")
 if [[ -n $cpu_quota ]]; then run+=("--property=CPUQuota=$cpu_quota%"); fi
 for name in "${DEFAULT_ENV[@]}" "${names[@]}"; do
   if [[ -n ${!name+set} ]]; then

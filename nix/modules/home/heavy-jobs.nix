@@ -13,12 +13,20 @@
 # See docs/platforms/nixos/desktop-stability.md. Tested by
 # tests/bash/heavy-run.bats, tests/bash/terminal-memory-limits.bats and
 # nix/tests/niri-workload-isolation.nix.
+let
+  reporter = pkgs.writeShellScript "heavy-run-report" (
+    builtins.readFile ./scripts/heavy-run-report.sh
+  );
+in
 lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
   home.packages = [
     (pkgs.writeShellApplication {
       name = "heavy-run";
       # No runtimeInputs: they would be put first in the PATH the job gets.
-      text = builtins.readFile ./scripts/heavy-run.sh;
+      text = ''
+        heavy_run_reporter=${reporter}
+        ${builtins.readFile ./scripts/heavy-run.sh}
+      '';
     })
   ];
   systemd.user.slices.app-heavy = {

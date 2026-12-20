@@ -13,6 +13,7 @@ setup() {
     export FIXTURE="$BATS_TEST_TMPDIR/fixture"
     mkdir -p "$FIXTURE/bin"
     export HEAVY_RUN_CGROUP_FILE="$FIXTURE/cgroup"
+    export heavy_run_reporter="$FIXTURE/reporter"
     echo '0::/user.slice/app.slice/app-terminals.slice/tab.scope' >"$HEAVY_RUN_CGROUP_FILE"
     # systemd-run stub: record argv, then run the command after `--`. With a
     # `queued` file it behaves like a job waiting for a free slot.
@@ -165,12 +166,43 @@ heavy() { timeout 20 bash "$SCRIPT" "$@"; }
     [ "$status" -eq 1 ]
 }
 
+@test "job limits and a safe report label go to the transient service" {
+    run heavy --runtime-max 30 --memory-max 2G --swap-max 0 --label restsift.diff true
+    [ "$status" -eq 0 ]
+    for arg in --property=RuntimeMaxSec=30 --property=TimeoutStopSec=5s \
+        --property=MemoryMax=2G --property=MemorySwapMax=0 --property=MemoryAccounting=yes; do
+        grep -qxF -e "$arg" "$FIXTURE/run-args"
+    done
+    name="$(sed -n 's/^--unit=//p' "$FIXTURE/run-args")"
+    grep -qxF -e "--property=ExecStopPost=-$heavy_run_reporter $name restsift.diff" "$FIXTURE/run-args"
+}
+
+@test "requested job limits cannot run unbounded or inherit the outer job's limits" {
+    touch "$FIXTURE/no-manager"
+    run heavy --allow-unbounded --runtime-max 5 echo unbounded
+    [ "$status" -eq 69 ]
+    [[ "$output" != *unbounded* ]]
+    echo '0::/user.slice/app.slice/app-heavy.slice/heavy-run-1.service' >"$HEAVY_RUN_CGROUP_FILE"
+    run heavy --memory-max 512M echo nested
+    [ "$status" -eq 69 ]
+    [[ "$output" == *'outer heavy-run call'* ]]
+    [ ! -e "$FIXTURE/run-args" ]
+}
+
 @test "bad usage exits 64" {
     run heavy
     [ "$status" -eq 64 ]
     run heavy --queue-timeout soon true
     [ "$status" -eq 64 ]
     run heavy --cpu-quota 0 true
+    [ "$status" -eq 64 ]
+    run heavy --runtime-max 0 true
+    [ "$status" -eq 64 ]
+    run heavy --memory-max 0 true
+    [ "$status" -eq 64 ]
+    run heavy --swap-max 1T true
+    [ "$status" -eq 64 ]
+    run heavy --label 'two words' true
     [ "$status" -eq 64 ]
     run heavy --unknown true
     [ "$status" -eq 64 ]

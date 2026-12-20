@@ -213,7 +213,8 @@ def run_workload_isolation(machine, user, password):
         # than that, so a missing limit prints the marker and fails here.
         heavy = apps + "app-heavy.slice/"
         job = "/tmp/niri-isolation-heavy.py"
-        heavy_run = f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} timeout 120 heavy-run "
+        heavy_user = f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} timeout 120 "
+        heavy_run = heavy_user + "heavy-run "
         assert "/app-heavy.slice/heavy-run-" in machine.succeed(heavy_run + "cat /proc/self/cgroup'")
         machine.succeed(user_systemctl + "start app-heavy.slice'")
         assert_percent(heavy, "memory.max", 45)
@@ -231,6 +232,13 @@ def run_workload_isolation(machine, user, password):
         )
         status, output = machine.execute(heavy_run + f"{python} {job}' 2>&1")
         assert status != 0 and "the allocation completed" not in output, output
+        assert "result=oom-kill" in output, output
+        assert f"effective_memory_max_bytes={128 * MIB}" in output, output
+        assert "effective_swap_max_bytes=0" in output, output
+        metrics = next(line for line in output.splitlines() if "memory_peak_bytes=" in line)
+        fields = dict(token.split("=", 1) for token in metrics.split()[1:])
+        assert int(fields["memory_peak_bytes"]) > 64 * MIB, output
+        assert int(fields["oom_kill_events"]) >= 1, output
         assert events(heavy, "memory.events")["oom_kill"] >= 1
         assert events(terminals, "memory.events")["oom_kill"] == killed_in_terminals
         assert global_oom_lines() == "", "the guest logged a global OOM"
@@ -239,6 +247,42 @@ def run_workload_isolation(machine, user, password):
         machine.succeed(f"test -d /proc/{tab_shell}")
         assert_session_alive()
         machine.succeed(user_systemctl + "set-property --runtime app-heavy.slice MemoryMax=45% MemorySwapMax=5%'")
+
+    with subtest("a heavy job runtime limit reports the timeout and cleans up its descendants"):
+        script = "/tmp/niri-isolation-heavy-timeout.py"
+        machine.succeed(
+            f"cat > {script} <<'EOF'\n"
+            "import signal, subprocess, time\n"
+            "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+            "child = subprocess.Popen(['sleep', '597'])\n"
+            "print(f'child={child.pid}', flush=True)\n"
+            "time.sleep(597)\n"
+            "EOF"
+        )
+        status, output = machine.execute(
+            heavy_run + f"--label runtime-test --runtime-max 2 --memory-max 64M --swap-max 0 {python} {script}' 2>&1"
+        )
+        assert status != 0 and "job=runtime-test result=timeout" in output, output
+        assert f"effective_memory_max_bytes={64 * MIB}" in output, output
+        assert "effective_swap_max_bytes=0" in output, output
+        child_pid = next(int(line.split("=", 1)[1]) for line in output.splitlines() if line.startswith("child="))
+        machine.wait_until_succeeds(f"test ! -d /proc/{child_pid}", timeout=timedelta(seconds=10))
+        machine.succeed(f"test -d /proc/{tab_shell}")
+        assert_session_alive()
+
+    with subtest("an exit of 137 is distinguishable from OOM"):
+        status, output = machine.execute(heavy_run + """sh -c "exit 137"' 2>&1""")
+        assert status == 137 and "result=exit-code exit_code=exited exit_status=137" in output, output
+
+    with subtest("cancelling heavy-run stops its descendants"):
+        status, output = machine.execute(
+            heavy_user + f"timeout --foreground --preserve-status 3 heavy-run --runtime-max 60 {python} {script}' 2>&1"
+        )
+        assert status == 143, output
+        child_pid = next(int(line.split("=", 1)[1]) for line in output.splitlines() if line.startswith("child="))
+        machine.wait_until_succeeds(f"test ! -d /proc/{child_pid}", timeout=timedelta(seconds=10))
+        machine.succeed(f"test -d /proc/{tab_shell}")
+        assert_session_alive()
 
     with subtest("a lock requested through logind runs under swayidle in session.slice"):
         machine.succeed("loginctl lock-sessions")

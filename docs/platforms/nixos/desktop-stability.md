@@ -277,6 +277,19 @@ most 45% of RAM, and waits while another heavy job runs. It does not limit
 `nix build`, which runs in the Nix daemon.
 
 ```bash
+heavy-run --label certify --memory-max 2G --swap-max 256M --runtime-max 600 -- your-test-command
+```
+
+The example values are trial budgets. The runtime limit starts after the queue.
+Keep labels free of sensitive data. A failed service reports its systemd result
+and status on stderr, with available cgroup peak memory, swap, hard limits,
+memory events and full-stall time. Save that report with the test output.
+`result=oom-kill` identifies a service OOM. An ordinary `exit_status=137` can
+have other causes. A report can contain `unknown` when the kernel does not
+provide a reading. Limits shown are ceilings, and other consumers sharing an
+ancestor can reduce the memory available to the job.
+
+```bash
 systemctl --user status app-heavy.slice              # the running job
 systemctl --user list-jobs                           # queued jobs
 systemctl --user stop 'heavy-run-*.service'          # stop the running job
@@ -284,6 +297,8 @@ systemctl --user stop 'heavy-run-*.service'          # stop the running job
 
 Work started without `heavy-run` keeps the limits of the terminal or service it
 runs in. Do not restart the slice: that stops the job in it.
+To roll back per-job limits for a legitimate workload, remove its explicit
+limits from the invocation. The enclosing slice still supplies its budget.
 
 ## Baseline audit
 

@@ -90,6 +90,53 @@ def run_workload_isolation(machine, user, password):
         machine.succeed(niri + "action spawn -- sleep 600'")
         machine.wait_until_succeeds(f"ls -d {base}/app.slice/app-niri-sleep-*.scope")
 
+    with subtest("Herdr Trial keeps its server in a bounded terminal scope after detach"):
+        herdr_trial = f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} herdr-trial "
+        machine.succeed(herdr_trial + "check'")
+        desktop_command = machine.succeed(
+            f"sed -n 's/^Exec=//p' /etc/profiles/per-user/{user}/share/applications/herdr-trial.desktop"
+        ).strip()
+        assert "/bin/ghostty --gtk-single-instance=false -e " in desktop_command, desktop_command
+        launch_trial = niri + f"action spawn -- {desktop_command}'"
+
+        def close_trial_client():
+            windows = json.loads(machine.succeed(niri + "--json windows'"))
+            window, = (w for w in windows if (w["title"] or "").startswith("Herdr Trial:"))
+            # This PID is the standalone Ghostty process started above in the
+            # disposable guest. Simulate the terminal disappearing.
+            machine.succeed(f"kill -TERM {int(window['pid'])}")
+            machine.wait_until_fails(niri + "windows' | grep -Fq 'Herdr Trial:'", timeout=timedelta(seconds=20))
+
+        machine.succeed(launch_trial)
+        try:
+            machine.wait_until_succeeds(herdr_trial + "status'", timeout=timedelta(seconds=45))
+            machine.wait_until_succeeds(niri + "windows' | grep -Fq 'Herdr Trial:'", timeout=timedelta(seconds=45))
+            scope, = machine.succeed(
+                f"systemctl {manager} list-units --type=scope --plain --no-legend | awk '/Herdr trial$/ {{print $1}}'"
+            ).splitlines()
+            path = machine.succeed(f"systemctl {manager} show -p ControlGroup --value {scope}").strip() + "/"
+            assert path.startswith(terminals), path
+            assert_percent(path, "memory.high", 40)
+            assert_percent(path, "memory.max", 50)
+            assert_percent(path, "memory.swap.max", 12)
+            # QEMU releases the chord asynchronously. Give Ctrl time to come
+            # up, so the next key reaches Herdr as q rather than Ctrl+q.
+            machine.send_key("ctrl-b", delay=timedelta(milliseconds=200))
+            machine.send_key("q")
+            machine.wait_until_fails(niri + "windows' | grep -Fq 'Herdr Trial:'", timeout=timedelta(seconds=20))
+            machine.succeed(herdr_trial + "status'")
+            machine.succeed(f"systemctl {manager} is-active {scope}")
+            # Attach from a new window to the named server in the original scope.
+            machine.succeed(launch_trial)
+            machine.wait_until_succeeds(niri + "windows' | grep -Fq 'Herdr Trial:'", timeout=timedelta(seconds=45))
+            machine.succeed(f"systemctl {manager} is-active {scope}")
+            close_trial_client()
+            machine.succeed(herdr_trial + "stop'")
+        finally:
+            machine.execute(herdr_trial + "stop'")
+        machine.wait_until_fails(f"systemctl {manager} is-active --quiet {scope}", timeout=timedelta(seconds=20))
+        assert_session_alive()
+
     with subtest("Ghostty tabs join the terminal budget"):
         machine.send_key("meta_l-t")
         machine.wait_until_succeeds(niri + "windows' | grep -iq ghostty", timeout=timedelta(seconds=60))

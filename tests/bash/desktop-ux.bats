@@ -31,6 +31,8 @@ setup_file() {
         gtfNotEnabled = let v = hm.dconf.settings."org/gnome/shell".enabled-extensions;
           in builtins.match ".*grand-theft-focus@zalckos[.]github[.]com.*" (toString v) == null;
         gtfNotInstalled = !(builtins.any (p: (p.pname or "") == "gnome-shell-extension-grand-theft-focus") hm.home.packages);
+        herdrLauncher = hm.xdg.desktopEntries.herdr-trial.exec or "";
+        herdrPackaged = builtins.any (p: (p.name or "") == "herdr-trial") hm.home.packages;
       }' >"$HM_JSON" 2>"$BATS_FILE_TMPDIR/hm.err" || true
 }
 
@@ -38,6 +40,13 @@ setup_file() {
 hm_value() {
     [ -s "$HM_JSON" ] || { cat "$BATS_FILE_TMPDIR/hm.err" >&2; return 1; }
     jq -c --arg k "$1" '.[$k]' "$HM_JSON"
+}
+
+@test "gnome: Herdr Trial is a separate Ghostty launcher" {
+    [ "$(hm_value herdrPackaged)" = true ]
+    run hm_value herdrLauncher
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'/bin/ghostty --gtk-single-instance=false -e '*'/bin/herdr-trial'* ]]
 }
 
 @test "ghostty: ctrl+t opens a new tab on Linux" {

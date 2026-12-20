@@ -267,6 +267,24 @@ What the memory limits do and don't do:
 - GNOME Shell runs outside `app.slice`. Terminal tabs retain the limits of
   their existing scopes until reopened.
 
+### Heavy developer jobs
+
+Active on the GNOME desktop since 2026-12-19 ([T-0075](../../work/active/T-0075-heavy-job-isolation/ticket.md),
+[ADR-0068](../../architecture/decisions/0068-heavy-job-slice-and-queue.md)).
+`heavy-run <command>` queues a build or test suite in `app-heavy.slice`, beside
+the terminal slice. A job there yields CPU time to other applications, can use at
+most 45% of RAM, and waits while another heavy job runs. It does not limit
+`nix build`, which runs in the Nix daemon.
+
+```bash
+systemctl --user status app-heavy.slice              # the running job
+systemctl --user list-jobs                           # queued jobs
+systemctl --user stop 'heavy-run-*.service'          # stop the running job
+```
+
+Work started without `heavy-run` keeps the limits of the terminal or service it
+runs in. Do not restart the slice: that stops the job in it.
+
 ## Baseline audit
 
 | Area | State | Action |

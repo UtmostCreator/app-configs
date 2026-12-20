@@ -158,3 +158,11 @@ for their policies. Stock Niri has a journal fallback. Any later change to
 memory protection, swap policy or oomd needs its own measured decision under
 this ADR. Status remains proposed. Guest delivery, overhead and daily-host
 acceptance are pending.
+
+## Amendment (2026-12-19, heavy jobs)
+
+[ADR-0068](0068-heavy-job-slice-and-queue.md) implements item 2's dedicated
+transient service for expensive foreground jobs. It adds a separate slice with
+idle CPU weight, a hard memory ceiling and a one-job queue. Existing terminal and
+application limits, swap policy and oomd settings stay as they are. Status of
+this ADR remains proposed.

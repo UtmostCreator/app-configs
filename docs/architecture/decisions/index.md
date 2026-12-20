@@ -110,6 +110,7 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0065](0065-nix-package-discovery.md) | Nix discovery: small executable index and pinned interactive Comma trial, native Nix for repeatable work | proposed | 2026-12-13 |
 | [0066](0066-immutable-nix-verification.md) | Immutable verification levels, release evidence and committed security | decided-unverified | 2026-12-13 |
 | [0067](0067-reproducible-nix-bootstrap.md) | Pinned installer assets and locked bootstrap tools | decided-unverified | 2026-12-13 |
+| [0068](0068-heavy-job-slice-and-queue.md) | Heavy developer jobs: separate CPU and memory slice, native systemd queue, one transient service per job | decided-unverified | 2026-12-19 |
 
 **Unfinished follow-up (2026-12-08):** ADR-0055–ADR-0062 are proposed Linux desktop/everyday CLI comparisons. Complete weighted matrices, pinned-version evidence, trials and owner decision gates before implementation. ADR-0013, ADR-0048 and ADR-0053 retain desktop-shell, launcher and terminal-workspace trial authority. No package or default changes are authorised by these drafts.
 

@@ -1,0 +1,129 @@
+# heavy-run: queue a heavy developer job in app-heavy.slice (ADR-0068).
+# Packaged by nix/modules/home/heavy-jobs.nix, which adds the shebang and
+# strict mode. Tested by tests/bash/heavy-run.bats.
+#
+# The job is a transient service, so leftover children die with it. A service
+# does not inherit this environment: only DEFAULT_ENV, HEAVY_RUN_ENV and --env
+# names are forwarded. Their values are readable in the unit's properties.
+set -euo pipefail
+
+slice=${HEAVY_RUN_SLICE:-app-heavy.slice}
+cgroup_file=${HEAVY_RUN_CGROUP_FILE:-/proc/self/cgroup}
+queue_timeout=${HEAVY_RUN_QUEUE_TIMEOUT:-1800}
+DEFAULT_ENV=(PATH LANG LC_ALL TERM NO_COLOR CI TMPDIR JAVA_HOME)
+cpu_quota=
+allow_unbounded=0
+names=()
+
+usage() {
+  cat <<'USAGE'
+Usage: heavy-run [options] [--] command [args...]
+
+Queue a heavy job so it yields CPU time to your other apps.
+
+  --queue-timeout SEC  give up after waiting this long (default 1800)
+  --cpu-quota PCT      also cap the job; 100 is one CPU thread
+  --env NAME           forward this variable (repeatable); never use for secrets
+  --allow-unbounded    run without limits when the slice is unavailable
+
+Exit: the job's own code, or 64 usage, 69 slice unavailable, 75 queue timeout,
+130/143 interrupted. Put extra variable names in HEAVY_RUN_ENV.
+USAGE
+}
+
+die() {
+  echo "heavy-run: $2" >&2
+  exit "$1"
+}
+
+need_value() { [[ $1 -ge 2 ]] || die 64 "$2 needs a value"; }
+
+while (($#)); do
+  case $1 in
+    --queue-timeout) need_value $# "$1"; queue_timeout=$2; shift 2 ;;
+    --cpu-quota) need_value $# "$1"; cpu_quota=$2; shift 2 ;;
+    --env) need_value $# "$1"; names+=("$2"); shift 2 ;;
+    --allow-unbounded) allow_unbounded=1; shift ;;
+    -h | --help) usage; exit 0 ;;
+    --) shift; break ;;
+    -*) die 64 "unknown option $1" ;;
+    *) break ;;
+  esac
+done
+(($#)) || { usage >&2; exit 64; }
+[[ $queue_timeout =~ ^[1-9][0-9]{0,5}$ ]] || die 64 "--queue-timeout needs whole seconds"
+[[ -z $cpu_quota || $cpu_quota =~ ^[1-9][0-9]{0,5}$ ]] || die 64 "--cpu-quota needs a whole percentage"
+
+read -ra extra <<<"${HEAVY_RUN_ENV:-}"
+names+=("${extra[@]}")
+for name in "${names[@]}"; do
+  [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || die 64 "invalid variable name"
+  case ${name^^} in
+    *TOKEN* | *SECRET* | *PASSWORD* | *PASSWD* | *CREDENTIAL* | *_KEY)
+      die 64 "$name looks like a secret, and forwarded values are readable in the unit" ;;
+  esac
+done
+
+# A nested job would wait for the slot its own parent holds.
+if grep -qF "/$slice/" "$cgroup_file" 2>/dev/null; then exec "$@"; fi
+
+load_state=$(systemctl --user show -p LoadState --value "$slice" 2>/dev/null) || load_state=
+if [[ $load_state != loaded ]]; then
+  ((allow_unbounded)) || die 69 "$slice is unavailable; use --allow-unbounded to run anyway"
+  echo "heavy-run: $slice is unavailable, running without limits" >&2
+  exec "$@"
+fi
+
+# systemd starts queued units in name order. A fixed-width microsecond timestamp
+# makes that first come, first served.
+unit=heavy-run-${EPOCHREALTIME//[!0-9]/}-$$.service
+run=(systemd-run --user --quiet --wait --pipe --collect --same-dir
+  --expand-environment=no "--slice=$slice" "--unit=$unit"
+  "--description=heavy-run job" --property=OOMPolicy=kill)
+if [[ -n $cpu_quota ]]; then run+=("--property=CPUQuota=$cpu_quota%"); fi
+for name in "${DEFAULT_ENV[@]}" "${names[@]}"; do
+  if [[ -n ${!name+set} ]]; then
+    export "${name?}"
+    run+=("--setenv=$name")
+  fi
+done
+
+client=
+stop_job() {
+  systemctl --user stop "$unit" 2>/dev/null || true
+  wait "$client" 2>/dev/null || true
+}
+# shellcheck disable=SC2329 # called by the traps below
+interrupted() {
+  trap '' INT TERM HUP
+  if [[ -n $client ]]; then stop_job; fi
+  exit "$1"
+}
+trap 'interrupted 129' HUP
+trap 'interrupted 130' INT
+trap 'interrupted 143' TERM
+
+# Keep stdin: bash gives background commands /dev/null otherwise.
+"${run[@]}" -- "$@" <&0 &
+client=$!
+
+# systemd applies no start timeout while a unit is queued, so enforce one here.
+deadline=$((SECONDS + queue_timeout))
+announced=0
+while kill -0 "$client" 2>/dev/null; do
+  state=$(systemctl --user show -p ActiveState --value "$unit" 2>/dev/null) || state=
+  if [[ -n $state && $state != inactive ]]; then break; fi
+  if ((SECONDS >= deadline)); then
+    stop_job
+    die 75 "still in the queue after ${queue_timeout}s; the job did not run"
+  fi
+  if ((!announced && SECONDS > deadline - queue_timeout + 1)); then
+    echo "heavy-run: waiting in the queue for another heavy job" >&2
+    announced=1
+  fi
+  sleep 0.2
+done
+
+rc=0
+wait "$client" || rc=$?
+exit "$rc"

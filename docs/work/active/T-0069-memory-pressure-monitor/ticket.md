@@ -26,3 +26,10 @@ Take a week of representative measurements before adopting the trial thresholds.
   incident. Use fixtures for global OOM and missing swap.
 - After each approved rollout, complete the seven-day table and record the
   known-good generation and rollback result. [Desktop stability runbook](../../../platforms/nixos/desktop-stability.md#warn-only-memory-pressure-trial)
+
+## Follow-up (2026-12-19)
+
+The kernel documents `memory.high` for groups that something monitors, and the
+terminal slice has such a limit while this monitor is not active. That raises the
+value of the trial. Include `app-heavy.slice` in the sampled groups; it is active since
+[T-0075](../T-0075-heavy-job-isolation/ticket.md).

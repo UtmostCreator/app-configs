@@ -21,3 +21,6 @@ records the measurements, monitoring signals, configuration and rollback.
 The [Vicinae file index rollout](../T-0067-vicinae-file-index/ticket.md)
 has its own verification and database rollback. Integrated Niri launch
 coverage is tracked in [T-0064](../T-0064-niri-workload-isolation/ticket.md).
+
+[T-0075](../T-0075-heavy-job-isolation/ticket.md) records the 2026-12-19 overload
+and gives heavy jobs their own CPU priority, memory ceiling and queue.

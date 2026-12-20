@@ -31,6 +31,8 @@ setup_file() {
         --apply 'c: {
           slice = c.systemd.user.slices.app-terminals.Slice;
           sliceUnit = c.systemd.user.slices.app-terminals.Unit;
+          heavy = c.systemd.user.slices.app-heavy or { };
+          heavyRun = builtins.any (p: (p.name or "") == "heavy-run") c.home.packages;
           ghostty = c.xdg.configFile."systemd/user/app-ghostty-surface-transient-.scope.d/50-memory.conf".text;
           vte = c.xdg.configFile."systemd/user/vte-spawn-.scope.d/50-memory.conf".text;
           claudeRc = c.xdg.configFile."systemd/user/claude-remote-control@.service.d/50-memory.conf".text;
@@ -49,6 +51,8 @@ setup_file() {
           in {
             slice = home.systemd.user.slices.app-terminals.Slice or { };
             sliceUnit = home.systemd.user.slices.app-terminals.Unit or { };
+            heavy = home.systemd.user.slices.app-heavy or { };
+            heavyRun = builtins.any (p: (p.name or "") == "heavy-run") home.home.packages;
             ghostty = text "systemd/user/app-ghostty-surface-transient-.scope.d/50-memory.conf";
             swaylock = text "systemd/user/app-niri-swaylock-.scope.d/50-session-slice.conf";
             swayidleSlice = home.systemd.user.services.swayidle.Service.Slice or "";
@@ -78,6 +82,16 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
     # Regression 2026-11-24: restarting the changed slice stopped every tab
     # and remote-control service inside it; the servers stayed down for days.
     [ "$(field '.sliceUnit."X-SwitchMethod"')" = "keep-old" ]
+}
+
+# T-0075, ADR-0068: heavy jobs get their own budget beside the terminals.
+@test "app-heavy.slice: idle CPU weight, hard memory ceiling and one job at a time" {
+    for json in "$LIMITS_JSON" "$NIRI_JSON"; do
+        jq -e '.heavyRun and .heavy.Unit."X-SwitchMethod" == "keep-old" and
+            (.heavy.Slice | .CPUWeight == "idle" and .MemoryMax == "45%" and
+             .MemorySwapMax == "5%" and .ConcurrencySoftMax == 1 and
+             (has("MemoryHigh") or has("CPUQuota") or has("ManagedOOMMemoryPressure") | not))' "$json"
+    done
 }
 
 @test "per-scope limits: every tab and agent unit is soft 40% and hard 50% of RAM" {

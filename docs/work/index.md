@@ -69,5 +69,6 @@ closes, move its directory from [`active/`](active/README.md) to
 | [T-0072: Fix pre-push scan coverage and reporting](active/T-0072-pre-push-coverage/ticket.md) | implemented locally; macOS verification pending | 2026-12 |
 | [T-0073: Diagnose OpenClaw gateway configuration exits](active/T-0073-openclaw-gateway-stability/ticket.md) | investigation pending | 2026-12 |
 | [T-0074: Stabilise the Codebase Memory MCP dashboard](active/T-0074-codebase-memory-dashboard-stability/ticket.md) | health guard fixture-tested; live activation and diagnosis pending | 2026-12 |
+| [T-0075: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0075-heavy-job-isolation/ticket.md) | active on the GNOME desktop, guest test passed (daily-host trial and caller adoption pending) | 2026-12-19 |
 
 Archived tickets: see [archive/](archive/README.md).

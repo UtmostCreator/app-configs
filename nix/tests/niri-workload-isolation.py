@@ -207,6 +207,39 @@ def run_workload_isolation(machine, user, password):
         assert_percent(apps, "memory.max", 90)
         assert_percent(apps, "memory.swap.max", 75)
 
+    with subtest("a heavy job dies alone at the app-heavy.slice ceiling"):
+        # T-0075, ADR-0068. The slice ceiling is lowered at run time so a
+        # finite 512 MiB allocation is enough. The guest has more free memory
+        # than that, so a missing limit prints the marker and fails here.
+        heavy = apps + "app-heavy.slice/"
+        job = "/tmp/niri-isolation-heavy.py"
+        heavy_run = f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} timeout 120 heavy-run "
+        assert "/app-heavy.slice/heavy-run-" in machine.succeed(heavy_run + "cat /proc/self/cgroup'")
+        machine.succeed(user_systemctl + "start app-heavy.slice'")
+        assert_percent(heavy, "memory.max", 45)
+        assert_percent(heavy, "memory.swap.max", 5)
+        assert machine.succeed(f"cat /sys/fs/cgroup{heavy}cpu.idle").strip() == "1"
+        machine.succeed(user_systemctl + "set-property --runtime app-heavy.slice MemoryMax=128M MemorySwapMax=0'")
+        killed_in_terminals = events(terminals, "memory.events")["oom_kill"]
+        machine.succeed(
+            f"cat > {job} <<'EOF'\n"
+            "import subprocess\n"
+            "subprocess.Popen(['sleep', '598'])\n"
+            "x = [bytes([1]) * 1048576 for _ in range(512)]\n"
+            "print('the allocation completed')\n"
+            "EOF"
+        )
+        status, output = machine.execute(heavy_run + f"{python} {job}' 2>&1")
+        assert status != 0 and "the allocation completed" not in output, output
+        assert events(heavy, "memory.events")["oom_kill"] >= 1
+        assert events(terminals, "memory.events")["oom_kill"] == killed_in_terminals
+        assert global_oom_lines() == "", "the guest logged a global OOM"
+        # OOMPolicy=kill takes the sleeping child of the job with it.
+        machine.fail("pgrep -x sleep | xargs -r ps -o args= -p | grep -qx 'sleep 598'")
+        machine.succeed(f"test -d /proc/{tab_shell}")
+        assert_session_alive()
+        machine.succeed(user_systemctl + "set-property --runtime app-heavy.slice MemoryMax=45% MemorySwapMax=5%'")
+
     with subtest("a lock requested through logind runs under swayidle in session.slice"):
         machine.succeed("loginctl lock-sessions")
         for path in swaylock_cgroups():

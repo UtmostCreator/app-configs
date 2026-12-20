@@ -118,3 +118,8 @@ covers apply, one-time rebuild, measurement and rollback. Keep the old index
 directory until live verification is complete. Roll back by selecting the
 previous generation and restoring the archived database while Vicinae is
 stopped, or let that generation rebuild the index.
+
+On 2026-12-19 the indexer was reported at 90 to 140% CPU while builds and tests
+changed files, and the owner's session stopped `vicinae.service`. Before starting
+it again, confirm the bounded roots are active and leave out agent worktrees and
+test scratch directories. [T-0075](../T-0075-heavy-job-isolation/findings.md)

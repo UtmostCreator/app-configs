@@ -23,7 +23,10 @@
 # tests/bash/terminal-memory-limits.bats and
 # nix/tests/niri-workload-isolation.nix.
 {
-  imports = [ ./memory-pressure-monitor.nix ];
+  imports = [
+    ./heavy-jobs.nix
+    ./memory-pressure-monitor.nix
+  ];
   config = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     xdg.configFile."systemd/user/app-ghostty-surface-transient-.scope.d/50-memory.conf".text = ''
       [Scope]

@@ -1,0 +1,99 @@
+---
+adr: 68
+title: "Separate budget and native queue for heavy developer jobs"
+status: decided-unverified
+date: 2026-12-19
+platforms: [linux, nixos]
+areas: [cpu, memory, cgroup, systemd, builds, agents, desktop]
+permits: [dedicated-heavy-job-slice, native-slice-concurrency-limit, per-job-transient-service]
+forbids: [kill-by-process-name, live-host-stress-test, secret-values-in-unit-environment]
+amends: [54]
+supersedes: []
+superseded_by: []
+related: [37, 64, T-0064, T-0067, T-0068, T-0069, T-0075]
+---
+# ADR-0068: Separate budget and native queue for heavy developer jobs
+Status: decided-unverified · Date: 2026-12-19 (owner accepted the revised proposal; active on the GNOME desktop, daily-host checks pending)
+
+## Context
+
+Builds, test suites and repository scans share `app-terminals.slice` with the
+terminal tabs and AI sessions that start them. The slice has memory limits but
+no CPU limit, and crossing its `MemoryHigh` throttles every member together.
+Job-count rules kept in notes did not bound load, because each job starts its
+own workers. Evidence and confidence levels are in the
+[T-0075 findings](../../work/active/T-0075-heavy-job-isolation/findings.md).
+
+[ADR-0054](0054-linux-memory-pressure-and-workload-isolation.md) already
+proposes a transient scope or service for expensive foreground jobs. It covers
+memory only. This ADR amends it with CPU priority and queueing.
+
+## Decision
+
+1. Add `app-heavy.slice` under `app.slice`, beside `app-terminals.slice`. Give
+   it `CPUWeight=idle`, so it yields to other units in `app.slice`,
+   and its own `MemoryMax` and swap ceiling. A CPU quota is off by default and
+   available per job with `heavy-run --cpu-quota`, pending the comparison in the
+   T-0075 plan.
+2. Queue jobs with systemd's `ConcurrencySoftMax=` on that slice. Do not write
+   a lock or scheduler of our own.
+3. Start each job through one small `heavy-run` command as a transient
+   **service**. It passes through when already inside the slice, stops its unit
+   when the caller is cancelled, and gives up after a bounded queue wait. The
+   command owns that deadline, because systemd did not provide one in the probe.
+   Unit names carry a timestamp, because systemd starts queued units in name
+   order. If the kernel kills part of a job at the memory ceiling, the whole job
+   ends (`OOMPolicy=kill`).
+4. Leave existing terminal limits unchanged until the new slice is measured.
+5. Protect sessions as well as capping jobs. Evaluate a modest `MemoryLow` for
+   the session slices. It needs matching allocations on parent units, some of
+   which the NixOS system configuration owns.
+6. Treat temperature as a separate control: a lower power profile during heavy
+   work. CPU limits are for responsiveness.
+7. Decide separately whether systemd-oomd may kill a job in this slice.
+   ADR-0054 item 7 keeps oomd settings unchanged until isolation is proven.
+8. Keep the slice inside `app.slice` for now. Idle weight does not apply against
+   the compositor in `session.slice`, but the shared 90% memory limit stays.
+   T-0075 compares this with a higher session weight and with a slice outside
+   `app.slice`.
+
+## Options
+
+| Option | Result | Verdict |
+| --- | --- | --- |
+| Separate slice, native queue, transient service | Bounds CPU whatever the worker count, queues extra jobs and removes leftover children. Needs explicit environment passing and cancel handling | Chosen |
+| Same, with a transient scope | Keeps the caller's environment, but a leftover child held the queue slot in the probe | Fallback for jobs that cannot run as a service |
+| CPU weight only, no quota | Uses idle CPU fully and is the common desktop recipe. Tools still start one worker per thread, which raises memory use | Compare against weight plus quota |
+| `MemoryHigh` on the heavy slice | The kernel documents it for use with an external monitor. Meta's first attempt to restrict a slice this way caused thrashing | Not used at first; `MemoryMax` ends the job instead |
+| `MemoryLow` for sessions | Meta moved to this after limits failed, and Fedora shipped a similar session guarantee | Evaluate, see item 5 |
+| `AllowedCPUs=` | The `cpuset` controller is not delegated to the user manager | Not available without a system change |
+| sched_ext schedulers | Each may ignore CPU weight, idle and quota settings. Upstream reported no cgroup weight support in May 2026 | Rejected for now |
+| Job servers, pueue, remote builders, microVMs | Incomplete tool support, no resource limits, or a second machine | Rejected or deferred |
+| Custom `flock` slots | Duplicates a systemd 258+ feature | Rejected unless a supported host has older systemd |
+| Raise the terminal limits | Leaves less for the desktop and does not bound CPU. The sampled slice was mostly file cache | Rejected for now |
+| `IOWeight=` or `ionice` | Proportional I/O control needs iocost or BFQ. Neither is active on the desktop | Deferred |
+| Detect and kill "stuck" processes | Busy jobs are not stuck, and a wrong match kills unrelated work | Rejected as the main control |
+| Agent rules only | Already failed: the recorded limit was not followed | Supporting measure only |
+
+## Consequences
+
+- Heavy jobs run longer when they want more CPU than the quota, and may queue.
+- With idle weight, a busy desktop can slow a heavy job a lot. Tests with tight
+  timeouts may fail.
+- One Gradle daemon cannot stay warm across jobs if each job is its own service.
+- Work started without `heavy-run` is not bounded. Callers must adopt it.
+- Nix builds are not bounded either. The Nix daemon runs them in `system.slice`,
+  so wrapping `nix build` limits only the client.
+- At the ceiling the kernel reclaims memory before it kills. A job can thrash for
+  a while first, and the extra disk activity is not limited.
+- `--setenv` values are visible in unit properties. Pass an allowlist of names
+  and never pass secrets.
+- Where the slice is missing, such as macOS, `heavy-run` refuses with exit 69.
+  `--allow-unbounded` runs the command without limits and says so.
+- If `heavy-run` itself is killed with SIGKILL, its job keeps running until it
+  ends or its unit is stopped.
+
+## Verification
+
+Status becomes `decided` only after the guest and daily-host checks in the
+[T-0075 plan](../../work/active/T-0075-heavy-job-isolation/plan.md) pass.

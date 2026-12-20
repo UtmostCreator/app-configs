@@ -1,15 +1,15 @@
 #!/usr/bin/env bats
 # Tests for ops/detect-os-disks.sh — the read-only NVMe/OS detector.
 #
-# These are deterministic: they inject canned `lsblk -J` JSON and a pinned
-# current-disk via the script's testing seams, so they never touch real
-# hardware and produce identical results on any host.
+# Inject lsblk JSON and a scratch ESP mount path. Most cases pin the current
+# disk. Root traversal tests derive it from the fixture.
 #
 # Run:  bats tests/bash/detect-os-disks.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     SCRIPT="$REPO_ROOT/ops/detect-os-disks.sh"
+    export DETECT_OS_DISKS_ESP_MOUNT="$BATS_TEST_TMPDIR/linux-esp"
     [ -f "$SCRIPT" ]
 }
 
@@ -80,7 +80,7 @@ run_json() { # $1 = fixture json, $2 = current disk
 }
 
 run_plain() { # $1 = fixture json, $2 = current disk
-    DETECT_OS_DISKS_LSBLK_JSON="$1" \
+    DETECT_OS_DISKS_LSBLK_JSON="$(jq --arg m "$DETECT_OS_DISKS_ESP_MOUNT"         '(.blockdevices[].children[] | select(.mountpoint == "/boot")).mountpoint = $m' <<< "$1")" \
         DETECT_OS_DISKS_CURRENT_DISK="$2" \
         run bash "$SCRIPT"
 }
@@ -117,12 +117,15 @@ run_plain() { # $1 = fixture json, $2 = current disk
 
 # --- Plain-mode suggestion text ------------------------------------------
 
-@test "separate disks: suggests windowsOnSeparateDisk = true" {
-    run_plain "$(fixture_separate_disks)" "nvme1n1"
+@test "separate disks with verified ESPs: suggests windowsOnSeparateDisk = true" {
+    local windows_esp="$BATS_TEST_TMPDIR/windows-esp"
+    mkdir -p "$DETECT_OS_DISKS_ESP_MOUNT" "$windows_esp/EFI/Microsoft/Boot"
+    touch "$windows_esp/EFI/Microsoft/Boot/bootmgfw.efi"
+    run_plain "$(fixture_separate_disks | jq --arg m "$windows_esp"         '.blockdevices[0].children[0].mountpoint = $m')" "nvme1n1"
     [ "$status" -eq 0 ]
     [[ "$output" == *"windowsOnSeparateDisk = true"* ]]
     [[ "$output" == *"map -c"* ]]
-    [[ "$output" == *"[current OS booted here]"* ]]
+    [[ "$output" == *"[current root disk]"* ]]
 }
 
 @test "no windows: suggests plain enable, no separate-disk block" {
@@ -134,23 +137,27 @@ run_plain() { # $1 = fixture json, $2 = current disk
 }
 
 @test "shared small ESP: emits XBOOTLDR hint" {
+    mkdir -p "$DETECT_OS_DISKS_ESP_MOUNT/EFI/Microsoft/Boot"
+    touch "$DETECT_OS_DISKS_ESP_MOUNT/EFI/Microsoft/Boot/bootmgfw.efi"
     run_plain "$(fixture_shared_small_esp)" "nvme0n1"
     [ "$status" -eq 0 ]
     [[ "$output" == *"XBOOTLDR"* ]]
 }
 
 @test "shared roomy ESP: no XBOOTLDR hint" {
+    mkdir -p "$DETECT_OS_DISKS_ESP_MOUNT/EFI/Microsoft/Boot"
+    touch "$DETECT_OS_DISKS_ESP_MOUNT/EFI/Microsoft/Boot/bootmgfw.efi"
     run_plain "$(fixture_shared_disk)" "nvme0n1"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"EFI layout      : shared-esp"* ]]
     [[ "$output" != *"XBOOTLDR"* ]]
 }
 
 # --- Safety / contract ----------------------------------------------------
 
 @test "script is read-only: no mutating boot commands are executed" {
-    # Static guard: strip comments and the printed help heredocs/strings, then
-    # assert no mutating command is actually invoked. (Comments and on-screen
-    # reminders may legitimately mention efibootmgr/nixos-rebuild.)
+    # Look for selected boot commands after excluding comment, printf, cat <<
+    # and echo lines. This heuristic does not inspect execution.
     code="$(grep -vE '^[[:space:]]*#' "$SCRIPT" \
         | grep -vE "printf|cat <<|echo ")"
     if echo "$code" | grep -Eq '(^|[;&|[:space:]])(efibootmgr|mkfs|nixos-rebuild)([[:space:]]|$)'; then echo 'assertion failed: expected no match' >&2; return 1; fi
@@ -209,6 +216,11 @@ run_plain() { # $1 = fixture json, $2 = current disk
 }
 
 @test "LUKS-encrypted Linux root (ext4 nested under crypto_LUKS) is detected" {
+    # Keep the pre-fix findmnt path deterministic when reproducing the bug.
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    printf '#!/usr/bin/env bash\nprintf "/dev/dm-0\\n"\n' > "$BATS_TEST_TMPDIR/bin/findmnt"
+    chmod +x "$BATS_TEST_TMPDIR/bin/findmnt"
+    export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
     local fx='{"blockdevices":[
       {"name":"nvme0n1","size":"931.5G","type":"disk","children":[
         {"name":"nvme0n1p1","size":"1G","type":"part","fstype":"vfat","parttypename":"EFI System","mountpoint":"/boot"},
@@ -216,9 +228,14 @@ run_plain() { # $1 = fixture json, $2 = current disk
           {"name":"cryptroot","size":"900G","type":"crypt","fstype":"ext4","mountpoint":"/"}
         ]}
       ]}]}'
-    run_json "$fx" "nvme0n1"
+    run_json "$fx" ""
+    [ "$(jq -r '.current_disk' <<< "$output")" = "nvme0n1" ]
     [ "$(echo "$output" | jq -r '.linux_disk')" = "nvme0n1" ]
     [ "$(echo "$output" | jq -r '.disks[0].os')" = "linux" ]
+
+    # The same root mapping can appear under multiple parent disks.
+    run_json "$(jq '.blockdevices += [(.blockdevices[0] | .name = "nvme1n1")]' <<< "$fx")" ""
+    [ "$(jq -r '.current_disk' <<< "$output")" = "" ]
 }
 
 @test "LVM Linux root (LVM2_member with nested lv) is detected" {
@@ -241,4 +258,27 @@ run_plain() { # $1 = fixture json, $2 = current disk
       ]}]}'
     run_json "$fx" "sda"
     [ "$(echo "$output" | jq -r '.disks[0].os')" = "linux" ]
+}
+
+@test "two ESPs on one disk leave the EFI layout unknown" {
+    fx="$(fixture_shared_disk | jq '.blockdevices[0].children +=
+      [{name:"nvme0n1p5",size:"200M",type:"part",fstype:"vfat",parttypename:"EFI System"}]')"
+    run_json "$fx" nvme0n1
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.efi_layout' <<< "$output")" = unknown ]
+    run_plain "$fx" nvme0n1
+    [ "$status" -eq 0 ]
+    [[ "$output" != *'myConfig.dualBoot.enable = true;'* ]]
+}
+
+@test "mounted separate ESPs on the same disk are reported without a snippet" {
+    local windows_esp="$BATS_TEST_TMPDIR/windows-esp"
+    mkdir -p "$DETECT_OS_DISKS_ESP_MOUNT" "$windows_esp/EFI/Microsoft/Boot"
+    touch "$windows_esp/EFI/Microsoft/Boot/bootmgfw.efi"
+    fx="$(fixture_shared_disk | jq --arg m "$windows_esp" '.blockdevices[0].children +=
+      [{name:"nvme0n1p5",size:"200M",type:"part",fstype:"vfat",parttypename:"EFI System",mountpoint:$m}]')"
+    run_plain "$fx" nvme0n1
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"EFI layout      : separate-esps"* ]]
+    [[ "$output" != *'myConfig.dualBoot.enable = true;'* ]]
 }

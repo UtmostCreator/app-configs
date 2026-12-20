@@ -2,16 +2,17 @@
 # detect-os-disks.sh — read-only NVMe/SSD + OS detector for dual-boot setup.
 #
 # Scans block devices live and reports, per physical disk:
-#   - whether it holds a Windows install (EFI System part + Microsoft reserved
-#     + NTFS/BitLocker), a Linux install (Linux-fs root + EFI System), or neither
-#   - which disk the CURRENTLY RUNNING OS booted from (marked [current])
+#   - partition markers suggesting Windows or Linux. These cannot establish
+#     that an OS is installed or which partition contains its root.
+#   - which physical disk uniquely backs the mounted root filesystem
 #   - the partition layout that justifies each verdict
 #
-# It then PRINTS a suggested `myConfig.dualBoot` snippet for the
-# nix/modules/nixos/dual-boot.nix module. It is purely advisory.
+# Boot suggestions depend on the evidence available from mounted ESPs.
+# Review the layout before changing myConfig.dualBoot.
 #
 # SAFETY: read-only. It never writes config, never runs efibootmgr/bootctl
-# install, never mounts or modifies any partition. It only reads lsblk/findmnt.
+# install, never mounts or modifies any partition. It reads lsblk and checks
+# for the Windows boot loader on already mounted ESPs.
 #
 # Usage:
 #   bash ops/detect-os-disks.sh             # human report + suggestion
@@ -19,9 +20,10 @@
 #
 # Testing seams (default to live values; set only by tests/fixtures):
 #   DETECT_OS_DISKS_LSBLK_JSON   — canned `lsblk -J ...` JSON instead of probing
-#   DETECT_OS_DISKS_CURRENT_DISK — force the "current OS" disk name
+#   DETECT_OS_DISKS_CURRENT_DISK — force the root disk name
+#   DETECT_OS_DISKS_ESP_MOUNT    — expected Linux ESP mount (default /boot)
 #
-# Exit 0 = scan completed. Exit 1 = required tool missing.
+# Exit 0 for a completed scan or help, 1 for scan errors, 2 for usage errors.
 
 set -uo pipefail
 
@@ -51,30 +53,22 @@ if [[ -z "${DETECT_OS_DISKS_LSBLK_JSON:-}" ]] && ! have lsblk; then
     exit 1
 fi
 
-# Disk that backs "/" of the running OS -> its parent physical disk.
-# findmnt gives the source device; strip partition suffix to get the disk.
-# A test may pin this via DETECT_OS_DISKS_CURRENT_DISK.
-current_disk="${DETECT_OS_DISKS_CURRENT_DISK:-}"
-if [[ -z "$current_disk" ]]; then
-    current_root_src="$(findmnt -n -o SOURCE / 2>/dev/null || true)"
-    if [[ -n "$current_root_src" ]]; then
-        # Resolve through device-mapper / by-uuid symlinks to a real node.
-        real="$(readlink -f "$current_root_src" 2>/dev/null || echo "$current_root_src")"
-        base="$(basename "$real")"
-        # nvme0n1p2 -> nvme0n1 ; sda2 -> sda
-        if [[ "$base" =~ ^(nvme[0-9]+n[0-9]+)p[0-9]+$ ]]; then
-            current_disk="${BASH_REMATCH[1]}"
-        elif [[ "$base" =~ ^([a-z]+)[0-9]+$ ]]; then
-            current_disk="${BASH_REMATCH[1]}"
-        fi
-    fi
-fi
-
 # Single lsblk JSON snapshot drives the whole analysis (or a canned fixture).
 if [[ -n "${DETECT_OS_DISKS_LSBLK_JSON:-}" ]]; then
     lsblk_json="$DETECT_OS_DISKS_LSBLK_JSON"
 else
-    lsblk_json="$(lsblk -J -o NAME,SIZE,TYPE,FSTYPE,PARTTYPENAME,PARTLABEL,MOUNTPOINT,UUID 2>/dev/null)"
+    lsblk_json="$(lsblk -J -o NAME,SIZE,TYPE,FSTYPE,PARTTYPENAME,PARTLABEL,MOUNTPOINT,MOUNTPOINTS,UUID)" || exit 1
+fi
+
+# lsblk repeats a shared mapper device under its parents. Only report a
+# current disk when exactly one physical tree contains the mounted root.
+current_disk="${DETECT_OS_DISKS_CURRENT_DISK:-}"
+if [[ -z "$current_disk" ]]; then
+    current_disk="$(jq -r '
+      [.blockdevices[] | select(.type == "disk")
+       | select(any(.. | objects; .mountpoint == "/" or ((.mountpoints // []) | index("/") != null)))
+       | .name] | unique | if length == 1 then .[0] else "" end
+    ' <<< "$lsblk_json")" || exit 1
 fi
 
 # Per-disk classification done in jq so plain + json modes share one source.
@@ -122,34 +116,41 @@ analysis="$(printf '%s' "$lsblk_json" | jq --arg cur "$current_disk" '
         elif .has_esp then "esp-only"
         else "data" end)
   ]
-')"
+')" || exit 1
 
-# Derive the suggestion inputs.
-#   - linux disk == the one running NixOS (current + linux), else first linux disk
-#   - windows on separate disk if a windows disk exists that is NOT the linux disk
-linux_disk="$(printf '%s' "$analysis" | jq -r '
-  ([.[] | select(.os=="linux" and .current)] | .[0].name)
-  // ([.[] | select(.os=="linux")] | .[0].name) // ""')"
-windows_disk="$(printf '%s' "$analysis" | jq -r '[.[] | select(.os=="windows")] | .[0].name // ""')"
-# A disk that holds BOTH a Windows install and a Linux filesystem is a shared
-# disk, not a separate one. Detect that explicitly so a single combined disk is
-# never misreported as separate (which would suggest the wrong EDK2 path).
-windows_disk_is_also_linux="$(printf '%s' "$analysis" | jq -r \
-    --arg w "$windows_disk" '[.[] | select(.name==$w and .has_linux)] | length > 0')"
-windows_separate="false"
-if [[ -n "$windows_disk" && -n "$linux_disk" &&
-    "$windows_disk" != "$linux_disk" &&
-    "$windows_disk_is_also_linux" != "true" ]]; then
-    windows_separate="true"
+# Prefer the current root disk when it has Linux markers, even if the disk
+# classifier labels it Windows because it also has Windows markers.
+linux_disk="$(jq -r '
+  ([.[] | select(.has_linux and .current)] | .[0].name)
+  // ([.[] | select(.os=="linux")] | .[0].name)
+  // ([.[] | select(.os=="windows" and .has_linux)] | .[0].name) // ""' <<< "$analysis")"
+windows_disk="$(jq -r '[.[] | select(.os=="windows")] | .[0].name // ""' <<< "$analysis")"
+windows_separate=false
+if [[ -n "$windows_disk" && -n "$linux_disk" && "$windows_disk" != "$linux_disk" ]]; then
+    windows_separate=true
 fi
-# When Windows and Linux share one physical disk, treat that disk as the Linux
-# (NixOS) ESP host too, so the suggestion uses the same-ESP auto-detect path.
-if [[ -z "$linux_disk" && "$windows_disk_is_also_linux" == "true" ]]; then
-    linux_disk="$windows_disk"
+
+# The disk layout alone cannot identify which ESP contains Windows Boot Manager.
+# Verify the loader only on mounted ESPs, without changing their mount state.
+efi_layout=unknown
+linux_esp_mount="${DETECT_OS_DISKS_ESP_MOUNT:-/boot}"
+linux_esp_size="$(jq -r --arg d "$linux_disk" --arg m "$linux_esp_mount" '
+  [.[] | select(.name==$d) | .esp[] | select(.mountpoint==$m)]
+  | if length == 1 then .[0].size else "" end' <<< "$analysis")"
+if [[ -n "$windows_disk" && -n "$linux_esp_size" ]]; then
+    if [[ -f "$linux_esp_mount/EFI/Microsoft/Boot/bootmgfw.efi" ]]; then
+        efi_layout=shared-esp
+    elif [[ -r "$linux_esp_mount" && -x "$linux_esp_mount" ]]; then
+        while IFS= read -r mountpoint; do
+            if [[ -f "$mountpoint/EFI/Microsoft/Boot/bootmgfw.efi" ]]; then
+                efi_layout=separate-esps
+                break
+            fi
+        done < <(jq -r --arg d "$windows_disk" --arg m "$linux_esp_mount" '
+          .[] | select(.name==$d) | .esp[] | .mountpoint | select(. != null and . != $m)
+        ' <<< "$analysis")
+    fi
 fi
-# Linux ESP free-space-ish hint: small (<300M) suggests xbootldr if shared.
-linux_esp_size="$(printf '%s' "$analysis" | jq -r --arg d "$linux_disk" '
-  (.[] | select(.name==$d) | .esp[0].size) // ""')"
 
 if [[ "$AI_OUTPUT" == "json" ]]; then
     printf '%s' "$analysis" | jq \
@@ -157,12 +158,14 @@ if [[ "$AI_OUTPUT" == "json" ]]; then
         --arg linux_disk "$linux_disk" \
         --arg windows_disk "$windows_disk" \
         --argjson windows_separate "$windows_separate" \
+        --arg efi_layout "$efi_layout" \
         '{
       schema: "detect-os-disks/v1",
       current_disk: $current,
       linux_disk: $linux_disk,
       windows_disk: $windows_disk,
       windows_on_separate_disk: $windows_separate,
+      efi_layout: $efi_layout,
       disks: .
     }'
     exit 0
@@ -172,7 +175,7 @@ fi
 printf '== Disk / OS scan (read-only) ==\n\n'
 printf '%s' "$analysis" | jq -r '
   .[] |
-  "Disk \(.name)  (\(.size))\(if .current then "   [current OS booted here]" else "" end)\n" +
+  "Disk \(.name)  (\(.size))\(if .current then "   [current root disk]" else "" end)\n" +
   "  verdict: \(.os | ascii_upcase)\n" +
   ( [ .parts[]
       | "    - \(.name)  \(.size)  \(.fstype // "—")  \(.parttypename // "")\(if .mountpoint then "  mounted:\(.mountpoint)" else "" end)" ]
@@ -183,8 +186,14 @@ printf '\n== Summary ==\n'
 printf '  Current OS disk : %s\n' "${current_disk:-unknown}"
 printf '  Linux (NixOS)   : %s\n' "${linux_disk:-none detected}"
 printf '  Windows         : %s\n' "${windows_disk:-none detected}"
-printf '  Windows layout  : %s\n' \
-    "$([[ "$windows_separate" == "true" ]] && echo "separate disk from Linux" || echo "same disk / none")"
+if [[ -n "$linux_disk" && -n "$windows_disk" ]]; then
+    if [[ "$windows_separate" == true ]]; then
+        printf '  Disk layout     : separate disks\n'
+    else
+        printf '  Disk layout     : same disk\n'
+    fi
+fi
+printf '  EFI layout      : %s\n' "$efi_layout"
 
 printf '\n== Suggested nix/modules/nixos/dual-boot.nix config ==\n'
 printf '  (advisory only — review before applying to /etc/nixos)\n\n'
@@ -194,7 +203,7 @@ if [[ -z "$windows_disk" ]]; then
   # module disabled, or enable it for a clean single-OS systemd-boot menu:
   myConfig.dualBoot.enable = true;
 EOF
-elif [[ "$windows_separate" == "true" ]]; then
+elif [[ "$windows_separate" == true && "$efi_layout" == separate-esps ]]; then
     cat <<EOF
   # Windows is on a SEPARATE disk ($windows_disk) from Linux ($linux_disk).
   # systemd-boot cannot load it directly; enable the EDK2-shell chainload path,
@@ -206,9 +215,9 @@ elif [[ "$windows_separate" == "true" ]]; then
     # windowsDeviceHandle = "HD0c1";  # REQUIRED: discover via \`map -c\`
   };
 EOF
-else
+elif [[ "$efi_layout" == shared-esp ]]; then
     cat <<EOF
-  # Windows shares Linux's disk/ESP — systemd-boot auto-detects it.
+  # Windows Boot Manager is present on the mounted Linux ESP.
   myConfig.dualBoot.enable = true;
 EOF
     case "$linux_esp_size" in
@@ -221,6 +230,8 @@ EOF
         fi
         ;;
     esac
+else
+    printf '  Verify the Windows boot loader and EFI partition layout before configuring dual boot.\n'
 fi
 printf '\n  Reminder: this script changes nothing. Apply config yourself via\n'
 # Backticks below are literal text shown to the user, not command substitution.

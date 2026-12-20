@@ -13,11 +13,10 @@
 #   - Single owner: this module only declares `boot.loader.*` (systemd-boot +
 #     efi mount point + timeout) and, opt-in, the local-time RTC fix.
 #
-# IMPORTANT (boot-partition safety): systemd-boot only ever writes to the ESP
-# named by `boot.loader.efi.efiSysMountPoint` (and the optional XBOOTLDR mount).
-# It never writes to another disk's ESP. The separate-disk Windows path does not
-# copy or modify the Windows bootloader; it only adds a NixOS-side menu entry
-# that *chainloads* Windows read-only via the EDK2 UEFI Shell. See README/plan.
+# Check the actual ESP mount before activation. The configured mount point
+# determines where systemd-boot installs files. For separate disks this module
+# adds an EDK2 shell entry pointing to Windows. It does not configure a copy
+# of the Windows bootloader or constrain what runs after handoff.
 #
 # Import via: imports = [ ./modules/nixos ]; then set `myConfig.dualBoot.*`.
 
@@ -164,9 +163,8 @@ in
           enable = true;
         };
 
-        # One menu entry that chainloads Windows read-only. The attribute name
-        # ("11") is only the title/file-name key; efiDeviceHandle points the EDK2
-        # shell at the Windows ESP. systemd-boot never writes to that ESP.
+        # The "11" key names the menu entry. efiDeviceHandle selects the
+        # Windows ESP for the EDK2 shell. Verify it on the target machine.
         windows = lib.mkIf cfg.windowsOnSeparateDisk {
           "11" = {
             title = "Windows";

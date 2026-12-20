@@ -149,7 +149,7 @@ Switching zram to zswap, global systemd-oomd, changing scheduler, permanent shel
 
 ## Follow-up (2026-12-19)
 
-[T-0075](../T-0075-heavy-job-isolation/ticket.md) adds `app-heavy.slice` and
+[T-0076](../T-0076-heavy-job-isolation/ticket.md) adds `app-heavy.slice` and
 `heavy-run` to this user through the shared terminal module. The isolation guest
 test has a new subtest for it, which passed on 2026-12-19. AC3 stays open: only
 work started through `heavy-run` is covered.

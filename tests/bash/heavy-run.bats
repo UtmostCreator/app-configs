@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# heavy-run: queue a heavy developer job in app-heavy.slice (T-0075, ADR-0068).
+# heavy-run: queue a heavy developer job in app-heavy.slice (T-0076, ADR-0068).
 #
 # systemd-run and systemctl are stubs, so no test starts a real unit. The slice
 # declaration is checked in terminal-memory-limits.bats and kernel enforcement
@@ -135,7 +135,7 @@ heavy() { timeout 20 bash "$SCRIPT" "$@"; }
 }
 
 # systemd starts queued units of equal weight in name order, so the name has to
-# sort by submission time (T-0075 findings).
+# sort by submission time (T-0076 findings).
 @test "unit names sort by submission time, so the queue is first come, first served" {
     local previous='' name i
     for i in 1 2 3; do

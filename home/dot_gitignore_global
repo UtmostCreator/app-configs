@@ -1,55 +1,111 @@
-# =============================================================================
+# Global Git excludes — managed by app-configs / chezmoi.
+#
+# Shared project exclusions belong in .gitignore.
+# One-checkout exclusions belong in .git/info/exclude.
+# Ignored files are not necessarily disposable or protected secrets.
 
-# macOS metadata
+# ============================================================================
+# A. PORTABLE WORKSTATION DEFAULTS
+# ============================================================================
 
-# =============================================================================
+# A1. Operating systems — macOS
 
-.DS*Store
-.*\*
+.DS_Store
+._*
+.AppleDouble/
+.AppleDB/
+.AppleDesktop/
+.LSOverride
+.localized
+__MACOSX/
+.DocumentRevisions-V100/
+.fseventsd/
+.Spotlight-V100/
+.TemporaryItems/
+.Trashes/
+.VolumeIcon.icns
+.apdisk
 
-# =============================================================================
+# A2. Operating systems — Windows
 
-# Editors — temporary and machine-local state
+[Tt]humbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.stackdump
 
-# =============================================================================
+# A3. Operating systems — Linux
 
-_~
-_.swp
-\*.swo
-.vscode-test/
-.idea/workspace.xml
-.idea/shelf/
+.directory
+.fuse_hidden*
+.Trash-*/
+.nfs*
 
-# =============================================================================
+# A4. Editors — recovery, swap and backup files
 
-# Local environment and secrets
+*~
+.*.sw[nop]
+.sw[nop]
+.netrwhist
+\#*\#
+.\#*
 
-# =============================================================================
+# A5. IDEs — machine-specific state only
 
-.env
+/.idea/**/workspace.xml
+/.idea/**/tasks.xml
+/.idea/**/usage.statistics.xml
+/.idea/**/shelf/
+/.idea/**/dataSources.local.xml
+/.vscode-test/
+/.vscode-test-web/
+/.vs/
+
+# ============================================================================
+# B. PERSONAL DEVELOPMENT WORKFLOW
+# ============================================================================
+
+# B1. Local environment and tool overrides
+
+/.env
 .env.local
-.env.\*.local
+.env.*.local
 
-# =============================================================================
+mise.local.toml
+.mise.local.toml
+mise.*.local.toml
+.mise.*.local.toml
+**/.mise/config.local.toml
+**/.mise/config.*.local.toml
+**/mise/config.local.toml
+**/mise/config.*.local.toml
 
-# Generated reports, indexes and temporary AI output
-
-# =============================================================================
-
-.ai-logs/
-.ai-backups/
-.copilot-logs/
-.repomix-context/
-.codebase-memory/
-graphify-out/
-
-# =============================================================================
-
-# AI clients — personal or generated state only
-
-# =============================================================================
-
-.claude/settings.local.json
-.opencode/node_modules/
+# B2. AI clients — per-checkout private state
 
 **/.claude/settings.local.json
+/.claude/worktrees/
+/.opencode/node_modules/
+
+# B3. Tool-owned local state and recovery data — do not bulk-clean
+
+/.glyphbrace/local/
+/.restsift/state/
+/.ai-backups/
+/.ai-snapshots/
+
+# B4. AI execution logs, sessions and working output
+
+/.ai-logs/*
+/.ai-sessions/
+/.ai-context/
+/.ai-tmp/
+/.copilot-logs/
+/.restsift/accountability/
+
+# B5. Generated local indexes and context exports
+
+/.repomix-context/
+/.codebase-memory/
+/graphify-out/

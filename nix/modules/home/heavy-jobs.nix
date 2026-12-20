@@ -1,5 +1,5 @@
 { lib, pkgs, ... }:
-# Budget and queue for heavy developer jobs (T-0075, ADR-0068). The slice sits
+# Budget and queue for heavy developer jobs (T-0076, ADR-0068). The slice sits
 # beside app-terminals.slice, so a build cannot throttle the tabs and AI
 # sessions that started it. Jobs enter it only through `heavy-run`.
 #

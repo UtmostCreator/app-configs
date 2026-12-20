@@ -16,7 +16,12 @@ Thumbs.db
 .aider*
 .ai-logs/*
 !.ai-logs/README.md
+.ai-backups/
+.copilot-logs/
+.codebase-memory/
+.restsift/
 .repomix-context/
+graphify-out/
 
 # Dependency and build noise
 node_modules/
@@ -103,8 +108,6 @@ __pycache__/
 # Private per-host project config (template: home/projects.yaml.example);
 # ops/validate-config.sh also rejects it if force-added.
 /home/.chezmoidata/projects.yaml
-# restsift regenerates its state; never commit it.
-/.restsift/state/
 
 # glyphbrace:managed:begin guidance-claude:v1
 .glyphbrace/local/

@@ -10,7 +10,7 @@ forbids: [kill-by-process-name, live-host-stress-test, secret-values-in-unit-env
 amends: [54]
 supersedes: []
 superseded_by: []
-related: [37, 64, T-0064, T-0067, T-0068, T-0069, T-0075]
+related: [37, 64, T-0064, T-0067, T-0068, T-0069, T-0076]
 ---
 # ADR-0068: Separate budget and native queue for heavy developer jobs
 Status: decided-unverified · Date: 2026-12-19 (owner accepted the revised proposal; active on the GNOME desktop, daily-host checks pending)
@@ -22,7 +22,7 @@ terminal tabs and AI sessions that start them. The slice has memory limits but
 no CPU limit, and crossing its `MemoryHigh` throttles every member together.
 Job-count rules kept in notes did not bound load, because each job starts its
 own workers. Evidence and confidence levels are in the
-[T-0075 findings](../../work/active/T-0075-heavy-job-isolation/findings.md).
+[T-0076 findings](../../work/active/T-0076-heavy-job-isolation/findings.md).
 
 [ADR-0054](0054-linux-memory-pressure-and-workload-isolation.md) already
 proposes a transient scope or service for expensive foreground jobs. It covers
@@ -34,7 +34,7 @@ memory only. This ADR amends it with CPU priority and queueing.
    it `CPUWeight=idle`, so it yields to other units in `app.slice`,
    and its own `MemoryMax` and swap ceiling. A CPU quota is off by default and
    available per job with `heavy-run --cpu-quota`, pending the comparison in the
-   T-0075 plan.
+   T-0076 plan.
 2. Queue jobs with systemd's `ConcurrencySoftMax=` on that slice. Do not write
    a lock or scheduler of our own.
 3. Start each job through one small `heavy-run` command as a transient
@@ -54,7 +54,7 @@ memory only. This ADR amends it with CPU priority and queueing.
    ADR-0054 item 7 keeps oomd settings unchanged until isolation is proven.
 8. Keep the slice inside `app.slice` for now. Idle weight does not apply against
    the compositor in `session.slice`, but the shared 90% memory limit stays.
-   T-0075 compares this with a higher session weight and with a slice outside
+   T-0076 compares this with a higher session weight and with a slice outside
    `app.slice`.
 
 ## Options
@@ -96,4 +96,4 @@ memory only. This ADR amends it with CPU priority and queueing.
 ## Verification
 
 Status becomes `decided` only after the guest and daily-host checks in the
-[T-0075 plan](../../work/active/T-0075-heavy-job-isolation/plan.md) pass.
+[T-0076 plan](../../work/active/T-0076-heavy-job-isolation/plan.md) pass.

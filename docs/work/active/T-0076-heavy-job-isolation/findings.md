@@ -1,4 +1,4 @@
-# T-0075 findings
+# T-0076 findings
 
 Collected 2026-12-19 on the NixOS GNOME desktop with systemd 260.1. Hardware
 details are left out on purpose.

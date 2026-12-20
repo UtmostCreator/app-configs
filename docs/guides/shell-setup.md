@@ -24,6 +24,15 @@ Primary interactive shell is **fish**; zsh and bash configs are still shipped.
 On **NixOS**, making fish the *login* shell is a system-level change — see
 "Login shell on NixOS" below.
 
+The prompt keeps Starship's untracked `[U:n]` indicator and adds
+`[UT:nF/mL]` for untracked files and UTF-8 text lines. A `≥` marks a lower
+bound when entries or lines could not be counted, including binary or
+non-UTF-8 files, symlinks, nested repositories, errors, or scan limits.
+Ignored files are excluded. The scan inspects at most 200 entries and reads
+at most 512 KiB per file and 4 MiB total; Git's initial enumeration is not
+bounded by those limits. If the custom command fails or times out, the
+existing `[U:n]` remains available.
+
 ## Files (chezmoi-managed)
 
 Source files live in `home/` under the chezmoi tree.
@@ -37,9 +46,16 @@ Source files live in `home/` under the chezmoi tree.
 | `home/dot_zshrc.tmpl` | `~/.zshrc` (zsh, still supported) |
 | `home/dot_zprofile.tmpl` | `~/.zprofile` |
 | `home/dot_gitconfig.tmpl` | `~/.gitconfig` (templated identity + git aliases; see `docs/reference/cli-shortcuts.md`) |
+| `home/dot_gitignore_global` | `~/.gitignore_global` |
 | `home/dot_config/starship/starship.toml` | `~/.config/starship/starship.toml` |
 | `home/dot_config/atuin/config.toml` | `~/.config/atuin/config.toml` |
 | `home/dot_local/bin/executable_*` | `~/.local/bin/*` (sys-update/cleanup/install/readiness/setup, git-branch-origin) |
+
+Global Git excludes cover workstation and personal tool state. Put shared
+project rules in `.gitignore` and checkout-specific rules in `.git/info/exclude`.
+Before deploying the managed global file, move any live checkout-specific rules
+there. The global `.env` rule is root-only; projects must separately exclude
+any nested secrets. Ignoring a file neither protects it nor makes it disposable.
 
 ## Deploy
 

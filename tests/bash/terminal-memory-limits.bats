@@ -84,7 +84,7 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
     [ "$(field '.sliceUnit."X-SwitchMethod"')" = "keep-old" ]
 }
 
-# T-0075, ADR-0068: heavy jobs get their own budget beside the terminals.
+# T-0076, ADR-0068: heavy jobs get their own budget beside the terminals.
 @test "app-heavy.slice: idle CPU weight, hard memory ceiling and one job at a time" {
     for json in "$LIMITS_JSON" "$NIRI_JSON"; do
         jq -e '.heavyRun and .heavy.Unit."X-SwitchMethod" == "keep-old" and

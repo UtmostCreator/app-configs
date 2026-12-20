@@ -208,7 +208,7 @@ def run_workload_isolation(machine, user, password):
         assert_percent(apps, "memory.swap.max", 75)
 
     with subtest("a heavy job dies alone at the app-heavy.slice ceiling"):
-        # T-0075, ADR-0068. The slice ceiling is lowered at run time so a
+        # T-0076, ADR-0068. The slice ceiling is lowered at run time so a
         # finite 512 MiB allocation is enough. The guest has more free memory
         # than that, so a missing limit prints the marker and fails here.
         heavy = apps + "app-heavy.slice/"

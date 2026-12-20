@@ -269,7 +269,7 @@ What the memory limits do and don't do:
 
 ### Heavy developer jobs
 
-Active on the GNOME desktop since 2026-12-19 ([T-0075](../../work/active/T-0075-heavy-job-isolation/ticket.md),
+Active on the GNOME desktop since 2026-12-19 ([T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md),
 [ADR-0068](../../architecture/decisions/0068-heavy-job-slice-and-queue.md)).
 `heavy-run <command>` queues a build or test suite in `app-heavy.slice`, beside
 the terminal slice. A job there yields CPU time to other applications, can use at

@@ -1,0 +1,161 @@
+Source: local
+
+# T-0075: Declarative Niri clipboard sanitisation
+
+Status: proposed, P1; design documented, implementation and live verification pending.
+
+Opened 2026-12-16. The owner wants ordinary copy/paste to automatically remove
+ChatGPT-generated Mermaid anchors and tracking parameters, including when they
+occur inside multiline text. Preserve normal clipboard and clipboard-history
+workflows. No new permanent clipboard manager or shell choice is requested.
+
+## Scope and evidence
+
+Reviewed repository main at `b5820a4a` on 2026-12-16.
+This is source evidence, not an inventory of the running physical session.
+
+- [Niri Home Manager profile](../../../../nix/hosts/linux-niri/home.nix)
+  imports [Vicinae](../../../../nix/modules/home/vicinae.nix);
+  [Niri KDL](../../../../nix/hosts/linux-niri/config.kdl) binds Alt+V to its history.
+- [Dux trial](../../../../nix/hosts/linux-niri/dux-trial.nix) explicitly
+  disables Dux clipboard history. ADR-0013 and ADR-0049 retain Vicinae during
+  the Dux then Noctalia trial; the permanent history owner (G06) is still open.
+- [Workflow apps](../../../../nix/hosts/linux-niri/workflow-apps.nix) stages
+  wl-clipboard, but the link-farm output is not an installed package profile.
+  Declare it in the sanitiser's runtime closure rather than assuming PATH.
+- [Nixpkgs lock](../../../../nix/flake.lock) points to
+  `b758f1622588b4d5ce019971748a68be80e5943c`: Niri 26.04, Vicinae 0.30.0,
+  wl-clipboard 2.3.0, Dux 2.1.2, Noctalia 5.5.0, Elephant 2.22.0. The Vicinae
+  Home Manager input supplies the module, not the binary. The 0.30.1
+  comment/observations elsewhere do not establish the effective Niri package;
+  verify the actual running versions before activation.
+- The existing [clipcopy script](../../../../home/dot_local/bin/executable_clipcopy)
+  is a portable stdin-to-clipboard adapter. Keep its raw-copy contract;
+  changing it alone would miss graphical application copies.
+
+Related decisions: [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md),
+[ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md),
+[ADR-0046](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md) (G06),
+[ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md),
+[ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md).
+The shell trial order and launcher comparison remain unchanged.
+
+## Options and proposed design
+
+| Option | Findings |
+| --- | --- |
+| Vicinae-native custom command | The pinned [preferences](https://github.com/vicinaehq/vicinae/blob/v0.30.0/src/server/src/builtins/clipboard/clipboard-preferences.hpp) and [public clipboard API](https://github.com/vicinaehq/vicinae/blob/v0.30.0/src/typescript/api/src/api/clipboard.ts) expose history controls and explicit read/write operations, not a documented automatic content-transform hook. A manual command is useful but insufficient for automatic copy. |
+| Elephant or shell history | Elephant [v2.22.0 clipboard provider](https://github.com/abenz1267/elephant/tree/v2.22.0/internal/providers/clipboard) edits saved items and uses wl-paste watch; no automatic rule hook identified. [Noctalia 5.5.0](https://docs.noctalia.dev/noctalia/v5.5.0/configuration/shell/) provides clipboard history settings, not a documented equivalent. Neither is selected as permanent owner. |
+| CopyQ | [Automatic commands](https://copyq-docs.readthedocs.io/en/latest/writing-commands-and-adding-functionality.html) support regex matching and clipboard transformations, but adding another history manager or changing the owner conflicts with the existing trial policy. Do not install for this ticket. |
+| wl-clipboard + stateless Python standard-library filter | Preferred Niri trial: use the data-control event watcher, no polling and no second history database. Plain-text changes only; independent of the history frontend. Test limitations below before selecting/activating. |
+| Source-level browser sanitisation | Alternative if cleaning before clipboard publication or preserving rich text is required. Scope to ChatGPT, verify both selected-content copy and programmatic Copy buttons; not a system-wide replacement. |
+
+Propose a Home Manager module `nix/modules/home/clipboard-sanitiser.nix`,
+imported only by the integrated `linux-niri` profile. Package a small pure
+filter and a separate clipboard adapter in
+`nix/modules/home/scripts/clipboard-sanitise.py` with absolute pinned Python
+and wl-clipboard paths. Expose a manual stdin mode for testing and intentional
+clean copies. Do not silently alter `clipcopy` or other platforms.
+
+The optional user service should be session-bound (`graphical-session.target`
+or the verified Niri-specific target, with matching stop lifecycle), restart
+on failure with backoff, require a valid Niri/Wayland session, and not start in
+GNOME, WSL, macOS, at boot, or across logout. Avoid privileged input devices,
+network access, clipboard storage, and content-bearing logs. Start with the
+service disabled until guest acceptance; enable the approved Niri profile
+after the owner reviews results. No new launcher or background history daemon.
+
+Example proposed configuration (not implemented):
+
+```nix
+myConfig.clipboardSanitiser = {
+  enable = true;
+  removeChatGPTMermaidAnchors = true;
+  removeTrackingParameters = [ "utm_source=chatgpt.com" ];
+  ignoreSensitive = true;
+  preserveRichText = true;
+};
+```
+
+Prefer structured, exact rules over arbitrary global removal. The initial
+pure filter must be idempotent, preserve bytes/Unicode/line endings outside
+matches, and handle URL query delimiters correctly. Add bounded text size,
+runtime timeout and explicit opt-in for any plain-text conversion of rich
+clipboard selections. Use `wl-paste --watch` only as a candidate event
+transport; recheck current data/metadata immediately before writing, skip
+non-text and sensitive offers (including the password-manager hint) and
+unchanged content, and coalesce/serialize competing events. Never clear the
+clipboard on a failed read, invalid rule, interrupted process or write failure.
+
+## Initial fixtures
+
+| Input | Expected result |
+| --- | --- |
+| `before #chatgpt-mermaid-r_28j after` | `before  after` (other whitespace unchanged) |
+| `before \#chatgpt-mermaid-*r_28j* after` | `before  after` |
+| `https://example.com?utm_source=chatgpt.com` | `https://example.com` |
+| `https://example.com?utm_source=chatgpt.com&id=42` | `https://example.com?id=42` |
+| `https://example.com?id=42&utm_source=chatgpt.com&view=full#section` | `https://example.com?id=42&view=full#section` |
+| `https://example.com?id=42&utm_source=chatgpt.com#section` | `https://example.com?id=42#section` |
+| `https://example.com?utm_source=chatgpt.com.evil` | Unchanged |
+| `https://example.com?utm_source=other&id=42` | Unchanged |
+
+Include repeated occurrences, Markdown links, literal escape/star variants,
+non-matching Mermaid identifiers, URL fragments, first/middle/last/sole
+parameters, encoded parameters (do not decode or re-encode unrelated data),
+multi-line/CRLF, trailing newlines, Unicode and no-match cases. Avoid global
+whitespace trimming. Distinguish the exact requested anchor format from
+ordinary headings or code that merely contain `chatgpt-mermaid`.
+
+## Acceptance and rollout
+
+- [ ] **P0 — non-destructive:** pure filtering is deterministic and idempotent.
+  Without an exact match no clipboard write occurs. Images, files, unsupported
+  types, password-manager/sensitive offers and empty/clear events remain
+  untouched. Clipboard text, including synthetic password fixtures, is never
+  logged, transmitted or persisted by the sanitiser. Sensitive hints are
+  best-effort; their absence does not establish non-sensitive content.
+- [ ] **P0 — ownership/race:** serialize or coalesce handlers; exercise rapid A/B
+  copies, content changes during the filter, repeated/self-generated events,
+  clipboard clear and failure. Never knowingly overwrite a newer selection.
+  A read-then-write CLI recheck is not an atomic compare-and-set; if stress
+  testing finds clobbering or strict no-lost-copy semantics are required,
+  do not activate the watcher. Evaluate a more appropriate transport or
+  source-level sanitisation before proceeding.
+- [ ] **P0 — format:** preserve unchanged MIME offers exactly. Default to
+  skipping rich/multi-format selections where safe preservation cannot be
+  proven; do not offer mixed inconsistent text/HTML. Try actual ChatGPT
+  selected-text copy, Copy-response and copied URLs in Brave/Firefox,
+  then paste into VS Code, Ghostty and a GUI editor. If the desired copy
+  paths are skipped, document the gap and use a verified source-side
+  approach or approved explicit plain-text conversion; do not claim all
+  clipboard copies are covered.
+- [ ] **P1 — history:** verify Alt+V and ordinary history, image history,
+  pinned entries, sensitive exclusions, original/cleaned entry duplication,
+  and copying from history. Confirm exactly one history provider, no extra
+  history database, and no feedback loop. Independent listeners can
+  observe the raw selection before sanitisation; no promise that the
+  original entry is never indexed.
+- [ ] **P1 — lifecycle:** verify Niri-only unit scope, correct pinned executables,
+  login/logout, service restart, suspend/resume, failure recovery and
+  disable/rollback. An immediate paste may precede asynchronous filtering;
+  quantify copy-to-clean latency and test fast paste, not just delayed paste.
+- [ ] **P1 — performance:** compare event-to-clean latency (median/P95), idle
+  RSS/CPU, process launches per changed/unchanged copy and journal metadata
+  on the existing guest. No polling, no second history store and no
+  significant regression to normal clipboard operations.
+- [ ] Add pure-filter and stubbed-watcher tests
+  (`tests/bash/clipboard-sanitiser.bats`), retain existing clipcopy tests,
+  then extend the [graphical guest checks](../../../../nix/tests/niri-graphical.py)
+  and applicable session/ownership checks. Save only synthetic fixture data.
+- [ ] Run affected Bats suites, repository validation hooks,
+  `nix flake check ./nix`, integrated Niri toplevel build, and the applicable
+  authenticated session/graphical tests. Record outcomes before landing code;
+  test the physical host before declaring live acceptance.
+- [ ] Provide a documented service stop and declarative disable, preserving
+  Vicinae history/settings and the prior NixOS generation. Reconcile G06
+  only when its separate owner-selection evidence is complete.
+
+No implementation, build, activation, live clipboard tests or permanent
+owner selection has been performed for this ticket. The previous standalone
+regex sketch passed eight isolated sample checks, not these integration gates.

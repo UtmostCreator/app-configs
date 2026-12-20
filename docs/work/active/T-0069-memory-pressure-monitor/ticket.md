@@ -32,4 +32,4 @@ Take a week of representative measurements before adopting the trial thresholds.
 The kernel documents `memory.high` for groups that something monitors, and the
 terminal slice has such a limit while this monitor is not active. That raises the
 value of the trial. Include `app-heavy.slice` in the sampled groups; it is active since
-[T-0075](../T-0075-heavy-job-isolation/ticket.md).
+[T-0076](../T-0076-heavy-job-isolation/ticket.md).

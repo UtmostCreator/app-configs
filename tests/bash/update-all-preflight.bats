@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 #
-# The preflight contract of ops/update-all.sh: no mutation may happen until
-# every precondition passes.
+# Precheck failures stop package and configuration updates. Apply can already
+# have acquired a lock and created run state.
 
 bats_require_minimum_version 1.5.0
 
@@ -105,7 +105,7 @@ dirty_it() {
   [[ "$output" == *"unknown"* ]]
 }
 
-@test "--allow-dirty still stops on untracked files under nix/ (the flake cannot see them)" {
+@test "--allow-dirty still stops on untracked files under nix/ (Git-backed flakes omit them)" {
   mkdir -p "$FAKE/nix/modules"; printf '{ }\n' > "$FAKE/nix/modules/new.nix"
   run bash "$FAKE/ops/update-all.sh" --apply --yes --allow-dirty
   [ "$status" -ne 0 ]
@@ -135,8 +135,8 @@ stub_chezmoi() {
   mkdir -p "$STUBS"
   cat > "$STUBS/chezmoi" <<'STUB'
 #!/usr/bin/env bash
-# Unconfigured chezmoi (sourceDir not persisted): every subcommand fails unless
-# the call carries --source=<repo>; the flag is stripped before dispatch.
+# Strip --source before dispatch. Unconfigured calls require it except for a
+# bare source-path probe.
 _src=0 _a=()
 for _x in "$@"; do if [[ "$_x" == --source=* ]]; then _src=1; else _a+=("$_x"); fi; done
 set -- ${_a[@]+"${_a[@]}"}
@@ -299,7 +299,7 @@ stub_required_tools() {
 # -- remembered linux host (T-0044) ------------------------------------------------
 # update-all reads the host file through detect-host and warns, in report and in
 # apply output, when personal.yaml disagrees. The warning is in the Preflight
-# section, so it comes before the chezmoi step and before any change.
+# section, before the managed-files check and activation.
 
 host_file_fixture() { # host_file_fixture <value> <hostProfile-line> <gui-line>
   export APP_CONFIGS_HOST_FILE="$BATS_TEST_TMPDIR/cfg/app-configs/host"

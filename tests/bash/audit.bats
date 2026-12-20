@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # ops/audit.sh: strict arguments, PASS/WARN/FAIL lines, exit 1 on any FAIL,
-# and never a write into the repository. Everything runs against a copy of the
+# and stable Git status including ignored paths. Run against a copy of the
 # repository (a throwaway git checkout) with a PATH that holds only symlinks to
 # the generic tools plus recording stubs for res, chezmoi, systemctl, nix and
 # codebase-memory-mcp, so the result never depends on this machine.
@@ -68,9 +68,9 @@ esac
 EOF
     cat >"$BIN/chezmoi" <<EOF
 #!/usr/bin/env bash
-# Unconfigured chezmoi (sourceDir not persisted): every subcommand fails unless
-# the call carries --source=<repo>. CALLS gets the call without that flag; the
-# raw call goes to CALLS.chezmoi-raw.
+# The unconfigured stub answers plain source-path without a fixture. Other
+# calls require --source. Log raw arguments in CALLS.chezmoi-raw and strip
+# --source for CALLS.
 echo "chezmoi \$*" >>"$CALLS.chezmoi-raw"
 _src=0; _a=()
 for _x in "\$@"; do case "\$_x" in --source=*) _src=1 ;; *) _a+=("\$_x") ;; esac; done
@@ -482,6 +482,14 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     audit --live
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL  sys-update: last run never finished (phase done;"* ]]
+}
+
+@test "--live sys-update: a lock directory warns without requiring flock" {
+    sysupdate_run activating ""
+    mkdir "$SYS_UPDATE_STATE_DIR/lock.d"
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  sys-update: apply lock is held"* ]]
 }
 
 @test "--live main checkout: uncommitted changes are a WARN that lists the files" {

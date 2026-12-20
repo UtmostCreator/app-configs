@@ -4,15 +4,12 @@
 #   bash ops/audit.sh [--ci] [--deep] [--live] [--allow-missing-restsift]
 #   mise run audit | audit:ci | audit:deep | audit:live
 #
-#   --ci    ops/ci.sh: validate-config, lint:shell, the bats suite (arg, path,
-#           managed-writer and single-owner contracts included), nix flake
-#           check, host evaluation. The deterministic gate.
+#   --ci    run ops/ci.sh with its default validation level.
 #   --deep  restsift (`res`), local only: arch check gated at error, refactor
 #           scan (FAIL on a CRITICAL target, priority >= 90), duplicate rate
-#           (WARN above 3%), `verify shell` over every tracked shell script
+#           (WARN above 3%), verify tracked .sh files and selected bin helpers
 #           (FAIL on ShellCheck errors), advisory git-history signals.
-#           Everything restsift writes goes to a temp dir; the worktree must be
-#           unchanged at the end.
+#           Use temporary output paths and compare Git status before and after.
 #   --live  this machine, read-only: chezmoi drift, failed user units,
 #           nix-profile vs Home Manager conflicts, last sys-update run, a dirty
 #           main checkout, stale codebase-memory projects, oversized temp and
@@ -84,7 +81,7 @@ have() { command -v "$1" >/dev/null 2>&1; }
 ORIG_TMPDIR="${TMPDIR:-/tmp}" # the caller's temp dir, for live_scratch (TMPDIR is redirected below)
 AUDIT_TMP="$(mktemp -d "${TMPDIR:-/tmp}/audit.XXXXXX")"
 trap 'rm -rf "$AUDIT_TMP"' EXIT
-# Nothing restsift (or anything else here) writes may land in the repository.
+# Direct tool logs and temporary files away from the working tree.
 export AI_LOG_DIR="$AUDIT_TMP/ai-logs"
 mkdir -p "$AI_LOG_DIR"
 export TMPDIR="$AUDIT_TMP"
@@ -101,8 +98,8 @@ SCRATCH_DU_TIMEOUT="${APP_CONFIGS_AUDIT_TMP_DU_TIMEOUT:-30}"
 SYSUPDATE_MAX_AGE_DAYS="${AUDIT_SYSUPDATE_MAX_AGE_DAYS:-14}"
 
 in_git() { git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; }
-# Everything git can see that differs from a clean checkout, ignored files
-# included, so a tool that drops a cache directory is noticed.
+# Include ignored paths to catch new caches. This compares path status,
+# so further edits to an already dirty file can go unnoticed.
 tree_state() { git -C "$ROOT" status --porcelain=v1 --ignored 2>/dev/null; }
 
 # ---------------------------------------------------------------- ci
@@ -124,7 +121,7 @@ missing_tool() { # missing_tool SECTION TOOL HINT
 }
 
 # list_shell_scripts: tracked *.sh plus extensionless ~/.local/bin helpers with
-# a shell shebang (the set ops/lint-shell.sh checks), NUL-separated.
+# a shell shebang, NUL-separated. lint-shell.sh also checks hooks and templates.
 list_shell_scripts() {
   local f
   git -C "$ROOT" ls-files -z -- '*.sh'
@@ -476,13 +473,7 @@ live_sysupdate() {
     fi
   else
     if [[ -z "$code" ]]; then
-      # Open an existing lock read-only; do not create or alter update state.
-      # 75 is reserved here for a genuine lock conflict, not a probe failure.
-      lock_rc=0
-      if have flock && [[ -f "$dir/lock" ]]; then
-        { flock -n -E 75 8 8<"$dir/lock"; } 2>/dev/null || lock_rc=$?
-      fi
-      if ((lock_rc == 75)); then
+      if state_lock_is_held "$dir"; then
         warn "sys-update: apply lock is held; recheck after it is released (phase ${status:-unknown}; $run_id)"
         return
       fi

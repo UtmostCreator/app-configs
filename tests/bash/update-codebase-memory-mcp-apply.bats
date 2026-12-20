@@ -1,8 +1,7 @@
 #!/usr/bin/env bats
 #
 # ops/update-codebase-memory-mcp.sh rewrites a tracked file from an unattended
-# weekly timer. Like sys-update it must never leave that file modified: the
-# dirty-worktree gate would stop the next sys-update on this script's output.
+# weekly timer. Cover the git commit and recovery paths with a scratch checkout.
 # Everything runs against a scratch repo copy, a scratch HOME and PATH stubs.
 
 # `! cmd` in the middle of a bats test does not fail it (set -e ignores a
@@ -96,12 +95,64 @@ lock_version() { jq -r .version "$FAKE/$LOCK_REL"; }
   refute_grep systemctl "$CALL_LOG"
 }
 
-@test "a lock that had local edits before the update is not committed for you" {
-  jq '.version = "0.0.2"' "$FAKE/$LOCK_REL" > "$FAKE/$LOCK_REL.tmp" && mv "$FAKE/$LOCK_REL.tmp" "$FAKE/$LOCK_REL"
+@test "a switch that fails after activation reports potential pin and generation drift" {
+  cat > "$STUBS/home-manager" <<'STUB'
+#!/usr/bin/env bash
+jq -r '.tag_name | ltrimstr("v")' "$RELEASE_FIXTURE" > "$INSTALLED_FILE"
+exit 1
+STUB
   update --apply
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 1 ]
+  [ "$(lock_version)" = 0.0.1 ]
+  [ "$(cat "$INSTALLED_FILE")" = "$(jq -r '.tag_name | ltrimstr("v")' "$RELEASE_FIXTURE")" ]
+  [ -z "$(git -C "$FAKE" status --porcelain)" ]
+  [[ "$output" == *"may have changed the active generation"*"home-manager generations"*"activate"* ]]
+}
+
+@test "unstaged release edits prevent apply and survive intact" {
+  echo ' ' >> "$FAKE/$LOCK_REL"
+  cp "$FAKE/$LOCK_REL" "$BATS_TEST_TMPDIR/edited"
+  update --apply
+  [ "$status" -ne 0 ]
+  cmp "$BATS_TEST_TMPDIR/edited" "$FAKE/$LOCK_REL"
   [ "$(commits)" -eq 1 ]
-  [[ "$output" == *"not committed"* ]]
+  [ ! -s "$CALL_LOG" ]
+}
+
+@test "staged release edits prevent apply even if the worktree matches HEAD" {
+  echo ' ' >> "$FAKE/$LOCK_REL"
+  git -C "$FAKE" add -- "$LOCK_REL"
+  git -C "$FAKE" show "HEAD:$LOCK_REL" > "$FAKE/$LOCK_REL"
+  staged="$(git -C "$FAKE" ls-files -s -- "$LOCK_REL")"
+  update --apply
+  [ "$status" -ne 0 ]
+  [ "$(git -C "$FAKE" ls-files -s -- "$LOCK_REL")" = "$staged" ]
+  git -C "$FAKE" show "HEAD:$LOCK_REL" | cmp - "$FAKE/$LOCK_REL"
+  [ ! -s "$CALL_LOG" ]
+}
+
+@test "a failed commit restores the pin and reports that the activated generation remains" {
+  mkdir "$BATS_TEST_TMPDIR/hooks"
+  git -C "$FAKE" config core.hooksPath "$BATS_TEST_TMPDIR/hooks"
+  printf '#!/usr/bin/env bash\nexit 1\n' > "$BATS_TEST_TMPDIR/hooks/pre-commit"
+  chmod +x "$BATS_TEST_TMPDIR/hooks/pre-commit"
+  update --apply
+  [ "$status" -eq 1 ]
+  [ "$(lock_version)" = 0.0.1 ]
+  [ "$(commits)" -eq 1 ]
+  [ -z "$(git -C "$FAKE" status --porcelain)" ]
+  [ "$(cat "$INSTALLED_FILE")" = "$(jq -r '.tag_name | ltrimstr("v")' "$RELEASE_FIXTURE")" ]
+  [[ "$output" == *"release.json and the active generation differ"* ]]
+  [[ "$output" == *"home-manager generations"*"activate"*"--apply"* ]]
+  refute_grep systemctl "$CALL_LOG"
+}
+
+@test "a mkdir lock prevents the MCP updater from taking a separate flock" {
+  mkdir -p "$XDG_STATE_HOME/sys-update/lock.d"
+  update --apply
+  [ "$status" -ne 0 ]
+  [ -d "$XDG_STATE_HOME/sys-update/lock.d" ]
+  [ ! -s "$CALL_LOG" ]
 }
 
 @test "only the lock is committed, whatever else is staged" {
@@ -140,4 +191,59 @@ lock_version() { jq -r .version "$FAKE/$LOCK_REL"; }
   grep -q '^home-manager switch' "$CALL_LOG"
   [ -z "$(git -C "$FAKE" status --porcelain)" ]
   [ "$(commits)" -eq 2 ]
+}
+
+@test "sys-update refuses an active MCP update in flock and mkdir modes" {
+  export OTHER_UPDATER="$FAKE/ops/update-all.sh" CONTENDER_OUTPUT="$BATS_TEST_TMPDIR/contender"
+  cat > "$STUBS/curl" <<'STUB'
+#!/usr/bin/env bash
+if [[ "$*" == *api.github.com* ]]; then
+  status=0
+  bash "$OTHER_UPDATER" --apply --yes --no-pull > "$CONTENDER_OUTPUT" 2>&1 9>&- || status=$?
+  [[ "$status" == 5 ]] || exit 90
+  cat "$RELEASE_FIXTURE"
+fi
+STUB
+  for mode in 0 1; do
+    export SYS_UPDATE_FORCE_MKDIR_LOCK="$mode"
+    update --apply
+    [ "$status" -eq 0 ]
+    grep -q 'another sys-update' "$CONTENDER_OUTPUT"
+    [ ! -e "$XDG_STATE_HOME/sys-update/lock.d" ]
+  done
+}
+
+@test "an interrupted MCP update releases its flock or mkdir lock" {
+  export MCP_LOCK_OWNER="$XDG_STATE_HOME/sys-update/lock.d/owner"
+  cat > "$STUBS/curl" <<'STUB'
+#!/usr/bin/env bash
+read -r updater _ < "$MCP_LOCK_OWNER"
+kill -TERM "$updater"
+STUB
+  for mode in 0 1; do
+    export SYS_UPDATE_FORCE_MKDIR_LOCK="$mode"
+    update --apply
+    [ "$status" -eq 143 ]
+    [ ! -e "$MCP_LOCK_OWNER" ]
+    [ ! -d "$XDG_STATE_HOME/sys-update/lock.d" ]
+    if [[ "$mode" == 0 && -f "$XDG_STATE_HOME/sys-update/lock" ]]; then
+      flock -n "$XDG_STATE_HOME/sys-update/lock" true
+    fi
+    [ "$(lock_version)" = 0.0.1 ]
+  done
+}
+
+@test "unreadable checkout metadata stops apply before updating the pin" {
+  real_git="$(command -v git)"
+  cat > "$STUBS/git" <<STUB
+#!/usr/bin/env bash
+[[ "\$3" != rev-parse ]] || exit 128
+exec "$real_git" "\$@"
+STUB
+  chmod +x "$STUBS/git"
+  update --apply
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Cannot read Git metadata"* ]]
+  [ "$(lock_version)" = 0.0.1 ]
+  [ ! -s "$CALL_LOG" ]
 }

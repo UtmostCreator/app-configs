@@ -1,9 +1,7 @@
 #!/usr/bin/env bats
 #
-# What ops/update-all.sh owes the NEXT run: after a rollback, a failed step or
-# a concurrent run, the repository must not be left dirty (the dirty-worktree
-# gate would stop the next sys-update on our own output), runs must not step on
-# each other, and a host that cannot be identified must not be guessed.
+# Check recovery of pins written by the updater, preservation of local edits
+# and refusal of unknown hosts. Kept files may leave a dirty checkout.
 #
 # Same harness as update-all-apply.bats: stub tools, a scratch repo copy, a
 # scratch HOME.

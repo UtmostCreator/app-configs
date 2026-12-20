@@ -1,9 +1,8 @@
 #!/usr/bin/env bats
 #
-# The apply path, driven against stub tools so the real system is never
-# touched. What is asserted here is the contract the updater owes the user:
-# a snapshot before mutation, a rollback handle afterwards, no raw output on
-# a clean run, and no attempt to upgrade packages another manager owns.
+# Exercise apply with stubs in a scratch checkout. The snapshot precedes pin
+# updates and activation. Locking, run state and a fast-forward pull can come
+# first.
 
 bats_require_minimum_version 1.5.0
 
@@ -80,11 +79,8 @@ JSON
   for tool in nix chezmoi home-manager mise lefthook; do
     cat > "$STUBS/$tool" <<STUB
 #!/usr/bin/env bash
-# An unconfigured chezmoi (NixOS-WSL after \`chezmoi init --source\`: sourceDir is
-# not persisted, ~/.local/share/chezmoi does not exist): every subcommand,
-# source-path included, fails unless the call carries --source=<repo>. The log
-# gets the call without that flag so the exact-command assertions stay stable;
-# the raw call goes to \$STUB_LOG.raw.
+# Plain source-path succeeds even if the default directory is absent. Other
+# unconfigured calls need --source. The raw log retains that flag.
 if [[ "$tool" == chezmoi ]]; then
   printf 'chezmoi %s\n' "\$*" >> "\$STUB_LOG.raw"
   _has_src=0 _args=()
@@ -102,7 +98,12 @@ if [[ "$tool" == chezmoi ]]; then
 fi
 printf '%s %s\n' "$tool" "\$*" >> "\$STUB_LOG"
 case "$tool \$*" in
-  "nix flake update"*)    [[ "\${FAIL_FLAKE_UPDATE:-0}" == 1 ]] && { echo "error: cannot update inputs" >&2; exit 1; }
+  "nix flake update"*)    if [[ "\${STUB_MCP_CONTENDER:-0}" == 1 ]]; then
+                            mcp_rc=0
+                            bash "$FAKE/ops/update-codebase-memory-mcp.sh" --apply > "\$BATS_TEST_TMPDIR/mcp-contender" 2>&1 || mcp_rc=\$?
+                            printf '%s\n' "\$mcp_rc" >> "\$BATS_TEST_TMPDIR/mcp-contender"
+                          fi
+                          [[ "\${FAIL_FLAKE_UPDATE:-0}" == 1 ]] && { echo "error: cannot update inputs" >&2; exit 1; }
                           printf '{"nodes":{"nixpkgs":{"locked":{"rev":"new"}}}}\n' > "$FAKE/nix/flake.lock"
                           [[ "\${STUB_HUP_AFTER_UPDATE:-0}" == 1 ]] && kill -HUP "\$PPID"
                           [[ "\${STUB_TERM_AFTER_UPDATE:-0}" == 1 ]] && kill -TERM "\$PPID"
@@ -257,9 +258,8 @@ commits() { git -C "$FAKE" rev-list --count HEAD; }
   grep -q 'chezmoi apply --no-tty' "$STUB_LOG"
 }
 
-# T-0009: `chezmoi init --source=<repo>` does not persist sourceDir, so on such a
-# host (NixOS-WSL) every plain chezmoi call fails. The stub above fails every
-# subcommand without --source=<repo> (CHEZMOI_UNCONFIGURED, default 1).
+# T-0009 covers an unconfigured checkout requiring --source for status, diff
+# and apply. The plain source-path probe still succeeds.
 @test "T-0009: unconfigured chezmoi: apply, status and diff carry --source=<repo>" {
   run_update
   [ "$status" -eq 0 ]
@@ -762,6 +762,27 @@ no_rm_hint() { [[ ! "$1" =~ (^|[^a-z])rm[[:space:]] ]]; }
   run grep -c 'nix flake update' "$STUB_LOG"; [ "$output" = 0 ]
   [ ! -s "$STUB_LOG" ]
   [ "$(commits)" -eq 1 ]
+}
+
+@test "MCP refuses an active sys-update in flock and mkdir modes" {
+  export STUB_MCP_CONTENDER=1 FAIL_FLAKE_UPDATE=1
+  for mode in 0 1; do
+    export SYS_UPDATE_FORCE_MKDIR_LOCK="$mode"
+    run_update
+    [ "$status" -eq 1 ]
+    grep -q 'Another sys-update' "$BATS_TEST_TMPDIR/mcp-contender"
+    [ "$(tail -n1 "$BATS_TEST_TMPDIR/mcp-contender")" = 1 ]
+    [ ! -d "$SYS_UPDATE_STATE_DIR/lock.d" ]
+  done
+}
+
+@test "the default lock mode respects a fallback holder" {
+  mkdir -p "$SYS_UPDATE_STATE_DIR/lock.d"
+  printf '1 foreign-run\n' > "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+  run_update
+  [ "$status" -eq 5 ]
+  [ "$(cat "$SYS_UPDATE_STATE_DIR/lock.d/owner")" = "1 foreign-run" ]
+  [ ! -s "$STUB_LOG" ]
 }
 
 @test "S02: the lock is free after a failure and the lock file is kept" {
@@ -1447,7 +1468,7 @@ fake_upstream_with_new_updater() {
   [ "$status" -eq 0 ]
   first_marker="$(grep -n '^updater-version=2' "$STUB_LOG" | head -1 | cut -d: -f1)"
   [ -n "$first_marker" ]
-  # nothing the update mutates ran before the new updater started
+  # No flake update, build, activation or store command preceded re-exec.
   ! head -n "$first_marker" "$STUB_LOG" | grep -q '^nix flake update\|^nix build\|^chezmoi apply\|^home-manager switch\|^nix-store'
 }
 

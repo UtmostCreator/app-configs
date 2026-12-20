@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Update everything this repo manages — the Linux/NixOS equivalent of the
-# macOS `brewup` shell function, with the safety a config repo deserves.
+# Update the selected host profile, dotfiles and supporting tools.
 #
-# Lifecycle. An apply first takes the update lock and creates its state
-# directory; nothing else is mutated until PRECHECK has passed in full:
+# An apply takes the update lock and creates run state before PRECHECK.
 #
 #   PRECHECK  canonical repo path, git state, upstream, tools, disk
 #   PLAN      what would run (this is all report mode does)
@@ -12,28 +10,28 @@
 #             is snapshotted or configured
 #   SNAPSHOT  dotfiles, flake.lock, Home Manager generation (pinned by a GC
 #             root), tool versions
-#   PREPARE   flake update/check · host build (nothing activated; a failure
-#             here restores flake.lock)
-#   ACTIVATE  chezmoi · home-manager / darwin-rebuild · the profile must then
-#             point at the closure PREPARE built (always checked). A failure
-#             also restores flake.lock, but the profile may already have
-#             moved: then run sys-update rollback
-#   VERIFY    gate: the default browser works (skipped by --skip-verify)
-#   COMMIT    flake.lock, only after a verified activation (the git hooks are
-#             installed and checked just before it, so the commit is guarded)
-#   MAINTAIN  nix profile · mise · Syncthing ignores (warn only)
+#   PREPARE   update pins, check the flake and build the host
+#   ACTIVATE  apply dotfiles, switch and check the profile target.
+#             On failure the exit handler attempts guarded pin recovery.
+#             Dotfiles or the profile may have changed. Review the run log
+#             and use sys-update rollback for the supported recovery steps.
+#   VERIFY    browser gate on linux-desktop unless --skip-verify is set.
+#             Other profiles have no runtime gate.
+#   COMMIT    changed flake.lock and Brave release JSON, after activation
+#             and any required runtime gate. Git hooks guard the commit.
+#   MAINTAIN  Homebrew on macOS, nix profile, mise and Syncthing ignores
 #   CHECKS    managed files, required commands, user services (advisory)
-#   CLEANUP   safe, non-destructive (ops/cleanup.sh)
+#   CLEANUP   ops/cleanup.sh, including generation expiry with --gc
 #   SUMMARY   package delta, warnings worth acting on, rollback handle
 #
 # Command output is captured to a run log; the terminal keeps one line per
 # step. Failures and --verbose bring the raw text back.
 #
 # Usage:
-#   bash ops/update-all.sh                 # report only (default; no changes)
+#   bash ops/update-all.sh                 # report only (default)
 #   bash ops/update-all.sh --apply         # update, with one confirmation
 #   bash ops/update-all.sh --apply --yes   # unattended
-#   bash ops/update-all.sh rollback        # undo the last update
+#   bash ops/update-all.sh rollback        # recover supported parts of the last run
 #   bash ops/update-all.sh --selection-diff          # what the next --apply would change
 #   bash ops/update-all.sh --selection-diff --json   # the same, as one JSON envelope
 #
@@ -52,8 +50,8 @@
 #   --selection-diff  read-only comparison of the declared state (the committed
 #                     profile and your local selection) with what is installed:
 #                     what the next --apply would add, remove or change. It
-#                     builds, writes and applies nothing, takes no lock, runs
-#                     no pull, install or cleanup, and always overrides --apply
+#                     uses temporary files and tools may update caches. It takes
+#                     no update lock, skips pull, install and cleanup, and overrides --apply
 #                     (so `sys-update --selection-diff` is a diff, although the
 #                     wrapper adds --apply). --yes, --no-pull and --verbose are
 #                     accepted and ignored; rollback, --force, --gc,
@@ -115,6 +113,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$REPO_ROOT/ops/lib/update-facts.sh"
 # shellcheck source=ops/lib/preflight.sh
 source "$REPO_ROOT/ops/lib/preflight.sh"
+# shellcheck source=ops/lib/state-lock.sh
+source "$REPO_ROOT/ops/lib/state-lock.sh"
 # hm-switch.sh also sources profile-conflicts.sh (profile_hm_conflicts).
 # shellcheck source=ops/lib/hm-switch.sh
 source "$REPO_ROOT/ops/lib/hm-switch.sh"
@@ -145,7 +145,7 @@ JSON_OUT=0
 DIFF_INCOMPATIBLE=()   # the flags given that --selection-diff refuses
 [[ "${NO_CLEANUP:-0}" == 1 ]] && DO_CLEANUP=0
 
-STATE_DIR="${SYS_UPDATE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/sys-update}"
+STATE_DIR="$(sys_update_state_dir)"
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 LOCK_OWNED=0   # 1 only once this process has taken the lock itself
 # 1 only for a process that created the run record it writes to: report mode,
@@ -176,18 +176,9 @@ LOCK_FILE="$STATE_DIR/lock"
 LOCK_DIR="$STATE_DIR/lock.d"
 
 # ── lock ────────────────────────────────────────────────────────────────────
-# One apply at a time. Two modes: flock(1) where it exists (the kernel drops the
-# lock when every process holding the descriptor is gone; the lock is not tied
-# to this process alone, so after SIGKILL an orphaned _ui_progress ticker can
-# still hold it until it exits), else an mkdir lock with an owner file (macOS).
-# The flock file is never unlinked.
-# Every step command runs through run_step, which closes the lock descriptor,
-# so a daemon a step leaves behind cannot keep the lock after we exit.
-
-LOCK_MODE=""
-use_flock() {
-  [[ "${SYS_UPDATE_FORCE_MKDIR_LOCK:-0}" != 1 ]] && have flock && [[ -d /proc/self/fd ]]
-}
+# The lock directory coordinates both updaters. The legacy flock descriptor
+# supports re-exec from an older updater and is closed by run_step before
+# invoking commands that might leave descendants running.
 
 lock_refuse_flock() {
   {
@@ -201,7 +192,7 @@ lock_refuse_flock() {
 
 lock_refuse_mkdir() {
   local owner_pid="" owner_run=""
-  { read -r owner_pid owner_run < "$LOCK_DIR/owner"; } 2>/dev/null || true
+  read -r owner_pid owner_run _ <<< "$(state_lock_owner "$STATE_DIR")"
   {
     printf 'sys-update: another sys-update holds the lock (%s)\n' "$LOCK_DIR"
     if [[ "$owner_pid" =~ ^[0-9]+$ ]]; then
@@ -216,22 +207,15 @@ lock_refuse_mkdir() {
   } >&2
 }
 
-# adopt_lock — a child started by the re-exec step inherits its parent's lock.
-# flock mode: descriptor 9 must be the lock file and flock -n 9 must succeed
-# (the same open file description re-locks, any other holder refuses).
-# mkdir mode: the owner file must name this pid (exec keeps it) and the
-# parent's run id. Anything else is not adoption and the caller takes a fresh
-# lock. The parent's run id must have the shape this script generates, so it
-# can never name a path outside the run directory.
+# A re-exec keeps the PID. An older flock-only parent also needs a lock.d
+# owner before the child can continue.
 adopt_lock() {
   [[ "$REEXEC_CHILD" == 1 && "$PARENT_RUN_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9]+$ ]] || return 1
-  if use_flock; then
+  if ! state_lock_owned "$STATE_DIR" "$PARENT_RUN_ID"; then
+    state_lock_use_flock || return 1
     [[ -e /proc/$$/fd/9 && /proc/$$/fd/9 -ef "$LOCK_FILE" ]] || return 1
     flock -n 9 || return 1
-    LOCK_MODE=flock
-  else
-    [[ "$(cat "$LOCK_DIR/owner" 2>/dev/null)" == "$$ $PARENT_RUN_ID" ]] || return 1
-    LOCK_MODE="mkdir"
+    acquire_state_lock_dir "$STATE_DIR" "$PARENT_RUN_ID" flock || return 1
   fi
   RUN_ID="$PARENT_RUN_ID"
   set_run_paths
@@ -241,37 +225,16 @@ adopt_lock() {
 
 # acquire_lock exits 5 when the lock is held, 1 when it cannot be set up.
 acquire_lock() {
-  mkdir -p "$STATE_DIR" || { printf 'sys-update: cannot create %s\n' "$STATE_DIR" >&2; exit 1; }
+  local rc=0
   adopt_lock && return 0
-  if use_flock; then
-    LOCK_MODE=flock
-    exec 9>"$LOCK_FILE" || { printf 'sys-update: cannot open %s\n' "$LOCK_FILE" >&2; exit 1; }
-    flock -n 9 || { lock_refuse_flock; exit 5; }
-  else
-    LOCK_MODE="mkdir"
-    if ! mkdir "$LOCK_DIR" 2>/dev/null; then lock_refuse_mkdir; exit 5; fi
-    # Owner file: written whole, then moved into place.
-    if ! { printf '%s %s\n' "$$" "$RUN_ID" > "$LOCK_DIR/owner.$$" && mv -f "$LOCK_DIR/owner.$$" "$LOCK_DIR/owner"; }; then
-      rm -rf "$LOCK_DIR"
-      printf 'sys-update: cannot record the lock owner in %s\n' "$LOCK_DIR" >&2; exit 1
-    fi
-  fi
-  LOCK_OWNED=1
-}
-
-# Only the owner (this pid and run id) removes an mkdir lock; a flock lock is
-# released by the kernel when the process exits.
-# shellcheck disable=SC2329  # invoked from on_exit
-release_lock() {
-  [[ "$LOCK_OWNED" == 1 && "$LOCK_MODE" == mkdir ]] || return 0
-  [[ "$(cat "$LOCK_DIR/owner" 2>/dev/null)" == "$$ $RUN_ID" ]] && rm -rf "$LOCK_DIR"
-  return 0
-}
-
-# Report mode never locks; it only mentions a running update.
-lock_is_held() {
-  if use_flock; then [[ -e "$LOCK_FILE" ]] && ! flock -n "$LOCK_FILE" true 2>/dev/null
-  else [[ -d "$LOCK_DIR" ]]; fi
+  acquire_state_lock "$STATE_DIR" "$RUN_ID" || rc=$?
+  case "$rc" in
+    0) LOCK_OWNED=1 ;;
+    5)
+      if [[ -d "$LOCK_DIR" ]]; then lock_refuse_mkdir; else lock_refuse_flock; fi
+      exit 5 ;;
+    *) printf 'sys-update: cannot set up the lock in %s\n' "$STATE_DIR" >&2; exit 1 ;;
+  esac
 }
 
 # run_step <label> <command...>: ui_run with the lock descriptor closed.
@@ -300,10 +263,9 @@ set_status() { meta_put status "$1"; }
 
 # restore_guarded <meta> <label> <file> <backup> <hash key> <started key>
 #
-# Puts a backup back only while the file still holds what this update wrote, so
-# an edit somebody else made in the meantime is never overwritten. A run owns a
-# file only if it recorded writing it: a written-hash (<hash key>) or a "writer
-# started" marker (<started key>), recorded before the writer ran. The rule:
+# Check for evidence that the updater wrote the file. If interrupted before
+# recording a hash, the clean-start fallback can replace a later edit. Even
+# a matching hash cannot exclude a concurrent edit between check and rename.
 #   file equals the backup                   -> nothing to do
 #   a hash was recorded (<hash key>)         -> restore only if the file still has it
 #   writer started, no hash recorded         -> restore only if lock_was_clean=1
@@ -312,7 +274,7 @@ set_status() { meta_put status "$1"; }
 # The safety of this guard rests on the .failed copy of what was replaced, kept
 # next to the backup: other agent sessions may edit this repo concurrently, and
 # the sys-update lock does not stop them.
-# Returns 0 when the file ends up as the backup (or was left correctly), 1 when
+# Returns 0 for no backup, a match or a successful restore, 1 when
 # it was kept, 2 when the restore itself failed (including a missing .failed copy),
 # 3 when this run never recorded writing the file (left untouched, not an error).
 # Sets RESTORED=1 only when it put the backup back.
@@ -338,7 +300,7 @@ restore_guarded() {
     ui_warn "$label" "had local edits before the update and no record of what it wrote; left in place (previous content: $(tilde "$backup"))"
     return 1
   fi
-  # The .failed copy is the safety net: without it the file is not touched.
+  # Save existing content before replacing it. A missing file can be recreated.
   if [[ -e "$file" ]] && ! cp -- "$file" "$backup.failed" 2>/dev/null; then
     # A failure, not "kept": the caller must not report this as an edit by someone else.
     ui_err "$label" "could not keep a copy of the current content ($(tilde "$backup.failed")); left in place, not restored"
@@ -401,7 +363,7 @@ on_exit() {
     meta_put exit_code "$rc" 2>/dev/null
   fi
   ui_cleanup
-  release_lock
+  if [[ "$LOCK_OWNED" == 1 ]]; then release_state_lock "$STATE_DIR" "$RUN_ID"; fi
   exit "$rc"
 }
 trap on_exit EXIT
@@ -456,6 +418,7 @@ fi
 # install test once switched Home Manager on the dev machine). Exit 3.
 if [[ "$MODE" == apply || "$SUBCOMMAND" == rollback ]]; then
   preflight_bats_guard sys-update "to apply" "$REPO_ROOT"
+  preflight_bats_path_guard sys-update "the state directory" "$STATE_DIR"
 fi
 
 # detect-host.sh validates an explicit HOST_PROFILE too and explains a failure
@@ -477,8 +440,7 @@ fi
 # host build and the switch (wsl on NixOS is wsl-nixos). hm_attr fails closed for
 # every profile: no answer stops the run (exit 4) before anything is changed.
 # --selection-diff is read-only and reports through the selection facts instead
-# (they use the same hm_attr and evaluate nothing without an answer); rollback
-# does not detect a host.
+# (they use the same hm_attr). Rollback can detect the host for older records.
 HM_ATTR="${HOST_PROFILE:-}"
 if [[ "$SUBCOMMAND" != rollback && "$MODE" != selection-diff && "$HOST_PROFILE" != macos ]] \
   && ! HM_ATTR="$(hm_attr "$HOST_PROFILE")"; then
@@ -486,10 +448,8 @@ if [[ "$SUBCOMMAND" != rollback && "$MODE" != selection-diff && "$HOST_PROFILE" 
   exit 4
 fi
 
-# --selection-diff is read-only and lock-free: it never takes, waits for or
-# probes the lock (lock_is_held would briefly take it), never recovers an
-# interrupted run, and never reaches ui_init, the state directory or the
-# re-exec. It runs in a subshell with its own EXIT trap for its work dir.
+# --selection-diff may read saved state but skips locking, recovery, ui_init
+# and re-exec. Its subshell cleans up the temporary work directory on exit.
 if [[ "$MODE" == "selection-diff" ]]; then
   # shellcheck source=ops/lib/selection-facts.sh
   source "$REPO_ROOT/ops/lib/selection-facts.sh"
@@ -736,7 +696,7 @@ printf '\n'
 # ── 1. PRECHECK ─────────────────────────────────────────────────────────────
 
 ui_section "Preflight"
-if [[ "$MODE" == "report" ]] && lock_is_held; then
+if [[ "$MODE" == "report" ]] && state_lock_is_held "$STATE_DIR"; then
   ui_info "lock" "another sys-update is running (this report takes no lock)"
 fi
 PRECHECK_FAILED=0
@@ -792,8 +752,8 @@ else
       # sources of conflict (your edits, upstream commits, a new lock), which
       # is exactly what you do not want to untangle later.
       if [[ "$ALLOW_DIRTY" == 1 ]]; then
-        # Flakes ignore untracked files, so new files under nix/ would fail
-        # the flake check halfway through. Name them now.
+        # Git-backed flakes omit untracked files. Report them before a missing
+        # import can break evaluation.
         mapfile -t UNTRACKED_NIX < <(git -C "$REPO_ROOT" ls-files --others --exclude-standard -- nix/ 2>/dev/null)
         if ((${#UNTRACKED_NIX[@]})); then
           precheck_fail "flake" "untracked files under nix/ are invisible to the flake; run: git add ${UNTRACKED_NIX[*]}"
@@ -835,9 +795,8 @@ else
   ui_warn "tools" "missing: ${MISSING[*]} (run: sys-install)"
 fi
 
-# macOS: the system switch needs root and Homebrew must already exist. Both are
-# checked here, before any step changes anything (the same sudo check as
-# ops/install.sh). Homebrew is never installed or altered by sys-update.
+# Check sudo and Homebrew before the macOS switch. Maintenance later runs
+# brew update and upgrades formulae and casks.
 if [[ "$HOST_PROFILE" == "macos" ]]; then
   if [[ "$MODE" == "apply" ]]; then
     if ! have sudo; then
@@ -1190,9 +1149,8 @@ lock_inputs() {
 }
 LOCK_BEFORE="$(lock_inputs "$REPO_ROOT/nix/flake.lock")"
 
-# record_written_hash <meta key> <file>: the content hash of a file a writer
-# step just produced, kept even when the step failed. A later restore only
-# overwrites the file while it still has this content.
+# Record a writer's output hash even on step failure when available.
+# restore_guarded checks this hash or uses its interrupted-writer fallback.
 record_written_hash() {
   [[ "$MODE" == apply && -f "$2" ]] || return 0
   local hash
@@ -1303,8 +1261,8 @@ if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
 fi
 
 # ── 5. ACTIVATE ────────────────────────────────────────────────────────────
-# PREPARE changed nothing but flake.lock and the Brave release file; a step that
-# failed up to here leaves nothing activated and the EXIT handler restores them.
+# Activation has not started. On failure the exit handler attempts guarded
+# recovery of flake.lock and the Brave release file.
 if [[ "$STEP_FAILED" == 1 ]]; then update_failed; exit 1; fi
 if [[ "$MODE" == "apply" ]]; then
   phase_status prepared
@@ -1335,7 +1293,7 @@ if [[ "$STEP_FAILED" == 0 ]] && have chezmoi; then
   [[ "${#CHEZMOI_SOURCE_ARGS[@]}" -gt 0 ]] && CHEZMOI_ARGS+=("${CHEZMOI_SOURCE_ARGS[@]}")
   CHEZMOI_ARGS+=(apply --no-tty)
   [[ "$CHEZMOI_FORCE" == 1 ]] && CHEZMOI_ARGS+=(--force)
-  # The diff is recorded before the apply so the log always shows what changed.
+  # Log the proposed changes before applying them.
   [[ "$MODE" == "apply" ]] && { ui_log_only ""; ui_log_only "\$ chezmoi diff"; chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} diff >> "${UI_LOG:-/dev/null}" 2>&1 || true; }
   if run_step "chezmoi" chezmoi "${CHEZMOI_ARGS[@]}"; then
     [[ "$MODE" == "apply" ]] && ui_ok "chezmoi" "$( ((PENDING > 0)) && echo "$PENDING file(s) applied" || echo 'already in sync')"
@@ -1465,9 +1423,8 @@ if [[ "$STEP_FAILED" == 0 ]] && have lefthook && [[ -e "$REPO_ROOT/.git" ]]; the
 fi
 
 # ── 7. COMMIT ───────────────────────────────────────────────────────────────
-# The update proved the new lock builds, activates and verifies. Leaving it
-# uncommitted would make the next run stop at the dirty-worktree gate on our
-# own output; committing it earlier would leave a lock that never ran.
+# Attempt to commit changed pins after activation and any enabled gate.
+# Uncommitted changes can trip the next run's dirty-worktree check.
 
 # update_file_key <repo-relative path>: the run-record key of the hash this
 # run recorded after writing that file.
@@ -1500,7 +1457,7 @@ if [[ "$MODE" == "apply" ]]; then
     elif ((${#FOREIGN_EDITS[@]})); then
       ui_warn "flake.lock" "not committed: ${FOREIGN_EDITS[*]} changed during the update by something else"
       ui_note warn git "${FOREIGN_EDITS[*]} changed during the update by something else; it was not committed"
-    # --only commits the lock alone, whatever else is staged or modified.
+    # --only commits the changed flake lock and Brave pin independently of other staged files.
     elif run_step "flake.lock" git -C "$REPO_ROOT" commit --only "${COMMIT_ARGS[@]}" -- "${UPDATE_FILES[@]}"; then
       ui_ok "flake.lock" "committed ($(git -C "$REPO_ROOT" rev-parse --short HEAD))"
       COMMIT_STATE=committed
@@ -1511,10 +1468,8 @@ if [[ "$MODE" == "apply" ]]; then
     fi
   fi
   phase_status "$COMMIT_STATE"
-  # The applied-state record (ops/lib/install-record.sh, T-0043): written only
-  # now, after the activation was verified (or the verification skipped) and the
-  # commit phase ended, so a failed run never leaves one. A write that fails
-  # warns; it never fails the update.
+  # Record applied state after the commit phase, even if committing was
+  # skipped or only warned. A record write failure also warns.
   if [[ "$HOST_PROFILE" == macos ]]; then
     _rec_kind=darwin-system; _rec_link="${SYS_UPDATE_DARWIN_SYSTEM_LINK:-/run/current-system}"
   else
@@ -1526,8 +1481,7 @@ if [[ "$MODE" == "apply" ]]; then
 fi
 
 # ── 8. MAINTAIN ─────────────────────────────────────────────────────────────
-# Housekeeping after the update is committed: a failure here warns, it never
-# undoes or blocks the update.
+# Housekeeping follows the commit attempt. Failures here produce warnings.
 # homebrew ------------------------------------------------------------------
 # nix-darwin no longer upgrades Homebrew (autoUpdate/upgrade = false), so this
 # is the only place formulae and casks get upgraded. A failure warns rather
@@ -1605,7 +1559,7 @@ if [[ "$STEP_FAILED" == 0 && -x "$REPO_ROOT/ops/syncthing-obsidian-stignore.sh" 
 fi
 
 # ── 9. CHECKS (advisory) ────────────────────────────────────────────────────
-# Reported, never a reason to fail: the update is already committed.
+# Advisory checks follow activation even when no commit was made.
 
 if [[ "$MODE" == "apply" && "$DO_VERIFY" == 1 ]]; then
   PHASE=checks

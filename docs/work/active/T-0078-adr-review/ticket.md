@@ -264,7 +264,7 @@ Most of these describe what is already installed or done by hand. **A yes change
 | Priority | ADR | Question | Recommended |
 | --- | --- | --- | --- |
 | P0 | 0063 | Never delete system generations by age alone? | **Answered yes on 2026-12-22.** The weekly timers are fixed |
-| P0 | 0033 | Where is the Kopia repository, and when is one real project restored from it? | Before personal data moves to the laptop |
+| P0 | 0033, 0086 | Where do the two Kopia copies live, and when is one real project restored from them? | An encrypted external disk now, a second one in another building next. Restore before personal data moves to the laptop |
 | P0 | 0075 | Stop `sys-setup --apply` adding your user to `trusted-users`? It gives that user root-level power | Yes, after checking that updates still work |
 | P0 | 0082 | Use the eight questions and the risk signs for every new tool as written? | Yes |
 | P0 | 0081 | Accept the start rules, and open the Codebase Memory page by hand? | Yes. Start OpenClaw by hand too, unless you message it daily |

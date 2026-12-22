@@ -44,7 +44,7 @@ Next step belongs to: Owner 48, Agent 19, Hardware 14, None 5.
 
 ## Gap index: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 139 gaps; 13 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 139 gaps; 12 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
 
 With one priority for everything, this is the suggested order:
 
@@ -208,7 +208,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | --- | --- | --- | --- |
 | C01 | P0 | `home/dot_gitconfig.tmpl` rebases on pull, while ADR-0009 requires fast-forward | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
 | C02 | Done | `sys-cleanup --gc` exits 2 on `linux-niri` without saying why, and the README describes only the other hosts | [T-0020](../T-0020-mise-tasks/findings.md) |
-| C03 | Done | `sys-update` behaves differently on Niri and elsewhere under one name | [T-0020](../T-0020-mise-tasks/findings.md) |
+| C03 | P0 | `sys-update` behaves differently on Niri and elsewhere under one name | [T-0020](../T-0020-mise-tasks/findings.md) |
 | C04 | P0 | The committed Niri tests lack the file-chooser and keyring checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | C05 | Done | `mise run cleanup:gc` deletes without a preview or a question | [T-0020](../T-0020-mise-tasks/findings.md) |
 | C06 | Done | `mise run vscode:extensions` installs, although its bare name does not say so | [T-0020](../T-0020-mise-tasks/findings.md) |

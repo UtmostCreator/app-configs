@@ -95,8 +95,9 @@ Existing accepted owner decisions remain in force; this is a proposed refinement
 
 - [x] P0: Report-only default; no auto-cleanup, secure erase, filesystem repair, swap changes or manual Nix-store deletion. Any delete test uses disposable fixtures.
 - [x] P1: Three warm runs on one folder: time, peak memory, errors, hard links, symlinks and sparse files.
-- [ ] P1: Cold runs, other mounts and Btrfs shared extents. Needed only before a tool is installed for good.
-- [ ] P2: The owner accepts or changes the proposal above.
+- [ ] P1: Cold runs, other mounts, apparent against allocated size, Btrfs shared extents, and `df` with inodes. Needed only before a tool is installed for good.
+- [ ] P1: Package size and update owner of the graphical tools.
+- [ ] P2: Select one interactive and one graphical tool, or keep the baseline. The proposal above keeps the baseline and waits for the owner.
 
 ## Consequences and rollback
 

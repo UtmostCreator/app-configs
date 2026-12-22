@@ -86,9 +86,11 @@ Existing accepted owner decisions remain in force; this is a proposed refinement
 ## Acceptance criteria and trial plan
 
 - [ ] P0: Scope indexing to approved roots; exclude secrets, /nix/store, caches and generated dependencies; no network indexing or automated deletion.
-- [x] P0: Unpack dummy archives without writing outside the folder and without overwriting. Limits for archives that expand to a huge size were not tested.
+- [x] P0: Unpack dummy archives without writing outside the folder and without overwriting.
+- [ ] P0: Stop an archive that expands to a huge size. Not tested.
 - [ ] P1: Measure index build/size/RSS/refresh and cold/warm p50/p95 query latency on identical data. Verify that renamed and deleted files update in the results.
 - [x] P1: Compare zip, 7z, tar.gz, tar.zst and tar.xz with the original files.
+- [ ] P1: Compare encrypted archives with the original files. Not proven.
 
 ## Consequences and rollback
 

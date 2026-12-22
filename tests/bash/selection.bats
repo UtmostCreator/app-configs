@@ -78,6 +78,13 @@ setup_file() {
     for f in default media-go-off all-false; do
         record_bg "pkgs-$f.json" "err-pkgs-$f" pkgs linux-cli "$f"
     done
+    # The desktop apps and the Mac casks per profile (the owner's app decisions).
+    record_bg pkgs-desktop-personal.json err-pkgs-desktop-personal pkgs linux-desktop default
+    record_bg pkgs-desktop-work.json err-pkgs-desktop-work pkgs linux-desktop all-on-work
+    record_bg pkgs-desktop-nopane.json err-pkgs-desktop-nopane pkgs linux-desktop dual-pane-off
+    record_bg casks-nopane.json err-casks-nopane casks dual-pane-off
+    record_bg casks-work.json err-casks-work casks default
+    record_bg casks-personal.json err-casks-personal casks profile-only-personal
     # The preview's expressions (read by one test) join the same pool.
     mkdir -p "$BATS_FILE_TMPDIR/preview"
     for h in linux-cli macos; do
@@ -176,7 +183,7 @@ recorded() {
         read = n: (builtins.fromTOML (builtins.readFile (dir + "/${n}.toml"))).groups;
       in { work = builtins.attrNames (read "work"); personal = builtins.attrNames (read "personal"); }'
     [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
-    run jq -e '.work == ["go","macInput","media","security"] and .personal == ["go","macInput","media","security"]' <<<"$output"
+    run jq -e '.work == ["dualPane","go","macInput","media","security"] and .personal == .work' <<<"$output"
     [ "$status" -eq 0 ]
 }
 
@@ -257,6 +264,43 @@ pk() { cat "$BATS_FILE_TMPDIR/pkgs-$1.json"; }
     [ -s "$BATS_FILE_TMPDIR/pkgs-default.json" ] || { cat "$BATS_FILE_TMPDIR/err-pkgs-default" >&2; return 1; }
     run jq -e --argjson g "$MEDIA" --argjson s "$SECURITY" --argjson o "$GO" \
         '($g + $s + $o) - . == []' "$BATS_FILE_TMPDIR/pkgs-default.json"
+    [ "$status" -eq 0 ]
+}
+
+# Owner decisions 2026-12-22: ADR-0026 (Android Studio), ADR-0031 (Bruno) and
+# T-0089 (LocalSend, Granola). Double Commander stays on both until a stronger
+# replacement is chosen (ADR-0079).
+@test "Linux desktop apps follow the profile: Android Studio and LocalSend personal, Bruno work, Double Commander both" {
+    run jq -e '(["android-studio","localsend","doublecmd"] - . == []) and (index("bruno") == null)' \
+        "$BATS_FILE_TMPDIR/pkgs-desktop-personal.json"
+    [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/pkgs-desktop-personal.json"; return 1; }
+    run jq -e '(["bruno","doublecmd"] - . == []) and (map(select(test("^(android-studio|localsend)"))) == [])' \
+        "$BATS_FILE_TMPDIR/pkgs-desktop-work.json"
+    [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/pkgs-desktop-work.json"; return 1; }
+}
+
+@test "Mac casks follow the profile: Bruno on work, Granola and LocalSend on personal only" {
+    run jq -e 'index("bruno") != null and index("granola") == null and index("localsend") == null' "$BATS_FILE_TMPDIR/casks-work.json"
+    [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/casks-work.json"; return 1; }
+    run jq -e 'index("bruno") == null and index("granola") != null and index("localsend") != null' "$BATS_FILE_TMPDIR/casks-personal.json"
+    [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/casks-personal.json"; return 1; }
+}
+
+@test "dualPane=false removes only the dual-pane file manager, on Linux and on the Mac" {
+    run jq -e --slurpfile off "$BATS_FILE_TMPDIR/pkgs-desktop-nopane.json" '. - $off[0] == ["doublecmd"]' "$BATS_FILE_TMPDIR/pkgs-desktop-personal.json"
+    [ "$status" -eq 0 ]
+    run jq -e --slurpfile off "$BATS_FILE_TMPDIR/casks-nopane.json" '. - $off[0] == ["nimble-commander"]' "$BATS_FILE_TMPDIR/casks-personal.json"
+    [ "$status" -eq 0 ]
+}
+
+@test "dualPane is offered only where there is a desktop, and a file that names it still works elsewhere" {
+    run --separate-stderr hmjson linux-desktop default myConfig.groups
+    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
+    run jq -e '.dualPane == true' <<<"$output"
+    [ "$status" -eq 0 ]
+    run --separate-stderr hmjson linux-cli dual-pane-off myConfig.groups
+    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
+    run jq -e 'has("dualPane") | not' <<<"$output"
     [ "$status" -eq 0 ]
 }
 
@@ -370,7 +414,7 @@ validate_fixture() {
     done
     for host in linux-cli macos; do
         ngroups=3
-        if [ "$host" = macos ]; then ngroups=4; fi
+        if [ "$host" = macos ]; then ngroups=5; fi
         grep -q "^P"$'\t' "$BATS_FILE_TMPDIR/preview/state-$host"
         # macInput exists on every host but only macOS offers it (it gates casks).
         [ "$(grep -c "^G"$'\t' "$BATS_FILE_TMPDIR/preview/state-$host")" -eq "$ngroups" ]
@@ -387,9 +431,10 @@ validate_fixture() {
     done
     grep -q "^C"$'\t' "$BATS_FILE_TMPDIR/preview/state-macos"
     # S1: the casks a group gates, from the darwin system.
-    [ "$(grep -c "^X"$'\t' "$BATS_FILE_TMPDIR/preview/members-macos")" -eq 2 ]
+    [ "$(grep -c "^X"$'\t' "$BATS_FILE_TMPDIR/preview/members-macos")" -eq 3 ]
     grep -q "^X"$'\t'"macInput"$'\t'"karabiner-elements$" "$BATS_FILE_TMPDIR/preview/members-macos"
     grep -q "^X"$'\t'"macInput"$'\t'"linearmouse$" "$BATS_FILE_TMPDIR/preview/members-macos"
+    grep -q "^X"$'\t'"dualPane"$'\t'"nimble-commander$" "$BATS_FILE_TMPDIR/preview/members-macos"
     run grep -c "^X" "$BATS_FILE_TMPDIR/preview/members-linux-cli"
     [ "$output" = 0 ]
 }

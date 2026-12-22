@@ -1,0 +1,4 @@
+# Everything on for the personal profile except the dual-pane file manager.
+profile = "personal"
+[groups]
+dualPane = false

@@ -53,7 +53,7 @@ Every id in the manifests was confirmed with `winget show --id <id> --exact` on
 | Firefox | Second browser (ADR-0022) | `Mozilla.Firefox` | yes | yes |
 | GitHub CLI | `gh auth`, PRs | `GitHub.cli` | yes | yes |
 | Obsidian | Notes (ADR-0033) | `Obsidian.Obsidian` | yes | yes |
-| Bruno | API client (ADR-0031) | `Bruno.Bruno` | yes | yes |
+| Bruno | API client (ADR-0031), work only | `Bruno.Bruno` | no | yes |
 | Double Commander | Dual-pane files (ADR-0028) | `alexx2000.DoubleCommander` | yes | yes |
 | KeePassXC | Password manager (ADR-0039); Bitwarden allowed instead | `KeePassXCTeam.KeePassXC` | yes | if allowed |
 | HeidiSQL | DB client, permanent Windows exception (ADR-0024) | `HeidiSQL.HeidiSQL` | yes | yes |

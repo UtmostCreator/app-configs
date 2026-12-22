@@ -7,7 +7,7 @@
 let
   # Install groups are options of the Home Manager user (nix/modules/home/profile.nix);
   # the one local selection reaches the system layer through that user.
-  groups = config.home-manager.users.${vars.username}.myConfig.groups;
+  inherit (config.home-manager.users.${vars.username}.myConfig) groups profile;
 in
 {
   # macOS Homebrew package declarations.
@@ -43,7 +43,6 @@ in
       "firefox"
 
       # ── Development applications ─────────────────────────
-      "bruno"
       "ghostty"
       # "postman"
       "sequel-ace"
@@ -54,8 +53,6 @@ in
       "copilot-cli"
 
       # ── Knowledge and productivity ───────────────────────
-      # Optional live call/meeting summarizer.
-      "granola"
       "obsidian"
       "raycast"
 
@@ -76,8 +73,11 @@ in
       # Free picks from docs/reference/app-options.yaml (paid options such
       # as ForkLift and DaisyDisk are listed there, not installed).
       "grandperspective" # disk usage treemap (macOS 14+)
-      "localsend" # LAN file transfer to Linux/Android/iOS
+    ]
+    ++ lib.optionals groups.dualPane [
       "nimble-commander" # dual-pane file manager
+    ]
+    ++ [
 
       # ── Menu bar and system utilities ────────────────────
       "jordanbaird-ice@beta"
@@ -87,6 +87,15 @@ in
       # ── Fonts ────────────────────────────────────────────
       "font-jetbrains-mono-nerd-font"
       "font-meslo-lg-nerd-font"
+    ]
+    # Apps of one profile (owner decisions 2026-12-22). Leaving the list does not
+    # uninstall an app that is already there: `cleanup` is "none" above.
+    ++ lib.optionals (profile == "work") [
+      "bruno" # API client (ADR-0031)
+    ]
+    ++ lib.optionals (profile == "personal") [
+      "granola" # live meeting summariser; never on a work Mac
+      "localsend" # LAN file transfer to Linux/Android/iOS
     ];
 
     # Homebrew-owned CLIs. Prefer Home Manager for cross-platform CLIs.

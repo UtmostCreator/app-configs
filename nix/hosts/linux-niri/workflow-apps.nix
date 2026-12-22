@@ -3,7 +3,6 @@
 # Declaring the clients here does not configure accounts or start services.
 pkgs: with pkgs; [
   android-studio
-  bruno
   czkawka
   doublecmd
   firefox

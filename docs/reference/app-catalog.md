@@ -38,10 +38,10 @@ build exists, never installed on Linux.
 | Firefox | Nix(GUI-Linux) | cask | browser (parity: cask enabled) |
 | Brave | Nix(GUI-Linux) official stable | cask `brave-browser` (stable) | default browser; official release packaged by this repo |
 | Flameshot | Nix(GUI-Linux) | not shipped on macOS (cask removed) | screenshots |
-| Bruno | Nix(GUI-Linux) | cask | API client (Linux build exists) |
+| Bruno | Nix(GUI-Linux) | cask | API client; `work` profile only |
 | QDirStat / GrandPerspective | Nix(GUI-Linux) `qdirstat` | cask `grandperspective` | disk usage analyser (Linux also has GNOME Baobab) |
-| Double Commander / Nimble Commander | Nix(GUI-Linux) `doublecmd` | cask `nimble-commander` | dual-pane file manager |
-| LocalSend | Nix(GUI-Linux) | cask | LAN file transfer; Linux receive needs port 53317 open |
+| Double Commander / Nimble Commander | Nix(GUI-Linux) `doublecmd` | cask `nimble-commander` | dual-pane file manager; optional `dualPane` group, on by default |
+| LocalSend | Nix(GUI-Linux) | cask | LAN file transfer; `personal` profile only; Linux receive needs port 53317 open |
 | Czkawka / Krokiet | Nix(GUI-Linux) `czkawka` | — (formula exists, untested) | duplicate and similar-file finder |
 | IntelliJ IDEA CE | — (excluded) | — (excluded) | intentionally not shipped; VS Code is the IDE |
 | **Raycast** | **macOS-only** | cask | launcher — **not installed on Linux** |

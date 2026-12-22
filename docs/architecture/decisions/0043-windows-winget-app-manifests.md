@@ -52,7 +52,7 @@ Every id was found with `winget show --id <id> --exact` on 2026-11-21. Installer
 | Firefox | `Mozilla.Firefox` | nullsoft | yes | yes | 22 |
 | GitHub CLI | `GitHub.cli` | wix | yes | yes | 31 |
 | Obsidian | `Obsidian.Obsidian` | nullsoft | yes | yes | 33 |
-| Bruno | `Bruno.Bruno` | wix | yes | yes | 31 |
+| Bruno | `Bruno.Bruno` | wix | no (owner 2026-12-22: work only) | yes | 31 |
 | Double Commander | `alexx2000.DoubleCommander` | wix | yes | yes | 28 |
 | HeidiSQL | `HeidiSQL.HeidiSQL` | inno | yes | yes | 24 |
 | WinSCP | `WinSCP.WinSCP` | inno | yes | yes | 29 |

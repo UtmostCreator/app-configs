@@ -67,7 +67,7 @@ sample=(fish nvim rg fd bat eza fzf zoxide starship atuin tmux lazygit delta
         gh node npm php docker stripe)
 # GUI apps are only declared for GUI hosts (gui.nix / Homebrew casks).
 case "$HOST_PROFILE" in
-  macos|linux-desktop) sample+=(firefox code ghostty bruno) ;;
+  macos|linux-desktop) sample+=(firefox code ghostty) ;;
 esac
 [[ "$HOST_PROFILE" == linux-desktop ]] && sample+=(flameshot)
 for t in "${sample[@]}"; do

@@ -101,3 +101,22 @@ staged_whitespace_repo() {
     [ "$status" -eq 1 ]
     grep -q '^nix build --no-link --dry-run --no-update-lock-file ./nix#darwinConfigurations.macos.system' "$LOG"
 }
+
+@test "sync:apply stops on the Niri laptop before any tool runs, and names sys-update" {
+    local body t
+    body="$(task_body sync:apply | sed "s|/etc/app-configs/linux-niri|$BATS_TEST_TMPDIR/niri|g")"
+    for t in chezmoi mise lefthook home-manager; do logstub "$t"; done
+    cd "$W"
+    touch "$BATS_TEST_TMPDIR/niri"
+    run env PATH="$S:$PATH" HOST_PROFILE=linux-desktop bash -c "$body" </dev/null
+    [ "$status" -eq 2 ]
+    [ "$output" = "FAIL  sync:apply  this computer is updated as one system
+      run: sys-update --apply" ]
+    [ ! -s "$LOG" ]
+    rm "$BATS_TEST_TMPDIR/niri"
+    # Everywhere else it still reaches the diff and the question.
+    run env PATH="$S:$PATH" HOST_PROFILE=linux-desktop bash -c "$body" <<<n
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Aborted: nothing was changed."* ]]
+    grep -qx 'chezmoi diff' "$LOG"
+}

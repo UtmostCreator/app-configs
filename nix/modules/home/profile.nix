@@ -18,7 +18,11 @@ let
     go = "Go toolchain and tooling: the Go block in nix/modules/home/dev.nix.";
     macInput = "macOS input apps: the karabiner-elements and linearmouse casks (nix/modules/darwin/homebrew.nix) and their chezmoi configs (home/.chezmoiignore). No effect on Linux.";
   };
-  groupNames = builtins.attrNames groupDescriptions;
+  # Groups declared by nix/modules/home/gui.nix, so only hosts with a desktop
+  # have the option and offer it. Listed here because every host reads the same
+  # selection file and must accept the name.
+  guiGroupNames = [ "dualPane" ];
+  groupNames = builtins.attrNames groupDescriptions ++ guiGroupNames;
   profileNames = [
     "work"
     "personal"
@@ -54,6 +58,7 @@ let
     g:
     profileGroups.${g}
       or (throw "nix/profiles/${config.myConfig.profile}.toml: group '${g}' is not listed");
+  groupDefault = g: selection.groups.${g} or (committedDefault g);
 in
 {
   # Host "profile" selector for opt-in app sets.
@@ -80,11 +85,19 @@ in
     g: description:
     lib.mkOption {
       type = lib.types.bool;
-      default = selection.groups.${g} or (committedDefault g);
+      default = groupDefault g;
       defaultText = lib.literalMD "the local selection's value, else the profile file's value";
       inherit description;
     }
   ) groupDescriptions;
+
+  # The effective default of each gui.nix group, for the module that declares it.
+  options.myConfig.guiGroupDefaults = lib.mkOption {
+    type = lib.types.lazyAttrsOf lib.types.raw;
+    internal = true;
+    readOnly = true;
+    default = lib.genAttrs guiGroupNames groupDefault;
+  };
 
   # Force every group value, so a wrong-typed group in the selection fails the
   # evaluation of every host, not only the hosts whose modules read that group

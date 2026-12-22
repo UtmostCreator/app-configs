@@ -55,16 +55,18 @@ pin_rows() {
     diff <(table_ids 6) <(ids "$W/work.json")
 }
 
-@test "work.json is a subset of home.json" {
+@test "Bruno is the only app in work.json that home.json lacks (owner 2026-12-22)" {
     run comm -23 <(ids "$W/work.json") <(ids "$W/home.json")
-    [ -z "$output" ] || { echo "only in work.json: $output"; return 1; }
+    [ "$output" = "Bruno.Bruno" ] || { echo "only in work.json: $output"; return 1; }
 }
 
-@test "every taskbar pin winget id is in a manifest, and personal pins stay off work.json" {
+@test "every taskbar pin winget id is in a manifest, and personal and work pins stay off the other one" {
     local bad="" id prof
     while IFS=$'\t' read -r id prof; do
         ids "$W/home.json" | grep -qxF "$id" || ids "$W/work.json" | grep -qxF "$id" || bad+=" $id(no manifest)"
         if [ "$prof" = "personal" ] && ids "$W/work.json" | grep -qxF "$id"; then bad+=" $id(personal but in work.json)"; fi
+        if [ "$prof" = "work" ] && ids "$W/home.json" | grep -qxF "$id"; then bad+=" $id(work but in home.json)"; fi
+        if [ "$prof" = "both" ] && ! ids "$W/home.json" | grep -qxF "$id"; then bad+=" $id(both but not in home.json)"; fi
     done < <(pin_rows)
     [ -n "$(pin_rows)" ] || { echo "no pins rows with a winget key parsed"; return 1; }
     [ -z "$bad" ] || { echo "taskbar-pins.yaml:$bad"; return 1; }

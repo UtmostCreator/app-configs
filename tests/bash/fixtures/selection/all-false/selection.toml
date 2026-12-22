@@ -5,3 +5,4 @@ media = false
 security = false
 go = false
 macInput = false
+dualPane = false

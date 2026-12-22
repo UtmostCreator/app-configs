@@ -10,7 +10,7 @@
 #   profile's manifest and the app matches a Start menu entry. Both profiles select
 #   system rows with an aumid, subject to the same installed-app lookup.
 # profiles: personal | work | both (omitted = both). A `personal` row's winget id must not be in work.json
-#   (tests/bash/windows-winget-manifests.bats).
+#   and a `work` row's id must not be in home.json (tests/bash/windows-winget-manifests.bats).
 # Format: one `key: value` scalar per line, so the PowerShell reader stays small.
 
 pins:
@@ -132,6 +132,7 @@ pins:
     status: chosen
     aumid: com.usebruno.app
     winget: Bruno.Bruno
+    profiles: work
   - position: 24
     app: ChatGPT
     status: pending tool decision

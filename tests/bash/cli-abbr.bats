@@ -118,3 +118,18 @@ SH
     run env PATH="$stubs:$PATH" DOTFILES_DIR="$BATS_TEST_TMPDIR/dots" APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/none" fish --no-config -c "source $FISH_FILE; hms --show-trace"
     [ "$output" = "home-manager switch -b hm-bak --flake $BATS_TEST_TMPDIR/dots/nix#wsl --show-trace" ]
 }
+
+@test "hms stops on the Niri laptop, names sys-update and switches nothing" {
+    stubs="$BATS_TEST_TMPDIR/bin"; mkdir -p "$stubs" "$BATS_TEST_TMPDIR/dots/ops"
+    printf '#!/bin/sh\necho "home-manager $*"\n' >"$stubs/home-manager"; chmod +x "$stubs/home-manager"
+    printf '#!/bin/sh\necho linux-desktop\n' >"$BATS_TEST_TMPDIR/dots/ops/detect-host.sh"
+    sed "s|/etc/app-configs/linux-niri|$BATS_TEST_TMPDIR/niri|g" "$FISH_FILE" >"$BATS_TEST_TMPDIR/cli.fish"
+    run env PATH="$stubs:$PATH" DOTFILES_DIR="$BATS_TEST_TMPDIR/dots" fish --no-config -c "source $BATS_TEST_TMPDIR/cli.fish; hms"
+    [ "$status" -eq 0 ]
+    [[ "$output" == "home-manager switch"* ]]
+    touch "$BATS_TEST_TMPDIR/niri"
+    run env PATH="$stubs:$PATH" DOTFILES_DIR="$BATS_TEST_TMPDIR/dots" fish --no-config -c "source $BATS_TEST_TMPDIR/cli.fish; hms"
+    [ "$status" -eq 2 ]
+    [ "$output" = "FAIL  hms  this computer is updated as one system
+      run: sys-update --apply" ]
+}

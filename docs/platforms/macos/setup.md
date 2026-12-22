@@ -86,7 +86,7 @@ surprise and record it in the ticket.
    ```bash
    /bin/bash ops/install.sh --dry-run
    ```
-   Answer Enter five times (profile, go, macInput, media, security), then `a`.
+   Answer Enter six times (profile, dualPane, go, macInput, media, security), then `a`.
    Expect a `dry run: would write ...` line and the final "Dry run finished;
    nothing was changed." Rollback: none. As in step 2 this is partial before
    Nix exists; repeat it after step 4 to close T-0042 human check 2. Check 3

@@ -10,7 +10,10 @@ let
     builtins.readFile ./scripts/window-backend-gnome.sh + builtins.readFile ./scripts/window-backend.sh;
 in
 {
-  imports = [ ./terminal-memory-limits.nix ];
+  imports = [
+    ./gui-groups.nix
+    ./terminal-memory-limits.nix
+  ];
 
   # Linux desktop packages. The macOS host also imports this module,
   # but gets its GUI apps via nix/modules/darwin/homebrew.nix.
@@ -36,11 +39,9 @@ in
       #       See docs/reference/default-apps.md ("Brave + local dev servers").
       ghostty # GPU terminal (macOS: Homebrew cask)
       vscode # VS Code (unfree; allowUnfree set in nix/lib/mkhome.nix)
-      android-studio # stable Android Studio from the public nixpkgs package
       flameshot # screenshots with annotation; runs as a resident systemd user
       #           service (see systemd.user.services.flameshot below) so global
       #           hotkeys (F4 / Alt+Shift+S / Alt+P) capture reliably on Wayland.
-      bruno # open-source API client (Linux + macOS; macOS also via cask)
       obsidian # notes/knowledge base (unfree; macOS: Homebrew cask)
       keepassxc # offline password manager. Toggled by Alt+1 (see
       #           nix/modules/home/gnome-keybindings.nix). StartupWMClass is
@@ -50,9 +51,6 @@ in
       # docs/reference/app-options.yaml (paid alternatives are listed there).
       # Baobab already ships with GNOME, so it is not declared here.
       qdirstat # TreeSize/WinDirStat-style disk usage tree + treemap
-      doublecmd # dual-pane file manager (multi-rename, compare, SFTP)
-      localsend # LAN file transfer (macOS: cask). Receiving needs TCP+UDP
-      #           53317 open in the NixOS firewall (system config).
       czkawka # duplicate/similar files; ships the `krokiet` GUI + czkawka_cli
       # The Vicinae launcher is provided by programs.vicinae in
       # nix/modules/home/vicinae.nix (CLI on PATH, autostart, extensions).
@@ -253,6 +251,14 @@ in
       # Nerd fonts: add via fonts.fontconfig + a nerd-fonts.* package in a
       # separate slice if you want JetBrains Mono / Meslo managed by Nix.
     ]
+    # dualPane group (./gui-groups.nix).
+    ++ lib.optionals (stdenv.hostPlatform.isLinux && config.myConfig.groups.dualPane) [
+      doublecmd # dual-pane file manager (multi-rename, compare, SFTP)
+    ]
+    # Work-only GUI apps (owner decision 2026-12-22, ADR-0031).
+    ++ lib.optionals (stdenv.hostPlatform.isLinux && config.myConfig.profile == "work") [
+      bruno # API client (macOS: cask, work only too)
+    ]
     # Personal-only GUI apps. Installed ONLY when the host sets
     # `myConfig.profile = "personal";` (see nix/modules/home/profile.nix) AND on
     # Linux. Vesktop = Discord with Vencord built-in (the supported way to ship
@@ -260,6 +266,9 @@ in
     ++ lib.optionals (stdenv.hostPlatform.isLinux && config.myConfig.profile == "personal") [
       vesktop # Discord + Vencord (https://github.com/Vendicated/Vencord)
       telegram-desktop # Telegram
+      android-studio # stable Android Studio; personal Linux only (ADR-0026)
+      localsend # LAN file transfer (macOS: cask). Receiving needs TCP+UDP
+      #           53317 open in the NixOS firewall (system config).
       syncthing # continuous file sync (https://syncthing.net). Runs as a HM
       #           user service on Linux. sync-open waits for the Web UI.
     ]

@@ -167,6 +167,10 @@ description = "Apply full sync: snapshot + chezmoi + HM/darwin + mise + lefthook
 shell = "bash -c -o errexit"
 run = """
 set -e
+if [ -e /etc/app-configs/linux-niri ]; then
+  printf 'FAIL  sync:apply  this computer is updated as one system\\n      run: sys-update --apply\\n' >&2
+  exit 2
+fi
 HOST="${HOST_PROFILE:-}"
 if [ -z "$HOST" ] && [ -x ops/detect-host.sh ]; then
   HOST="$(bash ops/detect-host.sh)"

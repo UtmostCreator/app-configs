@@ -70,8 +70,14 @@ local_only() {
         [[ "$output" != *"only here"* ]] || { echo "$kind: $output"; return 1; }
     done
 }
-@test "projects: commits only here fail a critical project, on any branch, tag or none" { local_only commits branch detached tag; }
-@test "projects: stashed, changed, staged and new files fail a critical project" { local_only stash changed staged new; }
+@test "projects: an unpushed commit fails a critical project" { local_only commits; }
+@test "projects: a commit on another branch fails a critical project" { local_only branch; }
+@test "projects: a commit on no branch fails a critical project" { local_only detached; }
+@test "projects: a commit only a tag holds fails a critical project" { local_only tag; }
+@test "projects: a stash fails a critical project" { local_only stash; }
+@test "projects: a changed file fails a critical project" { local_only changed; }
+@test "projects: a staged file fails a critical project" { local_only staged; }
+@test "projects: a new file fails a critical project" { local_only new; }
 
 @test "projects: the same work only warns in a normal project" {
     project shop
@@ -163,7 +169,7 @@ no_program() {
             include) echo '* filter=x' >.gitattributes; printf '[filter "x"]\n clean = %s\n' "$EVIL" >.git/more; git config include.path more ;;
             hooks) git config core.hooksPath "$BATS_TEST_TMPDIR/hooks"; mkdir -p "$BATS_TEST_TMPDIR/hooks"; cp "$EVIL" "$BATS_TEST_TMPDIR/hooks/post-index-change" ;;
             submodule)
-                git -c protocol.file.allow=always submodule --quiet add "$BATS_TEST_TMPDIR/server/fsmonitor.git" sub
+                git -c protocol.file.allow=always submodule --quiet add "$BATS_TEST_TMPDIR/server/part.git" sub
                 echo '* filter=x' >sub/.gitattributes
                 git -C sub config filter.x.clean "$EVIL"
                 same_size sub/a ;;
@@ -180,8 +186,12 @@ no_program() {
         [[ "$output" == *"$risk"* || "$output" == *"OK    Projects"* ]]
     done
 }
-@test "projects: no filter a project names runs, also from an included file" { no_program clean process include; }
-@test "projects: no file monitor or hook runs, also not from a submodule" { no_program fsmonitor hooks submodule; }
+@test "projects: a clean filter never runs" { no_program clean; }
+@test "projects: a process filter never runs" { no_program process; }
+@test "projects: a filter from an included file never runs" { no_program include; }
+@test "projects: a file monitor never runs" { no_program fsmonitor; }
+@test "projects: a hook never runs" { no_program hooks; }
+@test "projects: a filter inside a submodule never runs" { project part; no_program submodule; }
 
 @test "projects: changes behind a filter are 'not known', never safe" {
     project shop

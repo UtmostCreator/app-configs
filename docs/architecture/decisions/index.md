@@ -59,6 +59,7 @@ What does this repo cover, and which tool owns what?
 | [0021](0021-cross-platform-parity-and-profiles.md) | **Cross-platform app parity, native exceptions and host profiles.** Linux and macOS first, Windows follows winget; named native exceptions | partly-decided | Policy | 2026-11-16 | cross, windows |
 | [0014](0014-tool-stack-recap.md) | **Tool stack recap: one owner per concern.** chezmoi, mise, Nix with Home Manager, nix-darwin and lefthook each own one job | decided | Policy | unknown | cross |
 | [0078](0078-one-owner-per-binary.md) | **One owner per installed command.** Each command has one installer; duplicates only warn | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
+| [0082](0082-new-tool-and-ticket-intake.md) | **New tools and tickets: a short check before work starts.** One record per job; eight questions, and a fuller check when a risk sign applies | partly-decided | Policy | 2026-12-22 | cross |
 | [0009](0009-two-machines-one-history.md) | **Git sync between machines: fast-forward only, desktop first.** The desktop is prepared first; each machine owns its files | decided | Policy | 2026-11-15 | cross |
 | [0018](0018-interactive-config-manager-frontend.md) | **Setup wizard: an optional frontend for choosing profile and groups.** It would sit on the existing selection and never install anything itself | proposed | Needs owner | 2026-11-16 | linux, macos |
 
@@ -194,6 +195,8 @@ Why is the machine slow, and what protects it?
 
 ## Before writing a new ADR
 
+For a new tool, answer the [intake questions](../../../.claude/rules/intake.md) first.
+
 1. Search the frontmatter for overlap: `grep -l "windows" docs/architecture/decisions/0*.md`, or grep the `platforms:`, `permits:` and `forbids:` lines for your keywords.
 2. Read every related ADR found, and check whether yours amends or supersedes one.
 3. Add frontmatter (below) and one index row in the matching group, with the same status and a state. `tests/bash/adr-contract.bats` checks the required fields and the row.
@@ -219,9 +222,6 @@ Every ADR starts with a YAML block. Include the [common documentation fields](..
 
 - One decision per ADR. Split a record when its parts have different platforms, owners or approval dates. Extend the existing record when only a candidate or evidence is new.
 - A second ADR on the same topic must state how it differs, or supersede the first. Move anything unique into the newer record and keep the older one as history.
-- Name the subject, not the tool that won: a plain title of about nine words, topic first. Keep the file name when a title changes, so links stay valid.
-- Put the answer first: decision or proposal, why, and what is still open. Put owner questions in a final "Open decisions" table with a recommended answer.
-- Keep test logs, runbooks and long candidate research in the ticket's `evidence/`, `docs/platforms/` or `docs/research/`.
 - Name the subject, not the tool that won: a plain title of about nine words, topic first. Keep the file name when a title changes, so links stay valid.
 - Put the answer first: decision or proposal, why, and what is still open. Put owner questions in a final "Open decisions" table with a recommended answer.
 - Keep test logs, runbooks and long candidate research in the ticket's `evidence/`, `docs/platforms/` or `docs/research/`.

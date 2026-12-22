@@ -1,0 +1,63 @@
+---
+paths:
+  - "docs/work/active/**"
+  - "docs/architecture/decisions/**"
+  - "nix/**"
+  - "mise.toml"
+  - "ops/windows/**"
+---
+
+# New tools and tickets
+
+Use this before you add a tool or open a ticket. The reasons are in
+[ADR-0082](../../docs/architecture/decisions/0082-new-tool-and-ticket-intake.md).
+Version updates and edits to existing entries do not need it.
+
+## New tool
+
+First find the record for that **job** in the
+[ADR index](../../docs/architecture/decisions/index.md). Add a row there if it
+exists. Write a new ADR only when it does not. A tool shared by several
+platforms gets one record with a row for each platform.
+
+Answer these in one line each. Write "unknown" rather than guess.
+
+1. **Job:** what does it do that an installed tool cannot?
+2. **Platforms and profile:** where is it needed, personal or work?
+3. **Source:** official project, and which single installer owns it?
+4. **Licence:** is it allowed for that profile, and what does it cost?
+5. **Access:** which files, permissions and accounts does it need?
+6. **Data:** what leaves the machine, and where does it go?
+7. **Running:** only on demand (the default), or at login? Why?
+8. **Upkeep:** is it maintained, and how is it removed cleanly?
+
+### Risk signs
+
+Any "yes" needs the full check:
+
+- Runs as root, or adds a kernel driver or system service.
+- Reads passwords, keys, the clipboard, the screen, the microphone or keystrokes.
+- Sends files, code or usage data to a cloud or AI service.
+- Listens on the network.
+- Starts by itself.
+- Installs or updates itself, or its plugins, outside the package manager.
+- Is closed source, unmaintained, an unofficial client, or limited to personal use.
+
+**Full check:** for each sign, write the risk and what limits it. Try the tool
+in a disposable guest or with dummy data. Then ask the owner.
+
+**Result:** `accept`, `trial` (with an end date) or `reject`, plus one reason.
+An agent recommends; the owner decides.
+
+## New ticket
+
+Search active tickets first, and extend one if it covers the same result.
+A small fix that fits in one commit needs no ticket.
+
+1. **Problem:** what is wrong or missing, with evidence?
+2. **Done when:** which results can someone check?
+3. **Not included:** what is left out?
+4. **Where:** which platforms, and which ADR does it follow?
+5. **Next step:** who acts first: agent, owner or hardware?
+
+If the ticket adds a tool, include the tool answers above.

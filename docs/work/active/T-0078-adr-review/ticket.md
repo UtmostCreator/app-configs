@@ -16,7 +16,7 @@ Status: pending review (the review is finished; the gap backlog and the owner qu
 
 ## Result
 
-All 80 ADRs were compared with the code on 2026-12-22. Each one now has a state, one next action and one person who can take it. The [ADR index](../../../architecture/decisions/index.md) shows the states and groups the records by question.
+All 81 ADRs were compared with the code on 2026-12-22. Each one now has a state, one next action and one person who can take it. The [ADR index](../../../architecture/decisions/index.md) shows the states and groups the records by question.
 
 "Resolved" here means **classified with a next step**. It does not mean the owner's choices were made for them.
 
@@ -27,13 +27,13 @@ All 80 ADRs were compared with the code on 2026-12-22. Each one now has a state,
 | Partly built | 13 |
 | Built, needs owner | 8 |
 | Needs evidence | 8 |
+| Policy | 5 |
 | Selected, not built | 4 |
-| Policy | 4 |
 | In trial | 3 |
 | Superseded | 3 |
 | Implemented | 1 |
 
-Next step belongs to: Owner 42, Agent 19, Hardware 14, None 5.
+Next step belongs to: Owner 43, Agent 19, Hardware 14, None 5.
 
 ## Scope
 
@@ -44,7 +44,7 @@ Next step belongs to: Owner 42, Agent 19, Hardware 14, None 5.
 
 ## Gap backlog: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 115 gaps. Listing a gap here records it; **it does not approve the fix**.
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 116 gaps. Listing a gap here records it; **it does not approve the fix**.
 
 With one priority for everything, this is the suggested order:
 
@@ -140,6 +140,7 @@ IDs match the register, which holds the evidence and the candidates.
 | D15 | P0 | The health indicator in the desktop bar waits for the monitor trial | ADR-0069's trial ends and ADR-0070 is decided | ADR-0070, T-0069 |
 | D16 | P0 | The password manager for work PCs waits on employer policy | The owner checks it, then installs by hand | ADR-0039 |
 | D17 | P0 | Herdr has not been compared | Five real sessions are recorded | ADR-0053 |
+| D18 | P0 | The new tool check has not been compared with your `copy-paste` security assessment template, because this session has no access to that repository | You paste the template or grant access, and useful questions are added | ADR-0082 |
 
 ### U: decided but not finished
 
@@ -241,6 +242,7 @@ Most of these describe what is already installed or done by hand. **A yes change
 | P0 | 0063 | Never delete system generations by age alone? `ops/system-setup.sh` still sets a 14-day limit | Yes, then fix the script |
 | P0 | 0033 | Where is the Kopia repository, and when is one real project restored from it? | Before personal data moves to the laptop |
 | P0 | 0075 | Stop `sys-setup --apply` adding your user to `trusted-users`? It gives that user root-level power | Yes, after checking that updates still work |
+| P0 | 0082 | Use the eight questions and the risk signs for every new tool as written? | Yes |
 | P0 | 0051 | Accept the slower Btrfs results for a blank-SSD trial only? | Yes; ext4 stays the default |
 | P0 | 0072 | Allow TRIM on encrypted disks after a trial, although it shows which blocks are free? | Yes |
 | P0 | 0071 | Microsoft Office for work on Windows and macOS, LibreOffice at home unless the trial favours ONLYOFFICE? | Yes |
@@ -300,7 +302,7 @@ These follow the label definitions, but the choice was the agent's. Say so if yo
 | 0043 was `decided`, with no recorded import run | Status is `decided-unverified` |
 | Many titles named the winner or the mechanism | Titles now start with the subject. File names did not change, so links stay valid |
 
-New records for decisions nobody had written down: 0074 (commands), 0075 (Nix caches and trust), 0076 (dependency updates) and 0077 (published images).
+New records for decisions nobody had written down: 0074 (commands), 0075 (Nix caches and trust), 0076 (dependency updates) and 0077 (published images). The check for new tools and tickets is 0082.
 
 ### Considered, not changed
 
@@ -430,6 +432,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0078](../../../architecture/decisions/0078-one-owner-per-binary.md) | One owner per installed command | Needs owner | Owner | Accept one installer per command |
 | [0079](../../../architecture/decisions/0079-file-managers-by-platform.md) | File managers by platform | Needs owner | Owner | Accept the recorded file managers |
 | [0080](../../../architecture/decisions/0080-linux-secret-service.md) | Linux Secret Service and keyring provider | Needs evidence | Hardware | Store and read back a secret after a laptop reboot |
+| [0082](../../../architecture/decisions/0082-new-tool-and-ticket-intake.md) | New tools and tickets: a short check before work starts | Policy | Owner | Confirm the eight questions and the risk signs |
 
 ## Acceptance
 

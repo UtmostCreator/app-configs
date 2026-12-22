@@ -129,7 +129,7 @@ codex_signed_in() {
     claude_expires_in_days 3
     run --separate-stderr bash "$SCRIPT" --notify
     [ "$status" -eq 0 ]
-    [[ "$stderr" == *"Log in again"*"Claude 3d left"* ]]
+    [[ "$stderr" == *"AI login needed"*"Claude 3d left"*"Run: ai-auth-status"* ]]
 }
 
 @test "--notify falls back to a Windows toast when notify-send fails (WSL2)" {
@@ -163,7 +163,7 @@ EOF
     [ "$status" -eq 0 ]
     # The message reaches PowerShell only as single-quoted literals, never as
     # code: no $(...) or double-quoted interpolation of the summary.
-    grep -qF "'Claude 3d left · Codex signed in'" "$CALLS"
+    grep -qF "'Claude 3d left · Codex signed in. Run: ai-auth-status'" "$CALLS"
 }
 
 @test "--notify without notify-send or PowerShell still exits 0 and logs" {

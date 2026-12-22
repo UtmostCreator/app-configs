@@ -1460,8 +1460,8 @@ fake_upstream_with_new_updater() {
   [ "$status" -eq 0 ]
   log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log)"
   [ "$(grep -c 'SYSTEM UPDATE\|== Preflight ==' "$log")" -ge 2 ]
-  grep -q '\[✓\] git pull' "$log"
-  grep -q '\[✓\] flake.lock: committed' "$log"
+  grep -q '\[OK\] git pull' "$log"
+  grep -q '\[OK\] flake.lock: committed' "$log"
 }
 
 @test "S29: the re-exec happens before anything is snapshotted or changed" {

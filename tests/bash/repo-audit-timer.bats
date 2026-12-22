@@ -153,3 +153,11 @@ hm_value() { # <jq filter>
     jq -e 'all(.[]; .type == "oneshot" and (.execStart | tostring | test("/nix/store/")))' <<<"$output"
     jq -e 'all(.[]; (.env | tostring) | test("systemd") and test("libnotify") and test("/bin"))' <<<"$output"
 }
+
+@test "an audit that stops without a FAIL line is not reported as 0 FAIL" {
+    run_unit AUDIT_OUT='audit.sh: line 9: syntax error\n' AUDIT_RC=2
+    [ "$status" -eq 0 ]
+    grep -q 'notify-send .*did not finish' "$CALLS"
+    grep -q 'Run: mise run audit:live' "$CALLS"
+    if grep -q '0 FAIL' "$CALLS"; then return 1; fi
+}

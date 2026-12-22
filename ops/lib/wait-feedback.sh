@@ -67,6 +67,8 @@ wait_run() {
   # run. The ticker has nothing to clean up, so nothing is lost.
   kill -KILL "$tick" 2>/dev/null || true
   wait "$tick" 2>/dev/null || true
-  printf '[wait] %s: done in %s (exit %s)\n' "$what" "$(_wait_fmt $((SECONDS - start)))" "$rc" >&2
+  local outcome="done in"
+  ((rc == 0)) || outcome="failed after"
+  printf '[wait] %s: %s %s (exit %s)\n' "$what" "$outcome" "$(_wait_fmt $((SECONDS - start)))" "$rc" >&2
   return "$rc"
 }

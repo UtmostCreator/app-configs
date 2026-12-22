@@ -30,6 +30,7 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
 @test "commit-msg rejects free-form subjects" {
     run msg "update stuff"
     [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  commit message"*"got: update stuff"*"types: feat fix"*"Next: git commit"* ]]
 }
 
 @test "commit-msg lets git-generated merge/revert/fixup subjects through" {
@@ -598,4 +599,14 @@ STUB
     [ "$status" -eq 0 ]
     [[ "$output" == *"PASS actionlint at $tip"* ]]
     [[ "$output" == *"PASS zizmor at $tip"*"7 suppressed"* ]]
+}
+
+@test "pre-commit asks validate-config for problems only" {
+    precommit_env
+    printf '#!/usr/bin/env bash\necho "validate-args: $*"\n' >"$WORK/ops/validate-config.sh"
+    cd "$WORK"
+    printf 'hello\n' >b.txt && git add b.txt
+    run_precommit
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"validate-args: --quiet"* ]]
 }

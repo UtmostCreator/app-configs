@@ -128,7 +128,7 @@ case "$mode" in
     ;;
   --notify)
     if ((attention)); then
-      notify "Log in again before you travel" "$summary"
+      notify "AI login needed" "$summary. Run: ai-auth-status"
     fi
     echo "$summary"
     exit 0

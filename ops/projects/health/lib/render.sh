@@ -39,10 +39,19 @@ cleanup_screen() {
   leave_alt_screen
 }
 
+status_color() {
+  case "$1" in
+    ok|success) printf '%s' "$GREEN" ;;
+    warn) printf '%s' "$YELLOW" ;;
+    skip) printf '%s' "$DIM" ;;
+    *) printf '%s' "$RED" ;;
+  esac
+}
+
 status_circle() {
   local state="$1"
   local filled="$2"
-  local icon color
+  local icon
 
   if [[ "$filled" == "1" ]]; then
     icon="●"
@@ -50,27 +59,12 @@ status_circle() {
     icon="○"
   fi
 
-  case "$state" in
-    ok|success)
-      color="$GREEN"
-      ;;
-    warn)
-      color="$YELLOW"
-      ;;
-    skip)
-      color="$DIM"
-      ;;
-    *)
-      color="$RED"
-      ;;
-  esac
-
-  printf "%b%s%b" "$color" "$icon" "$RESET"
+  printf "%b%s%b" "$(status_color "$state")" "$icon" "$RESET"
 }
 
 status_label() {
   case "$1" in
-    ok|success) printf 'SUCCESS' ;;
+    ok|success) printf 'OK' ;;
     warn) printf 'WARN' ;;
     skip) printf 'SKIP' ;;
     *) printf 'FAIL' ;;
@@ -140,7 +134,7 @@ render_dashboard() {
         fi
         printf "  %s %b%-7s%b  %-38s %s\n" \
           "$(status_circle "$(jq -r '.status' <<<"$line")" "$filled")" \
-          "$([[ "$(jq -r '.status' <<<"$line")" == "ok" ]] && printf '%b' "$GREEN" || [[ "$(jq -r '.status' <<<"$line")" == "warn" ]] && printf '%b' "$YELLOW" || [[ "$(jq -r '.status' <<<"$line")" == "skip" ]] && printf '%b' "$DIM" || printf '%b' "$RED")" \
+          "$(status_color "$(jq -r '.status' <<<"$line")")" \
           "$(status_label "$(jq -r '.status' <<<"$line")")" \
           "$RESET" \
           "$(jq -r '.name' <<<"$line")" \

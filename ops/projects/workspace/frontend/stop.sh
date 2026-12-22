@@ -83,7 +83,7 @@ wait_for_port_release() {
     local seconds=0
 
     while (( seconds < STOP_WAIT_SECONDS )); do
-        if ! lsof -nP -iTCP:"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
+        if ! port_busy "$port"; then
             return 0
         fi
 
@@ -92,6 +92,20 @@ wait_for_port_release() {
     done
 
     return 1
+}
+
+port_busy() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t >/dev/null 2>&1; }
+
+# The exit code stays 0: ws-stop runs this first and must go on to the rest.
+report_ports() {
+    local port busy=0
+    for port in "$@"; do
+        if port_busy "$port"; then
+            busy=1
+            echo "WARN  frontend  port $port is still in use; see who holds it with: lsof -nP -iTCP:$port"
+        fi
+    done
+    [[ "$busy" == 1 ]] || echo "OK    frontend  stopped; ports $1 and $2 are free"
 }
 
 kill_frontend_listener_on_port() {
@@ -146,3 +160,5 @@ fi
 if ! wait_for_port_release "$WS_FRONTEND_TARGET_PORT"; then
     kill_frontend_listener_on_port "$WS_FRONTEND_TARGET_PORT"
 fi
+
+report_ports "$WS_FRONTEND_PORT" "$WS_FRONTEND_TARGET_PORT"

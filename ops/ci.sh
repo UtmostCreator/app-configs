@@ -39,10 +39,15 @@ lock_before="$(git hash-object nix/flake.lock)" || exit 1
 verify_lock() { [[ "$(git hash-object nix/flake.lock)" == "$lock_before" ]]; }
 
 results=()
+failed=0
 step() { # step <name> <command...>
   local name="$1"; shift
   printf '\n== %s ==\n' "$name"
-  if "$@"; then results+=("PASS  $name"); else results+=("FAIL  $name"); fi
+  if "$@"; then results+=("PASS  $name"); return 0; fi
+  failed=$((failed + 1))
+  # A shell function has no command a person can paste; name the task instead.
+  if declare -F "$1" >/dev/null; then results+=("FAIL  $name (details above)")
+  else results+=("FAIL  $name (run: $*)"); fi
 }
 
 build_homes() {
@@ -88,4 +93,9 @@ step "unchanged flake lock" verify_lock
 
 printf '\n== summary ==\n'
 printf '%s\n' "${results[@]}"
-! printf '%s\n' "${results[@]}" | grep -q '^FAIL'
+case "$failed" in
+  0) echo 'RESULT  all steps passed' ;;
+  1) echo 'RESULT  1 step failed' ;;
+  *) echo "RESULT  $failed steps failed" ;;
+esac
+((failed == 0))

@@ -45,6 +45,8 @@ record() {
   if $json; then
     records+=( "$status"$'\t'"$required"$'\t'"$label" )
   else
+    # An optional failure does not change the result; say so.
+    [[ $required == true || $status != FAIL ]] || label+=' (optional)'
     printf '%s  %s\n' "$status" "$label"
   fi
 }

@@ -873,7 +873,7 @@ STUB
     mkdir -p "$R/ops/lib"
     cp "$REPO_ROOT/ops/doctor.sh" "$R/ops/"
     install_hooks >/dev/null
-    run --separate-stderr bash "$R/ops/doctor.sh"
+    run --separate-stderr bash "$R/ops/doctor.sh" --verbose
     good_status="$status"
     [[ "$output" == *"[OK] git hooks installed and intact"* ]]
     rm -rf "$DEST"

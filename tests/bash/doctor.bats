@@ -56,3 +56,13 @@ setup() {
     [[ "$stderr" == *"unknown argument"* ]]
     [ -z "$output" ]
 }
+
+@test "a healthy run shows a count, not every passing check; --verbose lists them" {
+    PATH="$BARE" run --separate-stderr bash "$DOCTOR" --preflight
+    [ "$status" -eq 0 ]
+    [ "${#lines[@]}" -eq 1 ]
+    [[ "$output" == "[OK] doctor: "*" checks passed" ]]
+    PATH="$BARE" run bash "$DOCTOR" --preflight --verbose
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"[OK] binary 'bash' found"* ]]
+}

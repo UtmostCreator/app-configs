@@ -51,7 +51,7 @@ echo "## Endpoints"
 echo
 printf '| Service | Status | Notes |\n'
 printf '|---|---|---|\n'
-jq -r '.endpoints[]? | "| " + ((.name // "-") | sub(" endpoint$"; "")) + " | " + ((.status // "-") | ascii_upcase) + " | " + ((.notes // "-") | gsub("\\|"; "\\\\|")) + " |"' <<<"$input"
+jq -r '.endpoints[]? | "| " + ((.name // "-") | sub(" endpoint$"; "")) + " | " + ((.status // "-") | ascii_upcase | if . == "SUCCESS" then "OK" else . end) + " | " + ((.notes // "-") | gsub("\\|"; "\\\\|")) + " |"' <<<"$input"
 echo
 
 echo "## Checks (non-OK)"

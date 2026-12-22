@@ -52,8 +52,9 @@ if [[ -s "$staged_list" ]]; then
     # block a commit on infrastructure that is not present.
     for script in ops/doctor.sh ops/validate-config.sh; do
         if [[ -x "$script" ]] || [[ -f "$script" ]]; then
-            echo "[hook] running $script"
-            bash "$script"
+            args=()
+            [[ "$script" != ops/validate-config.sh ]] || args=(--quiet)
+            bash "$script" ${args[@]+"${args[@]}"}
         else
             echo "[hook][warn] $script missing; skipping"
         fi

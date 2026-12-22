@@ -6,11 +6,11 @@
 # log. Raw output only reaches the terminal when a step fails or --verbose is
 # on, so the few things worth acting on are never buried.
 #
-#   ✓ ok       done, nothing to do
-#   ! warn     it worked, but something wants a look
-#   ✗ error    it failed
-#   → info     worth knowing, no action needed
-#   · skip     deliberately not run here
+#   OK    done, nothing to do
+#   WARN  it worked, but something wants a look
+#   FAIL  it failed
+#   INFO  worth knowing, no action needed
+#   SKIP  deliberately not run here
 
 UI_LOG=""            # run log, appended to by every step
 UI_LAST_LOG=""       # output of the most recent ui_run
@@ -50,16 +50,16 @@ ui_init() {
 
 ui_log_only() { [[ -n "$UI_LOG" ]] && printf '%s\n' "$*" >> "$UI_LOG"; return 0; }
 
-_ui_line() { # _ui_line <color> <glyph> <label> <note...>
-  local color="$1" glyph="$2" label="$3"; shift 3
-  printf '  %s%s%s %-*s %s\n' "$color" "$glyph" "$UI_C_OFF" "$UI_LABEL_WIDTH" "$label" "$*"
-  ui_log_only "[$glyph] $label: $*"
+_ui_line() { # _ui_line <color> <word> <label> <note...>
+  local color="$1" word="$2" label="$3"; shift 3
+  printf '  %s%-5s%s %-*s %s\n' "$color" "$word" "$UI_C_OFF" "$UI_LABEL_WIDTH" "$label" "$*"
+  ui_log_only "[$word] $label: $*"
 }
 
-ui_ok()   { UI_COUNT_OK=$((UI_COUNT_OK+1));     _ui_line "$UI_C_OK"   "✓" "$@"; }
-ui_warn() { UI_COUNT_WARN=$((UI_COUNT_WARN+1)); _ui_line "$UI_C_WARN" "!" "$@"; }
-ui_info() { UI_COUNT_INFO=$((UI_COUNT_INFO+1)); _ui_line "$UI_C_DIM"  "→" "$@"; }
-ui_skip() { UI_COUNT_SKIP=$((UI_COUNT_SKIP+1)); _ui_line "$UI_C_DIM"  "·" "$@"; }
+ui_ok()   { UI_COUNT_OK=$((UI_COUNT_OK+1));     _ui_line "$UI_C_OK"   "OK" "$@"; }
+ui_warn() { UI_COUNT_WARN=$((UI_COUNT_WARN+1)); _ui_line "$UI_C_WARN" "WARN" "$@"; }
+ui_info() { UI_COUNT_INFO=$((UI_COUNT_INFO+1)); _ui_line "$UI_C_DIM"  "INFO" "$@"; }
+ui_skip() { UI_COUNT_SKIP=$((UI_COUNT_SKIP+1)); _ui_line "$UI_C_DIM"  "SKIP" "$@"; }
 
 # ui_err <label> <note> — also replays the tail of the failed command's output,
 # because a failure is exactly when the raw text earns its screen space. The
@@ -67,7 +67,7 @@ ui_skip() { UI_COUNT_SKIP=$((UI_COUNT_SKIP+1)); _ui_line "$UI_C_DIM"  "·" "$@";
 # point at the wrong cause. A log the caller put in UI_LAST_LOG is always shown.
 ui_err() {
   UI_COUNT_ERR=$((UI_COUNT_ERR+1))
-  _ui_line "$UI_C_ERR" "✗" "$@"
+  _ui_line "$UI_C_ERR" "FAIL" "$@"
   if [[ -n "$UI_LAST_LOG" && -s "$UI_LAST_LOG" ]] \
     && [[ "$UI_LAST_LOG" != "$_UI_OWNED_LOG" || "$_UI_REPLAY" == 1 ]]; then
     printf '%s' "$UI_C_DIM"
@@ -90,7 +90,7 @@ ui_section() { printf '\n%s%s%s\n' "$UI_C_BOLD" "$1" "$UI_C_OFF"; ui_log_only "=
 ui_run() {
   local label="$1"; shift
   if [[ "$UI_DRY_RUN" == 1 ]]; then
-    _ui_line "$UI_C_DIM" "·" "$label" "would run: $*"
+    _ui_line "$UI_C_DIM" "INFO" "$label" "would run: $*"
     return 0
   fi
   local tmp status=0 ticker=""
@@ -183,9 +183,9 @@ ui_notes_report() {
   for entry in "${UI_NOTES[@]}"; do
     IFS=$'\t' read -r sev src msg <<< "$entry"
     case "$sev" in
-      error) _ui_line "$UI_C_ERR"  "✗" "$src" "$msg" ;;
-      warn)  _ui_line "$UI_C_WARN" "!" "$src" "$msg" ;;
-      *)    _ui_line "$UI_C_DIM"  "→" "$src" "$msg" ;;
+      error) _ui_line "$UI_C_ERR"  "FAIL" "$src" "$msg" ;;
+      warn)  _ui_line "$UI_C_WARN" "WARN" "$src" "$msg" ;;
+      *)    _ui_line "$UI_C_DIM"  "INFO" "$src" "$msg" ;;
     esac
   done
 }

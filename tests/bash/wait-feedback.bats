@@ -50,7 +50,7 @@ slow() { sleep 3; echo "payload"; return "${1:-0}"; }
 @test "a failure ends with a result line carrying the exit code" {
     run --separate-stderr wait_run "x" "y" slow 7
     [ "$status" -eq 7 ]
-    [[ "${stderr_lines[-1]}" == *"exit 7"* ]]
+    [[ "${stderr_lines[-1]}" == *"failed after"*"exit 7"* ]]
 }
 
 @test "no escape sequences or carriage returns (non-TTY and CI logs stay plain)" {

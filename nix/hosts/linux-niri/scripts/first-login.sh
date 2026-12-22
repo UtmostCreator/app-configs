@@ -37,11 +37,14 @@ setup_login() (
   local receipts=$1
   shift
   local reports="$HOME/Documents/app-configs-setup" repo="$HOME/Projects/app-configs"
+  # Each stop below names its cause: this runs as a user service, so the journal
+  # is the only place a person can look.
+  stop() { echo "FAIL  First-login setup: $1" >&2; exit "${2:-1}"; }
   local revision ref dir run result=0 bundle="$receipts/install.bundle" rc=0
   local -a missing=()
   local -a tools=(chezmoi mise lefthook)
   local -a packages=("$@")
-  [[ ${#packages[@]} == 3 && -d $HOME && ! -L $HOME && -O $HOME ]] || exit 2
+  [[ ${#packages[@]} == 3 && -d $HOME && ! -L $HOME && -O $HOME ]] || stop "the home folder is missing, a link, or not yours" 2
   app-configs-verify-first-boot --storage-only || {
     echo 'FAIL  Storage preflight. Inspect this user service in the journal.' >&2
     exit 1
@@ -52,13 +55,13 @@ setup_login() (
       exit 1
     }
   done
-  [[ ! -L $reports ]] || exit 1
-  [[ -e $reports ]] || mkdir -m 0700 -- "$reports" || exit 1
-  [[ -d $reports && -O $reports && $(stat -c %a "$reports") == 700 ]] || exit 1
+  [[ ! -L $reports ]] || stop "the report folder is a link. Next: ls -ld $reports"
+  [[ -e $reports ]] || mkdir -m 0700 -- "$reports" || stop "cannot create the report folder $reports"
+  [[ -d $reports && -O $reports && $(stat -c %a "$reports") == 700 ]] || stop "the report folder must be yours with mode 700. Next: ls -ld $reports"
   exec 9<"$reports"
   flock -w 5 9 || { echo 'Another setup report is in progress' >&2; exit 1; }
   if [[ -L $reports/Latest ]]; then
-    [[ $(readlink "$reports/Latest") =~ ^run-[[:alnum:]-]+$ ]] || exit 1
+    [[ $(readlink "$reports/Latest") =~ ^run-[[:alnum:]-]+$ ]] || stop "Latest points outside the report folder. Next: ls -l $reports/Latest"
   elif [[ -e $reports/Latest ]]; then
     echo 'Review the existing Latest file in the setup folder' >&2; exit 1
   fi

@@ -68,7 +68,7 @@ while true; do
 
         if [[ -z "${health_json//[[:space:]]/}" ]] || ! jq -e '.overall.status' >/dev/null 2>&1 <<<"$health_json"; then
             health_status="fail"
-            rendered="# Workspace Health\n\n- Status: **HALTED**\n- Cause: health check command returned invalid or empty JSON\n- Updated: $(date '+%Y-%m-%d %H:%M:%S')\n\n## Notes\n- Live health data is unavailable right now.\n- This view intentionally does **not** keep stale OK output.\n- Last command exit code: $health_rc\n- Run: bash $WS_HEALTH_DIR/monitor.sh --json\n"
+            rendered="$(printf '%b' "# Workspace Health\n\n- Status: **HALTED**\n- Cause: health check command returned invalid or empty JSON\n- Updated: $(date '+%Y-%m-%d %H:%M:%S')\n\n## Notes\n- Live health data is unavailable right now.\n- This view intentionally does **not** keep stale OK output.\n- Last command exit code: $health_rc\n- Run: bash $WS_HEALTH_DIR/monitor.sh --json\n")"
         else
             health_status="$(jq -r '.overall.status // "unknown"' <<<"$health_json")"
             rendered="$(printf "%s\n" "$health_json" | bash "$WS_HEALTH_DIR/pretty.sh")"

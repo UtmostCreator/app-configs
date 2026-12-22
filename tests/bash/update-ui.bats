@@ -184,7 +184,7 @@ setup() {
   ' _ "$REPO_ROOT" "$UI_LOG_FILE"
   [ "$status" -eq 0 ]
   # warn renders with the warning glyph, source and message intact.
-  [[ "$output" == *"! phoenix-cli"*"peer conflict"* ]]
+  [[ "$output" == *"WARN  phoenix-cli"*"peer conflict"* ]]
   [[ "$output" != *'\t'* ]]
 }
 
@@ -194,7 +194,7 @@ setup() {
     ui_note error "log" "builder failed"
     ui_notes_report
   ' _ "$REPO_ROOT" "$UI_LOG_FILE"
-  [[ "$output" == *"✗ log"*"builder failed"* ]]
+  [[ "$output" == *"FAIL  log"*"builder failed"* ]]
 }
 
 @test "ui_run does not accumulate capture files" {

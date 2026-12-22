@@ -6,6 +6,7 @@
 #   bash ops/doctor.sh --preflight  # only what must exist BEFORE installation:
 #                                   # bash, git, curl and the repo structure.
 #                                   # Needs no Home-Manager-provided tool.
+#   bash ops/doctor.sh --verbose    # also list every check that passed
 #
 # Installed-state checks (nix, chezmoi, mise, home-manager, lefthook, jq, yq,
 # secret scanner) belong to ops/readiness.sh, not here. Scanner presence is
@@ -15,16 +16,18 @@
 set -euo pipefail
 
 PREFLIGHT=0
+VERBOSE=0
 for arg in "$@"; do
     case "$arg" in
         --preflight) PREFLIGHT=1 ;;
+        --verbose) VERBOSE=1 ;;
         -h | --help)
-            echo "Usage: bash ops/doctor.sh [--preflight] [-h|--help]"
-            echo "Read-only toolchain and file check; --preflight checks only installation prerequisites."
+            echo "Usage: bash ops/doctor.sh [--preflight] [--verbose] [-h|--help]"
+            echo "Read-only toolchain and file check; --preflight checks only installation prerequisites; --verbose lists every passing check."
             exit 0
             ;;
         *)
-            echo "doctor.sh: unknown argument: $arg (usage: doctor.sh [--preflight])" >&2
+            echo "doctor.sh: unknown argument: $arg (usage: doctor.sh [--preflight] [--verbose])" >&2
             exit 64
             ;;
     esac
@@ -32,8 +35,14 @@ done
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ERRORS=0
+PASSED=0
 
-ok() { printf "[OK] %s\n" "$1"; }
+# A passing check is only counted, so a problem is not buried in a long list.
+ok() {
+    PASSED=$((PASSED + 1))
+    [[ "$VERBOSE" -eq 0 ]] || printf "[OK] %s\n" "$1"
+}
+section() { [[ "$VERBOSE" -eq 0 ]] || printf -- "-- %s --\n" "$1"; }
 warn() { printf "[WARN] %s\n" "$1"; }
 fail() {
     printf "[ERROR] %s\n" "$1" >&2
@@ -67,15 +76,13 @@ check_file() {
     fi
 }
 
-echo "== app-configs doctor =="
-
-echo "-- Required binaries --"
+section "Required binaries"
 for bin in bash git curl; do
     check_required_bin "$bin"
 done
 
 if [[ "$PREFLIGHT" -eq 0 ]]; then
-    echo "-- Optional binaries --"
+    section "Optional binaries"
     # Developer conveniences, not bootstrap prerequisites. rg, jq, yq and the
     # secret scanner come from Home Manager and are checked by readiness.sh.
     for bin in php code repomix scc bats shellcheck shfmt lychee; do
@@ -84,7 +91,7 @@ if [[ "$PREFLIGHT" -eq 0 ]]; then
 fi
 
 # Core files owned by this repository.
-echo "-- Core files --"
+section "Core files"
 for file in \
     README.md \
     repo-docs/software-and-cli-tools.md \
@@ -98,7 +105,7 @@ for file in \
     check_file "$file"
 done
 
-echo "-- Dotfiles migration core --"
+section "Dotfiles migration core"
 for file in \
     .chezmoiroot \
     home/personal.yaml.example \
@@ -114,14 +121,14 @@ done
 cd "$ROOT_DIR"
 
 if [[ "$PREFLIGHT" -eq 0 ]]; then
-    echo "-- Optional workflow files --"
+    section "Optional workflow files"
     if [[ -f "$ROOT_DIR/repo-docs/install-dev-tools.sh" ]]; then
         ok "file 'repo-docs/install-dev-tools.sh' present"
     else
         warn "file 'repo-docs/install-dev-tools.sh' missing"
     fi
 
-    echo "-- Secret scanner availability --"
+    section "Secret scanner availability"
     # Advisory here; ops/readiness.sh enforces it, as the pre-push hook does.
     if command -v gitleaks >/dev/null 2>&1; then
         ok "gitleaks found"
@@ -137,7 +144,7 @@ fi
 # infrastructure that is not present (it is what installs it). The hard gates
 # are readiness ([MISS]), install.sh, bootstrap and mise sync:apply.
 if [[ "$PREFLIGHT" -eq 0 && -e "$ROOT_DIR/.git" && -f "$ROOT_DIR/ops/install-git-hooks.sh" ]]; then
-    echo "-- Git hooks --"
+    section "Git hooks"
     if hooks_out="$(bash "$ROOT_DIR/ops/install-git-hooks.sh" --check 2>&1)"; then
         ok "git hooks installed and intact"
     else
@@ -147,8 +154,8 @@ if [[ "$PREFLIGHT" -eq 0 && -e "$ROOT_DIR/.git" && -f "$ROOT_DIR/ops/install-git
 fi
 
 if [[ "$ERRORS" -ne 0 ]]; then
-    echo "doctor: $ERRORS error(s)" >&2
+    echo "doctor: $ERRORS error(s), $PASSED checks passed" >&2
     exit 1
 fi
 
-echo "== doctor finished =="
+printf "[OK] doctor: %s checks passed\n" "$PASSED"

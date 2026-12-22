@@ -74,6 +74,13 @@ printf '%s\n' "$out"
 
 if ((rc != 0)); then
   fails="$(grep -c '^FAIL' <<<"$out" || true)"
-  notify "Repo audit: ${fails:-?} FAIL" "$(grep '^FAIL' <<<"$out" | head -n 3 | cut -c1-160)"
+  if ((fails > 0)); then
+    title="Repo audit: $fails FAIL"
+    body="$(grep '^FAIL' <<<"$out" | head -n 3 | cut -c1-160)"
+  else
+    title="Repo audit did not finish"
+    body="It stopped with exit code $rc and reported no result."
+  fi
+  notify "$title" "$body"$'\n'"Run: mise run audit:live"
 fi
 exit 0

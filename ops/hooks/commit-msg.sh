@@ -3,7 +3,7 @@ set -euo pipefail
 
 msg_file="${1:-}"
 if [[ -z "$msg_file" || ! -f "$msg_file" ]]; then
-    echo "[hook] commit-msg file missing"
+    echo "[hook] FAIL  commit-msg file missing" >&2
     exit 1
 fi
 
@@ -18,6 +18,10 @@ if [[ "$msg" =~ ^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(
     exit 0
 fi
 
-echo "[hook] commit message should follow: type(scope): summary"
-echo "[hook] got: $msg"
+cat >&2 <<EOF
+[hook] FAIL  commit message: expected type(scope): summary
+       got: $msg
+       types: feat fix docs style refactor perf test build ci chore revert
+Your text is kept. Next: git commit -e -F "\$(git rev-parse --git-path COMMIT_EDITMSG)"
+EOF
 exit 1

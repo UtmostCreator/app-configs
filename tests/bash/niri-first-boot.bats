@@ -476,7 +476,7 @@ btrfs_allocation_fixture() {
     verify --storage-only
     [ "$status" -eq 0 ]
     [[ $output == *'WARN  Btrfs device occupation 80%'* ]]
-    [[ $output == *'FAIL  Btrfs metadata occupation 90%'* ]]
+    [[ $output == *'FAIL  Btrfs metadata occupation 90%'*' (optional)'* ]]
     printf '%s\n' 90000 > "$btrfs_sys/allocation/data/disk_total"
     export MOCK_BTRFS_SIZE=101000
     printf '%s\n' 85800 > "$btrfs_sys/allocation/data/disk_used"

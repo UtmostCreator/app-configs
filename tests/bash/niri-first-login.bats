@@ -123,3 +123,14 @@ setup() {
   [ -f "$checkout/.git" ]
   [ "$(git -C "$checkout" branch --show-current)" = local ]
 }
+
+@test "every refusal of the report folder says why" {
+  mkdir -m 755 "$report"
+  run "${runner[@]}"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"FAIL  First-login setup"*"mode 700"* ]]
+  rmdir "$report"; ln -s "$kit" "$report"
+  run "${runner[@]}"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"FAIL  First-login setup"*"link"* ]]
+}

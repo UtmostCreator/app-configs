@@ -36,6 +36,10 @@ STUB
       "$(date -d "@$((now - ${spec#*:} * 86400))" '+%Y-%m-%d %H:%M')" "${spec%:*}" >> "$HM_GENS"
   done
   export HM_GENS
+  # The preview measures caches: never the developer's, and never real docker.
+  export XDG_CACHE_HOME="$HOME/.cache"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$STUBS/docker"
+  chmod +x "$STUBS/docker"
 }
 
 clean() { run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/cleanup.sh" "$@"; }
@@ -284,4 +288,95 @@ STUB
 @test "--help names --dry-run" {
   clean --help
   [[ "$output" == *"--dry-run"* ]]
+}
+
+# The preview names the largest caches. du is a stub: it answers from the
+# directory's "kb" file, and hangs when there is a "hang" file.
+cache_fixture() {
+  export XDG_CACHE_HOME="$HOME/.cache"
+  cat > "$STUBS/du" <<'STUB'
+#!/usr/bin/env bash
+dir="${!#}"
+[[ -e "$dir/hang" ]] && exec sleep 30
+printf '%s\t%s\n' "$(cat "$dir/kb")" "$dir"
+STUB
+  chmod +x "$STUBS/du"
+}
+cache() { mkdir -p "$HOME/$1"; echo "$2" > "$HOME/$1/kb"; }
+
+@test "the preview lists up to five largest caches with a clean command each, and deletes nothing" {
+  cache_fixture
+  cache .gradle/caches 9000000
+  cache .npm/_cacache 5000000
+  cache .cache/uv 4000000
+  cache .cache/go-build 3000000
+  cache .cargo/registry 2000000
+  cache .cache/pip 1000
+  clean
+  [ "$status" -eq 0 ]
+  local list; list="$(sed -n '/Largest caches/,/Done/p' <<<"$output" | grep 'clean:')"
+  [ "$(wc -l <<<"$list")" -eq 5 ]
+  [[ "$(head -n1 <<<"$list")" == *"8.6 GiB"*"~/.gradle/caches"*"clean: "* ]]
+  [[ "$list" == *"~/.npm/_cacache"*"clean: npm cache clean --force"* ]]
+  [[ "$list" == *"~/.cache/uv"*"clean: uv cache clean"* ]]
+  [[ "$list" != *"pip"* ]]
+  for d in .gradle/caches .npm/_cacache .cache/uv .cache/go-build .cargo/registry .cache/pip; do
+    [ -f "$HOME/$d/kb" ]
+  done
+  not_called '^nix \|^mise \|^npm \|^uv \|^go '
+}
+
+@test "docker images and build cache are listed by the size docker reports" {
+  cache_fixture
+  cat > "$STUBS/docker" <<'STUB'
+#!/usr/bin/env bash
+printf 'docker %s\n' "$*" >> "$STUB_LOG"
+printf 'Images\t12GB\nContainers\t1MB\nLocal Volumes\t3GB\nBuild Cache\t2.5GB\n'
+STUB
+  clean
+  [[ "$output" == *"11.2 GiB"*"clean: docker image prune --all"* ]]
+  [[ "$output" == *"2.3 GiB"*"clean: docker builder prune"* ]]
+  [[ "$output" != *"volume"* ]]
+  [ "$(grep -c '^docker ' "$STUB_LOG")" -eq 1 ]
+  grep -q '^docker system df ' "$STUB_LOG"
+}
+
+@test "measuring stops at the time limit and says so" {
+  cache_fixture
+  cache .npm/_cacache 5000000
+  cache .cache/uv 4000000
+  touch "$HOME/.cache/uv/hang"
+  export APP_CONFIGS_CACHE_MEASURE_SECONDS=1
+  local start=$SECONDS
+  clean
+  [ "$status" -eq 0 ]
+  [ $((SECONDS - start)) -lt 10 ]
+  [[ "$output" == *"~/.npm/_cacache"* ]]
+  [[ "$output" == *"stopped measuring after 1 s"* ]]
+}
+
+@test "without timeout the limit still holds, through the hook's deadline runner" {
+  cache_fixture
+  cache .cache/uv 4000000
+  touch "$HOME/.cache/uv/hang"
+  export APP_CONFIGS_CACHE_MEASURE_SECONDS=1
+  local iso="$BATS_TEST_TMPDIR/iso-bin" t p
+  mkdir -p "$iso"
+  for t in bash env awk sed df wc cat date grep tr mkdir sort head dirname sleep python3; do
+    p="$(command -v "$t")" && ln -sf "$p" "$iso/$t"
+  done
+  run env PATH="$STUBS:$iso" "$iso/bash" "$REPO_ROOT/ops/cleanup.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"stopped measuring after 1 s"* ]]
+  rm "$iso/python3"
+  run env PATH="$STUBS:$iso" "$iso/bash" "$REPO_ROOT/ops/cleanup.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"caches not measured: needs timeout or python3"* ]]
+}
+
+@test "an apply run does not measure caches" {
+  cache_fixture
+  cache .npm/_cacache 5000000
+  clean --apply --yes
+  [[ "$output" != *"Largest caches"* ]]
 }

@@ -29,6 +29,10 @@
 # A scheduled Home Manager nix.gc timer also exists; it is owned by
 # nix/modules/common/nix-settings.nix, not by this script.
 #
+# The report also lists the five largest caches, each with the command that
+# cleans it. It only measures; it never runs those commands. Measuring stops
+# after APP_CONFIGS_CACHE_MEASURE_SECONDS (default 10).
+#
 # This script NEVER runs `nix-collect-garbage -d` (delete ALL old
 # generations) — that would wipe every rollback point. If you really want
 # that, run it yourself, deliberately.
@@ -162,6 +166,81 @@ human_kb() {
   }'
 }
 
+# bounded <seconds> <command...>: status 124 when the time ran out. macOS may
+# have no timeout, so fall back to the runner the pre-push hook uses.
+bounded() {
+  if have timeout; then timeout "$@"
+  elif have gtimeout; then gtimeout "$@"
+  else python3 -I "$REPO_ROOT/ops/hooks/pre-push-deadline.py" "$@"
+  fi
+}
+
+# largest_caches — measure the known caches within one time budget.
+largest_caches() {
+  local limit="${APP_CONFIGS_CACHE_MEASURE_SECONDS:-10}" cache="${XDG_CACHE_HOME:-$HOME/.cache}"
+  local lib="$HOME/Library/Caches" rows="" stopped=0 deadline left out rc kb dir cmd
+  [[ "$limit" =~ ^[1-9][0-9]*$ ]] || limit=10
+  step "Largest caches (sys-cleanup does not delete these)"
+  if ! have timeout && ! have gtimeout && ! have python3; then
+    log "caches not measured: needs timeout or python3"
+    return
+  fi
+  deadline=$((SECONDS + limit))
+  # docker prints decimal units; convert to KiB like du.
+  if have docker; then
+    out="$(bounded "$limit" docker system df --format '{{.Type}}\t{{.Size}}' 2>/dev/null)"; rc=$?
+    ((rc == 124)) && stopped=1
+    rows+="$(awk -F '\t' '
+      $1 == "Images"      { what = "Docker images";      cmd = "docker image prune --all" }
+      $1 == "Build Cache" { what = "Docker build cache"; cmd = "docker builder prune" }
+      $1 == "Images" || $1 == "Build Cache" {
+        n = $2 + 0; m = 1
+        if ($2 ~ /kB$/) m = 1e3; else if ($2 ~ /MB$/) m = 1e6; else if ($2 ~ /GB$/) m = 1e9; else if ($2 ~ /TB$/) m = 1e12
+        if (n * m >= 1024) printf "%d\t%s\t%s\n", n * m / 1024, what, cmd
+      }' <<<"$out")"$'\n'
+  fi
+  # directory|command. Both the Linux and the macOS places are listed.
+  while IFS='|' read -r dir cmd; do
+    [[ -d "$dir" ]] || continue
+    left=$((deadline - SECONDS))
+    if ((left <= 0)); then stopped=1; break; fi
+    out="$(bounded "$left" du -skx "$dir" 2>/dev/null)"; rc=$?
+    if ((rc == 124)); then stopped=1; break; fi
+    kb="${out%%[[:space:]]*}"
+    if [[ ! "$kb" =~ ^[0-9]+$ ]] || ((kb == 0)); then continue; fi
+    rows+="$kb"$'\t'"${dir/#$HOME/\~}"$'\t'"${cmd}"$'\n'
+  done <<CACHES
+$HOME/.npm/_cacache|npm cache clean --force
+$cache/uv|uv cache clean
+$cache/pip|pip cache purge
+$lib/pip|pip cache purge
+$HOME/.gradle/caches|gradle --stop && rm -rf ~/.gradle/caches
+$cache/go-build|go clean -cache
+$lib/go-build|go clean -cache
+$HOME/go/pkg/mod|go clean -modcache
+$HOME/.cargo/registry|rm -rf ~/.cargo/registry
+$HOME/.local/share/pnpm/store|pnpm store prune
+$HOME/Library/pnpm/store|pnpm store prune
+$cache/yarn|yarn cache clean
+$lib/Yarn|yarn cache clean
+$cache/Homebrew|brew cleanup --prune=all
+$lib/Homebrew|brew cleanup --prune=all
+$cache/ms-playwright|rm -rf "$cache/ms-playwright"
+$lib/ms-playwright|rm -rf ~/Library/Caches/ms-playwright
+$HOME/Library/Developer/Xcode/DerivedData|rm -rf ~/Library/Developer/Xcode/DerivedData
+CACHES
+  local shown=0
+  while IFS=$'\t' read -r kb dir cmd; do
+    [[ -n "$kb" ]] || continue
+    printf '   %10s  %s   clean: %s\n' "$(human_kb "$kb")" "$dir" "$cmd"
+    shown=$((shown + 1))
+    ((shown < 5)) || break
+  done <<<"$(sort -rn <<<"$rows")"
+  if ((stopped)); then log "stopped measuring after $limit s; the list is incomplete"
+  elif ((shown == 0)); then log "no known cache found"
+  fi
+}
+
 FREE_BEFORE="$(store_free_kb)"
 log "KEEP_DAYS=$KEEP_DAYS   gc=$([[ $DO_GC == 1 ]] && echo on || echo off)"
 if have home-manager; then
@@ -242,6 +321,8 @@ if [[ $DO_GC == 1 ]]; then
 else
   log "Aged-generation GC not requested (pass --gc to enable; it keeps recent rollbacks)."
 fi
+
+[[ "$MODE" == "report" ]] && largest_caches
 
 step "Done"
 FREE_AFTER="$(store_free_kb)"

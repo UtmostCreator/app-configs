@@ -198,6 +198,10 @@ What the safety net covers, and what it does not:
   so it cannot run next to one. It prints the snapshot path for dotfiles, which
   you restore manually. On macOS the files are restored and the system switch
   is manual.
+- **`--dry-run` previews.** `sys-update --dry-run` and `sys-cleanup --dry-run`
+  change nothing, wherever the flag is. With `rollback` it only shows what
+  would be restored. A `sys-cleanup` preview also lists up to five large caches
+  with the command that cleans each; it deletes none of them.
 - **Cleanup keeps rollbacks.** `sys-cleanup` never removes generations;
   `--gc` removes only those older than `KEEP_DAYS`. The cleanup that
   `sys-update` runs protects the generation it just replaced

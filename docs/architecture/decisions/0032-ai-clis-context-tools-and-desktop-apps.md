@@ -29,7 +29,7 @@ Status: partly-decided (the packer-removal and dsh-removal decisions are decided
 
 **Why:** three context packers do one job.
 
-**Still open:** the packer audit, the live `dsh` cleanup and the proposed rows.
+**Still open:** the owner's yes to the [packer audit](../../work/active/T-0089-discard-review/packages.md#packer-audit-rows-3-and-4) of 2026-12-22, the live `dsh` cleanup and the proposed rows. The audit found no script that needs either packer, because repomix is always tried first.
 
 **Built so far:** `dsh` is gone from the repo. Both packers are still installed. opencode, promptfoo, Copilot and openclaw are installed ahead of a decision; the owner has not confirmed those rows.
 

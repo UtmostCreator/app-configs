@@ -40,6 +40,8 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0066](0066-immutable-nix-ver
 | `sys-setup` prints this setting, and writes it with `--apply`: the login user joins `trusted-users` | `ops/system-setup.sh` |
 | The installer neither checks nor recommends `trusted-users` | `ops/install.sh` |
 
+**Checked on 2026-12-22:** a search found nothing in this repository that needs the user in `trusted-users` ([details](../../work/active/T-0089-discard-review/reviews.md#claim-2-what-needs-trusted-users)). It was not tested in a run. Deleting the line in `ops/system-setup.sh` is not enough: computers that are already set up keep the old entry.
+
 A **substituter** is a server that provides ready-made builds. Nix accepts a build only when it is signed by a trusted key. The signature proves who built it, not that the build is safe.
 
 Whether the two extra caches save time for our packages has not been measured.

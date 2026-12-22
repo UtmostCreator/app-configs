@@ -79,6 +79,18 @@ Do not rename `sys-update`, `sys-install`, `sys-setup`, `sys-readiness` or `sync
 
 **No.** `just` is installed for other projects, but this repository has no justfile. mise already provides descriptions, aliases, hidden tasks, confirmation and dependencies. A second runner would give every task two names and two places to break. Reopen this only for a job mise cannot do.
 
+### Review of 2026-12-22
+
+[T-0089](../../work/active/T-0089-discard-review/commands.md) checked every command and an outside suggestion to add nine `sys-*` names.
+
+| Point | Result |
+| --- | --- |
+| New names such as `sys-status` or `sys-diff` | None. Existing commands do these jobs |
+| One safe way to preview | Accept `--dry-run` in `sys-update` and `sys-cleanup` on every computer. Defaults stay |
+| `cleanup:gc` | Now recommended: **remove it** and use `sys-cleanup --gc`, which asks first. This replaces the preview proposed above |
+| `ws-logs-stop` and the two similar names | Now recommended: do not add them. The commands exist already |
+| Second names | Remove about 19, listed in the ticket |
+
 ## Comparison
 
 | Option | Use when | Avoid when |
@@ -103,7 +115,8 @@ New commands become predictable. The cost is a few extra compatibility names. Ea
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Adopt the eight naming rules for new commands? | Yes | They cost nothing until a command is added |
-| Make `cleanup:gc` preview first? | Yes | It removes rollback generations today without a prompt |
+| Remove `cleanup:gc`, or make it preview first? | Remove it | It deletes rollback generations without a prompt, and `sys-cleanup --gc` already asks |
+| Accept `--dry-run` in `sys-update` and `sys-cleanup` everywhere? | Yes | One preview that works on each computer, without changing a habit |
 | Should bare `sys-update` keep applying on standalone hosts? | Yes, for now | It already asks first, and changing a daily habit needs its own trial |
 
 ## Sources

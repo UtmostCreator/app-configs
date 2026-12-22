@@ -72,7 +72,7 @@ Defects, not style:
 | --- | --- | --- |
 | **`sys-setup` without sudo gives a wrong report.** It cannot read its own module, prints 8 `awk: fatal` lines, then lists settings as "Would add" that the module may already hold | Seen in a real run. `in_module` (`system-setup.sh:273`) treats unreadable as absent. Likely cause: the module is copied from a `mktemp` file (`:496`, `:640`) with no `chmod`, so it stays private to root | M |
 | **The dirty-tree help suggests risky commands.** `commit -am` commits every session's edits; `restore --staged --worktree -- .` then discards everything tracked | `update-all.sh:901-904`; conflicts with the shared-checkout rules in `.claude/rules/project.md`. `update-all-preflight.bats:51` pins the restore text | M |
-| **`uninstall --apply` can report success after failing.** `chezmoi forget` needs a target, so this call should fail; `\|\| true` hides it and the last line is still "done." | `uninstall.sh:125-126,142`; `chezmoi forget --help` shows `forget target...`. Apply not run | M |
+| **Fixed on 2026-12-22. `uninstall --apply` can report success after failing.** `chezmoi forget` needs a target, so this call should fail; `\|\| true` hides it and the last line is still "done." | `uninstall.sh:125-126,142`; `chezmoi forget --help` shows `forget target...`. Apply not run | M |
 | **`ui_err` can show the wrong log.** It replays the last captured step even when the error came from a later check, such as a package conflict after a good build | `update-ui.sh:68-72`, `update-all.sh:1239` | M |
 
 ## Inventory

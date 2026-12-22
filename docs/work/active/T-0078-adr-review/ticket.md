@@ -44,14 +44,14 @@ Next step belongs to: Owner 47, Agent 19, Hardware 14, None 5.
 
 ## Gap index: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 133 gaps; 5 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 136 gaps; 6 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
 
 With one priority for everything, this is the suggested order:
 
 1. **Protect data and rollback:** S01 to S08.
 2. **Answer the owner questions:** D01 to D04. Many other rows wait for them.
 3. **Make the laptop safe:** G01, G13, G17, G21, G27, G28, then H14.
-4. **Fix contradictions and defects:** C01 to C19.
+4. **Fix contradictions and defects:** C01 to C21.
 5. **Prove what is built on real machines:** the other H rows.
 6. **Finish decided work:** U01 to U13.
 7. **Complete daily use on Niri and the remaining comparisons:** the other G and D rows.
@@ -154,6 +154,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | D17 | P0 | Herdr has not been compared | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D18 | P0 | The system follows a channel that skips the NixOS boot tests | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
 | D19 | P0 | Tools are added but never reviewed or removed | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D20 | P0 | Unused packages, second command names, old files and finished tickets are kept | [T-0089](../T-0089-discard-review/ticket.md) |
 
 ### U: decided but not finished
 
@@ -219,8 +220,10 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | C15 | Done | Readers cannot reach some pages by links | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C16 | P0 | `.claude/rules/project.md` tells agents to run `bats tests/bash`, which skips the scratch `HOME` and guards in `ops/run-bats.sh` | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C17 | Done | One wrong field makes `ops/check-docs-frontmatter.py` print about 79 KB, which hides the problem | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| C18 | P0 | No test compares an ADR's date, platforms and title with its index row | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| C18 | Done | No test compares an ADR's date, platforms and title with its index row | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C19 | P0 | Commands print results in ten different ways | [T-0088](../T-0088-output-standard/ticket.md) |
+| C20 | P0 | `sync:apply` and `hms` can pick the desktop setup on the Niri laptop | [T-0089](../T-0089-discard-review/ticket.md) |
+| C21 | P0 | A file removed from the repository stays on the computer | [T-0089](../T-0089-discard-review/ticket.md) |
 
 ### B: waiting for another session's edits
 
@@ -269,7 +272,7 @@ Most of these describe what is already installed or done by hand. **A yes change
 | P0 | 0042 | Allow NixOS-WSL at work when IT approves, and fold the rule into ADR-0015? | Yes |
 | P0 | 0009 | Keep fast-forward only for `main`, and correct `pull.rebase = true`? | Yes |
 | P0 | 0069 | Run the warn-only monitor on one Linux host for seven days? | Yes, after the guest checks |
-| P0 | 0074 | Adopt the command naming rules and make `cleanup:gc` preview first? | Yes |
+| P0 | 0074 | Adopt the command naming rules and remove `cleanup:gc`? | Yes |
 | P0 | 0052, 0073 | Add step counts and timings, then measure before any partial update? | Yes |
 | P0 | 0029 | Run `sys-install --host linux-desktop` once? This runs the full installer, and a later `sys-setup --apply` then turns Tailscale on by default | Yes, when you have time to watch it |
 | P0 | 0032 | Move Copilot on macOS from Homebrew to Nix? | Yes, after a build test on a Mac |

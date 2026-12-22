@@ -54,6 +54,7 @@ both are needed.
 - At most two trials at once.
 - Write down first: the job, the end date, and what counts as success.
 - Use it for the real job, with test data if a risk sign applies.
+- The 14 days start at the first real use. A trial that has not started after 30 days ends.
 - On day 14, a clear yes means keep. Anything else means remove. Do not extend it.
 
 ## 4. Review
@@ -66,6 +67,7 @@ both are needed.
 
 1. Count use: `mise run tools:usage NAME NAME`. For desktop apps, ask the owner.
 2. Search the repository for scripts, shortcuts and services that call the tool.
+   Look first for: a shortcut that was never set up, a tool that another package already contains, and two names for one command.
 3. Give each tool one result:
 
 | Result | When |
@@ -84,7 +86,11 @@ never a reason to keep it.
 2. Export its data and check that the export opens.
 3. Remove the declaration, settings, shortcuts, startup entry and documentation together.
 4. Keep its data for 30 days. If nobody misses the tool, ask before deleting the data, and remove its tokens.
-5. In its decision record, write the date and the reason, so nobody suggests it again without something new.
+5. If chezmoi installed files for it, list them in chezmoi's `.chezmoiremove` file. Removing them from the repository does not remove them from the computer. Homebrew apps and VS Code extensions must be uninstalled by hand.
+6. In its decision record, write `Removed: DATE, because REASON. Data kept until: DATE. Left on disk: PATHS.` Nobody should suggest it again without something new.
+
+The same review covers this repository's own commands, rules and tickets: drop second
+names, text that repeats another page, and tickets that are finished or never started.
 
 Do not keep a wish list. A tool that matters will come up again.
 

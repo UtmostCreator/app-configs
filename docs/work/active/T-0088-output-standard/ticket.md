@@ -52,6 +52,10 @@ Inventories: [system commands](system.md), [daily helpers](helpers.md), [checks 
 | Niri readiness | `FAIL` next to "Required checks passed" | The failure is marked `(optional)` |
 | Niri first login | Several silent stops | Each stop gives its cause |
 
+## Waiting for the owner
+
+Eight ready proposals, O1 to O8, are in [T-0089](../T-0089-discard-review/ticket.md#output-waiting-for-a-yes).
+
 ## Order of work
 
 From now on each group below is shown to the owner, before and after, and built only after a yes ([output rule](../../../../.claude/rules/output.md)).

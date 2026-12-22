@@ -10,7 +10,7 @@ forbids: [tool-without-a-job, unlimited-trial]
 amends: []
 supersedes: []
 superseded_by: []
-related: [19, 21, 63, 76, 78, 81, 82, T-0085]
+related: [T-0089, 19, 21, 63, 76, 78, 81, 82, T-0085]
 documentation:
   schema_version: 1
   id: ADR-0085
@@ -79,10 +79,21 @@ A low count starts a question; it never decides. It misses aliases, desktop apps
 
 ## Consequences
 
-- Existing tools are checked at the first review, not now. Suggested first date: 2027-03-22.
+- The first review was done on 2026-12-22, see [below](#first-review). The next one is due by 2027-03-22.
 - Removing a tool needs the owner's yes. An agent only prepares the list.
 - Recovery, backup and security tools are judged by a test, not by how often they run.
 - To undo this, delete the rule file and `ops/tool-usage.sh`, and mark this record rejected.
+
+## First review
+
+Done on 2026-12-22 on the Linux desktop. It covered packages, commands, cleanup, rules and tickets. **Nothing was removed.** The list and its evidence are in [T-0089](../../work/active/T-0089-discard-review/ticket.md).
+
+| Finding | What the rule says now |
+| --- | --- |
+| Five packages were never typed and have no caller | They go first; at most five per review |
+| Many commands have two or three names | The same review covers this repository's own commands |
+| Three trials are open, and one never started | The 14 days start at first real use |
+| A tool removed on 2026-11-16 is still on the computer | Write down the removal date and what stays on disk |
 
 ## Open decisions
 
@@ -90,6 +101,7 @@ A low count starts a question; it never decides. It misses aliases, desktop apps
 | --- | --- | --- |
 | Use 14 days, three months and one year? | Yes | Short enough to act on, rare enough to keep doing |
 | At most two trials at once? | Yes | More than two are not really tried |
+| Start the 14 days at first real use, and end a trial that has not started after 30 days? | Yes | Otherwise a trial ends before anyone tried the tool |
 | Send a reminder every three months? | Yes, as one scheduled task | A review nobody remembers does not happen |
 
 ## Sources

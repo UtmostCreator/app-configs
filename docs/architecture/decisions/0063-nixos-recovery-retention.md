@@ -56,6 +56,8 @@ Nothing has been shown on a physical disk.
 This record owns generation retention only. It does not decide how update
 commands lock each other out.
 
+**Seen on 2026-12-22:** the GNOME desktop has one system generation left (17). The weekly system timer still deletes older ones after 14 days, and a second timer does the same for Home Manager. Changing the script does not change a timer that is already installed.
+
 ## Verification
 
 Rehearse boot selection, storage GC and interrupted staging on disposable

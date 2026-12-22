@@ -97,6 +97,25 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     [[ "$output" == *"README.md:"*"ops/ghost-doc.sh (path)"* ]]
 }
 
+@test "seeded: a link to a missing heading is caught, repeated headings are not" {
+    local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
+    printf '%s\n' '' '# Same' '# Same' '```' '# Only code' '```' \
+        '[ok](#same) [ok](#same-1) [bad](#only-code)' '[bad](docs/index.md#ghost-heading)' >>"$copy/README.md"
+    run scan "$copy"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"README.md:"*"#only-code (anchor)"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"README.md:"*"docs/index.md#ghost-heading (anchor)"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"#same"* ]] || { echo "$output"; return 1; }
+}
+
+@test "seeded: a guide that no page links to is caught" {
+    local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
+    printf '# Orphan\n' >"$copy/docs/guides/orphan.md"
+    run scan "$copy"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"docs/guides/orphan.md:"*"(unreachable)"* ]] || { echo "$output"; return 1; }
+}
+
 @test "seeded: docs/plans and docs/research are not scanned" {
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
     mkdir -p "$copy/docs/plans"

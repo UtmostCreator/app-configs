@@ -8,6 +8,25 @@ import subprocess
 import sys
 
 
+def explain_failure(text):
+    """Return one line per problem from a failed RestSift report."""
+    try:
+        report = json.loads(text)
+        lines = []
+        for finding in report["findings"]:
+            details = finding.get("details") or [{}]
+            for detail in details:
+                field = detail.get("instance_location", "")
+                message = detail.get("message") or finding["message"]
+                lines.append(f"{finding['path']}: {field} {message}".replace(":  ", ": "))
+        summary = f"RestSift: {report['outcome']}, {len(lines)} problem(s)"
+        if report["refusal"]:
+            summary += f"; {json.dumps(report['refusal'])}"
+        return "\n".join([*lines, summary])
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return text  # Unknown shape: show everything rather than hide it.
+
+
 def check_documents():
     roots = [
         "README.md", "SECURITY.md", "repo-docs", "reference", "scripts/ai",
@@ -25,7 +44,7 @@ def check_documents():
         stdout=subprocess.PIPE, text=True,
     )
     if result.returncode:
-        print(result.stdout, file=sys.stderr)
+        print(explain_failure(result.stdout), file=sys.stderr)
         return result.returncode
     report = json.loads(result.stdout)
     if report["outcome"] != "valid" or not report["files"] or report["skipped"]:

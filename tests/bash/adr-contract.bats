@@ -167,6 +167,25 @@ check_states() {
     done <"$1/docs/architecture/decisions/index.md"
 }
 
+# check_rows ROOT: one line per index row whose title, date or platforms differ
+# from the ADR's frontmatter.
+check_rows() {
+    local dir row num title date platforms file want key
+    dir="$(dir_of "$1")"
+    local re='^\| \[([0-9]{4})\]\(([^)]+)\) \| \*\*(.*)\.\*\* .* \| ([^|]+) \| ([^|]+) \|$'
+    while IFS= read -r row; do
+        [[ "$row" =~ ^\|\ \[[0-9]{4}\]\( ]] || continue
+        if ! [[ "$row" =~ $re ]]; then echo "index row has a bad format: ${row:0:60}"; continue; fi
+        num="${BASH_REMATCH[1]}"; file="${BASH_REMATCH[2]}"; title="${BASH_REMATCH[3]}"
+        date="${BASH_REMATCH[4]}"; platforms="${BASH_REMATCH[5]}"
+        for key in title date platforms; do
+            want="$(sed -n "2,/^---\$/s/^$key: *//p" "$dir/$file")"
+            want="${want#[\"[]}"; want="${want%[\"\]]}"
+            [ "${!key}" = "$want" ] || echo "$num: index $key '${!key}' differs from '$want'"
+        done
+    done <"$dir/index.md"
+}
+
 dir_of() { printf '%s/docs/architecture/decisions' "$1"; }
 
 copy_adrs() {
@@ -279,4 +298,18 @@ copy_adrs() {
     seed "$f" 's/^amends: .*/amends: []\nrelated: [19]/'
     run check "$c"
     [ -z "$output" ] || { echo "$output"; return 1; }
+}
+
+@test "every index row repeats the ADR's title, date and platforms" {
+    run check_rows "$REPO_ROOT"
+    [ -z "$output" ] || { echo "$output"; return 1; }
+}
+
+@test "seeded: a wrong title, date and platform list in the index are caught" {
+    local c="$BATS_TEST_TMPDIR/repo"; copy_adrs "$c"
+    seed "$(dir_of "$c")/index.md" '/^| \[0074\]/{s/Command names/Other names/; s/2026-12-22/2026-12-23/; s/| cross |/| linux |/}'
+    run check_rows "$c"
+    [[ "$output" == *"0074: index title"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"0074: index date"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"0074: index platforms"* ]] || { echo "$output"; return 1; }
 }

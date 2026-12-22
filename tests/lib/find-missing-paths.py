@@ -22,7 +22,9 @@ Sources scanned:
               is a known template variable; anything else is not guessed.
 nix       regex-matched relative paths outside full-line # comments.
   markdown  relative links and backticked repository paths outside triple-backtick
-            fences, docs/plans and docs/research.
+            fences, docs/plans and docs/research. A link's #heading must exist
+            in the target. Pages in the folders of REACHABLE must be linked,
+            directly or through other pages, from README.md or docs/index.md.
 
 Allowlist file: one entry per line, `source-glob | path-glob | reason`;
 `#` starts a comment. Globs are fnmatch patterns over the repo-relative
@@ -51,6 +53,34 @@ MISE_LITERAL = re.compile(r'(?:^|[^A-Za-z0-9_./-])((?:ops|scripts)/[A-Za-z0-9_][
 NIX_PATH = re.compile(r'(?<![A-Za-z0-9_"$}.)\]/-])(\.\.?/[A-Za-z0-9_.][A-Za-z0-9_./-]*)')
 MD_LINK = re.compile(r'\]\(([^)\s]+)\)')
 MD_TICK = re.compile(r'`((?:ops|home|nix|tests|docs|scripts)/[^`\s]+)`')
+
+REACHABLE = ("docs/architecture/", "docs/getting-started/", "docs/guides/",
+             "docs/platforms/", "docs/reference/")
+
+
+def outside_fences(lines):
+    in_fence = False
+    for n, line in enumerate(lines, 1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+        elif not in_fence:
+            yield n, line
+
+
+def heading_ids(lines):
+    """Anchors as GitHub builds them: repeated headings get -1, -2, ..."""
+    seen, ids = {}, set()
+    for _, line in outside_fences(lines):
+        ids.update(re.findall(r'<a (?:id|name)="([^"]+)"', line))
+        m = re.match(r'#{1,6}\s+(.+?)\s*#*$', line)
+        if not m:
+            continue
+        text = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', m.group(1))
+        slug = re.sub(r'[^\w\- ]', '', text.replace("`", "").lower()).replace(" ", "-")
+        count = seen.get(slug, 0)
+        seen[slug] = count + 1
+        ids.add(f"{slug}-{count}" if count else slug)
+    return ids
 
 
 def file_set(root):
@@ -196,28 +226,47 @@ def main():
                 if rest:
                     report(src, n, rest, "nix", os.path.join(here, rest))
 
+    ids = {}
+    links = {}
     for src in sorted(f for f in files if f.endswith(".md")):
-        if src.startswith(("docs/plans/", "docs/research/")):
-            continue
         here = os.path.dirname(src)
-        in_fence = False
-        for n, line in enumerate(read(src), 1):
-            if line.lstrip().startswith("```"):
-                in_fence = not in_fence
-                continue
-            if in_fence:
-                continue
+        checked = not src.startswith(("docs/plans/", "docs/research/"))
+        for n, line in outside_fences(read(src)):
             for m in MD_LINK.finditer(line):
-                tgt = m.group(1).split("#", 1)[0]
-                if not tgt or re.match(r'^[a-z][a-z0-9+.-]*:', tgt) or tgt.startswith("/"):
+                ref = m.group(1)
+                if re.match(r'^[a-z][a-z0-9+.-]*:', ref) or ref.startswith("/"):
                     continue
+                tgt, _, anchor = ref.partition("#")
                 tgt = clean(tgt)
+                if tgt is None:
+                    continue
+                page = os.path.normpath(os.path.join(here, tgt)) if tgt else src
+                links.setdefault(src, set()).add(page)
+                if not checked:
+                    continue
                 if tgt:
-                    report(src, n, tgt, "link", os.path.join(here, tgt))
+                    report(src, n, tgt, "link", page)
+                if anchor and page.endswith(".md") and page in files:
+                    if page not in ids:
+                        ids[page] = heading_ids(read(page))
+                    if anchor not in ids[page]:
+                        missing.append(f"{src}:{n}: {ref} (anchor)")
+            if not checked:
+                continue
             for m in MD_TICK.finditer(line):
                 tgt = clean(m.group(1))
                 if tgt:
                     report(src, n, tgt, "path", tgt)
+
+    reached, todo = set(), ["README.md", "docs/index.md"]
+    while todo:
+        page = todo.pop()
+        if page not in reached:
+            reached.add(page)
+            todo.extend(links.get(page, ()))
+    for page in sorted(files - reached):
+        if page.endswith(".md") and page.startswith(REACHABLE):
+            missing.append(f"{page}:1: no path of links from README.md or docs/index.md (unreachable)")
 
     for m in sorted(set(missing)):
         print(m)

@@ -10,6 +10,7 @@ sys-update                        Show current system generation and checkout
 sys-update --apply                Stage the clean checkout for the next boot
 sys-update rollback GENERATION    Select that generation once at next boot
 sys-cleanup [--apply]             Report or clean caches, retaining generations
+--dry-run (sys-update, sys-cleanup)  Change nothing; wins over every other flag
 HELP
 }
 
@@ -146,7 +147,20 @@ generation_number() {
 main() {
   local cmd=$1 repo="$HOME/Projects/app-configs" profile=/nix/var/nix/profiles/system
   local generation base running variant target id revision parent lock_fd running_output target_output
+  local dry=0 arg args=()
   shift
+  # --dry-run is taken in any position. sys-install keeps its own.
+  if [[ $cmd == update || $cmd == cleanup ]]; then
+    for arg; do
+      case $arg in
+        --dry-run) dry=1 ;;
+        *) args+=("$arg") ;;
+      esac
+    done
+    if (( dry )); then
+      set -- ${args[@]+"${args[@]}"}
+    fi
+  fi
   case ${1:-} in -h|--help) usage; return;; esac
   [[ $EUID != 0 && -r /etc/app-configs/linux-niri && ! -e /etc/app-configs/linux-niri-toplevel ]] ||
     die 'Run as the normal user on the installed linux-niri system.'
@@ -154,6 +168,8 @@ main() {
     printf 'FAIL  sys-cleanup  --gc could delete the only working system here\n      run: sys-cleanup\n' >&2
     return 2
   fi
+  # A dry run is the command without --apply.
+  if (( dry )) && [[ $# == 1 && $1 == --apply ]]; then shift; fi
   case "$cmd:$#:${1:-}" in
     install:0:|install:1:--dry-run) exec bash "$repo/ops/install.sh" --host linux-niri "$@" ;;
     cleanup:0:|cleanup:1:--apply) exec bash "$repo/ops/cleanup.sh" "$@" ;;
@@ -170,12 +186,15 @@ main() {
   if [[ $# == 0 ]]; then
     printf 'Booted system: %s\nSystem profile (generation %s): %s\n' "$running" "$generation" "$base"
     git -C "$repo" status --short --branch
+    if (( dry )); then echo 'INFO  Dry run: nothing was changed.'; fi
     return
   fi
-  [[ -n ${XDG_RUNTIME_DIR:-} && -d $XDG_RUNTIME_DIR && -O $XDG_RUNTIME_DIR ]] ||
-    die 'Run from a normal logged-in user session.'
-  exec {lock_fd}>>"$XDG_RUNTIME_DIR/app-configs-maintenance.lock"
-  flock -n "$lock_fd" || die 'Another Niri maintenance command is active.'
+  if (( ! dry )); then
+    [[ -n ${XDG_RUNTIME_DIR:-} && -d $XDG_RUNTIME_DIR && -O $XDG_RUNTIME_DIR ]] ||
+      die 'Run from a normal logged-in user session.'
+    exec {lock_fd}>>"$XDG_RUNTIME_DIR/app-configs-maintenance.lock"
+    flock -n "$lock_fd" || die 'Another Niri maintenance command is active.'
+  fi
   # A staged profile or a one-shot rollback may differ from the booted one.
   # Resolve the origin of the working closure from retained system generations.
   if ! variant=$(variant_of "$base" "$running"); then
@@ -197,6 +216,11 @@ main() {
     running_output=$(storage_output "$running") || die 'Unknown storage profile on the booted system.'
     target_output=$(storage_output "$target") || die 'Unknown storage profile on that generation.'
     [[ $target_output == "$running_output" ]] || die 'That generation belongs to another storage profile. Nothing was changed.'
+    if (( dry )); then
+      printf 'INFO  Would select generation %s (%s) for the next boot.\n' "$2" "${variant:-base}"
+      echo 'INFO  Dry run: nothing was changed. Storage and the boot entry were not checked.'
+      return
+    fi
     app-configs-verify-first-boot --storage-only || die 'Storage verification failed.'
     id=$(entries | entry_id "$target" "$2") || die 'Cannot resolve that rollback entry.'
     sudo bootctl --esp-path=/boot set-oneshot "$id"

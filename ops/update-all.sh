@@ -31,12 +31,17 @@
 #   bash ops/update-all.sh                 # report only (default)
 #   bash ops/update-all.sh --apply         # update, with one confirmation
 #   bash ops/update-all.sh --apply --yes   # unattended
+#   bash ops/update-all.sh --apply --dry-run   # preview: --dry-run wins
 #   bash ops/update-all.sh rollback        # recover supported parts of the last run
 #   bash ops/update-all.sh --selection-diff          # what the next --apply would change
 #   bash ops/update-all.sh --selection-diff --json   # the same, as one JSON envelope
 #
 # Flags:
 #   --apply           actually update (default is report-only)
+#   --dry-run         change nothing: no lock, pull, lock-file change,
+#                     activation or cleanup. It wins over --apply in any order
+#                     (the wrappers put --apply first), and with rollback it
+#                     only shows what would be restored
 #   --yes, -y         skip the confirmation prompt
 #   --allow-dirty     update even though the worktree has local changes
 #   --no-pull         never fast-forward the repo from its upstream
@@ -142,6 +147,7 @@ DO_VERIFY=1
 VERBOSE=0
 SELECTION_DIFF=0
 JSON_OUT=0
+DRY_RUN=0
 DIFF_INCOMPATIBLE=()   # the flags given that --selection-diff refuses
 [[ "${NO_CLEANUP:-0}" == 1 ]] && DO_CLEANUP=0
 
@@ -377,6 +383,7 @@ for arg in "$@"; do
   case "$arg" in
     rollback)      SUBCOMMAND="rollback"; DIFF_INCOMPATIBLE+=("$arg") ;;
     --apply)       MODE="apply" ;;
+    --dry-run)     DRY_RUN=1 ;;
     --yes|-y)      ASSUME_YES=1 ;;
     --allow-dirty) ALLOW_DIRTY=1; DIFF_INCOMPATIBLE+=("$arg") ;;
     --no-pull)     DO_PULL=0 ;;
@@ -393,6 +400,10 @@ for arg in "$@"; do
     *) printf 'sys-update: unknown argument: %s (try --help)\n' "$arg" >&2; exit 2 ;;
   esac
 done
+
+# A dry run is the report mode, whichever side of --apply the flag is on. A
+# rollback has no report mode: do_rollback stops after its preview.
+[[ "$DRY_RUN" == 1 ]] && MODE="report"
 
 # --json belongs to --selection-diff, and --selection-diff is read-only: it
 # refuses what mutates or what only an apply or a rollback means. Then it
@@ -416,7 +427,7 @@ fi
 # Test guard (ops/lib/preflight.sh), before anything else: under bats an apply
 # or rollback run must stay inside the test's scratch HOME and repo copy (an
 # install test once switched Home Manager on the dev machine). Exit 3.
-if [[ "$MODE" == apply || "$SUBCOMMAND" == rollback ]]; then
+if [[ "$MODE" == apply || ( "$SUBCOMMAND" == rollback && "$DRY_RUN" != 1 ) ]]; then
   preflight_bats_guard sys-update "to apply" "$REPO_ROOT"
   preflight_bats_path_guard sys-update "the state directory" "$STATE_DIR"
 fi
@@ -459,7 +470,7 @@ if [[ "$MODE" == "selection-diff" ]]; then
   exit $?
 fi
 
-[[ "$MODE" == apply || "$SUBCOMMAND" == rollback ]] && acquire_lock
+[[ "$MODE" == apply || ( "$SUBCOMMAND" == rollback && "$DRY_RUN" != 1 ) ]] && acquire_lock
 
 # ── rollback ────────────────────────────────────────────────────────────────
 # Takes the same exclusive lock as an apply (above): a rollback refused while
@@ -551,6 +562,11 @@ do_rollback() {
   fi
   [[ -n "$(meta_get "$meta" flake_lock_backup)" ]] && ui_info "flake.lock" "$(tilde "$(meta_get "$meta" flake_lock_backup)")"
   [[ -n "$snapshot" && "$full" == 1 ]] && ui_info "dotfiles" "$(tilde "$snapshot") (restored manually, see below)"
+
+  if [[ "$DRY_RUN" == 1 ]]; then
+    printf '\nDry run: nothing was changed.\n'
+    exit 0
+  fi
 
   if [[ "$ASSUME_YES" != 1 ]]; then
     printf '\nProceed with rollback? [y/N] '
@@ -1674,7 +1690,9 @@ if [[ "$MODE" == "apply" ]]; then
   meta_put status "done" || ui_warn "metadata" "could not record status=done"
 else
   ui_notes_report
-  printf '\n  %sReport only — nothing was changed. Re-run with --apply.%s\n' "$UI_C_DIM" "$UI_C_OFF"
+  if [[ "$DRY_RUN" == 1 ]]; then _report_end="Dry run: nothing was changed."
+  else _report_end="Report only — nothing was changed. Re-run with --apply."; fi
+  printf '\n  %s%s%s\n' "$UI_C_DIM" "$_report_end" "$UI_C_OFF"
 fi
 
 exit 0

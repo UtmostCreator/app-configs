@@ -266,3 +266,22 @@ STUB
   [[ "$output" != *"reclaimed"* ]]
   [[ "$output" == *"Report only."* ]]
 }
+
+@test "--dry-run wins over --apply and --gc in either order: nothing runs and nothing is asked" {
+  for args in '--apply --dry-run' '--dry-run --apply' '--apply --gc --dry-run' \
+    '--apply --yes --gc --dry-run' '--dry-run --apply --gc --protect-hm-generation 8'; do
+    : > "$STUB_LOG"
+    clean $args
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Dry run: nothing was changed."* ]]
+    [[ "$output" != *"[y/N]"* ]]
+    [[ "$output" == *"would run: nix store optimise"* ]]
+    run grep -v '^home-manager generations' "$STUB_LOG"
+    [ -z "$output" ]
+  done
+}
+
+@test "--help names --dry-run" {
+  clean --help
+  [[ "$output" == *"--dry-run"* ]]
+}

@@ -42,6 +42,8 @@
 #     (value must be digits; env PROTECT_HM_GENERATIONS="42 41" also works and
 #      is an error if set but containing no id)
 #   bash ops/cleanup.sh --apply --yes   # no prompt (unattended)
+#   bash ops/cleanup.sh --apply --gc --dry-run   # preview only; --dry-run
+#     wins over --apply and --yes in any order
 #
 # Exit status: every attempted step runs even if an earlier one failed; the
 # script then prints a summary of failed steps and exits 1 if there were any.
@@ -50,6 +52,7 @@ set -uo pipefail
 
 MODE="report"
 DO_GC=0
+DRY_RUN=0
 ASSUME_YES=0
 KEEP_DAYS="${KEEP_DAYS:-14}"
 FAILED=()
@@ -73,6 +76,7 @@ while (( $# )); do
   case "$1" in
     --apply)   MODE="apply" ;;
     --gc)      DO_GC=1 ;;
+    --dry-run) DRY_RUN=1 ;;
     --yes|-y)  ASSUME_YES=1 ;;
     --protect-hm-generation)
       if [[ $# -lt 2 ]]; then
@@ -84,6 +88,9 @@ while (( $# )); do
   esac
   shift
 done
+
+# The wrappers put --apply before the user's flags, so --dry-run must win.
+(( DRY_RUN )) && MODE="report"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=ops/lib/preflight.sh
@@ -247,7 +254,9 @@ if [[ "$MODE" == apply && -n "${FREE_BEFORE:-}" && -n "${FREE_AFTER:-}" ]]; then
     log "no measurable space reclaimed ($(human_kb "$FREE_AFTER") free on /nix)"
   fi
 fi
-[[ "$MODE" == "report" ]] && log "Report only. Re-run with --apply (add --gc to reclaim aged generations)."
+if (( DRY_RUN )); then log "Dry run: nothing was changed."
+elif [[ "$MODE" == "report" ]]; then log "Report only. Re-run with --apply (add --gc to reclaim aged generations)."
+fi
 if (( ${#FAILED[@]} )); then
   printf '\n[cleanup:error] %d step(s) failed:\n' "${#FAILED[@]}" >&2
   for f in "${FAILED[@]}"; do printf '  - %s\n' "$f" >&2; done

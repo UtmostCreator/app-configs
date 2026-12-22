@@ -13,6 +13,7 @@
     sys-install   -> re-run unattended full install
     sys-doctor    -> health check
     syscd         -> cd into the repo
+  Add --dry-run to sys-update or sys-cleanup to preview; it changes nothing.
 */ -}}
 # Resolve the repo. chezmoi source is <repo>/home, so strip /home.
 set -gx DOTFILES_DIR {{ .chezmoi.sourceDir | trimSuffix "/home" }}

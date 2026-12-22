@@ -2211,3 +2211,76 @@ mk_selection() {
   [[ "$output" == *"cannot check nix-profile conflicts"* ]]
   if grep -Eq '^(home-manager switch|chezmoi apply)' "$STUB_LOG"; then return 1; fi
 }
+
+# --dry-run wins over --apply in any order: the fish function and the
+# ~/.local/bin wrapper put --apply before what the user types.
+assert_dry_run_acted_on_nothing() {
+  if grep -qE 'nix flake update|nix build|home-manager switch|chezmoi apply|darwin-rebuild switch|lefthook|mise upgrade|nix profile upgrade|^activate' "$STUB_LOG"; then
+    cat "$STUB_LOG" >&2; return 1
+  fi
+  [ ! -s "$BREW_LOG" ]
+  [ ! -s "$SUDO_LOG" ]
+  [ "$(git -C "$FAKE" rev-parse HEAD)" = "$1" ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+}
+
+@test "--dry-run wins over --apply in either order: no pull, lock change, activation or cleanup" {
+  local head upstream="$BATS_TEST_TMPDIR/upstream.git"
+  git clone -q --bare "$FAKE" "$upstream"
+  git -C "$FAKE" remote add origin "$upstream"
+  git -C "$FAKE" fetch -q origin
+  git -C "$FAKE" branch -q --set-upstream-to="origin/$(git -C "$FAKE" branch --show-current)"
+  git clone -q "$upstream" "$BATS_TEST_TMPDIR/other"
+  git -C "$BATS_TEST_TMPDIR/other" commit -q --allow-empty -m newer
+  git -C "$BATS_TEST_TMPDIR/other" push -q
+  head="$(git -C "$FAKE" rev-parse HEAD)"
+  touch "$BREW_LOG" "$SUDO_LOG"
+  for args in '--apply --dry-run' '--dry-run --apply' '--apply --yes --gc --dry-run'; do
+    run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" $args
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Dry run: nothing was changed."* ]]
+    [[ "$output" != *"Proceed"* && "$output" != *"[y/N]"* ]]
+    assert_dry_run_acted_on_nothing "$head"
+    [ ! -e "$SYS_UPDATE_STATE_DIR" ]
+  done
+}
+
+@test "--dry-run previews on macOS without sudo, brew or a darwin switch" {
+  export HOST_PROFILE=macos
+  cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
+  touch "$BREW_LOG" "$SUDO_LOG"
+  local head; head="$(git -C "$FAKE" rev-parse HEAD)"
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Dry run: nothing was changed."* ]]
+  assert_dry_run_acted_on_nothing "$head"
+}
+
+@test "rollback --dry-run shows what would be restored and never rolls back" {
+  run_update
+  [ "$status" -eq 0 ]
+  local head lock meta profile
+  head="$(git -C "$FAKE" rev-parse HEAD)"
+  lock="$(cat "$FAKE/nix/flake.lock")"
+  meta="$(cat "$(cat "$SYS_UPDATE_STATE_DIR/last-run")")"
+  profile="$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")"
+  : > "$STUB_LOG"
+  for args in 'rollback --dry-run' '--dry-run rollback' '--apply rollback --dry-run --yes'; do
+    run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" $args
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Will restore"*"generation 1"*"Dry run: nothing was changed."* ]]
+    [[ "$output" != *"Rolling back"* && "$output" != *"[y/N]"* ]]
+    [ ! -s "$STUB_LOG" ]
+    [ "$(git -C "$FAKE" rev-parse HEAD)" = "$head" ]
+    [ "$(cat "$FAKE/nix/flake.lock")" = "$lock" ]
+    [ "$(cat "$(cat "$SYS_UPDATE_STATE_DIR/last-run")")" = "$meta" ]
+    [ "$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")" = "$profile" ]
+    [ ! -d "$SYS_UPDATE_STATE_DIR/lock.d" ]
+  done
+}
+
+@test "--help of the updater names --dry-run" {
+  run bash "$FAKE/ops/update-all.sh" --help
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"--dry-run"* ]]
+}

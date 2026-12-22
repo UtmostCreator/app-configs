@@ -292,11 +292,26 @@ dispatch_fixture() {
     touch "$fixture/etc/app-configs/linux-niri"
     printf 'echo "cleanup.sh $*" >> "%s/acted"\n' "$fixture" \
         > "$fixture/home/Projects/app-configs/ops/cleanup.sh"
-    sed -e "/local marker=/!s|/etc/app-configs/|$fixture/etc/app-configs/|g" \
+    sed -e "s|/nix/var/nix/profiles/system|$profile|g" \
+        -e "s|/run/booted-system|$fixture/booted-system|g" \
+        -e "/local marker=/!s|/etc/app-configs/|$fixture/etc/app-configs/|g" \
         "$script" > "$fixture/maintenance.sh"
+    ln -s "$old-nv" "$fixture/booted-system"
+    printf 'echo "install.sh $*" >> "%s/acted"\n' "$fixture" \
+        > "$fixture/home/Projects/app-configs/ops/install.sh"
+    git init -q "$fixture/home/Projects/app-configs"
+    mkdir -p "$fixture/bin" "$fixture/runtime"
+    local tool
+    for tool in sudo nix nixos-rebuild flock app-configs-verify-first-boot; do
+        printf '#!/usr/bin/env bash\necho "%s $*" >> "%s/acted"\n' "$tool" "$fixture" > "$fixture/bin/$tool"
+        chmod +x "$fixture/bin/$tool"
+    done
 }
 
-maintain() { run env HOME="$fixture/home" bash "$fixture/maintenance.sh" "$@"; }
+maintain() {
+    run env HOME="$fixture/home" XDG_RUNTIME_DIR="$fixture/runtime" PATH="$fixture/bin:$PATH" \
+        bash "$fixture/maintenance.sh" "$@"
+}
 
 @test "sys-cleanup --gc is refused with the reason and the next command, and runs nothing" {
     dispatch_fixture
@@ -306,4 +321,55 @@ maintain() { run env HOME="$fixture/home" bash "$fixture/maintenance.sh" "$@"; }
         [ "$output" = $'FAIL  sys-cleanup  --gc could delete the only working system here\n      run: sys-cleanup' ]
         [ ! -e "$fixture/acted" ]
     done
+}
+
+@test "sys-update --dry-run wins over --apply in either order: no lock, build or EFI change" {
+    dispatch_fixture
+    for args in '--dry-run' '--apply --dry-run' '--dry-run --apply'; do
+        maintain update $args
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"Booted system:"*"Dry run: nothing was changed."* ]]
+        [ ! -e "$fixture/acted" ]
+        [ ! -e "$fixture/runtime/app-configs-maintenance.lock" ]
+    done
+}
+
+@test "sys-update rollback --dry-run names the generation and never selects it" {
+    dispatch_fixture
+    ln -s "$candidate" "$profile-2-link"
+    for args in 'rollback 2 --dry-run' '--dry-run rollback 2' 'rollback --dry-run 2'; do
+        maintain update $args
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"Would select generation 2 (nvidia-open) for the next boot."*"Dry run: nothing was changed."* ]]
+        [ ! -e "$fixture/acted" ]
+    done
+    maintain update rollback 9 --dry-run
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Choose an existing numeric generation"* ]]
+    [ ! -e "$fixture/acted" ]
+}
+
+@test "sys-cleanup --dry-run only reports, and --gc is still refused with it" {
+    dispatch_fixture
+    for args in '--dry-run' '--apply --dry-run' '--dry-run --apply'; do
+        rm -f "$fixture/acted"
+        maintain cleanup $args
+        [ "$status" -eq 0 ]
+        [ "$(cat "$fixture/acted")" = 'cleanup.sh ' ]
+    done
+    rm "$fixture/acted"
+    for args in '--gc --dry-run' '--dry-run --apply --gc'; do
+        maintain cleanup $args
+        [ "$status" -eq 2 ]
+        [ ! -e "$fixture/acted" ]
+    done
+}
+
+@test "sys-install --dry-run still reaches the installer as a dry run, and the help names the flag" {
+    dispatch_fixture
+    maintain install --dry-run
+    [ "$status" -eq 0 ]
+    [ "$(cat "$fixture/acted")" = 'install.sh --host linux-niri --dry-run' ]
+    maintain update --help
+    [[ "$output" == *"sys-update"*"--dry-run"* ]]
 }

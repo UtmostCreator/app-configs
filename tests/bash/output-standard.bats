@@ -46,7 +46,7 @@ setup() {
     for t in clear afplay paplay; do printf '#!/bin/sh\nexit 0\n' >"$STUBS/$t"; done
     printf '#!/bin/sh\ncat\n' >"$STUBS/glow"
     chmod +x "$STUBS"/*
-    run timeout 2 env WS_HEALTH_MD_REFRESH=5 PATH="$STUBS:$PATH" bash "$fake/dashboard.sh"
+    run timeout 0.6 env WS_HEALTH_MD_REFRESH=5 PATH="$STUBS:$PATH" bash "$fake/dashboard.sh"
     [ "$status" -eq 124 ]
     [[ "$output" != *'\n'* ]]
     grep -qx -- '- Status: \*\*HALTED\*\*' <<<"$output"

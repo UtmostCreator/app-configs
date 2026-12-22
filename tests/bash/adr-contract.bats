@@ -170,7 +170,8 @@ check_states() {
 # check_rows ROOT: one line per index row whose title, date or platforms differ
 # from the ADR's frontmatter.
 check_rows() {
-    local dir row num title date platforms file want key
+    local dir row num title date platforms file want key line
+    local -A front=()
     dir="$(dir_of "$1")"
     local re='^\| \[([0-9]{4})\]\(([^)]+)\) \| \*\*(.*)\.\*\* .* \| ([^|]+) \| ([^|]+) \|$'
     while IFS= read -r row; do
@@ -178,8 +179,13 @@ check_rows() {
         if ! [[ "$row" =~ $re ]]; then echo "index row has a bad format: ${row:0:60}"; continue; fi
         num="${BASH_REMATCH[1]}"; file="${BASH_REMATCH[2]}"; title="${BASH_REMATCH[3]}"
         date="${BASH_REMATCH[4]}"; platforms="${BASH_REMATCH[5]}"
+        # Builtins only: one process per field took seconds for 80 ADRs.
+        front=()
+        { IFS= read -r line || true
+          while IFS= read -r line && [ "$line" != "---" ]; do front["${line%%:*}"]="${line#*: }"; done
+        } <"$dir/$file"
         for key in title date platforms; do
-            want="$(sed -n "2,/^---\$/s/^$key: *//p" "$dir/$file")"
+            want="${front[$key]-}"
             want="${want#[\"[]}"; want="${want%[\"\]]}"
             [ "${!key}" = "$want" ] || echo "$num: index $key '${!key}' differs from '$want'"
         done

@@ -112,7 +112,7 @@ What may touch the Windows PC, and how does WSL run?
 
 ### Niri desktop
 
-What does the Niri desktop use, and why?
+What does the Niri desktop use, and why? The full component list and open gaps are in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md).
 
 | ID | Decision in one line | Status | State | Date | Platforms |
 |----|----------------------|--------|-------|------|-----------|
@@ -219,6 +219,9 @@ Every ADR starts with a YAML block. Include the [common documentation fields](..
 
 - One decision per ADR. Split a record when its parts have different platforms, owners or approval dates. Extend the existing record when only a candidate or evidence is new.
 - A second ADR on the same topic must state how it differs, or supersede the first. Move anything unique into the newer record and keep the older one as history.
+- Name the subject, not the tool that won: a plain title of about nine words, topic first. Keep the file name when a title changes, so links stay valid.
+- Put the answer first: decision or proposal, why, and what is still open. Put owner questions in a final "Open decisions" table with a recommended answer.
+- Keep test logs, runbooks and long candidate research in the ticket's `evidence/`, `docs/platforms/` or `docs/research/`.
 - Name the subject, not the tool that won: a plain title of about nine words, topic first. Keep the file name when a title changes, so links stay valid.
 - Put the answer first: decision or proposal, why, and what is still open. Put owner questions in a final "Open decisions" table with a recommended answer.
 - Keep test logs, runbooks and long candidate research in the ticket's `evidence/`, `docs/platforms/` or `docs/research/`.

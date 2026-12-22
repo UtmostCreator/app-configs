@@ -88,6 +88,16 @@ Most of these describe what is already installed or done by hand. **A yes change
 | P2 | 0038 | Drop the route that prepares an SSD attached to the running PC? | Yes |
 | P2 | 0018, 0062 | Build a setup wizard, or automatic text expansion? | No to both for now |
 
+### Confirm three label changes made in this review
+
+These follow the label definitions, but the choice was the agent's. Say so if you want one reversed.
+
+| ADR | Change | Reason |
+| --- | --- | --- |
+| 0045 | `proposed` to `superseded` by 0013 | Both chose the Niri shell. The open points moved to 0013 as questions |
+| 0053 | `proposed` to `trial` | You asked for the Herdr trial, and the launcher exists |
+| 0043 | `decided` to `decided-unverified` | No `winget import` run is recorded |
+
 ### Batch 3: what the Niri laptop should get
 
 | ADR | Tool | Recommended |
@@ -119,6 +129,19 @@ Most of these describe what is already installed or done by hand. **A yes change
 | Many titles named the winner or the mechanism | Titles now start with the subject. File names did not change, so links stay valid |
 
 New records for decisions nobody had written down: 0074 (commands), 0075 (Nix caches and trust), 0076 (dependency updates) and 0077 (published images).
+
+### Considered, not changed
+
+| Record | Suggested change | Why it stayed | Next action |
+| --- | --- | --- | --- |
+| 0027 | Split by platform | One owner answer covers the Windows rows, and the Niri text now points to its own records | Split only if a platform needs its own approval |
+| 0036 | Split by job | The Linux jobs already have their own records | None |
+| 0032, 0071 | Split out packers, or document preview | A reader would open two records for one answer | Split 0071 when a viewer is chosen |
+| 0004, 0029 | One Tailscale record | They cover different hosts, and 0029 now says so | None |
+| 0047 | Move candidate research and the old PC's retirement gates | Useful, but not needed to find the decision | Agent: move to `docs/research/` and the Niri migration plan at the next edit |
+| 0048 | Move the VS Code test matrix to T-0031 | The laptop check still uses it | Agent: move after that check |
+| 0041, 0049 | Move trial checks and shell steps to T-0032 | T-0032 is large and in use | Agent: move when the laptop checks close |
+| 0038 | Move the progress paragraph to T-0032 | Many Niri records share that paragraph style | Agent: replace all of them with register links together |
 
 ## Problems found in code
 
@@ -160,17 +183,17 @@ Direct access to the five suggested repositories was refused in this session. Th
 
 ## Books and local references used
 
-Read through the [QMD library](../../../guides/qmd-library.md):
+Read through the [QMD library](../../../guides/qmd-library.md). Open a passage with `qmd --index library get "<path>:<line>"`. The paths below leave out the author and year.
 
-| Source | Used for |
-| --- | --- |
-| *Touch Design for Mobile Interfaces*, ch. 11 | Grouping by question, because people arrive by search |
-| *The PARA Method* | Putting open, actionable items first |
-| *Making Work Visible*, "Create an Aging Report" | Looking for decisions that have not moved |
-| *Making Things Happen*, ch. 7 and 8 | One owner per open question; always compare with doing nothing |
-| *Clean Code*, "Use Intention-Revealing Names" | Subject-first titles |
-| *Refactoring*, ch. 3, "Mysterious Name" | Treating a hard-to-name record as a sign to split |
-| *Practical UI*, on the inverted pyramid and progressive disclosure | The answer first, evidence later |
+| Source | QMD path and lines | Used for |
+| --- | --- | --- |
+| *Touch Design for Mobile Interfaces*, ch. 11 | `ebooks/programming/UI and UX/Touch Design for Mobile Interfaces`, 8629-8661 | Grouping by question, because people arrive by search |
+| *The PARA Method* | `pm/The PARA Method`, 642-648 | Putting open, actionable items first |
+| *Making Work Visible*, "Create an Aging Report" | `pm/Making Work Visible`, 2178-2210 | Looking for decisions that have not moved |
+| *Making Things Happen*, ch. 7 and 8 | `pm/Making Things Happen`, 5514-5546 and 6091-6118 | One owner per open question; always compare with doing nothing |
+| *Clean Code*, "Use Intention-Revealing Names" | `library/programming/Refactoring Testing/txt/Clean Code and Coder Collection`, 1607-1612 | Subject-first titles |
+| *Refactoring*, ch. 3, "Mysterious Name" | `library/programming/Refactoring Testing/txt/Refactoring`, 3955-3969 | Treating a hard-to-name record as a sign to split |
+| *Practical UI*, on the inverted pyramid and progressive disclosure | `ebooks/programming/UI and UX/Practical UI`, 14030-14048 and 2849-2856 | The answer first, evidence later |
 
 The library has no book dedicated to learning, technical writing or decision records. From the AWS study repository came rules that load by path, one owner per explanation, and "use when / avoid when" comparisons. Its quizzes, lesson structure and `justfile` were left out on purpose.
 

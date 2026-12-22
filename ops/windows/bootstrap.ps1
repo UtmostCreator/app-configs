@@ -108,7 +108,7 @@ $SeamNames = @(
     'Get-EnvScopes', 'Get-GitBashHome', 'Invoke-Jq', 'Invoke-StatusLineRender', 'Get-TemplateStatusLine'
 )
 
-# ---------------------------------------------------------------- step W catalogue bounds (ADR-0020 "Catalogue contract"); pure, not seams, not in $SeamNames; W1 pins them
+# ---------------------------------------------------------------- step W catalogue bounds (T-0055 spec.md, "Catalogue: owners, fields and kinds"); pure, not seams, not in $SeamNames; W1 pins them
 function Get-WindowsSettingsTagKeys {
     return @{
         'startup' = @{

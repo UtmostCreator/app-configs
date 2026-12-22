@@ -1,5 +1,5 @@
-# ADR-0020 step W catalogue (T-0055 T3). Data only: single-quoted strings, integers, $true/$false, nested @{} and @().
-# Contract: ADR-0020 "Catalogue contract" and ADR-0035 "Key expansion". Checked by W1 in tests/windows/bootstrap.tests.ps1.
+# Step W catalogue (T-0055 T3). Data only: single-quoted strings, integers, $true/$false, nested @{} and @().
+# Contract: docs/work/active/T-0055-windows-safe-settings/spec.md, the "Catalogue" and "Key expansion" sections. Checked by W1 in tests/windows/bootstrap.tests.ps1.
 # Keys are hive-relative (Scope user = HKCU, machine = HKLM). Executable = Source public or adr AND Host HC.
 @{
     Entries = @(

@@ -9,6 +9,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# Before anything else: the rest needs bash 4, GNU readlink and the Linux packages.
+if [[ "$(uname -s)" != Linux ]]; then
+    printf 'FAIL  ci-local  runs on Linux only\n      run: mise run test:bash\n' >&2
+    exit 2
+fi
+
 mapfile -t pkgs < <(grep -vE '^\s*(#|$)' ops/ci-packages.txt)
 installables=()
 for p in "${pkgs[@]}"; do installables+=("nixpkgs#$p"); done

@@ -57,7 +57,7 @@ CASES
     [ "$status" -eq 1 ]
     [ "${#want[@]}" -eq 10 ]
     for part in "${want[@]}"; do
-        grep -qE "^ 10/11  $part\$" <<<"$output" || { echo "wrong line, wanted: $part"; echo "$output"; return 1; }
+        grep -qE "^  11    10     1           0  $part\$" <<<"$output" || { echo "wrong line, wanted: $part"; echo "$output"; return 1; }
     done
     [[ "$output" == *"FAIL  adr-layout  1 of 11 records are complete"* ]]
 }
@@ -67,6 +67,7 @@ CASES
     sed -i -E 's/^( *status: )proposed/\1decided/; s/^Status: proposed/Status: decided/; /^## Open decisions/d' "$RECORD"
     run layout "$ROOT"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"   0     0     0           1  Section: open decisions"* ]] || { echo "$output"; return 1; }
     sed -i -E 's/^( *status: )decided/\1superseded/; s/^Status: decided/Status: superseded/; /^## /d; /^\*\*/d' "$RECORD"
     run layout "$ROOT"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }

@@ -1,7 +1,8 @@
 """Count how many decision records have each part the ADR template requires.
 
-Prints one line per part with "matched/total". Exits 1 when a record misses a
-part. Template: docs/shared/templates/adr.template.md.
+For each part it prints how many records need it, have it, miss it, and do not
+need it. Complete means that the parts are there; it says nothing about whether
+the decision is made or built. Exits 1 when a record misses a part. Template: docs/shared/templates/adr.template.md.
 """
 
 from pathlib import Path
@@ -64,13 +65,18 @@ def main():
     results = {path.name[:4]: parts(path.read_text(encoding="utf-8")) for path in records}
 
     failed = []
+    print("need  have  miss  not needed  part")
     for name in next(iter(results.values())):
         applies = {number: found[name] for number, found in results.items() if found[name] is not None}
         missing = [number for number, found in applies.items() if not found]
         failed += [number for number in missing if number not in WAITING]
         note = f"  missing: {' '.join(missing)}" if missing else ""
-        print(f"{len(applies) - len(missing):3}/{len(applies)}  {name}{note}")
+        counts = f"{len(applies):4}  {len(applies) - len(missing):4}  {len(missing):4}  {len(results) - len(applies):10}"
+        print(f"{counts}  {name}{note}")
     complete = sum(all(found is not False for found in result.values()) for result in results.values())
+    held = sorted({number for number, found in results.items() if False in found.values()} & WAITING)
+    if held:
+        print(f"Open in another session, so they do not fail the check: {' '.join(held)}")
     word = "FAIL" if failed else "OK"
     print(f"{word}  adr-layout  {complete} of {len(results)} records are complete")
     return 1 if failed else 0

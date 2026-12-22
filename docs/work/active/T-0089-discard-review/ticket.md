@@ -51,7 +51,7 @@ The owner said yes to O2 to O9 and R1 to R5. R6 is put off.
 | R4 | Nothing is closed yet. T-0038 can be archived, but its index row is in a file another session has open. T-0035 can move into T-0040 later. The other nine have open points, so they stay |
 | R6 | Put off |
 
-O7 does not offer to delete `~/.m2`: it can hold packages that exist nowhere else. Its Docker line shows the full size, not what would be freed.
+O7 sorts caches into three classes. Only a rebuildable cache comes with a clean-up command, and only the tool's own. Docker images, `~/.m2` and other caches that can hold something unique come with a command to look inside. An unknown folder shows only its size.
 
 No row changes an accepted decision. **Undo** is `git revert`, then `sys-update` for R1 and `chezmoi apply` for R2.
 

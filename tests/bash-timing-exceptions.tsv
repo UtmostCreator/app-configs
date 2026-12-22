@@ -345,5 +345,5 @@ wait-feedback.bats	the ticker is gone afterwards on failure, and the exit code i
 wait-feedback.bats	the ticker is gone afterwards on success	Exercises real heartbeat intervals, process exit or ticker cleanup.
 wait-feedback.bats	the ticker stops by itself when its parent is killed	Exercises real heartbeat intervals, process exit or ticker cleanup.
 wait-feedback.bats	the ticker stops when a SUBSHELL caller is killed (the owner is the caller, not the top-level script)	Exercises real heartbeat intervals, process exit or ticker cleanup.
-cleanup.bats	measuring stops at the time limit and says so	Waits out a two-second measuring limit on purpose.
+cleanup.bats	measuring stops at the time limit and says so	Waits out a two-second limit on purpose; one second can run out at once, because the limit counts whole clock seconds.
 cleanup.bats	without timeout the limit still holds, through the hook's deadline runner	Waits out a one-second measuring limit on purpose.

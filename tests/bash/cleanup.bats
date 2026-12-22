@@ -291,52 +291,91 @@ STUB
 }
 
 # The preview names the largest caches. du is a stub: it answers from the
-# directory's "kb" file, and hangs when there is a "hang" file.
+# each directory's "kb" file, and hangs when there is a "hang" file.
 cache_fixture() {
   export XDG_CACHE_HOME="$HOME/.cache"
   cat > "$STUBS/du" <<'STUB'
 #!/usr/bin/env bash
-dir="${!#}"
-[[ -e "$dir/hang" ]] && exec sleep 30
-printf '%s\t%s\n' "$(cat "$dir/kb")" "$dir"
+shift
+for dir in "$@"; do
+  [[ -e "$dir/hang" ]] && exec sleep 30
+  printf '%s\t%s\n' "$(cat "$dir/kb")" "$dir"
+done
 STUB
   chmod +x "$STUBS/du"
 }
 cache() { mkdir -p "$HOME/$1"; echo "$2" > "$HOME/$1/kb"; }
 
-@test "the preview lists up to five largest caches with a clean command each, and deletes nothing" {
+# caches: only the cache part of the preview.
+caches() { sed -n '/Largest caches/,/No files deleted/p' <<<"$output"; }
+
+@test "a rebuildable cache is a candidate with the tool's own command, and nothing is deleted" {
   cache_fixture
-  cache .gradle/caches 9000000
   cache .npm/_cacache 5000000
   cache .cache/uv 4000000
-  cache .cache/go-build 3000000
-  cache .cargo/registry 2000000
-  cache .cache/pip 1000
   clean
   [ "$status" -eq 0 ]
-  local list; list="$(sed -n '/Largest caches/,/Done/p' <<<"$output" | grep 'clean:')"
-  [ "$(wc -l <<<"$list")" -eq 5 ]
-  [[ "$(head -n1 <<<"$list")" == *"8.6 GiB"*"~/.gradle/caches"*"clean: "* ]]
-  [[ "$list" == *"~/.npm/_cacache"*"clean: npm cache clean --force"* ]]
-  [[ "$list" == *"~/.cache/uv"*"clean: uv cache clean"* ]]
-  [[ "$list" != *"pip"* ]]
-  for d in .gradle/caches .npm/_cacache .cache/uv .cache/go-build .cargo/registry .cache/pip; do
-    [ -f "$HOME/$d/kb" ]
-  done
+  local list; list="$(caches)"
+  [[ "$list" == *"INFO  REBUILDABLE"*"~/.npm/_cacache"*"4.8 GiB"*"Candidate for cleanup if dependencies remain obtainable."*"Manual command: npm cache clean --force"* ]]
+  [[ "$list" == *"INFO  REBUILDABLE"*"~/.cache/uv"*"Manual command: uv cache clean"* ]]
+  [[ "$list" == *"No files deleted."* ]]
+  [ -f "$HOME/.npm/_cacache/kb" ]
+  [ -f "$HOME/.cache/uv/kb" ]
   not_called '^nix \|^mise \|^npm \|^uv \|^go '
 }
 
-@test "docker images and build cache are listed by the size docker reports" {
+@test "a cache that may hold something unique is only shown, with a command to look" {
+  cache_fixture
+  cache .m2/repository 9000000
+  cache .gradle/caches 8000000
+  cache .cargo/registry 7000000
+  clean
+  local list; list="$(caches)"
+  [[ "$list" == *"WARN  REVIEW"*"~/.m2/repository"*"8.6 GiB"*"built here"*"Inspect: ls ~/.m2/repository"* ]]
+  [[ "$list" == *"WARN  REVIEW"*"~/.gradle/caches"* ]]
+  [[ "$list" == *"WARN  REVIEW"*"~/.cargo/registry"* ]]
+  [[ "$list" != *"Manual command"* ]]
+  [[ "$list" != *"rm "* ]]
+}
+
+@test "an unclassified cache folder is never recommended for deletion, however large" {
+  cache_fixture
+  cache '.cache/some other' 90000000
+  cache .cache/uv 10
+  clean
+  local list; list="$(caches)"
+  [[ "$list" == *"WARN  UNKNOWN"*"~/.cache/some other"*"85.8 GiB"*"Contents not classified. Inspect before removal."* ]]
+  [ "$(grep -c 'Manual command' <<<"$list")" -eq 1 ]
+  [ "$(grep -c 'UNKNOWN' <<<"$list")" -eq 1 ]
+}
+
+@test "at most five known and three unknown caches are listed, largest first" {
+  cache_fixture
+  local n
+  for n in .npm/_cacache .cache/uv .cache/go-build .cargo/registry .gradle/caches .m2/repository; do cache "$n" 2000; done
+  cache .cache/pip 10
+  cache .cache/a 100; cache .cache/b 400; cache .cache/c 300; cache .cache/d 200
+  clean
+  local list; list="$(caches)"
+  [ "$(grep -c 'REBUILDABLE\|REVIEW' <<<"$list")" -eq 5 ]
+  [[ "$list" != *"~/.cache/pip"* ]]
+  [ "$(grep 'UNKNOWN' <<<"$list" | grep -o '~/.cache/.' | tr '\n' ' ')" = '~/.cache/b ~/.cache/c ~/.cache/d ' ]
+}
+
+@test "docker images are for review, its build cache is rebuildable, and its own estimate is separate" {
   cache_fixture
   cat > "$STUBS/docker" <<'STUB'
 #!/usr/bin/env bash
 printf 'docker %s\n' "$*" >> "$STUB_LOG"
-printf 'Images\t12GB\nContainers\t1MB\nLocal Volumes\t3GB\nBuild Cache\t2.5GB\n'
+printf 'Images\t12GB\t3GB (25%%)\nContainers\t1MB\t0B (0%%)\nLocal Volumes\t3GB\t3GB (100%%)\nBuild Cache\t2.5GB\t1GB\n'
 STUB
   clean
-  [[ "$output" == *"11.2 GiB"*"clean: docker image prune --all"* ]]
-  [[ "$output" == *"2.3 GiB"*"clean: docker builder prune"* ]]
-  [[ "$output" != *"volume"* ]]
+  local list; list="$(caches)"
+  [[ "$list" == *"WARN  REVIEW"*"Docker images"*"11.2 GiB"*"locally built or unavailable images"*"Docker estimates 3GB (25%) reclaimable."*"Inspect: docker image ls --all"* ]]
+  [[ "$list" == *"INFO  REBUILDABLE"*"Docker build cache"*"2.3 GiB"*"Docker estimates 1GB reclaimable."*"Manual command: docker builder prune"* ]]
+  [[ "$output" != *"olume"* ]]
+  [[ "$output" != *"image prune"* ]]
+  [[ "$output" != *"system prune"* ]]
   [ "$(grep -c '^docker ' "$STUB_LOG")" -eq 1 ]
   grep -q '^docker system df ' "$STUB_LOG"
 }

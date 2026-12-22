@@ -29,9 +29,10 @@
 # A scheduled Home Manager nix.gc timer also exists; it is owned by
 # nix/modules/common/nix-settings.nix, not by this script.
 #
-# The report also lists the five largest caches, each with the command that
-# cleans it. It only measures; it never runs those commands. Measuring stops
-# after APP_CONFIGS_CACHE_MEASURE_SECONDS (default 10).
+# The report also lists the largest caches in three classes: REBUILDABLE (names
+# the tool's own clean-up command), REVIEW and UNKNOWN (never a command that
+# deletes). It only measures and runs none of them. Measuring stops after
+# APP_CONFIGS_CACHE_MEASURE_SECONDS (default 10).
 #
 # This script NEVER runs `nix-collect-garbage -d` (delete ALL old
 # generations) — that would wipe every rollback point. If you really want
@@ -168,12 +169,38 @@ human_kb() {
   }'
 }
 
-# largest_caches — measure the known caches within one time budget.
+# cache_row KIB CLASS LABEL NOTE COMMAND — one line for sorting. The separator
+# is not white space, so an empty note stays a field.
+cache_row() { printf '%s\037%s\037%s\037%s\037%s\n' "$@"; }
+
+# show_caches MAX: rows on stdin, largest first. Only a REBUILDABLE cache gets
+# a command that deletes, and only the tool's own.
+show_caches() {
+  local max="$1" shown=0 kb class label note cmd word
+  while IFS=$'\037' read -r kb class label note cmd; do
+    ((shown < max)) || break
+    [[ -n "$kb" ]] || continue
+    if [[ "$class" == REBUILDABLE ]]; then word=INFO; else word=WARN; fi
+    printf '%s  %-11s  %s  %s\n' "$word" "$class" "$(tr -d '[:cntrl:]' <<<"$label")" "$(human_kb "$kb")"
+    case "$class" in
+      REBUILDABLE)
+        echo "      Candidate for cleanup if dependencies remain obtainable."
+        [[ -z "$note" ]] || echo "      $note"
+        echo "      Manual command: $cmd" ;;
+      REVIEW) echo "      $note"; echo "      Inspect: $cmd" ;;
+      UNKNOWN) echo "      Contents not classified. Inspect before removal." ;;
+    esac
+    shown=$((shown + 1))
+  done < <(sort -rn)
+}
+
+# largest_caches — measure the caches within one time budget.
 largest_caches() {
   local limit="${APP_CONFIGS_CACHE_MEASURE_SECONDS:-10}" cache="${XDG_CACHE_HOME:-$HOME/.cache}"
-  local lib="$HOME/Library/Caches" rows="" skipped="" deadline left out rc kb dir cmd
+  local lib="$HOME/Library/Caches" known="" unknown="" skipped="" classified=$'\n' deadline left out rc
+  local kb dir class cmd note root others type size estimate
   [[ "$limit" =~ ^[1-9][0-9]*$ ]] || limit=10
-  step "Largest caches (sys-cleanup does not delete these)"
+  step "Largest caches (space in use now, not what a cleanup would free)"
   if ! have timeout && ! have gtimeout && ! have python3; then
     log "caches not measured: needs timeout or python3"
     return
@@ -181,19 +208,27 @@ largest_caches() {
   deadline=$((SECONDS + limit))
   # docker prints decimal units; convert to KiB like du.
   if have docker; then
-    out="$(bounded "$limit" docker system df --format '{{.Type}}\t{{.Size}}' 2>/dev/null)"; rc=$?
+    out="$(bounded "$limit" docker system df --format '{{.Type}}\t{{.Size}}\t{{.Reclaimable}}' 2>/dev/null)"; rc=$?
     ((rc == 124)) && skipped=", Docker"
-    rows+="$(awk -F '\t' '
-      $1 == "Images"      { what = "Docker images";      cmd = "docker image prune --all" }
-      $1 == "Build Cache" { what = "Docker build cache"; cmd = "docker builder prune" }
-      $1 == "Images" || $1 == "Build Cache" {
-        n = $2 + 0; m = 1
-        if ($2 ~ /kB$/) m = 1e3; else if ($2 ~ /MB$/) m = 1e6; else if ($2 ~ /GB$/) m = 1e9; else if ($2 ~ /TB$/) m = 1e12
-        if (n * m >= 1024) printf "%d\t%s\t%s\n", n * m / 1024, what, cmd
-      }' <<<"$out")"$'\n'
+    while IFS=$'\t' read -r type size estimate; do
+      [[ "$type" == Images || "$type" == "Build Cache" ]] || continue
+      kb="$(awk -v s="$size" 'BEGIN {
+        m = 1
+        if (s ~ /kB$/) m = 1e3; else if (s ~ /MB$/) m = 1e6; else if (s ~ /GB$/) m = 1e9; else if (s ~ /TB$/) m = 1e12
+        printf "%d", s * m / 1024 }')"
+      ((kb > 0)) || continue
+      note="${estimate:+Docker estimates $estimate reclaimable.}"
+      if [[ "$type" == Images ]]; then
+        known+="$(cache_row "$kb" REVIEW "Docker images" "May contain locally built or unavailable images.${note:+ $note}" "docker image ls --all")"$'\n'
+      else
+        known+="$(cache_row "$kb" REBUILDABLE "Docker build cache" "$note" "docker builder prune")"$'\n'
+      fi
+    done <<<"$out"
   fi
-  # directory|command. Both the Linux and the macOS places are listed.
-  while IFS='|' read -r dir cmd; do
+  # class|directory|command|note. Both the Linux and the macOS places are
+  # listed. REBUILDABLE needs a clean-up command of the tool itself.
+  while IFS='|' read -r class dir cmd note; do
+    classified+="$dir"$'\n'
     [[ -d "$dir" ]] || continue
     left=$((deadline - SECONDS))
     rc=124
@@ -201,37 +236,50 @@ largest_caches() {
     if ((rc == 124)); then skipped+=", ${dir/#$HOME/\~}"; continue; fi
     kb="${out%%[[:space:]]*}"
     if [[ ! "$kb" =~ ^[0-9]+$ ]] || ((kb == 0)); then continue; fi
-    rows+="$kb"$'\t'"${dir/#$HOME/\~}"$'\t'"${cmd}"$'\n'
+    known+="$(cache_row "$kb" "$class" "${dir/#$HOME/\~}" "$note" "$cmd")"$'\n'
   done <<CACHES
-$HOME/.npm/_cacache|npm cache clean --force
-$cache/uv|uv cache clean
-$cache/pip|pip cache purge
-$lib/pip|pip cache purge
-$HOME/.gradle/caches|gradle --stop && rm -rf ~/.gradle/caches
-$cache/go-build|go clean -cache
-$lib/go-build|go clean -cache
-$HOME/go/pkg/mod|go clean -modcache
-$HOME/.cargo/registry|rm -rf ~/.cargo/registry
-$HOME/.local/share/pnpm/store|pnpm store prune
-$HOME/Library/pnpm/store|pnpm store prune
-$cache/yarn|yarn cache clean
-$lib/Yarn|yarn cache clean
-$cache/Homebrew|brew cleanup --prune=all
-$lib/Homebrew|brew cleanup --prune=all
-$cache/ms-playwright|rm -rf "$cache/ms-playwright"
-$lib/ms-playwright|rm -rf ~/Library/Caches/ms-playwright
-$HOME/Library/Developer/Xcode/DerivedData|rm -rf ~/Library/Developer/Xcode/DerivedData
+REBUILDABLE|$HOME/.npm/_cacache|npm cache clean --force|
+REBUILDABLE|$cache/uv|uv cache clean|
+REBUILDABLE|$cache/pip|pip cache purge|
+REBUILDABLE|$lib/pip|pip cache purge|
+REBUILDABLE|$cache/go-build|go clean -cache|
+REBUILDABLE|$lib/go-build|go clean -cache|
+REBUILDABLE|$HOME/go/pkg/mod|go clean -modcache|
+REBUILDABLE|$HOME/.local/share/pnpm/store|pnpm store prune|
+REBUILDABLE|$HOME/Library/pnpm/store|pnpm store prune|
+REBUILDABLE|$cache/yarn|yarn cache clean|
+REBUILDABLE|$lib/Yarn|yarn cache clean|
+REBUILDABLE|$cache/Homebrew|brew cleanup --prune=all|
+REBUILDABLE|$lib/Homebrew|brew cleanup --prune=all|
+REVIEW|$HOME/.m2/repository|ls ~/.m2/repository|May contain packages built here that no server has.
+REVIEW|$HOME/.gradle/caches|ls ~/.gradle/caches|May contain dependencies needed offline.
+REVIEW|$HOME/.cargo/registry|ls ~/.cargo/registry|May contain dependencies needed offline.
+REVIEW|$cache/ms-playwright|ls "$cache/ms-playwright"|May contain browser versions a project still needs.
+REVIEW|$lib/ms-playwright|ls ~/Library/Caches/ms-playwright|May contain browser versions a project still needs.
+REVIEW|$HOME/Library/Developer/Xcode/DerivedData|ls ~/Library/Developer/Xcode/DerivedData|May contain builds and logs that exist only here.
 CACHES
-  local shown=0
-  while IFS=$'\t' read -r kb dir cmd; do
-    [[ -n "$kb" ]] || continue
-    printf '   %10s  %s   clean: %s\n' "$(human_kb "$kb")" "$dir" "$cmd"
-    shown=$((shown + 1))
-    ((shown < 5)) || break
-  done <<<"$(sort -rn <<<"$rows")"
+  # Every other folder in a cache directory: its size, and no advice to delete.
+  for root in "$cache" "$lib"; do
+    others=()
+    for dir in "$root"/*; do
+      [[ -d "$dir" && ! -L "$dir" && "$classified" != *$'\n'"$dir"$'\n'* ]] && others+=("$dir")
+    done
+    ((${#others[@]} > 0)) || continue
+    left=$((deadline - SECONDS))
+    rc=124
+    if ((left > 0)); then out="$(bounded "$left" du -skx "${others[@]}" 2>/dev/null)"; rc=$?; fi
+    if ((rc == 124)); then skipped+=", other folders in ${root/#$HOME/\~}"; continue; fi
+    while IFS=$'\t' read -r kb dir; do
+      if [[ ! "$kb" =~ ^[0-9]+$ ]] || ((kb == 0)); then continue; fi
+      unknown+="$(cache_row "$kb" UNKNOWN "${dir/#$HOME/\~}" "" "")"$'\n'
+    done <<<"$out"
+  done
+  show_caches 5 <<<"$known"
+  show_caches 3 <<<"$unknown"
   if [[ -n "$skipped" ]]; then log "stopped measuring after $limit s; not measured: ${skipped#, }"
-  elif ((shown == 0)); then log "no known cache found"
+  elif [[ -z "$known$unknown" ]]; then log "no cache found"
   fi
+  log "No files deleted."
 }
 
 FREE_BEFORE="$(store_free_kb)"

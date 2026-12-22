@@ -31,6 +31,7 @@ Several ADRs compare tools but have no test result, so nobody can choose. Others
 | D14 | P0 | No Linux tool for cloud file transfer is chosen | The owner names a cloud provider, or says none is needed | [ADR-0061](../../../architecture/decisions/0061-linux-cloud-storage-transfer-and-recovery.md) |
 | D16 | P0 | The password manager for work PCs waits on employer policy | The owner checks it, then installs by hand | [ADR-0039](../../../architecture/decisions/0039-windows-work-password-manager.md) |
 | D17 | P0 | Herdr has not been compared | Five real sessions are recorded | [ADR-0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md) |
+| D19 | P0 | Tools are added but never reviewed or removed | The owner confirms the numbers in ADR-0085, and the first three-month review is finished | [ADR-0085](../../../architecture/decisions/0085-tool-selection-and-retirement.md) |
 | U04 | P0 | Beekeeper Studio, and the Mac and Windows database entries, are missing | A ticket allows them and they are declared | [ADR-0024](../../../architecture/decisions/0024-database-clients.md) |
 | U05 | P0 | IINA is not declared on macOS | It is declared and opens a video | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
 

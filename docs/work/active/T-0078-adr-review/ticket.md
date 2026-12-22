@@ -16,24 +16,24 @@ Status: pending review (the review is finished; the gap index and the owner ques
 
 ## Result
 
-All 82 ADRs were compared with the code on 2026-12-22. Each one now has a state, one next action and one person who can take it. The [ADR index](../../../architecture/decisions/index.md) shows the states and groups the records by question.
+All 85 ADRs were compared with the code on 2026-12-22. Each one now has a state, one next action and one person who can take it. The [ADR index](../../../architecture/decisions/index.md) shows the states and groups the records by question.
 
 "Resolved" here means **classified with a next step**. It does not mean the owner's choices were made for them.
 
 | State | ADRs |
 | --- | ---: |
 | Built, checks open | 22 |
-| Needs owner | 15 |
-| Partly built | 13 |
+| Needs owner | 16 |
+| Partly built | 14 |
 | Built, needs owner | 8 |
 | Needs evidence | 8 |
-| Policy | 5 |
+| Policy | 6 |
 | Selected, not built | 4 |
 | In trial | 3 |
 | Superseded | 3 |
 | Implemented | 1 |
 
-Next step belongs to: Owner 44, Agent 19, Hardware 14, None 5.
+Next step belongs to: Owner 47, Agent 19, Hardware 14, None 5.
 
 ## Scope
 
@@ -44,14 +44,14 @@ Next step belongs to: Owner 44, Agent 19, Hardware 14, None 5.
 
 ## Gap index: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 123 gaps; 5 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 133 gaps; 5 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
 
 With one priority for everything, this is the suggested order:
 
-1. **Protect data and rollback:** S01 to S06.
+1. **Protect data and rollback:** S01 to S08.
 2. **Answer the owner questions:** D01 to D04. Many other rows wait for them.
 3. **Make the laptop safe:** G01, G13, G17, G21, G27, G28, then H14.
-4. **Fix contradictions and defects:** C01 to C18.
+4. **Fix contradictions and defects:** C01 to C19.
 5. **Prove what is built on real machines:** the other H rows.
 6. **Finish decided work:** U01 to U13.
 7. **Complete daily use on Niri and the remaining comparisons:** the other G and D rows.
@@ -77,6 +77,8 @@ The B rows wait for another session's files and can be done as soon as those are
 | S04 | P0 | `sys-setup --apply` adds your user to `trusted-users`, which is equal to root | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
 | S05 | P0 | `ops/audit.sh` does not tell storage failures apart | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | S06 | P0 | Nobody has tested what an interrupted update leaves behind | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
+| S07 | P0 | Nix records new store files before they are safely on disk | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
+| S08 | P0 | The disk encryption header has no backup | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 
 ### G: Niri laptop
 
@@ -127,6 +129,11 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G41 | P0 | No secret store for system services | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G42 | P0 | Secure Boot is off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G43 | P0 | No email client decision on any system | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G44 | P0 | Old boot files can fill the 1 GiB boot partition (a check now stops the update first) | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
+| G45 | P0 | CPU microcode updates are off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G46 | P0 | No local root shell if early start-up fails | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G47 | P0 | No log viewer except `journalctl` | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G48 | P0 | Niri updates leave no log to read later | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 
 ### D: missing decisions, pages and comparisons
 
@@ -145,6 +152,8 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | D15 | P0 | The health indicator in the desktop bar waits for the monitor trial | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |
 | D16 | P0 | The password manager for work PCs waits on employer policy | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D17 | P0 | Herdr has not been compared | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D18 | P0 | The system follows a channel that skips the NixOS boot tests | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
+| D19 | P0 | Tools are added but never reviewed or removed | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 
 ### U: decided but not finished
 
@@ -211,6 +220,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | C16 | P0 | `.claude/rules/project.md` tells agents to run `bats tests/bash`, which skips the scratch `HOME` and guards in `ops/run-bats.sh` | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C17 | Done | One wrong field makes `ops/check-docs-frontmatter.py` print about 79 KB, which hides the problem | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C18 | P0 | No test compares an ADR's date, platforms and title with its index row | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| C19 | P0 | Commands print results in ten different ways | [T-0088](../T-0088-output-standard/ticket.md) |
 
 ### B: waiting for another session's edits
 
@@ -467,6 +477,9 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0080](../../../architecture/decisions/0080-linux-secret-service.md) | Linux Secret Service and keyring provider | Needs evidence | Hardware | Store and read back a secret after a laptop reboot |
 | [0081](../../../architecture/decisions/0081-autostart-apps-and-services.md) | What starts at login, at boot or on demand | Needs owner | Owner | Accept the start rules and answer the seven questions |
 | [0082](../../../architecture/decisions/0082-new-tool-and-ticket-intake.md) | New tools and tickets: a short check before work starts | Policy | Owner | Confirm the questions and risk signs |
+| [0083](../../../architecture/decisions/0083-command-output-standard.md) | Command output: one format, and a reason for every output | Partly built | Owner | Confirm the words and rules; T-0088 continues |
+| [0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) | Logs on NixOS and Niri: one store, one tool per goal | Needs owner | Owner | Answer the seven questions, first the lazyjournal trial |
+| [0085](../../../architecture/decisions/0085-tool-selection-and-retirement.md) | Tools: choose by daily value, review every three months, drop what is unused | Policy | Owner | Confirm the review times and the trial limit |
 
 ## Acceptance
 

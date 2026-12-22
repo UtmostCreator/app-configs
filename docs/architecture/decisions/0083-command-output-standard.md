@@ -1,0 +1,136 @@
+---
+adr: 83
+title: "Command output: one format, and a reason for every output"
+status: partly-decided
+date: 2026-12-22
+platforms: [cross]
+areas: [cli, output, notifications, logging]
+permits: [status-word-output, output-inventory]
+forbids: [symbol-only-status, failure-without-next-step]
+amends: []
+supersedes: []
+superseded_by: []
+related: [40, 52, 69, 74, 84, T-0050, T-0088]
+documentation:
+  schema_version: 1
+  id: ADR-0083
+  kind: adr
+  status: partly-decided
+  summary: "Command output: one format, and a reason for every output"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
+# ADR-0083: Command output: one format, and a reason for every output
+Status: partly-decided (the owner asked for one standard; the exact words and rules are proposed) · Date: 2026-12-22
+
+**Decision:** everything this repository prints follows one format, and every output has a known reader and reason. An output without a reason is removed.
+
+**Why:** the review found 95 outputs. "It failed" was written in five ways: `✗`, `FAIL`, `[MISS]`, `[ERROR]` and `[tool:error]`. Some commands printed 40 good lines around one bad one. Four gave a wrong result.
+
+**Still open:** the owner has not confirmed the words and rules below. [T-0088](../../work/active/T-0088-output-standard/ticket.md) tracks what is changed and what is left.
+
+## Owner decision
+
+Owner, 2026-12-22: "find everywhere we do output into adr and it must explain why we have it and what it looks like. we must optimize every single output to a standard."
+
+## The format
+
+```text
+FAIL  jq       not installed
+      run: sys-install
+WARN  mise     upgrade failed; log: <path>
+NOT READY: 1 missing, 1 warning, 34 ok
+```
+
+| Word | Meaning |
+| --- | --- |
+| `OK` | It works, or it is done |
+| `WARN` | It works but needs a look, or it could not be checked |
+| `FAIL` | It does not work. The command exits with an error, unless the line says `(optional)` |
+| `SKIP` | Left out on purpose. The line says why |
+| `TODO` | A person must do something, such as restart |
+| `INFO` | Useful to know; nothing to do |
+
+`PASS` means the same as `OK`. It stays where other programs match it exactly: `ops/audit.sh`, `ops/ci.sh`, the pre-push hook and the Niri checks. New commands use `OK`.
+
+## Rules
+
+1. **Result last.** The last line says what happened and whether anything changed.
+2. **A word, not only a symbol or a colour.** One status line per item; details are indented below it.
+3. **A failure gives the next step:** a command to run, or what not to do. The command must be safe when other sessions share the checkout.
+4. **Checks are quiet.** They show problems and a count. `--verbose` lists everything. Long jobs show one line per step.
+5. **Findings go to standard output.** Progress, questions and a command's own failure go to standard error.
+6. **Colour only on a terminal,** and never with `NO_COLOR`.
+7. **Exit codes:** 0 done, 1 failed, 2 wrong usage, 3 a person must act. Existing documented codes stay.
+8. **Long waits** say how long to expect, then print a line at least every 30 seconds. Step counts for `sys-update` belong to [ADR-0052](0052-sys-update-download-build-progress.md).
+9. **Data for programs** comes only from `--json`, or from a command whose whole job is to print one value.
+10. **Plain words, no secrets.** Show at most 20 log lines, only from the step that failed, and the log path.
+11. **Text that another program reads is an interface.** Write that in a comment on both sides, and change both together.
+
+### Desktop notifications
+
+The title says what happened. The text gives one fact and `Run: <command>`. Notify when something changes, not on every run. Write the same text to the journal.
+
+### Exceptions
+
+| Output | Why the format does not apply |
+| --- | --- |
+| Raw facts such as `ports`, `psmem` and `rgc` | People pipe them into other commands |
+| Prompts, status bars and picker rows | Another program draws them and expects colour |
+| Test scanners that print `file:line: detail` | Editors open that form directly |
+| `detect-host.sh`, `wsl-check.sh`, `snapshot-home.sh --print-dir` | Another script reads them |
+
+## Every output: why it exists and what it looks like
+
+The three inventories hold each output with its reader, reason, sample, readers in code and planned change: [system commands](../../work/active/T-0088-output-standard/system.md) (36), [daily helpers](../../work/active/T-0088-output-standard/helpers.md) (28) and [checks and installers](../../work/active/T-0088-output-standard/checks.md) (31). In short:
+
+| Output | Why we have it | What it looks like, or will |
+| --- | --- | --- |
+| `sys-update` | Know what worked, where it stopped and how to go back | `OK    flake check    x86_64-linux` |
+| `sys-update --selection-diff` | See what the next update adds or removes | `REMOVE (4): the next sys-update --apply would remove` |
+| `sys-install`, bootstrap | Follow a long run and find the failed step | `[wait] nix flake check: still running, 1m30s elapsed` |
+| `sys-readiness` | Am I finished, and what is left? | `FAIL  jq  not installed; run: sys-install` |
+| `ops/doctor.sh` | Are the needed tools and files here? | `[OK] doctor: 31 checks passed` |
+| `ops/audit.sh` | Find drift before it breaks an update | `WARN  dupes: duplicate rate 5.5% is above 3%` |
+| `sys-cleanup`, `sys-setup`, uninstall | Decide before anything is deleted or changed | `Nothing was changed. Run: sys-cleanup --apply` |
+| Git hooks | May this commit or push go ahead? | `[hook] FAIL  commit message: expected type(scope): summary` |
+| `ops/ci.sh`, test runner | Which step failed, and how do I repeat it? | `FAIL  bats (run: bash ops/run-bats.sh)` |
+| Niri first login and readiness | Is the new laptop safe to use? | `FAIL  Btrfs metadata occupation 90% … (optional)` |
+| Niri live USB installer | Choose the right disk and recover safely | `[06/08] System installation: up to 90 minutes` |
+| Windows bootstrap | Follow a 30-minute setup and know when it is your turn | `[bootstrap] step 1: WSL already installed` |
+| `ws-*` workspace commands | Is my workspace ready, and what do I start? | `OK    frontend  stopped; ports 3000 and 3001 are free` |
+| Login, audit and memory notifications | Learn about a problem while doing something else | `AI login needed` |
+| Prompt, tmux and Claude status lines | See branch, session and limits while working | `Opus │ Ctx 84% │ 5h 72%` |
+
+No output was found without a reason. Two parts have no reader: the exit-code triples in the live installer and a storage list that Niri prints twice. The text view of `ws-health-raw` repeats `ws-health`; the owner decides whether it goes.
+
+## Options compared
+
+| Option | Use when | Avoid when |
+| --- | --- | --- |
+| Written format plus tests (chosen) | Scripts run from the repo, from Nix and from `~/.local/bin`, in several languages | Never here |
+| One shared library for every script | All scripts can load the same file | Here: scripts built by Nix cannot load `ops/lib` |
+| A tool such as gum for all output | Rich interactive screens | First install, hooks and CI, where it is not installed yet |
+
+Scripts in `ops/` still share code: `ops/lib/update-ui.sh` for steps and `ops/lib/wait-feedback.sh` for waiting.
+
+## Consequences
+
+- A command changes when it is next edited or when T-0088 reaches it. There is no single large rewrite.
+- Tests that match old text change in the same commit. A test that says "the output does not contain WARN" must be checked by hand, because a rename makes it pass for the wrong reason.
+- To undo a change, revert its commit. No data or setting depends on the text.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Use these six words? | Yes | They cover all ten word lists in use today |
+| Replace `PASS` with `OK` everywhere? | No | Tests and guest checks match it, and readers understand both |
+| Remove the text view of `ws-health-raw`? | Yes | `ws-health` answers the same question; `--json` stays |
+
+## Sources
+
+- The three inventories above, read from the code and partly run on 2026-12-22.
+- `tests/bash/output-standard.bats` checks the shared rules.

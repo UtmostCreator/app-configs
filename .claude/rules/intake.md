@@ -15,7 +15,10 @@ Version updates and edits to existing entries do not need it.
 
 ## New tool
 
-First find the record for that **job** in the
+First check that the tool is worth having: [choosing, keeping and dropping tools](tools.md).
+Then check that it is safe:
+
+Find the record for that **job** in the
 [ADR index](../../docs/architecture/decisions/index.md). Add a row there if it
 exists. Write a new ADR only when it does not. A tool shared by several
 platforms gets one record with a row for each platform.

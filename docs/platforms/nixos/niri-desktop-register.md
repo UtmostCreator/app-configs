@@ -329,6 +329,11 @@ Evaluated `nixosConfigurations.linux-niri` at commit `8149600a`: enabled service
 | **G41** Secrets for system services, P2 | No `sops-nix` or `agenix`. ADR-0023 covers personal secrets only | `sops-nix` | New ADR, once a system service needs a secret |
 | **G42** Secure Boot, P2 | Off, and required off by the installer guide | Lanzaboote | New ADR after physical recovery works; it changes boot and recovery |
 | **G43** Email client, P2 | No ADR covers personal email on any OS | Webmail, or Thunderbird | [ADR-0033](../../architecture/decisions/0033-communication-sync-notes-and-backup.md): add a row |
+| **G44** Boot partition space, P0 | `configurationLimit` is unset and nothing prunes. `sys-update --apply` stops below 200 MB free | A retention rule that keeps protected versions | [ADR-0063](../../architecture/decisions/0063-nixos-recovery-retention.md) |
+| **G45** CPU microcode, P0 | Off for Intel and AMD | `hardware.cpu.<maker>.updateMicrocode` | None needed; confirm the CPU maker first |
+| **G46** Early start-up shell, P0 | `boot.initrd.systemd.emergencyAccess` is off and root has no password | Keep the rescue USB | [ADR-0049](../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
+| **G47** Log viewer, P0 | Only `journalctl` | lnav, and lazyjournal as a trial | [ADR-0084](../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
+| **G48** Update log, P0 | The Niri updater saves none | A private log file per run | [ADR-0084](../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
 
 ### Already owned; do not open a new ADR
 

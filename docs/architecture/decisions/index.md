@@ -60,6 +60,7 @@ What does this repo cover, and which tool owns what?
 | [0014](0014-tool-stack-recap.md) | **Tool stack recap: one owner per concern.** chezmoi, mise, Nix with Home Manager, nix-darwin and lefthook each own one job | decided | Policy | unknown | cross |
 | [0078](0078-one-owner-per-binary.md) | **One owner per installed command.** Each command has one installer; duplicates only warn | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
 | [0082](0082-new-tool-and-ticket-intake.md) | **New tools and tickets: a short check before work starts.** One record per job; eight questions, and a fuller check when a risk sign applies | partly-decided | Policy | 2026-12-22 | cross |
+| [0085](0085-tool-selection-and-retirement.md) | **Tools: choose by daily value, review every three months, drop what is unused.** Weekly need, 14-day trial, three-month review; unused tools go | partly-decided | Policy | 2026-12-22 | cross |
 | [0009](0009-two-machines-one-history.md) | **Git sync between machines: fast-forward only, desktop first.** The desktop is prepared first; each machine owns its files | decided | Policy | 2026-11-15 | cross |
 | [0018](0018-interactive-config-manager-frontend.md) | **Setup wizard: an optional frontend for choosing profile and groups.** It would sit on the existing selection and never install anything itself | proposed | Needs owner | 2026-11-16 | linux, macos |
 
@@ -150,6 +151,7 @@ What do I type in, edit with and build with?
 | [0025](0025-terminal-environment.md) | **Terminal, multiplexer, prompt and font.** Ghostty, Windows Terminal, tmux and Starship as installed | proposed | Built, needs owner | 2026-11-16 | cross, windows |
 | [0053](0053-agent-aware-terminal-workspaces-herdr.md) | **Terminal workspaces for AI agents: tmux, Herdr or Zellij.** tmux stays the default; Herdr is on trial | trial | In trial | 2026-12-03 | linux, nixos, macos, wsl |
 | [0074](0074-command-names-and-safe-defaults.md) | **Command names, previews and safe defaults.** Keep known names; new commands preview first; no `just` | proposed | Needs owner | 2026-12-22 | cross |
+| [0083](0083-command-output-standard.md) | **Command output: one format, and a reason for every output.** One format, six status words, and a reason for every output | partly-decided | Partly built | 2026-12-22 | cross |
 | [0008](0008-git-editor-per-host-profile.md) | **Git editor per host profile.** Neovim on WSL and Linux CLI hosts, `code --wait` elsewhere | decided-unverified | Selected, not built | 2026-11-15 | linux, macos, wsl |
 | [0026](0026-editors-and-ides.md) | **Code editors and IDEs by platform.** VS Code and Neovim, Android Studio on Linux, Notepad++ on Windows | partly-decided | Built, checks open | 2026-11-16 | cross, windows |
 | [0031](0031-dev-runtimes-git-clients-api-client.md) | **Dev runtimes, Git clients and API client.** Runtimes from Nix; lazygit, gh, delta and Bruno | proposed | Built, needs owner | 2026-11-16 | cross, windows |
@@ -191,12 +193,13 @@ Why is the machine slow, and what protects it?
 | [0069](0069-workstation-resource-health-and-rollout.md) | **Linux and macOS resource health monitor and alert rules.** One warn-only monitor owns health data and alerts | proposed | Needs owner | 2026-12-20 | linux, nixos, macos |
 | [0070](0070-desktop-resource-health-display.md) | **Resource health indicator in the desktop bar.** A read-only indicator that shows only real problems | proposed | Needs evidence | 2026-12-20 | linux, nixos, macos |
 | [0064](0064-niri-resource-monitoring.md) | **Linux resource monitoring tools: btop, cgroups, GPU and network.** btop and the built-in system tools; a graphical monitor is optional | partly-decided | Built, checks open | 2026-12-13 | linux, nixos |
+| [0084](0084-logs-on-nixos-and-niri.md) | **Logs on NixOS and Niri: one store, one tool per goal.** The system journal stays the only store; lazyjournal to browse, lnav to analyse | proposed | Needs owner | 2026-12-22 | linux, nixos |
 | [0059](0059-linux-system-resource-monitoring.md) | **Linux system resource monitoring and diagnostics.** Replaced by ADR-0064 | superseded | Superseded | 2026-12-08 | linux, nixos |
 | [0037](0037-system-monitoring-diagnostics-device-software.md) | **System monitoring, diagnostics and device software.** btop, Stats and TrafficMonitor Lite; driver tools stay manual | proposed | Built, needs owner | 2026-11-16 | cross, windows |
 
 ## Before writing a new ADR
 
-For a new tool, answer the [intake questions](../../../.claude/rules/intake.md) first.
+For a new tool, follow [choosing, keeping and dropping tools](../../../.claude/rules/tools.md), then answer the [intake questions](../../../.claude/rules/intake.md).
 
 1. Search the frontmatter for overlap: `grep -l "windows" docs/architecture/decisions/0*.md`, or grep the `platforms:`, `permits:` and `forbids:` lines for your keywords.
 2. Read every related ADR found, and check whether yours amends or supersedes one.

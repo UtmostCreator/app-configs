@@ -27,6 +27,7 @@ Three trust choices were made without a review. `sys-setup --apply` puts your us
 | S04 | P0 | `sys-setup --apply` adds your user to `trusted-users`, which is equal to root | The owner decides; updates still work without it, or the risk is accepted in ADR-0075 | [ADR-0075](../../../architecture/decisions/0075-nix-binary-caches-and-trust.md) |
 | C11 | P0 | Two extra Nix caches have no measured benefit | They are measured, and only useful ones stay | [ADR-0075](../../../architecture/decisions/0075-nix-binary-caches-and-trust.md) |
 | C12 | P0 | Pins for GitHub Actions, the installer and the WSL image have no owner or review date | The owner accepts an interval | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
+| D18 | P0 | The system follows `nixpkgs-unstable`, which does not wait for the NixOS boot and install tests | The owner chooses. Recommended: try `nixos-unstable`, which does wait. macOS and WSL share this input, so every host is evaluated first, and `sys-update` writes the lock | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
 | I02 | P1 | A bad dependency update is noticed only when `sys-update` runs | A scheduled check builds newer inputs in a temporary copy and only reports. It never writes the lock | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
 
 ## Order of work

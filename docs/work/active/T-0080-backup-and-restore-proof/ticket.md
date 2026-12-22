@@ -26,6 +26,7 @@ Status: proposed, P0 (written down only; no work has started)
 | --- | --- | --- | --- | --- |
 | S02 | P0 | There is no Kopia repository location or schedule, and no real project has been restored | The owner restores project files, settings and essential credential data to independent storage with the original disk unavailable, and checks contents, permissions and access privately. A backup that merely succeeded, a fixture or a same-disk snapshot does not count | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
 | S03 | P0 | Time Machine recovery has never been checked | One restore from Time Machine is recorded separately from the Kopia one | None |
+| S08 | P0 | The disk encryption header has no backup. If it is damaged, the right passphrase no longer opens the disk | Restoring a damaged header is rehearsed in an encrypted guest. The owner then saves the real one encrypted, outside the laptop and never in Git, and repeats it after a passphrase change | [ADR-0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md) |
 | B02 | P0 | ADR-0033 needs an edit, but another session holds it | Split backup into its own record and add the Kopia notes kept in ADR-0061 | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
 
 ## Order of work

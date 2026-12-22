@@ -32,8 +32,8 @@ Some guides cannot be reached by links, one checker hides its own error, and sev
 | C18 | P0 | **Mostly done 2026-12-22:** the test compares title, date and platforms. Left: the ADR-0066 heading format, with B03. Was: No test compares an ADR's date, platforms and title with its index row. Today only the ADR-0066 heading breaks the format | `adr-contract.bats` compares all three | None |
 | B01 | P0 | ADR-0014 needs an edit, but another session holds it | Plainer title "Configuration ownership: one tool per concern"; remove the pointer to superseded ADR-0060; name `linux-niri` in the system-services row | [ADR-0014](../../../architecture/decisions/0014-tool-stack-recap.md) |
 | B03 | P0 | ADR-0066 needs an edit, but another session holds it | Standard title line, a "Decision" heading and a plainer title | [ADR-0066](../../../architecture/decisions/0066-immutable-nix-verification.md) |
-| B04 | P0 | `docs/work/index.md` needs an edit, but another session holds it | Add the rows for T-0078 to T-0087, listed below | None |
-| B05 | P0 | `AGENTS.md` needs an edit, but another session holds it | Mention the new rule files for agents other than Claude | None |
+| B04 | P0 | `docs/work/index.md` needs an edit, but another session holds it | Add the rows for T-0078 to T-0088, listed below | None |
+| B05 | P0 | `AGENTS.md` needs an edit, but another session holds it | Mention the rule files for agents other than Claude. Line to add: "Before adding, comparing or removing a tool, read `.claude/rules/tools.md`; for other work, see `.claude/rules/index.md`." | None |
 | B06 | P0 | The session re-entry guide is deleted in the worktree, but the context economy guide still links to it | The guide is restored, or the link is removed | None |
 
 ## Order of work
@@ -65,6 +65,7 @@ That file was being edited by another session, so these are ready to paste:
 | [T-0085: Test and choose the remaining everyday tools](active/T-0085-everyday-tool-choices/ticket.md) | proposed, P0 | 2026-12-22 |
 | [T-0086: Give each command one installer](active/T-0086-one-installer-per-command/ticket.md) | proposed, P0 | 2026-12-22 |
 | [T-0087: Fix the Git pull setting and the failing prompt test](active/T-0087-small-git-and-prompt-defects/ticket.md) | proposed, P0 | 2026-12-22 |
+| [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | in progress, P0 | 2026-12-22 |
 ```
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

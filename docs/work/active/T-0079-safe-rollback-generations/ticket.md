@@ -33,6 +33,7 @@ An age limit can remove the only system known to work.
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | S01 | P0 | System generations can be deleted by age, although ADR-0063 keeps the running, last verified and trial systems plus three more. `ops/system-setup.sh` writes a 14-day `nix.gc`. The weekly Home Manager timer in `nix/modules/common/nix-settings.nix` and `ops/cleanup.sh --gc` delete the user's own generations after 14 days too. `docs/platforms/nixos/rebuild.md` and `docs/getting-started/install.md` recommend the same limit | The owner confirms the rule; all three paths are audited together; a test proves that protected generations survive | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
+| G44 | P0 | Nothing on the Niri laptop removes old boot files, so the 1 GiB boot partition can fill up and stop updates. Estimate: about 14 kernel updates. **Partly done 2026-12-22:** `sys-update --apply` stops before building when less than 200 MB is free | The owner confirms the retention rule, clean-up follows it, and a guest with a nearly full `/boot` still starts the old version. `configurationLimit` alone is not enough: it keeps the newest, not the protected ones | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
 
 ## Order of work
 

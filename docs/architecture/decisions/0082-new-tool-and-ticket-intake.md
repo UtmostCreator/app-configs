@@ -10,7 +10,7 @@ forbids: [tool-without-decision-record]
 amends: []
 supersedes: []
 superseded_by: []
-related: [11, 19, 21, 74, 78, T-0078]
+related: [11, 19, 21, 74, 78, 85, T-0078]
 documentation:
   schema_version: 1
   id: ADR-0082
@@ -74,7 +74,7 @@ The template (`technology-security-assessment-template.md`, in the local `copy-p
 | Remaining risk after limits are applied | The 1 to 25 score; low, medium or high is enough for one owner |
 | Approval with limits | Eight approval outcomes and separate sign-offs |
 | Removing tokens and data with the tool | Change history; Git already has it |
-| Reasons to check a tool again | A fixed review date for every tool |
+| Reasons to check a tool again | A fixed review date for every tool; [ADR-0085](0085-tool-selection-and-retirement.md) reviews them together instead |
 
 ## Consequences
 

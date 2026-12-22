@@ -28,13 +28,13 @@ Status: proposed, P0 (written down only; no work has started)
 | S03 | P0 | Time Machine recovery has never been checked | One restore from Time Machine is recorded separately from the Kopia one | None |
 | S08 | P0 | The disk encryption header has no backup. If it is damaged, the right passphrase no longer opens the disk | Restoring a damaged header is rehearsed in an encrypted guest. The owner then saves the real one encrypted, outside the laptop and never in Git, and repeats it after a passphrase change | [ADR-0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md) |
 | S09 | P0 | Nobody has shown that a backup opens without the password vault | The owner opens the repository on another computer with only the paper password, and restores the vault from it | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
-| S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | A read-only check finds every case in section 10 of ADR-0086 in test projects, and says "not known" when offline | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
+| S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | A read-only check reads the private list and finds new projects by itself. It finds every case in section 10 of ADR-0086 in test projects, and says "not known" when offline | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S11 | P0 | No backup is checked, restored or watched on a schedule | A timer backs up and checks, a sample is restored every week, and a backup missed for two days shows a warning. Failures never change an approved backup | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | B02 | P0 | ADR-0033 does not point to ADR-0086 yet. Another session holds that file | ADR-0033 keeps the tool choice and links to ADR-0086 for how to use it. The backup notes still kept in ADR-0061 move to one of the two | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
 
 ## Order of work
 
-1. The owner chooses where the Kopia repository lives, on storage separate from the laptop.
+1. The owner names the external disk for copy 1 and allows the first real repository on it.
 2. Back up one real project, its settings and the credential data needed to use it.
 3. Restore them to separate storage without using the original disk. Check contents, permissions and access in private.
 4. Do one separate restore from Time Machine on the Mac.
@@ -50,6 +50,6 @@ Btrfs snapshots, which are not backups. Never write a password, key or private p
 
 ## Next step
 
-**Owner:** choose the backup location. Recommended: finish this before personal data moves to the Niri laptop.
+**Owner:** name the external disk, and allow the first real repository on it. Recommended: finish this before personal data moves to the Niri laptop.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

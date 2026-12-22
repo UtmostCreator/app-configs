@@ -14,7 +14,7 @@ documentation:
 
 # Kopia 0.23.1 with dummy data
 
-Run on Linux on 2026-12-22, in a scratch folder with its own home and settings. Every file and password was made up. No real backup, disk or cloud storage was used.
+Run on Linux on 2026-12-22, in a scratch folder with its own home and settings. Every file and password was made up. No real backup, disk or cloud storage was used. The results that ADR-0086 depends on are now a [test](../../../../../nix/tests/kopia-behaviour.sh) in `nix flake check`.
 
 | Question | Result |
 | --- | --- |
@@ -27,11 +27,14 @@ Run on Linux on 2026-12-22, in a scratch folder with its own home and settings. 
 | Does a pin change anything? | The snapshot ID changes. The root object ID stays the same |
 | Which files change with the password? | Two: `kopia.repository` and `kopia.blobcfg` |
 | Does the old password open an earlier copy? | Yes |
-| Does `sync-to --must-exist` stop when the folder is missing? | Yes, exit 1 |
+| Does `sync-to` stop when the folder is missing? | Yes, exit 1, also without `--must-exist`. With it, an empty folder is refused too, so the first copy must leave it out |
+| Does `sync-to` copy damaged data? | **Yes, exit 0.** Only a full check of the new copy finds it. An earlier good copy stays good |
+| Does the old snapshot ID work after a pin? | No |
+| Do three pinned snapshots survive clean-up? | Yes, with the policy set to keep only the latest one |
 | Does a restore overwrite existing files? | **Yes, by default.** With `--no-overwrite-files` it stops at the first existing file |
-| Does it notice a file that changes while it is read? | No warning, exit 0. One attempt; the overlap was not measured |
+| Does it notice a file that changes while it is read? | No warning, exit 0, no error count. Comparing size, times and inode before and after finds it, even when the old date is put back |
 | Are cache folders skipped? | Yes, when they hold a `CACHEDIR.TAG` |
 | Does `snapshot estimate` list skipped files? | Yes, for files matched by `.kopiaignore` |
 | Does a Git project come back complete? | Yes: stash, changed and new files, ignored file and local branch. `git fsck` passed. Only `.git/index` differed, after `git status` had refreshed it |
 
-**Not tested:** real data, macOS, cloud storage, object lock, interrupted runs, a full disk, and whether `sync-to` copies damage.
+**Not tested:** real data, macOS, cloud storage, object lock, interrupted runs, and a full disk.

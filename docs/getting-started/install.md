@@ -620,6 +620,8 @@ itself.
 
 ### Undo an update
 
+Not sure this is the right undo? See [which undo do I need?](../reference/glossary.md#which-undo-do-i-need)
+
 Every applied run records a rollback handle (Home Manager generation, pinned by
 a GC root so garbage collection cannot remove it; `flake.lock` backup; dotfiles
 snapshot) and the phase it reached:
@@ -665,6 +667,8 @@ generations) — that would wipe every rollback point. Run that yourself only if
 you are certain.
 
 ### Declarative GC (already configured)
+
+> **Conflicts with [ADR-0063](../architecture/decisions/0063-nixos-recovery-retention.md).** The 14-day limit can delete the last system known to work. Do not copy it until [T-0079](../work/active/T-0079-safe-rollback-generations/ticket.md) is done.
 
 `nix/modules/common/nix-settings.nix` declares scheduled GC
 (`nix.gc`, weekly, `--delete-older-than 14d`, matching `KEEP_DAYS` in

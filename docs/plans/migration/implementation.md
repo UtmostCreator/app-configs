@@ -1163,8 +1163,8 @@ if ! command -v nix >/dev/null 2>&1; then
     log "Would install Nix (Determinate Systems)"
   else
     log "Installing Nix..."
-    curl --proto '=https' --tlsv1.2 -sSf -L \
-      https://install.determinate.systems/nix | sh -s -- install --no-confirm
+    # Pinned version, checked against its SHA-256 before it runs.
+    . ops/lib/bootstrap-nix.sh && bootstrap_install_nix || exit 1
     . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
   fi
 else

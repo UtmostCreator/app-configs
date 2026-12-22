@@ -141,7 +141,7 @@ Rationale and boundaries: [`tool-ownership.md`](docs/architecture/tool-ownership
 | `sys-readiness` | no | Is this host fully configured? |
 | `bash ops/update-all.sh` | no | Report the full update plan |
 | `sys-update` | **yes** | Update apps, CLI packages, dotfiles and hooks |
-| `sys-update rollback` | **yes** | Switch Home Manager back to the previous generation and restore `flake.lock` (takes the update lock) |
+| `sys-update rollback` | **yes** | Undo an update. The effect differs on the Niri laptop and the Mac: [which undo do I need?](docs/reference/glossary.md#which-undo-do-i-need) |
 | `sys-update-log` | no | Show the last update run's log (fish) |
 | `sys-setup` / `sudo sys-setup --apply` | no / **yes** | Preview / apply the NixOS system layer and rebuild |
 | `sys-cleanup` | **yes** | De-dup the Nix store and prune caches; keeps all rollbacks |

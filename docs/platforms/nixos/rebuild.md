@@ -83,6 +83,8 @@ this repo manages, or changing dotfiles — those are `home-manager switch` +
 Add to `/etc/nixos/configuration.nix` (inside the top-level attrset), then
 rebuild. This wires the three things this repo recommends at the system level:
 
+> **Conflicts with [ADR-0063](../../architecture/decisions/0063-nixos-recovery-retention.md).** The 14-day limit can delete the last system known to work. Do not copy it until [T-0079](../../work/active/T-0079-safe-rollback-generations/ticket.md) is done.
+
 ```nix
 {
   # 1. fish as a registered shell + the login shell for your user.

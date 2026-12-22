@@ -21,13 +21,15 @@ the topic you need.
 | When | Read |
 |------|------|
 | Setting up a clean machine | [`bootstrap.md`](getting-started/bootstrap.md) |
+| Undoing an update, or looking up a word | [Which undo do I need?](reference/glossary.md#which-undo-do-i-need) and the [glossary](reference/glossary.md) |
+| Why something was chosen, and what is still open | [Decision records](architecture/decisions/index.md) and the [gap index](work/active/T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) |
 | Understanding who owns what tool | [`architecture/tool-ownership.md`](architecture/tool-ownership.md) |
 | Listing every dev CLI tool | [`software-and-cli-tools.md`](../repo-docs/software-and-cli-tools.md) |
 | Search books and verify semantic indexing | [QMD library](guides/qmd-library.md) |
 | Find code symbols and callers or refresh the repository graph | [Codebase Memory MCP](guides/codebase-memory-mcp.md) |
 | Shell prompt / zsh / starship | [`shell-setup.md`](guides/shell-setup.md) |
 | 1Password vault secrets: `op` references and the composer wrapper | [`1password-vault-secrets.md`](guides/1password-vault-secrets.md) |
-| Neovim | [`nvim-setup.md`](reference/nvim/setup.md) |
+| Neovim | [`nvim-setup.md`](reference/nvim/setup.md), [key bindings](reference/nvim/keymap.md) and [cheat sheet](reference/nvim/cheatsheet.md) |
 | Karabiner / keyboard remapping (macOS) | [`keyboard.md`](reference/keyboard.md) |
 | Terminal scrollback: Ghostty, tmux, VS Code, Windows Terminal limits | [`terminal-scrollback.md`](reference/terminal-scrollback.md) |
 | Microsoft Teams not sending or reactions reverting (macOS) | [`teams-troubleshooting.md`](guides/teams-troubleshooting.md) |
@@ -35,6 +37,11 @@ the topic you need.
 | OpenClaw Telegram bot: secrets, pairing, service (Linux desktop) | [`openclaw-telegram.md`](guides/openclaw-telegram.md) |
 | Reach local services from another device over Tailscale (NixOS desktop): rules, audit, safe sharing | [`tailscale-local-services.md`](guides/tailscale-local-services.md) |
 | Kanto ORA4 / USB audio validation | [`ora4-audio.md`](reference/ora4-audio.md) |
+| Which apps are installed on which system | [App catalogue](reference/app-catalog.md) |
+| Which app opens a file or link | [Default apps](reference/default-apps.md) |
+| What the personal and work profiles include | [Profiles](reference/profiles.md) |
+| Clock or time zone is wrong | [System time zone](guides/system-timezone.md) |
+| Windows clean-up with WinUtil | [WinUtil](platforms/windows/winutil.md) |
 | VS Code extensions | [`vscode-extensions.md`](../repo-docs/vscode-extensions.md) |
 | CLI shortcuts: abbreviations, git aliases, ports/logs/process helpers | [`cli-shortcuts.md`](reference/cli-shortcuts.md) |
 | How bugs are found: every check, the bug types it catches, where it runs (`mise run audit`) | [`bug-detection.md`](reference/bug-detection.md) |
@@ -44,7 +51,7 @@ the topic you need.
 | Windows 11 fresh setup: local account, Brave, Git, SSH key, Claude Code | [`windows/setup.md`](platforms/windows/setup.md) |
 | WSL2 setup: wsl.conf, install, readiness checks, macOS differences | [`wsl/setup.md`](platforms/wsl/setup.md) |
 | Windows vs WSL2 choices: edition, where to run Claude, Docker, reboots, restore points | [`wsl/windows-and-wsl.md`](platforms/wsl/windows-and-wsl.md) |
-| Persistent SSH agent (Linux / macOS / WSL) | [`unix/QUICKSTART.md`](getting-started/unix-quickstart.md) and [`unix/ssh-agent-setup.md`](guides/ssh-agent-setup.md) |
+| Persistent SSH agent (Linux / macOS / WSL) | [`unix/QUICKSTART.md`](getting-started/unix-quickstart.md) and [`unix/ssh-agent-setup.md`](guides/ssh-agent-setup.md); short [snippets](reference/ssh-agent-snippets.md) |
 | Per-project VS Code workspace template | [`templates/vscode/`](../repo-docs/templates/vscode) |
 
 ## Convention

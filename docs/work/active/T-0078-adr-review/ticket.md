@@ -16,14 +16,14 @@ Status: pending review (the review is finished; the gap index and the owner ques
 
 ## Result
 
-All 85 ADRs were compared with the code on 2026-12-22. Each one now has a state, one next action and one person who can take it. The [ADR index](../../../architecture/decisions/index.md) shows the states and groups the records by question.
+All 86 ADRs were compared with the code on 2026-12-22. Each one now has a state, one next action and one person who can take it. The [ADR index](../../../architecture/decisions/index.md) shows the states and groups the records by question.
 
 "Resolved" here means **classified with a next step**. It does not mean the owner's choices were made for them.
 
 | State | ADRs |
 | --- | ---: |
 | Built, checks open | 23 |
-| Needs owner | 15 |
+| Needs owner | 16 |
 | Partly built | 16 |
 | Built, needs owner | 7 |
 | Needs evidence | 8 |
@@ -33,7 +33,7 @@ All 85 ADRs were compared with the code on 2026-12-22. Each one now has a state,
 | Superseded | 3 |
 | Implemented | 1 |
 
-Next step belongs to: Owner 46, Agent 20, Hardware 14, None 5.
+Next step belongs to: Owner 47, Agent 20, Hardware 14, None 5.
 
 ## Scope
 
@@ -44,11 +44,11 @@ Next step belongs to: Owner 46, Agent 20, Hardware 14, None 5.
 
 ## Gap index: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 136 gaps; 6 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 139 gaps; 6 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
 
 With one priority for everything, this is the suggested order:
 
-1. **Protect data and rollback:** S01 to S08.
+1. **Protect data and rollback:** S01 to S11.
 2. **Answer the owner questions:** D01 to D04. Many other rows wait for them.
 3. **Make the laptop safe:** G01, G13, G17, G21, G27, G28, then H14.
 4. **Fix contradictions and defects:** C01 to C21.
@@ -79,6 +79,9 @@ The B rows wait for another session's files and can be done as soon as those are
 | S06 | P0 | Nobody has tested what an interrupted update leaves behind | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | S07 | P0 | Nix records new store files before they are safely on disk | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | S08 | P0 | The disk encryption header has no backup | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| S09 | P0 | Nobody has shown that a backup opens without the password vault | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| S11 | P0 | No backup is checked, restored or watched on a schedule | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 
 ### G: Niri laptop
 
@@ -230,7 +233,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
 | B01 | P0 | ADR-0014: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| B02 | P0 | ADR-0033: edit still needed | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| B02 | P0 | ADR-0033 does not point to ADR-0086 yet | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | B03 | P0 | ADR-0066: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | B04 | P0 | `docs/work/index.md`: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | B05 | P0 | `AGENTS.md`: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
@@ -485,6 +488,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0083](../../../architecture/decisions/0083-command-output-standard.md) | Command output: one format, and a reason for every output | Partly built | Owner | Confirm the words and rules; T-0088 continues |
 | [0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) | Logs on NixOS and Niri: one store, one tool per goal | Needs owner | Owner | Answer the seven questions, first the lazyjournal trial |
 | [0085](../../../architecture/decisions/0085-tool-selection-and-retirement.md) | Tools: choose by daily value, review every three months, drop what is unused | Policy | Owner | Confirm the review times and the trial limit |
+| [0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) | Backups: what to save, how to prove it and how to recover | Needs owner | Owner | Choose where the two copies live |
 
 ## Acceptance
 

@@ -84,12 +84,13 @@ How do I set up, update or check a machine?
 
 ### Recovery and backup
 
-How do I get back to a working state? Backup is part of ADR-0033.
+How do I get back to a working state? ADR-0033 chose the backup tools; ADR-0086 says how to use Kopia.
 
 | ID | Decision in one line | Status | State | Date | Platforms |
 |----|----------------------|--------|-------|------|-----------|
 | [0063](0063-nixos-recovery-retention.md) | **Which NixOS generations to keep for rollback.** Never delete by age alone; keep at least three. The weekly timers are fixed, count-based pruning is not built | decided-unverified | Partly built | 2026-12-13 | nixos |
 | [0007](0007-safety-net-restore-points-and-pinned-downloads.md) | **WSL setup recovery: restore points, exports and pinned downloads.** Restore point, exports and a pinned image give three separate ways back | decided | Built, checks open | 2026-11-15 | windows, wsl |
+| [0086](0086-backup-scope-verification-and-recovery.md) | **Backups: what to save, how to prove it and how to recover.** Two encrypted Kopia copies; a backup counts only after a compared restore | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
 
 ### Windows and WSL
 

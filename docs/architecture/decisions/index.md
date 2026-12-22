@@ -139,7 +139,7 @@ How are disks laid out, encrypted and cleaned?
 | [0038](0038-disko-nixos-anywhere-fresh-hosts.md) | **Disk layout for new NixOS installs (Disko, LUKS2).** Pinned Disko with a separate boot partition, LUKS2 and ext4 | decided-unverified | Partly built | 2026-11-22 | nixos |
 | [0051](0051-nixos-ext4-vs-btrfs.md) | **Filesystem for new NixOS installs: Btrfs over ext4.** ext4 stays the default until a real disk passes | decided-unverified | Built, checks open | 2026-12-03 | nixos |
 | [0072](0072-luks-trim-on-encrypted-disks.md) | **TRIM on encrypted SSDs (LUKS discards).** Allow TRIM through LUKS after a trial; off until the owner accepts the privacy cost | proposed | Needs owner | 2026-12-22 | nixos |
-| [0056](0056-linux-disk-usage-and-storage-investigation.md) | **Linux disk usage tools.** Install nothing new; run gdu on demand | proposed | Needs owner | 2026-12-08 | linux, nixos |
+| [0056](0056-linux-disk-usage-and-storage-investigation.md) | **Linux disk usage tools.** Install nothing new; run gdu on demand | decided | Policy | 2026-12-08 | linux, nixos |
 | [0040](0040-macos-home-layout-and-cleanup-policy.md) | **macOS home folders and report-only cleanup.** Add Scratch and Archive; nothing is deleted automatically | proposed | Needs owner | 2026-11-20 | macos |
 
 ### Shell, editors and developer tools
@@ -172,7 +172,7 @@ Which app do I use for this job?
 | [0027](0027-launcher-clipboard-windows-input-macos-ux.md) | **Launcher, clipboard, window and input tools by platform.** Raycast and PowerToys on Windows; macOS tools recorded as installed | partly-decided | Partly built | 2026-11-16 | cross, windows |
 | [0028](0028-files.md) | **Disk usage, duplicate finders and archives by platform.** GrandPerspective and WizTree for disk usage; duplicates and archives by platform | partly-decided | Built, checks open | 2026-11-16 | cross, windows |
 | [0079](0079-file-managers-by-platform.md) | **File managers by platform.** Double Commander is optional and stays until something stronger replaces it | partly-decided | Built, checks open | 2026-12-22 | cross, windows |
-| [0055](0055-linux-file-search-navigation-and-archives.md) | **Linux file-name search and archive tools.** Test the launcher search first; run Ouch on demand | proposed | Needs evidence | 2026-12-08 | linux, nixos |
+| [0055](0055-linux-file-search-navigation-and-archives.md) | **Linux file-name search and archive tools.** No archive tool is installed; test the launcher search first | partly-decided | Policy | 2026-12-08 | linux, nixos |
 | [0036](0036-screenshots-media-images-and-pdf.md) | **Screenshots, media players, image editors and PDF apps per OS.** Flameshot, Preview, IINA and Paint.NET, by platform | partly-decided | Partly built | 2026-11-16 | cross, windows |
 | [0057](0057-wayland-screenshots-and-image-editing.md) | **Linux screenshots and image editing.** Keep Flameshot; test Satty and Swappy | proposed | Needs evidence | 2026-12-08 | linux, nixos |
 | [0058](0058-linux-document-and-pdf-productivity.md) | **Linux PDF viewing, annotation and page tools.** Keep Brave for reading; test Okular and PDF Arranger | proposed | Needs evidence | 2026-12-08 | linux, nixos |

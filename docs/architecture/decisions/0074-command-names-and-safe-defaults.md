@@ -53,9 +53,11 @@ The Niri refusal of `--gc` protects retained generations ([ADR-0063](0063-nixos-
 
 ## Owner decisions
 
-On 2026-12-22 the owner pasted a review as their answer. It says "I would approve O2–O9 and R1–R5, but with several acceptance conditions". In [T-0089](../../work/active/T-0089-discard-review/ticket.md#approved-on-2026-12-22), O3 is `--dry-run`, R2 the second names and R3 the removal of `cleanup:gc`. The review was not written by the owner, so the owner should confirm this reading.
+On 2026-12-22 the owner pasted a review as their answer. It says "I would approve O2–O9 and R1–R5, but with several acceptance conditions". In [T-0089](../../work/active/T-0089-discard-review/ticket.md#approved-on-2026-12-22), O3 is `--dry-run`, R2 the second names and R3 the removal of `cleanup:gc`.
 
-Later the same day the owner asked to "possibly start command imolementation changes where we identified stronger command stack list and names". That starts the work. It does not answer the open questions below.
+The owner was then asked directly whether that was their yes. The answer they sent says: "Yes, I explicitly confirm approval for adding `--dry-run`, removing duplicate command names and removing `cleanup:gc`". It also says: "Show me the eight ADR-0074 naming rules before treating them as fully approved."
+
+The owner had also asked to "possibly start command imolementation changes where we identified stronger command stack list and names". That starts the work. It does not answer the open questions below.
 
 ## Proposed decision
 
@@ -126,7 +128,6 @@ New commands become predictable. The cost is one hidden old name and new habits 
 
 | Question | Recommended | Why |
 | --- | --- | --- |
-| Confirm that the pasted review was your yes to O3, R2 and R3? | Yes | They are built, but not active yet |
 | Keep the old name `vscode:extensions` until 2027-03-22? | Yes | The date was chosen by the agent: one three-month review |
 | Adopt the eight naming rules for new commands? | Yes | They cost nothing until a command is added |
 | Should bare `sys-update` keep applying on standalone hosts? | Yes, for now | It already asks first, and changing a daily habit needs its own trial |

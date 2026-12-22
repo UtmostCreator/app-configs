@@ -1,7 +1,7 @@
 ---
 adr: 55
 title: "Linux file-name search and archive tools"
-status: proposed
+status: partly-decided
 date: 2026-12-08
 platforms: [linux, nixos]
 areas: [search, archives, productivity]
@@ -15,7 +15,7 @@ documentation:
   schema_version: 1
   id: ADR-0055
   kind: adr
-  status: proposed
+  status: partly-decided
   summary: "Linux file-name search and archive tools"
   review:
     approval_ref: unknown
@@ -23,13 +23,15 @@ documentation:
 ---
 
 # ADR-0055: Linux file-name search and archive tools
-Status: proposed · Date: 2026-12-08
+Status: partly-decided · Date: 2026-12-08
 
-**Proposal:** test the file search that Vicinae already provides. Trial FSearch only if it falls short. Do not install Ouch: run it once with `nix run nixpkgs#ouch` when a format is unfamiliar.
+**Decision:** install no archive tool. Run Ouch once with `nix run nixpkgs#ouch` when a format is unfamiliar.
+
+**Proposal:** test the file search that Vicinae already provides. Trial FSearch only if it falls short.
 
 **Why:** a second file indexer costs disk space and exposes file names twice. Ouch passed its test, but there is no weekly need for it, as asked by [ADR-0085](0085-tool-selection-and-retirement.md).
 
-**Still open:** file search is not measured, and the owner has approved nothing.
+**Still open:** file search is not measured or decided.
 
 Amends ADR-0028 (Linux archive tools). Amended by ADR-0079, which took over file managers on 2026-12-22. Duplicate finders moved to [ADR-0028](0028-files.md#linux-duplicate-finders-compared).
 
@@ -77,6 +79,10 @@ Version 0.8.3, with throw-away files. It was fetched, not installed.
 
 FSearch has only an earlier paper estimate, which did not include Vicinae.
 
+## Owner decision
+
+On 2026-12-22 the owner was asked, and sent this answer: "Do not install additional disk or archive tools. Use them on demand when necessary."
+
 ## Proposed decision
 
 Test Vicinae file search against the criteria below, then trial FSearch only for a named gap. Run Ouch on demand and do not declare it. Retain the existing command-line tools.
@@ -107,4 +113,3 @@ The archive part is measured and the search part is not. This is not an approval
 | Question | Recommended | Why |
 |---|---|---|
 | Is a dedicated file-search app wanted beside Vicinae? | Not unless Vicinae fails the test | It would be a second index of the same folders. |
-| Leave Ouch out, and run it on demand? | Yes | It works, but there is no weekly need. |

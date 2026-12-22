@@ -23,17 +23,17 @@ All 86 ADRs were compared with the code on 2026-12-22. Each one now has a state,
 | State | ADRs |
 | --- | ---: |
 | Built, checks open | 23 |
-| Needs owner | 16 |
+| Needs owner | 15 |
 | Partly built | 17 |
 | Built, needs owner | 7 |
-| Needs evidence | 7 |
-| Policy | 6 |
+| Needs evidence | 6 |
+| Policy | 8 |
 | Selected, not built | 3 |
 | In trial | 3 |
 | Superseded | 3 |
 | Implemented | 1 |
 
-Next step belongs to: Owner 48, Agent 19, Hardware 14, None 5.
+Next step belongs to: Owner 47, Agent 19, Hardware 14, None 6.
 
 ## Scope
 
@@ -457,8 +457,8 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0052](../../../architecture/decisions/0052-sys-update-download-build-progress.md) | Show progress and timings during sys-update | Needs owner | Owner | Approve stage counts and timings only |
 | [0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md) | Terminal workspaces for AI agents: tmux, Herdr or Zellij | In trial | Owner | Use Herdr for five sessions and compare |
 | [0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md) | Linux memory limits, swap safety and workload isolation | Built, needs owner | Owner | Accept items 1, 4 and 7 |
-| [0055](../../../architecture/decisions/0055-linux-file-search-navigation-and-archives.md) | Linux file-name search and archive tools | Needs evidence | Agent | Test Vicinae file search first |
-| [0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md) | Linux disk usage tools | Needs owner | Owner | Accept: install nothing new |
+| [0055](../../../architecture/decisions/0055-linux-file-search-navigation-and-archives.md) | Linux file-name search and archive tools | Policy | Agent | Test Vicinae file search first |
+| [0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md) | Linux disk usage tools | Policy | None | Nothing |
 | [0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) | Linux screenshots and image editing | Needs evidence | Agent | Test Satty and Swappy against Flameshot |
 | [0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md) | Linux PDF viewing, annotation and page tools | Needs evidence | Agent | Test annotate, fill, save and reopen with dummy PDFs |
 | [0059](../../../architecture/decisions/0059-linux-system-resource-monitoring.md) | Linux system resource monitoring and diagnostics | Superseded | None | Replaced by ADR-0064 |

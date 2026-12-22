@@ -1,7 +1,7 @@
 ---
 adr: 56
 title: "Linux disk usage tools"
-status: proposed
+status: decided
 date: 2026-12-08
 platforms: [linux, nixos]
 areas: [storage, diagnostics, disk-usage, cli]
@@ -15,7 +15,7 @@ documentation:
   schema_version: 1
   id: ADR-0056
   kind: adr
-  status: proposed
+  status: decided
   summary: "Linux disk usage tools"
   review:
     approval_ref: unknown
@@ -23,13 +23,13 @@ documentation:
 ---
 
 # ADR-0056: Linux disk usage tools
-Status: proposed · Date: 2026-12-08
+Status: decided · Date: 2026-12-08
 
-**Proposal:** keep QDirStat and dust, and install nothing new. When you want to look around interactively, start gdu once with `nix run nixpkgs#gdu -- --no-delete PATH`.
+**Decision:** keep QDirStat and dust, and install nothing new. When you want to look around interactively, start gdu once with `nix run nixpkgs#gdu -- --no-delete PATH`.
 
 **Why:** dua, gdu and ncdu gave the same totals in under a second, and there is no weekly need for one. [ADR-0085](0085-tool-selection-and-retirement.md) installs a tool only for a weekly need.
 
-**Still open:** the owner has approved nothing. Speed on a cold cache and Btrfs shared extents were not measured.
+**Still open:** nothing. Speed on a cold cache and Btrfs shared extents were not measured; that matters only if a tool is installed later.
 
 Amends ADR-0028 (Linux disk usage) and ADR-0037. This record owns the Linux comparison. ADR-0028 keeps macOS and Windows.
 
@@ -82,14 +82,16 @@ A small test folder held a hard link, a sparse file, a symlink and an unreadable
 
 Not measured: a cold cache, other mounts inside the folder, Btrfs shared extents and the graphical tools. The earlier paper scores are dropped, because the measurements replace them.
 
-## Proposed decision
+## Owner decision
+
+On 2026-12-22 the owner was asked, and sent this answer: "Do not install additional disk or archive tools. Use them on demand when necessary."
+
+## Decision
 
 1. Keep dust for a quick overview and QDirStat for a picture.
 2. Run gdu on demand with `--no-delete`. Declare it only if you use it every week.
 3. Do not add Duf or Dysk. `df -h` is enough with one filesystem.
 4. Keep QDirStat until SquirrelDisk has reproducible packaging, a disabled updater and a clear advantage.
-
-Existing accepted owner decisions remain in force; this is a proposed refinement.
 
 ## Acceptance criteria and trial plan
 
@@ -97,21 +99,8 @@ Existing accepted owner decisions remain in force; this is a proposed refinement
 - [x] P1: Three warm runs on one folder: time, peak memory, errors, hard links, symlinks and sparse files.
 - [ ] P1: Cold runs, other mounts, apparent against allocated size, Btrfs shared extents, and `df` with inodes. Needed only before a tool is installed for good.
 - [ ] P1: Package size and update owner of the graphical tools.
-- [ ] P2: Select one interactive and one graphical tool, or keep the baseline. The proposal above keeps the baseline and waits for the owner.
+- [x] P2: Select one interactive and one graphical tool, or keep the baseline. The owner keeps the baseline.
 
 ## Consequences and rollback
 
 Remove optional declarations; keep QDirStat, Dust, native diagnostics and all data/snapshots.
-
-Installation, defaults, permissions and removals remain deferred.
-
-## Completion
-
-The comparison is measured, but it is not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision.
-
-## Open decisions
-
-| Question | Recommended | Why |
-|---|---|---|
-| Install no new disk usage tool, and run gdu on demand? | Yes | The tools gave the same totals, and there is no weekly need. |
-| Delete the hand-installed `gdu` in `~/.local/bin` on the desktop? | Yes | Nothing updates it, and `nix run` gives a current one. |

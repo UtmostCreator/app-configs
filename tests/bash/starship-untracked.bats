@@ -8,6 +8,8 @@ setup() {
     export XDG_CACHE_HOME="$HOME/.cache"
     export STARSHIP_CONFIG="$BATS_TEST_DIRNAME/../../home/dot_config/starship/starship.toml"
     export GIT_CONFIG_NOSYSTEM=1
+    # Starship prints no prompt when TERM=dumb, which agent shells and CI may set.
+    export TERM=xterm-256color
     mkdir -p "$HOME" "$BATS_TEST_TMPDIR/repo"
     git init -q "$BATS_TEST_TMPDIR/repo"
     cd "$BATS_TEST_TMPDIR/repo"

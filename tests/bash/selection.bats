@@ -75,6 +75,8 @@ setup_file() {
     done
     # linux-desktop: empty vs default, the host with the personal profile.
     record_bg drv-empty-linux-desktop err-drv-empty-linux-desktop drv linux-desktop empty
+    record_bg groups-linux-desktop.json err-groups-linux-desktop hmjson linux-desktop default myConfig.groups
+    record_bg groups-linux-cli.json err-groups-linux-cli hmjson linux-cli dual-pane-off myConfig.groups
     for f in default media-go-off all-false; do
         record_bg "pkgs-$f.json" "err-pkgs-$f" pkgs linux-cli "$f"
     done
@@ -294,13 +296,11 @@ pk() { cat "$BATS_FILE_TMPDIR/pkgs-$1.json"; }
 }
 
 @test "dualPane is offered only where there is a desktop, and a file that names it still works elsewhere" {
-    run --separate-stderr hmjson linux-desktop default myConfig.groups
-    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
-    run jq -e '.dualPane == true' <<<"$output"
+    [ -s "$BATS_FILE_TMPDIR/groups-linux-desktop.json" ] || { cat "$BATS_FILE_TMPDIR/err-groups-linux-desktop"; return 1; }
+    run jq -e '.dualPane == true' "$BATS_FILE_TMPDIR/groups-linux-desktop.json"
     [ "$status" -eq 0 ]
-    run --separate-stderr hmjson linux-cli dual-pane-off myConfig.groups
-    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
-    run jq -e 'has("dualPane") | not' <<<"$output"
+    [ -s "$BATS_FILE_TMPDIR/groups-linux-cli.json" ] || { cat "$BATS_FILE_TMPDIR/err-groups-linux-cli"; return 1; }
+    run jq -e 'has("dualPane") | not' "$BATS_FILE_TMPDIR/groups-linux-cli.json"
     [ "$status" -eq 0 ]
 }
 

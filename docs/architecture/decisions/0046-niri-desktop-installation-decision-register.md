@@ -10,7 +10,7 @@ forbids: [unapproved-live-cutover, assumed-shell-selection, duplicate-service-ow
 amends: []
 supersedes: []
 superseded_by: []
-related: [6, 9, 12, 13, 21, 22, 23, 25, 26, 27, 28, 33, 36, 38, 40, 41, 45, 47, 48, 49, 50, 54, T-0029, T-0030, T-0031, T-0032, T-0033, T-0042, T-0064, T-0075]
+related: [6, 9, 12, 13, 21, 22, 23, 25, 26, 27, 28, 33, 36, 38, 40, 41, 45, 47, 48, 49, 50, 54, 71, T-0029, T-0030, T-0031, T-0032, T-0033, T-0042, T-0064, T-0075]
 documentation:
   schema_version: 1
   id: ADR-0046
@@ -303,6 +303,37 @@ flowchart TD
 - [ ] When a gap is resolved, change its owner ADR/ticket **first**, then this matrix and any stale cross-references **in the same change**. Avoid a separate ADR when a narrow amendment suffices.
 - [ ] `tests/bash/adr-contract.bats`, link validation, relevant Nix evaluation and `bash ops/validate-config.sh` pass. This documentation update alone does not claim these runtime/build tests have run.
 - [ ] No bootloader, disk, greeter, desktop services, live host or permanent session is changed by this ADR. A separate human-approved implementation and recovery gate remains mandatory.
+
+## Tool coverage audit (2026-12-22)
+
+Evaluated `nixosConfigurations.linux-niri` at commit `8149600a`: enabled services, system packages and the user's Home Manager packages. This shows what the configuration declares, not what a laptop runs. Named candidates exist in the pinned nixpkgs. Nothing here is selected or approved for installation.
+
+### Missing on Niri, with no decision or an incomplete one
+
+| Gap | Found | Candidate | Owner and next step |
+| --- | --- | --- | --- |
+| **G30** Firmware updates and drive health, P1 | The host imports `desktop-stability.nix` but leaves it disabled, so `fwupd` and `smartd` are off. `smartmontools` is installed but nothing watches the drive. No ADR mentions `fwupd` | Enable the existing module; flashing stays manual | [ADR-0037](0037-system-monitoring-diagnostics-device-software.md): add a row |
+| **G31** Terminal font, P1 | Ghostty is configured for JetBrainsMonoNL Nerd Font, but the host declares no Nerd Font. Prompt and file icons may show as boxes | `nerd-fonts.jetbrains-mono` | [ADR-0025](0025-terminal-environment.md): its font row still has no Linux owner |
+| **G32** Image viewer and media player, P1 | None in the base or the workflow bundle; only `viu` in the terminal. ADR-0036 requires a player to be declared here | Images: `swayimg`, `imv` or `loupe`. Media: `mpv` or VLC | [ADR-0036](0036-screenshots-media-images-and-pdf.md), then the file associations in G19 |
+| **G33** Laptop function keys, P1 | F1 opens Brave, but `keyd-f1-remap.nix` is not imported. On the reference laptop the top row sends media keys by default, so F1 may not arrive | Import the module only if the target laptop needs it | [ADR-0027](0027-launcher-clipboard-windows-input-macos-ux.md); test on hardware |
+| **G34** Time zone, P1 | `time.timeZone` is unset and `timezone.nix` is not imported, so the clock shows UTC until someone sets it | Import the module, or set it with `timedatectl` | [ADR-0049](0049-niri-safest-staged-installation-order.md) first-login checks |
+| **G35** Archives and shared development tools, P1 | ADR-0028 calls `p7zip` unconditional, but it lives in `dev.nix`, which Niri does not import. Neovim and lazygit are absent for the same reason | Decide which parts of `dev.nix` Niri needs | [ADR-0028](0028-files.md) and [T-0042](../../work/active/T-0042-install-selection/ticket.md) |
+| **G36** Containers, P1 if projects need them | No Docker or Podman, client or service | Docker as on the other Linux hosts, or rootless Podman | [ADR-0030](0030-containers-and-local-services.md): add a Niri row |
+| **G37** Programs not built for NixOS, P1 | `nix-ld` is off, so some VS Code extensions and downloaded binaries will not start. Only WSL enables it | `programs.nix-ld` | [ADR-0026](0026-editors-and-ides.md); enable only after a real failure |
+| **G38** Printing and scanning, P2 | CUPS and SANE are off. No ADR covers them | CUPS with `system-config-printer`; `simple-scan` | New ADR only if a printer or scanner is used |
+| **G39** External monitor brightness, P2 | `brightnessctl` controls the laptop panel only | `ddcutil`, which needs I2C access | G07, with the shell trial |
+| **G40** Fingerprint and thermal control, P2 | `fprintd` and `thermald` are off | Depends on the laptop's reader and CPU | [ADR-0041](0041-login-greeter-gdm-greetd-tuigreet-regreet.md) for login; G21 for power |
+| **G41** Secrets for system services, P2 | No `sops-nix` or `agenix`. ADR-0023 covers personal secrets only | `sops-nix` | New ADR, once a system service needs a secret |
+| **G42** Secure Boot, P2 | Off, and required off by the installer guide | Lanzaboote | New ADR after physical recovery works; it changes boot and recovery |
+| **G43** Email client, P2 | No ADR covers personal email on any OS | Webmail, or Thunderbird | [ADR-0033](0033-communication-sync-notes-and-backup.md): add a row |
+
+### Already owned; do not open a new ADR
+
+- **Shell-dependent:** notifications, tray, taskbar, power menu, on-screen volume, network and Bluetooth controls, wallpaper and night light. The Dux or Noctalia trial decides them (G03, G04, G07, G08). Fallbacks such as `swayosd`, `wlogout`, `impala` and `bluetuith` matter only if the chosen shell lacks the function.
+- **Monitor profiles:** start with Niri's own output settings. Trial `kanshi` or `shikane` only if docking needs automatic profiles (G10).
+- **Screen recording:** OBS is staged. `gpu-screen-recorder` is a lighter candidate for ADR-0057.
+- **Colour picker:** built into Niri as `niri msg pick-color`.
+- **Office suites:** [ADR-0071](0071-office-suites-by-profile.md).
 
 ## Reference review: bpavlo/nix-config (2026-12-02)
 

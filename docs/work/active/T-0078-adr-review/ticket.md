@@ -80,8 +80,8 @@ The B rows wait for another session's files and can be done as soon as those are
 | S07 | P0 | Nix records new store files before they are safely on disk | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | S08 | P0 | The disk encryption header has no backup | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S09 | P0 | Nobody has shown that a backup opens without the password vault | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
-| S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
-| S11 | P0 | No backup is checked, restored or watched on a schedule | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | [T-0090](../T-0090-sys-backup/ticket.md) |
+| S11 | P0 | No backup is checked, restored or watched | [T-0090](../T-0090-sys-backup/ticket.md) |
 
 ### G: Niri laptop
 

@@ -143,7 +143,7 @@ The **receipt** is a small private file next to the logs: time, source, IDs, rep
 | Preview size and skipped files | `kopia snapshot estimate FOLDER` |
 | Back up a folder, or one file | `kopia snapshot create FOLDER` or `kopia snapshot create FILE` |
 | List backups | `kopia snapshot list --all` |
-| Connect for checks and restores, **without a cache** | `kopia repository connect filesystem --config-file=CHECK.config --path=DISK/kopia --content-cache-size-mb=0 --metadata-cache-size-mb=0` |
+| Connect for checks and restores, **without a cache** | `kopia repository connect filesystem --readonly --config-file=CHECK.config --path=DISK/kopia --content-cache-size-mb=0 --metadata-cache-size-mb=0` |
 | Check every file, with that connection | `kopia --config-file=CHECK.config snapshot verify --verify-files-percent=100 SNAPSHOT_ID` |
 | Restore into a **new, empty** folder | `kopia snapshot restore ROOT_ID NEW_FOLDER` |
 | Restore one folder or file | `kopia snapshot restore ROOT_ID/sub/file NEW_PATH` |
@@ -283,7 +283,7 @@ You need one extra disk, a second place, and about an hour every three months. T
 | Are the groups and times in section 1 right? | Yes, as a start | They are targets until measured |
 | Which projects are critical? | You name them in a private file, never in Git | This repository is public |
 | Keep Kopia's default history besides the three approved backups? | Yes | Fewest settings |
-| May `sys-backup` be built after the first restore by hand? | Yes | The manual run shows what is worth automating |
+| Is the `sys-backup` output right? Its [ticket](../../work/active/T-0090-sys-backup/ticket.md) holds the build | Shown before it is built | The owner agreed to build it with throw-away repositories only. No timer, pruning or deletion is approved |
 
 ## Sources
 

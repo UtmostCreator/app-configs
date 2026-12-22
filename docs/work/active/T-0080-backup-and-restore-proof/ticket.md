@@ -28,8 +28,6 @@ Status: proposed, P0 (written down only; no work has started)
 | S03 | P0 | Time Machine recovery has never been checked | One restore from Time Machine is recorded separately from the Kopia one | None |
 | S08 | P0 | The disk encryption header has no backup. If it is damaged, the right passphrase no longer opens the disk | Restoring a damaged header is rehearsed in an encrypted guest. The owner then saves the real one encrypted, outside the laptop and never in Git, and repeats it after a passphrase change | [ADR-0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md) |
 | S09 | P0 | Nobody has shown that a backup opens without the password vault | The owner opens the repository on another computer with only the paper password, and restores the vault from it | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
-| S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | A read-only check reads the private list and finds new projects by itself. It finds every case in section 10 of ADR-0086 in test projects, and says "not known" when offline | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
-| S11 | P0 | No backup is checked, restored or watched on a schedule | A timer backs up and checks, a sample is restored every week, and a backup missed for two days shows a warning. Failures never change an approved backup | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | B02 | P0 | ADR-0033 does not point to ADR-0086 yet. Another session holds that file | ADR-0033 keeps the tool choice and links to ADR-0086 for how to use it. The backup notes still kept in ADR-0061 move to one of the two | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
 
 ## Order of work
@@ -40,8 +38,8 @@ Status: proposed, P0 (written down only; no work has started)
 4. Do one separate restore from Time Machine on the Mac.
 5. Open the repository on another computer with only the paper password.
 6. Make the second copy, and restore from it.
-7. Build `sys-backup` with the Git project check. Show its output to the owner first.
-8. Add the schedule only after a restore works.
+7. Use `sys-backup` from [T-0090](../T-0090-sys-backup/ticket.md) once it passes its tests.
+8. Add a schedule only after a restore works and the owner approves it.
 9. Link ADR-0033 to ADR-0086 when that file is free.
 
 ## Not included

@@ -44,7 +44,7 @@ Next step belongs to: Owner 47, Agent 19, Hardware 14, None 5.
 
 ## Gap index: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 136 gaps; 6 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 136 gaps; 5 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
 
 With one priority for everything, this is the suggested order:
 
@@ -220,7 +220,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | C15 | Done | Readers cannot reach some pages by links | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C16 | P0 | `.claude/rules/project.md` tells agents to run `bats tests/bash`, which skips the scratch `HOME` and guards in `ops/run-bats.sh` | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C17 | Done | One wrong field makes `ops/check-docs-frontmatter.py` print about 79 KB, which hides the problem | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| C18 | Done | No test compares an ADR's date, platforms and title with its index row | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| C18 | P0 | The ADR-0066 heading does not match its index title (the test for all other records is done) | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C19 | P0 | Commands print results in ten different ways | [T-0088](../T-0088-output-standard/ticket.md) |
 | C20 | P0 | `sync:apply` and `hms` can pick the desktop setup on the Niri laptop | [T-0089](../T-0089-discard-review/ticket.md) |
 | C21 | P0 | A file removed from the repository stays on the computer | [T-0089](../T-0089-discard-review/ticket.md) |
@@ -367,6 +367,8 @@ Priorities here rank improvements. They do not change the gap index.
 
 | Repository | Decision | Reason |
 | --- | --- | --- |
+| Misterio77/Foundry | 0 now | Remote builders, a private cache, signed deployment and Prometheus each add a service or key for one person with a few computers. Checked in [T-0089](../T-0089-discard-review/reviews.md) |
+| Misterio77/nix-starter-configs | 0 | A teaching template; everything useful in it exists here |
 | borland502/nix-config | 0 now | Closest match, so most of it exists here. Go Task and Scoop would add second owners. SOPS waits for G41 |
 | eh8/chenglab | 0 now | Published images need upkeep and a privacy check for no current user (ADR-0077). Impermanence adds data-loss risk before restore is proven (S02) |
 | dc-tec/nixos-config | 0 now | ZFS reopens ADR-0051. An own cache adds a signing key and a service without a measured need (ADR-0075) |

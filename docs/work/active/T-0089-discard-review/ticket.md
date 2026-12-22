@@ -105,6 +105,11 @@ Suggested wording is in the [report](cleanup.md#proposed-wording). The first fiv
 3. O3, then R2 and R3, so a preview exists before the old names go.
 4. R4 to R6.
 
+## Small follow-ups
+
+- **Nix lint hides its findings** (`|| true` in `mise.toml`). Fix the two deadnix findings and let deadnix fail; decide about statix separately. P3.
+- **Packages installed by hand with `nix profile`** move outside the lock. Declare or remove them in [T-0086](../T-0086-one-installer-per-command/ticket.md). P2.
+
 ## Not included
 
 Anything from the outside reviews that needs a new service, such as remote builders, a private cache or Prometheus: [reasons](reviews.md#claim-9-suggested-additions).

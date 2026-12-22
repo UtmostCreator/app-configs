@@ -67,6 +67,8 @@ The Niri refusal of `--gc` protects retained generations ([ADR-0063](0063-nixos-
 
 ### Changes worth their cost
 
+The second and third rows are the earlier proposal. The [review of 2026-12-22](#review-of-2026-12-22) recommends something simpler for both.
+
 | Change | Compatibility | Priority |
 | --- | --- | --- |
 | `vscode:extensions` becomes `vscode:extensions:install`, because the bare name installs | Keep the old name as a hidden task for one release cycle | P1 |
@@ -103,7 +105,7 @@ Do not rename `sys-update`, `sys-install`, `sys-setup`, `sys-readiness` or `sync
 
 - **Contract tests:** a test fails when a new mise task has no description, or passes `--yes` without saying "no prompt".
 - **Same meaning on every host:** the README table states what each bare `sys-*` command does on `linux-niri`.
-- **No surprise change:** a Bats test proves that `cleanup:gc` removes nothing and prints the apply command.
+- **No surprise change:** `cleanup:gc` is gone, or, if the owner keeps it, a Bats test proves that it removes nothing and prints the apply command.
 - **Old names work:** the hidden `vscode:extensions` task calls the new one.
 
 ## Consequences and rollback

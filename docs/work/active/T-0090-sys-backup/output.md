@@ -72,7 +72,7 @@ Nothing to do.
 ```text
 WARN  new-shop    not in your list, so not checked: ~/Projects/new-shop
       required: add it to ~/.config/app-configs/backup-projects as critical, normal or ignore
-OK    Projects    21 others have no work that exists only here
+OK    Projects    21 projects: working tree clean; remote status unverified
 ```
 
 This comes from the Git check, which has no backup settings to show.

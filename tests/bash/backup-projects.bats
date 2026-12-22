@@ -38,7 +38,7 @@ same_size() { sleep 0.02; printf 'two\n' >"$1"; }
     list 'critical ~/Projects/shop'
     check
     [ "$status" -eq 0 ]
-    [[ "$output" == *"OK    Projects"*"1 project has no work that exists only here"* ]]
+    [[ "$output" == *"OK    Projects"*"1 project: working tree clean; remote status unverified"* ]]
     [[ "$output" == *"last known server state"*"today"* ]]
     [[ "$output" == *"Remote check:"*"off"* ]]
 }
@@ -62,10 +62,12 @@ local_only() {
         check
         [ "$status" -eq 1 ] || { echo "$kind: $status $output"; return 1; }
         case "$kind" in
-            commits | branch | detached | tag) [[ "$output" == *"FAIL  $kind"*"1 commit exist"* ]] ;;
-            stash) [[ "$output" == *"FAIL  $kind"*"1 stash exist"* ]] ;;
-            *) [[ "$output" == *"FAIL  $kind"*"1 changed or new file exist"* ]] ;;
+            commits | branch | detached | tag) [[ "$output" == *"FAIL  $kind"*"1 commit not represented by cached remote references"* ]] ;;
+            stash) [[ "$output" == *"FAIL  $kind"*"1 stash"* ]] ;;
+            *) [[ "$output" == *"FAIL  $kind"*"1 changed or new file"* ]] ;;
         esac || { echo "$kind: $output"; return 1; }
+        # A local check cannot know what a server holds now.
+        [[ "$output" != *"only here"* ]] || { echo "$kind: $output"; return 1; }
     done
 }
 @test "projects: commits only here fail a critical project, on any branch, tag or none" { local_only commits branch detached tag; }
@@ -86,7 +88,7 @@ local_only() {
     list 'critical ~/Projects/shop'
     check
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  shop"*"no server; 1 commit exist"* ]]
+    [[ "$output" == *"FAIL  shop"*"no server; 1 commit not represented"* ]]
 }
 
 @test "projects: a missing, unreadable or broken critical project fails; it is never skipped" {
@@ -271,10 +273,26 @@ no_program() {
     [ "$(state)" = "$before" ]
 }
 
-@test "report: --apply and unknown options are refused before anything is read" {
-    run bash "$REPO_ROOT/ops/backup.sh" --apply
-    [ "$status" -eq 2 ]
-    [[ "$output" == *"not built"* ]]
+@test "report: --apply is refused in any position; no Git runs and no file changes" {
+    project shop
+    echo n >"$P/shop/n"
+    list 'critical ~/Projects/shop' 'search ~/Projects'
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    printf '#!/bin/sh\necho ran >>"%s"\nexit 1\n' "$RAN" >"$BATS_TEST_TMPDIR/bin/git"
+    chmod +x "$BATS_TEST_TMPDIR/bin/git"
+    local before args
+    before="$(state; find "$HOME" -printf '%p %s %T@ %C@\n' | sort)"
+    for args in --apply 'projects --apply' '--apply projects' '--verbose --apply' '--settings --apply'; do
+        PATH="$BATS_TEST_TMPDIR/bin:$PATH" run bash "$REPO_ROOT/ops/backup.sh" $args
+        [ "$status" -eq 2 ]
+        [[ "$output" == *"FAIL"*"not built"* ]]
+        [[ "$output" != *"shop"* ]]
+    done
+    [ ! -e "$RAN" ]
+    [ "$(state; find "$HOME" -printf '%p %s %T@ %C@\n' | sort)" = "$before" ]
+}
+
+@test "report: an unknown option is refused" {
     run bash "$REPO_ROOT/ops/backup.sh" --frobnicate
     [ "$status" -eq 2 ]
     [[ "$output" == *"--help"* ]]

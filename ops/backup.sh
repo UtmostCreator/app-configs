@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sys-backup: what is safe, and what exists only on this computer. Read-only.
+# sys-backup: which work may exist only on this computer. Read-only.
 #
 # Usage:
 #   sys-backup                      report (default)
@@ -12,7 +12,7 @@
 # yet (T-0090); --apply is refused.
 #
 # The private list is ~/.config/app-configs/backup-projects, one entry a line:
-#   critical ~/Projects/shop    work that exists only here is a FAIL
+#   critical ~/Projects/shop    work that may exist only here is a FAIL
 #   normal ~/Projects/notes     the same work is a WARN
 #   ignore ~/Projects/tryout    never looked at, with everything inside it
 #   search ~/Projects           report Git projects in here that are not listed
@@ -23,7 +23,10 @@
 # fetched; the rules are in the ticket. A project that is not in the list is
 # only named: no Git command runs in it.
 #
-# Exit status: 0 nothing exists only here, 1 something does or could not be
+# A local check cannot know what a server has now. It compares with what Git
+# saw at the last fetch or push.
+#
+# Exit status: 0 no such work found, 1 some found or a project could not be
 # checked, 2 wrong option or list, 3 something is left to do.
 set -uo pipefail
 
@@ -214,7 +217,7 @@ check_project() { # KIND DIR NAME
   done < <(git_in "$dir" worktree list --porcelain)
 
   if [[ -z "$(git_in "$dir" remote)" ]]; then server="no server; "; else server_age "$common" "$name"; fi
-  ((commits == 0)) || parts+=("$(plural "$commits" commit commits)")
+  ((commits == 0)) || parts+=("$(plural "$commits" commit commits) not represented by cached remote references")
   ((stash == 0)) || parts+=("$(plural "$stash" stash stashes)")
   if ((changed > 0)); then
     if ((${#FILTERS[@]} > 0)); then
@@ -225,9 +228,8 @@ check_project() { # KIND DIR NAME
   fi
   if ((${#parts[@]} == 0)); then SAFE=$((SAFE + 1)); return; fi
   text="${parts[0]}"
-  if ((${#parts[@]} == 2)); then text="${parts[0]} and ${parts[1]}"; fi
-  if ((${#parts[@]} == 3)); then text="${parts[0]}, ${parts[1]} and ${parts[2]}"; fi
-  if [[ ${#parts[@]} == 1 && "$text" == '1 '* ]]; then text+=" exists only here"; else text+=" exist only here"; fi
+  if ((${#parts[@]} > 1)); then text+="; ${parts[1]}"; fi
+  if ((${#parts[@]} > 2)); then text+="; ${parts[2]}"; fi
   finding "$kind" "$name" "$server$text"
 }
 
@@ -302,9 +304,9 @@ check_projects() {
   done
   if ((${#NEW[@]} > 0)); then more "required: add it to $(tilde "$LIST") as critical, normal or ignore"; fi
 
-  if ((SAFE > 0)); then line OK Projects "$(plural "$SAFE" "project has" "projects have") no work that exists only here"; fi
+  if ((SAFE > 0)); then line OK Projects "$(plural "$SAFE" project projects): working tree clean; remote status unverified"; fi
   if ((IGNORED_FILES > 0)); then
-    line INFO Ignored "$(plural "$IGNORED_FILES" "file or folder" "files or folders") in $(plural "$IGNORED_PROJECTS" project projects): Git ignores them, so no server has them"
+    line INFO Ignored "$(plural "$IGNORED_FILES" "file or folder" "files or folders") in $(plural "$IGNORED_PROJECTS" project projects): Git ignores them, so a push leaves them out"
     if ((VERBOSE)); then
       for dir in "${IGNORED_NAMES[@]}"; do more "$(clean "$dir")"; done
     else more "see: sys-backup projects --verbose"; fi

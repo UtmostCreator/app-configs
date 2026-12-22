@@ -128,19 +128,24 @@ local_only() {
     [ ! -e "$RAN" ]
 }
 
-@test "projects: ignored and listed projects are not reported as new, submodules and worktrees are" {
+@test "projects: a submodule is reported as new, listed and ignored projects are not" {
     project main
     project part
     git -C "$P/main" -c protocol.file.allow=always submodule --quiet add "$BATS_TEST_TMPDIR/server/part.git" sub
-    git -C "$P/main" commit -qm sub
-    git -C "$P/main" push -q origin main
-    git -C "$P/main" worktree add -q "$BATS_TEST_TMPDIR/home/elsewhere"
-    list 'critical ~/Projects/main' 'ignore ~/Projects/part' 'search ~/Projects'
+    list 'normal ~/Projects/main' 'ignore ~/Projects/part' 'search ~/Projects'
     check
-    [ "$status" -eq 3 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"WARN  main/sub"*"not in your list"* ]]
-    [[ "$output" == *"WARN  elsewhere"*"not in your list"* ]]
     [[ "$output" != *"WARN  part"* ]]
+    [[ "$output" != *"not checked: ~/Projects/main"$'\n'* ]]
+}
+
+@test "projects: a worktree outside the searched folder is reported as new" {
+    project main
+    git -C "$P/main" worktree add -q "$BATS_TEST_TMPDIR/home/elsewhere"
+    list 'critical ~/Projects/main' 'search ~/Projects'
+    check
+    [[ "$output" == *"WARN  elsewhere"*"not in your list"* ]]
 }
 
 # Each risk: prove first that the program runs without the protection.

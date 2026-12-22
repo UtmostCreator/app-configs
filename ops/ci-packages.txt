@@ -27,6 +27,7 @@ lnav
 tmux
 curl
 gitleaks
+lefthook
 lsof
 file
 util-linux

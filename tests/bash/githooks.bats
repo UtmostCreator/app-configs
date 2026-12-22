@@ -37,6 +37,13 @@ STUB
     export PATH="$STUBS:$PATH"
 }
 
+# Look past the stub. CI must have the real binary; elsewhere it is optional.
+require_real_lefthook() {
+    PATH="$REAL_PATH" command -v lefthook >/dev/null 2>&1 && return 0
+    [ -z "${CI:-}" ] || { echo "lefthook missing: add it to ops/ci-packages.txt" >&2; return 1; }
+    skip "lefthook not installed"
+}
+
 # mkrepo [name]: scratch repo. Commit 1 has only .lefthook.yml (an "old"
 # commit, before ops/githooks existed); commit 2 adds the dispatchers and the
 # installer. No hooks run while the repo is built.
@@ -394,7 +401,7 @@ stage_one() { printf 'staged\n' >"$R/a.txt"; git -C "$R" add a.txt; }
 # ── real lefthook ───────────────────────────────────────────────────────────
 
 @test "with the real lefthook an untracked lefthook.yml does not shadow .lefthook.yml" {
-    if ! PATH="$REAL_PATH" command -v lefthook >/dev/null 2>&1; then skip "lefthook not installed"; fi
+    require_real_lefthook
     rm "$STUBS/lefthook"
     mkrepo real
     printf 'pre-commit:\n  commands:\n    real:\n      run: touch ran.marker\n' >"$R/.lefthook.yml"
@@ -412,7 +419,7 @@ stage_one() { printf 'staged\n' >"$R/a.txt"; git -C "$R" add a.txt; }
 }
 
 @test "with the real lefthook a lefthook-local file would skip commands, so the guard must refuse it" {
-    if ! PATH="$REAL_PATH" command -v lefthook >/dev/null 2>&1; then skip "lefthook not installed"; fi
+    require_real_lefthook
     rm "$STUBS/lefthook"
     mkrepo real
     printf 'pre-commit:\n  commands:\n    real:\n      run: touch ran.marker\n' >"$R/.lefthook.yml"
@@ -932,7 +939,7 @@ STUB
 }
 
 @test "real Lefthook rejects an outdated pre-push dispatcher and runs the new one once on a fileless push" {
-    command -v lefthook >/dev/null || skip "lefthook not installed"
+    require_real_lefthook
     export PATH="$REAL_PATH"
     mkrepo frame-compat
     cd "$R"

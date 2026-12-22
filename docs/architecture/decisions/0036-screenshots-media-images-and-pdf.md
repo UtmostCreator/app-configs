@@ -86,4 +86,4 @@ The existing **Flameshot** application is not automatically the best Niri screen
 
 ### Proposed follow-up: ADR-0058 (2026-12-08)
 
-[ADR-0058](0058-linux-document-and-pdf-productivity.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.
+[ADR-0058](0058-linux-document-and-pdf-productivity.md) records an unfinished comparison draft. Since 2026-12-22 it also compares office suites on every OS by profile: Microsoft Office for work, LibreOffice or ONLYOFFICE for personal. The LibreOffice entry in the table above stands until that trial is decided. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.

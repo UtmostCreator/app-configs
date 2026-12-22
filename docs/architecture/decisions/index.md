@@ -112,7 +112,7 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0055](0055-linux-file-search-navigation-and-archives.md) | Linux file search, navigation and archive management | proposed | 2026-12-08 |
 | [0056](0056-linux-disk-usage-and-storage-investigation.md) | Linux disk usage and storage investigation | proposed | 2026-12-08 |
 | [0057](0057-wayland-screenshots-and-image-editing.md) | Wayland screenshots and lightweight image editing | proposed | 2026-12-08 |
-| [0058](0058-linux-document-and-pdf-productivity.md) | Native Linux document and PDF productivity | proposed | 2026-12-08 |
+| [0058](0058-linux-document-and-pdf-productivity.md) | Office suites by profile: Microsoft Office on work, LibreOffice or ONLYOFFICE by trial on personal; document preview and Linux PDF tools | proposed | 2026-12-08 |
 | [0059](0059-linux-system-resource-monitoring.md) | Linux system resource monitoring and diagnostics | proposed | 2026-12-08 |
 | [0060](0060-nix-package-discovery-and-on-demand-execution.md) | Nix package discovery and on-demand execution | proposed | 2026-12-08 |
 | [0061](0061-linux-cloud-storage-transfer-and-recovery.md) | Linux cloud storage, transfer and recovery | proposed | 2026-12-08 |

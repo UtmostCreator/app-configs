@@ -32,6 +32,7 @@ an example when it shows something the rule does not.
 ## Keep one source
 
 - Each fact has one owner page. Other pages link to it.
+- This repository is public. Never commit a raw machine report: no usage history, inventories, personal paths, work information or other projects' names. Commit the finding only, and keep the report in `~/.local/state/app-configs-reports/`.
 - Name files by subject in kebab-case. Give each directory an `index.md` when it holds several pages.
 - Keep a heading that other pages link to. If its content moves, leave one sentence and a link.
 - Say which platform a command was run on. Label untested steps "not tested".

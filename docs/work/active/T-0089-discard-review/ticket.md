@@ -14,53 +14,56 @@ Source: local
 
 # T-0089: Drop what is not used
 
-Status: proposed, P0 (the review is finished; nothing was removed)
+Status: active, P0 (app profiles, O1 and the rollback timers are done; O2 to O8 and R1 to R6 wait for a yes)
 
 ## Problem
 
-The repository only grows. A review on 2026-12-22 found packages nobody opened, two or three names for the same command, rules written in several places, and finished tickets that are still open.
+The repository only grows. A review on 2026-12-22 found packages nobody needs, two or three names for the same command, rules written in several places, and finished tickets that are still open. The evidence is in the [findings](findings.md).
 
-Reports with evidence for every row: [packages](packages.md), [commands](commands.md), [cleanup, rules and tickets](cleanup.md), [outside reviews](reviews.md).
+## Decided on 2026-12-22
 
-## Discard list
+| App | Decision | Built |
+| --- | --- | --- |
+| Android Studio | Required for now, on personal Linux only | `personal` profile |
+| Bruno | Keep, for work only for now | `work` profile on Linux and Mac; only in the work list on Windows |
+| LocalSend | Personal, optional | `personal` profile on Linux and Mac; was already personal on Windows |
+| Granola | Personal only | `personal` profile on Mac |
+| Double Commander | Optional. It may go only when something stronger replaces it | `dualPane` install group, on by default. On the Mac the group holds Nimble Commander |
 
-Each batch needs its own yes from the owner. No row overturns an accepted decision. Usage counts cover one Linux desktop only.
+**Removing a line here does not delete data.** On Linux the program goes away at the next `sys-update`. On a Mac or Windows PC it stays until you uninstall it. Settings and files stay everywhere.
 
-| Batch | Drop | Why | What you lose | Undo |
-| --- | --- | --- | --- | --- |
-| **R1 Packages** | ripgrep-all, nix-index, code2prompt, files-to-prompt, navi, and the second `docker-buildx` line | Never typed. nix-index has no index, navi's shortcut was never set up, and repomix does the job of both packers. Frees about 290 MB | Search inside PDFs and archives; `nix run` still does it | Restore the lines, run `sys-update` |
-| **R2 Second command names** | About 19 names, such as `ws-start`, `sys-doctor`, `sys-cleanup-gc`, and six `projects:*` tasks that repeat `ws-*` | Each repeats another command | Only the second name | Revert the commit, run `chezmoi apply` |
-| **R3 Unsafe or repeated tasks** | `cleanup:gc`, then eight `mise` tasks that repeat `sys-*` | `cleanup:gc` deletes rollback points without asking and skips the Niri guard | Use `sys-cleanup --gc`, which asks | Revert the commit |
-| **R4 Finished paperwork** | Archive T-0038; merge T-0035, T-0050, T-0060 to T-0063 and T-0077 into the tickets that cover them; close T-0001, T-0025 and T-0026 | Finished, never started, or smaller than one commit | Nothing; the text moves | Git |
-| **R5 Old files** | `.githooks/`, the Vue and CSS style files, `scripts/run-link-check.sh` | Nothing uses them | Copy the style files to a project that needs them first | Git |
-| **R6 Leftovers on this computer** | The removed DeepSeek harness: three commands, a disabled service, a mise file and its npm package | Removed from the repository on 2026-11-16; the 30 days are over | Nothing in use | The scripts are in Git |
+The Bruno extension for VS Code is still installed on every computer. It is small, and the extension script has no profiles.
 
-**Not in a batch, because only the owner knows:**
+**Raw machine reports never go into Git.** They hold usage history and inventories. Keep them in `~/.local/state/app-configs-reports/`.
 
-| Question | If no |
-| --- | --- |
-| Do you open Android Studio at least monthly? | Run it on demand; frees 3.9 GB |
-| Have you used Bruno, Double Commander or LocalSend on Linux? | Drop each one not used |
-| Does your employer allow Granola on the work Mac? | Drop it |
+## Waiting for a yes
 
-The next review can take the queue in [packages](packages.md): goreleaser, gotestsum, mockgen, entr, nh, nvd, onefetch, xh and five VS Code extensions.
+No row changes an accepted decision. **Undo** is `git revert`, then `sys-update` for R1 and `chezmoi apply` for R2.
 
-**Keep, although they look unused:** just, lnav, parallel, comby, promptfoo, glow, the security scanners, recovery commands, and scripts started by Git or a timer. The reports give each reason.
+### Output
 
-## Output waiting for a yes
+| ID | From | To | Files | Risk | Accepted when |
+| --- | --- | --- | --- | --- | --- |
+| O2 | `sys-cleanup --gc` on Niri prints the help and stops | `FAIL  sys-cleanup  --gc could delete the only working system here`, then `run: sys-cleanup` | `nix/hosts/linux-niri/maintenance.sh` | None: it already refuses | `niri-maintenance.bats`: exit 2, both lines, nothing run |
+| O3 | `sys-update` and `sys-cleanup` have no preview flag | `--dry-run` previews on every computer. Defaults stay | Both `sys-*` wrappers, `ops/update-all.sh`, `ops/cleanup.sh`, `maintenance.sh` | High if `--dry-run` lost to the added `--apply` | Both orders of the two flags change nothing, on both platforms |
+| O4 | Package changes appear after activation | Before it: `Will change: 12 upgraded, 1 added, 0 removed`, with names only for removals | `ops/update-all.sh` | A failed list must not stop or hide the update | The line comes before activation; a removal is named; a failed list prints `WARN` and continues |
+| O5 | A failed test run ends after thousands of lines | Last lines: `FAIL  1 of 2359 tests`, the test name and the command to repeat it | `ops/run-bats.sh` | A wrong count could hide a failure | One and two failures are listed; the exit code is unchanged; no summary on success |
+| O6 | `uninstall.sh` asks twice, and a second "no" still ends with "done" | One question, then a list of what stays | `ops/uninstall.sh` | Removal needs only one yes | "No" changes nothing; a failed removal exits 1; every item left is listed |
+| O7 | The `sys-cleanup` preview does not mention large caches | Up to five largest caches, each with its own clean command. Deletes nothing | `ops/cleanup.sh` | Measuring can be slow | Stops measuring after 10 seconds and says so; no delete command runs |
+| O8 | `ops/ci-local.sh` breaks on a Mac | `FAIL  ci-local  runs on Linux only`, then `run: mise run test:bash` | `ops/ci-local.sh` | None | A test with a fake `uname` gets exit 2 and both lines |
 
-The [output rule](../../../../.claude/rules/output.md) needs the owner's yes before these are built.
+### Removal
 
-| ID | Where | Now | Proposed |
-| --- | --- | --- | --- |
-| O1 | `sync:apply`, `hms` on Niri | No check; can pick the desktop setup | `FAIL  sync:apply  this computer is updated as one system` then `run: sys-update --apply` |
-| O2 | `sys-cleanup --gc` on Niri | Stops without a reason | `FAIL  sys-cleanup  --gc could delete the only working system here` then `run: sys-cleanup` |
-| O3 | `sys-update`, `sys-cleanup` | No preview flag; the short form acts on some computers and reports on others | `--dry-run` previews everywhere. No default changes |
-| O4 | `sys-update`, before it activates | Package changes appear only afterwards | `Will change: 12 upgraded, 1 added, 0 removed`, with names only for removals |
-| O5 | A failed test run | About 5,000 lines | Last lines: `FAIL  1 of 2359 tests`, the test name and the command to repeat it |
-| O6 | `ops/uninstall.sh` | Two questions. A "no" to the second still ends with "done" | One question, and a list of what stays on the computer |
-| O7 | `sys-cleanup` preview | Does not mention the large folders | Up to five largest caches with each tool's own clean command. Deletes nothing |
-| O8 | `ops/ci-local.sh` on a Mac | Breaks at line 12 | `FAIL  ci-local  runs on Linux only` then `run: mise run test:bash` |
+| ID | From | To | Files | Risk | Accepted when |
+| --- | --- | --- | --- | --- | --- |
+| R1 | ripgrep-all, nix-index, code2prompt, files-to-prompt, navi, and a second `docker-buildx` | Not installed. `nix run` still starts any of them once | `cli.nix`, `dev.nix`, `nix-ownership.bats`, five docs | Low. Search inside PDFs needs `nix run`; the bare `docker-buildx` command goes | Both Home Manager builds and all tests pass; `docker buildx version` works |
+| R2 | About 19 second names, such as `ws-start`, `sys-doctor`, `sys-cleanup-gc` and six `projects:*` tasks | One name each | `mise.toml`, the fish and zsh files, their tests and docs | Medium: habits and hidden callers | No old name is left in code or docs; every kept name works in fish and zsh |
+| R3 | `cleanup:gc` deletes without asking; eight more tasks repeat `sys-*` | `sys-cleanup --gc` asks first; only `sys-*` for this computer | `mise.toml`, `ops/install.sh` hints, README, install guide | Medium: O3 must come first | The tasks are gone, the installer names commands that exist, and `--gc` still asks |
+| R4 | Twelve finished, unstarted or tiny tickets are open | T-0038 archived; T-0035, T-0050, T-0060 to T-0063 and T-0077 merged; T-0001, T-0025 and T-0026 closed | `docs/work/` | An open point could get lost | Every open row is in the target ticket; link tests pass |
+| R5 | `.githooks/`, `.eslintrc.json`, `.stylelintrc.json`, `scripts/run-link-check.sh` | Deleted | Those files, README | Low. Copy the style files first if a project needs them | No reference is left; hooks still run |
+| R6 | Parts of the removed DeepSeek harness are still on the computer | Removed; its own settings stay | No repository file | Medium: it deletes live files | You see the exact list first, and nothing else changes |
+
+**Recommended:** yes to O2 to O8 and R1 to R5. Decide R6 after you see its list.
 
 ## Rules that need an answer
 
@@ -73,26 +76,21 @@ The [output rule](../../../../.claude/rules/output.md) needs the owner's yes bef
 | Install record | One rule says it belongs in Git; `.gitignore` excludes it | Choose one |
 | `intake.md` and `tools.md` | Both ask about the same tool | Move the tool questions into `tools.md`; keep the ticket part |
 
-Suggested wording is in the [report](cleanup.md#proposed-wording). The first five rows wait for the other session, which has these files open.
-
-## What cleanup misses
-
-- **Rollback, most urgent:** this desktop has one system generation left, and a weekly timer still deletes older ones after 14 days. It waits for the answer in [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) (S01).
-- **Space:** the disk is 88% full, but `sys-cleanup` covers only the Nix store, mise and npm. Docker says 22.6 GB of images can be freed. Gradle, Go, pnpm and Codebase Memory hold about 23 GB.
-- **Never clean automatically:** Docker volumes, AI history, recovery archives and backups.
+Suggested wording is in the [findings](findings.md#proposed-wording). The first five rows wait for the other session, which has these files open.
 
 ## Done when
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | D20 | P0 | Unused packages, second command names, old files and finished tickets are kept | Each batch R1 to R6 has a yes or no, and every yes is carried out and tested | [ADR-0085](../../../architecture/decisions/0085-tool-selection-and-retirement.md) |
-| C20 | P0 | `mise run sync:apply` and `hms` do not check for Niri and can pick the desktop setup there | They stop on Niri, with a test | [ADR-0074](../../../architecture/decisions/0074-command-names-and-safe-defaults.md) |
 | C21 | P0 | A file removed from the repository stays on the computer | Removals are listed in chezmoi's `.chezmoiremove` file, and a test proves one is deleted | [ADR-0085](../../../architecture/decisions/0085-tool-selection-and-retirement.md) |
 
 ## Already fixed
 
 | Fix | Commit |
 | --- | --- |
+| O1 and C20: `sync:apply` and `hms` stop on the Niri laptop and name `sys-update --apply` | see `git log --grep C20` |
+| Weekly timers no longer delete generations by age | `f3f04934` |
 | CI had no Lefthook, so a test failed with a misleading message | `813ec4d8` |
 | `KEEP_DAYS=0` was accepted and would drop every older generation | `959e284d` |
 | `uninstall --apply --yes` stopped at a hidden second question | `959e284d` |
@@ -100,10 +98,10 @@ Suggested wording is in the [report](cleanup.md#proposed-wording). The first fiv
 
 ## Order of work
 
-1. O1 and `cleanup:gc` first: both can harm a working system.
-2. R1, one commit, with both Home Manager builds and the full tests.
-3. O3, then R2 and R3, so a preview exists before the old names go.
-4. R4 to R6.
+1. R1, one commit, with both Home Manager builds and the full tests.
+2. O2 and O8, which only change a refusal. Then O5.
+3. O3, then R3 and R2, so a preview exists before the old names go.
+4. O4, O6 and O7, then R4 to R6.
 
 ## Small follow-ups
 
@@ -112,10 +110,10 @@ Suggested wording is in the [report](cleanup.md#proposed-wording). The first fiv
 
 ## Not included
 
-Anything from the outside reviews that needs a new service, such as remote builders, a private cache or Prometheus: [reasons](reviews.md#claim-9-suggested-additions).
+Anything from the outside reviews that needs a new service, such as remote builders, a private cache or Prometheus: [reasons](findings.md#outside-reviews).
 
 ## Next step
 
-**Owner:** answer yes or no for R1 to R6 and O1 to O8.
+**Owner:** answer yes or no for O2 to O8 and R1 to R6.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

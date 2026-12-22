@@ -41,7 +41,7 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0064](0064-niri-resource-mon
 | Part | `linux-niri` (from the code) | GNOME desktop (measured) |
 | --- | --- | --- |
 | Storage | Persistent, set in `nix/hosts/linux-niri/maintenance.nix` | Persistent, set outside this repo |
-| Size limit | systemd default: 10% of the disk, at most 4 GB | Same default. 3.4 GB holds two boots, back to 2026-11-30 |
+| Size limit | systemd default: 10% of the disk, at most 4 GB | Same default. A few weeks of logs fit |
 | Crash dumps | On by default; systemd deletes them after two weeks | On |
 | Viewers | `journalctl` only | `journalctl`, lnav 0.14.1, GNOME Logs |
 

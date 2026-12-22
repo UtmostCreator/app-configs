@@ -22,18 +22,18 @@ All 85 ADRs were compared with the code on 2026-12-22. Each one now has a state,
 
 | State | ADRs |
 | --- | ---: |
-| Built, checks open | 22 |
-| Needs owner | 16 |
-| Partly built | 14 |
-| Built, needs owner | 8 |
+| Built, checks open | 23 |
+| Needs owner | 15 |
+| Partly built | 16 |
+| Built, needs owner | 7 |
 | Needs evidence | 8 |
 | Policy | 6 |
-| Selected, not built | 4 |
+| Selected, not built | 3 |
 | In trial | 3 |
 | Superseded | 3 |
 | Implemented | 1 |
 
-Next step belongs to: Owner 47, Agent 19, Hardware 14, None 5.
+Next step belongs to: Owner 46, Agent 20, Hardware 14, None 5.
 
 ## Scope
 
@@ -44,7 +44,7 @@ Next step belongs to: Owner 47, Agent 19, Hardware 14, None 5.
 
 ## Gap index: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 136 gaps; 5 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 136 gaps; 6 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
 
 With one priority for everything, this is the suggested order:
 
@@ -71,7 +71,7 @@ The B rows wait for another session's files and can be done as soon as those are
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| S01 | P0 | System generations can be deleted by age, although ADR-0063 keeps the running, last verified and trial systems plus three more | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
+| S01 | P0 | The weekly timers no longer delete by age, but `sys-cleanup --gc` still does, and nothing protects the last verified system | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
 | S02 | P0 | There is no Kopia repository location or schedule, and no real project has been restored | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S03 | P0 | Time Machine recovery has never been checked | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S04 | P0 | `sys-setup --apply` adds your user to `trusted-users`, which is equal to root | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
@@ -222,7 +222,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | C17 | Done | One wrong field makes `ops/check-docs-frontmatter.py` print about 79 KB, which hides the problem | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C18 | P0 | The ADR-0066 heading does not match its index title (the test for all other records is done) | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C19 | P0 | Commands print results in ten different ways | [T-0088](../T-0088-output-standard/ticket.md) |
-| C20 | P0 | `sync:apply` and `hms` can pick the desktop setup on the Niri laptop | [T-0089](../T-0089-discard-review/ticket.md) |
+| C20 | Done | `sync:apply` and `hms` can pick the desktop setup on the Niri laptop | [T-0089](../T-0089-discard-review/ticket.md) |
 | C21 | P0 | A file removed from the repository stays on the computer | [T-0089](../T-0089-discard-review/ticket.md) |
 
 ### B: waiting for another session's edits
@@ -260,7 +260,7 @@ Most of these describe what is already installed or done by hand. **A yes change
 
 | Priority | ADR | Question | Recommended |
 | --- | --- | --- | --- |
-| P0 | 0063 | Never delete system generations by age alone? `ops/system-setup.sh` still sets a 14-day limit | Yes, then fix the script |
+| P0 | 0063 | Never delete system generations by age alone? | **Answered yes on 2026-12-22.** The weekly timers are fixed |
 | P0 | 0033 | Where is the Kopia repository, and when is one real project restored from it? | Before personal data moves to the laptop |
 | P0 | 0075 | Stop `sys-setup --apply` adding your user to `trusted-users`? It gives that user root-level power | Yes, after checking that updates still work |
 | P0 | 0082 | Use the eight questions and the risk signs for every new tool as written? | Yes |
@@ -367,7 +367,7 @@ Priorities here rank improvements. They do not change the gap index.
 
 | Repository | Decision | Reason |
 | --- | --- | --- |
-| Misterio77/Foundry | 0 now | Remote builders, a private cache, signed deployment and Prometheus each add a service or key for one person with a few computers. Checked in [T-0089](../T-0089-discard-review/reviews.md) |
+| Misterio77/Foundry | 0 now | Remote builders, a private cache, signed deployment and Prometheus each add a service or key for one person with a few computers. Checked in [T-0089](../T-0089-discard-review/findings.md#outside-reviews) |
 | Misterio77/nix-starter-configs | 0 | A teaching template; everything useful in it exists here |
 | borland502/nix-config | 0 now | Closest match, so most of it exists here. Go Task and Scoop would add second owners. SOPS waits for G41 |
 | eh8/chenglab | 0 now | Published images need upkeep and a privacy check for no current user (ADR-0077). Impermanence adds data-loss risk before restore is proven (S02) |
@@ -425,12 +425,12 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0023](../../../architecture/decisions/0023-password-managers-and-secrets-cli.md) | Password managers and developer secrets CLI | Partly built | Owner | Say whether the Niri laptop needs `op` |
 | [0024](../../../architecture/decisions/0024-database-clients.md) | Database clients: Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows | Partly built | Agent | Add Beekeeper and the Mac and Windows entries after a ticket allows it |
 | [0025](../../../architecture/decisions/0025-terminal-environment.md) | Terminal, multiplexer, prompt and font | Built, needs owner | Owner | Accept the installed terminal set and a Linux Nerd Font |
-| [0026](../../../architecture/decisions/0026-editors-and-ides.md) | Code editors and IDEs by platform | Built, checks open | Owner | Accept the recorded editor rows |
+| [0026](../../../architecture/decisions/0026-editors-and-ides.md) | Code editors and IDEs by platform | Built, checks open | Owner | Accept VS Code and Neovim; Android Studio is settled |
 | [0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) | Launcher, clipboard, window and input tools by platform | Partly built | Owner | Accept the recorded Linux and macOS rows |
 | [0028](../../../architecture/decisions/0028-files.md) | Disk usage, duplicate finders and archives by platform | Built, checks open | Owner | Accept the recorded rows |
 | [0029](../../../architecture/decisions/0029-networking-and-remote-access.md) | Tailscale, SSH and file transfer by profile | Built, checks open | Owner | Accept the recorded rows; decide when to run `sys-install --host linux-desktop` |
 | [0030](../../../architecture/decisions/0030-containers-and-local-services.md) | Docker and containers: command line and engine per host | Built, needs owner | Owner | Accept the container set that runs today |
-| [0031](../../../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md) | Dev runtimes, Git clients and API client | Built, needs owner | Owner | Accept the developer tools that are installed today |
+| [0031](../../../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md) | Dev runtimes, Git clients and API client | Partly built | Owner | Accept the other developer tools; Bruno is settled |
 | [0032](../../../architecture/decisions/0032-ai-clis-context-tools-and-desktop-apps.md) | AI command-line tools, context packers and desktop apps | Partly built | Agent | Audit, then remove the two context packers |
 | [0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) | Communication, sync, notes and backup: Kopia plus Time Machine | Partly built | Owner | Choose the Kopia location and restore one real project |
 | [0034](../../../architecture/decisions/0034-nvidia-3d-settings-as-code.md) | Windows NVIDIA 3D settings: captured profile, personal PCs only | Selected, not built | Hardware | Capture the NVIDIA profile on the Windows PC (T-0055) |
@@ -462,7 +462,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0060](../../../architecture/decisions/0060-nix-package-discovery-and-on-demand-execution.md) | Nix package discovery: first comparison | Superseded | None | Replaced by ADR-0065 |
 | [0061](../../../architecture/decisions/0061-linux-cloud-storage-transfer-and-recovery.md) | Linux cloud file transfer | Needs evidence | Owner | Name a provider only if one is needed |
 | [0062](../../../architecture/decisions/0062-linux-system-wide-text-expansion.md) | Linux text expansion and snippets | Needs owner | Owner | Say whether automatic text expansion is wanted |
-| [0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) | Which NixOS generations to keep for rollback | Selected, not built | Owner | Confirm the rule; the 14-day cleanup breaks it today |
+| [0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) | Which NixOS generations to keep for rollback | Partly built | Agent | Prune by count and protect the verified system (T-0079) |
 | [0064](../../../architecture/decisions/0064-niri-resource-monitoring.md) | Linux resource monitoring tools: btop, cgroups, GPU and network | Built, checks open | Owner | Confirm that btop is enough |
 | [0065](../../../architecture/decisions/0065-nix-package-discovery.md) | Find and run Nix packages without installing them | Needs evidence | Agent | Measure index size, speed and stale entries in a test VM |
 | [0066](../../../architecture/decisions/0066-immutable-nix-verification.md) | Immutable Nix verification levels | Built, checks open | Owner | Start the verification workflow once on `main` |
@@ -478,7 +478,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0076](../../../architecture/decisions/0076-dependency-update-ownership.md) | Dependency updates: who updates what, and when | Needs owner | Owner | Accept a monthly review of other pins |
 | [0077](../../../architecture/decisions/0077-published-install-images.md) | Publishing ready-made WSL and ISO images | Needs owner | Owner | Agree not to publish images yet |
 | [0078](../../../architecture/decisions/0078-one-owner-per-binary.md) | One owner per installed command | Needs owner | Owner | Accept one installer per command |
-| [0079](../../../architecture/decisions/0079-file-managers-by-platform.md) | File managers by platform | Needs owner | Owner | Accept the recorded file managers |
+| [0079](../../../architecture/decisions/0079-file-managers-by-platform.md) | File managers by platform | Built, checks open | Owner | Accept yazi; the dual-pane rule is settled |
 | [0080](../../../architecture/decisions/0080-linux-secret-service.md) | Linux Secret Service and keyring provider | Needs evidence | Hardware | Store and read back a secret after a laptop reboot |
 | [0081](../../../architecture/decisions/0081-autostart-apps-and-services.md) | What starts at login, at boot or on demand | Needs owner | Owner | Accept the start rules and answer the seven questions |
 | [0082](../../../architecture/decisions/0082-new-tool-and-ticket-intake.md) | New tools and tickets: a short check before work starts | Policy | Owner | Confirm the questions and risk signs |

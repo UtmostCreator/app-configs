@@ -83,7 +83,7 @@ Do not rename `sys-update`, `sys-install`, `sys-setup`, `sys-readiness` or `sync
 
 ### Review of 2026-12-22
 
-[T-0089](../../work/active/T-0089-discard-review/commands.md) checked every command and an outside suggestion to add nine `sys-*` names.
+[T-0089](../../work/active/T-0089-discard-review/findings.md#commands) checked every command and an outside suggestion to add nine `sys-*` names.
 
 | Point | Result |
 | --- | --- |

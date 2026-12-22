@@ -54,7 +54,7 @@ Inventories: [system commands](system.md), [daily helpers](helpers.md), [checks 
 
 ## Waiting for the owner
 
-Eight ready proposals, O1 to O8, are in [T-0089](../T-0089-discard-review/ticket.md#output-waiting-for-a-yes).
+Eight ready proposals, O1 to O8, are in [T-0089](../T-0089-discard-review/ticket.md#output).
 
 ## Order of work
 

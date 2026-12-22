@@ -33,9 +33,29 @@ Only throw-away repositories with dummy data may be used. Real backups are [T-00
 | K5 | P0 | Each fact below is recorded on its own. A fact is "yes" only when its check passed in this run |
 | K6 | P0 | Never leave fewer than three approved backups, or fewer than there were |
 | K7 | P0 | Never repair, and never delete a source or a damaged copy. Mark the copy as unusable and say how to make a new one from a good copy |
-| K10 | P0 | The Git check changes nothing. Use `git --no-optional-locks` with `core.fsmonitor=false`, because a project can use that setting to run a program. Never use `git diff`, `fetch`, `stash`, `commit`, `reset`, `clean` or branch deletion. Asking the server for its branches is allowed, with a time limit and no password prompt |
+| K10 | P0 | The Git check changes nothing, runs no program that a project names, and contacts only the servers of projects on the private list. See [the rules](#git-check-rules) |
 | K8 | P1 | The report shows each setting and where it came from |
 | K9 | P1 | The receipt also holds the Kopia version and how the check was done |
+
+## Git check rules
+
+Tested with Git 2.56.1 on made-up projects. "Ran" means a program named by the project was started.
+
+| Risk | Without protection | Protection that worked |
+| --- | --- | --- |
+| `core.fsmonitor` | Ran | `-c core.fsmonitor=false` |
+| Hooks, through an index update | Ran with plain `git status` | `--no-optional-locks` |
+| Filters (`filter.NAME.clean`, `.process`) | Ran, also with `ls-files -m` | Read the names from the settings first, then blank each one with `-c` |
+| Settings inside a submodule | Ran from the parent project, even with the options above | `--ignore-submodules=all`; check each submodule as its own project |
+| `core.sshCommand` | Ran on `ls-remote` | Set `GIT_SSH_COMMAND` ourselves |
+| `remote.NAME.uploadpack`, `ext::` addresses | Ran on `ls-remote` | `GIT_ALLOW_PROTOCOL=https:ssh` |
+| Missing objects are fetched without asking | Ran and used the network | `--no-lazy-fetch` |
+
+- **New projects are only reported.** Read their settings as text, and run no other Git command there until the owner puts them on the list.
+- With filters blanked, a file that uses one (Git LFS, for example) can look changed. Report such a project as "not known", never as safe.
+- Submodules and worktrees are separate entries.
+- An older Git without `--no-lazy-fetch` means "not checked".
+- Not tested yet: programs that supply passwords for a server that answers, and Git on macOS.
 
 ## Facts about a backup
 
@@ -97,7 +117,7 @@ A routine backup never loses protection while it waits: it is checked, restored 
 | S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | A read-only check reads the private list and finds new projects by itself. It finds every case in section 10 of ADR-0086 in test projects, and says "not known" when offline | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S11 | P0 | No backup is checked, restored or watched | Every rule above and every P0 test below passes with throw-away repositories on Linux and macOS | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 
-**P0 tests:** a disk that is missing, wrong or not mounted; a different repository; damage before and after copying; damage after an earlier good check; a file of the same size changed during the backup; an unreadable file; a full disk; an interrupted run; a wrong password; a crashed check; a cache folder and an unknown Kopia variable set in the environment; a failed check with three, two and no approved backups; a source folder that is unchanged afterwards; a Git project whose files, index, branches and tags are all unchanged after the check.
+**P0 tests:** a disk that is missing, wrong or not mounted; a different repository; damage before and after copying; damage after an earlier good check; a file of the same size changed during the backup; an unreadable file; a full disk; an interrupted run; a wrong password; a crashed check; a cache folder and an unknown Kopia variable set in the environment; a failed check with three, two and no approved backups; a source folder that is unchanged afterwards; a Git project whose files, index, branches and tags are all unchanged after the check; every risk in the Git table, each with a test that first proves the program would run without the protection.
 
 **P1 tests:** a good run without a terminal asks nothing; a missing answer stops it; each setting names its source.
 

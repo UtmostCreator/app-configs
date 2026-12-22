@@ -144,6 +144,7 @@ Rationale and boundaries: [`tool-ownership.md`](docs/architecture/tool-ownership
 | `sys-update rollback` | **yes** | Undo an update. The effect differs on the Niri laptop and the Mac: [which undo do I need?](docs/reference/glossary.md#which-undo-do-i-need) |
 | `sys-update-log` | no | Show the last update run's log (fish) |
 | `sys-setup` / `sudo sys-setup --apply` | no / **yes** | Preview / apply the NixOS system layer and rebuild |
+| `sys-backup projects` | no | List Git projects with work that exists only on this computer; no network. Backups are not built yet |
 | `sys-cleanup` | **yes** | De-dup the Nix store and prune caches; keeps all rollbacks |
 | `sys-cleanup --gc` | **yes** | Also remove aged generations; keeps recent rollbacks |
 | `mise run sync` / `sync:apply` | no / **yes** | Preview / snapshot + apply chezmoi, HM/darwin, mise, VS Code extensions, Lefthook |

@@ -99,6 +99,8 @@ done
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=ops/lib/preflight.sh
 source "$REPO_ROOT/ops/lib/preflight.sh"
+# shellcheck source=ops/lib/bounded.sh
+source "$REPO_ROOT/ops/lib/bounded.sh"
 # Test guard: an apply run under bats must use a scratch HOME. cleanup never
 # writes to the repository, so only HOME is checked.
 [[ "$MODE" == "apply" ]] && preflight_bats_guard cleanup "to apply" "$HOME"
@@ -166,19 +168,10 @@ human_kb() {
   }'
 }
 
-# bounded <seconds> <command...>: status 124 when the time ran out. macOS may
-# have no timeout, so fall back to the runner the pre-push hook uses.
-bounded() {
-  if have timeout; then timeout "$@"
-  elif have gtimeout; then gtimeout "$@"
-  else python3 -I "$REPO_ROOT/ops/hooks/pre-push-deadline.py" "$@"
-  fi
-}
-
 # largest_caches — measure the known caches within one time budget.
 largest_caches() {
   local limit="${APP_CONFIGS_CACHE_MEASURE_SECONDS:-10}" cache="${XDG_CACHE_HOME:-$HOME/.cache}"
-  local lib="$HOME/Library/Caches" rows="" stopped=0 deadline left out rc kb dir cmd
+  local lib="$HOME/Library/Caches" rows="" skipped="" deadline left out rc kb dir cmd
   [[ "$limit" =~ ^[1-9][0-9]*$ ]] || limit=10
   step "Largest caches (sys-cleanup does not delete these)"
   if ! have timeout && ! have gtimeout && ! have python3; then
@@ -189,7 +182,7 @@ largest_caches() {
   # docker prints decimal units; convert to KiB like du.
   if have docker; then
     out="$(bounded "$limit" docker system df --format '{{.Type}}\t{{.Size}}' 2>/dev/null)"; rc=$?
-    ((rc == 124)) && stopped=1
+    ((rc == 124)) && skipped=", Docker"
     rows+="$(awk -F '\t' '
       $1 == "Images"      { what = "Docker images";      cmd = "docker image prune --all" }
       $1 == "Build Cache" { what = "Docker build cache"; cmd = "docker builder prune" }
@@ -203,9 +196,9 @@ largest_caches() {
   while IFS='|' read -r dir cmd; do
     [[ -d "$dir" ]] || continue
     left=$((deadline - SECONDS))
-    if ((left <= 0)); then stopped=1; break; fi
-    out="$(bounded "$left" du -skx "$dir" 2>/dev/null)"; rc=$?
-    if ((rc == 124)); then stopped=1; break; fi
+    rc=124
+    if ((left > 0)); then out="$(bounded "$left" du -skx "$dir" 2>/dev/null)"; rc=$?; fi
+    if ((rc == 124)); then skipped+=", ${dir/#$HOME/\~}"; continue; fi
     kb="${out%%[[:space:]]*}"
     if [[ ! "$kb" =~ ^[0-9]+$ ]] || ((kb == 0)); then continue; fi
     rows+="$kb"$'\t'"${dir/#$HOME/\~}"$'\t'"${cmd}"$'\n'
@@ -236,7 +229,7 @@ CACHES
     shown=$((shown + 1))
     ((shown < 5)) || break
   done <<<"$(sort -rn <<<"$rows")"
-  if ((stopped)); then log "stopped measuring after $limit s; the list is incomplete"
+  if [[ -n "$skipped" ]]; then log "stopped measuring after $limit s; not measured: ${skipped#, }"
   elif ((shown == 0)); then log "no known cache found"
   fi
 }

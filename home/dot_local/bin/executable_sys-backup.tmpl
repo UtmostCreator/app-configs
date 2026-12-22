@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Show what exists only on this computer. Read-only; making backups is not built yet.
+set -euo pipefail
+DOTFILES_DIR="{{ .chezmoi.sourceDir | trimSuffix "/home" }}"
+exec bash "$DOTFILES_DIR/ops/backup.sh" "$@"

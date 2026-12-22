@@ -14,7 +14,7 @@ Source: local
 
 # T-0090: Build `sys-backup`
 
-Status: proposed, P0 (the owner approved the report and the Git project check, with made-up repositories only; they start after [T-0089](../T-0089-discard-review/ticket.md))
+Status: in progress, P0 (the report and the local Git check are built and tested with made-up projects only; nothing makes a backup yet)
 
 ## Problem
 
@@ -55,7 +55,9 @@ Tested with Git 2.56.1 on made-up projects. "Ran" means a program named by the p
 - With filters blanked, a file that uses one (Git LFS, for example) can look changed. Report such a project as "not known", never as safe.
 - Submodules and worktrees are separate entries.
 - An older Git without `--no-lazy-fetch` means "not checked".
-- Not tested yet: programs that supply passwords for a server that answers, and Git on macOS.
+- **Local check: on.** It reads branches, commits, stashes, files and the last known server state, and uses no network.
+- **Remote check: off, not built.** Before it can be turned on, these need an answer: programs that supply passwords, `insteadOf` addresses, SSH settings that start programs (`ProxyCommand`), password questions, and commits that exist only on the server (reported as "not known").
+- Not tested yet: Git on macOS.
 
 ## Facts about a backup
 
@@ -124,8 +126,8 @@ A routine backup never loses protection while it waits: it is checked, restored 
 ## Order of work
 
 1. Done for the report and the Git check: the owner agreed to the [output](output.md) with corrections. They have not yet seen situations 2, 3, 4, 7 and 8 in their corrected form.
-2. Write the failing tests.
-3. Build the report and the Git project check. Both only read.
+2. Done: the tests for the report and the Git check.
+3. Done on Linux with made-up projects: the report and the Git project check. Both only read. Not run on macOS.
 4. **Needs a new yes:** build backup, check and restore for copy 1, then copy 2.
 5. Run it on throw-away repositories on Linux and macOS.
 
@@ -137,4 +139,4 @@ A routine backup never loses protection while it waits: it is checked, restored 
 
 ## Next step
 
-**Agent:** finish T-0089, then steps 2 and 3.
+**Owner:** try `sys-backup projects` with a private list. **Agent:** wait for a yes before step 4 of the order of work.

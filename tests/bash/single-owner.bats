@@ -261,6 +261,8 @@ unguarded_apply_scripts() {
             # --- finding: writes under HOME / SYNC_OBSIDIAN_DIR with no bats guard. Its tests
             # run it from the real repo with a scratch HOME, so the shared guard would refuse them.
             ops/syncthing-obsidian-stignore.sh) continue ;;
+            # Refuses --apply (backup-projects.bats checks it). Move it to the list when it can write.
+            ops/backup.sh) continue ;;
         esac
         unlisted+="$f "
     done < <(cd "$REPO_ROOT" && grep -lE -e '^[[:space:]]*(-[a-z]\|)?--apply[|)]' ops/*.sh)

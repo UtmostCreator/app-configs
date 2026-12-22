@@ -345,6 +345,7 @@ STUB
   cache_fixture
   cache .npm/_cacache 5000000
   cache .cache/uv 4000000
+  cache .cargo/registry 100
   touch "$HOME/.cache/uv/hang"
   export APP_CONFIGS_CACHE_MEASURE_SECONDS=1
   local start=$SECONDS
@@ -352,7 +353,7 @@ STUB
   [ "$status" -eq 0 ]
   [ $((SECONDS - start)) -lt 10 ]
   [[ "$output" == *"~/.npm/_cacache"* ]]
-  [[ "$output" == *"stopped measuring after 1 s"* ]]
+  [[ "$output" == *"stopped measuring after 1 s; not measured: ~/.cache/uv, ~/.cargo/registry"* ]]
 }
 
 @test "without timeout the limit still holds, through the hook's deadline runner" {

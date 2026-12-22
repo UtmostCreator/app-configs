@@ -70,10 +70,9 @@ Nothing to do.
 ## 3. New project found
 
 ```text
-WARN  new-shop    not in your list; 2 commits and 5 files exist only on this computer
-      required: choose critical, normal or ignore for it in the private project list
+WARN  new-shop    not in your list, so not checked: ~/Projects/new-shop
+      required: add it to ~/.config/app-configs/backup-projects as critical, normal or ignore
 OK    Projects    21 others have no work that exists only here
-Not backed up: new-shop
 ```
 
 This comes from the Git check, which has no backup settings to show.

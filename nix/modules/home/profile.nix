@@ -93,7 +93,7 @@ in
 
   # The effective default of each gui.nix group, for the module that declares it.
   options.myConfig.guiGroupDefaults = lib.mkOption {
-    type = lib.types.lazyAttrsOf lib.types.raw;
+    type = lib.types.lazyAttrsOf lib.types.bool;
     internal = true;
     readOnly = true;
     default = lib.genAttrs guiGroupNames groupDefault;
@@ -104,7 +104,10 @@ in
   # (macInput is read only on macOS). The type error names the option.
   config.assertions = [
     {
-      assertion = builtins.deepSeq config.myConfig.groups true;
+      assertion = builtins.deepSeq [
+        config.myConfig.groups
+        config.myConfig.guiGroupDefaults
+      ] true;
       message = "myConfig.groups must hold booleans only";
     }
   ];

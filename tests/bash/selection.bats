@@ -564,6 +564,12 @@ wsl_dir() {
     [[ "$output" == *"myConfig.groups.macInput"* ]]
 }
 
+@test "S2: a wrong-type dualPane fails the linux-cli build, which does not offer it, and names the group" {
+    run drv linux-cli wrong-type-dualpane
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"guiGroupDefaults.dualPane"* ]]
+}
+
 @test "S2: a wrong-type macInput fails the macos and darwin builds too" {
     run drv macos wrong-type-macinput
     [ "$status" -ne 0 ]

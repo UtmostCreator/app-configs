@@ -171,6 +171,8 @@ Never equate "in `nixpkgs`", "documented upstream", "module enabled in PC 2 conf
 
 ## Open gaps: priority and home for the next decision
 
+On 2026-12-22 the owner set **every gap G01 to G43 to P0**. [T-0078](../../work/active/T-0078-adr-review/ticket.md) holds that backlog and its order. The labels in the tables here now only show which step a gap blocks.
+
 Priority means **P0 = blocks physical installation or safe Niri adoption at the indicated gate; P1 = required for complete daily UX/maintenance; P2 = optional or post-cutover**. Existing ADRs should be **amended first** when the topic is already covered; create a new ADR only when a distinct architectural choice is necessary.
 
 | Gap | Priority / gate | Undecided output (keep `—` above) | Owner and next action |

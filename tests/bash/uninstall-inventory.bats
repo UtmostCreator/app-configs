@@ -77,3 +77,108 @@ apply_copy() {
     [ "$status" -eq 0 ]
     grep -qx 'answer=y' "$CALLS"
 }
+
+# real_like_hm: like the real `home-manager uninstall`, it asks for one key and
+# exits 0 after a "no". It records whether it removed anything.
+real_like_hm() {
+    cat >"$STUBS/home-manager" <<STUB
+#!/usr/bin/env bash
+read -r -n 1 -t 5 a || a=none
+case "\$a" in
+    y|Y) echo "hm removed" >>"$CALLS" ;;
+    *) echo "hm kept" >>"$CALLS"; echo "Yay!" ;;
+esac
+STUB
+}
+
+# apply_on_tty <answer>: --apply on a terminal, typing <answer> at the first
+# question and nothing after it.
+apply_on_tty() {
+    run env PATH="$STUBS:$PATH" timeout 30 python3 -c '
+import os, pty, sys
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp(sys.argv[2], sys.argv[2:])
+seen, answered = b"", False
+while True:
+    try:
+        chunk = os.read(fd, 1024)
+    except OSError:
+        break
+    if not chunk:
+        break
+    seen += chunk
+    if not answered and b"[y/N]" in seen:
+        os.write(fd, sys.argv[1].encode() + b"\n")
+        answered = True
+sys.stdout.write(seen.decode(errors="replace").replace("\r", ""))
+sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
+' "$1" bash "$R/ops/uninstall.sh" --apply
+}
+
+# repo_with_hooks: make the copy a git checkout with the installed hooks.
+repo_with_hooks() {
+    git -C "$R" init -q
+    HOOKS="$R/.git/app-configs-hooks"
+    mkdir -p "$HOOKS"
+    git -C "$R" config --local core.hooksPath "$HOOKS"
+}
+
+@test "apply: one yes is enough, Home Manager does not ask again" {
+    apply_copy; real_like_hm
+    apply_on_tty y
+    [ "$status" -eq 0 ]
+    grep -qx 'hm removed' "$CALLS"
+    [[ "$output" != *"Yay!"* ]]
+    [[ "$output" == *"done."* ]]
+}
+
+@test "apply: a no changes nothing" {
+    apply_copy; real_like_hm; repo_with_hooks
+    apply_on_tty n
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Aborted: nothing was changed."* ]]
+    [ ! -s "$CALLS" ]
+    [ -d "$HOOKS" ]
+    [ "$(git -C "$R" config --local core.hooksPath)" = "$HOOKS" ]
+}
+
+@test "apply: ends with what stays on the computer, then the result" {
+    apply_copy; repo_with_hooks
+    mkdir -p "$R/home/.chezmoidata"; : >"$R/home/.chezmoidata/personal.yaml"
+    run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 0 ]
+    local stays="${output#*Stays on this computer:}"
+    [[ "$stays" != "$output" ]]
+    local item
+    for item in 'Nix itself' 'chezmoi wrote' 'nix profile' 'mise runtimes' 'VS Code extensions' \
+        'ssh-agent-setup.sh --remove' 'settings and data' "$DOTFILES_SNAPSHOT_ROOT" "$R" 'personal.yaml'; do
+        [[ "$stays" == *"$item"* ]] || { echo "not listed: $item"; return 1; }
+    done
+    [[ "$stays" != *"Home Manager's packages"* ]]
+    [[ "${lines[${#lines[@]}-1]}" == *"done."* ]]
+}
+
+@test "apply: a failed home-manager uninstall -> its packages are listed as staying" {
+    apply_copy
+    run env FAIL_TOOL=home-manager PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 1 ]
+    [[ "${output#*Stays on this computer:}" == *"Home Manager's packages and files (the uninstall failed)"* ]]
+}
+
+@test "apply: hooks that cannot be removed -> exit 1, listed, no done" {
+    apply_copy; repo_with_hooks
+    printf '#!/bin/sh\nexit 1\n' >"$STUBS/rm"; chmod +x "$STUBS/rm"
+    run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 1 ]
+    [[ "${output#*Stays on this computer:}" == *"$HOOKS (could not be removed)"* ]]
+    [[ "$output" != *"done."* ]]
+}
+
+@test "apply: hooks this repository did not install are listed as staying" {
+    apply_copy; repo_with_hooks
+    git -C "$R" config --local core.hooksPath /somewhere/else
+    run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 0 ]
+    [[ "${output#*Stays on this computer:}" == *"core.hooksPath = /somewhere/else"* ]]
+}

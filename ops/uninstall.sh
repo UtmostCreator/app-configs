@@ -2,7 +2,7 @@
 # Report uninstall steps by default. With --apply, run the selected tools
 # and remove the repository's installed hooks. Use --yes to skip confirmation.
 #
-# What this DOES NOT do (intentional):
+# It asks once, and ends with the list of what stays. What this DOES NOT do:
 #   - delete files in $HOME beyond what each tool's own uninstall handles
 #   - remove Nix itself (use the official Nix uninstaller for that)
 #   - delete snapshots created by ops/snapshot-home.sh
@@ -91,22 +91,51 @@ if [[ -n "$HOOKS_COMMON" ]]; then
   log "git hooks: would unset core.hooksPath if it is $HOOKS_COMMON/app-configs-hooks, delete that directory, and delete lefthook-generated hooks in $HOOKS_COMMON/hooks."
 fi
 
-# mise runtimes — keep on disk by default.
-if command -v mise >/dev/null 2>&1; then
-  log "mise: runtimes stay on disk; remove manually with 'mise uninstall <tool>@<version>' if desired."
-fi
+HOOKS_LEFT=()   # hooks of ours that a removal failed on
+FAILED=0
+HM_FAILED=0
 
-cat <<'NOTE'
+# print_stays: everything an apply leaves behind, from the state at that moment.
+print_stays() {
+  local item path h
+  echo
+  echo "Stays on this computer:"
+  if [[ "$HM_FAILED" == 1 ]]; then
+    note "Home Manager's packages and files (the uninstall failed)"
+  elif [[ "$HM_FOUND" == 0 ]]; then
+    note "Home Manager's packages and files (home-manager is not on PATH)"
+  fi
+  note "Nix itself and its store: https://nix.dev/manual/nix/latest/installation/uninstall"
+  note "the files chezmoi wrote into $HOME"
+  note "tools added with 'nix profile' (see: nix profile list)"
+  note "mise runtimes and VS Code extensions"
+  note "the ssh-agent loader (remove: bash $REPO_ROOT/ops/unix/ssh-agent-setup.sh --remove)"
+  note "your apps' settings and data, and the files under ~/.config and ~/.local/state"
+  if command -v darwin-rebuild >/dev/null 2>&1; then
+    note "the nix-darwin system and its Homebrew apps"
+  elif [[ -e /etc/NIXOS ]]; then
+    note "the NixOS system configuration in /etc/nixos"
+  fi
+  [[ ! -d "$SNAPSHOT_ROOT" ]] || note "snapshots in $SNAPSHOT_ROOT"
+  note "this repository in $REPO_ROOT"
+  [[ ! -f "$REPO_ROOT/home/.chezmoidata/personal.yaml" ]] \
+    || note "$REPO_ROOT/home/.chezmoidata/personal.yaml"
+  for item in "${HOOKS_LEFT[@]+"${HOOKS_LEFT[@]}"}"; do note "$item (could not be removed)"; done
+  [[ -n "$HOOKS_COMMON" ]] || return 0
+  path="$(git -C "$REPO_ROOT" config --local --get core.hooksPath 2>/dev/null || true)"
+  [[ -z "$path" || "$path" == "$HOOKS_COMMON/app-configs-hooks" ]] \
+    || note "core.hooksPath = $path (not set by this repository)"
+  for h in "$HOOKS_COMMON"/hooks/*; do
+    [[ -f "$h" && "$h" != *.sample ]] || continue
+    grep -q call_lefthook "$h" 2>/dev/null || note "$h (not installed by this repository)"
+  done
+}
 
-Notes:
-  - Nix itself is not removed. Use the official uninstaller:
-    https://nix.dev/manual/nix/2.18/installation/uninstall
-  - Snapshots are kept under $DOTFILES_SNAPSHOT_ROOT (default
-    ~/.local/state/dotfiles-snapshots/). Delete manually if not needed.
-  - Real personal.yaml is gitignored and stays where chezmoi found it.
-NOTE
+HM_FOUND=0
+command -v home-manager >/dev/null 2>&1 && HM_FOUND=1
 
 if [[ "$MODE" == "report" ]]; then
+  print_stays
   echo
   log "Re-run with --apply to actually execute the commands above."
   exit 0
@@ -123,29 +152,34 @@ if [[ "$ASSUME_YES" -ne 1 ]]; then
 fi
 
 set -e
-FAILED=0
-# Home Manager asks its own question; --yes answers it too.
-hm_uninstall() {
-  if [[ "$ASSUME_YES" == 1 ]]; then home-manager uninstall <<<y; else home-manager uninstall; fi
-}
-if command -v home-manager >/dev/null 2>&1 && ! hm_uninstall; then
+# Home Manager asks "Really uninstall?" itself. The person has already said
+# yes (or passed --yes), so that answer goes to it too.
+if [[ "$HM_FOUND" == 1 ]] && ! home-manager uninstall <<<y; then
   echo "[uninstall:apply][error] home-manager uninstall failed; managed packages may still be installed" >&2
   FAILED=1
+  HM_FAILED=1
 fi
+# hooks_failed ITEM: a removal that did not work.
+hooks_failed() {
+  echo "[uninstall:apply][error] could not remove $1" >&2
+  HOOKS_LEFT+=("$1")
+  FAILED=1
+}
 if [[ -n "$HOOKS_COMMON" ]]; then
   hooks_dest="$HOOKS_COMMON/app-configs-hooks"
   # Only our own value is unset; a foreign core.hooksPath is left alone.
   if [[ "$(git -C "$REPO_ROOT" config --local --get core.hooksPath 2>/dev/null || true)" == "$hooks_dest" ]]; then
-    git -C "$REPO_ROOT" config --local --unset core.hooksPath || true
+    git -C "$REPO_ROOT" config --local --unset core.hooksPath || hooks_failed "core.hooksPath"
   fi
-  [[ ! -d "$hooks_dest" ]] || rm -rf "$hooks_dest"
+  if [[ -d "$hooks_dest" ]]; then rm -rf "$hooks_dest" || hooks_failed "$hooks_dest"; fi
   # Stale lefthook-generated hooks, hook-set names only.
   for h in pre-commit commit-msg pre-push post-merge; do
     if [[ -f "$HOOKS_COMMON/hooks/$h" ]] && grep -q call_lefthook "$HOOKS_COMMON/hooks/$h" 2>/dev/null; then
-      rm -f "$HOOKS_COMMON/hooks/$h"
+      rm -f "$HOOKS_COMMON/hooks/$h" || hooks_failed "$HOOKS_COMMON/hooks/$h"
     fi
   done
 fi
+print_stays
 echo
 if [[ "$FAILED" == 1 ]]; then
   echo "[uninstall:apply][error] not finished: see the error above, fix it, then run this again" >&2

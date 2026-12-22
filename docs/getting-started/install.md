@@ -738,6 +738,9 @@ bash ops/uninstall.sh --apply     # actually run
 directory), deletes `<git-common-dir>/app-configs-hooks`, and removes
 lefthook-generated hooks. It never runs `lefthook uninstall`.
 
+It asks one question, which also answers Home Manager's own, and ends with the
+list of what stays on the computer. A failed removal exits 1 and is named.
+
 Never removes Nix itself and never deletes snapshots under
 `~/.local/state/dotfiles-snapshots/`.
 

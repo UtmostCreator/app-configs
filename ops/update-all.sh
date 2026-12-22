@@ -899,7 +899,7 @@ if [[ "$PRECHECK_FAILED" == 1 ]]; then
     git -C "$REPO_ROOT" status --short --untracked-files=all 2>/dev/null |
       awk 'NR <= 10 {print "    " $0} END {if (NR > 10) printf "    … and %d more\n", NR - 10}'
     printf '  Resolve:   git -C %s status\n' "$REPO_ROOT"
-    printf '             git -C %s add -- <your files> && git -C %s commit -m "chore(config): local changes"\n' "$REPO_ROOT" "$REPO_ROOT"
+    printf '             git -C %s add -- <your files> && git -C %s commit -m "chore(config): local changes" -- <your files>\n' "$REPO_ROOT" "$REPO_ROOT"
     printf '             git -C %s diff --binary HEAD -- <your files> > <private dir>/wip.patch && git -C %s restore --staged --worktree -- <your files>\n' "$REPO_ROOT" "$REPO_ROOT"
     printf '             (name only the files you changed: another session may own the rest)\n'
     printf '             (never git stash: it is shared by every worktree; untracked files must be moved aside or committed by hand)\n'

@@ -45,9 +45,11 @@ setup() {
     printf 'exit 1\n' >"$fake/monitor.sh"
     for t in clear afplay paplay; do printf '#!/bin/sh\nexit 0\n' >"$STUBS/$t"; done
     printf '#!/bin/sh\ncat\n' >"$STUBS/glow"
+    # The view loops until Ctrl+C: end it at its first wait, not after a time.
+    printf '#!/bin/sh\nkill -TERM "$PPID"\n' >"$STUBS/sleep"
     chmod +x "$STUBS"/*
-    run timeout 0.6 env WS_HEALTH_MD_REFRESH=5 PATH="$STUBS:$PATH" bash "$fake/dashboard.sh"
-    [ "$status" -eq 124 ]
+    run timeout 20 env WS_HEALTH_MD_REFRESH=5 PATH="$STUBS:$PATH" bash "$fake/dashboard.sh"
+    [ "$status" -eq 143 ]
     [[ "$output" != *'\n'* ]]
     grep -qx -- '- Status: \*\*HALTED\*\*' <<<"$output"
 }

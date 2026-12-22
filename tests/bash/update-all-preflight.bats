@@ -49,6 +49,8 @@ dirty_it() {
   run bash "$FAKE/ops/update-all.sh" --apply --yes
   [[ "$output" == *"diff --binary HEAD -- <your files> > <private dir>/wip.patch"* ]]
   [[ "$output" == *"restore --staged --worktree -- <your files>"* ]]
+  # Without the paths, commit would take what another session has staged.
+  [[ "$output" == *'commit -m "chore(config): local changes" -- <your files>'* ]]
   # Another session may own some of the changes: no advice may touch them all.
   [[ "$output" == *"only the files you changed"* ]]
   [[ "$output" != *"commit -am"* ]]

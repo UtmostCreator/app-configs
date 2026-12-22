@@ -537,7 +537,10 @@ def analyse_source(name, rows, top):
     return res
 
 # ---------------------------------------------------------------- sys-update logs
-STATUS_LINE = re.compile(r"^\[(✓|✗|!|·|→)\]")
+# Written by ops/lib/update-ui.sh. Logs from before ADR-0083 use the symbols.
+STATUS_LINE = re.compile(r"^\[(OK|WARN|FAIL|INFO|SKIP|✓|✗|!|·|→)\] ?(.*)")
+FAIL_MARKS = ("FAIL", "✗")
+WARN_MARKS = ("WARN", "!")
 NIX_ERROR = re.compile(r"error: (Cannot build|Build failed|hash mismatch|Path '.*' .* not tracked|.* has been removed from nixpkgs|executing .git.)")
 RERUN_WINDOW_S = 1800
 
@@ -551,18 +554,18 @@ def nix_error_kind(match):
         return "git not on PATH"
     return k
 
-def step_names(status, mark):
-    """Step names from status lines like '[✗] home-manager: switch failed'."""
-    return [re.sub(r":.*", "", l[4:]).strip() for l in status if l.startswith(mark)]
+def step_names(status, marks):
+    """Step names from status lines like '[FAIL] home-manager: switch failed'."""
+    return [m.group(2).split(":", 1)[0].strip() for m in status if m.group(1) in marks]
 
 def parse_run(path, start):
     lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
-    status = [l for l in lines if STATUS_LINE.match(l)]
-    fails = step_names(status, "[✗]")
+    status = [m for m in map(STATUS_LINE.match, lines) if m]
+    fails = step_names(status, FAIL_MARKS)
     report_only = len(lines) <= 8 and not fails
     errs = collections.Counter(nix_error_kind(m) for m in map(NIX_ERROR.search, lines) if m)
     return dict(start=start, dur=os.path.getmtime(path) - start, fails=fails,
-                warns=step_names(status, "[!]"), report_only=report_only, errs=errs,
+                warns=step_names(status, WARN_MARKS), report_only=report_only, errs=errs,
                 ok=(not fails and not report_only))
 
 def load_runs(d):

@@ -89,3 +89,18 @@ PY
     [ "$status" -ne 0 ]
     [[ "$output" == *"no history found"* ]]
 }
+
+@test "update runs are read with both the old marks and the status words" {
+    local d="$BATS_TEST_TMPDIR/runs" f; mkdir -p "$d"
+    printf '[✗] home-manager: old failure\n' >"$d/20261201T100000Z-1.log"
+    printf '[OK] preflight: done\n[FAIL] home-manager: new failure\n[WARN] mise: look\n' >"$d/20261202T100000Z-2.log"
+    run python3 -I - "$SCRIPT" "$d" <<'P'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("h", sys.argv[1])
+h = importlib.util.module_from_spec(spec); spec.loader.exec_module(h)
+runs = h.load_runs(sys.argv[2])
+print([(r["fails"], r["warns"], r["ok"]) for r in runs])
+P
+    [ "$status" -eq 0 ]
+    [ "$output" = "[(['home-manager'], [], False), (['home-manager'], ['mise'], False)]" ]
+}

@@ -47,11 +47,10 @@ fm_load() {
 
 # Populate the caller's items array without a subshell per frontmatter key.
 list_items() {
-    local item
-    local -a fields=()
-    IFS=, read -r -a fields <<<"${1//[][]/}"
+    local item rest="${1//[][]/},"
     items=()
-    for item in "${fields[@]}"; do
+    while [ -n "$rest" ]; do
+        item="${rest%%,*}"; rest="${rest#*,}"
         item="${item#"${item%%[! ]*}"}"
         item="${item%"${item##*[! ]}"}"
         if [ -n "$item" ]; then items+=("$item"); fi

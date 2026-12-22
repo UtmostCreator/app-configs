@@ -53,7 +53,7 @@ ui_log_only() { [[ -n "$UI_LOG" ]] && printf '%s\n' "$*" >> "$UI_LOG"; return 0;
 _ui_line() { # _ui_line <color> <word> <label> <note...>
   local color="$1" word="$2" label="$3"; shift 3
   printf '  %s%-5s%s %-*s %s\n' "$color" "$word" "$UI_C_OFF" "$UI_LABEL_WIDTH" "$label" "$*"
-  ui_log_only "[$word] $label: $*"
+  ui_log_only "[$word] $label: $*"   # read by ops/history-report.py
 }
 
 ui_ok()   { UI_COUNT_OK=$((UI_COUNT_OK+1));     _ui_line "$UI_C_OK"   "OK" "$@"; }

@@ -3362,8 +3362,8 @@ Test-Case 'Z1 across the whole suite, every advised wsl command that uses --exec
 
 # ---------------------------------------------------------------- step W boundary rules (T-0055 T2)
 # Static checker for step W, as specified in the "Boundary rules" of
-# docs/work/active/T-0055-windows-safe-settings/spec.md. That file is the contract; ADR-0020
-# holds only the decision. The ids BR0..BR10 and BR-real are its R1..R10 (BRn tests Rn); the R
+# docs/work/active/T-0055-windows-safe-settings/spec.md. That file holds the rules, moved
+# from ADR-0020. The ids BR0..BR10 and BR-real are its R1..R10 (BRn tests Rn); the R
 # prefix belongs to the report-script tests above. The rules apply to the functions in
 # $BoundaryScope and their nested scriptblocks. Step W does not exist yet, so the real
 # maps are empty and the rules are proven on a fixture model of step W plus seeded
@@ -5420,7 +5420,7 @@ Test-Case 'BR5 invariant: every $BoundaryScriptReads name is assigned only a str
 # ---------------------------------------------------------------- step W catalogue W1, W1g, V1, V2 (T-0055 T3)
 # W1 checks ops\windows\windows-settings.psd1 and the two pure functions in bootstrap.ps1 against
 # docs/work/active/T-0055-windows-safe-settings/spec.md. The oracle constants below are copied from its tables.
-# Messages that say "ADR-0020" or "ADR-0035" mean the part of spec.md that came from that ADR.
+# Messages that say "ADR-0020" or "ADR-0035" mean that ADR or the part of spec.md that came from it.
 # Paths come from $OrigRepoRoot because Test-Case repoints $script:RepoRoot to a temp directory.
 # T3 loads the catalogue with Import-PowerShellDataFile; T4 switches this to Read-WindowsSettingsCatalogue.
 # Problem strings are "<code>: <Id or '-'>: <message>". Every seed works on a copy and must produce exactly its code.
@@ -5641,7 +5641,7 @@ $W1Matrix = @{
 $W1UpmFrom = @(0x9E, 0x1E, 0x07, 0x80, 0x12, 0x00, 0x00, 0x00)
 $W1UpmTo = @(0x98, 0x12, 0x07, 0x80, 0x10, 0x00, 0x00, 0x00)
 
-# Fixed in code (not oracle data): the closed sets of spec.md "Catalogue: owners, fields and kinds".
+# Fixed in code (not oracle data): the closed sets of spec.md "Catalogue: owners, fields and kinds" and ADR-0020 "Catalogue contract".
 $W1Tags = @('startup', 'consumer', 'support', 'work-app', 'report-only', 'visual', 'telemetry-user', 'telemetry-machine', 'telemetry-record')
 $W1Kinds = @('DWord', 'String', 'BinaryBit', 'StartupApproved', 'AppxRemove', 'Notice', 'Service', 'Task', 'Record')
 $W1Sources = @('public', 'adr', 'chosen', 'none')

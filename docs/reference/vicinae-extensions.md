@@ -13,7 +13,7 @@ documentation:
 # Vicinae extensions (Raycast-compatible)
 
 Vicinae is the Linux launcher this repo ships (`nix/modules/home/gui.nix`,
-Linux-desktop only; it autostarts via `~/.config/autostart/vicinae.desktop`).
+Linux-desktop only; it starts at login through `vicinae.service`, declared in `nix/modules/home/vicinae.nix`).
 Vicinae runs **most Raycast extensions** — that compatibility is built into
 Vicinae itself, so nothing extra is needed at the Nix level to enable it.
 

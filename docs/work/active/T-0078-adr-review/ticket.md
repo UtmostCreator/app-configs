@@ -16,14 +16,14 @@ Status: pending review (the review is finished; the gap backlog and the owner qu
 
 ## Result
 
-All 81 ADRs were compared with the code on 2026-12-22. Each one now has a state, one next action and one person who can take it. The [ADR index](../../../architecture/decisions/index.md) shows the states and groups the records by question.
+All 82 ADRs were compared with the code on 2026-12-22. Each one now has a state, one next action and one person who can take it. The [ADR index](../../../architecture/decisions/index.md) shows the states and groups the records by question.
 
 "Resolved" here means **classified with a next step**. It does not mean the owner's choices were made for them.
 
 | State | ADRs |
 | --- | ---: |
 | Built, checks open | 22 |
-| Needs owner | 14 |
+| Needs owner | 15 |
 | Partly built | 13 |
 | Built, needs owner | 8 |
 | Needs evidence | 8 |
@@ -33,7 +33,7 @@ All 81 ADRs were compared with the code on 2026-12-22. Each one now has a state,
 | Superseded | 3 |
 | Implemented | 1 |
 
-Next step belongs to: Owner 43, Agent 19, Hardware 14, None 5.
+Next step belongs to: Owner 44, Agent 19, Hardware 14, None 5.
 
 ## Scope
 
@@ -44,7 +44,7 @@ Next step belongs to: Owner 43, Agent 19, Hardware 14, None 5.
 
 ## Gap backlog: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 118 gaps. Listing a gap here records it; **it does not approve the fix**.
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 121 gaps. Listing a gap here records it; **it does not approve the fix**.
 
 With one priority for everything, this is the suggested order:
 
@@ -53,7 +53,7 @@ With one priority for everything, this is the suggested order:
 3. **Make the laptop safe:** G01, G13, G17, G21, G27, G28, then H14.
 4. **Fix contradictions and defects:** C01 to C16.
 5. **Prove what is built on real machines:** the other H rows.
-6. **Finish decided work:** U01 to U12.
+6. **Finish decided work:** U01 to U13.
 7. **Complete daily use on Niri and the remaining comparisons:** the other G and D rows.
 
 The B rows wait for another session's files and can be done as soon as those are free.
@@ -127,7 +127,7 @@ IDs match the register, which holds the evidence and the candidates.
 | D02 | P0 | Batch 2 is unanswered: real choices are open | Each row in batch 2 has an answer in its ADR | Batch 2 below |
 | D03 | P0 | Batch 3 is unanswered: the laptop's extra tools are not chosen | Each row in batch 3 has an answer | Batch 3 below |
 | D04 | P0 | Three label changes were the agent's choice | The owner confirms or reverses them | ADR-0045, 0053, 0043 |
-| D05 | P0 | No record says which apps start automatically | ADR-0081 is written, checked and answered | ADR-0081, in progress |
+| D05 | P0 | Which apps start automatically is proposed but not approved | The owner answers the seven questions, and a test checks the approved list | ADR-0081 |
 | D06 | P0 | No page shows what is evaluated, built, booted and proven on each platform | One support page exists and is kept current | ADR-0019, ADR-0021 |
 | D07 | P0 | No native Apple Silicon build runs | One build passes on that hardware or in hosted CI | T-0070 |
 | D08 | P0 | Commands have few expected-output tests | The pattern in `tests/bash/system-setup.bats` covers the main commands | T-0020 |
@@ -157,6 +157,7 @@ IDs match the register, which holds the evidence and the candidates.
 | U10 | P0 | Settings are not compared across systems | The NixOS inventory, baseline and overrides exist | ADR-0010, T-0048 |
 | U11 | P0 | The `op` command is absent on Niri | The owner says whether the laptop needs it | ADR-0023 |
 | U12 | P0 | Nothing warns when two tools install the same command, and some packages were installed by hand | The warning exists, and hand-installed packages are declared or removed | ADR-0078 |
+| U13 | P0 | The Claude remote-control and background-session services were made by hand, so the repository cannot review or rebuild them | They are declared, or listed as machine-local on purpose | ADR-0081 |
 
 ### H: built, but not proven on a real machine
 
@@ -180,6 +181,8 @@ IDs match the register, which holds the evidence and the candidates.
 | H16 | P0 | Secret storage after a reboot on Niri | A secret is stored and read back | ADR-0080 |
 | H17 | P0 | The main Linux PC has no recorded host profile (`detect-host.sh --source` prints `default`) | The installer has recorded `linux-desktop` | ADR-0029, T-0044 |
 | H18 | P0 | Desktop memory changes and bounded Vicinae indexing | Both are activated and checked on the live desktop | T-0067, T-0068 |
+| H19 | P0 | On the GNOME desktop, `vicinae.service` and its focus tracker have been stopped since 2026-12-19, and Vicinae runs outside its service. The cause is unknown | The cause is found and the service runs it again | T-0067, ADR-0081 |
+| H20 | P0 | The GNOME desktop has no `smartd` or `fwupd`, although `sys-setup` offers them | They are applied and report, or the owner declines | ADR-0037 |
 
 ### C: contradictions and defects in code and documents
 
@@ -245,6 +248,7 @@ Most of these describe what is already installed or done by hand. **A yes change
 | P0 | 0033 | Where is the Kopia repository, and when is one real project restored from it? | Before personal data moves to the laptop |
 | P0 | 0075 | Stop `sys-setup --apply` adding your user to `trusted-users`? It gives that user root-level power | Yes, after checking that updates still work |
 | P0 | 0082 | Use the eight questions and the risk signs for every new tool as written? | Yes |
+| P0 | 0081 | Accept the start rules, and open the Codebase Memory page by hand? | Yes. Start OpenClaw by hand too, unless you message it daily |
 | P0 | 0051 | Accept the slower Btrfs results for a blank-SSD trial only? | Yes; ext4 stays the default |
 | P0 | 0072 | Allow TRIM on encrypted disks after a trial, although it shows which blocks are free? | Yes |
 | P0 | 0071 | Microsoft Office for work on Windows and macOS, LibreOffice at home unless the trial favours ONLYOFFICE? | Yes |
@@ -304,7 +308,7 @@ These follow the label definitions, but the choice was the agent's. Say so if yo
 | 0043 was `decided`, with no recorded import run | Status is `decided-unverified` |
 | Many titles named the winner or the mechanism | Titles now start with the subject. File names did not change, so links stay valid |
 
-New records for decisions nobody had written down: 0074 (commands), 0075 (Nix caches and trust), 0076 (dependency updates) and 0077 (published images). The check for new tools and tickets is 0082.
+New records for decisions nobody had written down: 0074 (commands), 0075 (Nix caches and trust), 0076 (dependency updates) and 0077 (published images). What starts automatically is 0081. The check for new tools and tickets is 0082.
 
 ### Considered, not changed
 
@@ -458,6 +462,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0078](../../../architecture/decisions/0078-one-owner-per-binary.md) | One owner per installed command | Needs owner | Owner | Accept one installer per command |
 | [0079](../../../architecture/decisions/0079-file-managers-by-platform.md) | File managers by platform | Needs owner | Owner | Accept the recorded file managers |
 | [0080](../../../architecture/decisions/0080-linux-secret-service.md) | Linux Secret Service and keyring provider | Needs evidence | Hardware | Store and read back a secret after a laptop reboot |
+| [0081](../../../architecture/decisions/0081-autostart-apps-and-services.md) | What starts at login, at boot or on demand | Needs owner | Owner | Accept the start rules and answer the seven questions |
 | [0082](../../../architecture/decisions/0082-new-tool-and-ticket-intake.md) | New tools and tickets: a short check before work starts | Policy | Owner | Confirm the questions and risk signs |
 
 ## Acceptance

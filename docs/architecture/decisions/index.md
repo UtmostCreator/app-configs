@@ -185,6 +185,7 @@ Why is the machine slow, and what protects it?
 
 | ID | Decision in one line | Status | State | Date | Platforms |
 |----|----------------------|--------|-------|------|-----------|
+| [0081](0081-autostart-apps-and-services.md) | **What starts at login, at boot or on demand.** Start input, session, protection and always-listening services; open the rest by hand | proposed | Needs owner | 2026-12-22 | linux, nixos, macos |
 | [0054](0054-linux-memory-pressure-and-workload-isolation.md) | **Linux memory limits, swap safety and workload isolation.** Keep swap, cap apps and terminals, and add no new process killer | proposed | Built, needs owner | 2026-12-03 | linux, nixos |
 | [0068](0068-heavy-job-slice-and-queue.md) | **Heavy developer jobs: own resource limits and one-at-a-time queue.** A systemd slice with `heavy-run`; nothing else is bounded | decided-unverified | Built, checks open | 2026-12-19 | linux, nixos |
 | [0069](0069-workstation-resource-health-and-rollout.md) | **Linux and macOS resource health monitor and alert rules.** One warn-only monitor owns health data and alerts | proposed | Needs owner | 2026-12-20 | linux, nixos, macos |

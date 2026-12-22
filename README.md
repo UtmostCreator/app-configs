@@ -144,7 +144,7 @@ Rationale and boundaries: [`tool-ownership.md`](docs/architecture/tool-ownership
 | `sys-update rollback` | **yes** | Undo an update. The effect differs on the Niri laptop and the Mac: [which undo do I need?](docs/reference/glossary.md#which-undo-do-i-need) |
 | `sys-update-log` | no | Show the last update run's log (fish) |
 | `sys-setup` / `sudo sys-setup --apply` | no / **yes** | Preview / apply the NixOS system layer and rebuild |
-| `sys-backup projects` | no | List Git projects with work that exists only on this computer; no network. Backups are not built yet |
+| `sys-backup projects` | no | List Git projects with work that may exist only on this computer; uses no network, so it cannot see what a server has now. Backups are not built yet |
 | `sys-cleanup` | **yes** | De-dup the Nix store and prune caches; keeps all rollbacks |
 | `sys-cleanup --gc` | **yes** | Also remove aged generations; keeps recent rollbacks |
 | `mise run sync` / `sync:apply` | no / **yes** | Preview / snapshot + apply chezmoi, HM/darwin, mise, VS Code extensions, Lefthook |
@@ -201,8 +201,9 @@ What the safety net covers, and what it does not:
   is manual.
 - **`--dry-run` previews.** `sys-update --dry-run` and `sys-cleanup --dry-run`
   change nothing, wherever the flag is. With `rollback` it only shows what
-  would be restored. A `sys-cleanup` preview also lists up to five large caches
-  with the command that cleans each; it deletes none of them.
+  would be restored. A `sys-cleanup` preview also lists the largest caches as
+  rebuildable, for review or unknown. Only a rebuildable one comes with a
+  clean-up command, and the preview deletes nothing.
 - **Cleanup keeps rollbacks.** `sys-cleanup` never removes generations;
   `--gc` removes only those older than `KEEP_DAYS`. The cleanup that
   `sys-update` runs protects the generation it just replaced

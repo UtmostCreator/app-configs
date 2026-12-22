@@ -5,8 +5,8 @@
 # (closed sets), amends/supersedes/superseded_by (positive integers naming
 # existing ADRs; a superseded ADR needs superseded_by; the amended file
 # must mention the amender), exactly one index row per ADR whose status column
-# equals the frontmatter status, and a human "Status:" line that does not
-# contradict it. areas, permits, forbids and related are optional: their
+# equals the frontmatter status, and a human "Status:" line that starts with the
+# same status. areas, permits, forbids and related are optional: their
 # format is checked only when present. For ADRs numbered above 19 a windows
 # platform needs ADR-0019 in amends or related; earlier ADRs are exempt.
 #
@@ -126,11 +126,7 @@ check() {
                [ "$col" = "$s" ] || echo "$base: index status '$col' differs from '$s'" ;;
             *) echo "$base: more than one index row" ;;
         esac
-        case "$s" in
-            proposed|trial|rejected|superseded) [ "$word" = "$s" ] || echo "$base: Status line starts '$word', frontmatter says $s" ;;
-            decided|decided-unverified) [[ "$word" == decided* ]] || echo "$base: Status line starts '$word', frontmatter says $s" ;;
-            partly-decided) case "$word" in proposed|trial|rejected|superseded) echo "$base: Status line starts '$word', frontmatter says partly-decided" ;; esac ;;
-        esac
+        [ "$word" = "$s" ] || echo "$base: Status line starts '$word', frontmatter says $s"
         if [ "$num" -gt 19 ] && in_set windows "${platforms[@]}"; then
             windows=0
             for k in amends related; do
@@ -193,6 +189,13 @@ copy_adrs() {
     seed "$(ls "$(dir_of "$c")"/0018-*.md)" 's/^Status: proposed/Status: decided/'
     run check "$c"
     [[ "$output" == *"0018-interactive-config-manager-frontend.md: Status line starts 'decided'"* ]]
+}
+
+@test "seeded: a Status line that loosens the frontmatter status is caught" {
+    local c="$BATS_TEST_TMPDIR/repo"; copy_adrs "$c"
+    seed "$(ls "$(dir_of "$c")"/0038-*.md)" 's/^Status: decided-unverified/Status: decided/'
+    run check "$c"
+    [[ "$output" == *"0038-disko-nixos-anywhere-fresh-hosts.md: Status line starts 'decided', frontmatter says decided-unverified"* ]] || { echo "$output"; return 1; }
 }
 
 @test "seeded: dangling amends, octal item and an unmentioned amender are caught" {

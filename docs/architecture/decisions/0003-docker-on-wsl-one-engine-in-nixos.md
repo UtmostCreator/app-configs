@@ -23,7 +23,7 @@ documentation:
 ---
 
 # ADR-0003: Docker on WSL is one declarative engine inside NixOS-WSL
-Status: decided (not yet verified; rootless on WSL unverified) · Date: 2026-11-15 · Sources: T-0047 ticket and plan, docs/platforms/wsl/windows-and-wsl.md, `nix/modules/nixos/docker.nix`
+Status: decided-unverified (not yet verified; rootless on WSL unverified) · Date: 2026-11-15 · Sources: T-0047 ticket and plan, docs/platforms/wsl/windows-and-wsl.md, `nix/modules/nixos/docker.nix`
 
 Proposed amendment in ADR-0030 (containers: one CLI owner per host, engine per host; this ADR's engine decision is unchanged).
 

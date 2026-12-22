@@ -47,6 +47,6 @@ One status per row.
 
 [ADR-0056](0056-linux-disk-usage-and-storage-investigation.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.
 
-### Proposed follow-up: ADR-0059 (2026-12-08)
+### ADR-0059 superseded (2026-12-22)
 
-[ADR-0059](0059-linux-system-resource-monitoring.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.
+[ADR-0059](0059-linux-system-resource-monitoring.md) is superseded by [ADR-0064](0064-niri-resource-monitoring.md), which now holds its network and GPU candidates.

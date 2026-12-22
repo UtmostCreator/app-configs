@@ -42,20 +42,9 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 | [AutoKey](https://github.com/autokey/autokey) | Established Linux text automation. | Primarily X11; native Niri unproven. | Defer. |
 | Editor snippets + Fish abbreviations | Existing scoped workflow. | Not system-wide. | Retain. |
 
-## Weighted decision rubric (unfinished)
+## Scoring
 
-The usefulness scores above are prior capability-gap estimates, not measured comparative results.
-
-| Dimension | Weight |
-| --- | ---: |
-| Functional completeness | 25% |
-| Reliability and safety | 25% |
-| NixOS/Niri compatibility | 20% |
-| Resource efficiency | 10% |
-| Usability and workflow gain | 10% |
-| Maintenance and reproducibility | 10% |
-
-0 = unusable, 50 = major gaps, 80 = good fit, 100 = strongest fit for this host. Weighted score = sum(weight × dimension score / 100). Unknown dimensions stay unknown. P0 failure overrides scores. Compare only like-for-like responsibilities. A gap of five points or less, overlapping uncertainty or unknown critical requirements means trial/owner choice. Prefer fewer services and less migration risk if tied. Final candidate scores are TODO, not fabricated benchmarks.
+Scores in the tables above are earlier paper estimates, not measurements. Final scores use the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and are not done.
 
 ## Proposed decision
 
@@ -75,13 +64,6 @@ Stop isolated instance; remove optional declaration; preserve explicit snippets 
 
 Installation, defaults, permissions and removals remain deferred.
 
-## Completion note — deliberately unfinished (2026-12-08)
+## Completion
 
-Committed as a proposed comparison draft, not an approved installation or removal.
-
-- [ ] Reconcile actual host package/service inventory with shared and staged declarations.
-- [ ] Verify exact upstream release, licence, maintenance/security status, documented features and pinned nixpkgs build for every candidate; record sources.
-- [ ] Complete weighted per-candidate matrices with evidence and measurements. Confirm a leader where justified; otherwise present trials or tied choices to owner.
-- [ ] Run bounded VM/fixture checks, record tested versions, commands, results, failures, resource costs and rollback. Do not mutate physical host or real data under this ADR alone.
-- [ ] Confirm one owner per package/config, profile scope and measured closure; reconcile catalog and central Niri decision register after selection.
-- [ ] Obtain owner decision and update status/index together; separately authorise implementation.
+Unfinished comparison draft of 2026-12-08, not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision.

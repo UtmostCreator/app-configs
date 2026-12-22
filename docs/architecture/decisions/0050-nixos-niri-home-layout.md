@@ -29,6 +29,8 @@ Amended by ADR-0051 (2026-12-05): with the Btrfs layout `/home` becomes the `@ho
 
 **Laptop delivery · 23 November 2026 · 50% (2/4) · P0 · medium complexity.** Home Manager base directories declared. Folder, logger and checkout examples exercised in fixtures. Seed the exact checkout and persist the log on the Kingston, then verify permissions and screenshot destination at first login. The updated integrated Home Manager activation provisions Scratch, Archive and the SSH client directory. The login report records the result. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
+## Proposed decision
+
 Use the [shared work-folder convention](0040-macos-home-layout-and-cleanup-policy.md#shared-work-folder-convention) for new work and preserve existing checkout, worktree, and application paths. The convention describes desired locations. Verify on each host which directories, mappings, and backups already exist.
 
 ## Where files go

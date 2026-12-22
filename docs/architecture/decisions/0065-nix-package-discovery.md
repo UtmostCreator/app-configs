@@ -8,7 +8,7 @@ areas: [nix, package-discovery, development, tooling]
 permits: [small-executable-index, interactive-comma-trial, pinned-native-nix]
 forbids: [automatic-command-not-found-execution, comma-in-automation, new-indexing-timer]
 amends: []
-supersedes: []
+supersedes: [60]
 superseded_by: []
 related: [14, 21, 31, 46, 52, 54]
 documentation:
@@ -22,8 +22,10 @@ documentation:
     summary_by: agent
 ---
 
-# ADR-0065 — Nix package discovery and on-demand execution
+# ADR-0065: Nix package discovery and on-demand execution
 Status: proposed · Date: 2026-12-13
+
+## Decision
 
 Use pinned native `nix shell`, `nix run` and project dependencies for
 repeatable work. Prefer the executable-only nix-index-database for discovery
@@ -82,3 +84,12 @@ without invoking Nix. Integration, stale attributes, launch failures,
 overhead and release-specific security review remain open. Assess functionality (25%),
 reliability (25%), compatibility (20%), resource use (10%), usability (10%)
 and maintenance (10%) once those measurements exist.
+
+## Carried over from ADR-0060
+
+[ADR-0060](0060-nix-package-discovery-and-on-demand-execution.md) is superseded by this record. These points were only there:
+
+- `nix search`, `nix shell` and `nix run` stay the method for scripts and CI.
+- No unpinned CI dependency, implicit profile change or manual lock commit.
+- Temporary execution is not a sandbox, and its store paths stay until garbage collection.
+- Keep a manual nix-index as the fallback. Rollback removes the optional module; never delete store paths by hand.

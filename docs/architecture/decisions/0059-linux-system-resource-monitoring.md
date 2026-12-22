@@ -1,7 +1,7 @@
 ---
 adr: 59
 title: "Linux system resource monitoring and diagnostics"
-status: proposed
+status: superseded
 date: 2026-12-08
 platforms: [linux, nixos]
 areas: [monitoring, memory, gpu, networking, diagnostics]
@@ -9,13 +9,13 @@ permits: [read-only-system-diagnostics, on-demand-process-monitoring]
 forbids: [automatic-process-termination, automatic-swap-cycling, unrestricted-privileged-monitoring]
 amends: [37]
 supersedes: []
-superseded_by: []
+superseded_by: [64]
 related: [34, 47, 52, 54, T-0064]
 documentation:
   schema_version: 1
   id: ADR-0059
   kind: adr
-  status: proposed
+  status: superseded
   summary: "Linux system resource monitoring and diagnostics"
   review:
     approval_ref: unknown
@@ -23,7 +23,9 @@ documentation:
 ---
 
 # ADR-0059: Linux system resource monitoring and diagnostics
-Status: proposed · Date: 2026-12-08
+Status: superseded by [ADR-0064](0064-niri-resource-monitoring.md) on 2026-12-22 · Date: 2026-12-08
+
+Both records covered Linux resource monitoring. ADR-0064 is newer, carries decisions and now holds the network and GPU candidates from this draft. Kept as history; do not act on the proposals below.
 
 ## Context and evidence
 
@@ -59,20 +61,9 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 | [iftop](https://www.ex-parrot.com/pdw/iftop/) | Connection-oriented bandwidth. | Not primarily app attribution. | Comparator. |
 | ip/ss and native counters | Existing diagnostics. | No equivalent per-process live throughput UI. | Keep. |
 
-## Weighted decision rubric (unfinished)
+## Scoring
 
-The usefulness scores above are prior capability-gap estimates, not measured comparative results.
-
-| Dimension | Weight |
-| --- | ---: |
-| Functional completeness | 25% |
-| Reliability and safety | 25% |
-| NixOS/Niri compatibility | 20% |
-| Resource efficiency | 10% |
-| Usability and workflow gain | 10% |
-| Maintenance and reproducibility | 10% |
-
-0 = unusable, 50 = major gaps, 80 = good fit, 100 = strongest fit for this host. Weighted score = sum(weight × dimension score / 100). Unknown dimensions stay unknown. P0 failure overrides scores. Compare only like-for-like responsibilities. A gap of five points or less, overlapping uncertainty or unknown critical requirements means trial/owner choice. Prefer fewer services and less migration risk if tied. Final candidate scores are TODO, not fabricated benchmarks.
+Scores in the tables above are earlier paper estimates, not measurements. Final scores use the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and are not done.
 
 ## Proposed decision
 
@@ -92,13 +83,6 @@ Remove optional monitor declarations only; retain resource policy; do not restar
 
 Installation, defaults, permissions and removals remain deferred.
 
-## Completion note — deliberately unfinished (2026-12-08)
+## Completion
 
-Committed as a proposed comparison draft, not an approved installation or removal.
-
-- [ ] Reconcile actual host package/service inventory with shared and staged declarations.
-- [ ] Verify exact upstream release, licence, maintenance/security status, documented features and pinned nixpkgs build for every candidate; record sources.
-- [ ] Complete weighted per-candidate matrices with evidence and measurements. Confirm a leader where justified; otherwise present trials or tied choices to owner.
-- [ ] Run bounded VM/fixture checks, record tested versions, commands, results, failures, resource costs and rollback. Do not mutate physical host or real data under this ADR alone.
-- [ ] Confirm one owner per package/config, profile scope and measured closure; reconcile catalog and central Niri decision register after selection.
-- [ ] Obtain owner decision and update status/index together; separately authorise implementation.
+Unfinished comparison draft of 2026-12-08, not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision.

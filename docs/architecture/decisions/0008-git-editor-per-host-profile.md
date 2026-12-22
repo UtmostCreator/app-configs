@@ -23,7 +23,7 @@ documentation:
 ---
 
 # ADR-0008: Git editor per host profile
-Status: decided (not yet implemented; T-0047 task S3-4) · Date: 2026-11-15 · Sources: T-0047 ticket (Decision) and plan, `home/dot_gitconfig.tmpl`
+Status: decided-unverified (not yet implemented; T-0047 task S3-4) · Date: 2026-11-15 · Sources: T-0047 ticket (Decision) and plan, `home/dot_gitconfig.tmpl`
 
 ## Decision
 `core.editor` is `nvim` on the wsl and linux-cli profiles and `code --wait` on macOS and linux-desktop, set as a template value in `home/dot_gitconfig.tmpl`. `GIT_EDITOR` still overrides it.

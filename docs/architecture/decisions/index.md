@@ -39,6 +39,37 @@ Every ADR starts with a YAML block. Include the [common documentation fields](..
 | `forbids` | no | Keywords for what the ADR rules out (ruled out, not merely deferred) |
 | `related` | no | Ticket ids or related ADR numbers (e.g. T-0047, 19) |
 
+## Layout and split rules
+
+- One decision per ADR. Split a record when its parts have different platforms, owners or approval dates. Extend the existing record when only a candidate or evidence is new.
+- A second ADR on the same topic must state how it differs, or supersede the first. Move anything unique into the newer record and keep the older one as history.
+- The title line is `# ADR-NNNN: Title`, with the frontmatter `title` identical. The next line starts `Status: <status>` with the exact frontmatter value; put details in brackets after it.
+- Sections, in this order, leaving out what does not apply: Context, Owner decisions (quoted), Decision or Proposed decision, Comparison, Acceptance criteria, Consequences and rollback, Open decisions, Sources. Older records keep their own order until they are next edited.
+
+### Shared rubric for tool comparisons
+
+| Dimension | Weight |
+| --- | ---: |
+| Functional completeness | 25% |
+| Reliability and safety | 25% |
+| NixOS/Niri compatibility | 20% |
+| Resource efficiency | 10% |
+| Usability and workflow gain | 10% |
+| Maintenance and reproducibility | 10% |
+
+Scale: 0 = unusable, 50 = major gaps, 80 = good fit, 100 = strongest fit for the host. Weighted score = sum(weight × dimension score / 100). Unknown dimensions stay unknown. P0 failure overrides scores. Compare only like-for-like responsibilities. A gap of five points or less, overlapping uncertainty or unknown critical requirements means trial/owner choice. Prefer fewer services and less migration risk if tied.
+
+### Checklist before a comparison draft is decided
+
+- Reconcile actual host package/service inventory with shared and staged declarations.
+- Verify exact upstream release, licence, maintenance/security status, documented features and pinned nixpkgs build for every candidate; record sources.
+- Complete weighted per-candidate matrices with evidence and measurements. Confirm a leader where justified; otherwise present trials or tied choices to owner.
+- Run bounded VM/fixture checks, record tested versions, commands, results, failures, resource costs and rollback. Do not mutate physical host or real data under this ADR alone.
+- Confirm one owner per package/config, profile scope and measured closure; reconcile catalog and central Niri decision register after selection.
+- Obtain owner decision and update status/index together; separately authorise implementation.
+
+## Statuses
+
 Statuses (the index row repeats the value exactly; details stay in the ADR's own Status line):
 
 | Status | Meaning |
@@ -68,7 +99,7 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0011](0011-windows-edition-and-apps.md) | Windows Home is enough; apps are a manual list; automation open | partly-decided | 2026-11-14 |
 | [0012](0012-desktop-compositor-gnome-niri-hyprland.md) | GNOME on the existing system, Niri built and booted in a VM for the new laptop, physical acceptance pending | partly-decided | 2026-11-15 |
 | [0013](0013-desktop-shell-bar-notifications-trial.md) | Trial Dux first, Noctalia second; no shell selected | trial | 2026-11-15 |
-| [0014](0014-tool-stack-recap.md) | chezmoi, mise, Nix + Home Manager, nix-darwin + casks, lefthook | decided | not recorded |
+| [0014](0014-tool-stack-recap.md) | chezmoi, mise, Nix + Home Manager, nix-darwin + casks, lefthook | decided | unknown |
 | [0015](0015-wsl-distro-selection-nixos-or-ubuntu.md) | WSL distro: NixOS-WSL by default, Ubuntu supported; one `wsl` profile | decided-unverified | 2026-11-15 |
 | [0016](0016-native-windows-claude-status-line.md) | Native Windows Claude status line: repo script via Git Bash, opt-in bootstrap step `-ClaudeStatusLine` | decided-unverified | 2026-11-15 |
 | [0017](0017-interactive-shell-fish-or-zsh.md) | fish primary interactive shell for testing purposes; zsh stays supported | trial | 2026-11-16 |
@@ -112,9 +143,9 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0055](0055-linux-file-search-navigation-and-archives.md) | Linux file search, navigation and archive management | proposed | 2026-12-08 |
 | [0056](0056-linux-disk-usage-and-storage-investigation.md) | Linux disk usage and storage investigation | proposed | 2026-12-08 |
 | [0057](0057-wayland-screenshots-and-image-editing.md) | Wayland screenshots and lightweight image editing | proposed | 2026-12-08 |
-| [0058](0058-linux-document-and-pdf-productivity.md) | Office suites by profile: Microsoft Office on work, LibreOffice or ONLYOFFICE by trial on personal; document preview and Linux PDF tools | proposed | 2026-12-08 |
-| [0059](0059-linux-system-resource-monitoring.md) | Linux system resource monitoring and diagnostics | proposed | 2026-12-08 |
-| [0060](0060-nix-package-discovery-and-on-demand-execution.md) | Nix package discovery and on-demand execution | proposed | 2026-12-08 |
+| [0058](0058-linux-document-and-pdf-productivity.md) | Linux PDF viewing, annotation and page tools | proposed | 2026-12-08 |
+| [0059](0059-linux-system-resource-monitoring.md) | Linux system resource monitoring; replaced by ADR-0064 | superseded | 2026-12-08 |
+| [0060](0060-nix-package-discovery-and-on-demand-execution.md) | Nix package discovery; replaced by ADR-0065 | superseded | 2026-12-08 |
 | [0061](0061-linux-cloud-storage-transfer-and-recovery.md) | Linux cloud storage, transfer and recovery | proposed | 2026-12-08 |
 | [0062](0062-linux-system-wide-text-expansion.md) | Linux system-wide text expansion | proposed | 2026-12-08 |
 | [0063](0063-nixos-recovery-retention.md) | Explicit recovery generations, GC roots and boot entries | decided-unverified | 2026-12-13 |
@@ -125,8 +156,9 @@ Statuses (the index row repeats the value exactly; details stay in the ADR's own
 | [0068](0068-heavy-job-slice-and-queue.md) | Heavy developer jobs: separate CPU and memory slice, native systemd queue, one transient service per job | decided-unverified | 2026-12-19 |
 | [0069](0069-workstation-resource-health-and-rollout.md) | Workstation resource safeguards, job evidence and recovery rollout | proposed | 2026-12-20 |
 | [0070](0070-desktop-resource-health-display.md) | Read-only desktop health bar, conditional indicators and UI rollout | proposed | 2026-12-20 |
+| [0071](0071-office-suites-by-profile.md) | Office suites by profile: Microsoft Office on work, LibreOffice or ONLYOFFICE by trial on personal; document preview | proposed | 2026-12-22 |
 
-**Unfinished follow-up (2026-12-08):** ADR-0055–ADR-0062 are proposed Linux desktop/everyday CLI comparisons. Complete weighted matrices, pinned-version evidence, trials and owner decision gates before implementation. ADR-0013, ADR-0048 and ADR-0053 retain desktop-shell, launcher and terminal-workspace trial authority. No package or default changes are authorised by these drafts.
+**Unfinished follow-up (2026-12-08):** ADR-0055 to ADR-0058, ADR-0061 and ADR-0062 are proposed Linux desktop/everyday CLI comparisons (ADR-0059 and ADR-0060 were superseded on 2026-12-22). Complete weighted matrices, pinned-version evidence, trials and owner decision gates before implementation. ADR-0013, ADR-0048 and ADR-0053 retain desktop-shell, launcher and terminal-workspace trial authority. No package or default changes are authorised by these drafts.
 
 The tool-selection ADRs 0021 to 0033, 0036 and 0037 are written (ADR-0021 holds parity and profiles); gaps are allowed by the contract.
 

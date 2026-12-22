@@ -1,6 +1,6 @@
 ---
 adr: 16
-title: "Native Windows Claude status line: the repo script through Git Bash"
+title: "Native Windows Claude status line: the repo script through Git Bash, installed by the bootstrap"
 status: decided-unverified
 date: 2026-11-15
 platforms: [windows]

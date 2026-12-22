@@ -1,6 +1,6 @@
 ---
 adr: 18
-title: "Interactive configuration manager: a frontend over the existing selection"
+title: "Interactive configuration manager: a frontend over the existing selection, not a new installer"
 status: proposed
 date: 2026-11-16
 platforms: [linux, macos]

@@ -23,7 +23,7 @@ documentation:
 ---
 
 # ADR-0001: WSL2 base is NixOS-WSL, on the desktop path
-Status: decided (not yet verified on a real WSL install) · Date: 2026-11-15 · Sources: T-0047 ticket and plan (Decision), docs/platforms/wsl/windows-and-wsl.md, `docs/architecture/tool-ownership.md`
+Status: decided-unverified (not yet verified on a real WSL install) · Date: 2026-11-15 · Sources: T-0047 ticket and plan (Decision), docs/platforms/wsl/windows-and-wsl.md, `docs/architecture/tool-ownership.md`
 
 ## Decision
 - WSL2 runs NixOS-WSL with the stock /etc/nixos, `ops/system-setup.sh` (sys-setup) and the standalone Home Manager `wsl` profile, applied by the shared `ops/install.sh`.

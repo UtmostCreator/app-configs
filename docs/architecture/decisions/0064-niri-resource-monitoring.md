@@ -8,7 +8,7 @@ areas: [monitoring, diagnostics, desktop, cgroup, gpu]
 permits: [read-only-resource-diagnostics, optional-monitor-trial]
 forbids: [privileged-dashboard, new-persistent-dashboard-service]
 amends: [37]
-supersedes: []
+supersedes: [59]
 superseded_by: []
 related: [47, 54, T-0064, T-0069]
 documentation:
@@ -22,8 +22,10 @@ documentation:
     summary_by: agent
 ---
 
-# ADR-0064 — Niri resource monitoring and diagnostics
+# ADR-0064: Niri resource monitoring and diagnostics
 Status: partly-decided · Date: 2026-12-13
+
+## Decision
 
 Use the existing CLI and kernel interfaces as the Niri diagnostic baseline.
 The [resource runbook](../../platforms/nixos/niri-resource-diagnostics.md)
@@ -43,6 +45,15 @@ has its own rollout gates.
 | [Resources](https://gitlab.gnome.org/GNOME/Incubator/resources) | Alternative GUI trial | Application and GPU views. Trial the native Nix package for host process visibility. The project moved to the GNOME Incubator. |
 | [GNOME System Monitor](https://apps.gnome.org/SystemMonitor/) | Skip for Niri | Its process and resource views offer little additional coverage for these incidents. |
 | [nvtop](https://github.com/Syllo/nvtop) | Consider only for a measured attribution gap | Compare its per-process and multi-GPU visibility with btop and nvidia-smi first. NVIDIA metrics rely on the active driver's NVML. |
+
+Two needs came from [ADR-0059](0059-linux-system-resource-monitoring.md), which this record supersedes:
+
+| Need | Candidates | Position |
+| --- | --- | --- |
+| Per-process network use | [Bandwhich](https://github.com/imsnif/bandwhich), [NetHogs](https://github.com/raboof/nethogs), [iftop](https://www.ex-parrot.com/pdw/iftop/) | Proposed. `ip` and `ss` stay the baseline but show no live per-process rate. Trial Bandwhich against NetHogs on demand; upstream reports passive maintenance for Bandwhich. |
+| NVIDIA compute detail | [nvitop](https://github.com/XuehaiPan/nvitop) | Comparator only. Same measured-gap rule as nvtop. |
+
+Where the two records differed, this one stands: nvtop needs a measured gap, and GNOME System Monitor is skipped.
 
 Choose at most one optional GUI, with the Niri Home Manager profile as its
 owner. Keep trials on demand and unprivileged. A rollback removes the optional
@@ -69,3 +80,7 @@ overhead (10%), usability (10%) and maintenance (10%). Package definitions and
 documented features support the baseline decision. Physical Niri
 compatibility, overhead and release-specific security review remain open.
 Record observations before assigning final scores.
+- Test network monitors on loopback or dummy traffic only. Review the capture
+  permission and turn off external reverse DNS lookups.
+- No trial may end processes automatically, cycle swap, drop caches or restart
+  slices.

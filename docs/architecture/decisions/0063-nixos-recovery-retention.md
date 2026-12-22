@@ -22,8 +22,10 @@ documentation:
     summary_by: agent
 ---
 
-# ADR-0063 — NixOS recovery by explicit generation retention
+# ADR-0063: NixOS recovery by explicit generation retention
 Status: decided-unverified · Date: 2026-12-13
+
+## Decision
 
 Preserve the running system, last verified system, reviewed trial candidate
 and three most recent additional accepted generations. Keep generation 17
@@ -32,6 +34,8 @@ Keep the standalone Home Manager rollback points and the independent recovery
 kit on their own lifecycle. System closure retention requires a dedicated GC
 root and preservation of the generation's selectable boot entry. Audit system,
 user and manual GC paths together before re-enabling generation pruning.
+
+## Verification
 
 Rehearse boot selection, storage GC and interrupted staging on disposable
 storage using synthetic systems. Retain the physical generation and

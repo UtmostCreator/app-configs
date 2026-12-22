@@ -238,6 +238,24 @@
               ${cfg.programs.niri.package}/bin/niri validate -c ${home.xdg.configFile."niri/config.kdl".source}
               touch "$out"
             '';
+          # The Kopia behaviour ADR-0086 relies on, with the version the laptop
+          # installs. Small dummy data; it runs in seconds.
+          kopia-behaviour =
+            let
+              inherit (self.nixosConfigurations.linux-niri) pkgs;
+            in
+            pkgs.runCommand "kopia-behaviour"
+              {
+                nativeBuildInputs = [
+                  pkgs.jq
+                  pkgs.kopia
+                ];
+              }
+              ''
+                mkdir work
+                bash ${./tests/kopia-behaviour.sh} "$PWD/work"
+                touch "$out"
+              '';
         }
         // nixpkgs.lib.optionalAttrs (system == vars.profiles.macos.system) {
           darwin-macos = nixpkgs.legacyPackages.${system}.writeText "darwin-macos-evaluation" (

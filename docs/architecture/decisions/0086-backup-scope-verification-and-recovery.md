@@ -27,7 +27,7 @@ Status: proposed (the owner accepted the order of the two copies and three appro
 
 **Proposal:** save what cannot be downloaded or rebuilt. Keep two encrypted Kopia copies apart from the computer. A backup counts only after files from it were restored and compared. Before anything destructive, check that no Git project has work that exists only here.
 
-**Why:** "Snapshot created" proves little. In a test, Kopia's normal check passed on a damaged backup.
+**Why:** "Snapshot created" proves little. In a test, Kopia's normal check passed on a damaged backup. Its full check passed too when it read its own cache instead of the disk.
 
 **Still open:** which disks and places to use, and the questions at the end. Nothing is built and no real data is backed up.
 
@@ -96,7 +96,7 @@ Put these in `.kopiaignore` at the top of each source.
 - Btrfs snapshots and NixOS versions are on the same disk. They help with mistakes, not with a lost disk.
 - Choose storage by how fast you need the data, then by price. A copy alone is not enough, because copying can copy damage.
 - **Never put a live Kopia repository in S3 Glacier Flexible Retrieval or Deep Archive.** Kopia does not support storage with delayed access.
-- **Copying does not check.** In a test, `sync-to` copied damaged data without an error. Fully check copy 1 before copying, then fully check copy 2 by connecting to it directly.
+- **Copying does not check.** In a test, `sync-to` copied damaged data without an error. Fully check copy 1 before copying, then fully check copy 2 by connecting to it directly. Copying again does not repair a damaged copy: make a new one from a good copy.
 - Neither copy may depend on the other: different device, different place, and the paper password opens both.
 - Disk names, addresses and account names stay in the private file, never in Git.
 - For cloud storage, turn on object lock when creating the bucket, so that stolen access cannot delete the backup. [ADR-0061](0061-linux-cloud-storage-transfer-and-recovery.md) leaves the provider open.
@@ -122,8 +122,8 @@ Kopia already stores the time, and pins can hold the stage. Never rename backup 
 
 | Stage | Pin | What was proven | Use it for |
 | --- | --- | --- | --- |
-| Captured | none | Kopia read every file without an error | Nothing yet |
-| Checked | none, noted in the receipt | Every file could be read back and decrypted | A small accident |
+| Captured | none | Kopia read every file without an error, and no file changed meanwhile | Nothing yet |
+| Checked | none, noted in the receipt | Every file could be read back **from the disk** and decrypted | A small accident |
 | Restored | `restored-2026-12-22` | Files were restored elsewhere; contents and permissions match | Normal recovery |
 | Approved | `approved-2026-12-22` | Also opened with the paper password, and the apps open the data | Before wiping a disk |
 
@@ -131,9 +131,9 @@ Kopia already stores the time, and pins can hold the stage. Never rename backup 
 - A failed step never removes or demotes an older approved backup.
 - A pin protects a backup from automatic deletion. Keep at least three approved ones, or all of them while there are fewer. Remove the oldest pin only after a fourth is approved.
 - Everything else follows Kopia's defaults: 10 latest, 48 hourly, 7 daily, 4 weekly, 24 monthly and 3 yearly.
-- **A pin changes the snapshot ID.** The old ID stops working. After every pin, find the snapshot again by its root object ID (it starts with `k`), which stays the same, and check that the pin is there. Only then write the receipt.
+- **A pin changes the snapshot ID.** The old ID stops working. After every pin, find the snapshot again by its root object ID (it starts with `k`), which stays the same, and check that the pin is there. The receipt keeps the old ID, the new ID and the root ID. If the root ID differs, stop.
 
-The **receipt** is a small private file next to the logs: time, source, root ID, file count, skipped count, stage, and which copy. No file names, no password.
+The **receipt** is a small private file next to the logs: time, source, IDs, repository ID, file count, skipped count, stage, and which copy. No file names, no password.
 
 ### 7. Commands
 
@@ -143,11 +143,14 @@ The **receipt** is a small private file next to the logs: time, source, root ID,
 | Preview size and skipped files | `kopia snapshot estimate FOLDER` |
 | Back up a folder, or one file | `kopia snapshot create FOLDER` or `kopia snapshot create FILE` |
 | List backups | `kopia snapshot list --all` |
-| Check every file | `kopia snapshot verify --verify-files-percent=100 SNAPSHOT_ID` |
+| Connect for checks and restores, **without a cache** | `kopia repository connect filesystem --config-file=CHECK.config --path=DISK/kopia --content-cache-size-mb=0 --metadata-cache-size-mb=0` |
+| Check every file, with that connection | `kopia --config-file=CHECK.config snapshot verify --verify-files-percent=100 SNAPSHOT_ID` |
 | Restore into a **new, empty** folder | `kopia snapshot restore ROOT_ID NEW_FOLDER` |
 | Restore one folder or file | `kopia snapshot restore ROOT_ID/sub/file NEW_PATH` |
 | Mark a stage | `kopia snapshot pin SNAPSHOT_ID --add restored-DATE` |
 | Make copy 2 | `kopia repository sync-to filesystem --path=DISK2/kopia --must-exist` |
+
+**Always check and restore through the connection without a cache.** After one good check, the usual connection reads the local cache and reports success even when the disk is damaged.
 
 Leave out `--must-exist` for the first copy only, because it also refuses an empty folder. Afterwards it stops the copy when the disk is missing or is the wrong one. Never add `--delete`: a mistake in copy 1 would then reach copy 2.
 
@@ -157,12 +160,13 @@ Leave out `--must-exist` for the first copy only, because it also refuses an emp
 | --- | --- |
 | Restore | Kopia **overwrites existing files by default**. Always use a new folder, compare, then move |
 | An unreadable file | Kopia exits with an error but still lists the incomplete backup as the latest. Treat it as failed |
-| A file that changes during the backup | Kopia gives no warning. List size, change times and inode of every file before and after. Any difference means the backup stays "Captured": run it again. For files that always change, export the data or use a disk snapshot |
+| A file that changes during the backup | Kopia gives no warning. List size, change times and inode of every file before and after. Any difference fails the run: do it again. This is a warning system, not proof that the content is right. For files that always change, export the data or use a disk snapshot |
+| Critical files (group A) | Stop the app, export the data or use a disk snapshot first. Compare SHA-256 of the source before the backup, the source after it, and the restored file. All three must match |
 | Original files | A backup only reads. No backup command may delete, move or clean a source, and there is no option for it |
-| Large files | Never skip one silently. List each file over 1 GiB with its time. Compare checksums after restore |
+| Large files | Never skip one silently. List each file over 1 GiB with its time. Compare SHA-256 after restore |
 | Vault and databases | Open the restored copy in the app. Equal bytes do not prove that it opens |
 | Low disk space | Stop before starting. Never delete old backups to make room |
-| Wrong or missing disk | Check the disk's ID, not only its path |
+| Wrong or missing disk | Before writing, check three things against the private file: the disk's ID, that it is really mounted at the expected place, and the repository ID from `kopia repository status`. Any mismatch stops the run. Kopia itself refuses a missing folder and a different repository, but not a new first copy on the wrong disk |
 
 ### 9. Duplicates and checksums
 
@@ -252,12 +256,16 @@ newest      19 h old         goal: 24 h
 - [x] P0: The Kopia behaviour used here is tested with every `nix flake check` on Linux ([test](../../../nix/tests/kopia-behaviour.sh)). It uses dummy data.
 - [ ] P0: Restore one project, the vault and one database from copy 2, with the original disk disconnected.
 - [ ] P0: Open the repository on another computer with only the paper password.
-- [ ] P0: A damaged block, an unreadable file, a full disk and an unmounted disk each stop the run. None changes an approved backup.
-- [ ] P0: A file that changes during the backup, also with its old date put back, keeps it at "Captured".
+- [ ] P0: A damaged block, an unreadable file, a full disk, an unmounted disk, a wrong disk and a different repository each stop the run. None changes an approved backup.
+- [ ] P0: Damage in copy 1 stops the run before copying. Damage in copy 2 after copying is found by its own check.
+- [ ] P0: A failed check never leaves fewer than three approved backups, or fewer than there were.
+- [ ] P0: A file that changes during the backup, also with the same size and its old date put back, fails the run.
 - [ ] P0: Copy 2 passes a full check and a restore while copy 1 is disconnected.
 - [ ] P0: After a run, every source file is still there and unchanged.
 - [ ] P0: The Git check finds each case in section 10 in test projects, and says "not known" when offline.
 - [ ] P0: Measure backup, check and restore times. Correct the targets in section 1.
+- [ ] P1: A successful run without a terminal asks nothing.
+- [ ] P1: The report names the right source for a default, a private setting and a command-line value.
 - [ ] P1: The report shows the last restore time and the age of the newest backup next to their goals.
 - [ ] P1: A backup missed, or a disk not seen, for two days shows a warning.
 - [ ] P2: Measure disk use, space saved by storing equal data once, and the cost of a full check.

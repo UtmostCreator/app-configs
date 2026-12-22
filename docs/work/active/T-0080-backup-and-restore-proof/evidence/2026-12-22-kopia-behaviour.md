@@ -23,6 +23,10 @@ Run on Linux on 2026-12-22, in a scratch folder with its own home and settings. 
 | Can one file be backed up and restored? | Yes, on its own or from a folder snapshot |
 | What happens with an unreadable file? | Exit 1, but the incomplete snapshot is listed as the latest |
 | Does the normal `snapshot verify` find a damaged block? | **No, exit 0.** With `--verify-files-percent=100`: exit 1, and it names the object |
+| Does the full check always read the disk? | **No.** After one good check, the same connection passed on data damaged later, because it read the local cache. A connection with both caches set to 0 found the damage, and so did clearing the cache |
+| Does copying again repair a damaged copy? | No. It reports success and the damage stays |
+| Does `sync-to` refuse a different repository? | Yes, exit 1, even with the same password |
+| Does a copy keep the repository ID? | Yes. Another repository has another ID |
 | Does a pin survive clean-up? | Yes, while older unpinned snapshots were deleted |
 | Does a pin change anything? | The snapshot ID changes. The root object ID stays the same |
 | Which files change with the password? | Two: `kopia.repository` and `kopia.blobcfg` |

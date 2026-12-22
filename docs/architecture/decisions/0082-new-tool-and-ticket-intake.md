@@ -63,6 +63,19 @@ A risk sign is something like root access, reading secrets, sending data out, or
 | A full security assessment for every tool | Company or regulated systems | Personal tools: the work would be skipped |
 | No check | Throwaway test machines | Anything that stays installed |
 
+### What came from the owner's security assessment template
+
+The template (`technology-security-assessment-template.md`, in the local `copy-paste` project) was read on 2026-12-22.
+
+| Kept | Left out |
+| --- | --- |
+| Dated evidence and the version checked | Evidence, risk and control ID tables |
+| Known vulnerabilities, and the warning that finding none proves nothing | 21 separate assessment areas; the eight questions and risk signs cover the ones that matter here |
+| Remaining risk after limits are applied | The 1 to 25 score; low, medium or high is enough for one owner |
+| Approval with limits | Eight approval outcomes and separate sign-offs |
+| Removing tokens and data with the tool | Change history; Git already has it |
+| Reasons to check a tool again | A fixed review date for every tool |
+
 ## Consequences
 
 - It applies to new tools and tickets from 2026-12-22. Existing ones are checked when their record is next edited.
@@ -75,7 +88,7 @@ A risk sign is something like root access, reading secrets, sending data out, or
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Use the eight questions and the risk signs as written? | Yes | They cover access, data, updates and removal on one page |
-| Add anything from your `copy-paste` security assessment template? | Compare first | This session has no access to that repository, so **the template was not read** |
+| Use your full security assessment template for work tools? | Only when an employer needs a formal approval | It has named approvers, scores and evidence tables that a personal tool does not need |
 
 ## Sources
 

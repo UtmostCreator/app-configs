@@ -20,7 +20,8 @@ First find the record for that **job** in the
 exists. Write a new ADR only when it does not. A tool shared by several
 platforms gets one record with a row for each platform.
 
-Answer these in one line each. Write "unknown" rather than guess.
+Answer these in one line each, with the version and a dated link for facts you
+looked up. Write "unknown" rather than guess.
 
 1. **Job:** what does it do that an installed tool cannot?
 2. **Platforms and profile:** where is it needed, personal or work?
@@ -29,7 +30,7 @@ Answer these in one line each. Write "unknown" rather than guess.
 5. **Access:** which files, permissions and accounts does it need?
 6. **Data:** what leaves the machine, and where does it go?
 7. **Running:** only on demand (the default), or at login? Why?
-8. **Upkeep:** is it maintained, and how is it removed cleanly?
+8. **Upkeep:** is it maintained, does it have open security advisories, and how do you remove it with its data and tokens? Finding no advisory does not prove it is safe.
 
 ### Risk signs
 
@@ -43,11 +44,17 @@ Any "yes" needs the full check:
 - Installs or updates itself, or its plugins, outside the package manager.
 - Is closed source, unmaintained, an unofficial client, or limited to personal use.
 
-**Full check:** for each sign, write the risk and what limits it. Try the tool
-in a disposable guest or with dummy data. Then ask the owner.
+**Full check:** for each sign, write the risk, what limits it, and the risk that
+remains: low, medium or high. Try the tool in a disposable guest or with dummy
+data. Then ask the owner. A high remaining risk means `reject` until it is lower.
 
-**Result:** `accept`, `trial` (with an end date) or `reject`, plus one reason.
+**Result:** `accept`, `accept with limits` (name them), `trial` (with an end
+date) or `reject`, plus one reason.
 An agent recommends; the owner decides.
+
+**Check again** when a serious vulnerability appears, it stops being maintained,
+its owner, licence, permissions or data use changes, or it moves to more
+sensitive work.
 
 ## New ticket
 

@@ -44,14 +44,14 @@ Next step belongs to: Owner 43, Agent 19, Hardware 14, None 5.
 
 ## Gap backlog: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 116 gaps. Listing a gap here records it; **it does not approve the fix**.
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 118 gaps. Listing a gap here records it; **it does not approve the fix**.
 
 With one priority for everything, this is the suggested order:
 
 1. **Protect data and rollback:** S01 to S06.
 2. **Answer the owner questions:** D01 to D04. Many other rows wait for them.
 3. **Make the laptop safe:** G01, G13, G17, G21, G27, G28, then H14.
-4. **Fix contradictions and defects:** C01 to C13.
+4. **Fix contradictions and defects:** C01 to C16.
 5. **Prove what is built on real machines:** the other H rows.
 6. **Finish decided work:** U01 to U12.
 7. **Complete daily use on Niri and the remaining comparisons:** the other G and D rows.
@@ -62,7 +62,7 @@ The B rows wait for another session's files and can be done as soon as those are
 
 | ID | Priority | Gap | Closed when | Home |
 | --- | --- | --- | --- | --- |
-| S01 | P0 | System generations can be deleted by age, although ADR-0063 keeps the running, last verified and trial systems plus three more. `ops/system-setup.sh` writes a 14-day `nix.gc`. The weekly Home Manager timer in `nix/modules/common/nix-settings.nix` and `ops/cleanup.sh --gc` delete the user's own generations after 14 days too | The owner confirms the rule; all three paths are audited together; a test proves that protected generations survive | ADR-0063, T-0070 |
+| S01 | P0 | System generations can be deleted by age, although ADR-0063 keeps the running, last verified and trial systems plus three more. `ops/system-setup.sh` writes a 14-day `nix.gc`. The weekly Home Manager timer in `nix/modules/common/nix-settings.nix` and `ops/cleanup.sh --gc` delete the user's own generations after 14 days too. `docs/platforms/nixos/rebuild.md` and `docs/getting-started/install.md` recommend the same limit | The owner confirms the rule; all three paths are audited together; a test proves that protected generations survive | ADR-0063, T-0070 |
 | S02 | P0 | There is no Kopia repository location or schedule, and no real project has been restored | The owner restores project files, settings and essential credential data to independent storage with the original disk unavailable, and checks contents, permissions and access privately. A backup that merely succeeded, a fixture or a same-disk snapshot does not count | ADR-0033, T-0066 |
 | S03 | P0 | Time Machine recovery has never been checked, and no ticket covers it | One restore from Time Machine is recorded separately from the Kopia one | This ticket, until T-0046 or a new ticket takes it |
 | S04 | P0 | `sys-setup --apply` adds your user to `trusted-users`, which is equal to root | The owner decides; updates still work without it, or the risk is accepted in ADR-0075 | ADR-0075 |
@@ -140,7 +140,6 @@ IDs match the register, which holds the evidence and the candidates.
 | D15 | P0 | The health indicator in the desktop bar waits for the monitor trial | ADR-0069's trial ends and ADR-0070 is decided | ADR-0070, T-0069 |
 | D16 | P0 | The password manager for work PCs waits on employer policy | The owner checks it, then installs by hand | ADR-0039 |
 | D17 | P0 | Herdr has not been compared | Five real sessions are recorded | ADR-0053 |
-| D18 | P0 | The new tool check has not been compared with your `copy-paste` security assessment template, because this session has no access to that repository | You paste the template or grant access, and useful questions are added | ADR-0082 |
 
 ### U: decided but not finished
 
@@ -201,6 +200,9 @@ Reading found these. None was fixed here, because this ticket changes documents 
 | C11 | P0 | Two extra Nix caches have no measured benefit | They are measured, and only useful ones stay | ADR-0075 |
 | C12 | P0 | Pins for GitHub Actions, the installer and the WSL image have no owner or review date | The owner accepts an interval | ADR-0076 |
 | C13 | P0 | ADR-0047, 0048, 0041, 0049, 0038 and 0071 still hold research or test details that belong elsewhere | Each is moved as listed under "Considered, not changed" | Agent, with each next edit |
+| C14 | P0 | `sys-update rollback` does three different things. It switches the user profile on Home Manager hosts, restores only files on macOS, and picks a system for the next boot on `linux-niri`. The README command table gives only the first | One table says which undo to use for what broke | T-0020 |
+| C15 | P0 | An agent's link walk found 17 project pages outside `docs/work` that no link from the README or `docs/index.md` reaches | Each is linked or removed, and a test catches the next one | This ticket |
+| C16 | P0 | `.claude/rules/project.md` tells agents to run `bats tests/bash`, which skips the scratch `HOME` and guards in `ops/run-bats.sh` | It names `mise run test:bash` | After the other session releases the file |
 
 ### B: waiting for another session's edits
 
@@ -319,18 +321,42 @@ New records for decisions nobody had written down: 0074 (commands), 0075 (Nix ca
 
 ## Compared with other repositories
 
-Direct access to the five suggested repositories was refused in this session. The comparison used local clones, evidence already recorded in T-0020, and web search. timblaktu/nixcfg and kourtni/dotfiles were not found by search, so **nothing here is verified about them**.
+**The test for selection:** it closes a gap that exists here, keeps one owner per concern, and makes a result easier to reproduce or a decision easier to trust. Popular but overlapping ideas were refused.
 
-| Idea | Where it stands here |
-| --- | --- |
-| Native Apple Silicon build | Proposed in T-0070; no new ADR needed |
-| Fresh WSL2 install test | T-0047 and T-0040 |
-| Published WSL and ISO images with checksums | ADR-0077 recommends not yet |
-| Checked dependency updates | ADR-0076 |
-| Own binary cache | ADR-0075 recommends not now |
-| Secrets for system services | Deferred until a service needs one (gap G41 in the register) |
-| Expected-output tests for commands | The pattern exists in `tests/bash/system-setup.bats`; extend it in T-0020 |
-| Support matrix | ADR-0019 and ADR-0021 decide the scope; one page showing evaluated, built, booted and real-host status is still missing |
+The GitHub repositories could not be opened in this session. Their rows use the owner's pasted review of 2026-12-22, web search and evidence in T-0020. **What those projects do is therefore reported, not verified; the state of this repository was checked.** The AWS study repository and the assessment template were read locally.
+
+Priorities here rank improvements. They do not change the gap backlog.
+
+### Selected
+
+| Priority | From | Improvement | Why it earns a place | Home |
+| --- | --- | --- | --- | --- |
+| P0 | kourtni/dotfiles | Build the Mac system on Apple Silicon, with the shell tests | CI only evaluates it on Linux. Run it once by hand; add a schedule only if the time is worth it | T-0070, D07 |
+| P0 | AWS study repository | One "Which undo do I need?" table, with a short glossary | A wrong guess about rollback costs most during a failure | C14 |
+| P0 | AWS study repository | Tell Codex to read the path rules | Claude loads them by path; Codex gets no pointer | B05 |
+| P1 | kourtni/dotfiles | Test newer inputs on a schedule, in a temporary copy | Warns before `sys-update` fails. It must only report: `sys-update` stays the only writer of the lock | ADR-0076 |
+| P1 | timblaktu/nixcfg | Repeat a clean WSL install from a named commit, then run it again | One real install is recorded, at `531c4d8`. A repeat proves the current code and that a second run is safe | T-0047, T-0040 |
+| P1 | sebastienrousseau/dotfiles | Expected-output tests for `sys-readiness` and the Niri maintenance command | These outputs guide decisions. One such test exists already, so no new tool is needed | T-0020, D08 |
+| P1 | sebastienrousseau/dotfiles | A support page: evaluated, built, booted, real host | Every cell links to dated proof, or says unknown | D06 |
+| P1 | AWS study repository | A test for broken links, anchors and unreachable pages | The rule exists, but nothing checks it | C15 |
+| P1 | AWS study repository | A path rule for tests that names the isolated runner | Direct `bats` runs skip the safety guards | C16 |
+| P1 | Owner's assessment template | Dated evidence, remaining risk and recheck reasons for new tools | **Done** in ADR-0082 | ADR-0082 |
+| P2 | AWS study repository | Check that every active ticket has an index row | T-0078 is missing one today | B04 |
+
+### Nothing selected
+
+| Repository | Decision | Reason |
+| --- | --- | --- |
+| borland502/nix-config | 0 now | Closest match, so most of it exists here. Go Task and Scoop would add second owners. SOPS waits for G41 |
+| eh8/chenglab | 0 now | Published images need upkeep and a privacy check for no current user (ADR-0077). Impermanence adds data-loss risk before restore is proven (S02) |
+| dc-tec/nixos-config | 0 now | ZFS reopens ADR-0051. An own cache adds a signing key and a service without a measured need (ADR-0075) |
+| tskovlund/nix-config | 0 | Private identity is already a gitignored local file. A second flake would add an input to keep in step |
+| nixcafe-develop/nix-config | 0 | Host templates suit many machines. Here they would be an abstraction with one user |
+| natsukium/dotfiles, mwdavisii/nyx | 0 | Module style and breadth, with no gap that they close |
+| nix-config-pavlo, nixos-config (local clones) | 0 more | The useful Niri points are already in the [reference review](../../../research/niri-reference-bpavlo-nix-config.md) |
+| The other 15 or so in the pasted catalogue | 0 | One line of description each is too little evidence to select from. Look at Keobkeig/nixos-config only if the Niri shell trial gets stuck |
+
+**Refused because they would weaken this repository:** a second task runner, native package managers beside Nix, bots that change the lock, updates merged because a build passed, and automatic age-based clean-up. Installer fuzzing and signed releases wait until something is published.
 
 ## Books and local references used
 
@@ -432,7 +458,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0078](../../../architecture/decisions/0078-one-owner-per-binary.md) | One owner per installed command | Needs owner | Owner | Accept one installer per command |
 | [0079](../../../architecture/decisions/0079-file-managers-by-platform.md) | File managers by platform | Needs owner | Owner | Accept the recorded file managers |
 | [0080](../../../architecture/decisions/0080-linux-secret-service.md) | Linux Secret Service and keyring provider | Needs evidence | Hardware | Store and read back a secret after a laptop reboot |
-| [0082](../../../architecture/decisions/0082-new-tool-and-ticket-intake.md) | New tools and tickets: a short check before work starts | Policy | Owner | Confirm the eight questions and the risk signs |
+| [0082](../../../architecture/decisions/0082-new-tool-and-ticket-intake.md) | New tools and tickets: a short check before work starts | Policy | Owner | Confirm the questions and risk signs |
 
 ## Acceptance
 

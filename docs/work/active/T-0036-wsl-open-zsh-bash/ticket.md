@@ -67,3 +67,11 @@ Inside `{{ if ne .chezmoi.os "darwin" }}`:
 ## Out of scope / notes
 - `wsl-open` itself; fish; ssh-agent lines.
 - Only the files listed above. Unrelated findings are reported, not fixed.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| U08 | P0 | zsh does not match the main shell yet | Parity passes and the owner ends the trial | [ADR-0017](../../../architecture/decisions/0017-interactive-shell-fish-or-zsh.md) |

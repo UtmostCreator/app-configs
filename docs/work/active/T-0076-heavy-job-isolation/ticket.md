@@ -162,3 +162,11 @@ swap, power profile, tool versions and concurrency recorded. Capture elapsed
 time, per-job peaks, CPU/memory/I/O stalls and desktop response. Accept only
 when a failure can be attributed and contained, unrelated work survives and
 successful representative workloads still complete.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| H12 | P0 | Heavy-job limits for a real job | A baseline exists and one real job uses `heavy-run` | [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) |

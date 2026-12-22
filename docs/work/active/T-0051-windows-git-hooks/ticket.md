@@ -49,3 +49,11 @@ Verified on this PC 2026-11-15: Windows 11, Git for Windows, lefthook 2.2.2, git
 - Commits on this Windows PC are blocked by the hook. Never bypass it.
 - Commit on the NixOS machine or in WSL.
 - This supersedes the T-0047 hand-run commit path on Windows.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| H03 | P0 | Git hooks at push on Windows | One push from the Windows clone runs them | [ADR-0005](../../../architecture/decisions/0005-commit-tooling-first-hooks-everywhere.md) |

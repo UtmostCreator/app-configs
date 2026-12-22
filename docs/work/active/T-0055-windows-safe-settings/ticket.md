@@ -110,3 +110,14 @@ Sequential; each task starts after the previous is done. Statuses are pending un
 
 ## Progress
 - 2026-11-21 audit: WIN-VIS-01 is not a live defect (windows-settings.psd1:36-40 marks every UserPreferencesMask bit Verified=$false, Executable=$false; bootstrap.ps1 only reads it); bit verification stays task T10. ADR-01: docs/reference/hotkeys.yaml:19-20 cites only ADR-0019; it should also cite ADR-0020, which amends it for HKCU snapshot/apply/rollback.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| U01 | P0 | Windows settings have no snapshot, apply or rollback step | T-0055 T4 and later steps pass on Windows | [ADR-0020](../../../architecture/decisions/0020-windows-safe-settings-snapshot-first.md) |
+| U02 | P0 | Windows telemetry settings and work-PC detection are not built | T-0055 T8 passes | [ADR-0035](../../../architecture/decisions/0035-windows-telemetry-reduction.md) |
+| U03 | P0 | The NVIDIA profile is not captured | It is exported from the Windows PC and reviewed | [ADR-0034](../../../architecture/decisions/0034-nvidia-3d-settings-as-code.md) |
+| C09 | P0 | Comments in `ops/windows/` and `tests/windows/` name ADR-0020 and ADR-0035 as the contract, which moved | They name the T-0055 specification | None |

@@ -39,3 +39,12 @@ Linux installer asset matched the published digest and reported version
 3.25.0. Focused tests covered hash rejection, client and daemon version checks,
 and Home Manager's locked fallback and profile handoff. Cold installation
 remains open.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| H10 | P0 | Cold bootstrap install | One cold install passes in a disposable machine | [ADR-0067](../../../architecture/decisions/0067-reproducible-nix-bootstrap.md) |
+| C07 | P0 | `docs/plans/migration/implementation.md` shows an unpinned Nix installer command | It uses the pinned installer | None |

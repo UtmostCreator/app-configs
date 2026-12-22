@@ -73,3 +73,12 @@ for their policies. Stock Niri has a journal fallback. Any later change to
 memory protection, swap policy or oomd needs its own measured decision under
 this ADR. Status remains proposed. Guest delivery, overhead and daily-host
 acceptance are pending.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| D15 | P0 | The health indicator in the desktop bar waits for the monitor trial | ADR-0069's trial ends and ADR-0070 is decided | [ADR-0070](../../../architecture/decisions/0070-desktop-resource-health-display.md) |
+| H13 | P0 | Memory-pressure monitor | Seven warn-only days are recorded on one Linux host | [ADR-0069](../../../architecture/decisions/0069-workstation-resource-health-and-rollout.md) |

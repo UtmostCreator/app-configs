@@ -135,3 +135,13 @@ On 2026-12-19 the indexer was reported at 90 to 140% CPU while builds and tests
 changed files, and the owner's session stopped `vicinae.service`. Before starting
 it again, confirm the bounded roots are active and leave out agent worktrees and
 test scratch directories. [T-0076](../T-0076-heavy-job-isolation/findings.md)
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| D09 | P0 | No Linux file-name search tool is chosen | Vicinae file search is tested first, then compared | [ADR-0055](../../../architecture/decisions/0055-linux-file-search-navigation-and-archives.md) |
+| H18 | P0 | Desktop memory changes and bounded Vicinae indexing | Both are activated and checked on the live desktop | None |
+| H19 | P0 | On the GNOME desktop, `vicinae.service` and its focus tracker have been stopped since 2026-12-19, and Vicinae runs outside its service. The cause is unknown | The cause is found and the service runs it again | [ADR-0081](../../../architecture/decisions/0081-autostart-apps-and-services.md) |

@@ -247,3 +247,12 @@ Checked:
 Not verified: anything on hardware, a second monitor, a scaled output, a window in a multi-window column beyond the one measurement above, and the tiled centring, which niri does not report.
 
 Delivery: the four helpers of the confirmed portability defect now all have a Niri answer (toggle, recent projects, resize, and native recency in place of the tracker). What remains is the laptop check of every binding and the reference-refinement items still unticked above.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| G05 | P0 | Window switching and bilingual shortcuts are proven only in a guest | The same keys pass on the laptop | None |
+| G23 | P0 | Launcher and VS Code projects | The chosen launcher opens and focuses the right project | [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md) |

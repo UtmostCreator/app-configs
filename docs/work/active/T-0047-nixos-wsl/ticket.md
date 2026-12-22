@@ -269,3 +269,12 @@ Time to IT approval is outside these numbers (days to weeks).
 
 ## Progress
 - 2026-11-21 audit (verified by reading, not executed): WSL-OWN-01, `ops/windows/bootstrap.ps1:2156-2160` discovers with `find /home/$user -xdev` but repairs with a bare `chown -R`, which crosses mounts under home (it does not follow symlinks); repair only the found paths (`find -xdev ... -exec chown`). WSL-01: bootstrap.ps1:80 and ops/lib/preflight.sh:120 share the username pattern by copy; no test compares the two, and the comment at bootstrap.ps1:79 is stale.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| U06 | P0 | The Git editor is not set per host | A failing template test exists first, then the setting | [ADR-0008](../../../architecture/decisions/0008-git-editor-per-host-profile.md) |
+| U07 | P0 | AI command-line tools have no install-only-when-missing script | The script passes and changes nothing on a second run | [ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md) |

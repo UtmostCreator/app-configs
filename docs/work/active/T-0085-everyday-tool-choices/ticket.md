@@ -1,0 +1,53 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0085
+  kind: ticket
+  status: proposed
+  summary: "Test and choose the remaining everyday tools"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
+Source: local
+
+# T-0085: Test and choose the remaining everyday tools
+
+Status: proposed, P0 (written down only; no work has started)
+
+## Problem
+
+Several ADRs compare tools but have no test result, so nobody can choose. Others chose an app that is still not declared.
+
+## Done when
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| D10 | P0 | No disk usage tool is chosen | dua, gdu and ncdu are compared on one read-only folder | [ADR-0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md) |
+| D11 | P0 | No annotation tool is chosen for Wayland | Satty and Swappy are tested against Flameshot | [ADR-0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) |
+| D12 | P0 | No PDF editor is chosen | Annotate, fill, save and reopen pass with dummy files | [ADR-0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md) |
+| D13 | P0 | The Nix package finder has no measurements | Index size, speed and stale entries are measured in a guest | [ADR-0065](../../../architecture/decisions/0065-nix-package-discovery.md) |
+| D14 | P0 | No Linux tool for cloud file transfer is chosen | The owner names a cloud provider, or says none is needed | [ADR-0061](../../../architecture/decisions/0061-linux-cloud-storage-transfer-and-recovery.md) |
+| D16 | P0 | The password manager for work PCs waits on employer policy | The owner checks it, then installs by hand | [ADR-0039](../../../architecture/decisions/0039-windows-work-password-manager.md) |
+| D17 | P0 | Herdr has not been compared | Five real sessions are recorded | [ADR-0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md) |
+| U04 | P0 | Beekeeper Studio, and the Mac and Windows database entries, are missing | A ticket allows them and they are declared | [ADR-0024](../../../architecture/decisions/0024-database-clients.md) |
+| U05 | P0 | IINA is not declared on macOS | It is declared and opens a video | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
+
+## Order of work
+
+1. Run the small tests with dummy files: disk usage ([ADR-0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md)), screenshots ([ADR-0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md)) and PDF editing ([ADR-0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md)).
+2. Measure the package finder in a guest ([ADR-0065](../../../architecture/decisions/0065-nix-package-discovery.md)).
+3. Use Herdr for five real sessions ([ADR-0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md)).
+4. Declare Beekeeper Studio ([ADR-0024](../../../architecture/decisions/0024-database-clients.md)) and IINA ([ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md)), after their open questions are answered.
+5. Ask about a cloud provider ([ADR-0061](../../../architecture/decisions/0061-linux-cloud-storage-transfer-and-recovery.md)) and the employer's password policy ([ADR-0039](../../../architecture/decisions/0039-windows-work-password-manager.md)).
+
+## Not included
+
+New candidates, unless every current one fails. Office apps stay in [ADR-0071](../../../architecture/decisions/0071-office-suites-by-profile.md), and Vicinae file search in [T-0067](../T-0067-vicinae-file-index/ticket.md).
+
+## Next step
+
+**Agent:** the three tests with dummy files. They install nothing permanently.
+
+The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

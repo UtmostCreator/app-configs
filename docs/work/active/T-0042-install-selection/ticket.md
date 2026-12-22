@@ -586,3 +586,13 @@ Selection should come before dependency installation. Verified in ops/install.sh
 
 ## Progress
 - 2026-11-21 audit, APP-01: docs/reference/app-options.yaml:14 defines `installed` as declared in the repo, not observed on a host; consider separate declared / installed_observed / verified_at fields.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| G28 | P0 | User environment and installer choice | An empty home gets its config, terminal, launcher and commands | None |
+| G35 | P0 | `p7zip`, Neovim, lazygit, delta and difftastic are missing | The owner chooses which parts of `dev.nix` Niri gets | [ADR-0028](../../../architecture/decisions/0028-files.md) |
+| U09 | P0 | Nobody owns the audit before two context packers are removed | The audit is done and both are removed | [ADR-0032](../../../architecture/decisions/0032-ai-clis-context-tools-and-desktop-apps.md) |

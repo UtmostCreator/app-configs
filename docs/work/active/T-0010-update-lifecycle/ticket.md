@@ -108,3 +108,11 @@ rather than assuming Linux semantics. Routine diagnostic logs and caches
 keep their existing write policy. [Linux fsync](https://man7.org/linux/man-pages/man2/fsync.2.html) · [Darwin fsync](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man2/fsync.2)
 
 Gate: Interrupt guest updates at critical publication boundaries and verify the previous or new complete recovery state remains usable. Retain known-good recovery records.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| C08 | P0 | The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | The output is aligned and tested | None |

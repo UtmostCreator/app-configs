@@ -124,3 +124,11 @@ D2 to D8 are defaults. They stand unless the user overrides them.
 
 ## Progress
 - 2026-11-21 audit: CLI-01, home/dot_claude/executable_statusline.sh:764-767 treats unknown COLUMNS as 999 (rows may wrap); CLI-02, lines 107-109 admit bright colours fall below 3:1 contrast on light themes; CLAUDE-01, executable_subagent-statusline.sh:6-11 says subagentStatusLine was removed in Claude Code 2.1.323 while the settings template still sets it; check against the installed version.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| H06 | P0 | Claude status line on Windows | It shows correctly in Windows Terminal | [ADR-0016](../../../architecture/decisions/0016-native-windows-claude-status-line.md) |

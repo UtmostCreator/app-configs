@@ -144,3 +144,11 @@ Evidence (final run on this branch):
 
 ## Progress
 - 2026-11-21 audit, HOST-01: ops/system-setup.sh:151 sets XDG_CONFIG_HOME=$sudo_home/.config under sudo, so a host file under a custom XDG_CONFIG_HOME is missed; the run is PROFILE_UNCONFIRMED and keeps the Tailscale and stability toggles unchanged (documented at 280-282; APP_CONFIGS_HOST_FILE works around it).
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| H17 | P0 | The main Linux PC has no recorded host profile (`detect-host.sh --source` prints `default`) | The installer has recorded `linux-desktop` | [ADR-0029](../../../architecture/decisions/0029-networking-and-remote-access.md) |

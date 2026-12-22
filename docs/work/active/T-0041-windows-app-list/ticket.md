@@ -163,3 +163,11 @@ AC4 is reworded in the AC list above (the clause "contains the full discarded/de
 2026-11-16, user: approved HeidiSQL as a Windows-only exception to the scope rule, like TrafficMonitor Lite ("both Beekeeper Studio and hidesql"). It leaves the discarded list (AC2: a dated user-approved Windows-only exception listed under Decision). See ADR-0011.
 
 2026-11-21, user: "now create those manifests for installion home/work profiles" accepts ADR-0043. A user-run `winget import` manifest per profile is allowed (`ops/windows/winget/home.json`, `work.json`); no repo script runs winget. Same day: Notepad++ added as a Windows-only second editor ("for windows i think it is also good to include notepad++ latest version as a second editor", ADR-0026), and taskbar pins plus an unpin script for Edge, Copilot and Outlook (ADR-0044, owner-run `ops/windows/taskbar.ps1`).
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| H07 | P0 | App import on Windows | One `winget import` is recorded, with its failures | [ADR-0043](../../../architecture/decisions/0043-windows-winget-app-manifests.md) |

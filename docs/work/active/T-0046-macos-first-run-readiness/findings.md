@@ -47,3 +47,11 @@ WSL issue numbers refer to `docs/work/active/T-0047-nixos-wsl/findings.md`. A da
 - Case-insensitive APFS: no repo file addresses it.
 - CRLF line endings: not expected on macOS.
 - The TCC permission list beyond row 15 is general macOS knowledge.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| H09 | P0 | First run on a real Mac | The order in T-0046 is completed | None |

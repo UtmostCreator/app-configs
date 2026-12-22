@@ -169,3 +169,12 @@ e) Gate record: an evidence file at
    `docs/work/active/<ticket>/evidence/backup-<UTC>.md` holding the commands
    run, the paths, the EMPTY-DIFF line and the generation list. No secrets and
    no file contents.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| G25 | P0 | Update ownership and how many generations to keep | One tool updates, and rollback is proven | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
+| H20 | P0 | The GNOME desktop has no `smartd` or `fwupd`, although `sys-setup` offers them | They are applied and report, or the owner declines | [ADR-0037](../../../architecture/decisions/0037-system-monitoring-diagnostics-device-software.md) |

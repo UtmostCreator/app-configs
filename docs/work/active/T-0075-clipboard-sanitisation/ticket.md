@@ -177,3 +177,11 @@ ordinary headings or code that merely contain `chatgpt-mermaid`.
 No implementation, build, activation, live clipboard tests or permanent
 owner selection has been performed for this ticket. The previous standalone
 regex sketch passed eight isolated sample checks, not these integration gates.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| G06 | P0 | No final clipboard history provider | The owner chooses one, and duplicates are removed | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |

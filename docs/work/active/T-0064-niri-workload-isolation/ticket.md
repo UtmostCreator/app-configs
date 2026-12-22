@@ -191,3 +191,11 @@ The ADR closed with this scope note: "This is a documentation-only proposal. No 
 [T-0064](../T-0064-niri-workload-isolation/ticket.md) imported the existing application limit and the shared terminal budget into the integrated Niri user without changing a percentage. It also placed swayidle, swaylock and the polkit agent in `session.slice`. A 4 GiB Niri guest on systemd 262.2 reported the declared percentages in the kernel files, including the swap ceilings with no swap device present. A 64 MiB leaf in the terminal slice absorbed a cgroup OOM while its sibling, the tab and the session kept running. The ticket lists the launch paths that were not exercised.
 
 This ADR stays proposed. The guest result covers the Niri row of the work table. The daily GNOME host items are unchanged: swap diagnosis, launch isolation through Vicinae, Gradle, containers, monitoring and the independent crashes.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| G29 | P0 | Heavy jobs can still slow the session | The laptop session check passes, and the VS Code limit is decided | None |

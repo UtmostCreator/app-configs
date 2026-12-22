@@ -122,3 +122,12 @@ settings:                  # keys sorted, cross-OS neutral names
 - May the apply command change Windows power settings (needs admin)? Later decision.
 - 2026-11-16 note: ADR-0020 amends ADR-0010 for step W's scope only: apply may run before T-0047 completes, replacing the restore point and powercfg requirement with a committed snapshot, undo.json and `-DryRun` (non-elevated scope). The step-W snapshot is not phase 3 (baseline); windows.yaml stays the read-only inventory. See T-0055. ADR-0034 and ADR-0035 also amend ADR-0010: the NVIDIA profile step and `-MachineWide` may apply before T-0047 completes (owner 2026-11-16, "Yes, allow now").
 - Which baseline values to choose?
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| U10 | P0 | Settings are not compared across systems | The NixOS inventory, baseline and overrides exist | [ADR-0010](../../../architecture/decisions/0010-cross-os-settings-inventory-first.md) |
+| H08 | P0 | Taskbar pins on Windows 11 Home | The script runs and the pins stay | [ADR-0044](../../../architecture/decisions/0044-windows-taskbar-pins-script.md) |

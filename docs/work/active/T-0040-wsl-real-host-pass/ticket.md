@@ -76,3 +76,15 @@ T-0035, T-0038, T-0037, T-0036, T-0034, T-0045 (Wave 2, not Wave 1), T-0039 (its
 ## Out of scope / notes
 - Windows app installs (T-0041).
 - Never `wsl --unregister` as part of this pass.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| H01 | P0 | Docker on WSL | A container runs on the WSL PC | [ADR-0003](../../../architecture/decisions/0003-docker-on-wsl-one-engine-in-nixos.md) |
+| H02 | P0 | Tailscale reached from WSL | WSL reaches one host through Windows | [ADR-0004](../../../architecture/decisions/0004-tailscale-on-windows-only.md) |
+| H04 | P0 | Restore of a WSL export | A saved export imports and starts | [ADR-0007](../../../architecture/decisions/0007-safety-net-restore-points-and-pinned-downloads.md) |
+| H05 | P0 | Ubuntu on WSL | The Ubuntu checks pass | [ADR-0015](../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md) |
+| I01 | P1 | Only one real WSL install is recorded, at `531c4d8` | A clean install from a named current commit passes, and a second run changes nothing | [ADR-0015](../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md) |

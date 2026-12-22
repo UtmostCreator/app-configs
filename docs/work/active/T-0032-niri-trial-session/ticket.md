@@ -477,3 +477,34 @@ running generation. Use the existing [recovery and acceptance runbook](../../../
 and the [physical acceptance checklist](#deferred-physical-acceptance) for the
 hardware, a real screen share with dummy sensitive content, and daily workflows.
 A new Btrfs installation requires a separately approved blank target.
+
+## Gaps from the ADR review (2026-12-22)
+
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+
+| ID | Priority | Gap | Closed when | Decision |
+| --- | --- | --- | --- | --- |
+| G01 | P0 | Destination hardware, disk identity and boot recovery | The disk layout is validated on a disposable disk and on the laptop | [ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md) |
+| G02 | P0 | Session services | Session units stop on logout, and X11 apps start on demand | None |
+| G03 | P0 | Notifications, tray, permission prompts, lock and idle | One provider for each works on the laptop | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
+| G04 | P0 | No permanent shell or taskbar is chosen | The trial evidence selects one | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
+| G07 | P0 | Power menu, quick settings and on-screen volume or brightness | Each works in the chosen shell | None |
+| G08 | P0 | Wallpaper, theme, cursor and night light | The chosen shell or a named tool owns each | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
+| G09 | P0 | Shell plugins have no reproducible install or update path | Plugins are pinned, or an exception is recorded | [ADR-0021](../../../architecture/decisions/0021-cross-platform-parity-and-profiles.md) |
+| G10 | P0 | Monitor layout, GPU, scaling and hotplug | `niri msg outputs` is captured and reconnecting works on the laptop | None |
+| G11 | P0 | Screenshots and screen sharing | Both work on the laptop, including with two monitors | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
+| G12 | P0 | File manager and file chooser | The owner picks after a test of Nautilus and Double Commander | [ADR-0079](../../../architecture/decisions/0079-file-managers-by-platform.md) |
+| G13 | P0 | Rollback and data restore on the laptop | A distinct older generation boots, a mount-only rescue is rehearsed and data is restored | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
+| G14 | P0 | Validation, pilot and shell regression checks | The checks pass on real graphics hardware, not only in a guest | None |
+| G15 | P0 | Login screen comparison | tuigreet is confirmed, or ReGreet or gtkgreet replaces it | [ADR-0041](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md) |
+| G17 | P0 | Emergency recovery of a broken session | A text console recovers a dead locker, a shell crash, a display failure and a broken shortcut | None |
+| G18 | P0 | Portal shortcuts, secrets and routing | Each portal interface has one working provider | [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md) |
+| G19 | P0 | Links and file types | Web, mail, VS Code, PDF and folder links open the right app | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
+| G20 | P0 | Input methods and accessibility | English, Russian, Compose and keyboard-only use work | None |
+| G21 | P0 | Lid, suspend and resume security | The screen locks before suspend, and resume asks for a password | None |
+| G24 | P0 | Audio, network, Bluetooth and removable drives | Microphone, sound routing, Wi-Fi and safe eject work | None |
+| G26 | P0 | Privacy during capture | Sensitive windows can be left out of a screen share | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
+| G27 | P0 | Acceptance of the Niri-only host | The exact system is built and signs in from a blank disk | None |
+| H14 | P0 | Laptop lock, suspend, monitor reconnect, screen sharing, older generation and rescue USB | Each is recorded on the laptop | [ADR-0012](../../../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md), [ADR-0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md), [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
+| H16 | P0 | Secret storage after a reboot on Niri | A secret is stored and read back | [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md) |
+| C04 | P0 | The committed Niri tests lack the file-chooser and keyring checks. Those results used a test override that was never committed | The checks are committed and pass | None |

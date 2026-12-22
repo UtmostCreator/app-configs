@@ -232,12 +232,12 @@ fi
 
 # A report older than this marker is from an earlier run: a run that stops
 # before writing its own must not be summed up from that one.
-: >"$scratch/started"
+started="$(mktemp "$scratch/started.XXXXXX")"
 status=0
 bats "${args[@]}" "$@" "${timing_args[@]}" || status=$?
 bats_status="$status"
 report=""
-if [[ -n "$timings_dir" && -f "$timings_dir/report.xml" && ! "$timings_dir/report.xml" -ot "$scratch/started" ]]; then
+if [[ -n "$timings_dir" && -f "$timings_dir/report.xml" && ! "$timings_dir/report.xml" -ot "$started" ]]; then
     report="$timings_dir/report.xml"
 fi
 

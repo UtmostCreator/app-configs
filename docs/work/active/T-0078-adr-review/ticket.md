@@ -44,14 +44,14 @@ Next step belongs to: Owner 44, Agent 19, Hardware 14, None 5.
 
 ## Gap backlog: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 121 gaps. Listing a gap here records it; **it does not approve the fix**.
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 123 gaps. Listing a gap here records it; **it does not approve the fix**.
 
 With one priority for everything, this is the suggested order:
 
 1. **Protect data and rollback:** S01 to S06.
 2. **Answer the owner questions:** D01 to D04. Many other rows wait for them.
 3. **Make the laptop safe:** G01, G13, G17, G21, G27, G28, then H14.
-4. **Fix contradictions and defects:** C01 to C16.
+4. **Fix contradictions and defects:** C01 to C18.
 5. **Prove what is built on real machines:** the other H rows.
 6. **Finish decided work:** U01 to U13.
 7. **Complete daily use on Niri and the remaining comparisons:** the other G and D rows.
@@ -204,8 +204,10 @@ Reading found these. None was fixed here, because this ticket changes documents 
 | C12 | P0 | Pins for GitHub Actions, the installer and the WSL image have no owner or review date | The owner accepts an interval | ADR-0076 |
 | C13 | P0 | ADR-0047, 0048, 0041, 0049, 0038 and 0071 still hold research or test details that belong elsewhere | Each is moved as listed under "Considered, not changed" | Agent, with each next edit |
 | C14 | P0 | `sys-update rollback` does three different things. It switches the user profile on Home Manager hosts, restores only files on macOS, and picks a system for the next boot on `linux-niri`. The README command table gives only the first | One table says which undo to use for what broke | T-0020 |
-| C15 | P0 | An agent's link walk found 17 project pages outside `docs/work` that no link from the README or `docs/index.md` reaches | Each is linked or removed, and a test catches the next one | This ticket |
+| C15 | P0 | Readers cannot reach some pages by links. Two agents counted 17 and 20 outside `docs/work`, under different rules; 13 of them are lasting guides or references. No check covers this, or links to a missing heading (none is broken today) | The lasting pages are linked, and a test covers headings and those pages. Recommended: leave out archived tickets and evidence | This ticket |
 | C16 | P0 | `.claude/rules/project.md` tells agents to run `bats tests/bash`, which skips the scratch `HOME` and guards in `ops/run-bats.sh` | It names `mise run test:bash` | After the other session releases the file |
+| C17 | P0 | One wrong field makes `ops/check-docs-frontmatter.py` print about 79 KB, which hides the problem | It prints one line per problem and still fails; tests cover unknown errors too | This ticket |
+| C18 | P0 | No test compares an ADR's date, platforms and title with its index row. Today only the ADR-0066 heading breaks the format | `adr-contract.bats` compares all three | This ticket, after B03 |
 
 ### B: waiting for another session's edits
 

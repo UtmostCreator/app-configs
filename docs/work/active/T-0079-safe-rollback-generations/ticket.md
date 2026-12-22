@@ -38,7 +38,7 @@ An age limit can remove the only system known to work.
 ## Order of work
 
 1. Done: the owner confirmed the rule, both weekly timers lost their age limit, and the guides are corrected.
-2. Apply the fix to each installed timer. This needs the owner's password: `sudo sys-setup --apply`.
+2. Apply the fix to each installed timer. This needs the owner's password: `sudo sys-setup --apply`. Until then, do not rely on stopping the timer: it returns after a restart and runs what it missed. `systemctl mask --runtime` has no effect here, because the installed timer file ranks higher. A link to `/dev/null` in `/etc/systemd/system.control/` or `~/.config/systemd/user.control/` ranks above it and survives a restart. Remove that link once the fixed timer is installed.
 3. Write a failing test: a protected generation, whatever its age, must survive `--gc`.
 4. After a yes, prune by count. The preview is `nix-env --delete-generations +3 --dry-run`, minus the protected ones.
 

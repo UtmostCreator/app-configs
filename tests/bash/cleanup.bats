@@ -347,13 +347,14 @@ STUB
   cache .cache/uv 4000000
   cache .cargo/registry 100
   touch "$HOME/.cache/uv/hang"
-  export APP_CONFIGS_CACHE_MEASURE_SECONDS=1
+  # 2, not 1: the limit counts clock seconds, so 1 can run out at once.
+  export APP_CONFIGS_CACHE_MEASURE_SECONDS=2
   local start=$SECONDS
   clean
   [ "$status" -eq 0 ]
   [ $((SECONDS - start)) -lt 10 ]
   [[ "$output" == *"~/.npm/_cacache"* ]]
-  [[ "$output" == *"stopped measuring after 1 s; not measured: ~/.cache/uv, ~/.cargo/registry"* ]]
+  [[ "$output" == *"stopped measuring after 2 s; not measured: ~/.cache/uv, ~/.cargo/registry"* ]]
 }
 
 @test "without timeout the limit still holds, through the hook's deadline runner" {
@@ -385,7 +386,7 @@ STUB
 # The mise task that deleted without asking is gone, so the wrapper is the one
 # way in. It puts --apply first and must still ask.
 @test "sys-cleanup --gc still asks: no terminal and no yes runs nothing" {
-  [[ -e /etc/app-configs/linux-niri ]] && skip "linux-niri uses the system wrapper"
+  if [[ -e /etc/app-configs/linux-niri ]]; then skip "linux-niri uses the system wrapper"; fi
   command -v chezmoi >/dev/null || skip "chezmoi not installed"
   : >"$BATS_TEST_TMPDIR/chezmoi.toml"
   chezmoi --config "$BATS_TEST_TMPDIR/chezmoi.toml" --source "$REPO_ROOT/home" execute-template \

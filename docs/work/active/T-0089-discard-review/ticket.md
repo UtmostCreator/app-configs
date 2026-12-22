@@ -47,7 +47,7 @@ The owner said yes to O2 to O9 and R1 to R5. R6 is put off.
 | Batch | State |
 | --- | --- |
 | O2 to O9, R1, R2, R3, R5 | Built and tested on Linux. Not run on macOS, not active yet |
-| R4 | Nothing is closed yet. T-0038 can be archived, but its index row is in a file another session has open. T-0035 can move into T-0040 later. The other ten have open points, so they stay |
+| R4 | Nothing is closed yet. T-0038 can be archived, but its index row is in a file another session has open. T-0035 can move into T-0040 later. The other nine have open points, so they stay |
 | R6 | Put off |
 
 O7 does not offer to delete `~/.m2`: it can hold packages that exist nowhere else. Its Docker line shows the full size, not what would be freed.

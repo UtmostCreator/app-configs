@@ -26,15 +26,55 @@ Only throw-away repositories with dummy data may be used. Real backups are [T-00
 
 | ID | Priority | Rule |
 | --- | --- | --- |
-| K1 | P0 | Check and restore through a **separate, read-only connection without a cache**. Remove `KOPIA_CACHE_DIRECTORY` from the environment, then read the saved settings back: no cache, read-only |
+| K1 | P0 | Check and restore through a **separate, read-only connection without a cache**. Start Kopia with an empty environment plus a short allowed list: home and cache folders, the password, and no update check. Then read the saved settings back: no cache, read-only |
 | K2 | P0 | Read every file (`--verify-files-percent=100`) on both copies |
-| K3 | P0 | Exit 1 from a check means "damaged or unreadable". Any other failure means "not checked". Neither is ever shown as a success |
-| K4 | P0 | Before writing, match the disk ID, the mount point and the repository ID with the private file. Any mismatch stops the run |
-| K5 | P0 | A stage moves up only when every check for it passed in this run |
+| K3 | P0 | Never judge by the exit code alone: a wrong password, a missing disk and real damage all give exit 1. Use the results below |
+| K4 | P0 | Before **any** Kopia command, even a read-only one, match the disk ID, the mount point and the repository ID with the private file. Any mismatch stops the run. In a test, opening an empty mount folder left a file in it |
+| K5 | P0 | Each fact below is recorded on its own. A fact is "yes" only when its check passed in this run |
 | K6 | P0 | Never leave fewer than three approved backups, or fewer than there were |
 | K7 | P0 | Never repair, and never delete a source or a damaged copy. Mark the copy as unusable and say how to make a new one from a good copy |
 | K8 | P1 | The report shows each setting and where it came from |
 | K9 | P1 | The receipt also holds the Kopia version and how the check was done |
+
+## Facts about a backup
+
+Each copy has its own first four facts. One never implies another.
+
+| Fact | Values |
+| --- | --- |
+| Backed up | complete, failed |
+| Contents | verified without a cache, damaged, not checked |
+| Files restored | SHA-256 matches, differs, not tested |
+| Apps open the data | yes, no, waiting for a person |
+| Second copy | verified, damaged, not checked, missing |
+| Approved | yes, waiting, no |
+| Originals may be deleted | always "no". No command changes it |
+
+## Results
+
+| Result | Used when |
+| --- | --- |
+| `VERIFIED` | Every required check passed |
+| `CORRUPT` | The repository opened, the disk is still the right one, **and** Kopia names a damaged or missing block |
+| `CHECK_ERROR` | Kopia crashed, was stopped, could not open the repository, or failed for a reason that is not clear |
+| `DESTINATION_UNAVAILABLE` | The disk is missing, wrong or not mounted, or the repository is a different one |
+| `SOURCE_CHANGED` | A file changed during the backup |
+| `PENDING_APPROVAL` | Every automatic check passed; a person still has to look |
+
+When in doubt, use `CHECK_ERROR`. Every result except `VERIFIED` blocks approval, and every one blocks removing older backups until it is solved.
+
+## When a person must approve
+
+| Situation | Person needed? |
+| --- | --- |
+| First backup of a folder, or first restore from a new disk | Yes |
+| What is saved, or how fast it must come back, changes | Yes |
+| Practice restore every three months | Yes |
+| Deleting originals, or any move that destroys data | Yes, and never through `sys-backup` |
+| A failed check | Yes, to find the cause |
+| Routine backup under rules that were already approved | **Yes for now.** Later no, when every automatic check passes. That needs its own yes from the owner |
+
+A routine backup never loses protection while it waits: it is checked, restored and copied, and older approved backups stay.
 
 ## Steps of one run
 
@@ -43,13 +83,11 @@ Only throw-away repositories with dummy data may be used. Real backups are [T-00
 | 1. Find | A critical project or folder is missing or unreadable |
 | 2. Prepare | A disk, mount point, repository, password or free-space check fails |
 | 3. Back up | Kopia reports an error, or a file changed meanwhile |
-| 4. Check copy 1 | Any file cannot be read from the disk |
+| 4. Check copy 1 | The result is not `VERIFIED` |
 | 5. Restore a sample to a new folder | SHA-256 or permissions differ |
-| 6. Approve | A person has not confirmed that the apps open the data |
-| 7. Copy | Step 4 did not pass in this run |
-| 8. Check and restore copy 2 | Anything from steps 4 and 5 fails. Copy 1 keeps its stage |
-
-Step 6 needs a person, so a run by timer ends at "Restored" and still makes copy 2.
+| 6. Copy | Step 4 or 5 did not pass in this run |
+| 7. Check and restore copy 2 | Anything from steps 4 and 5 fails. The facts of copy 1 stay |
+| 8. Approve | It waits here when a person is needed. Nothing else waits for it |
 
 ## Done when
 
@@ -58,13 +96,13 @@ Step 6 needs a person, so a run by timer ends at "Restored" and still makes copy
 | S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | A read-only check reads the private list and finds new projects by itself. It finds every case in section 10 of ADR-0086 in test projects, and says "not known" when offline | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S11 | P0 | No backup is checked, restored or watched | Every rule above and every P0 test below passes with throw-away repositories on Linux and macOS | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 
-**P0 tests:** a disk that is missing, wrong or not mounted; a different repository; damage before and after copying; damage after an earlier good check; a file of the same size changed during the backup; an unreadable file; a full disk; an interrupted run; a cache folder set in the environment; a failed check with three, two and no approved backups; a source folder that is unchanged afterwards.
+**P0 tests:** a disk that is missing, wrong or not mounted; a different repository; damage before and after copying; damage after an earlier good check; a file of the same size changed during the backup; an unreadable file; a full disk; an interrupted run; a wrong password; a crashed check; a cache folder and an unknown Kopia variable set in the environment; a failed check with three, two and no approved backups; a source folder that is unchanged afterwards.
 
 **P1 tests:** a good run without a terminal asks nothing; a missing answer stops it; each setting names its source.
 
 ## Order of work
 
-1. The owner agrees to the output, for success, failure and a long wait.
+1. The owner agrees to the [proposed output](output.md).
 2. Write the failing tests.
 3. Build the report and the Git project check. Both only read.
 4. Build backup, check and restore for copy 1, then copy 2.
@@ -77,4 +115,4 @@ Step 6 needs a person, so a run by timer ends at "Restored" and still makes copy
 
 ## Next step
 
-**Agent:** finish T-0089, then show the owner the proposed output.
+**Agent:** finish T-0089, then build the report from step 3 if the owner agrees to the output.

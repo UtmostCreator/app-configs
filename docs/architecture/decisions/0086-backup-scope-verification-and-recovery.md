@@ -127,6 +127,7 @@ Kopia already stores the time, and pins can hold the stage. Never rename backup 
 | Restored | `restored-2026-12-22` | Files were restored elsewhere; contents and permissions match | Normal recovery |
 | Approved | `approved-2026-12-22` | Also opened with the paper password, and the apps open the data | Before wiping a disk |
 
+- The stages are a short summary. `sys-backup` records each fact on its own, so copy 2 never waits for approval ([list](../../work/active/T-0090-sys-backup/ticket.md#facts-about-a-backup)).
 - **"Approved" belongs to one copy.** Copy 2 is approved only after its own full check and restore.
 - A failed step never removes or demotes an older approved backup.
 - A pin protects a backup from automatic deletion. Keep at least three approved ones, or all of them while there are fewer. Remove the oldest pin only after a fourth is approved.

@@ -26,6 +26,9 @@ Run on Linux on 2026-12-22, in a scratch folder with its own home and settings. 
 | Does the full check always read the disk? | **No.** After one good check, the same connection passed on data damaged later, because it read the local cache. A connection with both caches set to 0 found the damage, and so did clearing the cache |
 | Can a read-only connection check and restore? | Yes, and it leaves the repository unchanged. It cannot back up or pin |
 | Can the environment change the cache? | `KOPIA_CACHE_DIRECTORY` with both caches set to 0 makes Kopia crash with exit 2, also on good data. Unset it |
+| Does the exit code tell damage from other problems? | **No.** A wrong password, a missing folder and damaged, missing or unreadable data all give exit 1. After a successful open, a damaged or cut block is named in the message. A damaged index stops the repository from opening |
+| Does opening the wrong folder change it? | Yes. A read-only connection left a `.shards` file in an empty folder |
+| Does an unchanged folder make a new snapshot? | Yes, with the same root ID |
 | Does copying again repair a damaged copy? | No. It reports success and the damage stays |
 | Does `sync-to` refuse a different repository? | Yes, exit 1, even with the same password |
 | Does a copy keep the repository ID? | Yes. Another repository has another ID |

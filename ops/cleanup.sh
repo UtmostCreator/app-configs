@@ -166,7 +166,7 @@ if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then
   [[ $DO_GC == 1 ]] && msg="$msg + aged GC (delete generations older than ${KEEP_DAYS}d, keep recent)"
   printf '%s? [y/N] ' "$msg"
   read -r ans
-  [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted"; exit 1; }
+  [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted: nothing was changed."; exit 1; }
 fi
 
 # ── SAFE tier ───────────────────────────────────────────────────────────────
@@ -240,7 +240,7 @@ fi
 
 step "Done"
 FREE_AFTER="$(store_free_kb)"
-if [[ -n "${FREE_BEFORE:-}" && -n "${FREE_AFTER:-}" ]]; then
+if [[ "$MODE" == apply && -n "${FREE_BEFORE:-}" && -n "${FREE_AFTER:-}" ]]; then
   RECLAIMED_KB=$((FREE_AFTER - FREE_BEFORE))
   # Only mention disk when it actually moved; "63G => 63G" is not news.
   if (( RECLAIMED_KB > 1024 )); then

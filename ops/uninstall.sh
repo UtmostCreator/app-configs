@@ -62,10 +62,11 @@ else
 fi
 echo
 
-# chezmoi forget — keeps rendered dotfiles in $HOME but stops tracking them.
+# Nothing to run for chezmoi: it only changes files when `chezmoi apply` runs.
+# Never `chezmoi forget`: it deletes the source files in this repository.
 if command -v chezmoi >/dev/null 2>&1; then
-  log "chezmoi: would run 'chezmoi forget' (your rendered dotfiles stay in $HOME)."
-  note "After 'chezmoi forget' you can manually delete any files you don't want."
+  log "chezmoi: nothing to run; your rendered dotfiles stay in $HOME."
+  note "Stop running 'chezmoi apply', then delete any of those files you don't want."
 else
   log "chezmoi not installed."
 fi
@@ -75,7 +76,7 @@ if command -v home-manager >/dev/null 2>&1; then
   log "home-manager: would run 'home-manager uninstall' (removes managed packages)."
   note "List generations first with: home-manager generations"
 elif command -v darwin-rebuild >/dev/null 2>&1; then
-  log "nix-darwin: would offer 'darwin-rebuild --rollback' (no full uninstaller)."
+  log "nix-darwin: not removed by this script; go back one generation with: sudo darwin-rebuild --rollback"
 else
   log "Neither home-manager nor darwin-rebuild on PATH; nothing to roll back."
 fi
@@ -118,12 +119,15 @@ if [[ "$ASSUME_YES" -ne 1 ]]; then
   fi
   printf 'Proceed with uninstall? [y/N] '
   read -r ans
-  [[ "$ans" = "y" || "$ans" = "Y" ]] || { echo "Aborted."; exit 1; }
+  [[ "$ans" = "y" || "$ans" = "Y" ]] || { echo "Aborted: nothing was changed."; exit 1; }
 fi
 
 set -e
-command -v chezmoi >/dev/null 2>&1 && chezmoi forget || true
-command -v home-manager >/dev/null 2>&1 && home-manager uninstall || true
+FAILED=0
+if command -v home-manager >/dev/null 2>&1 && ! home-manager uninstall; then
+  echo "[uninstall:apply][error] home-manager uninstall failed; managed packages may still be installed" >&2
+  FAILED=1
+fi
 if [[ -n "$HOOKS_COMMON" ]]; then
   hooks_dest="$HOOKS_COMMON/app-configs-hooks"
   # Only our own value is unset; a foreign core.hooksPath is left alone.
@@ -139,4 +143,8 @@ if [[ -n "$HOOKS_COMMON" ]]; then
   done
 fi
 echo
+if [[ "$FAILED" == 1 ]]; then
+  echo "[uninstall:apply][error] not finished: see the error above, fix it, then run this again" >&2
+  exit 1
+fi
 log "done. Nix and runtime data preserved."

@@ -47,8 +47,12 @@ dirty_it() {
 @test "the abort names both the fix and the override" {
   dirty_it
   run bash "$FAKE/ops/update-all.sh" --apply --yes
-  [[ "$output" == *"diff --binary HEAD > <private dir>/wip.patch"* ]]
-  [[ "$output" == *"restore --staged --worktree -- ."* ]]
+  [[ "$output" == *"diff --binary HEAD -- <your files> > <private dir>/wip.patch"* ]]
+  [[ "$output" == *"restore --staged --worktree -- <your files>"* ]]
+  # Another session may own some of the changes: no advice may touch them all.
+  [[ "$output" == *"only the files you changed"* ]]
+  [[ "$output" != *"commit -am"* ]]
+  [[ "$output" != *"--worktree -- ."* ]]
   [[ "$output" == *"untracked files must be moved aside or committed by hand"* ]]
   [[ "$output" != *"stash push"* ]]
   [[ "$output" == *"status"* ]]

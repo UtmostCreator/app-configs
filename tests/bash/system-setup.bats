@@ -1052,3 +1052,24 @@ DESK_CFG='{ pkgs, ... }:
   [ -z "$bad" ] || { echo "$bad"; return 1; }
   [ "$(grep -vE '^[[:space:]]*#' "$m" | grep -cE 'extraConfig|coredump|swappiness')" -eq 0 ]
 }
+
+@test "report: an unreadable managed module is named once, never reported as missing settings" {
+  [ "$(id -u)" -ne 0 ] || skip "root can read every file"
+  printf '{ programs.fish.enable = true; }\n' > "$FIX/app-configs-extra.nix"
+  chmod 000 "$FIX/app-configs-extra.nix"
+  run_setup '{ }'
+  chmod 600 "$FIX/app-configs-extra.nix"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"cannot read $FIX/app-configs-extra.nix"* ]]
+  [[ "$output" == *"sudo"* ]]
+  [[ "$output" != *"awk"* ]]
+  [[ "$output" != *"Would add"* ]]
+}
+
+@test "apply: the managed module is readable without root, so a later report can check it" {
+  apply_setup
+  printf '{\n  imports = [ ];\n}\n' > "$FIX/configuration.nix"
+  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(stat -c '%a' "$FIX/app-configs-extra.nix")" = 644 ]
+}

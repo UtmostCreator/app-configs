@@ -101,7 +101,7 @@ else bad "git hooks not intact (run: bash ops/install-git-hooks.sh from the main
 
 hdr "Health checks"
 if bash "$REPO_ROOT/ops/doctor.sh" >/dev/null 2>&1; then ok "doctor passes"; else bad "doctor failed (run: bash ops/doctor.sh)"; fi
-if bash "$REPO_ROOT/ops/validate-config.sh" >/dev/null 2>&1; then ok "validate-config passes"; else bad "validate-config failed"; fi
+if bash "$REPO_ROOT/ops/validate-config.sh" >/dev/null 2>&1; then ok "validate-config passes"; else bad "validate-config failed (run: bash ops/validate-config.sh)"; fi
 
 if [[ "$HOST_PROFILE" == wsl ]]; then
   hdr "WSL2"

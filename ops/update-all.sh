@@ -555,7 +555,7 @@ do_rollback() {
   if [[ "$ASSUME_YES" != 1 ]]; then
     printf '\nProceed with rollback? [y/N] '
     read -r ans
-    [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted"; exit 1; }
+    [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted: nothing was changed."; exit 1; }
   fi
 
   ui_section "Rolling back"
@@ -899,8 +899,9 @@ if [[ "$PRECHECK_FAILED" == 1 ]]; then
     git -C "$REPO_ROOT" status --short --untracked-files=all 2>/dev/null |
       awk 'NR <= 10 {print "    " $0} END {if (NR > 10) printf "    … and %d more\n", NR - 10}'
     printf '  Resolve:   git -C %s status\n' "$REPO_ROOT"
-    printf '             git -C %s commit -am "chore(config): local changes"\n' "$REPO_ROOT"
-    printf '             git -C %s diff --binary HEAD > <private dir>/wip.patch && git -C %s restore --staged --worktree -- .\n' "$REPO_ROOT" "$REPO_ROOT"
+    printf '             git -C %s add -- <your files> && git -C %s commit -m "chore(config): local changes"\n' "$REPO_ROOT" "$REPO_ROOT"
+    printf '             git -C %s diff --binary HEAD -- <your files> > <private dir>/wip.patch && git -C %s restore --staged --worktree -- <your files>\n' "$REPO_ROOT" "$REPO_ROOT"
+    printf '             (name only the files you changed: another session may own the rest)\n'
     printf '             (never git stash: it is shared by every worktree; untracked files must be moved aside or committed by hand)\n'
     printf '  Override:  sys-update --allow-dirty\n\n'
   fi
@@ -917,7 +918,7 @@ fi
 if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then
   printf '\nUpdate everything (flake inputs, Home Manager, chezmoi, mise) on host=%s? [y/N] ' "$HOST_PROFILE"
   read -r ans
-  [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted"; exit 1; }
+  [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted: nothing was changed."; exit 1; }
 fi
 
 # ── 2b. PULL ────────────────────────────────────────────────────────────────
@@ -1106,8 +1107,9 @@ step_fail() { ui_err "$1" "$2"; STEP_FAILED=1; }
 # phase_status <value>: record a phase marker; a lost marker is a warning here,
 # because only "activating" (set_status ... || meta_failed) must not be lost.
 phase_status() { set_status "$1" || ui_warn "metadata" "could not record status=$1"; }
+# update_failed [what did or did not change]
 update_failed() {
-  printf '\n%sUpdate failed.%s Full log: %s\n' "$UI_C_ERR" "$UI_C_OFF" "${RUN_LOG:-n/a}"
+  printf '\n%sUpdate failed.%s%s Full log: %s\n' "$UI_C_ERR" "$UI_C_OFF" "${1:+ $1}" "${RUN_LOG:-n/a}"
 }
 
 # git pull ------------------------------------------------------------------
@@ -1245,7 +1247,7 @@ fi
 # ── 5. ACTIVATE ────────────────────────────────────────────────────────────
 # Activation has not started. On failure the exit handler attempts guarded
 # recovery of flake.lock and the Brave release file.
-if [[ "$STEP_FAILED" == 1 ]]; then update_failed; exit 1; fi
+if [[ "$STEP_FAILED" == 1 ]]; then update_failed "Nothing was activated."; exit 1; fi
 if [[ "$MODE" == "apply" ]]; then
   phase_status prepared
   # Recorded before anything is applied: rollback reads it to know the profile

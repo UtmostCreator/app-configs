@@ -252,3 +252,10 @@ STUB
   [[ "$output" == *"home-manager not on PATH"* ]]
   grep -q '^nix-collect-garbage $' "$STUB_LOG"
 }
+
+@test "report mode says nothing about reclaimed space, because nothing ran" {
+  clean
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"reclaimed"* ]]
+  [[ "$output" == *"Report only."* ]]
+}

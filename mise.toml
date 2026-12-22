@@ -81,7 +81,7 @@ fi
 chezmoi diff
 printf 'Apply chezmoi changes? [y/N] '
 read -r ans
-[ "$ans" = "y" ] || [ "$ans" = "Y" ] || { echo 'Aborted'; exit 1; }
+[ "$ans" = "y" ] || [ "$ans" = "Y" ] || { echo 'Aborted: nothing was changed.'; exit 1; }
 if [ -x ops/snapshot-home.sh ]; then
   bash ops/snapshot-home.sh
 else
@@ -179,7 +179,7 @@ done
 chezmoi diff
 printf 'Apply full sync on host=%s? [y/N] ' "$HOST"
 read -r ans
-[ "$ans" = "y" ] || [ "$ans" = "Y" ] || { echo 'Aborted'; exit 1; }
+[ "$ans" = "y" ] || [ "$ans" = "Y" ] || { echo 'Aborted: nothing was changed.'; exit 1; }
 
 if [ -x ops/snapshot-home.sh ]; then
   bash ops/snapshot-home.sh

@@ -43,6 +43,35 @@ setup() {
   [[ "$output" == *"boom"* ]]
 }
 
+@test "an error does not replay the output of an earlier step that succeeded" {
+  run bash -c '
+    source "$1/ops/lib/update-ui.sh"; ui_init "$2"
+    ui_run "host build" echo "unrelated build output"
+    ui_err "nix profile" "packages collide"
+  ' _ "$REPO_ROOT" "$UI_LOG_FILE"
+  [[ "$output" == *"packages collide"* ]]
+  [[ "$output" != *"unrelated build output"* ]]
+}
+
+@test "a failed step's output is shown once, not again under the next error" {
+  run bash -c '
+    source "$1/ops/lib/update-ui.sh"; ui_init "$2"
+    ui_run "first" bash -c "echo boom; exit 1" || ui_err "first" "failed"
+    ui_err "second" "also failed"
+  ' _ "$REPO_ROOT" "$UI_LOG_FILE"
+  [ "$(grep -c boom <<<"$output")" -eq 1 ]
+}
+
+@test "a log the caller names is always shown under its error" {
+  run bash -c '
+    source "$1/ops/lib/update-ui.sh"; ui_init "$2"
+    ui_run "ok step" true
+    printf "snapshot broke\n" > "$3"; UI_LAST_LOG="$3"
+    ui_err "dotfiles" "snapshot failed"
+  ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$BATS_TEST_TMPDIR/named.log"
+  [[ "$output" == *"snapshot broke"* ]]
+}
+
 @test "ui_run propagates the command exit status" {
   run bash -c '
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"

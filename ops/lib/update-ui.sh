@@ -25,6 +25,7 @@ UI_COUNT_SKIP=0
 UI_COUNT_INFO=0
 UI_NOTES=()
 UI_LABEL_WIDTH=20
+_UI_REPLAY=0         # 1 = the most recent ui_run failed and its output was not shown yet
 _UI_OWNED_LOG=""     # capture file ui_run created and may delete
 
 # ui_init <logfile> [verbose]
@@ -61,15 +62,19 @@ ui_info() { UI_COUNT_INFO=$((UI_COUNT_INFO+1)); _ui_line "$UI_C_DIM"  "→" "$@"
 ui_skip() { UI_COUNT_SKIP=$((UI_COUNT_SKIP+1)); _ui_line "$UI_C_DIM"  "·" "$@"; }
 
 # ui_err <label> <note> — also replays the tail of the failed command's output,
-# because a failure is exactly when the raw text earns its screen space.
+# because a failure is exactly when the raw text earns its screen space. The
+# output of a step that succeeded, or was already shown, is left out: it would
+# point at the wrong cause. A log the caller put in UI_LAST_LOG is always shown.
 ui_err() {
   UI_COUNT_ERR=$((UI_COUNT_ERR+1))
   _ui_line "$UI_C_ERR" "✗" "$@"
-  if [[ -n "$UI_LAST_LOG" && -s "$UI_LAST_LOG" ]]; then
+  if [[ -n "$UI_LAST_LOG" && -s "$UI_LAST_LOG" ]] \
+    && [[ "$UI_LAST_LOG" != "$_UI_OWNED_LOG" || "$_UI_REPLAY" == 1 ]]; then
     printf '%s' "$UI_C_DIM"
     tail -n "${UI_FAIL_TAIL:-20}" "$UI_LAST_LOG" | sed 's/^/      /'
     printf '%s' "$UI_C_OFF"
   fi
+  _UI_REPLAY=0
 }
 
 ui_section() { printf '\n%s%s%s\n' "$UI_C_BOLD" "$1" "$UI_C_OFF"; ui_log_only "== $1 =="; }
@@ -113,6 +118,7 @@ ui_run() {
   fi
   [[ -n "$UI_LOG" ]] && cat "$tmp" >> "$UI_LOG"
   UI_LAST_LOG="$tmp"
+  if [[ "$status" == 0 ]]; then _UI_REPLAY=0; else _UI_REPLAY=1; fi
   return "$status"
 }
 

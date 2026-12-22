@@ -41,3 +41,31 @@ STUB
     [ "$status" -eq 0 ]
     [[ "$output" == *"Existing snapshots"* ]]
 }
+
+# apply_copy: a repo copy inside the test dir with stubbed tools.
+apply_copy() {
+    R="$BATS_TEST_TMPDIR/repo"; mkdir -p "$R/ops/lib"
+    cp "$REPO_ROOT/ops/uninstall.sh" "$R/ops/"; cp "$REPO_ROOT/ops/lib/preflight.sh" "$R/ops/lib/"
+    CALLS="$BATS_TEST_TMPDIR/calls"; : >"$CALLS"
+    for t in chezmoi home-manager darwin-rebuild mise; do
+        printf '#!/bin/sh\necho "%s $*" >>"%s"\n[ "%s" != "${FAIL_TOOL:-}" ]\n' "$t" "$CALLS" "$t" >"$STUBS/$t"
+        chmod +x "$STUBS/$t"
+    done
+}
+
+@test "apply: a failed home-manager uninstall is reported and exits non-zero" {
+    apply_copy
+    run env FAIL_TOOL=home-manager PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"home-manager uninstall failed"* ]]
+    [[ "$output" != *"done."* ]]
+}
+
+@test "apply: never runs chezmoi forget, which deletes the repository's source files" {
+    apply_copy
+    run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"done."* ]]
+    if grep -q '^chezmoi' "$CALLS"; then return 1; fi
+    [[ "$output" != *"would run 'chezmoi forget'"* ]]
+}

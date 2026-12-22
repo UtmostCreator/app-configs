@@ -155,6 +155,11 @@ SYS="$NIXOS_DIR/configuration.nix"
 MODULE="$NIXOS_DIR/app-configs-extra.nix"
 FLAKE="$NIXOS_DIR/flake.nix"
 [[ -f "$SYS" ]] || fail "$SYS not found"
+# An unreadable file would look like "nothing is configured" and produce a wrong
+# list of missing settings. Older runs wrote $MODULE readable by root only.
+for _f in "$SYS" "$MODULE"; do
+  [[ ! -e "$_f" || -r "$_f" ]] || fail "cannot read $_f, so the settings were not checked; run: sudo bash $REPO_ROOT/ops/system-setup.sh"
+done
 USER_NAME="${USER_NAME:-${SUDO_USER:-$USER}}"
 FLAKE_ARG=""
 [[ -f "$NIXOS_DIR/flake.nix" ]] && FLAKE_ARG="--flake $NIXOS_DIR#nixos"
@@ -638,6 +643,8 @@ CREATED_FILES+=("${SYS}.bak-${STAMP}")
 log "Backed up $SYS -> ${SYS}.bak-${STAMP}"
 # --remove-destination: never write through a symlink to somewhere else.
 cp --remove-destination "$SNIPPET" "$MODULE" || fail "could not write $MODULE"
+# mktemp made it private; it holds no secret, and a report without root reads it.
+chmod 0644 "$MODULE" || fail "could not set the mode of $MODULE"
 rm -f "$SNIPPET"; SNIPPET=""
 log "Wrote $MODULE"
 

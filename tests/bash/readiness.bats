@@ -270,3 +270,11 @@ verdict_env() {
     HOST_PROFILE=linux-desktop READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
     [ "$status" -eq 2 ]
 }
+
+@test "readiness: a failed validate-config names the command to run next" {
+    verdict_env
+    printf '#!/usr/bin/env bash\nexit 1\n' >"$W/ops/validate-config.sh"
+    HOST_PROFILE=linux-cli READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"validate-config failed (run: bash ops/validate-config.sh)"* ]]
+}

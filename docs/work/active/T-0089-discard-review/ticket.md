@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0089
   kind: ticket
-  status: proposed
+  status: in_progress
   summary: "Drop unused packages, second command names and old rules"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0089: Drop what is not used
 
-Status: active, P0 (app profiles, O1 and the rollback timers are done; O2 to O8 and R1 to R6 wait for a yes)
+Status: in progress, P0 (app profiles, O1 and the rollback timers are done; O2 to O9 and R1 to R6 wait for a yes)
 
 ## Problem
 
@@ -31,6 +31,10 @@ The repository only grows. A review on 2026-12-22 found packages nobody needs, t
 | Double Commander | Optional. It may go only when something stronger replaces it | `dualPane` install group, on by default. On the Mac the group holds Nimble Commander |
 
 **Removing a line here does not delete data.** On Linux the program goes away at the next `sys-update`. On a Mac or Windows PC it stays until you uninstall it. Settings and files stay everywhere.
+
+LocalSend has no switch of its own: choosing the `personal` profile installs it.
+
+**Still to do:** [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) still lists Granola and LocalSend the old way. Another session has that file open.
 
 The Bruno extension for VS Code is still installed on every computer. It is small, and the extension script has no profiles.
 
@@ -50,6 +54,7 @@ No row changes an accepted decision. **Undo** is `git revert`, then `sys-update`
 | O5 | A failed test run ends after thousands of lines | Last lines: `FAIL  1 of 2359 tests`, the test name and the command to repeat it | `ops/run-bats.sh` | A wrong count could hide a failure | One and two failures are listed; the exit code is unchanged; no summary on success |
 | O6 | `uninstall.sh` asks twice, and a second "no" still ends with "done" | One question, then a list of what stays | `ops/uninstall.sh` | Removal needs only one yes | "No" changes nothing; a failed removal exits 1; every item left is listed |
 | O7 | The `sys-cleanup` preview does not mention large caches | Up to five largest caches, each with its own clean command. Deletes nothing | `ops/cleanup.sh` | Measuring can be slow | Stops measuring after 10 seconds and says so; no delete command runs |
+| O9 | On a personal Mac, `sys-update --selection-diff` says the profile "declares no personal-only packages". Since Granola and LocalSend moved, that is wrong | No such line when the profile adds casks | `ops/lib/selection-diff.sh`, `ops/lib/selection-facts.sh` | Low | A test with a personal Mac fixture shows no line; Linux output is unchanged |
 | O8 | `ops/ci-local.sh` breaks on a Mac | `FAIL  ci-local  runs on Linux only`, then `run: mise run test:bash` | `ops/ci-local.sh` | None | A test with a fake `uname` gets exit 2 and both lines |
 
 ### Removal
@@ -63,7 +68,7 @@ No row changes an accepted decision. **Undo** is `git revert`, then `sys-update`
 | R5 | `.githooks/`, `.eslintrc.json`, `.stylelintrc.json`, `scripts/run-link-check.sh` | Deleted | Those files, README | Low. Copy the style files first if a project needs them | No reference is left; hooks still run |
 | R6 | Parts of the removed DeepSeek harness are still on the computer | Removed; its own settings stay | No repository file | Medium: it deletes live files | You see the exact list first, and nothing else changes |
 
-**Recommended:** yes to O2 to O8 and R1 to R5. Decide R6 after you see its list.
+**Recommended:** yes to O2 to O9 and R1 to R5. Decide R6 after you see its list.
 
 ## Rules that need an answer
 
@@ -114,6 +119,6 @@ Anything from the outside reviews that needs a new service, such as remote build
 
 ## Next step
 
-**Owner:** answer yes or no for O2 to O8 and R1 to R6.
+**Owner:** answer yes or no for O2 to O9 and R1 to R6.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

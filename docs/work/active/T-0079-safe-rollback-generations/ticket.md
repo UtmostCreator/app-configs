@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0079
   kind: ticket
-  status: proposed
+  status: in_progress
   summary: "Stop clean-up from deleting safe rollback versions"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0079: Stop clean-up from deleting safe rollback versions
 
-Status: active, P0 (the weekly timers are fixed in the repository; pruning by count is not built)
+Status: in progress, P0 (the weekly timers are fixed in the repository; pruning by count is not built)
 
 ## Problem
 

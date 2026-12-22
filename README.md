@@ -221,9 +221,8 @@ What the safety net covers, and what it does not:
 | `repo-docs/` | Legacy docs still read by `ops/` scripts; moves once those are updated. |
 | `mise.toml` / `.lefthook.yml` | Repo tasks / Git hooks. Per-user tool versions live in `home/dot_config/mise/config.toml.tmpl`. |
 
-`.editorconfig`, `.prettierrc`, `.eslintrc.json`, `.stylelintrc.json` and
-`.gitattributes` are style references for downstream projects, not runtime
-behaviour.
+`.editorconfig`, `.prettierrc` and `.gitattributes` are style references for
+downstream projects, not runtime behaviour.
 
 </details>
 

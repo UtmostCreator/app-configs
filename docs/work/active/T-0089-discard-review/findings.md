@@ -93,7 +93,7 @@ Not checked: macOS, Windows and WSL as running systems, `uninstall.sh --apply`, 
 | `intake.md` and `tools.md` ask the same questions; `adr.md` repeats the ADR index | Merge |
 | 21 decision records carry a dated "Laptop delivery" percentage | Link the Niri register instead |
 | ADR-0042 repeats ADR-0015; ADR-0045 is superseded but long | Merge the first after a yes; shorten the second |
-| `.githooks/`, `.eslintrc.json`, `.stylelintrc.json` and `scripts/run-link-check.sh` have no caller | R5 |
+| `.githooks/`, `.eslintrc.json`, `.stylelintrc.json` and the link-check script have no caller | R5 |
 | No duplicate test was found | Keep all |
 
 ### Proposed wording

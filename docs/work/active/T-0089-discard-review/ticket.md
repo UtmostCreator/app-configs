@@ -65,7 +65,7 @@ No row changes an accepted decision. **Undo** is `git revert`, then `sys-update`
 | R2 | About 19 second names, such as `ws-start`, `sys-doctor`, `sys-cleanup-gc` and six `projects:*` tasks | One name each | `mise.toml`, the fish and zsh files, their tests and docs | Medium: habits and hidden callers | No old name is left in code or docs; every kept name works in fish and zsh |
 | R3 | `cleanup:gc` deletes without asking; eight more tasks repeat `sys-*` | `sys-cleanup --gc` asks first; only `sys-*` for this computer | `mise.toml`, `ops/install.sh` hints, README, install guide | Medium: O3 must come first | The tasks are gone, the installer names commands that exist, and `--gc` still asks |
 | R4 | Twelve finished, unstarted or tiny tickets are open | T-0038 archived; T-0035, T-0050, T-0060 to T-0063 and T-0077 merged; T-0001, T-0025 and T-0026 closed | `docs/work/` | An open point could get lost | Every open row is in the target ticket; link tests pass |
-| R5 | `.githooks/`, `.eslintrc.json`, `.stylelintrc.json`, `scripts/run-link-check.sh` | Deleted | Those files, README | Low. Copy the style files first if a project needs them | No reference is left; hooks still run |
+| R5 | `.githooks/`, `.eslintrc.json`, `.stylelintrc.json`, the link-check script | Deleted | Those files, README | Low. Copy the style files first if a project needs them | No reference is left; hooks still run |
 | R6 | Parts of the removed DeepSeek harness are still on the computer | Removed; its own settings stay | No repository file | Medium: it deletes live files | You see the exact list first, and nothing else changes |
 
 **Recommended:** yes to O2 to O9 and R1 to R5. Decide R6 after you see its list.

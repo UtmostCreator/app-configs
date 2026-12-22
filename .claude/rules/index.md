@@ -15,6 +15,7 @@ Read the rule that matches the files you are changing.
 | [tools.md](tools.md) | Same files as intake | Choosing a useful tool, the trial, the review and removal |
 | [documentation.md](documentation.md) | `docs/**/*.md`, `README.md` | How to explain, name and link |
 | [commands.md](commands.md) | `mise.toml`, `ops/**`, `home/dot_local/bin/**`, shell functions | Command names, previews and help |
+| [output.md](output.md) | `mise.toml`, `ops/**`, shell functions, `nix/hosts/linux-niri/**` | The least a command may show, the owner's yes, next steps and discovery |
 | [tests.md](tests.md) | `tests/bash/**`, `tests/lib/**`, `ops/projects/logging/test/**` | Running, isolating and naming Bash tests |
 | [home.md](home.md) | `home/**` | File ownership and how `modify_` scripts merge |
 | [windows.md](windows.md) | `ops/windows/**`, `tests/windows/**` | Windows scope, PowerShell limits and checks |

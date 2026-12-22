@@ -23,17 +23,33 @@ documentation:
 ---
 
 # ADR-0083: Command output: one format, and a reason for every output
-Status: partly-decided (the owner asked for one standard; the exact words and rules are proposed) · Date: 2026-12-22
+Status: partly-decided (the owner decided on one standard, the minimum and approval first; the exact words are proposed) · Date: 2026-12-22
 
 **Decision:** everything this repository prints follows one format, and every output has a known reader and reason. An output without a reason is removed.
 
 **Why:** the review found 95 outputs. "It failed" was written in five ways: `✗`, `FAIL`, `[MISS]`, `[ERROR]` and `[tool:error]`. Some commands printed 40 good lines around one bad one. Four gave a wrong result.
 
-**Still open:** the owner has not confirmed the words and rules below. [T-0088](../../work/active/T-0088-output-standard/ticket.md) tracks what is changed and what is left.
+**Still open:** the owner has not confirmed the six words and the numbered rules below. [T-0088](../../work/active/T-0088-output-standard/ticket.md) tracks what is changed and what is left.
 
 ## Owner decision
 
-Owner, 2026-12-22: "find everywhere we do output into adr and it must explain why we have it and what it looks like. we must optimize every single output to a standard."
+Owner, 2026-12-22:
+
+- "find everywhere we do output into adr and it must explain why we have it and what it looks like. we must optimize every single output to a standard."
+- "any new tool or chnage that impacts output must go through user and u and research to identify absolute minimum output. it must show questions, progress, any issues (that are critical) and mandatory actions user must consider to fix the issue if known or explicitly mention that issue is not know investigate"
+- "question not mandatory etc but it must guide user and must ensure easy discovery."
+
+So these parts are decided:
+
+| Decided | Meaning |
+| --- | --- |
+| Approval first | Research, then the owner sees the output before and after, then it is built |
+| Absolute minimum | Result, progress, critical problems and required actions. The rest goes to the log or `--verbose` |
+| Honest failures | The fix when it is known. Otherwise "cause not known" and where to investigate |
+| Questions only when needed | Only when the answer changes what happens next |
+| Guidance and discovery | The next command, useful `--help`, and a description in `mise tasks` |
+
+Claude and Codex follow one page: [output rule](../../../.claude/rules/output.md).
 
 ## The format
 
@@ -133,4 +149,5 @@ Scripts in `ops/` still share code: `ops/lib/update-ui.sh` for steps and `ops/li
 ## Sources
 
 - The three inventories above, read from the code and partly run on 2026-12-22.
+- [Command Line Interface Guidelines](https://clig.dev/), read 2026-12-22: suggest the next command, show progress, "Never require a prompt", confirm before danger, and lead help with examples.
 - `tests/bash/output-standard.bats` checks the shared rules.

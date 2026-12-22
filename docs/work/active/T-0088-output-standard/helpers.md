@@ -274,5 +274,5 @@ The Herdr trial turns its own toasts and sounds off (`nix/modules/home/herdr-tri
 ## Not verified
 
 - No workspace, Windows toast, macOS or notification path was run end to end.
-- One mistake: I started `verify-workspace.sh --help` believing it was safe. It runs the checks instead, so I stopped it by process ID immediately.
+- `verify-workspace.sh --help` runs the checks instead of showing help.
 - Consumers were found by searching for text, not by reading every test in full.

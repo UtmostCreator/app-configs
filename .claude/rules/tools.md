@@ -40,6 +40,7 @@ A candidate must pass **every** gate. One "no" ends it, however good the rest is
 - Passes the [safety questions](intake.md#new-tool).
 - Is maintained, and its data can be exported.
 - Runs only when opened, unless its job needs it to run always.
+- Shows little by default, or can be made quiet. The owner has seen its [output](output.md).
 
 If several pass, choose in this order: fewest steps for the daily job, then
 least upkeep, then least memory and disk. Compare at most three, and name the

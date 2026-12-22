@@ -388,6 +388,6 @@ Nothing was changed. Run: sys-cleanup --apply
 
 ## Not covered
 
-- Not inventoried here: `run-bats.sh`, `generate-package-matrix.sh`, `ops/unix/ssh-agent-setup.sh` beyond its prefix, `committed-security.sh` beyond its status words, and the non-`sys-*` helpers in `home/dot_local/bin`. Check that another agent has them.
+- Not inventoried here: `run-bats.sh`, `generate-package-matrix.sh`, `ops/unix/ssh-agent-setup.sh` beyond its prefix, `committed-security.sh` beyond its status words, and the non-`sys-*` helpers in `home/dot_local/bin`.
 - For the large test files I counted matchers and did not read each one. Grep the exact phrase before changing it.
 - macOS, WSL2 and Niri output was not observed.

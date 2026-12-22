@@ -54,6 +54,8 @@ Inventories: [system commands](system.md), [daily helpers](helpers.md), [checks 
 
 ## Order of work
 
+From now on each group below is shown to the owner, before and after, and built only after a yes ([output rule](../../../../.claude/rules/output.md)).
+
 1. `sys-readiness`: show problems and a count, with `--verbose` for the rest.
 2. `sys-update` report and final summary: effects instead of raw commands; result last.
 3. `sys-cleanup`, install and bootstrap: the same words and one phrase for previews.
@@ -63,6 +65,11 @@ Inventories: [system commands](system.md), [daily helpers](helpers.md), [checks 
 7. Niri maintenance and installer, together with their guest tests.
 8. Windows bootstrap, after the test on a Windows PC. This also settles the word list in [T-0050](../T-0050-user-feedback-during-waits/findings.md).
 9. `ops/audit.sh` and the selection diff last; they are closest to the format.
+
+Small gaps found on the way:
+
+- `sys-update --allow-dirty` still reports "updated from a dirty worktree" without saying which files. Add this to group 2.
+- Nine scripts in `ops/` have no `--help`. Only scripts that people start themselves need it: `ci-local.sh`, `ci-release.sh`, `ci-security.sh` and `wsl-check.sh`.
 
 ## Not included
 
@@ -75,6 +82,6 @@ Step counts and download progress for `sys-update` ([ADR-0052](../../../architec
 
 ## Next step
 
-**Agent:** `sys-readiness`. Its tests match many lines, so change them together.
+**Agent:** show the owner `sys-readiness` before and after. **Owner:** approve it or change it. Its tests match many lines, so change them together.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

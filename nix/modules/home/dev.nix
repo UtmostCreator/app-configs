@@ -84,11 +84,8 @@ in
       uv # Python package/project manager (see mise for pinned runtimes)
       delta # git-delta formula -> delta in nixpkgs
       difftastic
-      code2prompt # template-driven prompt/context generation (AI)
       codebaseMemoryMcp # structural code graph MCP + embedded browser UI
-      docker # CLI only, with the compose plugin (nixpkgs composeSupport); daemon source is host-specific
-      docker-buildx # docker buildx plugin (multi-arch builds)
-      files-to-prompt # concatenate file sets with path headers (AI)
+      docker # CLI only, with the compose and buildx plugins (nixpkgs defaults); daemon source is host-specific
       opencode
       # AI coding agent CLI (Linux + aarch64-darwin). Shipped here
       # so it is reproducible instead of a hand-edited /etc/nixos line.
@@ -117,7 +114,6 @@ in
       # ── Nix config maintenance toolchain (keeps this flake disciplined) ──
       deadnix # find unused Nix bindings
       nh # friendlier home-manager/nixos-rebuild + GC wrapper
-      nix-index # nix-locate: which package provides a missing command
       nix-output-monitor # `nom`: readable, structured build output (use with nh)
       nvd # nix version diff: shows what packages changed on rebuild
       nixfmt # canonical Nix formatter (RFC 166 style)

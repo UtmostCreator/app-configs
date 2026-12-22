@@ -104,11 +104,24 @@ darwin() {
     [ "$output" = null ]
 }
 
-@test "cli: navi and glow come from Nix, not the mise optional installer" {
-    run hm linux-cli '.packages | index("navi") != null and index("glow") != null'
+@test "cli: glow comes from Nix, not the mise optional installer" {
+    run hm linux-cli '.packages | index("glow") != null'
     [ "$status" -eq 0 ]
     [ "$output" = true ]
     run grep -nE 'aqua:(denisidoro/navi|charmbracelet/glow)|for tool in .*(navi|glow)' \
         "$BATS_TEST_DIRNAME/../../mise.toml"
     [ "$status" -eq 1 ]
+}
+
+@test "packages: the removed tools are declared by no profile (T-0089 R1)" {
+    local p
+    for p in linux-desktop linux-cli wsl macos; do
+        # Guard against the check passing on an empty or renamed list.
+        run hm "$p" '.packages | index("docker") != null and index("repomix") != null'
+        [ "$status" -eq 0 ]
+        [ "$output" = true ]
+        run hm "$p" '.packages | map(select(IN("ripgrep-all", "nix-index", "code2prompt",
+          "files-to-prompt", "navi", "docker-buildx", "buildx")))'
+        [ "$output" = "[]" ] || { echo "$p still declares $output"; return 1; }
+    done
 }

@@ -29,7 +29,7 @@ Status: proposed · Date: 2026-12-13
 
 **Why:** occasional tools then need no permanent install, and repeatable work stays pinned.
 
-**Still open:** nothing is integrated; the shared development profile still installs plain nix-index. One VM trial passed. Stale entries, launch failures and cost still need measuring before the owner decides.
+**Still open:** nothing is integrated; no profile installs nix-index, so discovery runs on demand with `nix shell` or `nix run`. One VM trial passed. Stale entries, launch failures and cost still need measuring before the owner decides.
 
 ## Proposed decision
 
@@ -76,8 +76,8 @@ Niri imports the shared CLI profile and selects its development tools
 individually. Leave standalone development timers with their current
 profiles. Validate the Niri and Niri Btrfs outputs first, then evaluate
 adoption for Linux desktop and CLI. Check each WSL profile separately.
-When a profile adopts the wrapper, remove its redundant bare nix-index
-declaration in the same change. Retain macOS's existing package.
+No profile declares a bare nix-index, so adopting the wrapper needs no
+removal.
 
 The [disposable Niri VM trial](../../platforms/nixos/nix-package-discovery.md#disposable-niri-vm-result)
 read the small index, matched Comma's GNU hello executable to the exact
@@ -94,4 +94,4 @@ and maintenance (10%) once those measurements exist.
 - `nix search`, `nix shell` and `nix run` stay the method for scripts and CI.
 - No unpinned CI dependency, implicit profile change or manual lock commit.
 - Temporary execution is not a sandbox, and its store paths stay until garbage collection.
-- Keep a manual nix-index as the fallback. Rollback removes the optional module; never delete store paths by hand.
+- Keep `nix shell nixpkgs#nix-index` as the manual fallback. Rollback removes the optional module; never delete store paths by hand.

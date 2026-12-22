@@ -35,7 +35,7 @@ Amends ADR-0028 (Linux archive tools). Amended by ADR-0079, which took over file
 
 ## Context and evidence
 
-fd, ripgrep, ripgrep-all and fzf are in the shared CLI profile. A uniform archive interface is a gap.
+fd, ripgrep and fzf are in the shared CLI profile. A uniform archive interface is a gap.
 
 Indexed graphical file search already exists: `nix/modules/home/vicinae.nix` sets Vicinae's file provider to index Desktop, Documents, Downloads, Pictures and Projects. [T-0067](../../work/active/T-0067-vicinae-file-index/ticket.md) bounded those folders after the index reached 9.58 GB. On 2026-12-15 it stood at 15.81 GB, and the check that the new limits are live is still pending.
 

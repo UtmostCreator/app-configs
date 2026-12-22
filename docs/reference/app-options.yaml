@@ -258,6 +258,6 @@ tool_selection_decisions:
   - { adr: 27, item: "Raycast on Windows (both profiles); PowerToys (native exception)", status: DU, built: false }
   - { adr: 28, item: "GrandPerspective (macOS) and WizTree (Windows personal) native exceptions", status: DU, built: partial }
   - { adr: 29, item: "No Tailscale on work hosts; WinSCP on Windows", status: DU, built: false }
-  - { adr: 32, item: "Remove code2prompt and files-to-prompt after the audit gate", status: DU, built: false }
+  - { adr: 32, item: "Remove code2prompt and files-to-prompt after the audit gate", status: DU, built: true }
   - { adr: 33, item: "Kopia plus Time Machine for backup", status: DU, built: false }
   - { adr: 36, item: "Flameshot (Windows personal); Preview (macOS PDF); Edge PDF; IINA; Paint.NET", status: DU, built: false }

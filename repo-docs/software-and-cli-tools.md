@@ -246,7 +246,7 @@ whole set on either OS. The owner of record is
 | Sequel Ace, BBEdit, BetterDisplay, AeroSpace, Karabiner, Ice, AltTab, Stats, NoTunes, LinearMouse | **macOS-only** (no Linux equivalent shipped) | Homebrew cask | `nix/modules/darwin/homebrew.nix` |
 | repomix, files-to-prompt, code2prompt | npm / uv / cargo (per-project, optional) | same | not in Nix; see "AI context packers" below |
 | Claude Code (`claude`) | **native installer** (`~/.local/bin/claude`, `claude update`) | same | not in Nix by design; see "AI Workflow Critical Additions" |
-| navi, glow, tldr (`tlrc`) | **Nix** | **Nix** | `cli.nix` |
+| glow, tldr (`tlrc`) | **Nix** | **Nix** | `cli.nix` |
 | dive, fx, gum | `mise run tools:optional:install` (aqua) | same | `mise.toml` optional task |
 | direnv | **DROPPED** (mise per-project env replaces it) | DROPPED | — |
 
@@ -275,7 +275,7 @@ cask bridge. Either way it is one apply command per host.
 > [`migration-package-ownership.md`](migration-package-ownership.md) for the
 > per-tool owner.
 >
-> Optional convenience tools (`dive`, `fx`, `gum`) are opt-in (`navi` and `glow` come from Nix):
+> Optional convenience tools (`dive`, `fx`, `gum`) are opt-in (`glow` comes from Nix):
 >
 > ```bash
 > mise run tools:optional:install

@@ -35,7 +35,6 @@
       lsof # list open files/sockets (debugging, port owners)
       yq-go # yq formula -> yq-go in nixpkgs
       ripgrep
-      ripgrep-all # binary: rga
       starship
       tlrc # tldr client (binary: tldr); matrix owner for tldr
       tmux
@@ -61,9 +60,6 @@
       # `du` replacement (du-dust; chosen over ncdu — larger, more active
       # community; binary: dust)
       dust
-      # Interactive cheatsheet launcher (Ctrl-G); complements tldr/tlrc
-      # (quick examples) — different tool, no overlap.
-      navi
       # ── Productivity / text (from macOS tools audit) ──
       sd # sed-style find/replace (binary: sd)
       parallel # GNU parallel for shell job fan-out

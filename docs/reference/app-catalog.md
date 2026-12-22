@@ -78,7 +78,7 @@ Parity and profile rules: ADR-0021 (`docs/architecture/decisions/0021-cross-plat
 | Raycast on Windows (both profiles); PowerToys (native exception) | 0027 | no (Windows apps are a manual list) |
 | GrandPerspective (macOS) and WizTree (Windows personal) as native exceptions | 0028 | GrandPerspective cask; WizTree in the personal Windows manifest |
 | No Tailscale on work hosts; WinSCP on Windows | 0029 | WinSCP in both Windows manifests; Tailscale is on by default only on linux-desktop |
-| Remove code2prompt and files-to-prompt after the audit gate | 0032 | no, both are still installed; the audit has not run |
+| Remove code2prompt and files-to-prompt after the audit gate | 0032 | yes |
 | Kopia plus Time Machine for backup | 0033 | partial (Kopia installed on linux-niri only; no repository or schedule) |
 | Flameshot (Windows personal), Preview (macOS PDF), Edge PDF, IINA, Paint.NET | 0036 | partial (Preview is set as the macOS PDF default; Flameshot and Paint.NET in the personal Windows manifest; Edge is built in; no IINA) |
 
@@ -86,18 +86,17 @@ Parity and profile rules: ADR-0021 (`docs/architecture/decisions/0021-cross-plat
 
 Terminal/shell: `fish`, `tmux`, `starship`, `atuin`, `zoxide`, `fzf`, `yazi`,
 `btop`.
-Search/files: `ripgrep` (rg), `ripgrep-all` (rga), `fd`, `bat`, `eza`,
+Search/files: `ripgrep` (rg), `fd`, `bat`, `eza`,
 `tlrc` (tldr), `jq`, `yq-go` (yq).
 Git/dev: `gh`, `lazygit`, `delta` (git-delta), `difftastic` (difft),
 `neovim` (nvim), `ast-grep`.
 Lint/test/security: `shellcheck`, `shfmt`, `actionlint`, `zizmor`, `lychee`, `bats`,
 `semgrep`, `gitleaks`, `trivy`, `osv-scanner`, `scc`.
-Containers/runtime: `docker` (CLI, with the compose plugin), `docker-buildx`, `colima` (macOS only),
+Containers/runtime: `docker` (CLI, with the compose and buildx plugins), `colima` (macOS only),
 `node` (nodejs_22, **Nix on NixOS** — see install-nixos.md), `pnpm`.
 DB/API: `mariadb` (mysql client), `stripe-cli` (stripe).
 Language: `php` (8.4 with extensions — powers the AI workflow validators).
-AI context packers (now Nix-installed, not optional): `repomix`,
-`files-to-prompt`, `code2prompt`.
+AI context packer (Nix-installed, not optional): `repomix`.
 Misc: `p7zip`, `lnav`, `watchexec`.
 
 Bootstrap-installed via `nix profile` (not in the modules): `chezmoi`,
@@ -114,7 +113,7 @@ For the persistent NixOS login shell, see `docs/platforms/nixos/install.md` (sys
 ## Optional / per-project (not auto-installed)
 
 - `mise run tools:optional:install` → `dive`, `fx`, `gum`
-  (via aqua). `navi` and `glow` are Nix packages (`cli.nix`).
+  (via aqua). `glow` is a Nix package (`cli.nix`).
 - `direnv` is **DROPPED** (mise per-project env replaces it).
 - macOS-only, never installed on Linux: `duti` (default-app setter).
 

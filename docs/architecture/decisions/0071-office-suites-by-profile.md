@@ -157,7 +157,7 @@ A preview is for reading only. It is not evidence of how a file looks in Microso
 | [office.yazi](https://github.com/macydnah/office.yazi) | Linux, macOS, Windows | **LibreOffice** and `pdftoppm` | MIT (V). Packaged as `yaziPlugins.office`. See the scope note below |
 | `pandoc` into `glow` | Linux, macOS, WSL | `pandoc` | Text only. pandoc 3.11 reads DOCX, XLSX, PPTX and ODT (V) |
 | `doxx`, `xleak` | Linux, macOS, WSL | Nothing | About 50 MiB each; Word and Excel only; early 0.x versions |
-| `rga` | Every Home Manager host | Already declared | Searches inside documents; which Office formats work is U |
+| `rga` | Linux, macOS, WSL | `nix run nixpkgs#ripgrep-all` | Searches inside documents; which Office formats work is U |
 | GNOME Sushi | Linux | Nautilus | Skip: the Niri install has no GNOME desktop (ADR-0047) |
 
 **Scope note:** `yazi` is in the shared `nix/modules/home/cli.nix`. Adding `office.yazi` there would pull LibreOffice onto WSL, `linux-cli` and the work Mac. Declare it only with the personal suite. The repo does not declare `poppler-utils` yet.

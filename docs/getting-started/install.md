@@ -711,7 +711,7 @@ This repo ships a small Nix maintenance toolchain (in
 ```bash
 mise run nix:fmt           # nixfmt (RFC 166 style) — format all .nix files
 mise run nix:lint          # statix + deadnix + nixfmt --check (advisory)
-nix-locate <file>          # which package provides a missing command/file
+nix shell nixpkgs#nix-index -c nix-locate <file>  # which package provides a file; run `nix run nixpkgs#nix-index` once first
 nh os switch ./nix         # friendlier home-manager/nixos-rebuild + GC wrapper
 ```
 

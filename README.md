@@ -158,7 +158,7 @@ Rationale and boundaries: [`tool-ownership.md`](docs/architecture/tool-ownership
 
 Each `sys-*` command wraps an `ops/*.sh` script and has a `mise run` equivalent
 (`install`, `update:apply`, `cleanup:apply`, `readiness`). Optional extras
-(dive, fx, navi, glow, gum): `mise run tools:optional:install`.
+(dive, fx, gum): `mise run tools:optional:install`.
 
 `mise run test:bash` and CI time every Bats test and fail if any test takes
 more than 1,000 ms. If a test still needs longer after optimisation, add its

@@ -141,10 +141,10 @@ a new one needs a row here.
 
 ## Other CLI tools
 
-`navi`, `glow` and the tldr client are Nix packages
-(`nix/modules/home/cli.nix:33,49,53`). The tldr client is `tlrc` (binary
-`tldr`); `nix/modules/home/cli.nix` stays the source of truth if that
-changes. `navi` and `glow` are not in the mise optional installer.
+`glow` and the tldr client are Nix packages
+(`nix/modules/home/cli.nix`). The tldr client is `tlrc` (binary `tldr`);
+that file stays the source of truth if that changes. `glow` is not in the
+mise optional installer.
 
 ## Nix installation ownership per host
 

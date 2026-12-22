@@ -133,8 +133,7 @@ also deletes local tags that are absent on the remote. `git cleanf` never delete
 
 Provisioned helper tools that pair with these (Nix, `dev.nix` and `cli.nix`):
 `lazygit` (TUI), `difftastic` (structural diff), `shellcheck` and `shfmt` (shell
-scripts), `hyperfine` (benchmarks), `watchexec` (rerun on change), `navi`
-(cheatsheets).
+scripts), `hyperfine` (benchmarks), `watchexec` (rerun on change).
 
 ## Helpers (`~/.local/bin`, any shell)
 

@@ -99,7 +99,7 @@ if [[ -f "$DOCS_FILE" ]]; then
       else if (url ~ /^https:\/\/github\.com\/[^\/]+\/[^\/]+/) { split(url, p, "/"); print tolower(p[5]) }
     }' "$DOCS_FILE")"
   prose="$(rg --no-line-number --only-matching \
-    --regexp '\b(mkcert|stripe|copilot|colima|docker|p7zip|gh|gitleaks|tldr|tealdeer|files-to-prompt|code2prompt|scc|repomix|ast-grep)\b' \
+    --regexp '\b(mkcert|stripe|copilot|colima|docker|p7zip|gh|gitleaks|tldr|tealdeer|scc|repomix|ast-grep)\b' \
     "$DOCS_FILE" || true)"
   candidates="$(printf '%s\n%s\n' "$documented" "$prose" | grep -v '^$' | sort -u || true)"
   for c in $candidates; do

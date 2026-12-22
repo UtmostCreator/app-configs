@@ -88,7 +88,7 @@ How do I get back to a working state? Backup is part of ADR-0033.
 
 | ID | Decision in one line | Status | State | Date | Platforms |
 |----|----------------------|--------|-------|------|-----------|
-| [0063](0063-nixos-recovery-retention.md) | **Which NixOS generations to keep for rollback.** Never delete by age alone. Not built: `system-setup.sh` still does | decided-unverified | Selected, not built | 2026-12-13 | nixos |
+| [0063](0063-nixos-recovery-retention.md) | **Which NixOS generations to keep for rollback.** Never delete by age alone; keep at least three. The weekly timers are fixed, count-based pruning is not built | decided-unverified | Partly built | 2026-12-13 | nixos |
 | [0007](0007-safety-net-restore-points-and-pinned-downloads.md) | **WSL setup recovery: restore points, exports and pinned downloads.** Restore point, exports and a pinned image give three separate ways back | decided | Built, checks open | 2026-11-15 | windows, wsl |
 
 ### Windows and WSL
@@ -153,8 +153,8 @@ What do I type in, edit with and build with?
 | [0074](0074-command-names-and-safe-defaults.md) | **Command names, previews and safe defaults.** Keep known names; new commands preview first; no `just` | proposed | Needs owner | 2026-12-22 | cross |
 | [0083](0083-command-output-standard.md) | **Command output: one format, and a reason for every output.** One format, six status words, and a reason for every output | partly-decided | Partly built | 2026-12-22 | cross |
 | [0008](0008-git-editor-per-host-profile.md) | **Git editor per host profile.** Neovim on WSL and Linux CLI hosts, `code --wait` elsewhere | decided-unverified | Selected, not built | 2026-11-15 | linux, macos, wsl |
-| [0026](0026-editors-and-ides.md) | **Code editors and IDEs by platform.** VS Code and Neovim, Android Studio on Linux, Notepad++ on Windows | partly-decided | Built, checks open | 2026-11-16 | cross, windows |
-| [0031](0031-dev-runtimes-git-clients-api-client.md) | **Dev runtimes, Git clients and API client.** Runtimes from Nix; lazygit, gh, delta and Bruno | proposed | Built, needs owner | 2026-11-16 | cross, windows |
+| [0026](0026-editors-and-ides.md) | **Code editors and IDEs by platform.** VS Code and Neovim, Android Studio on personal Linux, Notepad++ on Windows | partly-decided | Built, checks open | 2026-11-16 | cross, windows |
+| [0031](0031-dev-runtimes-git-clients-api-client.md) | **Dev runtimes, Git clients and API client.** Runtimes from Nix; lazygit, gh and delta; Bruno for work only | partly-decided | Partly built | 2026-11-16 | cross, windows |
 | [0030](0030-containers-and-local-services.md) | **Docker and containers: command line and engine per host.** One Docker CLI, one engine per host, no Docker Desktop | proposed | Built, needs owner | 2026-11-16 | cross, windows |
 | [0006](0006-ai-clis-claude-code-and-codex.md) | **AI coding CLIs: Claude Code and Codex, installed only when missing.** Claude runs in WSL; Niri gets both from Nix | decided-unverified | Partly built | 2026-11-15 | linux, wsl |
 | [0032](0032-ai-clis-context-tools-and-desktop-apps.md) | **AI command-line tools, context packers and desktop apps.** Keep the current tools; two context packers go after an audit | partly-decided | Partly built | 2026-11-16 | linux, nixos, macos, wsl, windows |
@@ -170,7 +170,7 @@ Which app do I use for this job?
 | [0024](0024-database-clients.md) | **Database clients: Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows.** Sequel Ace stays on macOS until confirmed | partly-decided | Partly built | 2026-11-16 | cross, windows |
 | [0027](0027-launcher-clipboard-windows-input-macos-ux.md) | **Launcher, clipboard, window and input tools by platform.** Raycast and PowerToys on Windows; macOS tools recorded as installed | partly-decided | Partly built | 2026-11-16 | cross, windows |
 | [0028](0028-files.md) | **Disk usage, duplicate finders and archives by platform.** GrandPerspective and WizTree for disk usage; duplicates and archives by platform | partly-decided | Built, checks open | 2026-11-16 | cross, windows |
-| [0079](0079-file-managers-by-platform.md) | **File managers by platform.** Keep Double Commander until a trial shows a real gain | proposed | Needs owner | 2026-12-22 | cross, windows |
+| [0079](0079-file-managers-by-platform.md) | **File managers by platform.** Double Commander is optional and stays until something stronger replaces it | partly-decided | Built, checks open | 2026-12-22 | cross, windows |
 | [0055](0055-linux-file-search-navigation-and-archives.md) | **Linux file-name search and archive tools.** fd, ripgrep and existing launcher search first | proposed | Needs evidence | 2026-12-08 | linux, nixos |
 | [0036](0036-screenshots-media-images-and-pdf.md) | **Screenshots, media players, image editors and PDF apps per OS.** Flameshot, Preview, IINA and Paint.NET, by platform | partly-decided | Partly built | 2026-11-16 | cross, windows |
 | [0057](0057-wayland-screenshots-and-image-editing.md) | **Linux screenshots and image editing.** Keep Flameshot; test Satty and Swappy | proposed | Needs evidence | 2026-12-08 | linux, nixos |

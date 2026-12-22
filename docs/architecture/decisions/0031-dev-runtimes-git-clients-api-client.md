@@ -1,7 +1,7 @@
 ---
 adr: 31
 title: "Dev runtimes, Git clients and API client"
-status: proposed
+status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
 areas: [runtimes, git, api-client, tool-selection]
@@ -15,7 +15,7 @@ documentation:
   schema_version: 1
   id: ADR-0031
   kind: adr
-  status: proposed
+  status: partly-decided
   summary: "Dev runtimes, Git clients and API client"
   review:
     approval_ref: unknown
@@ -23,15 +23,17 @@ documentation:
 ---
 
 # ADR-0031: Dev runtimes, Git clients and API client
-Status: proposed (no row is owner-decided) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the Git for Windows conflict) · Sources: tool-selection design round 3
+Status: partly-decided (2026-12-22: the API client row is owner-decided; every other row is proposed) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the Git for Windows conflict) · Sources: tool-selection design round 3
 
 **Proposal:** language runtimes come from Nix. Git work uses lazygit, `gh` and VS Code, with delta and difftastic for diffs. Bruno is the API client.
 
 **Why:** each job has one main tool, and every pick is already in use.
 
-**Still open:** the owner has not accepted the picks or the discards.
+**Owner decision 2026-12-22:** keep Bruno, for work only for now.
 
-**Built ahead of the decision; the owner has not confirmed it.** Hosts that import `nix/modules/home/dev.nix` have the runtimes and Git tools. Bruno is on `linux-desktop` and macOS. The Windows manifests (decided in [ADR-0043](0043-windows-winget-app-manifests.md)) list Git for Windows, GitHub CLI and Bruno.
+**Still open:** the other picks and the discards.
+
+**Built ahead of the decision, except Bruno.** Hosts that import `nix/modules/home/dev.nix` have the runtimes and Git tools. Bruno is installed on the Linux desktop and macOS with the `work` profile. The Windows manifests (decided in [ADR-0043](0043-windows-winget-app-manifests.md)) list Git for Windows and GitHub CLI; the work one also lists Bruno.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). Tool owners are ADR-0014's.
 
@@ -45,15 +47,15 @@ One status per row.
 | Git for Windows | keep: needed by bootstrap step C, the Windows hooks (T-0051), ADR-0016's Git Bash status line, and `docs/platforms/windows/setup.md` | git in WSL only | P+W | Pr | By hand, with the ADR-0043 manifests |
 | Git UI | lazygit, gh and VS Code Source Control. Discard GitHub Desktop and Git Extensions | gitui; Fork; GitKraken | P+W | Pr | Record |
 | Git diff tools | keep both: delta is the git pager, difft is used through aliases (roles, not a single pick) | none | P+W | Pr | Record |
-| API client | Bruno. Discard Postman. On `linux-niri` Bruno is only in the optional app bundle (`workflow-apps.nix`), not installed | Hoppscotch; Insomnia | P+W | Pr | Record |
+| API client | Bruno, work only for now. Discard Postman | Hoppscotch; Insomnia | W | D | Built for the `work` profile |
 
 ## Consequences
-- Nothing is installed or removed by this ADR.
+- A personal computer loses the Bruno program at its next `sys-update`. Collections and settings stay in the home folder. A Homebrew or winget copy stays until you uninstall it.
 
 ## Open decisions
 
 | Question | Recommended | Why |
 |---|---|---|
-| Accept the picks (Nix runtimes, lazygit, `gh`, VS Code, delta, difftastic, Bruno)? | Yes | They are already installed on the main hosts, so nothing changes. |
+| Accept the picks (Nix runtimes, lazygit, `gh`, VS Code, delta, difftastic)? | Yes | They are already installed on the main hosts, so nothing changes. |
 | Accept the discards (Postman, GitHub Desktop, Git Extensions, native Windows runtimes)? | Yes | No manifest or module installs them. |
 | Which shared Git tools should `linux-niri` get? | lazygit, delta and difftastic | The shared Git configuration has difftastic aliases, and the rest of `dev.nix` is not needed for that. |

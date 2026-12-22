@@ -1,7 +1,7 @@
 ---
 adr: 79
 title: "File managers by platform"
-status: proposed
+status: partly-decided
 date: 2026-12-22
 platforms: [cross, windows]
 areas: [file-managers, desktop, tool-selection]
@@ -15,7 +15,7 @@ documentation:
   schema_version: 1
   id: ADR-0079
   kind: adr
-  status: proposed
+  status: partly-decided
   summary: "File managers by platform"
   review:
     approval_ref: unknown
@@ -23,15 +23,17 @@ documentation:
 ---
 
 # ADR-0079: File managers by platform
-Status: proposed (no row is owner-decided) · Date: 2026-12-22 (joins text from ADR-0028, 2026-11-16 and 2026-11-22, and ADR-0055, 2026-12-08) · Amends: [ADR-0028](0028-files.md) and [ADR-0055](0055-linux-file-search-navigation-and-archives.md) (takes over their file-manager parts)
+Status: partly-decided (2026-12-22: the dual-pane rule is owner-decided; every other row is proposed) · Date: 2026-12-22 (joins text from ADR-0028, 2026-11-16 and 2026-11-22, and ADR-0055, 2026-12-08) · Amends: [ADR-0028](0028-files.md) and [ADR-0055](0055-linux-file-search-navigation-and-archives.md) (takes over their file-manager parts)
 
 **Proposal:** keep yazi in the terminal, Double Commander on Linux and Windows, and Nimble Commander on macOS. Add a second graphical file manager on Linux only if a trial shows a clear gain.
 
 **Why:** these tools are already in use. Two default file managers would compete for the same file associations.
 
-**Still open:** the owner has not confirmed any row, and the default folder handler on `linux-niri` is not set.
+**Owner decision 2026-12-22:** Double Commander is an optional install group. It may go only when a stronger alternative replaces it, so the group stays on until then.
 
-**Built ahead of the decision; the owner has not confirmed it.** yazi, Double Commander on `linux-desktop` and Nimble Commander are declared. Double Commander is in both Windows manifests, run by hand. On `linux-niri` it is only in the optional app bundle.
+**Still open:** the other rows, and the default folder handler on `linux-niri` is not set.
+
+**Built.** yazi is declared ahead of the decision. The `dualPane` install group holds Double Commander on `linux-desktop` and Nimble Commander on macOS. Double Commander is in both Windows manifests, run by hand. On `linux-niri` it is only in the optional app bundle.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) bounds Windows additions.
 
@@ -40,7 +42,7 @@ Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profile
 | Job | L / M / Win | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
 | TUI file manager | yazi | lf; broot | P+W | Pr | Record |
-| GUI dual-pane | Double Commander / Nimble Commander (CM: nixpkgs has darwin builds, but ADR-0014 rules out Nix GUI apps on macOS and the Double Commander cask is disabled, so there is no install owner) / Double Commander | Marta; ForkLift; Commander One | P+W | Pr | Record |
+| GUI dual-pane | Double Commander / Nimble Commander (CM: nixpkgs has darwin builds, but ADR-0014 rules out Nix GUI apps on macOS and the Double Commander cask is disabled, so there is no install owner) / Double Commander | Marta; ForkLift; Commander One | P+W | D: optional, on by default, replaced and never just dropped | Built (`dualPane`) |
 
 ### Dolphin or Thunar on Linux
 

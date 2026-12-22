@@ -29,7 +29,9 @@ Status: decided-unverified · Date: 2026-12-13
 
 **Why:** an age limit can remove the only system known to work.
 
-**Still open:** the repository still writes an age limit, and no owner confirmation is on record. See [Open decisions](#open-decisions).
+**Owner confirmed on 2026-12-22.** No age-only deletion. Nothing is pruned until this policy and the recovery steps are tested.
+
+**Still open:** how old generations are pruned later. See [Open decisions](#open-decisions).
 
 ## Decision
 
@@ -42,12 +44,23 @@ kit on their own lifecycle. System closure retention requires a dedicated GC
 root and preservation of the generation's selectable boot entry. Audit system,
 user and manual GC paths together before re-enabling generation pruning.
 
+### Rules confirmed on 2026-12-22
+
+| Rule | Policy |
+| --- | --- |
+| Weekly garbage collection | Removes only store files that nothing uses. It never deletes a generation |
+| Absolute minimum | Three system generations: the current one and the two before it, whatever their age |
+| Last verified generation | Protected until a newer one is verified |
+| Pruning | Started by a person, by count, and it skips protected generations |
+| Boot menu limit | `configurationLimit` limits the menu. It does not protect a recovery point |
+
+Three is a floor. It does not replace the larger set in [Decision](#decision).
+
 ## State
 
-Not built. `ops/system-setup.sh` still breaks this rule: unless the host already
-defines `nix.gc`, it writes a weekly `nix.gc` that runs `--delete-older-than 14d`,
-which also deletes old system generations. `sys-update` pins the previous Home Manager and
-nix-darwin closures, but no NixOS system closure.
+**Partly built.** The weekly timers written by `ops/system-setup.sh` and `nix/modules/common/nix-settings.nix` no longer delete generations. A timer that is already installed keeps its old rule until `sys-setup --apply` (system) and `sys-update` (Home Manager) run.
+
+**Not built:** `ops/cleanup.sh --gc` still deletes Home Manager generations by age when a person runs it. No tool protects the last verified generation, and no system closure is pinned.
 
 A disposable guest showed that a dedicated GC root keeps a known-good closure,
 its generation link and its boot entry ([T-0070](../../work/active/T-0070-nix-verification/progress.md#recovery-and-staging-evidence)).
@@ -56,18 +69,8 @@ Nothing has been shown on a physical disk.
 This record owns generation retention only. It does not decide how update
 commands lock each other out.
 
-**Seen on 2026-12-22:** the GNOME desktop has one system generation left (17). The weekly system timer still deletes older ones after 14 days, and a second timer does the same for Home Manager. Changing the script does not change a timer that is already installed.
-
-## Verification
-
-Rehearse boot selection, storage GC and interrupted staging on disposable
-storage using synthetic systems. Retain the physical generation and
-independent backups until the owner approves and demonstrates physical
-fallback. [Plan and recovery checklist](../../work/active/T-0070-nix-verification/plan.md#gate-0-and-recovery-protection)
-
 ## Open decisions
 
 | Question | Recommended | Why |
 |---|---|---|
-| Do you confirm this rule: keep the running, last verified and trial systems plus three more accepted ones, and never delete system generations by age alone? | Yes. | The 14-day limit can delete generation 17 once another system is active. |
-| May an agent then replace the age limit in `ops/system-setup.sh`? | Yes, after you confirm the rule. | The script and this record contradict each other until then. |
+| Should `sys-cleanup --gc` prune by count instead of age? | Yes, after the recovery test. It would keep at least three and list what it removes first. | It is the last command that deletes by age. The exact output needs a yes under the [output rule](../../../.claude/rules/output.md). |

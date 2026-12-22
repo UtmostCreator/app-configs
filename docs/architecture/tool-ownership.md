@@ -168,14 +168,12 @@ system, and Home Manager writes client settings only.**
   `nix.optimise.automatic`, a different mechanism (a periodic store
   deduplication timer). On non-NixOS hosts neither is set unless you configure
   `/etc/nix/nix.conf` yourself.
-- Home Manager user GC is a weekly systemd user timer with
-  `--delete-older-than 14d` (`nix-settings.nix:69-71`), Linux only. The
-  launchd agent passes the options as one argument, which
-  `nix-collect-garbage` rejects. The command deletes this user's old
-  generations, then all unreachable store paths, so it overlaps the NixOS
-  system timer.
-- Retention is 14 days, matching `ops/cleanup.sh:54` (`KEEP_DAYS`, default 14)
-  and `ops/system-setup.sh:222`.
+- Home Manager user GC is a weekly systemd user timer (`nix-settings.nix`), Linux
+  only. It deletes only unreachable store paths, never a generation
+  ([ADR-0063](decisions/0063-nixos-recovery-retention.md)), so it overlaps the
+  NixOS system timer.
+- Only `ops/cleanup.sh --gc` still deletes by age (`KEEP_DAYS`, default 14), when
+  a person runs it.
 
 ## Homebrew
 
@@ -229,7 +227,7 @@ one of the two values).
 ## Install selection
 
 A host can leave optional tool groups out (`media`, `security`, `go`,
-`macInput`). Usage is in `docs/getting-started/install.md`; this section records
+`macInput`, and `dualPane` where there is a desktop). Usage is in `docs/getting-started/install.md`; this section records
 the mechanism and why.
 
 - **Profiles and groups.** A committed profile is a value of

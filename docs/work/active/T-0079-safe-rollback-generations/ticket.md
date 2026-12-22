@@ -14,17 +14,17 @@ Source: local
 
 # T-0079: Stop clean-up from deleting safe rollback versions
 
-Status: proposed, P0 (written down only; no work has started)
+Status: active, P0 (the weekly timers are fixed in the repository; pruning by count is not built)
 
 ## Problem
 
-[ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) keeps the running, last verified and trial systems plus three more accepted ones. Three places delete by age instead:
+[ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) keeps the running, last verified and trial systems plus three more accepted ones. Three places deleted by age. The owner confirmed the rule on 2026-12-22, and the first two are fixed:
 
-| Place | What it deletes after 14 days |
-| --- | --- |
-| `ops/system-setup.sh` | Writes a weekly `nix.gc` for the whole system |
-| `nix/modules/common/nix-settings.nix` | Your own generations, through a weekly timer |
-| `ops/cleanup.sh --gc` | Your own generations, when you run it |
+| Place | What it did | Now |
+| --- | --- | --- |
+| `ops/system-setup.sh` | Wrote a weekly 14-day `nix.gc` for the whole system | No age limit. `sys-setup --apply` corrects an older setup |
+| `nix/modules/common/nix-settings.nix` | Deleted your own generations, through a weekly timer | No age limit, from the next `sys-update` |
+| `ops/cleanup.sh --gc` | Deletes your own generations when you run it | Unchanged; needs a yes for the new output |
 
 An age limit can remove the only system known to work.
 
@@ -32,16 +32,15 @@ An age limit can remove the only system known to work.
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| S01 | P0 | System generations can be deleted by age, although ADR-0063 keeps the running, last verified and trial systems plus three more. `ops/system-setup.sh` writes a 14-day `nix.gc`. The weekly Home Manager timer in `nix/modules/common/nix-settings.nix` and `ops/cleanup.sh --gc` delete the user's own generations after 14 days too. `docs/platforms/nixos/rebuild.md` and `docs/getting-started/install.md` recommend the same limit | The owner confirms the rule; all three paths are audited together; a test proves that protected generations survive | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
-| G44 | P0 | Nothing on the Niri laptop removes old boot files, so the 1 GiB boot partition can fill up and stop updates. Estimate: about 14 kernel updates. **Partly done 2026-12-22:** `sys-update --apply` stops before building when less than 200 MB is free | The owner confirms the retention rule, clean-up follows it, and a guest with a nearly full `/boot` still starts the old version. `configurationLimit` alone is not enough: it keeps the newest, not the protected ones | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
+| S01 | P0 | `ops/cleanup.sh --gc` still deletes the user's own generations after 14 days, timers that are already installed keep the old limit, and no tool protects the last verified system | Pruning is by count, keeps at least three and skips protected generations; a test proves it; the installed timers are checked on each host; a guest starts a protected version after pruning | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
+| G44 | P0 | Nothing on the Niri laptop removes old boot files, so the 1 GiB boot partition can fill up and stop updates. Estimate: about 14 kernel updates. **Partly done 2026-12-22:** `sys-update --apply` stops before building when less than 200 MB is free | Clean-up follows the confirmed rule, and a guest with a nearly full `/boot` still starts the old version. `configurationLimit` alone is not enough: it keeps the newest, not the protected ones | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
 
 ## Order of work
 
-1. The owner confirms the rule in [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md).
-2. Write a failing test: an old but protected generation must survive each of the three paths.
-3. Replace the age limit, using one shared rule for all three.
-4. Correct `docs/platforms/nixos/rebuild.md` and `docs/getting-started/install.md`.
-5. Check the clean-up timers that are already installed on each host. Changing the script does not change them.
+1. Done: the owner confirmed the rule, both weekly timers lost their age limit, and the guides are corrected.
+2. Apply the fix to each installed timer. This needs the owner's password: `sudo sys-setup --apply`.
+3. Write a failing test: a protected generation, whatever its age, must survive `--gc`.
+4. After a yes, prune by count. The preview is `nix-env --delete-generations +3 --dry-run`, minus the protected ones.
 
 ## Not included
 
@@ -49,6 +48,6 @@ Deleting any generation now, changing boot entries, and macOS system clean-up, w
 
 ## Next step
 
-**Owner:** confirm the rule in [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md). Until then, avoid `sys-cleanup --gc` if you need an old version.
+**Owner:** run step 2 on the desktop. Until step 4 is done, avoid `sys-cleanup --gc` if you need an old version.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

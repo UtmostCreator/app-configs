@@ -31,7 +31,7 @@ alternatives shown.
 | `nixos-rebuild switch` + generations | Atomic system config + instant rollback | `apt`/`dnf` + Btrfs/Timeshift snapshots, or Fedora **Silverblue** (`rpm-ostree`) for image-based rollback |
 | `flake.lock` pinned inputs | Bit-reproducible package set across machines | Docker images, or `asdf`/`mise` pins (weaker — no full closure) |
 | `/nix/store` + `nix store optimise` | Many versions coexist; dedup by hard-link | None; distros mutate a single global package set |
-| `nix.gc` generation GC | Time-windowed cleanup keeping rollbacks | Manual `apt autoremove` / snapshot pruning (no generation model) |
+| `nix.gc` generation GC | Weekly cleanup of unused store files; rollbacks stay | Manual `apt autoremove` / snapshot pruning (no generation model) |
 | `nix develop` / dev shells | Per-project reproducible toolchains | `mise` + Docker devcontainers, or `devenv`/`direnv` |
 
 > Cross-distro takeaway: on Ubuntu/Fedora/macOS, install the **Nix package

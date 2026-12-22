@@ -202,12 +202,15 @@ fish, git, ripgrep and the tools `sys-update` needs are never in a group):
 | `security` | trivy, osv-scanner |
 | `go` | the Go toolchain and Go tooling (go, gopls, golangci-lint, delve and the rest of the Go block in `nix/modules/home/dev.nix`) |
 | `macInput` | macOS only: the `karabiner-elements` and `linearmouse` casks and their configs. It has no effect on Linux and WSL2, and the Linux prompt does not offer it. |
+| `dualPane` | The dual-pane file manager: Double Commander on `linux-desktop`, the `nimble-commander` cask on macOS. Not offered without a desktop. |
 
 **Profiles** are `work` and `personal` (the values of `myConfig.profile`). Each
 is a table of group toggles in `nix/profiles/work.toml` and
 `nix/profiles/personal.toml`; both turn every group on. On `linux-desktop`,
 `personal` also installs the personal-only apps (Vesktop, Telegram, Syncthing
-helpers, OpenClaw); that set is empty on macOS, `linux-cli` and `wsl`. This selection profile is not the same thing as `HOST_PROFILE`
+helpers, OpenClaw, Android Studio, LocalSend) and `work` installs Bruno. On macOS
+`personal` adds the Granola and LocalSend casks and `work` adds Bruno; on
+`linux-cli` and `wsl` neither adds anything. This selection profile is not the same thing as `HOST_PROFILE`
 (`macos`, `linux-desktop`, `linux-cli`, `wsl`), which says what kind of machine
 this is. The host default selection profile is `personal` on `linux-desktop`
 and `work` everywhere else.
@@ -656,7 +659,8 @@ mise run cleanup:gc        # SAFE + remove generations older than KEEP_DAYS (def
   to free multiple GiB while keeping every Home Manager generation.
 - **AGED tier** (`--apply --gc`): `home-manager expire-generations` +
   `nix-collect-garbage --delete-older-than ${KEEP_DAYS}d`. This removes only
-  generations **older than** the window, so recent rollbacks survive.
+  generations **older than** the window, but by age only: avoid it when you need
+  an old version (ADR-0063).
 
 ```bash
 KEEP_DAYS=30 bash ops/cleanup.sh --apply --gc
@@ -668,13 +672,11 @@ you are certain.
 
 ### Declarative GC (already configured)
 
-> **Conflicts with [ADR-0063](../architecture/decisions/0063-nixos-recovery-retention.md).** The 14-day limit can delete the last system known to work. Do not copy it until [T-0079](../work/active/T-0079-safe-rollback-generations/ticket.md) is done.
+> The weekly timers never delete a generation ([ADR-0063](../architecture/decisions/0063-nixos-recovery-retention.md)).
 
 `nix/modules/common/nix-settings.nix` declares scheduled GC
-(`nix.gc`, weekly, `--delete-older-than 14d`, matching `KEEP_DAYS` in
-`ops/cleanup.sh`) as a systemd user timer on Linux. It deletes this user's
-old generations, then every unreachable store path, so it overlaps the NixOS
-system timer where one exists. On macOS GC belongs to Determinate Nix, so
+(`nix.gc`, weekly) as a systemd user timer on Linux. It deletes only store
+paths that nothing uses, so it overlaps the NixOS system timer where one exists. On macOS GC belongs to Determinate Nix, so
 Home Manager sets no GC there. Home Manager does not write
 `auto-optimise-store` by default. Nothing in this repo sets it system-wide
 either; on NixOS `ops/system-setup.sh` adds `nix.optimise.automatic = true`
@@ -685,7 +687,7 @@ regardless. To run GC declaratively at the system level on NixOS, add to
 `/etc/nixos/configuration.nix`:
 
 ```nix
-nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; };
+nix.gc = { automatic = true; dates = "weekly"; };  # no age limit: ADR-0063
 nix.optimise.automatic = true;
 nix.settings.trusted-users = [ "root" "utmostcreator" ];  # silences the
                                                           # auto-optimise warning

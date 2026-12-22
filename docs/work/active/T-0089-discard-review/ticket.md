@@ -14,7 +14,7 @@ Source: local
 
 # T-0089: Drop what is not used
 
-Status: in progress, P0 (app profiles, O1 and the rollback timers are done; O2 to O9 and R1 to R6 wait for a yes)
+Status: in progress, P0 (O1 to O9, R1, R2, R3 and R5 are built on Linux, not yet active on any computer; R4 is partly checked; R6 is put off)
 
 ## Problem
 
@@ -40,7 +40,17 @@ The Bruno extension for VS Code is still installed on every computer. It is smal
 
 **Raw machine reports never go into Git.** They hold usage history and inventories. Keep them in `~/.local/state/app-configs-reports/`.
 
-## Waiting for a yes
+## Approved on 2026-12-22
+
+The owner said yes to O2 to O9 and R1 to R5. R6 is put off.
+
+| Batch | State |
+| --- | --- |
+| O2 to O9, R1, R2, R3, R5 | Built and tested on Linux. Not run on macOS, not active yet |
+| R4 | Nothing is closed yet. T-0038 can be archived, but its index row is in a file another session has open. T-0035 can move into T-0040 later. The other ten have open points, so they stay |
+| R6 | Put off |
+
+O7 does not offer to delete `~/.m2`: it can hold packages that exist nowhere else. Its Docker line shows the full size, not what would be freed.
 
 No row changes an accepted decision. **Undo** is `git revert`, then `sys-update` for R1 and `chezmoi apply` for R2.
 
@@ -67,8 +77,6 @@ No row changes an accepted decision. **Undo** is `git revert`, then `sys-update`
 | R4 | Twelve finished, unstarted or tiny tickets are open | T-0038 archived; T-0035, T-0050, T-0060 to T-0063 and T-0077 merged; T-0001, T-0025 and T-0026 closed | `docs/work/` | An open point could get lost | Every open row is in the target ticket; link tests pass |
 | R5 | `.githooks/`, `.eslintrc.json`, `.stylelintrc.json`, the link-check script | Deleted | Those files, README | Low. Copy the style files first if a project needs them | No reference is left; hooks still run |
 | R6 | Parts of the removed DeepSeek harness are still on the computer | Removed; its own settings stay | No repository file | Medium: it deletes live files | You see the exact list first, and nothing else changes |
-
-**Recommended:** yes to O2 to O9 and R1 to R5. Decide R6 after you see its list.
 
 ## Rules that need an answer
 
@@ -119,6 +127,6 @@ Anything from the outside reviews that needs a new service, such as remote build
 
 ## Next step
 
-**Owner:** answer yes or no for O2 to O9 and R1 to R6.
+**Agent:** archive T-0038 when the other session has committed the work index. **Owner:** decide R6 after you see its list.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

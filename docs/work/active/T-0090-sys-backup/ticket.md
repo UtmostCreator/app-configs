@@ -14,7 +14,7 @@ Source: local
 
 # T-0090: Build `sys-backup`
 
-Status: proposed, P0 (starts after the approved rows of [T-0089](../T-0089-discard-review/ticket.md); the owner sees the output first)
+Status: proposed, P0 (the owner approved the report and the Git project check, with made-up repositories only; they start after [T-0089](../T-0089-discard-review/ticket.md))
 
 ## Problem
 
@@ -33,6 +33,7 @@ Only throw-away repositories with dummy data may be used. Real backups are [T-00
 | K5 | P0 | Each fact below is recorded on its own. A fact is "yes" only when its check passed in this run |
 | K6 | P0 | Never leave fewer than three approved backups, or fewer than there were |
 | K7 | P0 | Never repair, and never delete a source or a damaged copy. Mark the copy as unusable and say how to make a new one from a good copy |
+| K10 | P0 | The Git check changes nothing. Use `git --no-optional-locks` with `core.fsmonitor=false`, because a project can use that setting to run a program. Never use `git diff`, `fetch`, `stash`, `commit`, `reset`, `clean` or branch deletion. Asking the server for its branches is allowed, with a time limit and no password prompt |
 | K8 | P1 | The report shows each setting and where it came from |
 | K9 | P1 | The receipt also holds the Kopia version and how the check was done |
 
@@ -96,23 +97,24 @@ A routine backup never loses protection while it waits: it is checked, restored 
 | S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | A read-only check reads the private list and finds new projects by itself. It finds every case in section 10 of ADR-0086 in test projects, and says "not known" when offline | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S11 | P0 | No backup is checked, restored or watched | Every rule above and every P0 test below passes with throw-away repositories on Linux and macOS | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 
-**P0 tests:** a disk that is missing, wrong or not mounted; a different repository; damage before and after copying; damage after an earlier good check; a file of the same size changed during the backup; an unreadable file; a full disk; an interrupted run; a wrong password; a crashed check; a cache folder and an unknown Kopia variable set in the environment; a failed check with three, two and no approved backups; a source folder that is unchanged afterwards.
+**P0 tests:** a disk that is missing, wrong or not mounted; a different repository; damage before and after copying; damage after an earlier good check; a file of the same size changed during the backup; an unreadable file; a full disk; an interrupted run; a wrong password; a crashed check; a cache folder and an unknown Kopia variable set in the environment; a failed check with three, two and no approved backups; a source folder that is unchanged afterwards; a Git project whose files, index, branches and tags are all unchanged after the check.
 
 **P1 tests:** a good run without a terminal asks nothing; a missing answer stops it; each setting names its source.
 
 ## Order of work
 
-1. The owner agrees to the [proposed output](output.md).
+1. Done for the report and the Git check: the owner agreed to the [output](output.md) with corrections. They have not yet seen situations 2, 3, 4, 7 and 8 in their corrected form.
 2. Write the failing tests.
 3. Build the report and the Git project check. Both only read.
-4. Build backup, check and restore for copy 1, then copy 2.
+4. **Needs a new yes:** build backup, check and restore for copy 1, then copy 2.
 5. Run it on throw-away repositories on Linux and macOS.
 
 ## Not included
 
 - A timer, automatic pruning and deletion of any original file. **The owner has not approved these.**
 - A real repository, disk or project list.
+- Repairing a damaged copy.
 
 ## Next step
 
-**Agent:** finish T-0089, then build the report from step 3 if the owner agrees to the output.
+**Agent:** finish T-0089, then steps 2 and 3.

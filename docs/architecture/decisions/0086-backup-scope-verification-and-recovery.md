@@ -185,13 +185,13 @@ Kopia saves the files. This check shows which projects hold work that exists **o
 
 | Check | Command | At risk when |
 | --- | --- | --- |
-| Changed, staged or new files | `git status --porcelain=v2 --branch` | Any |
+| Changed, staged or new files | `git --no-optional-locks status --porcelain=v2 --branch` | Any |
 | Commits not on the server | `git ls-remote --heads REMOTE`, compared with `git for-each-ref refs/heads` | A local branch is ahead or missing there |
 | Stashed work | `git stash list` | Any |
 | Commits on no branch | `git log --oneline HEAD --not --branches --remotes` | Any |
 | Other worktrees and submodules | `git worktree list`, `git submodule status --recursive` | Check each the same way |
 | Local-only tags | `git ls-remote --tags REMOTE` | Any |
-| Private ignored files | `git status --ignored --porcelain` | Not in a backup |
+| Private ignored files | `git --no-optional-locks status --ignored --porcelain` | Not in a backup |
 
 ```text
 FAIL  shop-api   3 commits and 4 files exist only here
@@ -201,6 +201,7 @@ OK    21 projects are safe
 ```
 
 - **Unknown is never "safe".** `git branch -vv` is not enough, because it uses old information about the server.
+- Plain `git status` can rewrite the index, and `git diff` does so even with `--no-optional-locks`. Use the commands above.
 - The check only reads. It never fetches, commits or pushes.
 - **No separate Git bundle.** A test restored a project from Kopia with its stash, staged and new files, ignored file and local branch, and `git fsck` passed.
 - **When it must pass:** before formatting a disk, reinstalling, or deleting a project or worktree. The backup must be newer than the last change.

@@ -62,14 +62,12 @@ darwin() {
     done
 }
 
-@test "gc retention matches ops/cleanup.sh KEEP_DAYS on every profile" {
-    local days p
-    days="$(sed -n 's/^KEEP_DAYS="${KEEP_DAYS:-\([0-9][0-9]*\)}"$/\1/p' "$BATS_TEST_DIRNAME/../../ops/cleanup.sh")"
-    [ -n "$days" ]
+@test "the gc timer never deletes generations, on every profile (ADR-0063)" {
+    local p
     for p in linux-desktop linux-cli wsl macos; do
         run hm "$p" .gcOptions
         [ "$status" -eq 0 ]
-        [ "$output" = "\"--delete-older-than ${days}d\"" ]
+        [ "$output" = null ]
     done
 }
 

@@ -18,7 +18,9 @@
       programs.fish.enable = true;
       users.users."alice".shell = pkgs.fish;
       nix.settings.trusted-users = [ "root" "alice" ];
-      nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; };
+      # Removes only store files nothing refers to. No age limit: that would
+      # delete rollback generations (ADR-0063).
+      nix.gc = { automatic = true; dates = "weekly"; };
       nix.optimise.automatic = true;
       # Europe/London is the shipped default. mkForce makes this win over
       # the stock installer line in /etc/nixos/configuration.nix (often

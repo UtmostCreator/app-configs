@@ -54,21 +54,14 @@ in
 
     {
       # Scheduled garbage collection by a systemd user timer (activation only
-      # installs the timer; it does not run GC). nix-collect-garbage
-      # --delete-older-than deletes THIS user's generations older than the
-      # window, then collects every unreachable store path, so it overlaps
-      # the NixOS system nix-gc timer (ops/system-setup.sh) where one exists.
-      # On macOS GC belongs to Determinate Nix.
+      # installs the timer; it does not run GC). It removes only store paths that
+      # nothing refers to. There is no age limit, so no timer deletes a
+      # rollback generation (ADR-0063); ops/cleanup.sh --gc does that on request.
       #
-      # Linux only: the Home Manager launchd agent passes the whole options
-      # string as ONE argv entry ("--delete-older-than 14d"), which
-      # nix-collect-garbage rejects.
-      #
-      # 14 days matches KEEP_DAYS in ops/cleanup.sh.
+      # Linux only: on macOS GC belongs to Determinate Nix.
       gc = {
         automatic = !pkgs.stdenv.hostPlatform.isDarwin;
         dates = "weekly";
-        options = "--delete-older-than 14d";
       };
     }
   ];

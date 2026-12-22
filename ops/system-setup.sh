@@ -392,7 +392,8 @@ fi
 have_fish=0; have_trusted=0; have_gc=0; have_timezone=0; have_docker=1; have_tailscale=1; have_wsl=1; have_stability=1
 { in_sys "$(opt_set programs.fish.enable)" || in_module "$(opt_enabled programs.fish.enable)"; } && have_fish=1
 { in_sys "$(trusted_re)" || in_module "$(trusted_re)"; } && have_trusted=1
-{ in_sys 'nix\.gc' || in_module 'nix\.gc'; } && have_gc=1
+# An older run wrote an age limit into $MODULE; that one must be rewritten.
+{ in_sys 'nix\.gc' || { in_module 'nix\.gc' && ! in_module 'delete-older-than'; }; } && have_gc=1
 { [[ "$cur_timezone" == "$SYSTEM_TIMEZONE" ]] || in_module 'time\.timeZone'; } && have_timezone=1
 # Docker is satisfied when disabled, or the daemon is live, or configuration.nix
 # declares it, or our copied module is imported AND the copied file exists on disk
@@ -564,7 +565,9 @@ SNIPPET="$(mktemp)"
   }
   (( need_trusted == 1 )) && echo "  nix.settings.trusted-users = [ \"root\" \"${USER_NAME}\" ];"
   (( need_gc == 1 ))      && {
-    echo "  nix.gc = { automatic = true; dates = \"weekly\"; options = \"--delete-older-than 14d\"; };"
+    echo "  # Removes only store files nothing refers to. No age limit: that would"
+    echo "  # delete rollback generations (ADR-0063)."
+    echo "  nix.gc = { automatic = true; dates = \"weekly\"; };"
     # A user-defined nix.optimise.automatic must not get a second definition.
     in_sys 'nix\.optimise\.automatic\s*=' || echo "  nix.optimise.automatic = true;"
   }

@@ -42,6 +42,23 @@ run_setup() {
   [ ! -e "$FIX/app-configs-extra.nix" ]
 }
 
+# ADR-0063: no timer may delete a system generation because of its age.
+@test "the weekly gc never deletes generations, and an old age limit in our module is replaced" {
+  run_setup '{ }'
+  [[ "$output" == *'nix.gc = { automatic = true; dates = "weekly"; };'* ]]
+  [[ "$output" != *"delete-older-than"* ]]
+  # A PC set up before: everything is present, but our module has the age limit.
+  local keep='nix.settings.trusted-users = [ "alice" ]; programs.fish.enable = true; time.timeZone = "Europe/London"; users.users."alice".linger = true;'
+  printf '{ nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; }; }\n' >"$FIX/app-configs-extra.nix"
+  run_setup "{ $keep }"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'nix.gc = { automatic = true; dates = "weekly"; };'* ]]
+  # With the new setting there is nothing left to do.
+  printf '{ nix.gc = { automatic = true; dates = "weekly"; }; }\n' >"$FIX/app-configs-extra.nix"
+  run_setup "{ $keep }"
+  [[ "$output" == *"Nothing to add"* ]]
+}
+
 @test "active settings for the target user suppress re-emitting them" {
   run_setup '{
   programs.fish.enable = true;

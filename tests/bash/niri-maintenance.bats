@@ -284,3 +284,26 @@ rollback_refused() {
     run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [[ "$output" != *"/boot"* ]]
 }
+
+# The normal dispatch in a child bash, with the system paths redirected to the
+# fixture. Every command that could change something records itself instead.
+dispatch_fixture() {
+    mkdir -p "$fixture/etc/app-configs" "$fixture/home/Projects/app-configs/ops"
+    touch "$fixture/etc/app-configs/linux-niri"
+    printf 'echo "cleanup.sh $*" >> "%s/acted"\n' "$fixture" \
+        > "$fixture/home/Projects/app-configs/ops/cleanup.sh"
+    sed -e "/local marker=/!s|/etc/app-configs/|$fixture/etc/app-configs/|g" \
+        "$script" > "$fixture/maintenance.sh"
+}
+
+maintain() { run env HOME="$fixture/home" bash "$fixture/maintenance.sh" "$@"; }
+
+@test "sys-cleanup --gc is refused with the reason and the next command, and runs nothing" {
+    dispatch_fixture
+    for args in '--gc' '--apply --gc' '--gc --apply' '--gc --yes'; do
+        maintain cleanup $args
+        [ "$status" -eq 2 ]
+        [ "$output" = $'FAIL  sys-cleanup  --gc could delete the only working system here\n      run: sys-cleanup' ]
+        [ ! -e "$fixture/acted" ]
+    done
+}

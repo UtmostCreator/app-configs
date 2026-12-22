@@ -150,6 +150,10 @@ main() {
   case ${1:-} in -h|--help) usage; return;; esac
   [[ $EUID != 0 && -r /etc/app-configs/linux-niri && ! -e /etc/app-configs/linux-niri-toplevel ]] ||
     die 'Run as the normal user on the installed linux-niri system.'
+  if [[ $cmd == cleanup && " $* " == *' --gc '* ]]; then
+    printf 'FAIL  sys-cleanup  --gc could delete the only working system here\n      run: sys-cleanup\n' >&2
+    return 2
+  fi
   case "$cmd:$#:${1:-}" in
     install:0:|install:1:--dry-run) exec bash "$repo/ops/install.sh" --host linux-niri "$@" ;;
     cleanup:0:|cleanup:1:--apply) exec bash "$repo/ops/cleanup.sh" "$@" ;;

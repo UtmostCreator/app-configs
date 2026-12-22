@@ -124,7 +124,11 @@ fi
 
 set -e
 FAILED=0
-if command -v home-manager >/dev/null 2>&1 && ! home-manager uninstall; then
+# Home Manager asks its own question; --yes answers it too.
+hm_uninstall() {
+  if [[ "$ASSUME_YES" == 1 ]]; then home-manager uninstall <<<y; else home-manager uninstall; fi
+}
+if command -v home-manager >/dev/null 2>&1 && ! hm_uninstall; then
   echo "[uninstall:apply][error] home-manager uninstall failed; managed packages may still be installed" >&2
   FAILED=1
 fi

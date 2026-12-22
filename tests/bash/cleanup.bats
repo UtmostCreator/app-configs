@@ -211,6 +211,13 @@ STUB
   [ ! -s "$STUB_LOG" ]
 }
 
+@test "KEEP_DAYS=0 is rejected: it would drop every older generation" {
+  export KEEP_DAYS=00
+  clean --apply --yes --gc
+  [ "$status" -ne 0 ]
+  [ ! -s "$STUB_LOG" ]
+}
+
 @test "--help prints the full header and no code" {
   clean --help
   [ "$status" -eq 0 ]

@@ -69,3 +69,11 @@ apply_copy() {
     if grep -q '^chezmoi' "$CALLS"; then return 1; fi
     [[ "$output" != *"would run 'chezmoi forget'"* ]]
 }
+
+@test "apply --yes also answers Home Manager's own question, so it works without a terminal" {
+    apply_copy
+    printf '#!/bin/sh\nread -r a || exit 1\necho "answer=$a" >>"%s"\n' "$CALLS" >"$STUBS/home-manager"
+    run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes </dev/null
+    [ "$status" -eq 0 ]
+    grep -qx 'answer=y' "$CALLS"
+}

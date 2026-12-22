@@ -959,7 +959,7 @@ EOF_HOOK
     run bash -c 'LEFTHOOK_CONFIG="$PWD/.lefthook.yml" lefthook run pre-push --no-auto-install origin local-fixture </dev/null'
     [ "$status" -ne 0 ]
     [[ "$output" == *"invalid frame"* ]]
-    run bash -x ops/githooks/pre-push origin 'https://fixture:fixture-marker@example.invalid/repo'
+    run bash -x ops/githooks/pre-push origin 'https://fixture:fixture-marker@example.invalid/repo' </dev/null
     [ "$status" -eq 0 ]
     [[ "$output" != *fixture-marker* ]]
     [ "$(cat "$FRAME_CALLS")" = called ]

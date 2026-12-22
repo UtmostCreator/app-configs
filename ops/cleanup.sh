@@ -64,8 +64,8 @@ add_protected() {
   PROTECT_IDS+=("$((10#$1))")
 }
 
-if [[ ! "$KEEP_DAYS" =~ ^[0-9]+$ ]]; then
-  printf '[cleanup] KEEP_DAYS must be a whole number of days: "%s"\n' "$KEEP_DAYS" >&2; exit 1
+if [[ ! "$KEEP_DAYS" =~ ^0*[1-9][0-9]*$ ]]; then  # 0 would drop every older generation
+  printf '[cleanup] KEEP_DAYS must be a whole number of days, 1 or more: "%s"\n' "$KEEP_DAYS" >&2; exit 1
 fi
 KEEP_DAYS=$((10#$KEEP_DAYS))  # decimal: "031" is 31, never octal
 
@@ -227,8 +227,6 @@ if [[ $DO_GC == 1 ]]; then
       warn "home-manager not on PATH (Home Manager generations were not aged)"
     fi
     if have nix-collect-garbage; then
-      run nix-collect-garbage --delete-older-than "${KEEP_DAYS}d"
-    elif have nix; then
       run nix-collect-garbage --delete-older-than "${KEEP_DAYS}d"
     else
       warn "nix-collect-garbage not available (skip aged GC)"

@@ -1,0 +1,91 @@
+---
+adr: 79
+title: "File managers by platform"
+status: proposed
+date: 2026-12-22
+platforms: [cross, windows]
+areas: [file-managers, desktop, tool-selection]
+permits: [interactive-file-management]
+forbids: [competing-default-file-manager-ownership]
+amends: [28, 55]
+supersedes: []
+superseded_by: []
+related: [11, 14, 19, 21, 43, 46, 47, T-0032, T-0042]
+documentation:
+  schema_version: 1
+  id: ADR-0079
+  kind: adr
+  status: proposed
+  summary: "File managers by platform"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
+# ADR-0079: File managers by platform
+Status: proposed (no row is owner-decided) · Date: 2026-12-22 (joins text from ADR-0028, 2026-11-16 and 2026-11-22, and ADR-0055, 2026-12-08) · Amends: [ADR-0028](0028-files.md) and [ADR-0055](0055-linux-file-search-navigation-and-archives.md) (takes over their file-manager parts)
+
+**Proposal:** keep yazi in the terminal, Double Commander on Linux and Windows, and Nimble Commander on macOS. Add a second graphical file manager on Linux only if a trial shows a clear gain.
+
+**Why:** these tools are already in use. Two default file managers would compete for the same file associations.
+
+**Still open:** the owner has not confirmed any row, and the default folder handler on `linux-niri` is not set.
+
+**Built ahead of the decision; the owner has not confirmed it.** yazi, Double Commander on `linux-desktop` and Nimble Commander are declared. Double Commander is in both Windows manifests, run by hand. On `linux-niri` it is only in the optional app bundle.
+
+Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) bounds Windows additions.
+
+## Proposed decision
+
+| Job | L / M / Win | Alternatives | P/W | Status | Now |
+|---|---|---|---|---|---|
+| TUI file manager | yazi | lf; broot | P+W | Pr | Record |
+| GUI dual-pane | Double Commander / Nimble Commander (CM: nixpkgs has darwin builds, but ADR-0014 rules out Nix GUI apps on macOS and the Double Commander cask is disabled, so there is no install owner) / Double Commander | Marta; ForkLift; Commander One | P+W | Pr | Record |
+
+### Dolphin or Thunar on Linux
+
+The two source records disagreed. ADR-0028 called Dolphin "the established general-purpose feature comparator". ADR-0055 put Thunar first, with a paper estimate of 87/100, and deferred Dolphin. Neither was tested.
+
+This record proposes one order: keep Double Commander, try Thunar first if a conventional browser is needed, and use Dolphin only to check which features are missing. Thunar is GTK, like the portal in use. Dolphin brings the KDE frameworks. This is a proposal, not a selection.
+
+## Comparison
+
+A paper assessment. No candidate has been measured.
+
+| Candidate | Advantages | Disadvantages / questions | Proposal |
+|---|---|---|---|
+| **[Double Commander](https://doublecmd.sourceforge.io/)** (already installed) | Dual-pane, bulk operations, comparisons, SFTP; known developer workflow. Existing dual-pane/bulk workflow. | Not automatically a freedesktop portal FileChooser. Traditional browsing and portal ownership are separate. | Keep as the baseline |
+| **[Thunar](https://docs.xfce.org/xfce/thunar/start) / Nemo** | Simpler traditional browser, GTK ecosystem; less GNOME Shell dependency. Conventional GTK file browser. | Feature and portal differences; verify external drives, trash, network shares. Overlap; mounts/trash and usability need testing. | Optional trial, first |
+| **[Dolphin](https://apps.kde.org/dolphin/)** | Very feature-rich, split views, search and network integration. Rich split view and network browsing. | KDE Frameworks/KIO dependencies, integration size. KDE/KIO closure and integration need assessment. | Feature comparator; not installed |
+| **[COSMIC Files](https://github.com/pop-os/cosmic-files)** | Modern, actively developed; independent of GNOME and KDE frameworks. Modern standalone file manager. | Young; portal and removable-media behaviour under Niri unverified. Niri integration unverified. | Comparator |
+| **Dux Files** | **Standalone application (does not require Dux Shell)**; tabs/split view, devices/network shares, `org.freedesktop.FileManager1` integration and a separately opt-in portal FileChooser; a NixOS module in the pinned nixpkgs (`programs.dux-files`, no Home Manager module); its runtime closure includes Quickshell | Newer application; evaluate destructive file operations and cold-start picker latency; **portal chooser does not attach modally to the caller** in current documented implementation; theme can follow Dux Shell only if available | Trial only with its portal off |
+| **Nautilus** (current on the existing GNOME system; not installed on the GNOME-free niri install) | Existing GNOME file-portal integration; familiar file dialogs/desktop integration | GNOME application dependency, weaker advanced dual-pane functions | Not on `linux-niri` |
+
+## Niri file manager and file chooser
+
+For Niri, **Nautilus is not automatically preferred**. The GNOME-free niri install (ADR-0012, owner direction 2026-11-22) sets `programs.niri.useNautilus = false`: the file chooser goes to the GTK portal and Nautilus is not installed. If file dialogs fail, check the GTK portal routing and reproduce the failing open/save action before accepting the target. The committed pilot leaves the default (true, Nautilus). With no GNOME desktop, `services.udisks2` and `services.gvfs` are no longer switched on by default, so `nix/hosts/linux-niri/system.nix` declares both for USB and network mounts. Upstream Niri documentation says FileChooser may be explicitly routed to `xdg-desktop-portal-gtk` if Nautilus is removed; do **not** replace the ScreenCast backend in the process.
+
+**Tested in a guest:** GTK open and save dialogs passed in the [T-0032 verification](../../work/active/T-0032-niri-trial-session/ticket.md#vm-verification-and-laptop-handoff-2026-12-08). The laptop check is open.
+
+**Dux Files portal-specific gates:** [upstream desktop integration](https://duxlabs.dev/docs/dfiles/desktop-integration) describes a standalone `dfiles` binary, NixOS/Home Manager module, opt-in FileChooser backend and optional per-desktop preference. **Do not run `dfiles portal install` or enable its portal preference outside the repository's declarative owner**; that command writes `portals.conf` and may restart the shared portal service, cancelling open dialogs. Its documented chooser currently **does not attach to the calling application and ignores modal state**. Test keyboard focus, parent window blocking, save-as overwrite and open/upload consistency. A native installed Dux Files package may provide a portal backend; its Flatpak packaging does not register the system portal. It can be trialled with **Noctalia or Waybar**, not only Dux Shell. Avoid treating its optional theme integration as a hard shell dependency.
+
+**Primary file-manager scoring:** give explicit weight to 1) window/project context and keyboard browsing, 2) split panes/tabs, 3) multi-rename, SFTP/SMB, archives, 4) file-operation correctness, undo/trash and safe deletes, 5) `org.freedesktop.FileManager1`, MIME and removable drives, 6) dependency closure, updates and community reliability. **Dolphin** is the established general-purpose feature comparator; **Double Commander** remains the specialised high-functionality baseline; **COSMIC Files** is a modern third candidate. Do not retain Nautilus merely to satisfy `FileChooser` if the GTK portal passes, and do not uninstall it while the GNOME portal still routes file selection to Nautilus.
+
+## Acceptance criteria
+
+- [ ] P1: Verify file rename and delete visibility, default-open, mounts and trash.
+- [ ] P1: Verify the scoring items above with disposable files.
+- [ ] P2: Select a default graphical browser only after meaningful workflow improvement.
+
+The permanent file manager and **FileChooser portal are separate open decisions**. Test keyboard launch, MIME folder defaults, uploads/save dialogs, hidden files, network mounts, removable media/udisks2/GVfs, scaling and drag/drop. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) covers GNOME retirement and the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) gaps G12/G19/G24.
+
+## Consequences and rollback
+
+Restore the original defaults and shortcuts through their owners, and remove only optional declarations. Files are not touched.
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| Accept yazi, Double Commander and Nimble Commander as recorded? | Yes | They are already declared. |
+| Add a second graphical file manager on Linux? | Not now | GTK dialogs work without one. Revisit if Double Commander is awkward for daily browsing. |

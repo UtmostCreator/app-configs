@@ -1,6 +1,6 @@
 ---
 adr: 56
-title: "Linux disk usage and storage investigation"
+title: "Linux disk usage tools"
 status: proposed
 date: 2026-12-08
 platforms: [linux, nixos]
@@ -16,24 +16,32 @@ documentation:
   id: ADR-0056
   kind: adr
   status: proposed
-  summary: "Linux disk usage and storage investigation"
+  summary: "Linux disk usage tools"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0056: Linux disk usage and storage investigation
+# ADR-0056: Linux disk usage tools
 Status: proposed · Date: 2026-12-08
+
+**Proposal:** keep QDirStat and dust. Add `duf` for a readable free-space view, and compare dua, gdu and ncdu before choosing an interactive tool.
+
+**Why:** dust gives a quick overview but is not an interactive investigator.
+
+**Still open:** nothing has been measured, and the owner has approved nothing.
+
+Amends ADR-0028 (Linux disk usage) and ADR-0037. This record owns the Linux comparison. ADR-0028 keeps macOS and Windows.
 
 ## Context and evidence
 
-Dust is declared in cli.nix; QDirStat is the shared/staged GUI baseline; Niri includes SMART/NVMe diagnostics. Capacity incidents motivate investigation rather than automatic cleanup or filesystem changes.
+Dust is declared in cli.nix; QDirStat is the GUI baseline: installed on `linux-desktop`, and only in the optional app bundle for `linux-niri`; Niri includes SMART/NVMe diagnostics. Capacity incidents motivate investigation rather than automatic cleanup or filesystem changes.
 
 Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profile](../../../nix/modules/home/cli.nix), [staged apps](../../../nix/hosts/linux-niri/workflow-apps.nix), [tool ownership](../tool-ownership.md), [ADR-0028](0028-files.md), [ADR-0037](0037-system-monitoring-diagnostics-device-software.md). These are configuration sources, not live host evidence. Upstream links are starting evidence; exact release and runtime verification remain open.
 
 ## Candidate comparison (paper assessment)
 
-### Directory investigation — Dua (91/100)
+### Directory investigation
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
@@ -42,7 +50,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 | [ncdu](https://dev.yorhel.nl/ncdu) | Established interactive/read-only mode. | Relative performance unmeasured. | Direct trial. |
 | [Dust](https://github.com/bootandy/dust) | Existing quick size overview. | Not a full interactive investigator. | Retain. |
 
-### Filesystem capacity — Duf (88/100)
+### Filesystem capacity
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
@@ -50,7 +58,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 | [Dysk](https://github.com/Canop/dysk) | Customisable Linux tables. | Linux-focused; compare fields. | Comparator. |
 | [GNU df](https://www.gnu.org/software/coreutils/manual/html_node/df-invocation.html) | Standard native baseline. | Less convenient display. | Keep for scripts/recovery. |
 
-### Graphical analysis — SquirrelDisk (87/100)
+### Graphical analysis
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
@@ -60,7 +68,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 
 ## Scoring
 
-Scores in the tables above are earlier paper estimates, not measurements. Final scores use the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and are not done.
+Earlier paper estimates, not measurements, were Dua 91/100, Duf 88/100 and SquirrelDisk 87/100. Final scores use the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and are not done.
 
 ## Proposed decision
 
@@ -83,3 +91,10 @@ Installation, defaults, permissions and removals remain deferred.
 ## Completion
 
 Unfinished comparison draft of 2026-12-08, not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision.
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| Approve a read-only comparison of dua, gdu and ncdu? | Yes | It needs no permanent install. The desktop already has an undeclared `gdu` in `~/.local/bin` (seen 2026-12-22). |
+| Add `duf`? | Yes, if the shared checklist passes | It only reads, and `df` stays for scripts. |

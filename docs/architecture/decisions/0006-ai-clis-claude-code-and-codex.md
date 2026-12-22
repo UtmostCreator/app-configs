@@ -1,6 +1,6 @@
 ---
 adr: 6
-title: "AI CLIs: keep Claude Code and Codex, install only when missing, run Claude in WSL"
+title: "AI coding CLIs: Claude Code and Codex, installed only when missing"
 status: decided-unverified
 date: 2026-11-15
 platforms: [linux, wsl]
@@ -16,21 +16,27 @@ documentation:
   id: ADR-0006
   kind: adr
   status: decided-unverified
-  summary: "AI CLIs: keep Claude Code and Codex, install only when missing, run Claude in WSL"
+  summary: "AI coding CLIs: Claude Code and Codex, installed only when missing"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0006: AI CLIs: keep Claude Code and Codex, install only when missing, run Claude in WSL
-Status: decided-unverified (installer not yet built) · Date: 2026-11-15 · Sources: T-0047 plan (decisions, S3-5, Milestone 2), `nix/modules/home/ai-cli-updates.nix`, docs/platforms/wsl/windows-and-wsl.md
+# ADR-0006: AI coding CLIs: Claude Code and Codex, installed only when missing
+Status: decided-unverified (update timers and the Niri system and ISO packages are built; the install-when-missing script and the `aiCli` opt-out are not) · Date: 2026-11-15 · Sources: T-0047 plan (decisions, S3-5, Milestone 2), `nix/modules/home/ai-cli-updates.nix`, docs/platforms/wsl/windows-and-wsl.md
+
+**Decision:** Keep both CLIs, install one only when it is missing, and run Claude Code inside WSL2 for daily work.
+
+**Why:** A new machine gets both CLIs without a manual step, and a working binary is never replaced.
+
+**Still open:** The installer (T-0047 task S3-5) and the sign-in checks.
 
 **Laptop delivery · 23 November 2026 · 67% (2/3) · P1 · low complexity.** Both CLIs included on the ISO. Both started in the installed guest. Verify ordinary-user account access from the destination. Keep interactive sign-in outside installation logs. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
 Proposed amendment in ADR-0032 (adds macOS vendor-installer and packer rows; the Claude Code and Codex decisions here are unchanged).
 
 ## Decision
-- Keep both CLIs; the repo already runs update timers for both.
+- Keep both CLIs; the repo already runs update timers for both on standalone Home Manager Linux hosts.
 - A script called from `ops/install.sh` (Linux hosts only) installs a CLI only when it is missing: download to a file, validate, then run. Never reinstall over a working binary.
 - Opt-out key `aiCli: false` in personal.yaml, a deliberate exception to the install selection.
 - Daily development runs Claude Code inside WSL2; Windows Claude only for Windows-side work.
@@ -41,7 +47,7 @@ On the working PC reuse an available Claude binary. For the fresh `linux-niri` d
 
 ## Why
 - Closes the reproducibility gap: a new machine gets both CLIs without a manual step.
-- Session reasoning: they are vendor binaries, not Nix packages, so the Nix-based selection does not fit (the plan says only "a deliberate exception").
+- Session reasoning, for every host except `linux-niri`: they are vendor binaries, not Nix packages, so the Nix-based selection does not fit (the plan says only "a deliberate exception"). On `linux-niri` both are Nix packages; see "Niri installation".
 - NixOS needs nix-ld for the vendor binaries (placement decided by desktop check D6).
 - WSL2 gives Linux tools, the repo hooks and the same chezmoi config as the other hosts.
 

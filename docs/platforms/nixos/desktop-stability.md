@@ -22,6 +22,42 @@ Audit and runbook for the standalone GNOME `linux-desktop` host.
 - The OOM victim (a small editor process) was not the hog. Read the kernel's task dump, not only `Killed process`.
 - After relogin, Ghostty crashed on every start (an input-method bug, unrelated to the OOM).
 
+## December 2026 global OOM evidence
+
+Moved from [ADR-0054](../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md) on 2026-12-22. Recorded 3 December 2026 on the GNOME host.
+
+Incident evidence is the owner's supplied 3 December 2026 journal audit, not independently collected logs:
+
+| Date (GMT) | Reported incident |
+| --- | --- |
+| 1 December | Two global kernel OOM kills (Brave); swap essentially exhausted. |
+| 2 December | Two global kernel OOM kills (VS Code and Brave); swap essentially exhausted. |
+| 3 December | systemd-oomd terminated a Ghostty tab at 05:32. The kernel recorded a global OOM at 18:14 while no swap was active. It killed a Java process with about 5.7 GiB resident memory. The PID matched a Gradle 8.13 daemon log filename. |
+
+The rechecked journal records three `sudo swapoff -a` invocations from a Ghostty terminal at 14:54:54, 14:55:22 and 14:55:41 UTC. Swap went offline at 14:56 and returned after `sudo swapon -a` at 18:39:51 UTC. The terminal is known. Whether a person or script initiated the commands and why remains unresolved.
+
+The kernel logged five global OOM kills and systemd-oomd recorded one intervention. The allocation requester and the OOM victim each describe a moment in the incident. The source of cumulative pressure remains unresolved. Investigate the repeated GJS aborts and the pavucontrol segfault independently.
+
+### Swap ceilings and shared placement
+
+On systemd 260.1, the unit parser scales percentage-based `MemorySwapMax` against physical RAM. The manual for the same release describes scaling against swap capacity. The live GNOME host matched the implementation with 30.54 GiB physical RAM and 33.59 GiB active swap. [Unit parser](https://github.com/systemd/systemd/blob/v260.1/src/core/load-fragment.c#L3475-L3537) · [Versioned manual](https://github.com/systemd/systemd/blob/v260.1/man/systemd.resource-control.xml#L377-L391)
+
+| Cgroup | Configured MemorySwapMax | Kernel swap ceiling | Share of active swap |
+| --- | --- | --- | --- |
+| `app.slice` | 75% | 22.91 GiB measured | 68.2% |
+| `app-terminals.slice` | 25% | 7.64 GiB measured | 22.7% |
+| Individual terminal scope | 12% | About 3.66 GiB calculated | 10.9% calculated |
+
+The live GNOME inspection placed GNOME Shell and Xwayland in `session.slice` and 37 Brave processes in a shared `vicinae.service` cgroup. That shows shared placement. At a common ancestor's ceiling, cgroup OOM can terminate another eligible workload in that group. Kernel allocations, other slices, containers and Nix daemon builders can also consume host memory before an application reaches its cap.
+
+### Separate desktop crashes
+
+These crashes are not explained by the OOM evidence.
+
+| Priority / owner | Acceptance and negative proof |
+| --- | --- |
+| P1 independent incident / desktop stability guide | Record versions and exact coredump signatures; correlate GJS/GTK crashes separately; only trial one implicated extension or component at a time with rollback. No GNOME removal or driver changes on the basis of the OOM report. |
+
 ## 6 December 2026 memory and I/O incident
 
 The owner measured thrashing between 15:00 and 15:45 UTC on NixOS 26.11,
@@ -382,6 +418,35 @@ systemctl --user show app-terminals.slice -p MemoryPeak -p MemoryMax
 df -h / ; df -i /                                   # disk and inodes
 ```
 
+## Staged memory policy rollout
+
+Moved from [ADR-0054](../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md) on 2026-12-22. The policy is still proposed there, and these steps authorise nothing.
+
+Suggested commands, not executed (read-only; run on the relevant host; avoid sharing unsanitised logs):
+
+```bash
+free -h
+swapon --show
+vmstat 1 10
+cat /proc/pressure/memory
+systemd-cgls
+systemctl --user show app.slice app-terminals.slice \
+  -p ControlGroup -p MemoryHigh -p MemoryMax -p MemorySwapMax \
+  -p EffectiveMemoryMax -p MemoryCurrent -p MemoryPeak
+oomctl
+journalctl -k --since '2026-12-01' --grep='oom-kill|Out of memory|Killed process'
+docker stats --no-stream
+bash ops/audit.sh --live
+```
+
+If the journal is incomplete or access is denied, report the gap. For running workloads use /proc/PID/cgroup and read the corresponding cgroup files, with ancestor inspection and safe path resolution. A live mismatch can persist until a new scope/login; do not restart a parent slice or lower a hard cap below live usage to force it to apply.
+
+1. Baseline first: record exact generation/commit, memory/swap state, representative mixed workload, and known-good recovery path. Save work; confirm backup and an independent console/TTY. No live switch without approval.
+2. Evaluate and build the correct profile before activating; use the existing ownership validator and Niri VM/session tests per T-0064. Extend existing tests rather than add duplicate engines. Run affected Bats and flake checks; any ops/update-all.sh or ops/lib change requires the full Bats suite and caller audit under AGENTS.md.
+3. In a disposable bounded VM (T-0065 or equivalent), set a small child memory limit, finite allocation and timeout, and independent sentinels. Verify leaf memory.events.local/oom_kill and exit status, intact siblings/session and no global OOM. Exercise rollback, missing swap detection and stale unit detection without exhausting the physical host. Test an oomd action separately if changing oomd policy.
+4. Trial one workload at a time after owner approval, with reversible scope/config changes, then representative concurrent work. Stop and roll back on unexpected termination, sustained worsening stalls, failed builds, unhealthy containers or loss of operator access. Restore the prior reviewed generation/configuration through its owning path; a generation rollback does not recover killed processes or unsaved data. Defer slice changes until a safe session boundary.
+5. Observe seven representative days as an initial follow-up window, including the previous mixture of builds, agents, browsers and monitoring services; report workload coverage and every global/local/oomd event. No new global OOM is the initial outcome target, not proof of permanent prevention.
+
 ## Niri session coverage
 
 Measured on 2026-12-03 in a 4 GiB QEMU guest built from the `linux-niri` host, with systemd 262.2 and no swap. These are guest results. Repeat the read-only checks on the laptop after it boots a generation that contains the limits.
@@ -505,7 +570,8 @@ contribute outside `app.slice`. An I/O stall is supporting evidence. Compare it
 with the backing-device counters. The 7 December capture showed substantial
 service-level reclaim and file refaults with zero instantaneous memory
 `full avg10` at capture. Its overlapping OOM counters left the victim and OOM
-origin unresolved. [ADR-0054](../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md)
+origin unresolved. The monitor and its alert rules belong to
+[ADR-0069](../../architecture/decisions/0069-workstation-resource-health-and-rollout.md).
 [T-0069](../../work/active/T-0069-memory-pressure-monitor/ticket.md)
 
 The trial enters WARN/CRITICAL after two samples of host or bounded cgroup

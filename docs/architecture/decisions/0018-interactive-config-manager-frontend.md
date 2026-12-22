@@ -1,6 +1,6 @@
 ---
 adr: 18
-title: "Interactive configuration manager: a frontend over the existing selection, not a new installer"
+title: "Setup wizard: an optional frontend for choosing profile and groups"
 status: proposed
 date: 2026-11-16
 platforms: [linux, macos]
@@ -16,20 +16,26 @@ documentation:
   id: ADR-0018
   kind: adr
   status: proposed
-  summary: "Interactive configuration manager: a frontend over the existing selection"
+  summary: "Setup wizard: an optional frontend for choosing profile and groups"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0018: Interactive configuration manager: a frontend over the existing selection, not a new installer
+# ADR-0018: Setup wizard: an optional frontend for choosing profile and groups
 Status: proposed (nothing implemented; `sys-config` and its flags are a proposed API, not existing) · Date: 2026-11-16 · Reopens: T-0042 "TUI ... ruled out" and ADR-0002 "no gum/fzf menu" · Sources: owner request 2026-11-16 with an outside AI-written recommendation (unverified where noted), T-0042, T-0043, ops/install.sh, nix/modules/home/profile.nix, a read-only look at the local KitPact checkout
+
+**Proposal:** Add an optional wizard, `sys-config`, that asks the setup questions and writes the existing selection file. It installs nothing.
+
+**Why:** The owner asked for a friendlier choice than line prompts. The selection, preview and diff already exist.
+
+**Still open:** Whether to build it at all. See "Open decisions".
 
 Amended by ADR-0019: a Windows frontend is out of scope.
 
 Does not amend an accepted record. If accepted, ADR-0002, ADR-0011 and the T-0042 "Discarded or deferred" list get a consequence line.
 
-## Decision
+## Proposed decision
 - Add one optional frontend, proposed name `sys-config` (proposed flags: `--reconfigure`, `--plan`, `--list`, `--apply`). It asks questions and writes a proposed selection file. It owns no installation.
 - Execution stays with the current owners: ops/install.sh, ops/lib/selection-preview.sh and selection-diff.sh, Nix/Home Manager, chezmoi, and ops/windows/bootstrap.ps1. The frontend never evals or executes user input.
 - Interface: it writes a candidate selection to a private temp directory; the existing preview evaluates it; only a confirmed candidate replaces `~/.config/app-configs/selection/selection.toml` (tmp + mv, as selection_write does).
@@ -39,7 +45,7 @@ Does not amend an accepted record. If accepted, ADR-0002, ADR-0011 and the T-004
 - Later extension (needs Nix validation to change; see Consequences): an allowlisted `[apps]` table, only if T-0042 Q2 = a (the architect leans b, single-app groups), with three states per app (inherit, enable, disable; only differences saved), fed by a JSON catalog of stable app ids that points at real Nix, Homebrew or WinGet declarations.
 
 ## Order change this ADR also proposes
-Selection should come before dependency installation. Verified in ops/install.sh: step 2 "Nix" (line 405), step 3 "Base tools" (line 439, `nix profile install` at line 450) and step 4 "Validate flake" (line 456) all run before step 4b "Selection" (line 463). The script itself says a cancel at selection leaves "Nix, base tools, preflight seeding of personal.yaml" in place (line 477). Moving the selection earlier is not free: the preview evaluates the flake with Nix, so a Nix-less machine can only ask, not preview. `unknown`: how much of the current preview can run before Nix exists; step 3 of the implementation order settles it.
+Moved to [T-0042](../../work/active/T-0042-install-selection/ticket.md#open-item-ask-for-the-selection-before-installing-dependencies). Asking for the selection before installing dependencies is useful with or without a wizard.
 
 ## Safeguards (P0 and P1)
 P0:
@@ -112,10 +118,15 @@ Scores are external AI-assisted estimates from the owner's pasted recommendation
 - Not verified here: the claim that a selection step before dependencies is safe on every host (see above); the performance of a compiled TUI on WSL; accessibility of the compiled TUI beyond the wizard README's statement.
 
 ## Implementation order (when accepted)
-1. Move the selection step before dependency installation in ops/install.sh (or, if the preview needs Nix, ask first and preview after Nix); test that a cancel changes nothing.
+1. (Tracked in T-0042.) Move the selection step before dependency installation in ops/install.sh (or, if the preview needs Nix, ask first and preview after Nix); test that a cancel changes nothing.
 2. Add the read-only plan (`--plan`) over the existing preview and selection-diff, with JSON output as the frontend contract.
 3. Only after the Go `main`, the build and release host and the private-repo download question are decided: add the compiled wizard behind a verified download (pinned version, sha256, attestation) with the Bash prompts as fallback.
 4. Add `[apps]` (Nix validation and tests) and the catalog, only after T-0042 Q2 is answered.
 
 ## Removal trigger
 Remove the frontend and the download path if the pinned binary cannot be kept verifiable, or if the Bash prompts prove enough for the number of groups and apps.
+
+## Open decisions
+| Question | Recommended | Why |
+|---|---|---|
+| Build the compiled setup wizard? | No for now; reopen if T-0042 adds per-app choices | Only four groups exist, and the Bash prompts cover them. The wizard needs a release host, verified binaries and access to a private repository. |

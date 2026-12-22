@@ -1,6 +1,6 @@
 ---
 adr: 4
-title: "Tailscale runs on the Windows host only"
+title: "Tailscale on a WSL PC: Windows host only"
 status: decided-unverified
 date: 2026-11-15
 platforms: [windows, wsl]
@@ -16,19 +16,25 @@ documentation:
   id: ADR-0004
   kind: adr
   status: decided-unverified
-  summary: "Tailscale runs on the Windows host only"
+  summary: "Tailscale on a WSL PC: Windows host only"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0004: Tailscale runs on the Windows host only
-Status: decided-unverified (not yet verified) · Date: 2026-11-15 · Sources: T-0047 ticket and plan, docs/platforms/wsl/windows-and-wsl.md
+# ADR-0004: Tailscale on a WSL PC: Windows host only
+Status: decided-unverified (installed on the Windows PC; reaching the tailnet from WSL not tested) · Date: 2026-11-15 · Sources: T-0047 ticket and plan, docs/platforms/wsl/windows-and-wsl.md
 
-Amended by ADR-0029 (partly-decided: no Tailscale on work hosts, owner 2026-11-16; Tailscale is personal-profile only).
+**Decision:** On a personal PC with WSL, Tailscale runs on Windows and not inside WSL.
+
+**Why:** One VPN node per machine avoids routing and DNS conflicts.
+
+**Still open:** Sign in on Windows and reach one tailnet host from WSL.
+
+This ADR covers WSL PCs only; the NixOS desktop runs its own Tailscale service. Amended by [ADR-0029](0029-networking-and-remote-access.md): no Tailscale on work hosts (owner 2026-11-16).
 
 ## Decision
-Tailscale is installed on Windows only. sys-setup runs with `ENABLE_TAILSCALE=0` on wsl, and WSL reaches the tailnet through Windows.
+On a WSL PC, Tailscale is installed on Windows only. `ops/system-setup.sh` leaves `ENABLE_TAILSCALE` at 0 on wsl, and WSL reaches the tailnet through Windows.
 
 ## Why
 - One VPN node on the machine (session decision 2026-11-15).

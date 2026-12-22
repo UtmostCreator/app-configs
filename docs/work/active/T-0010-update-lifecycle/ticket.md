@@ -82,3 +82,29 @@ Only the files listed above. Unrelated findings are reported, not fixed.
   - User priority: release audit P0, before production; destructive fault-injection in an isolated environment, not the daily-driver install.
 
 - 2026-11-14: release audit: PRE-DEPLOYMENT PASS — LIVE ROLLBACK PENDING (`evidence/release-audit-2026-11-14.md`); live apply/rollback needs a supervised run with separate authorisation.
+
+## Follow-ups moved from ADR-0069 (2026-12-22)
+
+ADR-0069 listed these under ADR-0063 by mistake. ADR-0063 covers recovery generations only. The background is [Operating Systems: Three Easy Pieces](https://pages.cs.wisc.edu/~remzi/OSTEP/): whether concurrent updates coordinate, and which state survives a crash.
+
+### Shared update lock (P0): done in code
+
+Commit `3bc8e655` (2026-12-20) made both updaters use [state-lock.sh](../../../../ops/lib/state-lock.sh). Every platform takes the same `lock.d` directory, and hosts with `flock` take that lock too. The MCP updater now exits when it cannot get the lock. `tests/bash/update-all-apply.bats` and `tests/bash/update-codebase-memory-mcp-apply.bats` cover both modes.
+
+- [x] sys-update and the MCP updater share one lock, and a mutation stops if the lock is unavailable.
+- [ ] Run the check on a real Mac: each caller blocks the other before mutation. No such run is recorded.
+- [ ] Decide how to recover a stale lock without `flock`. A crashed owner on macOS still needs manual recovery.
+
+### Durable update state (P1): proposed, not built
+
+The updater already writes
+a temporary file and renames it for `last-run`. Treat atomic publication
+and crash durability as separate requirements. For recovery pointers,
+release records and rollback metadata, write on the destination filesystem,
+validate, synchronize required file contents, atomically replace the name,
+and persist required directory metadata before dependent mutation. A sync
+error is a failed publication. Verify the equivalent guarantees on APFS
+rather than assuming Linux semantics. Routine diagnostic logs and caches
+keep their existing write policy. [Linux fsync](https://man7.org/linux/man-pages/man2/fsync.2.html) · [Darwin fsync](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man2/fsync.2)
+
+Gate: Interrupt guest updates at critical publication boundaries and verify the previous or new complete recovery state remains usable. Retain known-good recovery records.

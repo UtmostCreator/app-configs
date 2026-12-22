@@ -12,7 +12,7 @@ documentation:
 
 # niri shell: Dux Modular Shell vs Noctalia v5
 
-**Installation/selection status:** [ADR-0046](../architecture/decisions/0046-niri-desktop-installation-decision-register.md) is the current registry. This issue assessment is evidence for the Dux → Noctalia trial, **not** a permanent shell selection or proof that a reported issue remains open in the pinned release.
+**Installation/selection status:** [ADR-0013](../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) owns the shell decision and the [Niri desktop register](../platforms/nixos/niri-desktop-register.md) lists the components. Research on iNiR, Waybar and COSMIC on Niri is in the superseded [ADR-0045](../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md). This issue assessment is evidence for the Dux → Noctalia trial, **not** a permanent shell selection or proof that a reported issue remains open in the pinned release.
 
 ## 1. Status and provenance
 

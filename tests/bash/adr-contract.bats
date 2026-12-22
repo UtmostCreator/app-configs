@@ -6,7 +6,7 @@
 # existing ADRs; a superseded ADR needs superseded_by; the amended file
 # must mention the amender), exactly one index row per ADR whose status column
 # equals the frontmatter status, and a human "Status:" line that starts with the
-# same status. areas, permits, forbids and related are optional: their
+# same status. The index row also shows a delivery state that fits the status. areas, permits, forbids and related are optional: their
 # format is checked only when present. For ADRs numbered above 19 a windows
 # platform needs ADR-0019 in amends or related; earlier ADRs are exempt.
 #
@@ -138,6 +138,35 @@ check() {
     done
 }
 
+# states_for STATUS: the delivery states an index row may show for that status,
+# one per line. The status says who decided; the state says what exists today.
+states_for() {
+    case "$1" in
+        decided) printf '%s\n' "Implemented" "Built, checks open" "Partly built" "Policy" ;;
+        decided-unverified) printf '%s\n' "Built, checks open" "Partly built" "Selected, not built" ;;
+        partly-decided) printf '%s\n' "Built, checks open" "Partly built" "Selected, not built" "Policy" ;;
+        proposed) printf '%s\n' "Built, needs owner" "Needs owner" "Needs evidence" ;;
+        trial) printf '%s\n' "In trial" ;;
+        superseded) printf '%s\n' "Superseded" ;;
+        rejected) printf '%s\n' "Rejected" ;;
+    esac
+}
+
+# check_states ROOT: one line per index row whose state is missing or
+# contradicts its status.
+check_states() {
+    local leading label status state num
+    while IFS='|' read -r leading label _ status state _; do
+        [[ -z "$leading" && "$label" =~ ^[[:blank:]]+\[([0-9]{4})\]\( ]] || continue
+        num="${BASH_REMATCH[1]}"
+        status="${status//[[:blank:]]/}"
+        state="${state#"${state%%[![:blank:]]*}"}"
+        state="${state%"${state##*[![:blank:]]}"}"
+        states_for "$status" | grep -qxF -- "$state" ||
+            echo "$num: state '$state' is not allowed for status '$status'"
+    done <"$1/docs/architecture/decisions/index.md"
+}
+
 dir_of() { printf '%s/docs/architecture/decisions' "$1"; }
 
 copy_adrs() {
@@ -196,6 +225,20 @@ copy_adrs() {
     seed "$(ls "$(dir_of "$c")"/0038-*.md)" 's/^Status: decided-unverified/Status: decided/'
     run check "$c"
     [[ "$output" == *"0038-disko-nixos-anywhere-fresh-hosts.md: Status line starts 'decided', frontmatter says decided-unverified"* ]] || { echo "$output"; return 1; }
+}
+
+@test "every index row shows a delivery state that fits its status" {
+    run check_states "$REPO_ROOT"
+    [ -z "$output" ] || { echo "$output"; return 1; }
+}
+
+@test "seeded: a proposed ADR shown as implemented and a missing state are caught" {
+    local c="$BATS_TEST_TMPDIR/repo"; copy_adrs "$c"; local i; i="$(dir_of "$c")/index.md"
+    seed "$i" 's/^\(| \[0018\].*| proposed | \)[^|]*|/\1Implemented |/'
+    seed "$i" 's/^\(| \[0004\].*| decided-unverified | \)[^|]*|/\1 |/'
+    run check_states "$c"
+    [[ "$output" == *"0018: state 'Implemented' is not allowed for status 'proposed'"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"0004: state '' is not allowed for status 'decided-unverified'"* ]] || { echo "$output"; return 1; }
 }
 
 @test "seeded: dangling amends, octal item and an unmentioned amender are caught" {

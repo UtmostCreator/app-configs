@@ -25,6 +25,12 @@ documentation:
 # ADR-0008: Git editor per host profile
 Status: decided-unverified (not yet implemented; T-0047 task S3-4) · Date: 2026-11-15 · Sources: T-0047 ticket (Decision) and plan, `home/dot_gitconfig.tmpl`
 
+**Decision:** Git opens `nvim` on the wsl and linux-cli profiles, and `code --wait` on macOS and linux-desktop.
+
+**Why:** `git commit` must work on hosts without VS Code.
+
+**Still open:** Nothing is built: the template sets `code --wait` everywhere. The `linux-niri` host has no chosen editor.
+
 ## Decision
 `core.editor` is `nvim` on the wsl and linux-cli profiles and `code --wait` on macOS and linux-desktop, set as a template value in `home/dot_gitconfig.tmpl`. `GIT_EDITOR` still overrides it.
 
@@ -46,3 +52,8 @@ None recorded.
 - Answers the earlier rejection in T-0037 (VS Code on WSL); VS Code on Windows is Milestone 2.
 - Needs neovim declared on those hosts (it is declared in `nix/modules/home/dev.nix`).
 - Revisit when VS Code on WSL or Windows is adopted.
+
+## Open decisions
+| Question | Recommended | Why |
+|---|---|---|
+| Which Git editor should `linux-niri` use? The decision does not name this host. | `code --wait` | Its Home Manager config (`nix/hosts/linux-niri/home.nix`) installs VS Code, so it can match linux-desktop. |

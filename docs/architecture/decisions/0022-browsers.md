@@ -23,7 +23,15 @@ documentation:
 ---
 
 # ADR-0022: Browsers: Brave stable everywhere, Firefox secondary
-Status: partly-decided (Brave stable and the Beta discard are decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Sources: tool-selection design round 3
+Status: partly-decided (Brave stable and the Beta discard are decided-unverified, owner 2026-11-16; the other rows are proposed) · Date: 2026-11-16 · Sources: tool-selection design round 3
+
+**Decision:** Brave stable is the default browser on every OS. Brave Beta is discarded.
+
+**Why:** the owner asked for "Brave stable everywhere", so every OS uses the same release channel.
+
+**Still open:** Firefox as the second browser, and the rows for built-in browsers.
+
+**Built so far:** Brave stable and Firefox are declared on Linux and macOS (commit 973fd1cb replaced the Beta cask) and are in both Windows manifests. `linux-niri` has Brave, with Firefox only in the optional app bundle. No run on a real Mac is recorded ([T-0046](../../work/active/T-0046-macos-first-run-readiness/ticket.md)), and no Windows import.
 
 **Laptop delivery · 24 November 2026 · 75% (3/4) · P1 · medium complexity.** Brave in base profile. Firefox in optional bundle. The shared home activation preserves independent MIME associations in fixture tests. Check browser, PDF and link handlers in the restored graphical session. The config and legacy data locations can each hold independent preferences. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
@@ -37,8 +45,8 @@ One status per row.
 
 | Job | L / M / Win | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
-| Default browser: Brave stable | repo-packaged stable / cask brave-browser (unverified), replacing the beta cask / Brave.Brave (unverified) | Brave Beta; Firefox; Vivaldi | P+W | DU | Deferred (follow-up I-02) |
-| Brave Beta | discard after migrating the browser profile by hand (Beta and stable keep data in different directories), then uninstall by hand, because the cask cleanup is "none" | none | P+W | DU (follows the row above) | Deferred (I-02) |
+| Default browser: Brave stable | repo-packaged stable / cask `brave-browser` / `Brave.Brave` (id checked in [ADR-0043](0043-windows-winget-app-manifests.md)) | Brave Beta; Firefox; Vivaldi | P+W | DU | Built; macOS and Windows not run |
+| Brave Beta | discard after migrating the browser profile by hand (Beta and stable keep data in different directories), then uninstall by hand, because the cask cleanup is "none" | none | P+W | DU (follows the row above) | Cask removed from the repo; profile move and uninstall by hand |
 | Firefox (secondary) | Nix / cask / Mozilla.Firefox | LibreWolf; Chromium | P+W | Pr | Record |
 | Edge | built in, never the default browser. Autolaunch is ADR-0020's. Its PDF role is in ADR-0036 only | none | P+W | Pr | Record |
 | Safari | built in, not the default | none | P+W | Pr | Record |
@@ -46,15 +54,17 @@ One status per row.
 | duti (brew) | used by `nix/modules/home/scripts/set-default-browser-macos.sh` | SwiftDefaultApps; set by hand | P+W | Pr | Record |
 | Mozilla Maintenance Service | optional; removing it means Firefox updates ask for UAC | none | P+W | Pr | Manual |
 
-## Follow-up I-02 (separate authorised change, not part of this ADR)
-Brave stable and the macOS Preview PDF handler (ADR-0036) land in one change. Files:
-- `nix/modules/darwin/homebrew.nix:40` (cask).
-- `nix/modules/home/scripts/set-default-browser-macos.sh`: lines 2, 4-5 (bundle id and app path), 7, 12 (drop com.adobe.pdf from the Brave list; set Preview explicitly with duti) and 16. Preview mechanism: `duti -s com.apple.Preview com.adobe.pdf all`, then check with `duti -d com.adobe.pdf`.
-- `nix/modules/home/default-apps.nix:102`; `nix/modules/home/default-browser-macos.nix:4`.
-- `docs/platforms/macos/setup.md:221`; `docs/reference/default-apps.md:72-85`; `docs/work/active/T-0042-install-selection/ticket.md:344`; `repo-docs/software-and-cli-tools.md:247`; `docs/reference/app-catalog.md` (Brave row); the comment at `nix/modules/home/gui.nix:20`; T-0041:39.
-- Then migrate the browser profile and uninstall Beta by hand (the profile move is manual and not reversible by a generation rollback).
-- Validate per AGENTS.md (flake check, host build, bats, chezmoi diff, report-mode update).
+## Follow-up I-02 (landed)
+
+Commit 973fd1cb switched macOS to the stable cask and made Preview the PDF handler ([ADR-0036](0036-screenshots-media-images-and-pdf.md)). `set-default-browser-macos.sh` sets both with `duti` and checks them.
+
+One step remains on a Mac that had Beta: migrate the browser profile, then uninstall Beta, by hand. A generation rollback does not reverse the profile move.
 
 ## Consequences
-- Today the repo still installs Brave Beta on macOS and the packaged stable build on Linux; this ADR changes no file.
-- Unknown: the cask token and the winget id (unverified until `brew info --cask` and `winget show` are run).
+- The cask cleanup setting is "none", so the repo does not uninstall Beta.
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| Accept the proposed rows, with Firefox as the second browser on every OS? | Yes | Firefox is already declared on all three, and the other rows describe built-in browsers and helpers. |

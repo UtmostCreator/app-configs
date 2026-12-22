@@ -1,66 +1,59 @@
 ---
 adr: 54
-title: "Linux memory pressure, swap safety and workload isolation"
+title: "Linux memory limits, swap safety and workload isolation"
 status: proposed
 date: 2026-12-03
 platforms: [linux, nixos]
 areas: [memory, swap, cgroup, oom, systemd, desktop, monitoring, builds, containers, recovery]
-permits: [read-only-memory-diagnostics, bounded-workload-isolation, staged-vm-validation]
+permits: [protected-job-preflight, read-only-memory-diagnostics, bounded-workload-isolation, staged-vm-validation]
 forbids: [automatic-swap-cycling, automatic-cache-dropping, unapproved-live-slice-restart, destructive-host-memory-stress]
 amends: []
 supersedes: []
 superseded_by: []
-related: [14, 19, 25, 30, 32, 37, 46, 47, 48, 49, 52, 53, T-0025, T-0030, T-0031, T-0032, T-0064, T-0065]
+related: [14, 19, 25, 30, 32, 37, 46, 47, 48, 49, 52, 53, 64, 68, 69, T-0025, T-0030, T-0031, T-0032, T-0064, T-0065, T-0069, T-0076]
 documentation:
   schema_version: 1
   id: ADR-0054
   kind: adr
   status: proposed
-  summary: "Linux memory pressure, swap safety and workload isolation"
+  summary: "Linux memory limits, swap safety and workload isolation"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0054: Linux memory pressure, swap safety and workload isolation
+# ADR-0054: Linux memory limits, swap safety and workload isolation
 Status: proposed · Date: 2026-12-03
+
+**Proposal:** Keep the current memory limits, isolate heavy workloads from the desktop, and never cycle swap or add another process killer.
+
+**Why:** In December 2026 global out-of-memory kills hit the browser and the editor. Limits on each group make a runaway job fail inside its own group more often. They do not rule out a global kill.
+
+**Still open:** No numbered item is approved as a whole. See [Open decisions](#open-decisions).
 
 ## Context and evidence
 
 Goal: retain interactive desktop, lock screen, recovery access and unrelated work when a developer workload, launcher child or local service consumes excessive memory. Resource limits reduce the failure domain; they are not a sandbox or a guarantee against global OOM.
 
-Incident evidence is the owner's supplied 3 December 2026 journal audit, not independently collected logs:
+The [incident evidence and live measurements](../../platforms/nixos/desktop-stability.md#december-2026-global-oom-evidence) are in the stability guide. The [source snapshot and guest result](../../work/active/T-0064-niri-workload-isolation/ticket.md#evidence-moved-from-adr-0054-2026-12-22) are in T-0064.
 
-| Date (GMT) | Reported incident |
+This ADR owns memory limits, swap policy and oomd policy. [ADR-0068](0068-heavy-job-slice-and-queue.md) owns the heavy-job queue. [ADR-0069](0069-workstation-resource-health-and-rollout.md) owns the warn-only monitor and its alert rules. [ADR-0064](0064-niri-resource-monitoring.md) owns interactive tools.
+
+### Current implementation
+
+Built ahead of the decision; the owner has not confirmed the items as a whole.
+
+| Part | State |
 | --- | --- |
-| 1 December | Two global kernel OOM kills (Brave); swap essentially exhausted. |
-| 2 December | Two global kernel OOM kills (VS Code and Brave); swap essentially exhausted. |
-| 3 December | systemd-oomd terminated a Ghostty tab at 05:32. The kernel recorded a global OOM at 18:14 while no swap was active. It killed a Java process with about 5.7 GiB resident memory. The PID matched a Gradle 8.13 daemon log filename. |
+| Application limit, 90% RAM and 75% swap | Built in [memory-limit.nix](../../../nix/modules/home/memory-limit.nix) and imported by the integrated Niri home |
+| Terminal budget, 60%/70% shared and 40%/50% per tab | Built in [terminal-memory-limits.nix](../../../nix/modules/home/terminal-memory-limits.nix) for GNOME and Niri |
+| Idle controller, locker and polkit agent outside the application limit | Built for Niri. The owner confirmed this placement on 2026-12-03 ([T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md)) |
+| Heavy-job slice and queue | Built under ADR-0068, which the owner accepted on 2026-12-19 |
+| Preflight check, session memory protection, Gradle, container and Nix build budgets, a limit for VS Code | Not built |
 
-The rechecked journal records three `sudo swapoff -a` invocations from a Ghostty terminal at 14:54:54, 14:55:22 and 14:55:41 UTC. Swap went offline at 14:56 and returned after `sudo swapon -a` at 18:39:51 UTC. The terminal is known. Whether a person or script initiated the commands and why remains unresolved.
-
-The kernel logged five global OOM kills and systemd-oomd recorded one intervention. The allocation requester and the OOM victim each describe a moment in the incident. The source of cumulative pressure remains unresolved. Investigate the repeated GJS aborts and the pavucontrol segfault independently.
-
-### Current implementation (source inspected at [6f19abf](https://github.com/UtmostCreator/app-configs/commit/6f19abfe5d8faeefcd36c50899214ada5f215779))
-
-- [memory-limit.nix](../../../nix/modules/home/memory-limit.nix): standalone Linux app.slice drop-in, hard RAM 90% and swap 75%; no aggregate MemoryHigh.
-- [gui.nix](https://github.com/UtmostCreator/app-configs/blob/6f19abfe5d8faeefcd36c50899214ada5f215779/nix/modules/home/gui.nix#L371-L455) (the slice and the Ghostty drop-in have since moved to [terminal-memory-limits.nix](../../../nix/modules/home/terminal-memory-limits.nix)): shared app-terminals.slice RAM high/max 60%/70%, swap 25%; per Ghostty/VTE tab RAM high/max 40%/50%, swap 12%. AI remote-control units use matching individual limits and desktop slice placement. Keep X-SwitchMethod=keep-old: the [stability guide](../../platforms/nixos/desktop-stability.md) records the 24 November slice restart terminating all terminal tabs and remote-control services.
-- [Integrated Niri home](../../../nix/hosts/linux-niri/home.nix#L40-L46) omits the memory-limit import and legacy GUI declarations; [T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md) already owns correction, coverage and bounded VM proof. The omission is source evidence, not proof of live state.
-- [Vicinae](../../../nix/modules/home/vicinae.nix) runs a user service; [launch helper](../../../nix/modules/home/scripts/vicinae-toggle-app.sh) delegates to it or executes Ghostty/Brave directly. The stability guide records apps sharing vicinae.service; the supplied audit reports previous victims in this cgroup. Existing-instance/D-Bus activation and descendants may bypass a newly created scope. Verify rather than infer.
-- [desktop-stability.nix](../../../nix/modules/nixos/desktop-stability.nix) deliberately defers broad oomd policies and leaves zram opt-in. [docker.nix](../../../nix/modules/nixos/docker.nix) owns the engine, not external projects' container budgets. The supplied audit reports four monitoring containers without memory caps; their Compose source is not identified in this repository.
-- [app-slice tests](../../../tests/bash/app-slice-memory-limit.bats) and [terminal tests](../../../tests/bash/terminal-memory-limits.bats) evaluate declared standalone Home Manager configuration; they do not assert effective kernel limits. [audit.sh](../../../ops/audit.sh) checks live user units, while [audit.nix](../../../nix/modules/home/audit.nix) runs that audit weekly. The shared [hm-switch.sh](../../../ops/lib/hm-switch.sh) and [update-all.sh](../../../ops/update-all.sh) own standalone activation and its reporting; use them rather than another updater.
-
-On systemd 260.1, the unit parser scales percentage-based `MemorySwapMax` against physical RAM. The manual for the same release describes scaling against swap capacity. The live GNOME host matched the implementation with 30.54 GiB physical RAM and 33.59 GiB active swap. [Unit parser](https://github.com/systemd/systemd/blob/v260.1/src/core/load-fragment.c#L3475-L3537) · [Versioned manual](https://github.com/systemd/systemd/blob/v260.1/man/systemd.resource-control.xml#L377-L391)
-
-| Cgroup | Configured MemorySwapMax | Kernel swap ceiling | Share of active swap |
-| --- | --- | --- | --- |
-| `app.slice` | 75% | 22.91 GiB measured | 68.2% |
-| `app-terminals.slice` | 25% | 7.64 GiB measured | 22.7% |
-| Individual terminal scope | 12% | About 3.66 GiB calculated | 10.9% calculated |
+A disposable Niri guest confirmed the limits in the kernel files. The physical laptop is not measured.
 
 Read `memory.swap.max` in bytes for the kernel-enforced ceiling. Evaluate finite ancestor ceilings and account for shared usage within those groups. Treat percent of active swap as a separate diagnostic derived from the byte ceiling and the active capacity. Keep the current values as the baseline.
-
-The live GNOME inspection placed GNOME Shell and Xwayland in `session.slice` and 37 Brave processes in a shared `vicinae.service` cgroup. That shows shared placement. At a common ancestor's ceiling, cgroup OOM can terminate another eligible workload in that group. Kernel allocations, other slices, containers and Nix daemon builders can also consume host memory before an application reaches its cap. The integrated Niri evaluation found neither the application drop-in nor the terminal slice. Runtime protection on the Niri host remains unverified.
 
 ## Research and alternatives
 
@@ -95,11 +88,57 @@ Community reports are qualitative, not proof of this host's root cause: [NixOS D
 6. Reuse audit.sh --live for read-only drift and capability checks; expose relevant diagnostics through the existing update owner after standalone activation. Integrated Niri uses its system-generation path, not sys-setup/standalone Home Manager. Keep activation, update progress and rollback ownership unchanged (ADR-0014, ADR-0049, ADR-0052). Weekly audit alone cannot detect rapid pressure; reuse the existing monitoring stack if it can collect host/cgroup data within a measured overhead budget. A minimal local probe is conditional on a demonstrated gap, not another monitoring daemon by default.
 7. Preserve existing oomd settings until placement and kill-domain safety are established. Treat high swap occupancy without stalls, especially zram, as an advisory capacity signal. Separate kernel global OOM, memcg OOM and systemd-oomd actions in reports. Never automatically kill by name or reprioritise all applications. No destructive stress tests on the daily host.
 
+### Preflight for protected heavy jobs (P0)
+
+Moved from ADR-0069 on 2026-12-22. Proposed, not built.
+
+The current
+[wrapper](../../../nix/modules/home/scripts/heavy-run.sh) checks the
+slice's `LoadState` and passes optional limits to systemd. It does not verify
+effective protection before dispatch. Validate the necessary cgroup controllers, slice and ancestor limits,
+requested per-service hard ceilings and the host's expected-swap policy.
+Detect unbounded or weaker effective protection and explain which guard
+failed. Check before queueing and recheck from the actual service cgroup
+before starting its payload. A loaded slice, inaccessible evidence, drift
+while queued or missing required swap must prevent a protected unattended
+launch. Respect a declared swap-free host and distinguish that policy from
+a job's `MemorySwapMax=0`. An explicit unbounded run is outside this
+protected launch path.
+
+Gate: Prove a loaded but unprotected slice cannot run the payload. Replay missing controllers, ineffective caps, missing expected swap, declared swap-free operation and protection lost during a queue wait in fixtures or a guest. Keep the existing queue and caps. Roll back a failed candidate to the known-good generation and treat unattended protected admission as unverified. [T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md) carries the work.
+
+### Memory protection for sessions
+
+Moved from ADR-0068 and ADR-0069 on 2026-12-22. Proposed, not built.
+
+- Trial a small `MemoryLow` budget for the session slices, separately and after collecting baseline data. It needs matching allocations on parent units, some of which the NixOS system configuration owns.
+- Reclaim protection must fit the hierarchy and be measured in a disposable guest.
+- Global `MemoryMin` reservations, RAM-percentage-based termination, swap cycling and cache dropping are outside the proposal. A failed command never triggers automatic data cleanup.
+- Keep current overcommit, swappiness, huge-page, scheduler, CPU affinity and filesystem journaling policy during these trials.
+
+### Nix build concurrency
+
+Moved from ADR-0069 on 2026-12-22. Proposed, not built.
+
+Compare cached and local Nix builds separately. Audit install, update and
+developer build entry points on NixOS and macOS. Prefer existing trusted
+caches. Trial bounded concurrency per invocation and record the effective
+builder policy and latency. Keep daemon-wide memory limits deferred.
+
+Niri maintenance already uses `--max-jobs 1 --cores 2`. This is a
+starting point for trials on uncovered build entry points. ADR-0052 covers
+update progress output only, so it does not own this question. The flags govern
+local build concurrency and suggest builder parallelism. The actual
+daemon workers are outside the user-level heavy-job slice.
+[Nix concurrency settings](https://nix.dev/manual/nix/2.34/command-ref/conf-file.html#conf-max-jobs)
+
+Gate: Compare cached and source builds with matched inputs and bounded concurrency. Record elapsed time, memory peaks, stall time and responsiveness in repeated runs. Revert per-entry-point flags on regression. A limit on the Nix daemon itself is a system change and needs its own ADR ([T-0076 plan, step 9](../../work/active/T-0076-heavy-job-isolation/plan.md)).
+
 ### Provisional observations and trial values
 
 Measure MemAvailable, active swap devices/size/use, swap-in/out, host and leaf PSI, memory.current/peak, memory.high/max, memory.swap.current/max, memory.events (including local vs hierarchical counters), oomd candidates and journal evidence. Record boot id, workload/unit identity and timestamps; distinguish counter reset, inaccessible controller, inactive scope and unsupported metric from zero. Limit collection cost, retention and alert repetition; never collect secrets or unrestricted command lines.
 
-Starting alert hypotheses, not universal defaults: swap 80%/95% advisory; host memory PSI full avg60 5%/15% warning/critical after a sustained interval (trial 2 consecutive one-minute samples); expected swap missing or a new global OOM immediately critical. PSI alerts need hysteresis and deduplication. Missing expected controller or effective limit is a blocker for an explicitly protected heavy run, not a reason to stop an interactive session. No automatic remediation.
+[ADR-0069](0069-workstation-resource-health-and-rollout.md#alert-rules) owns the alert thresholds. A missing expected controller or effective limit blocks an explicitly protected heavy run. It is not a reason to stop an interactive session.
 
 Example isolated Gradle trial, only after baseline and owner-approved admission: 3 GiB heap, 2 workers, parallel=false; 6 GiB high/8 GiB max/2 GiB swap scope. These values are hypotheses, not defaults. Check parent allowance and existing consumption; adjust for project and actual host capacity. Use a fresh/non-reused daemon and verify worker placement. Do not impose global Gradle settings in app-configs.
 
@@ -112,62 +151,16 @@ Example isolated Gradle trial, only after baseline and owner-approved admission:
 | P1 T-0064 / Linux Home Manager and integrated Niri | Reproduce missing integrated policy; reuse existing module and narrowly factor shared terminal declarations only if necessary. Extend app-slice-memory-limit.bats and terminal-memory-limits.bats for actual integrated configuration, not merely the standalone output. Preserve existing GNOME behaviour and keep-old policy. Reuse T-0030/T-0032 gates and T-0064 acceptance. |
 | P1 launch isolation / existing launcher and terminal owners | Inspect membership of direct/Vicinae/IDE/terminal/AI launches and existing-instance reuse. In bounded VM, kill one disposable leaf and prove sentinel workloads, launcher, compositor and locker remain alive. Preserve focus, clipboard, single-instance and remote-control lifecycle. Report any unisolated path, not a blanket PASS. |
 | P1 build/container owners | Same representative Gradle build before/after: record duration, peak group memory, pressure, worker/daemon placement and test results. Do not treat reduced throughput as a free gain. Locate monitoring Compose owner; apply per-service budgets only after baseline, validate real cgroups, health and persistent data. Treat rootful/rootless and Nix daemon placement explicitly. No new host-wide policy on evidence from a single project. |
-| P1 monitoring / existing monitoring owner | Replay synthetic samples for swap missing/restored, sustained vs transient PSI, reset/missing counter, local vs global OOM, and repeated alerts. Prove no extra process-kill or service restart side effects. Verify monitoring overhead and avoid unbounded logs or cardinality. |
-| P1 independent incident / desktop stability guide | Record versions and exact coredump signatures; correlate GJS/GTK crashes separately; only trial one implicated extension or component at a time with rollback. No GNOME removal or driver changes on the basis of the OOM report. |
 
 ### Safe verification and rollout
 
-Suggested commands, not executed (read-only; run on the relevant host; avoid sharing unsanitised logs):
-
-```bash
-free -h
-swapon --show
-vmstat 1 10
-cat /proc/pressure/memory
-systemd-cgls
-systemctl --user show app.slice app-terminals.slice \
-  -p ControlGroup -p MemoryHigh -p MemoryMax -p MemorySwapMax \
-  -p EffectiveMemoryMax -p MemoryCurrent -p MemoryPeak
-oomctl
-journalctl -k --since '2026-12-01' --grep='oom-kill|Out of memory|Killed process'
-docker stats --no-stream
-bash ops/audit.sh --live
-```
-
-If the journal is incomplete or access is denied, report the gap. For running workloads use /proc/PID/cgroup and read the corresponding cgroup files, with ancestor inspection and safe path resolution. A live mismatch can persist until a new scope/login; do not restart a parent slice or lower a hard cap below live usage to force it to apply.
-
-1. Baseline first: record exact generation/commit, memory/swap state, representative mixed workload, and known-good recovery path. Save work; confirm backup and an independent console/TTY. No live switch without approval.
-2. Evaluate and build the correct profile before activating; use the existing ownership validator and Niri VM/session tests per T-0064. Extend existing tests rather than add duplicate engines. Run affected Bats and flake checks; any ops/update-all.sh or ops/lib change requires the full Bats suite and caller audit under AGENTS.md.
-3. In a disposable bounded VM (T-0065 or equivalent), set a small child memory limit, finite allocation and timeout, and independent sentinels. Verify leaf memory.events.local/oom_kill and exit status, intact siblings/session and no global OOM. Exercise rollback, missing swap detection and stale unit detection without exhausting the physical host. Test an oomd action separately if changing oomd policy.
-4. Trial one workload at a time after owner approval, with reversible scope/config changes, then representative concurrent work. Stop and roll back on unexpected termination, sustained worsening stalls, failed builds, unhealthy containers or loss of operator access. Restore the prior reviewed generation/configuration through its owning path; a generation rollback does not recover killed processes or unsaved data. Defer slice changes until a safe session boundary.
-5. Observe seven representative days as an initial follow-up window, including the previous mixture of builds, agents, browsers and monitoring services; report workload coverage and every global/local/oomd event. No new global OOM is the initial outcome target, not proof of permanent prevention.
+The commands and staged procedure are in the [stability guide](../../platforms/nixos/desktop-stability.md#staged-memory-policy-rollout).
 
 STOP WHEN: T-0064's existing gates pass, expected swap loss and effective-limit drift are visible, bounded VM proof shows the intended workload failure domain, representative host workloads remain usable and rollback is proven. Remaining uncovered launch paths and external owners must be explicit. No additional memory daemon, global tuning, or new monitoring subsystem without a measured need.
 
 ## Consequences and unresolved decisions
 
 The proposal trades some peak parallelism and possible local workload failures for improved workstation availability. MemoryHigh can cause reclaim latency; caps must be calibrated rather than tightened blindly. The exact host memory policy, threshold values, launcher implementation, Gradle limits, Docker budgets, any MemoryLow protection and any compression or hardware upgrade require separate measured decisions. The swap command initiator remains unresolved. Docker labels identified the monitoring Compose source as `docker-compose.observability.yml` in the separate ai-monitoring checkout. Preserve the current Niri deployment/recovery authority in ADR-0049 and T-0064; this ADR does not amend other decisions, close a ticket, or authorise live changes.
-
-This is a documentation-only proposal. No workstation commands, Nix builds, regression tests, deployment or hardware experiments were executed in this review.
-
-## Follow-up evidence (2026-12-03, guest only)
-
-[T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md) imported the existing application limit and the shared terminal budget into the integrated Niri user without changing a percentage. It also placed swayidle, swaylock and the polkit agent in `session.slice`. A 4 GiB Niri guest on systemd 262.2 reported the declared percentages in the kernel files, including the swap ceilings with no swap device present. A 64 MiB leaf in the terminal slice absorbed a cgroup OOM while its sibling, the tab and the session kept running. The ticket lists the launch paths that were not exercised.
-
-This ADR stays proposed. The guest result covers the Niri row of the work table. The daily GNOME host items are unchanged: swap diagnosis, launch isolation through Vicinae, Gradle, containers, monitoring and the independent crashes.
-
-## Follow-up note (2026-12-07, desktop monitor trial)
-
-[T-0069](../../work/active/T-0069-memory-pressure-monitor/ticket.md) records the
-gap in the repository's audit and monitoring setup. The proposed trial uses a
-minute-scale, warn-only user timer and bounded local evidence. Both desktop
-profiles leave the timer disabled pending explicit host opt-in. The weekly live
-audit reuses those samples for capability and effective-limit drift reporting.
-The existing activation, resource-limit and swap owners retain responsibility
-for their policies. Stock Niri has a journal fallback. Any later change to
-memory protection, swap policy or oomd needs its own measured decision under
-this ADR. Status remains proposed. Guest delivery, overhead and daily-host
-acceptance are pending.
 
 ## Amendment (2026-12-19, heavy jobs)
 
@@ -176,3 +169,10 @@ transient service for expensive foreground jobs. It adds a separate slice with
 idle CPU weight, a hard memory ceiling and a one-job queue. Existing terminal and
 application limits, swap policy and oomd settings stay as they are. Status of
 this ADR remains proposed.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Accept items 1 (keep the current limits), 4 (never cycle swap automatically) and 7 (no new process killer, oomd unchanged) as decided, and leave items 3, 5 and 6 open? | Yes | All three keep current behaviour, and later records already rely on them |
+| Give VS Code its own memory limit? ([T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md)) | Not until its terminal runs in a separate scope | A hard limit on the shared scope ends every VS Code window |

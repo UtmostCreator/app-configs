@@ -1,6 +1,6 @@
 ---
 adr: 16
-title: "Native Windows Claude status line: the repo script through Git Bash, installed by the bootstrap"
+title: "Claude Code status line on native Windows"
 status: decided-unverified
 date: 2026-11-15
 platforms: [windows]
@@ -16,14 +16,20 @@ documentation:
   id: ADR-0016
   kind: adr
   status: decided-unverified
-  summary: "Native Windows Claude status line: the repo script through Git Bash"
+  summary: "Claude Code status line on native Windows"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0016: Native Windows Claude status line: the repo script through Git Bash, installed by the bootstrap
+# ADR-0016: Claude Code status line on native Windows
 Status: decided-unverified (owner decision 2026-11-16: "yes add claude statu line windows implement"; implemented, not yet run on this PC or seen in Windows Terminal) · Date: 2026-11-15 · Amends: ADR-0002, ADR-0006 · Sources: T-0052, code.claude.com/docs/en/statusline (Windows configuration)
+
+**Decision:** An opt-in bootstrap step, `-ClaudeStatusLine`, installs the repo's status line for Claude Code running on Windows.
+
+**Why:** The owner asked for it, and it reuses the same script as Linux and WSL.
+
+**Still open:** The first real run and a look at it in Windows Terminal (T-0052, T6 and H1).
 
 Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (bounded Windows surface; owner decision above). Amends ADR-0002 and ADR-0006. Their consequence lines are added with this record. Plan: `docs/work/active/T-0052-windows-claude-statusline/plan.md`.
 

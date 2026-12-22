@@ -1,6 +1,6 @@
 ---
 adr: 7
-title: "Safety net: restore points, exports, pinned downloads, state reports"
+title: "WSL setup recovery: restore points, exports and pinned downloads"
 status: decided
 date: 2026-11-15
 platforms: [windows, wsl]
@@ -16,14 +16,20 @@ documentation:
   id: ADR-0007
   kind: adr
   status: decided
-  summary: "Safety net: restore points, exports, pinned downloads, state reports"
+  summary: "WSL setup recovery: restore points, exports and pinned downloads"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0007: Safety net: restore points, exports, pinned downloads, state reports
-Status: decided (restore-point step observed on a real install 2026-11-15 with a pre-commit build of bootstrap.ps1; see [evidence](../../work/active/T-0047-nixos-wsl/evidence/h1-elevated-run-2026-11-15.md) and [expected results](../../platforms/wsl/expected-results.md) row 1) · Date: 2026-11-15 · Sources: T-0047 ticket (Recovery) and plan, docs/platforms/wsl/windows-and-wsl.md (Restore points)
+# ADR-0007: WSL setup recovery: restore points, exports and pinned downloads
+Status: decided (built; restore-point step observed on a real install 2026-11-15 with a pre-commit build of bootstrap.ps1; see [evidence](../../work/active/T-0047-nixos-wsl/evidence/h1-elevated-run-2026-11-15.md) and [expected results](../../platforms/wsl/expected-results.md) row 1) · Date: 2026-11-15 · Sources: T-0047 ticket (Recovery) and plan, docs/platforms/wsl/windows-and-wsl.md (Restore points)
+
+**Decision:** Take a restore point and exports before changing Windows or WSL, and import only a pinned, hash-checked image.
+
+**Why:** Windows, `/etc/nixos` and the whole distro each need their own way back.
+
+**Still open:** No restore has been recorded. Import a before-setup export as a second distro and note the result in T-0047.
 
 ## Decision
 - A Windows restore point before installing WSL.

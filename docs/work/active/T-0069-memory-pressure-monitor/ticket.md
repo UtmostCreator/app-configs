@@ -15,7 +15,12 @@ documentation:
 Opened 2026-12-07 · Source: local · Child of T-0068 · Status: implementation for owner review
 
 Add warn-only observation on standalone GNOME and integrated Niri under
-[ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md).
+[ADR-0069](../../../architecture/decisions/0069-workstation-resource-health-and-rollout.md),
+which owns the monitor and its alert rules.
+[ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md)
+owns the limits, and
+[ADR-0064](../../../architecture/decisions/0064-niri-resource-monitoring.md)
+owns the interactive tools. The monitor is built. No host enables it.
 Take a week of representative measurements before adopting the trial thresholds.
 
 ## Gap check on a381fcd4
@@ -45,3 +50,26 @@ The kernel documents `memory.high` for groups that something monitors, and the
 terminal slice has such a limit while this monitor is not active. That raises the
 value of the trial. Include `app-heavy.slice` in the sampled groups; it is active since
 [T-0076](../T-0076-heavy-job-isolation/ticket.md).
+
+## Open sampler gaps (2026-12-22)
+
+ADR-0069 proposes these changes. None is built.
+
+- Sample `app-heavy.slice` and `heavy-run-*.service`.
+- Read CPU pressure.
+- Keep a disk-counter baseline on quiet samples, so the first anomaly has I/O deltas.
+
+## Note moved from ADR-0054 (written 2026-12-07)
+
+ADR-0069 now owns the monitor. This is the earlier wording, kept as history.
+
+[T-0069](../T-0069-memory-pressure-monitor/ticket.md) records the
+gap in the repository's audit and monitoring setup. The proposed trial uses a
+minute-scale, warn-only user timer and bounded local evidence. Both desktop
+profiles leave the timer disabled pending explicit host opt-in. The weekly live
+audit reuses those samples for capability and effective-limit drift reporting.
+The existing activation, resource-limit and swap owners retain responsibility
+for their policies. Stock Niri has a journal fallback. Any later change to
+memory protection, swap policy or oomd needs its own measured decision under
+this ADR. Status remains proposed. Guest delivery, overhead and daily-host
+acceptance are pending.

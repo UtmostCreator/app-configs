@@ -47,10 +47,15 @@ This is source evidence, not an inventory of the running physical session.
 
 Related decisions: [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md),
 [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md),
-[ADR-0046](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md) (G06),
+[ADR-0046](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md) (one owner per component),
 [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md),
 [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md).
 The shell trial order and launcher comparison remain unchanged.
+
+This ticket is the only full record of the proposal; ADR-0027 links here. It is
+specific to Niri and changes no Windows or macOS decision. The
+[Niri desktop register](../../../platforms/nixos/niri-desktop-register.md) tracks
+gap G06, which this ticket does not close.
 
 ## Options and proposed design
 

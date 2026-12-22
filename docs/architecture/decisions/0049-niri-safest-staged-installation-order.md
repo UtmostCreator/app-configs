@@ -25,9 +25,15 @@ documentation:
 # ADR-0049: Staged installation and recovery of linux-niri
 Status: decided-unverified · Date: 2026-11-22
 
+**Decision:** Install `linux-niri` in four gates: build, install to a blank virtual disk, prove recovery, then accept the laptop. Do not skip a failed gate.
+
+**Why:** Each gate finds faults while the working GNOME PC is still available.
+
+**Still open:** Gates A to C pass in guests. The laptop is installed and boots, but recovery (gate C) and daily use (gate D) are not proven there. That first install used a separate helper that differed from the published walkthrough, so the maintained installer has not run on the laptop ([incident record](../../work/active/T-0032-niri-trial-session/physical-install-2026-11-24.md)).
+
 Amended by ADR-0051 (2026-12-05): complete the installation, recovery and migration gates for Btrfs under T-0066. Keep ext4 as the default until the owner accepts physical Btrfs use and confirms that every deployed Niri machine can operate without ext4. The gates below continue to apply to ext4 installations. Use a fresh approved destination for Btrfs.
 
-**Laptop delivery · 24 November 2026 · 67% (4/6) · P0 · high complexity.** Locked system built. Blank-disk VM booted. Offline VM rescue passed. The physical installation and cold boot are operator-verified. Bind the complete artifact record to the destination and recover the known-good generation on the laptop. Keep the verified installer available through the first physical recovery. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Laptop delivery · 24 November 2026 · 67% (4/6) · P0 · high complexity.** Locked system built. Blank-disk VM booted. Offline VM rescue passed. The physical installation and cold boot are operator-verified. Bind the complete artifact record to the destination and recover the known-good generation on the laptop. Keep the verified installer available through the first physical recovery. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
 
 ## Decision
 
@@ -56,7 +62,7 @@ Record each result in T-0032 with the environment (build, disposable VM or lapto
 
 ## Shell trial and daily workflows
 
-Trial Dux first, then Noctalia if needed. Select the first candidate that passes the required workflows, reproduces its configuration with pinned assets, respects service ownership and recovers after a crash. The shell owns the bar, tray, notifications and OSD. Keep Vicinae as launcher and clipboard-history provider during the trial. Keep lock/idle and polkit independent of the shell. [ADR-0013](0013-desktop-shell-bar-notifications-trial.md) · [ADR-0045](0045-niri-windows-like-desktop-shell-ux.md)
+Trial Dux first, then Noctalia if needed. Select the first candidate that passes the required workflows, reproduces its configuration with pinned assets, respects service ownership and recovers after a crash. The shell owns the bar, tray, notifications and OSD. Keep Vicinae as launcher and clipboard-history provider during the trial. Keep lock/idle and polkit independent of the shell. [ADR-0013](0013-desktop-shell-bar-notifications-trial.md)
 
 Record an incorrect and a successful unlock, suspend and resume, and a monitor reconnect while locked. Share a window and a monitor in the real browser/call app, open and save via the GTK chooser, and retrieve a dummy credential after cold login. Stop the shell and check that windows, locking and authentication still work. With multiple Code projects open, select and focus the requested one. Try sensitive-window capture exclusion using dummy content before introducing the vault. Optional greeters and replacement portal or credential providers follow this trial. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) · [ADR-0048](0048-niri-launcher-vscode-project-workflows.md)
 
@@ -65,3 +71,9 @@ Record an incorrect and a successful unlock, suspend and resume, and a monitor r
 Keep the repository commit, its exact lockfile, host output, destination-hardware revision, installer image and checksum, resulting system store path, and recovery instructions together. Keep `system.stateVersion` and `home.stateVersion` as compatibility settings. Dependency updates receive separate review. Archive the flake inputs and copy the built closure and installer dependencies separately when preparing offline recovery.
 
 An installed generation recovers declared software and configuration. Restore a project tree, a test copy of the KeePassXC database, required application data and access-recovery material from an independent Kopia repository. Keep credentials and the recovery identity outside the disk being recovered. Move personal data after these restore tests, hardware checks and daily workflows pass. [Backup decision](0033-communication-sync-notes-and-backup.md)
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Do you confirm this staged order? The status changed from `proposed` to `decided-unverified` on 2026-11-24 without a recorded approval. | Yes | The laptop has been installed since, and the remaining gates depend on this order. |

@@ -63,24 +63,24 @@ free/freemium/paid label per OS and the reason it was picked or skipped.
 > from `gui.nix`. Linux equivalents (if wanted) would be a separate slice
 > (e.g. `albert`/`ulauncher` for a launcher, `i3`/`sway`/`hyprland` for tiling).
 
-## Tool-selection decisions (recorded, not built)
+## Tool-selection decisions and what is built
 
-Owner decisions of 2026-11-16 are recorded in the ADRs below. **None of these
-changes what this repo installs yet**: the tables above and below still show
-what is built. Each row becomes true only when its follow-up change lands.
+Owner decisions of 2026-11-16 are recorded in the ADRs below. The last column says
+what the repo declares today. On Windows, "manifest" means an entry in
+`ops/windows/winget/`, which the user imports by hand (ADR-0043).
 Parity and profile rules: ADR-0021 (`docs/architecture/decisions/0021-cross-platform-parity-and-profiles.md`).
 
 | Decision (status: decided-unverified unless noted) | ADR | Built today? |
 | --- | --- | --- |
-| Brave stable everywhere (replaces the macOS beta cask) | 0022 | no; the table above is still current |
-| KeePassXC primary, Bitwarden allowed, `op` for dev secrets | 0023 | partial (KeePassXC on linux-desktop only) |
-| Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows (permanent, exempt); Sequel Ace kept (decided) | 0024 | no |
+| Brave stable everywhere (replaces the macOS beta cask) | 0022 | yes on Linux and macOS (cask `brave-browser`); Windows manifest |
+| KeePassXC primary, Bitwarden allowed, `op` for dev secrets | 0023 | partial (KeePassXC on linux-desktop and linux-niri, and in the personal Windows manifest) |
+| Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows (permanent, exempt); Sequel Ace kept (proposed, owner to confirm) | 0024 | partial (Sequel Ace cask; HeidiSQL in both Windows manifests; no Beekeeper Studio or DBeaver) |
 | Raycast on Windows (both profiles); PowerToys (native exception) | 0027 | no (Windows apps are a manual list) |
-| GrandPerspective (macOS) and WizTree (Windows personal) as native exceptions | 0028 | GrandPerspective only (cask above) |
-| No Tailscale on work hosts; WinSCP on Windows | 0029 | no |
-| Remove code2prompt and files-to-prompt after the audit gate | 0032 | no, both are still installed |
-| Kopia plus Time Machine for backup | 0033 | no |
-| Flameshot (Windows personal), Preview (macOS PDF), Edge PDF, IINA, Paint.NET | 0036 | no |
+| GrandPerspective (macOS) and WizTree (Windows personal) as native exceptions | 0028 | GrandPerspective cask; WizTree in the personal Windows manifest |
+| No Tailscale on work hosts; WinSCP on Windows | 0029 | WinSCP in both Windows manifests; Tailscale is on by default only on linux-desktop |
+| Remove code2prompt and files-to-prompt after the audit gate | 0032 | no, both are still installed; the audit has not run |
+| Kopia plus Time Machine for backup | 0033 | partial (Kopia installed on linux-niri only; no repository or schedule) |
+| Flameshot (Windows personal), Preview (macOS PDF), Edge PDF, IINA, Paint.NET | 0036 | partial (Preview is set as the macOS PDF default; Flameshot and Paint.NET in the personal Windows manifest; Edge is built in; no IINA) |
 
 ## CLI tools (Nix on every OS)
 

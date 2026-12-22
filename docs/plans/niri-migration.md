@@ -25,7 +25,7 @@ Build one locked `nixosConfigurations.linux-niri` for the laptop, with a dedicat
 | D | Older laptop first | Boot the USB and check 64-bit UEFI, storage, graphics and network before writing. Repeat installation and recovery there. Check GPU, outputs, input, Wi-Fi, audio, lock and suspend on each laptop selected for daily use. |
 | Daily use | Shell, workflows, then personal state | Trial Dux then Noctalia, accept the first passing candidate. Use dummy data for multi-window Code, sharing and capture tests. Open restored Kopia copies before enrolling sync or migrating the real vault. |
 
-[ADR-0046](../architecture/decisions/0046-niri-desktop-installation-decision-register.md) names the component owners. [T-0032](../work/active/T-0032-niri-trial-session/ticket.md) holds acceptance and evidence. [ADR-0049](../architecture/decisions/0049-niri-safest-staged-installation-order.md) governs installation order.
+The [Niri desktop register](../platforms/nixos/niri-desktop-register.md) names the component owners. [T-0032](../work/active/T-0032-niri-trial-session/ticket.md) holds acceptance and evidence. [ADR-0049](../architecture/decisions/0049-niri-safest-staged-installation-order.md) governs installation order.
 
 At every milestone run the functional check and record a comparable performance sample. Repeat on the same hardware and inputs after a change, and keep a measured improvement only if the workflow still passes. [Performance baselines](../work/active/T-0032-niri-trial-session/ticket.md#performance-at-each-milestone)
 
@@ -36,7 +36,7 @@ At every milestone run the functional check and record a comparable performance 
 | First install | Claude Code, Codex CLI, Git, networking CLI, native Niri, Ghostty, Vicinae, brightnessctl, playerctl, PipeWire/WirePlumber, xwayland-satellite | Build from the target package set. Check console networking, keys and graphical startup without downloads. |
 | Authentication and portals | greetd/tuigreet, swaylock/swayidle, one polkit agent, GNOME Keyring, GNOME ScreenCast portal and GTK chooser | Verify actual PAM, D-Bus, file selection and screen-sharing behaviour. Keep these providers through shell trials. |
 | Daily applications | Browser and Code, KeePassXC and Kopia, file manager, Obsidian, communication tools, Android Studio, diagnostics and screenshot tools | Audit against the individual app ADRs. Install needed packages separately from enabling machine-specific accounts or background jobs. Verify the MIME handler and application itself. |
-| Optional desktop features | Bar, notifications, tray, OSD, clipboard and window actions | Follow ADR-0045 and ADR-0048. Pin shell assets and plugins; keep one owner per function and test service crash/restart. |
+| Optional desktop features | Bar, notifications, tray, OSD, clipboard and window actions | Follow ADR-0013 and ADR-0048. Pin shell assets and plugins; keep one owner per function and test service crash/restart. |
 
 Prebuild the [daily workflow packages](../../nix/hosts/linux-niri/workflow-apps.nix) with `nix build --no-link --no-update-lock-file ./nix#niri-workflow-apps`. This output groups the actual locked packages for offline copying. It neither installs a profile nor starts a client. After recovery, add the chosen packages to the integrated home in a reviewed generation. Configure sharing, sync and application accounts separately.
 

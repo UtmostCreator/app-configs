@@ -1,6 +1,6 @@
 ---
 adr: 27
-title: "Launcher, clipboard, window management, input and macOS UX: Raycast on Windows, PowerToys"
+title: "Launcher, clipboard, window and input tools by platform"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
@@ -16,14 +16,22 @@ documentation:
   id: ADR-0027
   kind: adr
   status: partly-decided
-  summary: "Launcher, clipboard, window management, input and macOS UX: Raycast on Windows, PowerToys"
+  summary: "Launcher, clipboard, window and input tools by platform"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0027: Launcher, clipboard, window management, input and macOS UX: Raycast on Windows, PowerToys
-Status: partly-decided (the Windows launcher and the PowerToys exception are decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 (reverses the "Raycast/Vicinae/PowerToys Run" launcher discard; resolves the launcher, PowerToys and Ditto items) · Sources: tool-selection design round 3
+# ADR-0027: Launcher, clipboard, window and input tools by platform
+Status: partly-decided (the Windows launcher and the PowerToys exception are decided-unverified, owner 2026-11-16; the other rows are proposed) · Date: 2026-11-16 · Amends: ADR-0011 (reverses the "Raycast/Vicinae/PowerToys Run" launcher discard; resolves the launcher, PowerToys and Ditto items) · Sources: tool-selection design round 3
+
+**Decision:** Raycast is the Windows launcher on personal and work PCs. PowerToys is an approved Windows exception.
+
+**Why:** the owner chose "Raycast in both". PowerToys adds window zones and key remapping that no shared tool offers on Windows.
+
+**Still open:** the Linux and macOS rows are proposals. The permanent Niri launcher and clipboard history belong to [ADR-0048](0048-niri-launcher-vscode-project-workflows.md).
+
+**Built so far:** Raycast and PowerToys are optional manual installs in [apps.md](../../platforms/windows/apps.md), in neither winget manifest. Vicinae on Linux and the macOS tools are declared ahead of the decision; the owner has not confirmed them.
 
 **Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · medium complexity.** Vicinae service exercised. Clipboard command invoked in guest. Launch a known application via search, then retrieve a known clipboard item. A welcome window can satisfy the current window-title check. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
@@ -39,13 +47,13 @@ One status per row.
 | Job | L / M / Win | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
 | Launcher, Windows | n/a / n/a / Raycast for Windows (2.0, winget, all unverified) | Flow Launcher; PowerToys Command Palette | P+W | DU (owner "Raycast in both") | Manual. Discard Listary and Ueli. The Command Palette dock overlaps TrafficMonitor Lite |
-| Launcher, Linux and macOS | Vicinae / Raycast (ungrouped cask, `nix/modules/darwin/homebrew.nix:58`) / n/a | Vicinae macOS beta (unverified); Ueli | P+W | Pr | Record |
+| Launcher, Linux and macOS | Vicinae / Raycast (ungrouped cask, `nix/modules/darwin/homebrew.nix`) / n/a | Vicinae macOS beta (unverified); Ueli | P+W | Pr | Record |
 | Raycast on W | allowed on every OS; AI and cloud sync off unless the employer allows (ADR-0021 P3b screening) | none | W | Pr | Record |
-| Clipboard | deferred to ADR-0013 / Raycast / Win+V (P+W); Raycast | CopyQ; Ditto (discard) | P+W | Pr | Record |
-| Window management | GNOME (ADR-0012) / AeroSpace and AltTab (`nix/modules/darwin/homebrew.nix:61-62`) / Snap and FancyZones | Rectangle; yabai; GlazeWM (stays discarded) | P+W | Pr | Record |
-| Remap | keyd (system) / Karabiner and LinearMouse (macInput, kept as is on the W macOS host per ADR-0021 P4) / PowerToys Keyboard Manager if needed | Kanata; AutoHotkey and SharpKeys (discard) | P+W | Pr | Record |
+| Clipboard | Vicinae for now; the permanent provider is ADR-0048's / Raycast / Win+V (P+W); Raycast | CopyQ; Ditto (discard) | P+W | Pr | Record |
+| Window management | GNOME (ADR-0012) / AeroSpace and AltTab (`nix/modules/darwin/homebrew.nix`) / Snap and FancyZones | Rectangle; yabai; GlazeWM (stays discarded) | P+W | Pr | Record |
+| Remap | keyd, on the existing desktop only: `/etc/nixos` imports a copy of `nix/modules/nixos/keyd-f1-remap.nix` by hand, and `linux-niri` does not import it / Karabiner and LinearMouse (macInput, kept as is on the W macOS host per ADR-0021 P4) / PowerToys Keyboard Manager if needed | Kanata; AutoHotkey and SharpKeys (discard) | P+W | Pr | Record |
 | PowerToys (Ex) | none / none / windowsUtilities | none | P+W | DU | Manual |
-| macOS UX (OS) | none / BetterDisplay (`nix/modules/darwin/homebrew.nix:63`), Ice (`:81`), NoTunes (`:82`) | Bartender; Rectangle Pro | P+W | Pr | Record |
+| macOS UX (OS) | none / BetterDisplay, Ice, NoTunes (`nix/modules/darwin/homebrew.nix`) | Bartender; Rectangle Pro | P+W | Pr | Record |
 
 ## R1 test for the Ex row: PowerToys
 - (a) licence: free, MIT, for both profiles.
@@ -56,46 +64,30 @@ One status per row.
 - On W, turn off Mouse Without Borders (LAN listener, unverified) and Advanced Paste's AI (unverified).
 
 ## Consequences
-- ADR-0011's launcher discard is reversed for Windows only. Nothing is installed by this ADR; winget ids and the Raycast Windows release are unverified.
+- ADR-0011's launcher discard is reversed for Windows only. Winget ids and the Raycast Windows release are unverified.
 
+## Niri
 
-## Niri-specific research amendment (2026-11-22)
+This section does not change the Windows Raycast or PowerToys choices. Other records hold most of the Niri work:
 
-This is **not** a change to the previously decided Windows Raycast or PowerToys choices. For the Niri desktop, the permanent launcher is **open**: [ADR-0048](0048-niri-launcher-vscode-project-workflows.md) compares **Vicinae, Walker, Albert, Ulauncher, Rofi and shell-integrated launchers** on commands/extensions, clipboard, window switching and VS Code recent project opening. Both the existing standalone desktop and the dedicated Niri home include Vicinae. The installed Niri KDL binds Alt+Space to the launcher, Alt+V to clipboard history and Alt+E to the pinned VS Code recents extension. The permanent choice depends on the daily-workflow tests.
+- **Launcher, clipboard history and VS Code projects:** [ADR-0048](0048-niri-launcher-vscode-project-workflows.md). If Vicinae, Elephant and the shell's history all fail, cliphist, clipse or CopyQ are the fallback. Run exactly one service.
+- **Window control:** native Niri IPC and [T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md), then Dux or Noctalia taskbar integration. No GNOME D-Bus helper on Niri.
+- **Clean-up of copied text:** the owner asked for automatic removal of ChatGPT anchors and tracking parameters. [T-0075](../../work/active/T-0075-clipboard-sanitisation/ticket.md) holds the proposal. It keeps clipboard history and text clean-up separate.
+- **Automatic text expansion:** [ADR-0062](0062-linux-system-wide-text-expansion.md), a proposal.
+- **GNOME launcher and top-bar extensions:** not required on Niri unless [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) proves an exception.
+
+Two topics stay here:
 
 | Niri function | Preferred investigation, not an installation decision |
 |---|---|
-| Launcher with project search | Vicinae against Walker/Albert/Ulauncher/Rofi/shell; preserve actual VS Code folders and workspaces |
-| App and per-window control | Native Niri IPC and T-0031, then Dux/Noctalia taskbar integration; no GNOME DBus helper on Niri |
-| Clipboard history | Vicinae versus the Elephant clipboard provider and the selected shell's history (ADR-0048); cliphist, clipse or CopyQ only as a fallback if those fail; exactly one service |
 | Input and special characters | Native Niri KDL + XKB/Compose; Fcitx5 or IBus only if required by actual text-input use |
 | URI/desktop activation | The existing mutable `mimeapps.list` owner (`nix/modules/home/default-apps.nix`, which avoids `xdg.mimeApps` on purpose so GNOME can still write defaults), checked with `xdg-mime query`, `xdg-open`, desktop entry and custom URI tests; not a new command dispatcher |
 
-GNOME's launcher/top-bar extensions are not required in the eventual Niri session unless a functional exception is proven under [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md). [ADR-0046](0046-niri-desktop-installation-decision-register.md) holds gaps G05/G06/G19/G20/G23.
+The [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) holds gaps G05, G06, G19, G20, G23 and G33.
 
-### Proposed follow-up: ADR-0062 (2026-12-08)
+## Open decisions
 
-[ADR-0062](0062-linux-system-wide-text-expansion.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.
-
-### Proposed follow-up: Niri clipboard sanitisation (2026-12-16)
-
-The owner requested automatic removal of ChatGPT Mermaid anchors and tracking
-parameters from copied text, including embedded occurrences. [T-0075](../../work/active/T-0075-clipboard-sanitisation/ticket.md)
-records the proposed implementation and acceptance gates.
-
-- Keep clipboard **history** and **text transformation** separate. Vicinae
-  stays the single history owner during the Dux → Noctalia trial under ADR-0013;
-  the permanent provider remains open under ADR-0048 and ADR-0046 G06.
-- Trial a stateless, Niri-only, Home Manager-managed text sanitiser using the
-  pinned wl-clipboard event transport and a small pure filter. No second
-  history database, no CopyQ installation, no change to the existing portable
-  clipcopy contract, no additional shell or launcher selection.
-- Preserve non-matching text, other MIME types, sensitive selections and
-  normal history. A plain-text watcher can race a fast copy/paste, can expose
-  the raw entry to history, and cannot preserve all rich clipboard formats
-  through wl-copy alone. Do not activate until T-0075 safety, history and
-  performance checks pass. Consider source-level browser sanitisation if
-  those limitations block the required ChatGPT workflow.
-
-This is a proposed Niri-only refinement, not a change to the Windows/macOS
-decisions, an implemented feature or a closure of G06.
+| Question | Recommended | Why |
+|---|---|---|
+| Accept the proposed Linux and macOS rows? | Yes, except the Niri launcher and clipboard | They record what is installed. ADR-0048 decides those two on Niri. |
+| Does the Niri laptop need the keyd function-key remap? | Only if F1 does not arrive on that keyboard (G33) | The module adds a system service for one hardware quirk. |

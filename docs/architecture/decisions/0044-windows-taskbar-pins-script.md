@@ -1,6 +1,6 @@
 ---
 adr: 44
-title: "Windows taskbar: a user-run script pins the profile's apps and unpins Edge, Copilot and Outlook"
+title: "Windows taskbar: pin and unpin apps with a user-run script"
 status: decided-unverified
 date: 2026-11-21
 platforms: [windows]
@@ -16,14 +16,20 @@ documentation:
   id: ADR-0044
   kind: adr
   status: decided-unverified
-  summary: "Windows taskbar: a user-run script pins the profile's apps and unpins Edge, Copilot and Outlook"
+  summary: "Windows taskbar: pin and unpin apps with a user-run script"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0044: Windows taskbar: a user-run script pins the profile's apps and unpins Edge, Copilot and Outlook
+# ADR-0044: Windows taskbar: pin and unpin apps with a user-run script
 Status: decided-unverified 2026-11-21 (owner: "add pins for task panel for the apps we install that are avaiable and if we can add script to unpin from it copilot and edge as well as outlook"; the pin policy is not yet confirmed on Windows 11 Home) · Date: 2026-11-21 · Cites: ADR-0019 (Windows additions need an ADR and an owner decision) · Amends: ADR-0011 (registry tweaks: two HKCU policy values) · Sources: [Configure pinned apps on the taskbar](https://learn.microsoft.com/en-us/windows/configuration/taskbar/pinned-apps) (read 2026-11-21), `Get-StartApps` and the shell verbs on this PC (Windows 11 Home 26H2, build 26300)
+
+**Decision:** The owner runs `ops/windows/taskbar.ps1` by hand. It can pin the profile's apps and unpin Edge, Copilot and Outlook.
+
+**Why:** The owner asked for a script. Windows offers no pin command, so pinning uses the Start layout policy.
+
+**Still open:** The script is built, but no real `-Pin` or `-Unpin` run is recorded. The policy may not work on Windows 11 Home.
 
 ## Decision
 - `ops/windows/taskbar.ps1`, run by hand in Windows PowerShell 5.1. No other repo script, WSL or CI runs it (CI runs only its stubbed tests).

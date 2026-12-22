@@ -1,6 +1,6 @@
 ---
 adr: 68
-title: "Separate budget and native queue for heavy developer jobs"
+title: "Heavy developer jobs: own resource limits and one-at-a-time queue"
 status: decided-unverified
 date: 2026-12-19
 platforms: [linux, nixos]
@@ -10,20 +10,26 @@ forbids: [kill-by-process-name, live-host-stress-test, secret-values-in-unit-env
 amends: [54]
 supersedes: []
 superseded_by: []
-related: [37, 64, T-0064, T-0067, T-0068, T-0069, T-0076]
+related: [37, 64, 69, T-0064, T-0067, T-0068, T-0069, T-0076]
 documentation:
   schema_version: 1
   id: ADR-0068
   kind: adr
   status: decided-unverified
-  summary: "Separate budget and native queue for heavy developer jobs"
+  summary: "Heavy developer jobs: own resource limits and one-at-a-time queue"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0068: Separate budget and native queue for heavy developer jobs
+# ADR-0068: Heavy developer jobs: own resource limits and one-at-a-time queue
 Status: decided-unverified · Date: 2026-12-19 (owner accepted the revised proposal; active on the GNOME desktop, daily-host checks pending)
+
+**Decision:** Run each heavy job through `heavy-run`. Jobs get their own slice with low CPU priority and a hard memory limit, and run one at a time.
+
+**Why:** Builds and tests shared a budget with terminals and AI sessions, so one overload could slow them all.
+
+**Still open:** The slice is active on the GNOME desktop and passed the guest test. The baseline, the seven-day trial and the first real caller are pending in [T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md).
 
 ## Context
 
@@ -55,13 +61,13 @@ memory only. This ADR amends it with CPU priority and queueing.
    order. If the kernel kills part of a job at the memory ceiling, the whole job
    ends (`OOMPolicy=kill`).
 4. Leave existing terminal limits unchanged until the new slice is measured.
-5. Protect sessions as well as capping jobs. Evaluate a modest `MemoryLow` for
-   the session slices. It needs matching allocations on parent units, some of
-   which the NixOS system configuration owns.
+5. Protect sessions as well as capping jobs.
+   [ADR-0054](0054-linux-memory-pressure-and-workload-isolation.md#memory-protection-for-sessions)
+   owns the open `MemoryLow` question.
 6. Treat temperature as a separate control: a lower power profile during heavy
    work. CPU limits are for responsiveness.
-7. Decide separately whether systemd-oomd may kill a job in this slice.
-   ADR-0054 item 7 keeps oomd settings unchanged until isolation is proven.
+7. Leave systemd-oomd off for this slice. ADR-0054 item 7 owns any later
+   change to oomd.
 8. Keep the slice inside `app.slice` for now. Idle weight does not apply against
    the compositor in `session.slice`, but the shared 90% memory limit stays.
    T-0076 compares this with a higher session weight and with a slice outside
@@ -97,9 +103,13 @@ memory only. This ADR amends it with CPU priority and queueing.
 - At the ceiling the kernel reclaims memory before it kills. A job can thrash for
   a while first, and the extra disk activity is not limited.
 - `--setenv` values are visible in unit properties. Pass an allowlist of names
-  and never pass secrets.
-- Where the slice is missing, such as macOS, `heavy-run` refuses with exit 69.
-  `--allow-unbounded` runs the command without limits and says so.
+  and never pass secrets. The job also inherits the systemd user manager's
+  environment, so the allowlist does not isolate secrets.
+- `heavy-run` is installed only on Linux profiles that include the heavy slice.
+  macOS does not have the command.
+- If the slice is not loaded, `heavy-run` refuses with exit 69.
+  `--allow-unbounded` runs the command without limits and says so, but still
+  refuses when the call asks for a job limit.
 - If `heavy-run` itself is killed with SIGKILL, its job keeps running until it
   ends or its unit is stopped.
 
@@ -124,9 +134,20 @@ Unknown kernel readings remain unknown. The report omits arguments, environment
 values and command output. Callers can retain the stderr report alongside their
 test results.
 
-The host-wide warn-only monitor and its rollout stay under
-[ADR-0064](0064-niri-resource-monitoring.md) and
+The host-wide warn-only monitor and its alert rules stay under
+[ADR-0069](0069-workstation-resource-health-and-rollout.md) and
 [T-0069](../../work/active/T-0069-memory-pressure-monitor/ticket.md).
 Application-level allocation and test-runner fixes belong to the workload owner.
 The disposable Niri VM checks OOM attribution, descendant cleanup and session
 survival. The representative host trial remains an open acceptance check.
+
+Later ideas for admission, task limits, I/O and job history are proposed in
+[T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md#proposed-follow-ups-moved-from-adr-0069-2026-12-22).
+None is part of this decision.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Does heat or noise need a target? | Only if it bothers you. Then use a lower power profile during heavy work | The reported temperature was below the published limit for that CPU family |
+| Who moves `advanced-gym` and `restsift` onto `heavy-run`? | Each repository, in its own ticket, after one trial caller here | Work started without `heavy-run` is not bounded |

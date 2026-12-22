@@ -1,29 +1,39 @@
 ---
 adr: 28
-title: "Files: file managers, disk usage, duplicates and archives"
+title: "Disk usage, duplicate finders and archives by platform"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
-areas: [file-managers, disk-usage, archives, tool-selection]
+areas: [disk-usage, duplicates, archives, tool-selection]
 permits: [grandperspective-exception, wiztree-personal-exception]
-forbids: []
+forbids: [automatic-duplicate-deletion]
 amends: [11]
 supersedes: []
 superseded_by: []
-related: [19, 21, 46, 47, 49, T-0042]
+related: [19, 21, 43, 55, 56, 79, T-0042]
 documentation:
   schema_version: 1
   id: ADR-0028
   kind: adr
   status: partly-decided
-  summary: "Files: file managers, disk usage, duplicates and archives"
+  summary: "Disk usage, duplicate finders and archives by platform"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0028: Files: file managers, disk usage, duplicates and archives
-Status: partly-decided (the two disk-usage exceptions are decided-unverified, owner 2026-11-16; the other rows are proposed; nothing here is built) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the T-0042 Q8 7-Zip item) · Sources: tool-selection design round 3
+# ADR-0028: Disk usage, duplicate finders and archives by platform
+Status: partly-decided (the two disk-usage exceptions are decided-unverified, owner 2026-11-16; the other rows are proposed) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the T-0042 Q8 7-Zip item) · Sources: tool-selection design round 3
+
+**Decision:** GrandPerspective shows disk usage on macOS, and WizTree on personal Windows PCs.
+
+**Why:** each is a native app that fills a named gap. WizTree is free for personal use only, so it is not allowed on work PCs.
+
+**Still open:** the other rows are proposals. File managers are in [ADR-0079](0079-file-managers-by-platform.md).
+
+**Built so far:** GrandPerspective is a macOS cask, and WizTree is in the personal Windows manifest, run by hand. No run on either system is recorded. QDirStat, dust, Czkawka and p7zip are declared on Linux ahead of the decision; the owner has not confirmed them.
+
+Amended by ADR-0055, ADR-0056 and ADR-0079: ADR-0056 compares Linux disk usage tools, ADR-0055 compares Linux archive tools, and ADR-0079 holds file managers. ADR-0055 and ADR-0056 are proposals, so the rows below stand until they are decided.
 
 **Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · medium complexity.** GTK chooser selected. Double Commander and disk tools staged. Exercise graphical open and save, then test required file operations on the laptop. Keep alternative file managers optional until the required workflows pass. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
@@ -37,14 +47,13 @@ One status per row.
 
 | Job | L / M / Win | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
-| TUI file manager | yazi | lf; broot | P+W | Pr | Record |
-| GUI dual-pane | Double Commander / Nimble Commander (CM: nixpkgs has darwin builds, but ADR-0014 rules out Nix GUI apps on macOS and the Double Commander cask is disabled, so there is no install owner) / Double Commander | Marta; ForkLift; Commander One | P+W | Pr | Record |
-| Disk usage, Linux | QDirStat and dust | Baobab; ncdu; gdu | P+W | Pr | Record |
+| File managers | see [ADR-0079](0079-file-managers-by-platform.md) | see ADR-0079 | P+W | Pr | see ADR-0079 |
+| Disk usage, Linux | QDirStat and dust | compared in [ADR-0056](0056-linux-disk-usage-and-storage-investigation.md) | P+W | Pr | Record |
 | Disk usage, macOS (Ex) | GrandPerspective and dust | DaisyDisk | P+W | DU | Record. Discard TreeSize |
-| Disk usage, Windows P (Ex) | WizTree | WinDirStat | P | DU | Manual |
+| Disk usage, Windows P (Ex) | WizTree | WinDirStat | P | DU | In `home.json` ([ADR-0043](0043-windows-winget-app-manifests.md)), run by hand |
 | Disk usage, Windows W | WinDirStat (GPL) | none | W | Pr | Manual |
 | Duplicates | Czkawka / not added (untested, Q9) / on demand | dupeGuru | P | Pr | Record |
-| Archives | p7zip, unconditional (`nix/modules/home/dev.nix:129`) / same / built-in extraction (unverified), NanaZip optional | PeaZip; 7-Zip; WinRAR (discard) | P+W | Pr | Record; Manual |
+| Archives | p7zip on every host that imports `nix/modules/home/dev.nix`; `linux-niri` does not, so it has none / same / built-in extraction (unverified), NanaZip optional | PeaZip; 7-Zip; WinRAR (discard) | P+W | Pr | Record; Manual |
 
 ## R1 tests for the Ex rows
 | Part | GrandPerspective (macOS) | WizTree (Windows, personal only) |
@@ -56,32 +65,26 @@ One status per row.
 | (e) owner approval | 2026-11-16 | 2026-11-16 |
 
 ## Consequences
-- Nothing is installed by this ADR. WizTree is not allowed on W (licence).
+- WizTree is not allowed on W (licence).
 
+## Linux duplicate finders compared
 
-## Niri file manager and portal comparison (2026-11-22)
+Moved from ADR-0055 on 2026-12-22. A paper assessment, not a test. No tool here may delete files automatically.
 
-For Niri, **Nautilus is not automatically preferred**. The GNOME-free niri install (ADR-0012, owner direction 2026-11-22) sets `programs.niri.useNautilus = false`: the file chooser goes to the GTK portal and Nautilus is not installed. If file dialogs fail, check the GTK portal routing and reproduce the failing open/save action before accepting the target. The committed pilot leaves the default (true, Nautilus). With no GNOME desktop, `services.udisks2` and `services.gvfs` are no longer switched on by default and must be declared for USB and network mounts in any file manager. Upstream Niri documentation says FileChooser may be explicitly routed to `xdg-desktop-portal-gtk` if Nautilus is removed; do **not** replace the ScreenCast backend in the process.
+| Candidate | Strength / fit | Limitation / why not selected | Verdict |
+| --- | --- | --- | --- |
+| [Czkawka/Krokiet](https://github.com/qarmin/czkawka) | Existing project, duplicate/similarity GUI. | The pinned `czkawka` package ships the `krokiet` GUI (`nix/modules/home/gui.nix`). | Keep. |
+| [dupeGuru](https://dupeguru.voltaicideas.net/) | Graphical duplicate review. | No demonstrated advantage over existing workflow. | Defer. |
+| [Fclones](https://github.com/pkolaczk/fclones) | CLI duplicate reports. | Not equivalent GUI. | Report-only comparator. |
+| [rmlint](https://github.com/sahib/rmlint) | Scriptable redundancy detection. | Generated cleanup needs explicit approval. | Defer. |
 
-| Candidate | Advantages | Disadvantages / questions |
+## Niri file manager and portal comparison
+
+Moved to [ADR-0079](0079-file-managers-by-platform.md).
+
+## Open decisions
+
+| Question | Recommended | Why |
 |---|---|---|
-| **Double Commander** (already installed) | Dual-pane, bulk operations, comparisons, SFTP; known developer workflow | Not automatically a freedesktop portal FileChooser |
-| **Nautilus** (current on the existing GNOME system; not installed on the GNOME-free niri install) | Existing GNOME file-portal integration; familiar file dialogs/desktop integration | GNOME application dependency, weaker advanced dual-pane functions |
-| **Dux Files** | **Standalone application (does not require Dux Shell)**; tabs/split view, devices/network shares, `org.freedesktop.FileManager1` integration and a separately opt-in portal FileChooser; a NixOS module in the pinned nixpkgs (`programs.dux-files`, no Home Manager module); its runtime closure includes Quickshell | Newer application; evaluate destructive file operations and cold-start picker latency; **portal chooser does not attach modally to the caller** in current documented implementation; theme can follow Dux Shell only if available |
-| **Dolphin** | Very feature-rich, split views, search and network integration | KDE Frameworks/KIO dependencies, integration size |
-| **COSMIC Files** | Modern, actively developed; independent of GNOME and KDE frameworks | Young; portal and removable-media behaviour under Niri unverified |
-| **Thunar / Nemo** | Simpler traditional browser, GTK ecosystem; less GNOME Shell dependency | Feature and portal differences; verify external drives, trash, network shares |
-
-**Dux Files portal-specific gates:** [upstream desktop integration](https://duxlabs.dev/docs/dfiles/desktop-integration) describes a standalone `dfiles` binary, NixOS/Home Manager module, opt-in FileChooser backend and optional per-desktop preference. **Do not run `dfiles portal install` or enable its portal preference outside the repository's declarative owner**; that command writes `portals.conf` and may restart the shared portal service, cancelling open dialogs. Its documented chooser currently **does not attach to the calling application and ignores modal state**. Test keyboard focus, parent window blocking, save-as overwrite and open/upload consistency. A native installed Dux Files package may provide a portal backend; its Flatpak packaging does not register the system portal. It can be trialled with **Noctalia or Waybar**, not only Dux Shell. Avoid treating its optional theme integration as a hard shell dependency.
-
-**Primary file-manager scoring:** give explicit weight to 1) window/project context and keyboard browsing, 2) split panes/tabs, 3) multi-rename, SFTP/SMB, archives, 4) file-operation correctness, undo/trash and safe deletes, 5) `org.freedesktop.FileManager1`, MIME and removable drives, 6) dependency closure, updates and community reliability. **Dolphin** is the established general-purpose feature comparator; **Double Commander** remains the specialised high-functionality baseline; **COSMIC Files** is a modern third candidate. Do not retain Nautilus merely to satisfy `FileChooser` if the GTK portal passes, and do not uninstall it while the GNOME portal still routes file selection to Nautilus.
-
-The permanent file manager and **FileChooser portal are separate open decisions**. Test keyboard launch, MIME folder defaults, uploads/save dialogs, hidden files, network mounts, removable media/udisks2/GVfs, scaling and drag/drop. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) covers GNOME retirement and [ADR-0046](0046-niri-desktop-installation-decision-register.md) gaps G12/G19/G24.
-
-### Proposed follow-up: ADR-0055 (2026-12-08)
-
-[ADR-0055](0055-linux-file-search-navigation-and-archives.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.
-
-### Proposed follow-up: ADR-0056 (2026-12-08)
-
-[ADR-0056](0056-linux-disk-usage-and-storage-investigation.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.
+| Accept the proposed rows for WinDirStat on work PCs, Czkawka and p7zip? | Yes | Czkawka and p7zip are already installed. WinDirStat has no work-use limit. |
+| Does `linux-niri` need p7zip? | Yes, or `ouch` if ADR-0055 picks it | It has no 7z tool today. |

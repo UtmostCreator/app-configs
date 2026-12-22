@@ -25,6 +25,12 @@ documentation:
 # ADR-0058: Linux PDF viewing, annotation and page tools
 Status: proposed · Date: 2026-12-08
 
+**Proposal:** Okular for reading and annotating PDFs, PDF Arranger for merging, splitting and reordering pages. Brave stays the default viewer until then.
+
+**Why:** reading, annotation and page changes are separate jobs, and Brave covers only the first well.
+
+**Still open:** no trial has run, and neither tool is in the repo. Brave is the PDF default on both Linux desktops.
+
 Office suites and document preview moved to [ADR-0071](0071-office-suites-by-profile.md) on 2026-12-22. That decision covers every OS; this one is Linux only.
 
 ## Context and evidence
@@ -35,7 +41,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 
 ## Candidate comparison (paper assessment)
 
-### PDF viewer — Okular (91/100)
+### PDF viewer: Okular (91/100)
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
@@ -44,7 +50,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 | [Zathura](https://pwmt.org/projects/zathura/) | Lean keyboard-driven reader. | Different forms/annotation/accessibility UX. | Comparator. |
 | [Papers](https://apps.gnome.org/Papers/) | GTK document reader. | Verify feature parity/closure. | Comparator. |
 
-### PDF manipulation — PDF Arranger (89/100)
+### PDF manipulation: PDF Arranger (89/100)
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
@@ -78,3 +84,9 @@ Installation, defaults, permissions and removals remain deferred.
 ## Completion
 
 Unfinished comparison draft of 2026-12-08, not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision.
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| After the trial, should Okular become the default PDF viewer? | Only if annotations and forms survive save and reopen in another viewer | Changing the default affects every PDF link. |

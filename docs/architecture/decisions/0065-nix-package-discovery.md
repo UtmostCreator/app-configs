@@ -1,6 +1,6 @@
 ---
 adr: 65
-title: "Nix package discovery and on-demand execution"
+title: "Find and run Nix packages without installing them"
 status: proposed
 date: 2026-12-13
 platforms: [linux, nixos]
@@ -16,23 +16,29 @@ documentation:
   id: ADR-0065
   kind: adr
   status: proposed
-  summary: "Nix package discovery and on-demand execution"
+  summary: "Find and run Nix packages without installing them"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0065: Nix package discovery and on-demand execution
+# ADR-0065: Find and run Nix packages without installing them
 Status: proposed · Date: 2026-12-13
 
-## Decision
+**Proposal:** find packages with the small prebuilt index, run them with native `nix shell` or `nix run`, and try Comma for interactive use only.
+
+**Why:** occasional tools then need no permanent install, and repeatable work stays pinned.
+
+**Still open:** nothing is integrated; the shared development profile still installs plain nix-index. One VM trial passed. Stale entries, launch failures and cost still need measuring before the owner decides.
+
+## Proposed decision
 
 Use pinned native `nix shell`, `nix run` and project dependencies for
 repeatable work. Prefer the executable-only nix-index-database for discovery
 once validated. Trial Comma for interactive execution with an explicit package
 source and caching disabled. [Commands and validation](../../platforms/nixos/nix-package-discovery.md)
 
-| Option | Decision |
+| Option | Proposal |
 | --- | --- |
 | Small prebuilt index | Preferred. The x86-64 Linux asset was about 1.85 MB versus 113.44 MB for the full index in the [reviewed release](https://github.com/nix-community/nix-index-database/releases/tag/2026-11-29-110327). |
 | Full index or local generation | Full index for demonstrated header or library searches. A local index against a selected input is a fallback when pin mismatch matters, and still depends on binary cache coverage. Measure its build cost away from the daily laptop. |
@@ -47,12 +53,8 @@ source and caching disabled. [Commands and validation](../../platforms/nixos/nix
    `follows` aligns wrapper builds. Indexed attributes and versions can still
    differ from the executable package source. Confirm each candidate against
    the intended pin. [Database workflow](https://github.com/nix-community/nix-index-database/blob/8b44a868d76dad6f757029e918541b3803a3539d/.github/workflows/update.yml)
-2. Comma 2.4.2 chooses legacy resolution when `NIX_PATH` contains
-   `nixpkgs=`. Unset it for the invocation and supply
-   `COMMA_NIXPKGS_FLAKE`. Cache level 0 disables reuse. Level 1 remembers
-   choices. The default level 2 can reuse older executable store paths.
-   The source also shows launch errors that can fall through to success.
-   [Comma 2.4.2 source](https://github.com/nix-community/comma/blob/v2.4.2/src/main.rs)
+2. Comma needs an explicit package source, an unset `NIX_PATH` and cache
+   level 0. [Reasons in the runbook](../../platforms/nixos/nix-package-discovery.md#why-comma-needs-these-settings)
 3. An upstream nixpkgs reference uses upstream packages. Continue to use
    repository-configured packages for overlays and Niri's unfree policy.
    Temporary execution can realise store paths and runs under the user's

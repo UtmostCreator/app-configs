@@ -1,6 +1,6 @@
 ---
 adr: 57
-title: "Wayland screenshots and lightweight image editing"
+title: "Linux screenshots and image editing"
 status: proposed
 date: 2026-12-08
 platforms: [linux, nixos]
@@ -16,33 +16,46 @@ documentation:
   id: ADR-0057
   kind: adr
   status: proposed
-  summary: "Wayland screenshots and lightweight image editing"
+  summary: "Linux screenshots and image editing"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0057: Wayland screenshots and lightweight image editing
+# ADR-0057: Linux screenshots and image editing
 Status: proposed · Date: 2026-12-08
+
+**Proposal:** keep Niri's own capture keys, trial Satty and Swappy for annotation against Flameshot, and prefer Pinta for simple edits.
+
+**Why:** native capture needs no extra daemon, but nothing yet replaces Flameshot's pin and last-region workflow on Niri.
+
+**Still open:** no trial has run. Satty, Swappy and Pinta are not in the repo.
 
 ## Context and evidence
 
-Niri KDL already declares capture and a durable screenshot folder. Flameshot is the shared/staged baseline; Satty is annotation, not capture. Preserve independent portal and lock ownership.
+Niri KDL already declares capture and a durable screenshot folder. Flameshot is installed on `linux-desktop` and only staged in the optional app bundle for `linux-niri`; Satty is annotation, not capture. Preserve independent portal and lock ownership.
 
 Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profile](../../../nix/modules/home/cli.nix), [staged apps](../../../nix/hosts/linux-niri/workflow-apps.nix), [tool ownership](../tool-ownership.md), [ADR-0036](0036-screenshots-media-images-and-pdf.md). These are configuration sources, not live host evidence. Upstream links are starting evidence; exact release and runtime verification remain open.
 
 ## Candidate comparison (paper assessment)
 
-### Capture/annotation — Satty (92/100)
+### Capture and annotation: Satty (92/100)
 
-| Candidate | Strength / fit | Limitation / why not selected | Verdict |
+Moved from [ADR-0036](0036-screenshots-media-images-and-pdf.md) and merged with this record's own table on 2026-12-22.
+
+The existing **Flameshot** application is not automatically the best Niri screenshot solution, but **do not remove its annotation, pin or last-region workflow without a verified replacement**. The requirement is the set of capabilities (area, last region, pin, clipboard, annotation), which any tool or combination may meet; it is not Flameshot as such. The GNOME **ScreenCast portal** is a separate capability from local screenshot utilities.
+
+| Candidate | Strength / fit | Limitation / selection trigger | Verdict |
 | --- | --- | --- | --- |
-| Niri capture + [Satty](https://satty-org.github.io/Satty/) | Focused annotation/cropping; no extra capture daemon assumed. | Capture adapter, pin/last-region, clipboard and GPU parity unknown. | First trial. |
-| [Flameshot](https://github.com/flameshot-org/flameshot) | Integrated annotation, pin and last region. | Wayland portal/focus/mixed scaling need checks. | Retain baseline. |
-| Niri capture + [Swappy](https://github.com/jtheoof/swappy) | Focused Wayland editor. | Compare editing, save and clipboard. | Direct trial. |
-| [Niri native capture](https://github.com/niri-wm/niri) | Existing compositor capture. | Limited annotation. | Keep capture owner. |
+| [Niri native capture](https://github.com/niri-wm/niri) | Zero extra screenshot daemon; compositor-native region/window capture and clipboard | Annotation/pin workflow less rich than Flameshot. Already bound in the committed KDL (`Print`, `Ctrl+Print`, `Alt+Print`) and saved to `~/Pictures/Screenshots`, whereas Flameshot is set to clipboard only | Keep as capture owner |
+| [Flameshot](https://github.com/flameshot-org/flameshot) | Mature annotations, pin, last region, resident workflow already installed on `linux-desktop` | Wayland portal/focus and mixed-monitor (mixed scaling) screenshot risk; service starts for graphical-session target and needs an explicit GNOME/Niri scope; its hotkeys exist only in the GNOME keybindings, so under Niri the area, last-region and pin workflow has no key yet | Retain as baseline |
+| Niri capture or grim + slurp, with [Satty](https://satty-org.github.io/Satty/) | Focused, powerful annotation and cropping; no extra capture daemon assumed; grim + slurp adds flexible Wayland area capture | Several components, hotkey glue, output selection; Satty covers annotation only, so pin and last region need another answer; clipboard and GPU behaviour unknown; check actual Niri wlr-screencopy support | First trial |
+| Niri capture or grim + slurp, with [Swappy](https://github.com/jtheoof/swappy) | Focused Wayland editor; lean scriptable editing pipeline | More scripts and separate editor process, may not match pin/last-region; compare editing, save and clipboard | Direct trial |
+| niri-shot | Niri-specific workflow, fewer generic adapters | Smaller ecosystem/version risk; compare actual features and Nix availability | Not ranked |
 
-### Image editing — Pinta (86/100)
+**Separate P0 gates:** ScreenCast portal with PipeWire must work for Brave/Vesktop window and monitor sharing; file chooser/Secret/GlobalShortcuts also have independent portal routes. Upstream Niri currently documents `xdg-desktop-portal-gnome` for ScreenCast, which **does not require retaining GNOME Shell**. Test sensitive-window exclusion and multi-monitor privacy with an actual receiver; if no robust exclusion exists, do not claim a security guarantee. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) owns the portals. See also gaps G11, G18 and G26 in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) and [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md).
+
+### Image editing: Pinta (86/100)
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
@@ -75,3 +88,9 @@ Installation, defaults, permissions and removals remain deferred.
 ## Completion
 
 Unfinished comparison draft of 2026-12-08, not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision.
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| After the trial, which annotation tool replaces or joins Flameshot on `linux-niri`? | Decide after the trial; keep Flameshot until pin and last region have an answer | The scores are paper estimates. |

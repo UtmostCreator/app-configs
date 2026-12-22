@@ -1,6 +1,6 @@
 ---
 adr: 25
-title: "Terminal environment: terminal, multiplexer, prompt, font, PowerShell"
+title: "Terminal, multiplexer, prompt and font"
 status: proposed
 date: 2026-11-16
 platforms: [cross, windows]
@@ -10,20 +10,28 @@ forbids: []
 amends: []
 supersedes: []
 superseded_by: []
-related: [11, 17, 19, 21, T-0042]
+related: [11, 17, 19, 21, 43, 53, T-0042]
 documentation:
   schema_version: 1
   id: ADR-0025
   kind: adr
   status: proposed
-  summary: "Terminal environment: terminal, multiplexer, prompt, font, PowerShell"
+  summary: "Terminal, multiplexer, prompt and font"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0025: Terminal environment: terminal, multiplexer, prompt, font, PowerShell
-Status: proposed (no row is owner-decided; nothing here is built) · Date: 2026-11-16 · Sources: tool-selection design round 3
+# ADR-0025: Terminal, multiplexer, prompt and font
+Status: proposed (no row is owner-decided) · Date: 2026-11-16 · Sources: tool-selection design round 3
+
+**Proposal:** Ghostty on Linux and macOS and Windows Terminal on Windows, with tmux, Starship and JetBrainsMono Nerd Font.
+
+**Why:** this is the set in use, and the shared Ghostty config already names that font.
+
+**Still open:** the owner has not confirmed any row, and Linux declares no Nerd Font.
+
+**Built ahead of the decision; the owner has not confirmed it.** The terminals, tmux and Starship are declared. The font is a macOS cask and is in both Windows manifests.
 
 **Laptop delivery · 23 November 2026 · 67% (2/3) · P1 · low complexity.** Ghostty packaged. Guest shortcut opened Ghostty. Verify terminal input and project commands on hardware. Use the installed ordinary account for the first real work session. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
@@ -37,10 +45,18 @@ One status per row.
 | Terminal | Ghostty / Ghostty / Windows Terminal (CM: no Ghostty Windows build, unverified) | WezTerm; Kitty; Alacritty | P+W | Pr | Record |
 | GNOME Console | GNOME base on Linux, exempt from parity (tag OS, not Exempt); removal via environment.gnome.excludePackages is a T-0029 option. Not installed on the GNOME-free niri install (ADR-0012) | none | P+W | Pr | Record |
 | Multiplexer and prompt | tmux, starship (the Windows prompt is not configured, per ADR-0019) | zellij; oh-my-posh; tide | P+W | Pr | Record |
-| Font: JetBrainsMono NF | no owner today (`nix/modules/home/gui.nix:342`). Proposed owner: Home Manager (nerd-fonts.jetbrains-mono plus fonts.fontconfig.enable), plus a row in `docs/architecture/tool-ownership.md` and the `ops/validate-config.sh` allowlist if needed / cask (`nix/modules/darwin/homebrew.nix:86`) / manual | Meslo; Iosevka; Fira Code | P+W | Pr | Deferred |
-| Meslo | `nix/modules/darwin/homebrew.nix:87`; drop it only in the same change that repoints `home/.chezmoitemplates/vscode/settings.full.json:678` | keep both | P+W | Pr | Deferred |
+| Font: JetBrainsMono NF | no owner today (see the note in `nix/modules/home/gui.nix`). Proposed owner on hosts with standalone Home Manager: Home Manager (nerd-fonts.jetbrains-mono plus fonts.fontconfig.enable), plus a row in `docs/architecture/tool-ownership.md` and the `ops/validate-config.sh` allowlist if needed. On `linux-niri`: the NixOS system, because its `home.nix` turns Home Manager fontconfig off / cask (`nix/modules/darwin/homebrew.nix`) / `DEVCOM.JetBrainsMonoNerdFont` in both manifests ([ADR-0043](0043-windows-winget-app-manifests.md)) | Meslo; Iosevka; Fira Code | P+W | Pr | Deferred |
+| Meslo | cask in `nix/modules/darwin/homebrew.nix`; drop it only in the same change that repoints `terminal.integrated.fontFamily` in `home/.chezmoitemplates/vscode/settings.full.json` | keep both | P+W | Pr | Deferred |
 | PowerShell 7 | optional on Windows; the bootstrap stays on 5.1 | 5.1 only | P+W | Pr | Manual (windowsUtilities; T-0042 Q8 open) |
 | Core CLI | Nix on every Unix host | per tool | P+W | Pr | Record (cliConvenience, devExtras: Q7) |
 
 ## Consequences
-- Records today's state; the font owner and Meslo are follow-ups (I-04), not applied here.
+- The font owner and Meslo are follow-ups (I-04), not applied here.
+- [ADR-0053](0053-agent-aware-terminal-workspaces-herdr.md) owns any trial that would replace tmux.
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| Accept the installed terminal set as the baseline? | Yes | It is already declared for each platform the rows name. |
+| Add JetBrainsMono Nerd Font on Linux? | Yes | Ghostty is configured for it, but no Linux host declares it, so icons may show as boxes. |

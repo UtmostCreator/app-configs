@@ -18,7 +18,7 @@ Status: in progress (system and session built, VM installation and recovery exer
 
 ## Installation progress and next steps
 
-**24 November 2026 · 50% (5 of 10 evidenced delivery milestones) · high complexity.** Each row below counts once when its stated result has evidence. This measures delivery coverage. The remaining rows vary greatly in effort. The decision register has the [individual ADR scores](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision) and [ranked software list](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md#software-installation-order). [First-boot handoff](../../../platforms/nixos/niri-first-boot-handoff.md)
+**24 November 2026 · 50% (5 of 10 evidenced delivery milestones) · high complexity.** Each row below counts once when its stated result has evidence. This measures delivery coverage. The remaining rows vary greatly in effort. The decision register has the [individual ADR scores](../../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision) and [ranked software list](../../../platforms/nixos/niri-desktop-register.md#software-installation-order). [First-boot handoff](../../../platforms/nixos/niri-first-boot-handoff.md)
 
 | State or next priority | Milestone | Evidence or completion condition | Decisions |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Status: in progress (system and session built, VM installation and recovery exer
 | 2 · P0 | Freeze the destination kit | Review hardware, select a clean revision and match lock, system, ISO and target-specific preparation bundle. | [ADR-0009](../../../architecture/decisions/0009-two-machines-one-history.md), [ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md), [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | 3 · P0 | Install and cold-boot the Kingston | Physical boot and NVIDIA-backed Niri are operator-reported. Verify the running generation, enrolled user, both CLIs, checkout, folders and persisted log together on the installed disk. | [ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md), [ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md), [ADR-0041](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md), [ADR-0050](../../../architecture/decisions/0050-nixos-niri-home-layout.md) |
 | 4 · P0 | Recover on the laptop | Retain a known-good generation. Demonstrate TTY rollback, offline rescue and a subsequent disk-only boot. | [ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md), [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
-| 5 · P1 | Accept a normal work session | Test ordinary-user Wi-Fi/DNS, lock/resume, portals and capture privacy, actual launcher search, clipboard and exact Code project. Measure bare Niri, trial the shell and run one PHP/JS project. | [ADR-0012](../../../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md), [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md), [ADR-0021](../../../architecture/decisions/0021-cross-platform-parity-and-profiles.md), [ADR-0022](../../../architecture/decisions/0022-browsers.md), [ADR-0025](../../../architecture/decisions/0025-terminal-environment.md), [ADR-0026](../../../architecture/decisions/0026-editors-and-ides.md), [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md), [ADR-0028](../../../architecture/decisions/0028-files.md), [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md), [ADR-0045](../../../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md), [ADR-0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md), [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md) |
+| 5 · P1 | Accept a normal work session | Test ordinary-user Wi-Fi/DNS, lock/resume, portals and capture privacy, actual launcher search, clipboard and exact Code project. Measure bare Niri, trial the shell and run one PHP/JS project. | [ADR-0012](../../../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md), [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md), [ADR-0021](../../../architecture/decisions/0021-cross-platform-parity-and-profiles.md), [ADR-0022](../../../architecture/decisions/0022-browsers.md), [ADR-0025](../../../architecture/decisions/0025-terminal-environment.md), [ADR-0026](../../../architecture/decisions/0026-editors-and-ides.md), [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md), [ADR-0028](../../../architecture/decisions/0028-files.md), [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md), [ADR-0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md), [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md) |
 | 6 · P0 before personal data | Accept existing-home migration | MIME fixtures cover restored regular files, conflicting associations and repeat activation. Verify the applications open correctly in the restored session. Restore representative project, state and vault from the intended Kopia repository to independent storage. | [ADR-0022](../../../architecture/decisions/0022-browsers.md), [ADR-0023](../../../architecture/decisions/0023-password-managers-and-secrets-cli.md), [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md), [ADR-0040](../../../architecture/decisions/0040-macos-home-layout-and-cleanup-policy.md), [ADR-0050](../../../architecture/decisions/0050-nixos-niri-home-layout.md) |
 
 The Kingston has booted on the destination laptop. The operator reports working Niri graphics and Wi-Fi. The exported rescue evidence records an offline filesystem repair and a successful read-only recheck. The operator verified base and NVIDIA boots, both display outputs, DRM modesetting, healthy mount flags and zero failed units, and set the working NVIDIA entry as default. The next gate is a first-login report from the reviewed automated profile, followed by recovery from a retained generation. Keep the existing installation in place. The daily-PC attached-disk route remains deferred. [24 November incident review](physical-install-2026-11-24.md) · [External Kingston walkthrough](../../../platforms/nixos/kingston-install-walkthrough.md)
@@ -285,7 +285,7 @@ systemctl --user is-active vicinae swayidle polkit-soteria
 ```
 
 ## Shell trial gates (run on whichever shell is under trial: Dux first, Noctalia second)
-These G1 to G11 are local to this ticket. ADR-0046's gaps are written with two digits (G01 to G28) and are a different list.
+These G1 to G11 are local to this ticket. The gaps in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md) are written with two digits (G01 to G43) and are a different list.
 Depends on the pre-migration backup gate in the acceptance list above. Source: `docs/research/niri-shell-dux-vs-noctalia.md` (user-supplied audit, upstream issue states unverified). These apply during the shell comparison trial (in scope per plan decision 4, user confirmed 2026-11-15), not to creating the niri session itself. The existing "External monitor, suspend/resume, lock" and "Flameshot" items above are extended by these, not replaced. Use the repo's KDL binds only, with exactly one owner each for notifications, clipboard, lock/idle and polkit.
 - [ ] G1: Lock, then disconnect and reconnect an external monitor N = 10 times while locked; record shell RSS before and after; fail if RSS grows more than 200 MiB in total or keeps growing (Dux #4259)
 - [ ] G2: Lock, suspend, unplug an output, resume: the session unlocks without re-login (Noctalia #5349)
@@ -298,6 +298,42 @@ Depends on the pre-migration backup gate in the acceptance list above. Source: `
 - [ ] G9: Notifications have one owner: exactly one `org.freedesktop.Notifications` owner (for example `busctl --user status org.freedesktop.Notifications`)
 - [ ] G10: Clipboard history has one owner: the shell's clipboard history is disabled and Vicinae's is active
 - [ ] G11: Lock/idle has one owner: exactly one idle controller and exactly one locker run. swayidle with swaylock is one such pair; the shell's own idle or lock service must not run beside it
+
+### Window and taskbar gates from ADR-0045
+
+These checks moved here on 2026-12-22, when ADR-0045 was merged into [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md). They apply to whichever shell is under trial. A failed P0 check rejects the shell.
+
+- [ ] Tray icons have one owner. Vicinae already exposed a tray watcher on the laptop (25 November baseline), and the Dux trial enables its own tray. Check which one answers `org.kde.StatusNotifierWatcher`.
+
+**P0 — mandatory for this user's desktop**
+- [ ] Persistent, visible **running-application/task manager** and favourite pins; bottom placement works. A stronger alternative placement can be chosen only on actual testing.
+- [ ] Left-click a running icon **focuses the existing instance**; a non-running favourite launches once; grouped icons cycle or expose all windows. Test three VS Code windows, two browser windows, terminal, Telegram/Vesktop and a second output.
+- [ ] User can **close the selected window** from the taskbar/dock with a discoverable mouse action; unsaved-changes prompts work; multi-window app is not killed accidentally. Independently test **close all app windows**, if offered.
+- [ ] Hide/restore path (whether this stays P0 is an [open owner question](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md#open-decisions)): where offered, park the correct window, show its hidden status, restore it to the intended current/original workspace and handle multiple windows. If not supported, record this as a failed requirement **rather than implying Niri supports native minimisation**; an explicitly agreed alternate workflow may be evaluated before cutover.
+- [ ] No click-to-focus loops, dead taskbar clicks, duplicate launches, wrong-window focus or stale entries after app exit, shell restart, workspace switch or external-monitor hotplug.
+- [ ] Niri multi-workspace switching, native Alt+Tab, Vicinae launcher/clipboard and US/Russian keybindings do not conflict. Keep the existing manual shortcut review in ADR-0012.
+- [ ] Notifications and tray icons work (including Telegram/Vesktop); exactly one notification provider. Secure lock, idle, unlock and suspend/resume work; exactly one lock/idle owner and one polkit agent.
+- [ ] Shell starts **only in the Niri session** and never on the existing GNOME system through the shared Home Manager profile; no user-data or config overwrite. Rollback restores previous shell and app/window behaviour.
+
+**P1 — important for adoption**
+- [ ] Dock placement: bottom default, optional side/top, reserved space vs overlay, intelligent auto-hide, multiple docks, per-display settings. A bar may substitute for a dock if it is functionally better.
+- [ ] Per-window menu: app title, focus, close, workspace move, optional restore, close-all and drag reordering where supported.
+- [ ] Window thumbnails, counts, badges, running-vs-pinned indicators, Task View/search and reliable multi-instance Electron/desktop-entry mapping.
+- [ ] Network, Bluetooth, audio, brightness, battery, media, Do Not Disturb, calendar and quick settings work without competing services.
+- [ ] Multi-monitor DPI/fractional scaling, output disconnect/reconnect, monitor-specific dock placement and focus; no stranded hidden windows.
+- [ ] Flake-lock/closure integrity, shell/plugin versions, offline startup, no unmanaged UI overwrites and reproducible Home Manager/chezmoi state.
+- [ ] CPU/RSS/startup/input latency collected identically, including 10 monitor reconnects and one prolonged normal-work session; reject persistent unbounded growth.
+- [ ] Community activity/critical bug checks and clean upgrade/downgrade procedure recorded.
+
+**Task scenarios**
+
+1. **Pinned + running:** pin VS Code, Brave, terminal and Telegram. Open three VS Code windows on two workspaces, close only one from the taskbar, focus the others and cycle them without duplicating apps.
+2. **Hide + show:** park one browser window and later restore it from another workspace, after a shell restart, and after switching monitors; verify it cannot be lost even if Niri Alt+Tab still sees it.
+3. **Close semantics:** test a document with unsaved edits; one-window close, close-all (if implemented), application exit and the absence of zombie task entries.
+4. **Layout change:** try bottom taskbar, compact dock, side dock/Island (where available); compare required clicks and keyboard actions, not looks. Test auto-hide and windows covering the edge.
+5. **Recovery:** crash/restart only the shell, log out/in, lock/suspend/hotplug, then verify notification history, running-app list, pinned apps, lock, polkit and taskbar input still work.
+6. **Developer workday:** switch between VS Code windows, a terminal, browser documentation, chat and file manager; record task-completion time and number of context switches for 10 repetitions.
+7. **Nix reproducibility:** rebuild PC 2 from the pinned flake, disconnect network and start the Niri shell; compare managed files and plugin/family versions before and after GUI settings changes.
 
 NixOS generations are not data backups; back up mutable `$HOME` data and secrets separately.
 
@@ -356,7 +392,7 @@ Restore a project, application data, access-recovery material and a KeePassXC da
 
 ## Reference-derived acceptance refinements (2026-12-02)
 
-Source: [bpavlo reference configuration](https://github.com/bpavlo/nix-config/tree/e9664266b84f808f189a292a161643d757a88669/) and [ADR-0046 comparison](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md#reference-review-bpavlonix-config-2026-12-02). All checks remain open; these extend existing gates, not the delivery milestone count. Do not advance the shell order or activate optional tools automatically.
+Source: [bpavlo reference configuration](https://github.com/bpavlo/nix-config/tree/e9664266b84f808f189a292a161643d757a88669/) and [reference review](../../../research/niri-reference-bpavlo-nix-config.md). All checks remain open; these extend existing gates, not the delivery milestone count. Do not advance the shell order or activate optional tools automatically.
 
 - [ ] Before prolonged AI/developer workloads, resolve [T-0064](../T-0064-niri-workload-isolation/ticket.md) on the integrated host. Verify applicable cgroups and ordinary parallel work without intentional physical memory exhaustion.
 - [ ] Complete [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) before parity sign-off: exact VS Code project focus, no duplicate launch, MRU, monitor and resize shortcuts, US/RU layouts.

@@ -1,6 +1,6 @@
 ---
 adr: 40
-title: "macOS home directory layout and report-only cleanup policy"
+title: "macOS home folders and report-only cleanup"
 status: proposed
 date: 2026-11-20
 platforms: [macos]
@@ -16,16 +16,24 @@ documentation:
   id: ADR-0040
   kind: adr
   status: proposed
-  summary: "macOS home directory layout and report-only cleanup policy"
+  summary: "macOS home folders and report-only cleanup"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0040: macOS home directory layout and report-only cleanup policy
-Status: proposed (a read-only inspection of one work Mac and outside reviews recommended it; no owner decision yet; this change adds ADR text only and nothing in the home directory is created, moved or removed) · Date: 2026-11-20 · Sources: a read-only inspection on 2026-11-20 (sizes, counts and `git status --no-optional-locks` only)
+# ADR-0040: macOS home folders and report-only cleanup
+Status: proposed (a read-only inspection of one work Mac and outside reviews recommended it; no owner decision yet) · Date: 2026-11-20 · Sources: a read-only inspection on 2026-11-20 (sizes, counts and `git status --no-optional-locks` only)
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P2 macOS · medium complexity.** Shared naming and retention proposal documented. Niri handoff exercised on fixtures. Obtain macOS owner decision, then verify on a work Mac. Keep report-only thresholds separate from any future cleanup implementation. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Proposal:** keep existing folders where they are. Add `~/Scratch` for disposable files and `~/Archive` for finished work. Any cleanup starts as a read-only report.
+
+**Why:** the inspection found places worth checking but did not prove that anything is safe to delete.
+
+**Still open:** the owner has not approved the two folders on macOS or the retention times.
+
+**Built so far:** nothing on macOS. `linux-niri` already creates the same folders under [ADR-0050](0050-nixos-niri-home-layout.md).
+
+**Laptop delivery · 23 November 2026 · 50% (2/4) · P2 macOS · medium complexity.** Shared naming and retention proposal documented. Niri handoff exercised on fixtures. Obtain macOS owner decision, then verify on a work Mac. Keep report-only thresholds separate from any future cleanup implementation. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
 
 Backup and restore are ADR-0033. File managers and disk-usage tools are ADR-0028. AI CLI tools are ADR-0032. This ADR covers where files live on a macOS work host and what a cleanup may ever touch. Names are generic on purpose (see Privacy).
 
@@ -44,19 +52,7 @@ The inspection measured sizes and counts, not contents. It identified potential 
 
 ## Shared work-folder convention
 
-This proposed convention also guides [NixOS and Niri](0050-nixos-niri-home-layout.md). Existing workspaces, linked worktrees, scripts, synced documents, vaults, and application data keep their paths. On new NixOS desktops the development root is `~/Projects`. On existing hosts use the actual development root.
-
-| Location | Class and purpose | Backup guidance |
-| --- | --- | --- |
-| Development root, including existing worktrees and legacy `_archive/` | Protected. Keep checkouts and historical worktrees where tools and Git expect them. | Include local work that cannot be reconstructed, including uncommitted and untracked work. |
-| `~/Documents/` | Protected. Preserve any existing sync and vault mappings. | Include durable documents. Verify recovery separately from sync. |
-| `~/Downloads/` | Review first. Incoming files await a decision. | Include selectively. |
-| `~/Pictures/Screenshots/` | Protected. Normal screenshot destination. | Include captures worth retaining. |
-| `~/Scratch/{temp,logs,benchmarks,reports,screenshots}/` | Disposable. Put only explicitly temporary captures in `Scratch/screenshots/`. The age thresholds below are for reporting only. | Normally exclude from backup and sync. |
-| `~/Archive/{projects,snapshots,imports}/` | Protected. Keep newly reviewed, independent historical material here. Use `snapshots/` for retained exports. | Include in independent backup under [ADR-0033](0033-communication-sync-notes-and-backup.md). |
-| Application data and local credentials | Application-owned or protected. Keep their existing locations. | Include essential persistent state selectively. Use encrypted backup and test recovery of essential credentials. |
-
-Scripts consuming these locations should accept `DEV_ROOT` for the host's actual development root, with `$HOME/Projects` as the default for new Linux setups, and `SCRATCH_ROOT` and `ARCHIVE_ROOT` defaulting to `$HOME/Scratch` and `$HOME/Archive`. Keep overrides local to their consumers. A root variable alone grants no cleanup eligibility.
+[ADR-0050](0050-nixos-niri-home-layout.md) holds the folder table for NixOS and macOS; this record covers adding those folders on macOS and what a cleanup may touch.
 
 ## Decision (proposed)
 - Keep the current development root, scripts directory, Documents layout and every tool's own directory where they are. Moving them risks local web servers, containers, editor workspaces, shell shortcuts and Git worktrees. Use any new layout for new work only.
@@ -105,7 +101,8 @@ If a scheduled report is ever built, it should be a user LaunchAgent that runs t
 Quarantine is not a backup. Before quarantine or purge is enabled, a representative file must have been restored from the independent backup (ADR-0033), and the report must say when the last successful backup was. Cleanup never runs on data that is the only copy.
 
 ## Other rules
-- Developer caches are cleaned only by the tool's own command, by hand and only under real disk pressure (proposed trigger: free space below 15% of the volume; the owner sets it), never just because a cache exists. `go clean -cache` removes the build cache; the module download cache is removed by `go clean -modcache`, which forces re-downloads and is used only on purpose. `pnpm store prune` removes unreferenced packages. Run `brew cleanup -n` and read it before `brew cleanup`. No repo script, hook or test runs Homebrew maintenance (a full test run once ran `brew update` and `brew upgrade` on a real Mac; tests are now isolated).
+- Developer caches are cleaned only by the tool's own command, by hand and only under real disk pressure (proposed trigger: free space below 15% of the volume; the owner sets it), never just because a cache exists. `go clean -cache` removes the build cache; the module download cache is removed by `go clean -modcache`, which forces re-downloads and is used only on purpose. `pnpm store prune` removes unreferenced packages. Run `brew cleanup -n` and read it before `brew cleanup`. No repo script, hook or test runs `brew cleanup`. `sys-update` does run `brew update` and `brew upgrade` on macOS when the user applies an update; that is an update, not cleanup. Tests must never run Homebrew (a full test run once ran `brew update` and `brew upgrade` on a real Mac; tests are now isolated).
+- `sys-cleanup` is outside this policy. The user starts it, directly or as a step of a `sys-update` apply run. It uses each tool's own command (`nix store optimise`, `mise cache prune`, `npm cache verify`) on that tool's cache or store. It never scans the folders in this policy. The ban on automatic cache cleaning means that no timer or report from this policy may clean a cache.
 - AI agent data: each provider owns its session store. Use the provider's housekeeping commands after reading what they do, by hand. Automatic pruning of agent sessions and checkpoints is not approved. Disposable agent-written reports go to `Scratch/reports`.
 - Duplicates and worktrees: audit with read-only Git (`worktree list --porcelain`, `worktree prune --dry-run`, `status --porcelain --no-optional-locks`). Remove a finished worktree only with `git worktree remove` without `--force`; Git refuses an unclean worktree, which is the safety net. Compare a repository copy with its original first.
 - Shared configuration and symlink creation use `$HOME` and named roots (`DEV_ROOT`, `SCRIPTS_ROOT`, `SCRATCH_ROOT`) or relative targets, never an absolute home path.
@@ -140,7 +137,7 @@ The repository is public. This ADR and any later inventory, report, error messag
 ## Why
 - The inspection found places worth checking (copies, worktrees, Downloads, agent history), but it did not show that any of it is reclaimable, so the policy starts with a report.
 - A small allowlisted disposable area gives any automation a safe target; everything else needs a human.
-- Tests, hooks and the repo never run package-manager maintenance, which keeps one incident from repeating.
+- Tests and hooks never run package-manager maintenance, and no repo script runs `brew cleanup`, which keeps one incident from repeating.
 
 ## Strong alternatives
 | Option | Why it lost |
@@ -152,6 +149,16 @@ The repository is public. This ADR and any later inventory, report, error messag
 
 ## Consequences
 - This ADR creates no directory, job, timer or script. The next step, if accepted, is Stage 1 only: a minimal, anonymised, read-only inventory report that measures what is really reclaimable.
-- Open owner questions: accept the two new directories and the retention defaults; whether a report-only script is wanted and where its policy lives; the disk-pressure threshold; the quarantine hold period; the investigations below.
 - Investigations, in order: which of the old Downloads items account for most of their size; the three finished worktrees, especially the dirty one; the two repository copies against their originals; the application-cache total by application; the agent sessions through the provider's own commands; the six LaunchAgents for obsolete paths and failures; the two similarly named configuration directories; and what is actually backed up and restorable.
 - Related open work: T-0046 (first-run readiness, including the LaunchAgent paths) and T-0048 (settings inventory).
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| May the setup create `~/Scratch` and `~/Archive` on the Mac when they are missing? | Yes | It is easy to undo, and `linux-niri` uses the same names. |
+| Accept the retention defaults for reporting (7, 14 and 30 days)? | Yes | They only decide what a report lists. |
+| Is a report-only script wanted, and where does its policy live? | Yes, later, with the policy beside the script | It measures whether cleanup is worth building. |
+| What free-space level counts as disk pressure? | Below 15% of the volume | This is the trigger already proposed above. |
+| How long should quarantined files be kept? | Leave open | Quarantine is not approved, so no value is needed yet. |
+| Start the investigations listed above? | Yes, in that order, read-only | They show where the space goes. |

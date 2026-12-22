@@ -1,6 +1,6 @@
 ---
 adr: 26
-title: "Editors and IDEs: VS Code, Neovim, Android Studio on Linux"
+title: "Code editors and IDEs by platform"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
@@ -10,20 +10,28 @@ forbids: []
 amends: []
 supersedes: []
 superseded_by: []
-related: [8, 11, 19, 21, T-0037, T-0042]
+related: [8, 11, 19, 21, 43, T-0037, T-0042]
 documentation:
   schema_version: 1
   id: ADR-0026
   kind: adr
   status: partly-decided
-  summary: "Editors and IDEs: VS Code, Neovim, Android Studio on Linux"
+  summary: "Code editors and IDEs by platform"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0026: Editors and IDEs: VS Code, Neovim, Android Studio on Linux
-Status: partly-decided (2026-11-21: the Notepad++ Windows row is owner-decided; every other row is proposed and nothing else is built) · Date: 2026-11-16 · Sources: tool-selection design round 3
+# ADR-0026: Code editors and IDEs by platform
+Status: partly-decided (2026-11-21: the Notepad++ Windows row is owner-decided; every other row is proposed) · Date: 2026-11-16 · Sources: tool-selection design round 3
+
+**Decision:** Notepad++ is the second editor on Windows. The other picks are proposals: VS Code, Neovim, and Android Studio on personal Linux.
+
+**Why:** the owner asked for Notepad++ on 2026-11-21. The proposals record what is in use.
+
+**Still open:** every row except Notepad++.
+
+**Built so far:** Notepad++ is in both Windows manifests; no import is recorded. VS Code, Neovim and Android Studio are declared ahead of the decision; the owner has not confirmed them. `linux-niri` has VS Code but not Neovim, and Android Studio only in its optional app bundle.
 
 **Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · medium complexity.** VS Code in base profile. Android Studio in optional bundle. Open the intended workspace with multiple windows, then run a real project build and tests. Establish a PHP or JS work session before installing the mobile stack. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
@@ -37,10 +45,17 @@ One status per row.
 | GUI IDE | VS Code | VSCodium; Zed | P+W | Pr | Record |
 | Terminal editor | Neovim | Helix; Vim | P+W | Pr | Record |
 | GNOME Text Editor | GNOME base on Linux, exempt from parity (tag OS, not Exempt); removal via environment.gnome.excludePackages is a T-0029 option. Not installed on the GNOME-free niri install (ADR-0012) | none | P+W | Pr | Record |
-| Android (P) | Android Studio on Linux (`nix/modules/home/gui.nix:28`); macOS and Windows not added | IntelliJ CE; VS Code plus Flutter | P | Pr | Record; Deferred on macOS (mobileDev, Q9) |
+| Android (P) | Android Studio on Linux (`nix/modules/home/gui.nix`); macOS and Windows not added | IntelliJ CE; VS Code plus Flutter | P | Pr | Record; Deferred on macOS (mobileDev, Q9) |
 | Android (W) | optional | same | W | Pr | Record |
 | Second editor (Windows) | Notepad++, a Windows-only owner exception like HeidiSQL (owner 2026-11-21: "for windows i think it is also good to include notepad++ latest version as a second editor"); latest version, no pin | none | P+W | D | winget manifests (ADR-0043) |
 | Discard | PhpStorm (paid); BBEdit (catalog drift); Godot (P, by hand) | none | none | Pr | Manual |
 
 ## Consequences
-- Records today's state; nothing is installed or removed.
+- This ADR removes nothing.
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| Accept the proposed rows (VS Code, Neovim, Android Studio on Linux, and the discards)? | Yes | They match what is installed. |
+| Should `linux-niri` get Neovim? | Yes, as a small terminal fallback | It is missing only because the host does not import `dev.nix`. |

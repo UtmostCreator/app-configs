@@ -29,6 +29,11 @@ Only the small, bounded surface that is already decided:
   ([ADR-0016](decisions/0016-native-windows-claude-status-line.md)).
 - Manual docs and a manual app list
   ([ADR-0011](decisions/0011-windows-edition-and-apps.md)).
+- One `winget import` file per profile, run by the owner and never by a script
+  ([ADR-0043](decisions/0043-windows-winget-app-manifests.md)).
+- One owner-run taskbar script that sets two current-user policy values and
+  unpins Edge, Copilot and Outlook; not yet confirmed on a real host
+  ([ADR-0044](decisions/0044-windows-taskbar-pins-script.md)).
 
 ## What is not planned
 
@@ -42,15 +47,16 @@ Only the small, bounded surface that is already decided:
   the build.
 - No general Windows app automation. The only exception is ADR-0020's opt-in
   removal and re-registration of a closed list of current-user Appx packages
-  (`-RemoveApps`). Windows settings apply only through those three ADRs ([ADR-0010](decisions/0010-cross-os-settings-inventory-first.md)), and
+  (`-RemoveApps`). Windows settings apply only through those three ADRs and the
+  ADR-0044 taskbar script ([ADR-0010](decisions/0010-cross-os-settings-inventory-first.md)), and
   WSL never changes Windows.
 - No Windows frontend for the configuration manager
   ([ADR-0018](decisions/0018-interactive-config-manager-frontend.md)).
 - WSL never runs winget or PowerShell to change Windows. Runtime interop
   (clip.exe, explorer.exe, toast notifications) is fine.
 - Tailscale on the host ([ADR-0004](decisions/0004-tailscale-on-windows-only.md))
-  is a manual install. The Milestone-2 items in ADR-0003 (docker.cmd shim) and
-  ADR-0006 (native Claude install) each need their own ADR under the rule below.
+  is a manual install. The docker.cmd shim (T-0047) and the native
+  Claude install (ADR-0006) each need their own ADR under the rule below.
 
 ## Adding anything for Windows
 

@@ -134,6 +134,10 @@ b) Rollback target. Record `nixos-rebuild list-generations`. If only one
      `sudo nixos-rebuild switch --rollback` (or pick the previous generation in
      the boot menu).
 
+   Baseline rule moved from [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md)
+   on 2026-12-22: "Keep generation 17 as the GNOME trial baseline after recording
+   its actual closure and boot entry."
+
    Do not garbage-collect (`nix-collect-garbage`, `nix-env --delete-generations`)
    until the rollback check passes: generation 17 is the only rollback target.
    `nix-gc.timer` runs weekly with `nix-collect-garbage --delete-older-than 14d`,

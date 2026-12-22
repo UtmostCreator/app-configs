@@ -1,6 +1,6 @@
 ---
 adr: 48
-title: "Niri launcher: feature-first Vicinae comparison and VS Code project-opening parity"
+title: "App launcher and VS Code project opening on Niri"
 status: partly-decided
 date: 2026-11-22
 platforms: [linux, nixos]
@@ -16,16 +16,22 @@ documentation:
   id: ADR-0048
   kind: adr
   status: partly-decided
-  summary: "Niri launcher: feature-first Vicinae comparison and VS Code project-opening parity"
+  summary: "App launcher and VS Code project opening on Niri"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0048: Niri launcher: feature-first Vicinae comparison and VS Code project-opening parity
+# ADR-0048: App launcher and VS Code project opening on Niri
 Status: partly-decided (the existing Vicinae launcher stays for the current pilot to preserve workflows; permanent Niri launcher and clipboard-history provider are **not selected**) · Date: 2026-11-22 · Sources: ADR-0013/0027/0046/0047; `nix/modules/home/vicinae.nix`, `nix/modules/home/gui.nix`, [Vicinae features](https://github.com/vicinaehq/vicinae).
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · high complexity.** VS Code recents command registered. Extension deeplink invoked. Select the correct folder among open windows, then verify repeat focus under both keyboard layouts. Test the resulting active workspace after the selection. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Decision:** Vicinae stays the launcher during the trial. Alt+E opens or focuses a recent VS Code project through the repo's own script (owner decision, 2026-12-04).
+
+**Why:** It keeps the current workflow working while alternatives are compared.
+
+**Still open:** The permanent launcher and clipboard-history provider, and the laptop check with several VS Code windows under both keyboard layouts.
+
+**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · high complexity.** VS Code recents command registered. Extension deeplink invoked. Select the correct folder among open windows, then verify repeat focus under both keyboard layouts. Test the resulting active workspace after the selection. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
 
 ## Requirement, not an endorsement
 
@@ -35,7 +41,7 @@ The preferred launcher is the **strongest feature-rich, reliable, keyboard-drive
 
 The repo already has **two different implementation surfaces**:
 - `nix/modules/home/vicinae.nix` installs `programs.vicinae` via Home Manager, the `vscode-recents` extension, and a user service.
-- `nix/modules/home/gui.nix` already defines a **`vscode-recent-projects`** command using VS Code's recent history and Vicinae `dmenu` as a frontend. The current Niri window backend remains unfinished ([T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md)).
+- `nix/modules/home/gui.nix` already defines a **`vscode-recent-projects`** command using VS Code's recent history and Vicinae `dmenu` as a frontend. On Niri, `nix/modules/home/niri-window-actions.nix` packages the same command with the Niri window backend. It passes in the graphical guest and is not yet verified on hardware ([T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md)).
 - The installed Niri KDL bound Alt+E to the locked VS Code recents extension until 2026-12-04. By owner decision it now runs the repo's `vscode-recent-projects`, as on GNOME, which starts VS Code through niri and focuses the chosen project's window; the extension stays installed and reachable from Vicinae. Alt+V is clipboard history and Alt+Space is Vicinae. GNOME keeps its existing Alt+E binding. T-0032 checks the shortcuts under both keyboard layouts and the selected project with multiple windows open.
 - Opening **recent VS Code projects** and **focusing an existing VS Code window** are separate actions. Test both; avoid a naïve launcher that opens a duplicate `code` instance for every click.
 
@@ -52,7 +58,7 @@ The repo already has **two different implementation surfaces**:
 | **[Rofi 2.x](https://github.com/davatorium/rofi)** / **[Fuzzel](https://codeberg.org/dnkl/fuzzel)** | Script-driven menu, small frontend; Rofi supports Wayland and dmenu/script modes; easy explicit ownership and recovery if main launcher fails | Not a like-for-like clipboard/snippets/window/extension suite; script integration is **custom work**; Rofi Wayland window capabilities depend on compositor | `vscode-recent-projects` adapted to emit dmenu rows and call `code` safely, separate Niri window-focus logic |
 | **Selected shell launcher** (Dux/Noctalia/iNiR) | May eliminate a separate launcher UI/daemon, native window actions and integrated appearance | Constrained to chosen shell and its provider/plugin API; rich project search, clipboard, Raycast-style automation may be missing; coupling increases upgrade blast radius | Command/menu/script plugin reading shared VS Code history; **not assumed present** |
 
-**Comparison confidence:** project descriptions and source APIs show **candidate capabilities**, not verified head-to-head performance or feature dominance. Do not award high scores merely for a long feature list or number of extensions. Plugin counts must be filtered for maintained/secure/needed functionality. Refer to the [shell criteria](0045-niri-windows-like-desktop-shell-ux.md) separately so the launcher does not re-evaluate the compositor.
+**Comparison confidence:** project descriptions and source APIs show **candidate capabilities**, not verified head-to-head performance or feature dominance. Do not award high scores merely for a long feature list or number of extensions. Plugin counts must be filtered for maintained/secure/needed functionality. Refer to the [shell decision](0013-desktop-shell-bar-notifications-trial.md) separately so the launcher does not re-evaluate the compositor.
 
 ## Test matrix: VS Code opening is P0, general launcher parity is P1
 
@@ -110,6 +116,6 @@ The current [Walker provider documentation](https://walkerlauncher.com/docs/prov
 
 ## Relationship to the main register
 
-[ADR-0046](0046-niri-desktop-installation-decision-register.md) records launcher **G23** and clipboard **G06** as unresolved for the permanent Niri session. [ADR-0027](0027-launcher-clipboard-windows-input-macos-ux.md) retains separate Windows/macOS profile decisions; this ADR changes only the **Niri** launcher-selection policy, not Windows Raycast or macOS policies. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) owns the GNOME component retirement rule.
+The [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) records launcher **G23** and clipboard **G06** as unresolved for the permanent Niri session. [ADR-0027](0027-launcher-clipboard-windows-input-macos-ux.md) retains separate Windows/macOS profile decisions; this ADR changes only the **Niri** launcher-selection policy, not Windows Raycast or macOS policies. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) owns the GNOME component retirement rule.
 
 **No launcher is newly selected or installed by this record.**

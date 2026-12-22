@@ -1,0 +1,58 @@
+---
+adr: 72
+title: "TRIM on encrypted SSDs (LUKS discards)"
+status: proposed
+date: 2026-12-22
+platforms: [nixos]
+areas: [disks, encryption, trim, privacy]
+permits: [discard-trial-in-guest]
+forbids: [luks-discards-without-owner-approval]
+amends: []
+supersedes: []
+superseded_by: []
+related: [38, 51, T-0066]
+documentation:
+  schema_version: 1
+  id: ADR-0072
+  kind: adr
+  status: proposed
+  summary: "TRIM on encrypted SSDs (LUKS discards)"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
+# ADR-0072: TRIM on encrypted SSDs (LUKS discards)
+Status: proposed · Date: 2026-12-22
+
+**Proposal:** allow TRIM through LUKS on personal SSDs, with one trim mechanism, after a trial.
+
+**Why:** the weekly trim timer is on, but in the rehearsal guest it could trim nothing, because the encrypted layer blocks it.
+
+**Still open:** the owner must accept that the raw disk then shows which blocks are free.
+
+## Context
+
+This question was part of [ADR-0051](0051-nixos-ext4-vs-btrfs.md) and moved here on 2026-12-22. It applies to ext4 and Btrfs alike, and it needs its own approval. ADR-0051 chooses the filesystem and does not authorise changing discards.
+
+Neither layout enables discards today: [layout.nix](../../../nix/hosts/linux-niri/layout.nix) sets no `allowDiscards`, and [layout-btrfs.nix](../../../nix/hosts/linux-niri/layout-btrfs.nix) reuses its LUKS settings.
+
+TRIM needs its own decision, for ext4 as much as for Btrfs. The host already enables the weekly `fstrim.timer` (the NixOS default), and its LUKS mapping does not pass discards: [layout.nix](../../../nix/hosts/linux-niri/layout.nix) sets no `allowDiscards`. In the rehearsal guest, which uses the same LUKS settings, `fstrim /` answered "the discard operation is not supported", so the timer trims nothing and Btrfs's own asynchronous discard stays off. Passing discards through LUKS lets an observer of the raw disk see which blocks are free: cryptsetup-open(8) warns that it "can make filesystem-level operations visible on the physical device" and ends "If in doubt, do not use it." btrfs(5) gives asynchronous discard as the default "when devices support it since 6.2" and names `fstrim` as the batch alternative when blocks need not be discarded at once. Whether asynchronous discard switches itself on once LUKS passes discards was not tested here. Choose deliberately, and settle on one trim mechanism instead of running two.
+
+Passing discards through the mapping would reveal which encrypted blocks have been freed on the raw device.
+
+## Proposed decision
+
+This is the recommendation recorded in ADR-0051 on 2026-12-04. It comes from an external assessment and is not an owner decision.
+
+> Opt in on personal SSDs, accepting that the raw device then shows which blocks are in use. One trim mechanism. Try it in a guest and on an approved spare SSD before the Kingston. Do not attribute the earlier ext4 incident to missing TRIM
+
+## Consequences and rollback
+
+Until the owner decides, discards stay off for both filesystems. To roll back, remove the setting and reopen the mapping. Blocks already trimmed stay visible on the raw device until they are written again.
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| May encrypted personal SSDs pass TRIM to the drive? | Yes, after a guest trial and a trial on an approved spare SSD. | The drive learns which blocks are free. The cost is that someone with the raw disk can see how much is used and where. |

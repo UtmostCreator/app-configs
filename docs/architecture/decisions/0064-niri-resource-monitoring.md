@@ -1,6 +1,6 @@
 ---
 adr: 64
-title: "Niri resource monitoring and diagnostics"
+title: "Linux resource monitoring tools: btop, cgroups, GPU and network"
 status: partly-decided
 date: 2026-12-13
 platforms: [linux, nixos]
@@ -10,20 +10,26 @@ forbids: [privileged-dashboard, new-persistent-dashboard-service]
 amends: [37]
 supersedes: [59]
 superseded_by: []
-related: [47, 54, T-0064, T-0069]
+related: [47, 54, 68, 69, T-0064, T-0069]
 documentation:
   schema_version: 1
   id: ADR-0064
   kind: adr
   status: partly-decided
-  summary: "Niri resource monitoring and diagnostics"
+  summary: "Linux resource monitoring tools: btop, cgroups, GPU and network"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0064: Niri resource monitoring and diagnostics
+# ADR-0064: Linux resource monitoring tools: btop, cgroups, GPU and network
 Status: partly-decided · Date: 2026-12-13
+
+**Decision:** Use btop and the systemd and kernel tools to investigate resource problems. Add no monitoring service.
+
+**Why:** They are already installed, and they show the limits and events that explain a stall.
+
+**Still open:** The owner has not confirmed the baseline on record. A GUI monitor and the network tools are optional trials; none is installed. See [Open decisions](#open-decisions).
 
 ## Decision
 
@@ -31,9 +37,13 @@ Use the existing CLI and kernel interfaces as the Niri diagnostic baseline.
 The [resource runbook](../../platforms/nixos/niri-resource-diagnostics.md)
 covers identifying the workload, checking its effective limits and attributing
 memory stalls and OOM events. Memory and swap policy remain under
-[ADR-0054](0054-linux-memory-pressure-and-workload-isolation.md). The separate
-[warn-only sampler](../../work/active/T-0069-memory-pressure-monitor/ticket.md)
-has its own rollout gates.
+[ADR-0054](0054-linux-memory-pressure-and-workload-isolation.md).
+[ADR-0069](0069-workstation-resource-health-and-rollout.md) owns the warn-only
+monitor and its alert rules. This record owns the interactive tools only.
+
+btop, the runbook and its read-only helper
+[resource-report.sh](../../../ops/niri/resource-report.sh) exist. No run on
+physical Niri hardware is recorded.
 
 | Tool | Decision | Reason |
 | --- | --- | --- |
@@ -60,6 +70,10 @@ owner. Keep trials on demand and unprivileged. A rollback removes the optional
 package from that profile through the Niri generation workflow. Additional
 monitoring services, exporters and storage have no role in this decision.
 
+Use tools such as btop, vmstat, pidstat or iostat on demand. Consider sysstat or
+focused perf/eBPF profiling only for a demonstrated diagnostic gap. Permanently
+running profilers are outside this decision.
+
 ## Trial gates
 
 - Build the candidate through the Niri system and pass the
@@ -74,13 +88,19 @@ monitoring services, exporters and storage have no role in this decision.
   idle power and battery impact. Check that helpers exit with the GUI.
 - Keep process and service controls out of the trial. Use ordinary workloads
   on the physical laptop. Reproduce memory-limit behavior only in a guest.
+- Test network monitors on loopback or dummy traffic only. Review the capture
+  permission and turn off external reverse DNS lookups.
+- No trial may end processes automatically, cycle swap, drop caches or restart
+  slices.
 
 Compare coverage (25%), reliability (25%), Niri compatibility (20%),
 overhead (10%), usability (10%) and maintenance (10%). Package definitions and
 documented features support the baseline decision. Physical Niri
 compatibility, overhead and release-specific security review remain open.
 Record observations before assigning final scores.
-- Test network monitors on loopback or dummy traffic only. Review the capture
-  permission and turn off external reverse DNS lookups.
-- No trial may end processes automatically, cycle swap, drop caches or restart
-  slices.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Is btop with the systemd and kernel tools enough on Niri, with no GUI monitor for now? | Yes | It is already installed. A GUI can be trialled later if a real gap appears |

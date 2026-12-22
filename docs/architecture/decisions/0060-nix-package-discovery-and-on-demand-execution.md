@@ -1,6 +1,6 @@
 ---
 adr: 60
-title: "Nix package discovery and on-demand execution"
+title: "Nix package discovery: first comparison"
 status: superseded
 date: 2026-12-08
 platforms: [linux, nixos]
@@ -16,13 +16,13 @@ documentation:
   id: ADR-0060
   kind: adr
   status: superseded
-  summary: "Nix package discovery and on-demand execution"
+  summary: "Nix package discovery: first comparison"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0060: Nix package discovery and on-demand execution
+# ADR-0060: Nix package discovery: first comparison
 Status: superseded by [ADR-0065](0065-nix-package-discovery.md) on 2026-12-22 · Date: 2026-12-08
 
 Both records covered Nix package discovery. ADR-0065 is newer, has a VM trial and now holds the remaining criteria from this draft. Kept as history; do not act on the proposals below.

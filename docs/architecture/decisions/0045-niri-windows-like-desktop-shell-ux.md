@@ -1,7 +1,7 @@
 ---
 adr: 45
 title: "Niri desktop shell: taskbar, dock, window controls, features and ecosystem"
-status: proposed
+status: superseded
 date: 2026-11-22
 platforms: [linux, nixos]
 areas: [desktop, shell, taskbar, window-management, user-experience]
@@ -9,13 +9,13 @@ permits: [inir-waffle-research, feature-first-shell-comparison, workflow-evaluat
 forbids: [unapproved-live-shell-change, duplicate-desktop-service-owners, unreviewed-shell-autostart]
 amends: []
 supersedes: []
-superseded_by: []
+superseded_by: [13]
 related: [12, 13, 27, 28, 46, 47, 48, 49, T-0031, T-0032]
 documentation:
   schema_version: 1
   id: ADR-0045
   kind: adr
-  status: proposed
+  status: superseded
   summary: "Niri desktop shell: taskbar, dock, window controls, features and ecosystem"
   review:
     approval_ref: unknown
@@ -23,11 +23,15 @@ documentation:
 ---
 
 # ADR-0045: Niri desktop shell: taskbar, dock, window controls, features and ecosystem
-Status: proposed (comparison and acceptance criteria only; no permanent shell selected or live activation authorised) · Date: 2026-11-22 · Sources: ADR-0012, ADR-0013, T-0031/T-0032 and upstream links in References.
+Status: superseded by ADR-0013 (2026-12-22, merged as a duplicate; it was a proposal and never selected a shell) · Date: 2026-11-22 · Sources: ADR-0012, ADR-0013, T-0031/T-0032 and upstream links in References.
 
-**Laptop delivery · 23 November 2026 · 25% (1/4) · P1 · high complexity.** Workflow criteria defined. Exercise window and task switching, then measure hotplug, lock and resume, then record a shell decision from the results. Actual interactions and mandatory privacy checks govern selection. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Read [ADR-0013](0013-desktop-shell-bar-notifications-trial.md) instead.** It holds the trial order, the selection rule and the open owner questions about iNiR, COSMIC on Niri and window parking. The checks from this ADR are [gates in T-0032](../../work/active/T-0032-niri-trial-session/ticket.md#window-and-taskbar-gates-from-adr-0045).
 
-**Niri migration installation inventory and unresolved gaps:** [ADR-0046](0046-niri-desktop-installation-decision-register.md). This cross-reference does not change this ADR's decision or status.
+The text below is kept as history. Its candidate research is still useful. Its scoring and its five-way comparison are no longer the plan.
+
+**Laptop delivery · 23 November 2026 · 25% (1/4) · P1 · high complexity.** Workflow criteria defined. Exercise window and task switching, then measure hotplug, lock and resume, then record a shell decision from the results. Actual interactions and mandatory privacy checks govern selection. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
+
+**Components, owners and open gaps:** [Niri desktop register](../../platforms/nixos/niri-desktop-register.md).
 
 ## Problem and goals
 

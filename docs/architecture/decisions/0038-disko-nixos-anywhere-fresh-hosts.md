@@ -1,6 +1,6 @@
 ---
 adr: 38
-title: "Declarative storage for fresh NixOS hosts"
+title: "Disk layout for new NixOS installs (Disko, LUKS2)"
 status: decided-unverified
 date: 2026-11-22
 platforms: [nixos]
@@ -16,14 +16,20 @@ documentation:
   id: ADR-0038
   kind: adr
   status: decided-unverified
-  summary: "Declarative storage for fresh NixOS hosts"
+  summary: "Disk layout for new NixOS installs (Disko, LUKS2)"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0038: Declarative storage for fresh NixOS hosts
+# ADR-0038: Disk layout for new NixOS installs (Disko, LUKS2)
 Status: decided-unverified · Date: 2026-11-22
+
+**Decision:** Disko creates one layout for new `linux-niri` disks: GPT, a 1 GiB boot partition and an encrypted LUKS2 root.
+
+**Why:** one declaration serves the installer, the installed system and the VM tests.
+
+**Still open:** physical acceptance on the laptop, and whether to keep the attached-SSD route, which has no installer. See [Open decisions](#open-decisions).
 
 Amended by ADR-0051 (2026-12-05): Btrfs on LUKS2 is selected as the filesystem of new Niri installations. The LUKS2 and ext4 layout below stays the `linux-niri` default; the Btrfs layout is built as the experimental output `linux-niri-btrfs` with VM evidence only until T-0066 completes.
 
@@ -47,10 +53,18 @@ Disko formatting is an installation operation. Rescue opens and mounts existing 
 
 **Installer USB on the laptop.** Boot a checksum-verified x86-64 UEFI installer. Identify the laptop disk and installer media separately. Use hardware discovery on the laptop and review the hardware module for duplicate filesystem or LUKS declarations.
 
-**Kingston SSD attached to the running PC.** Use Disko's explicit disk mapping to prepare the Kingston and its own ESP. Resolve the stable by-id path locally and confirm model, serial and capacity against the physical target. Walk parent devices for the source root and ESP, mounted filesystems and active swap. Reject ambiguous identities, the source disks, any mounted descendant, active swap and active device-mapper, RAID or other storage holders. A missing check blocks formatting. Verify the target ESP contains the fallback EFI executable and the source PC keeps its boot entries. Build for the laptop, write only to the SSD and leave the PC running its existing generation. [Disko installation on another workstation](https://github.com/nix-community/disko/blob/master/docs/disko-install.md)
+**Kingston SSD attached to the running PC. Not built.** The installer accepts only the target disk and its own USB medium, so it refuses to run beside the PC's disks. The [runbook](../../platforms/nixos/niri-install.md) blocks formatting on this route until an installer implements and tests the checks below.
+
+The decided checks are: use Disko's explicit disk mapping to prepare the Kingston and its own ESP. Resolve the stable by-id path locally and confirm model, serial and capacity against the physical target. Walk parent devices for the source root and ESP, mounted filesystems and active swap. Reject ambiguous identities, the source disks, any mounted descendant, active swap and active device-mapper, RAID or other storage holders. A missing check blocks formatting. Verify the target ESP contains the fallback EFI executable and the source PC keeps its boot entries. Build for the laptop, write only to the SSD and leave the PC running its existing generation. [Disko installation on another workstation](https://github.com/nix-community/disko/blob/master/docs/disko-install.md)
 
 A USB adapter can report a different identity from the internal controller. Keep the installation-time by-id mapping separate from the stable partition identifiers used at boot. Compare identifiers on the destination and test a cold firmware boot, LUKS unlock and authenticated login. Use the destination hardware module for either route.
 
 ## Proof before a real installation
 
 Rehearse on an empty disposable UEFI disk, detach the installer and boot the installed system through the passphrase prompt. Rehearse a separate mount-only rescue and boot a distinct recovery generation. Check an independent Kopia restore before risking unique data. At installation time record the exact hardware revision and obtain confirmation of the physical target. The destination and its passphrase remain owner inputs. [Installation runbook](../../platforms/nixos/niri-install.md) · [ADR-0049](0049-niri-safest-staged-installation-order.md)
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| Is preparing an SSD while it is attached to the running daily PC still wanted? | No, drop this route. | The live USB route works. The installer refuses extra disks on purpose, which protects the daily PC. |

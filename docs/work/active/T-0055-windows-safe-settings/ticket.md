@@ -19,6 +19,7 @@ Relates to: ADR-0020, ADR-0034, ADR-0035, T-0041, T-0042, T-0047, T-0048, T-0052
 Note: ADR numbers 0021 to 0033 are reserved for the Windows tool-selection ADRs.
 
 Written 2026-11-16 against main 63d206a.
+Implementation contract (catalogue tables, boundary rules, seams, tests): [spec.md](spec.md). The ADRs hold the decisions.
 
 ## Summary
 - Add an opt-in bootstrap step W: a committed settings snapshot first, then a closed catalogue of safe HKCU settings and current-user Appx removals, then rollback.
@@ -94,9 +95,9 @@ Sequential; each task starts after the previous is done. Statuses are pending un
 ## Human checks
 - H0 (done): all 19 (17 consumer + 2 support) and the 3 work apps are provisioned on this PC.
 - H1: toggle Edge and OneDrive startup on, run rollback, compare exact bytes (personal path); Teams State 1 (work path, `-DisableTeamsStartup` on a verified unmanaged device).
-- H2a, H2b, H2c: defined in ADR-0020 ("Tests to be built"): H2a after an apply, DryRun is a no-op then a real run is a no-op with no undo directory; H2b after toggling Edge and OneDrive on, DryRun exits 3 with the drift message; H2c after rollback DryRun is a no-op again.
+- H2a, H2b, H2c: defined in [spec.md](spec.md#tests-to-be-built): H2a after an apply, DryRun is a no-op then a real run is a no-op with no undo directory; H2b after toggling Edge and OneDrive on, DryRun exits 3 with the drift message; H2c after rollback DryRun is a no-op again.
 - Visual effects: toggle the five UserPreferencesMask options by hand to confirm the bits, then apply, sign out and compare.
-- H3, H4 and the Verified flips: defined in ADR-0020 ("Tests to be built"). H4 removes and re-registers MSTeams, Outlook and OfficeHub on this PC; their app data is not restored. H4 covers the personal profile only; a work `-RemoveApps` case (17 consumer apps) is optional.
+- H3, H4 and the Verified flips: defined in [spec.md](spec.md#tests-to-be-built). H4 removes and re-registers MSTeams, Outlook and OfficeHub on this PC; their app data is not restored. H4 covers the personal profile only; a work `-RemoveApps` case (17 consumer apps) is optional.
 
 ## Open
 - Bit positions for control animations (byte 4, 0x02) are unverified.

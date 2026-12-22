@@ -25,15 +25,23 @@ documentation:
 # ADR-0010: Cross-OS settings: inventory before alignment
 Status: decided; phase 1 (Windows inventory) done, read-only · Date: 2026-11-15 · Sources: T-0048 ticket and windows.yaml (docs/work/active/T-0048-cross-os-settings)
 
+**Decision:** Record each system's real settings first, then compare, then choose a baseline. Never guess a value.
+
+**Why:** Shared defaults taken from outside research were partly wrong for this PC.
+
+**Still open:** The NixOS inventory, the baseline, per-host overrides and the apply command are not built (T-0048).
+
 Amended by ADR-0019: applying Windows settings needs its own ADR.
 
 Amended by ADR-0020 (2026-11-16): for step W's scope only, apply may run before T-0047 completes (owner decision). A committed snapshot, undo.json and `-DryRun` replace the restore point and powercfg requirement for this non-elevated scope. The step-W snapshot is not the phase-3 baseline.
 
 Amended by ADR-0034 and ADR-0035 (2026-11-16): the NVIDIA profile step and the elevated `-MachineWide` mode may also apply before T-0047 completes. Owner decision 2026-11-16, asked "May -MachineWide and the NVIDIA profile step run before T-0047 closes?": "Yes, allow now". Each keeps its own snapshot, restore point or undo export and `-DryRun`.
 
+Exception by [ADR-0044](0044-windows-taskbar-pins-script.md) (2026-11-21): the owner-run taskbar script may write two HKCU Start layout policy values. That ADR holds the owner's request and has its own `-Undo`. It does not say whether the script may run before T-0047 completes.
+
 ## Decision
 - One YAML inventory per system with real values, then compare, then choose a baseline, then per-host overrides, then an optional apply command.
-- Nothing is applied until the WSL2 milestone (T-0047) is done. A value that cannot be read is `unknown`; never guess.
+- Apart from the exceptions above, nothing is applied until the WSL2 milestone (T-0047) is done. A value that cannot be read is `unknown`; never guess.
 - NixOS-WSL gets no inventory: it inherits display and power from Windows.
 
 ## Why
@@ -51,6 +59,13 @@ None recorded.
 
 ## Consequences
 - Phase 2 is in progress: the Windows and macOS inventories exist (T-0048); the NixOS inventory and phases 3 to 5 (baseline, overrides, apply command) are not started.
-- Open: where per-host override data lives (chezmoi data, nix vars or a new directory); whether the apply command may change Windows power settings (needs admin).
+- An apply command that changes Windows power settings needs admin and its own ADR (ADR-0019).
 - Later apply steps need a restore point (`powercfg /export`) and a `--dry-run` first.
 - NixOS and macOS read commands in the ticket are unverified research input.
+
+## Open decisions
+| Question | Recommended | Why |
+|---|---|---|
+| Where does per-host override data live: chezmoi data, nix vars or a new directory? | Decide after the baseline exists | The settings that need overrides are not known yet. |
+| May the ADR-0044 taskbar script run before T-0047 closes? | Yes | You run it by hand, it changes two values, and `-Undo` removes them. |
+| Should this status become `partly-decided`? | Yes | The method is chosen, but the override location is not. |

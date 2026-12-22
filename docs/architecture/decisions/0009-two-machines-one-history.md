@@ -1,6 +1,6 @@
 ---
 adr: 9
-title: "Two machines, one history: push/pull, desktop first, file ownership"
+title: "Git sync between machines: fast-forward only, desktop first"
 status: decided
 date: 2026-11-15
 platforms: [cross]
@@ -16,22 +16,28 @@ documentation:
   id: ADR-0009
   kind: adr
   status: decided
-  summary: "Two machines, one history: push/pull, desktop first, file ownership"
+  summary: "Git sync between machines: fast-forward only, desktop first"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0009: Two machines, one history: push/pull, desktop first, file ownership
+# ADR-0009: Git sync between machines: fast-forward only, desktop first
 Status: decided · Date: 2026-11-15 · Sources: T-0047 ticket (Transfer, Coordination) and plan (Decisions), `AGENTS.md`
 
-**Laptop delivery · 23 November 2026 · 33% (1/3) · P0 · medium complexity.** One repository identified. Freeze the clean deployment revision, then verify the offline checkout on the installed laptop. Carry the matching Git bundle and digest with the installation kit. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Decision:** Verify changes that affect the desktop on the desktop first. Sync machines through origin with fast-forward pulls only.
+
+**Why:** The desktop is the real system layer, and fast-forward keeps one history with no silent overwrites.
+
+**Still open:** The managed Git config rebases on pull. See "Open decisions".
+
+Progress and the per-session file lists are in [T-0047](../../work/active/T-0047-nixos-wsl/ticket.md#coordination-two-sessions).
 
 ## Decision
 - Changes that affect the NixOS desktop are made and verified there first, then reach WSL and Windows.
 - Sync by commit and push to origin, `git pull --ff-only` before work and before each commit. No force-push, rebase or stash.
 - Each session confirms its own push authorisation for its task.
-- Files are split between the Windows session and the NixOS session (owned-files lists in the T-0047 ticket).
+- Concurrent sessions own separate files. The working ticket holds the list.
 
 ## Why
 - The desktop is the real system layer; untested desktop-affecting changes would first meet it in production.
@@ -52,3 +58,9 @@ Force-push, rebase and stash as sync tools.
 - Slower for WSL: it waits for the desktop checks (D0) and the pushes.
 - Collision risk remains for untracked Windows files; they are moved aside by the user before a pull that adds them.
 - Revisit if the desktop ceases to be the reference machine.
+
+## Open decisions
+| Question | Recommended | Why |
+|---|---|---|
+| This ADR syncs with `git pull --ff-only` and discards rebase. `home/dot_gitconfig.tmpl` sets `[pull] rebase = true`, and its `git up` alias runs `git pull --rebase`. Which one wins? | Keep fast-forward only for `main`; change the config to match in a separate change | Unpushed local commits are the only case where the two differ, and a refused pull is easy to notice. |
+| This ADR and `AGENTS.md` rule out force-push. `.claude/rules/project.md` (not yet tracked by Git) allows it, and history rewriting, when you explicitly ask. Should this ADR allow that exception? | Yes, only on your explicit request | `main` was already rewritten once, on 2026-11-18 (T-0047 status line). |

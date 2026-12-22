@@ -68,6 +68,15 @@ Comma. The outer shell limits cover wrapper realisation. Temporary execution
 populates the store. Avoid Comma's install flag and automatic
 command-not-found hooks.
 
+## Why Comma needs these settings
+
+Comma 2.4.2 chooses legacy resolution when `NIX_PATH` contains
+`nixpkgs=`. Unset it for the invocation and supply
+`COMMA_NIXPKGS_FLAKE`. Cache level 0 disables reuse. Level 1 remembers
+choices. The default level 2 can reuse older executable store paths.
+The source also shows launch errors that can fall through to success.
+[Comma 2.4.2 source](https://github.com/nix-community/comma/blob/v2.4.2/src/main.rs)
+
 ## Disposable Niri VM result
 
 On 2026-12-13, the three requested checks passed on committed revision

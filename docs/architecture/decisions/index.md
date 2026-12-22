@@ -12,15 +12,191 @@ documentation:
 
 # Architecture decision records
 
-Scope: [project scope](../project-scope.md) (ADR-0019). Short records of what was chosen, what lost and why. Most WSL items come from T-0047.
+Each record says what was chosen, what lost and why. Find your question below, then open one record. Every row shows two things: **Status** is who decided, and **State** is what exists today.
 
-**Niri desktop migration:** [ADR-0046](0046-niri-desktop-installation-decision-register.md) is the central install/decision/gap matrix; [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) defines the install without the GNOME desktop and audits the replacements; [ADR-0048](0048-niri-launcher-vscode-project-workflows.md) compares launchers and VS Code project opening; [ADR-0049](0049-niri-safest-staged-installation-order.md) defines Claude preparation and the build, blank-disk installation, recovery and destination gates. ADR-0012, ADR-0013, ADR-0041 and ADR-0045 retain their individual decision authority.
+- **Looking for a topic?** Use the nine groups under [Decisions by question](#decisions-by-question).
+- **Deciding something?** Start with the main owner questions in [T-0078](../../work/active/T-0078-adr-review/ticket.md#owner-questions). Smaller ones are in each record's "Open decisions".
+- **Writing a record?** Start at [Before writing a new ADR](#before-writing-a-new-adr).
+
+Scope of the whole repository: [project scope](../project-scope.md) (ADR-0019).
+
+## What the labels mean
+
+| Status | Who decided |
+|--------|-------------|
+| `decided` | Chosen and, where it has code, built |
+| `decided-unverified` | Chosen; not yet built or fully exercised on a real machine |
+| `partly-decided` | Some points chosen, others open |
+| `proposed` | Awaiting an owner decision |
+| `trial` | Being tried; nothing selected |
+| `superseded` | Replaced; see `superseded_by` |
+| `rejected` | Considered and refused |
+
+| State | What exists today | What happens next |
+|-------|-------------------|-------------------|
+| Implemented | Built and proven in real use | Nothing |
+| Built, checks open | The code exists; a real-machine check or the owner's sign-off is missing | Run the check |
+| Partly built | Some chosen parts exist | Build the rest |
+| Selected, not built | Chosen, no code yet | Build it |
+| Policy | A rule; nothing to build | Follow it |
+| Built, needs owner | It runs today, but the owner never confirmed it | Owner confirms or refuses |
+| Needs owner | A proposal waits for an owner answer | Owner answers |
+| Needs evidence | A test or measurement must come first | Run the trial |
+| In trial | Being used to decide | Finish the trial |
+| Superseded, Rejected | Kept as history | Nothing |
+
+A State never upgrades a Status. The status repeats the ADR's frontmatter exactly, and `tests/bash/adr-contract.bats` checks that the pair fits. `platforms: [cross]` means all targets. `windows` means the ADR adds or changes something on the Windows host, and is bounded by ADR-0019.
+
+## Decisions by question
+
+### Scope and tool ownership
+
+What does this repo cover, and which tool owns what?
+
+| ID | Decision in one line | Status | State | Date | Platforms |
+|----|----------------------|--------|-------|------|-----------|
+| [0019](0019-platform-scope-linux-macos-wsl2-first.md) | **Platform scope: Linux, macOS and WSL2 first; Windows stays bounded.** The Windows host gets only a bounded bootstrap and named exceptions | decided | Policy | 2026-11-16 | cross, windows |
+| [0021](0021-cross-platform-parity-and-profiles.md) | **Cross-platform app parity, native exceptions and host profiles.** Linux and macOS first, Windows follows winget; named native exceptions | partly-decided | Policy | 2026-11-16 | cross, windows |
+| [0014](0014-tool-stack-recap.md) | **Tool stack recap: one owner per concern.** chezmoi, mise, Nix with Home Manager, nix-darwin and lefthook each own one job | decided | Policy | unknown | cross |
+| [0078](0078-one-owner-per-binary.md) | **One owner per installed command.** Each command has one installer; duplicates only warn | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
+| [0009](0009-two-machines-one-history.md) | **Git sync between machines: fast-forward only, desktop first.** The desktop is prepared first; each machine owns its files | decided | Policy | 2026-11-15 | cross |
+| [0018](0018-interactive-config-manager-frontend.md) | **Setup wizard: an optional frontend for choosing profile and groups.** It would sit on the existing selection and never install anything itself | proposed | Needs owner | 2026-11-16 | linux, macos |
+
+### Install, update and verify
+
+How do I set up, update or check a machine?
+
+| ID | Decision in one line | Status | State | Date | Platforms |
+|----|----------------------|--------|-------|------|-----------|
+| [0002](0002-windows-provisioning-bootstrap-winget.md) | **Windows provisioning is one PowerShell bootstrap; winget is the only package manager.** One committed script; no Chocolatey or Scoop | decided | Implemented | 2026-11-15 | windows, wsl |
+| [0005](0005-commit-tooling-first-hooks-everywhere.md) | **Git hooks and secret scanning: installed before the first commit.** gitleaks scans at push; CI scans committed history as a backstop | decided | Built, checks open | 2026-11-15 | cross, windows |
+| [0066](0066-immutable-nix-verification.md) | **Immutable Nix verification levels.** Three levels: fast, integration and release | decided-unverified | Built, checks open | 2026-12-13 | linux, nixos, macos, wsl |
+| [0067](0067-reproducible-nix-bootstrap.md) | **Pinned Nix installer and first-run tools.** Installer and first tools are pinned by checksum | decided-unverified | Built, checks open | 2026-12-13 | linux, macos, wsl |
+| [0052](0052-sys-update-download-build-progress.md) | **Show progress and timings during sys-update.** Use Nix's own progress first; add stage counts and timings | proposed | Needs owner | 2026-12-03 | linux, nixos, macos, wsl |
+| [0073](0073-partial-sys-update-runs.md) | **Partial sys-update runs: locked, maintenance and selected inputs.** Measure first, then one locked mode | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
+| [0076](0076-dependency-update-ownership.md) | **Dependency updates: who updates what, and when.** `sys-update` owns the lock; other pins get an owner and a monthly review | proposed | Needs owner | 2026-12-22 | cross |
+| [0065](0065-nix-package-discovery.md) | **Find and run Nix packages without installing them.** Small command index plus a test of Comma | proposed | Needs evidence | 2026-12-13 | linux, nixos |
+| [0060](0060-nix-package-discovery-and-on-demand-execution.md) | **Nix package discovery: first comparison.** Replaced by ADR-0065 | superseded | Superseded | 2026-12-08 | linux, nixos |
+| [0075](0075-nix-binary-caches-and-trust.md) | **Nix binary caches and trusted users.** Trust the official cache; review every other one | proposed | Built, needs owner | 2026-12-22 | linux, nixos, macos, wsl |
+| [0077](0077-published-install-images.md) | **Publishing ready-made WSL and ISO images.** Do not publish images yet | proposed | Needs owner | 2026-12-22 | nixos, wsl |
+
+### Recovery and backup
+
+How do I get back to a working state? Backup is part of ADR-0033.
+
+| ID | Decision in one line | Status | State | Date | Platforms |
+|----|----------------------|--------|-------|------|-----------|
+| [0063](0063-nixos-recovery-retention.md) | **Which NixOS generations to keep for rollback.** Never delete by age alone. Not built: `system-setup.sh` still does | decided-unverified | Selected, not built | 2026-12-13 | nixos |
+| [0007](0007-safety-net-restore-points-and-pinned-downloads.md) | **WSL setup recovery: restore points, exports and pinned downloads.** Restore point, exports and a pinned image give three separate ways back | decided | Built, checks open | 2026-11-15 | windows, wsl |
+
+### Windows and WSL
+
+What may touch the Windows PC, and how does WSL run?
+
+| ID | Decision in one line | Status | State | Date | Platforms |
+|----|----------------------|--------|-------|------|-----------|
+| [0001](0001-wsl2-base-nixos-wsl.md) | **WSL2 system setup: NixOS-WSL with sys-setup and Home Manager.** NixOS settings and user settings are applied separately | decided-unverified | Built, checks open | 2026-11-15 | wsl, nixos |
+| [0015](0015-wsl-distro-selection-nixos-or-ubuntu.md) | **WSL distro: NixOS-WSL by default, Ubuntu supported; one profile.** Ubuntu is installed by hand and never uses `sys-setup` | decided-unverified | Built, checks open | 2026-11-15 | wsl, nixos |
+| [0042](0042-wsl-ubuntu-on-corporate-machines.md) | **WSL2 on corporate machines: Ubuntu when IT requires a standard distro, NixOS-WSL otherwise.** Allowed when IT approves; otherwise ADR-0015 applies | proposed | Needs owner | 2026-11-21 | wsl |
+| [0003](0003-docker-on-wsl-one-engine-in-nixos.md) | **Docker on WSL is one declarative engine inside NixOS-WSL.** One Docker engine inside NixOS-WSL; no automatic `docker` group | decided-unverified | Built, checks open | 2026-11-15 | wsl, nixos |
+| [0004](0004-tailscale-on-windows-only.md) | **Tailscale on a WSL PC: Windows host only.** WSL reaches the tailnet through Windows; other hosts are in ADR-0029 | decided-unverified | Built, checks open | 2026-11-15 | windows, wsl |
+| [0011](0011-windows-edition-and-apps.md) | **Windows edition (Home is enough) and where each app is decided.** App choices are linked to their current records | partly-decided | Partly built | 2026-11-14 | windows |
+| [0043](0043-windows-winget-app-manifests.md) | **Windows apps: one winget import manifest per profile, run by hand.** One winget file for home and one for work, run by hand | decided-unverified | Built, checks open | 2026-11-21 | windows |
+| [0010](0010-cross-os-settings-inventory-first.md) | **Cross-OS settings: inventory before alignment.** Inventory and compare first; Windows changes only through their own ADRs | decided | Partly built | 2026-11-15 | cross, windows |
+| [0020](0020-windows-safe-settings-snapshot-first.md) | **Windows settings: committed snapshot, opt-in apply and rollback.** Snapshot first, then an opt-in apply with rollback | decided-unverified | Partly built | 2026-11-16 | windows |
+| [0035](0035-windows-telemetry-reduction.md) | **Windows telemetry: reduced on personal PCs, untouched on work PCs.** Reduce telemetry on personal PCs; never touch work PCs | decided-unverified | Partly built | 2026-11-16 | windows |
+| [0034](0034-nvidia-3d-settings-as-code.md) | **Windows NVIDIA 3D settings: captured profile, personal PCs only.** Import a captured NVIDIA profile on personal PCs only | decided-unverified | Selected, not built | 2026-11-16 | windows |
+| [0044](0044-windows-taskbar-pins-script.md) | **Windows taskbar: pin and unpin apps with a user-run script.** A user-run script pins the profile's apps | decided-unverified | Built, checks open | 2026-11-21 | windows |
+| [0016](0016-native-windows-claude-status-line.md) | **Claude Code status line on native Windows.** Opt-in bootstrap step runs the repo script through Git Bash | decided-unverified | Built, checks open | 2026-11-15 | windows |
+| [0039](0039-windows-work-password-manager.md) | **Windows work PCs: KeePassXC or Bitwarden, installed by hand.** Employer policy wins | decided-unverified | Selected, not built | 2026-11-20 | windows |
+
+### Niri desktop
+
+What does the Niri desktop use, and why?
+
+| ID | Decision in one line | Status | State | Date | Platforms |
+|----|----------------------|--------|-------|------|-----------|
+| [0012](0012-desktop-compositor-gnome-niri-hyprland.md) | **Desktop compositor: GNOME, Niri or Hyprland.** GNOME stays on the existing PC; Niri runs on the new laptop | partly-decided | Built, checks open | 2026-11-15 | linux, nixos |
+| [0046](0046-niri-desktop-installation-decision-register.md) | **One owner per Niri desktop component.** Each desktop job has one owning program and configuration | partly-decided | Partly built | 2026-11-22 | linux, nixos |
+| [0049](0049-niri-safest-staged-installation-order.md) | **Staged installation and recovery of linux-niri.** Build, blank disk, recovery, then real use, in that order | decided-unverified | Built, checks open | 2026-11-22 | linux, nixos |
+| [0047](0047-gnome-dependency-retirement-and-wayland-components.md) | **GNOME components kept and excluded on Niri.** No GNOME desktop; two GNOME services stay for screen sharing and secrets | partly-decided | Built, checks open | 2026-11-22 | linux, nixos |
+| [0013](0013-desktop-shell-bar-notifications-trial.md) | **Desktop shell for Niri: bar, notifications and tray.** Trial Dux first, then Noctalia; nothing selected | trial | In trial | 2026-11-15 | linux, nixos |
+| [0045](0045-niri-windows-like-desktop-shell-ux.md) | **Niri desktop shell: taskbar, dock, window controls, features and ecosystem.** Compared taskbars and window controls; replaced by ADR-0013 | superseded | Superseded | 2026-11-22 | linux, nixos |
+| [0048](0048-niri-launcher-vscode-project-workflows.md) | **App launcher and VS Code project opening on Niri.** Vicinae for now; exact VS Code project opening is required | partly-decided | Built, checks open | 2026-11-22 | linux, nixos |
+| [0041](0041-login-greeter-gdm-greetd-tuigreet-regreet.md) | **Login greeter: tuigreet on Niri, GDM on GNOME.** A text login that works without graphics | proposed | Built, needs owner | 2026-11-22 | linux, nixos |
+| [0080](0080-linux-secret-service.md) | **Linux Secret Service and keyring provider.** GNOME Keyring stays; oo7 and KeePassXC compared | proposed | Needs evidence | 2026-12-22 | linux, nixos |
+| [0050](0050-nixos-niri-home-layout.md) | **NixOS and Niri home directory layout.** Projects, Scratch and Archive, shared with macOS | proposed | Built, needs owner | 2026-11-22 | nixos |
+
+### Disks and storage
+
+How are disks laid out, encrypted and cleaned?
+
+| ID | Decision in one line | Status | State | Date | Platforms |
+|----|----------------------|--------|-------|------|-----------|
+| [0038](0038-disko-nixos-anywhere-fresh-hosts.md) | **Disk layout for new NixOS installs (Disko, LUKS2).** Pinned Disko with a separate boot partition, LUKS2 and ext4 | decided-unverified | Partly built | 2026-11-22 | nixos |
+| [0051](0051-nixos-ext4-vs-btrfs.md) | **Filesystem for new NixOS installs: Btrfs over ext4.** ext4 stays the default until a real disk passes | decided-unverified | Built, checks open | 2026-12-03 | nixos |
+| [0072](0072-luks-trim-on-encrypted-disks.md) | **TRIM on encrypted SSDs (LUKS discards).** Allow TRIM through LUKS after a trial; off until the owner accepts the privacy cost | proposed | Needs owner | 2026-12-22 | nixos |
+| [0056](0056-linux-disk-usage-and-storage-investigation.md) | **Linux disk usage tools.** Compare dua, gdu and ncdu on the same folder | proposed | Needs evidence | 2026-12-08 | linux, nixos |
+| [0040](0040-macos-home-layout-and-cleanup-policy.md) | **macOS home folders and report-only cleanup.** Add Scratch and Archive; nothing is deleted automatically | proposed | Needs owner | 2026-11-20 | macos |
+
+### Shell, editors and developer tools
+
+What do I type in, edit with and build with?
+
+| ID | Decision in one line | Status | State | Date | Platforms |
+|----|----------------------|--------|-------|------|-----------|
+| [0017](0017-interactive-shell-fish-or-zsh.md) | **Interactive shell: fish as primary, on trial against zsh.** fish is the interactive shell on trial; zsh stays supported | trial | In trial | 2026-11-16 | linux, nixos, macos, wsl |
+| [0025](0025-terminal-environment.md) | **Terminal, multiplexer, prompt and font.** Ghostty, Windows Terminal, tmux and Starship as installed | proposed | Built, needs owner | 2026-11-16 | cross, windows |
+| [0053](0053-agent-aware-terminal-workspaces-herdr.md) | **Terminal workspaces for AI agents: tmux, Herdr or Zellij.** tmux stays the default; Herdr is on trial | trial | In trial | 2026-12-03 | linux, nixos, macos, wsl |
+| [0074](0074-command-names-and-safe-defaults.md) | **Command names, previews and safe defaults.** Keep known names; new commands preview first; no `just` | proposed | Needs owner | 2026-12-22 | cross |
+| [0008](0008-git-editor-per-host-profile.md) | **Git editor per host profile.** Neovim on WSL and Linux CLI hosts, `code --wait` elsewhere | decided-unverified | Selected, not built | 2026-11-15 | linux, macos, wsl |
+| [0026](0026-editors-and-ides.md) | **Code editors and IDEs by platform.** VS Code and Neovim, Android Studio on Linux, Notepad++ on Windows | partly-decided | Built, checks open | 2026-11-16 | cross, windows |
+| [0031](0031-dev-runtimes-git-clients-api-client.md) | **Dev runtimes, Git clients and API client.** Runtimes from Nix; lazygit, gh, delta and Bruno | proposed | Built, needs owner | 2026-11-16 | cross, windows |
+| [0030](0030-containers-and-local-services.md) | **Docker and containers: command line and engine per host.** One Docker CLI, one engine per host, no Docker Desktop | proposed | Built, needs owner | 2026-11-16 | cross, windows |
+| [0006](0006-ai-clis-claude-code-and-codex.md) | **AI coding CLIs: Claude Code and Codex, installed only when missing.** Claude runs in WSL; Niri gets both from Nix | decided-unverified | Partly built | 2026-11-15 | linux, wsl |
+| [0032](0032-ai-clis-context-tools-and-desktop-apps.md) | **AI command-line tools, context packers and desktop apps.** Keep the current tools; two context packers go after an audit | partly-decided | Partly built | 2026-11-16 | linux, nixos, macos, wsl, windows |
+
+### Everyday apps
+
+Which app do I use for this job?
+
+| ID | Decision in one line | Status | State | Date | Platforms |
+|----|----------------------|--------|-------|------|-----------|
+| [0022](0022-browsers.md) | **Browsers: Brave stable everywhere, Firefox secondary.** Built-in browsers stay but are not the default | partly-decided | Built, checks open | 2026-11-16 | cross, windows |
+| [0023](0023-password-managers-and-secrets-cli.md) | **Password managers and developer secrets CLI.** KeePassXC first, Bitwarden allowed, `op` for developer secrets | partly-decided | Partly built | 2026-11-16 | cross, windows |
+| [0024](0024-database-clients.md) | **Database clients: Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows.** Sequel Ace stays on macOS until confirmed | partly-decided | Partly built | 2026-11-16 | cross, windows |
+| [0027](0027-launcher-clipboard-windows-input-macos-ux.md) | **Launcher, clipboard, window and input tools by platform.** Raycast and PowerToys on Windows; macOS tools recorded as installed | partly-decided | Partly built | 2026-11-16 | cross, windows |
+| [0028](0028-files.md) | **Disk usage, duplicate finders and archives by platform.** GrandPerspective and WizTree for disk usage; duplicates and archives by platform | partly-decided | Built, checks open | 2026-11-16 | cross, windows |
+| [0079](0079-file-managers-by-platform.md) | **File managers by platform.** Keep Double Commander until a trial shows a real gain | proposed | Needs owner | 2026-12-22 | cross, windows |
+| [0055](0055-linux-file-search-navigation-and-archives.md) | **Linux file-name search and archive tools.** fd, ripgrep and existing launcher search first | proposed | Needs evidence | 2026-12-08 | linux, nixos |
+| [0036](0036-screenshots-media-images-and-pdf.md) | **Screenshots, media players, image editors and PDF apps per OS.** Flameshot, Preview, IINA and Paint.NET, by platform | partly-decided | Partly built | 2026-11-16 | cross, windows |
+| [0057](0057-wayland-screenshots-and-image-editing.md) | **Linux screenshots and image editing.** Keep Flameshot; test Satty and Swappy | proposed | Needs evidence | 2026-12-08 | linux, nixos |
+| [0058](0058-linux-document-and-pdf-productivity.md) | **Linux PDF viewing, annotation and page tools.** Keep Brave for reading; test Okular and PDF Arranger | proposed | Needs evidence | 2026-12-08 | linux, nixos |
+| [0071](0071-office-suites-by-profile.md) | **Office suites by profile and document preview.** Microsoft Office at work; LibreOffice or ONLYOFFICE at home after a trial | proposed | Needs owner | 2026-12-22 | cross, windows |
+| [0033](0033-communication-sync-notes-and-backup.md) | **Communication, sync, notes and backup: Kopia plus Time Machine.** Kopia plus Time Machine for backup; chat, sync and notes as recorded | partly-decided | Partly built | 2026-11-16 | cross, windows |
+| [0029](0029-networking-and-remote-access.md) | **Tailscale, SSH and file transfer by profile.** No Tailscale on work hosts; OpenSSH; WinSCP on Windows | partly-decided | Built, checks open | 2026-11-16 | linux, nixos, macos, wsl, windows |
+| [0061](0061-linux-cloud-storage-transfer-and-recovery.md) | **Linux cloud file transfer.** Test Rclone for cloud copies; backup stays in ADR-0033 | proposed | Needs evidence | 2026-12-08 | linux, nixos |
+| [0062](0062-linux-system-wide-text-expansion.md) | **Linux text expansion and snippets.** No tool chosen; needs a yes or no first | proposed | Needs owner | 2026-12-08 | linux, nixos |
+
+### Memory, monitoring and health
+
+Why is the machine slow, and what protects it?
+
+| ID | Decision in one line | Status | State | Date | Platforms |
+|----|----------------------|--------|-------|------|-----------|
+| [0054](0054-linux-memory-pressure-and-workload-isolation.md) | **Linux memory limits, swap safety and workload isolation.** Keep swap, cap apps and terminals, and add no new process killer | proposed | Built, needs owner | 2026-12-03 | linux, nixos |
+| [0068](0068-heavy-job-slice-and-queue.md) | **Heavy developer jobs: own resource limits and one-at-a-time queue.** A systemd slice with `heavy-run`; nothing else is bounded | decided-unverified | Built, checks open | 2026-12-19 | linux, nixos |
+| [0069](0069-workstation-resource-health-and-rollout.md) | **Linux and macOS resource health monitor and alert rules.** One warn-only monitor owns health data and alerts | proposed | Needs owner | 2026-12-20 | linux, nixos, macos |
+| [0070](0070-desktop-resource-health-display.md) | **Resource health indicator in the desktop bar.** A read-only indicator that shows only real problems | proposed | Needs evidence | 2026-12-20 | linux, nixos, macos |
+| [0064](0064-niri-resource-monitoring.md) | **Linux resource monitoring tools: btop, cgroups, GPU and network.** btop and the built-in system tools; a graphical monitor is optional | partly-decided | Built, checks open | 2026-12-13 | linux, nixos |
+| [0059](0059-linux-system-resource-monitoring.md) | **Linux system resource monitoring and diagnostics.** Replaced by ADR-0064 | superseded | Superseded | 2026-12-08 | linux, nixos |
+| [0037](0037-system-monitoring-diagnostics-device-software.md) | **System monitoring, diagnostics and device software.** btop, Stats and TrafficMonitor Lite; driver tools stay manual | proposed | Built, needs owner | 2026-11-16 | cross, windows |
 
 ## Before writing a new ADR
 
 1. Search the frontmatter for overlap: `grep -l "windows" docs/architecture/decisions/0*.md`, or grep the `platforms:`, `permits:` and `forbids:` lines for your keywords.
 2. Read every related ADR found, and check whether yours amends or supersedes one.
-3. Add frontmatter (below) and an index row with the same status. `tests/bash/adr-contract.bats` checks the required fields and the row.
+3. Add frontmatter (below) and one index row in the matching group, with the same status and a state. `tests/bash/adr-contract.bats` checks the required fields and the row.
 4. An ADR numbered above 19 with the `windows` platform must cite ADR-0019 in `amends` or `related`, and needs an explicit owner decision. Earlier ADRs are not retro-required to cite ADR-0019 unless it amends them.
 
 ## Frontmatter
@@ -30,7 +206,7 @@ Every ADR starts with a YAML block. Include the [common documentation fields](..
 | Key | Required | Meaning |
 |-----|:--------:|---------|
 | `adr` | yes | Integer equal to the filename number |
-| `status` | yes | One of the values below; a `superseded` ADR also needs `superseded_by` |
+| `status` | yes | One of the [status values](#what-the-labels-mean); a `superseded` ADR also needs `superseded_by` |
 | `platforms` | yes | Closed set: `linux`, `nixos`, `macos`, `wsl`, `windows`, `cross` |
 | `amends`, `supersedes`, `superseded_by` | yes (may be `[]`) | Lists of ADR numbers (no leading zeros); each must exist |
 | `title`, `date` | no | Short title; `YYYY-MM-DD` or `unknown` |
@@ -43,6 +219,9 @@ Every ADR starts with a YAML block. Include the [common documentation fields](..
 
 - One decision per ADR. Split a record when its parts have different platforms, owners or approval dates. Extend the existing record when only a candidate or evidence is new.
 - A second ADR on the same topic must state how it differs, or supersede the first. Move anything unique into the newer record and keep the older one as history.
+- Name the subject, not the tool that won: a plain title of about nine words, topic first. Keep the file name when a title changes, so links stay valid.
+- Put the answer first: decision or proposal, why, and what is still open. Put owner questions in a final "Open decisions" table with a recommended answer.
+- Keep test logs, runbooks and long candidate research in the ticket's `evidence/`, `docs/platforms/` or `docs/research/`.
 - The title line is `# ADR-NNNN: Title`, with the frontmatter `title` identical. The next line starts `Status: <status>` with the exact frontmatter value; put details in brackets after it.
 - Sections, in this order, leaving out what does not apply: Context, Owner decisions (quoted), Decision or Proposed decision, Comparison, Acceptance criteria, Consequences and rollback, Open decisions, Sources. Older records keep their own order until they are next edited.
 
@@ -70,97 +249,7 @@ Scale: 0 = unusable, 50 = major gaps, 80 = good fit, 100 = strongest fit for the
 
 ## Statuses
 
-Statuses (the index row repeats the value exactly; details stay in the ADR's own Status line):
-
-| Status | Meaning |
-|--------|---------|
-| `decided` | Chosen and, where it has code, built |
-| `decided-unverified` | Chosen; not yet built or exercised on a real machine |
-| `partly-decided` | Some points chosen, others open |
-| `proposed` | Awaiting an owner decision |
-| `trial` | Being tried; nothing selected |
-| `superseded` | Replaced; see `superseded_by` |
-| `rejected` | Considered and refused |
-
-`platforms: [cross]` means all targets. `windows` means the ADR adds or changes something on the Windows host, and is bounded by ADR-0019.
-
-| ID | Decision in one line | Status | Date |
-|----|----------------------|--------|------|
-| [0001](0001-wsl2-base-nixos-wsl.md) | WSL2 runs NixOS-WSL on the desktop path (sys-setup + standalone Home Manager) | decided-unverified | 2026-11-15 |
-| [0002](0002-windows-provisioning-bootstrap-winget.md) | One PowerShell bootstrap (committed); winget is the only Windows package manager | decided | 2026-11-15 |
-| [0003](0003-docker-on-wsl-one-engine-in-nixos.md) | One declarative Docker engine inside NixOS-WSL; no automatic docker group | decided-unverified | 2026-11-15 |
-| [0004](0004-tailscale-on-windows-only.md) | Tailscale on the Windows host only | decided-unverified | 2026-11-15 |
-| [0005](0005-commit-tooling-first-hooks-everywhere.md) | lefthook, gitleaks and chezmoi before the first commit, push scanning and a committed-history CI backstop | decided | 2026-11-15 |
-| [0006](0006-ai-clis-claude-code-and-codex.md) | Keep Claude Code and Codex; install only when missing; Claude runs in WSL | decided-unverified | 2026-11-15 |
-| [0007](0007-safety-net-restore-points-and-pinned-downloads.md) | Restore point, exports, pinned image, three distinct recoveries | decided | 2026-11-15 |
-| [0008](0008-git-editor-per-host-profile.md) | Git editor nvim on wsl and linux-cli, `code --wait` elsewhere | decided-unverified | 2026-11-15 |
-| [0009](0009-two-machines-one-history.md) | Desktop first, sync by push/pull fast-forward only, split file ownership | decided | 2026-11-15 |
-| [0010](0010-cross-os-settings-inventory-first.md) | Cross-OS settings: inventory, compare, baseline; Windows apply only via ADR-0020/0034/0035 | decided | 2026-11-15 |
-| [0011](0011-windows-edition-and-apps.md) | Windows Home is enough; apps are a manual list; automation open | partly-decided | 2026-11-14 |
-| [0012](0012-desktop-compositor-gnome-niri-hyprland.md) | GNOME on the existing system, Niri built and booted in a VM for the new laptop, physical acceptance pending | partly-decided | 2026-11-15 |
-| [0013](0013-desktop-shell-bar-notifications-trial.md) | Trial Dux first, Noctalia second; no shell selected | trial | 2026-11-15 |
-| [0014](0014-tool-stack-recap.md) | chezmoi, mise, Nix + Home Manager, nix-darwin + casks, lefthook | decided | unknown |
-| [0015](0015-wsl-distro-selection-nixos-or-ubuntu.md) | WSL distro: NixOS-WSL by default, Ubuntu supported; one `wsl` profile | decided-unverified | 2026-11-15 |
-| [0016](0016-native-windows-claude-status-line.md) | Native Windows Claude status line: repo script via Git Bash, opt-in bootstrap step `-ClaudeStatusLine` | decided-unverified | 2026-11-15 |
-| [0017](0017-interactive-shell-fish-or-zsh.md) | fish primary interactive shell for testing purposes; zsh stays supported | trial | 2026-11-16 |
-| [0018](0018-interactive-config-manager-frontend.md) | Interactive configuration manager: a frontend over the existing selection (compiled wizard, Bash fallback); no installer of its own | proposed | 2026-11-16 |
-| [0019](0019-platform-scope-linux-macos-wsl2-first.md) | Platform scope: Linux, macOS and WSL2 first; Windows stays a bounded bootstrap | decided | 2026-11-16 |
-| [0020](0020-windows-safe-settings-snapshot-first.md) | Windows safe settings: committed settings snapshot first, opt-in step W (HKCU, current-user Appx), profile selector, rollback | decided-unverified | 2026-11-16 |
-| [0021](0021-cross-platform-parity-and-profiles.md) | Cross-platform parity (Linux and macOS first, Windows follows winget), the R1 native exception, host profiles, one owner per binary | partly-decided | 2026-11-16 |
-| [0022](0022-browsers.md) | Browsers: Brave stable everywhere, Firefox secondary | partly-decided | 2026-11-16 |
-| [0023](0023-password-managers-and-secrets-cli.md) | Password managers: KeePassXC primary, Bitwarden allowed, op for dev secrets | partly-decided | 2026-11-16 |
-| [0024](0024-database-clients.md) | Database clients: Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows | partly-decided | 2026-11-16 |
-| [0025](0025-terminal-environment.md) | Terminal environment: terminal, multiplexer, prompt, font, PowerShell | proposed | 2026-11-16 |
-| [0026](0026-editors-and-ides.md) | Editors and IDEs: VS Code, Neovim, Android Studio on Linux; Notepad++ as the Windows second editor | partly-decided | 2026-11-16 |
-| [0027](0027-launcher-clipboard-windows-input-macos-ux.md) | Launcher, clipboard, window management, input and macOS UX: Raycast on Windows, PowerToys | partly-decided | 2026-11-16 |
-| [0028](0028-files.md) | Files: file managers, disk usage (GrandPerspective, WizTree exceptions), duplicates, archives | partly-decided | 2026-11-16 |
-| [0029](0029-networking-and-remote-access.md) | Networking: no Tailscale on work hosts, OpenSSH, WinSCP | partly-decided | 2026-11-16 |
-| [0030](0030-containers-and-local-services.md) | Containers: one CLI owner, engine per host, Docker Desktop discarded | proposed | 2026-11-16 |
-| [0031](0031-dev-runtimes-git-clients-api-client.md) | Dev runtimes, Git clients and API client | proposed | 2026-11-16 |
-| [0032](0032-ai-clis-context-tools-and-desktop-apps.md) | AI CLIs, context tools and desktop apps; packers removed after audit | partly-decided | 2026-11-16 |
-| [0033](0033-communication-sync-notes-and-backup.md) | Communication, sync, notes and backup: Kopia plus Time Machine | partly-decided | 2026-11-16 |
-| [0034](0034-nvidia-3d-settings-as-code.md) | NVIDIA global 3D settings as code (personal profile, NVIDIA hardware only): captured Profile Inspector profile, snapshot first | decided-unverified | 2026-11-16 |
-| [0035](0035-windows-telemetry-reduction.md) | Telemetry reduction for the personal setup profile; the work profile touches no telemetry | decided-unverified | 2026-11-16 |
-| [0036](0036-screenshots-media-images-and-pdf.md) | Screenshots, media, images and PDF: Flameshot, Preview, Edge PDF, IINA, Paint.NET | partly-decided | 2026-11-16 |
-| [0037](0037-system-monitoring-diagnostics-device-software.md) | System monitoring, diagnostics and device software | proposed | 2026-11-16 |
-| [0038](0038-disko-nixos-anywhere-fresh-hosts.md) | Pinned Disko for fresh linux-niri installations, dedicated ESP and LUKS2/ext4 on the laptop or an attached SSD | decided-unverified | 2026-11-22 |
-| [0039](0039-windows-work-password-manager.md) | Windows work profile: KeePassXC, Bitwarden allowed, installed by hand with winget; employer policy wins | decided-unverified | 2026-11-20 |
-| [0040](0040-macos-home-layout-and-cleanup-policy.md) | macOS home layout: keep existing roots, add Scratch and Archive, report-only cleanup of disposable files, never automatic outside Scratch | proposed | 2026-11-20 |
-| [0041](0041-login-greeter-gdm-greetd-tuigreet-regreet.md) | Login greeter: greetd with tuigreet on the GNOME-free niri install; GDM stays on the existing GNOME system; ReGreet and gtkgreet compared, neither ranked | proposed | 2026-11-22 |
-| [0042](0042-wsl-ubuntu-on-corporate-machines.md) | WSL2 on corporate machines: Ubuntu (manual install) when IT requires a standard distro, NixOS-WSL otherwise | proposed | 2026-11-21 |
-| [0043](0043-windows-winget-app-manifests.md) | Windows apps: one winget import manifest per profile (home, work), run by hand; manual items stay in the setup checklist | decided | 2026-11-21 |
-| [0044](0044-windows-taskbar-pins-script.md) | Windows taskbar: a user-run script pins the profile's apps (layout policy) and unpins Edge, Copilot and Outlook | decided-unverified | 2026-11-21 |
-| [0045](0045-niri-windows-like-desktop-shell-ux.md) | Feature-first Niri shells: docks/taskbar, close/hide/restore, community and reproducibility; no shell selected | proposed | 2026-11-22 |
-| [0046](0046-niri-desktop-installation-decision-register.md) | Niri master installation matrix: selected components, staged trials, ownership, P0–P2 gaps and migration dependencies | partly-decided | 2026-11-22 |
-| [0047](0047-gnome-dependency-retirement-and-wayland-components.md) | Niri install without the GNOME desktop: what is excluded, the two GNOME-named services that stay, and the replacement audit | partly-decided | 2026-11-22 |
-| [0048](0048-niri-launcher-vscode-project-workflows.md) | Vicinae provisional during trial; compare rich launchers and preserve exact VS Code recent-project opening | partly-decided | 2026-11-22 |
-| [0049](0049-niri-safest-staged-installation-order.md) | Claude preparation and complete first-generation Niri installation, recovery and destination acceptance | decided-unverified | 2026-11-22 |
-| [0050](0050-nixos-niri-home-layout.md) | NixOS and Niri home layout: shared work folders with macOS, XDG ownership, screenshot destination and report-only retention | proposed | 2026-11-22 |
-| [0051](0051-nixos-ext4-vs-btrfs.md) | Btrfs selected as the long-term Niri filesystem (2026-12-05). The experimental output passed VM installation, recovery, snapshots and health checks. The paired VM benchmark missed workload and write-latency limits. `linux-niri` stays ext4 and the default | decided-unverified | 2026-12-03 |
-| [0052](0052-sys-update-download-build-progress.md) | Lightweight observational sys-update progress: native Nix and existing nom first, compact counters only as needed | proposed | 2026-12-03 |
-| [0053](0053-agent-aware-terminal-workspaces-herdr.md) | Keep tmux baseline; trial Herdr TUI and Zellij for agent-aware workspaces without changing provider ownership | proposed | 2026-12-03 |
-| [0054](0054-linux-memory-pressure-and-workload-isolation.md) | Linux memory pressure: preserve swap, verify effective limits, isolate workloads and stage reversible rollout | proposed | 2026-12-03 |
-| [0055](0055-linux-file-search-navigation-and-archives.md) | Linux file search, navigation and archive management | proposed | 2026-12-08 |
-| [0056](0056-linux-disk-usage-and-storage-investigation.md) | Linux disk usage and storage investigation | proposed | 2026-12-08 |
-| [0057](0057-wayland-screenshots-and-image-editing.md) | Wayland screenshots and lightweight image editing | proposed | 2026-12-08 |
-| [0058](0058-linux-document-and-pdf-productivity.md) | Linux PDF viewing, annotation and page tools | proposed | 2026-12-08 |
-| [0059](0059-linux-system-resource-monitoring.md) | Linux system resource monitoring; replaced by ADR-0064 | superseded | 2026-12-08 |
-| [0060](0060-nix-package-discovery-and-on-demand-execution.md) | Nix package discovery; replaced by ADR-0065 | superseded | 2026-12-08 |
-| [0061](0061-linux-cloud-storage-transfer-and-recovery.md) | Linux cloud storage, transfer and recovery | proposed | 2026-12-08 |
-| [0062](0062-linux-system-wide-text-expansion.md) | Linux system-wide text expansion | proposed | 2026-12-08 |
-| [0063](0063-nixos-recovery-retention.md) | Explicit recovery generations, GC roots and boot entries | decided-unverified | 2026-12-13 |
-| [0064](0064-niri-resource-monitoring.md) | Niri resource monitoring: btop, native cgroup and OOM diagnostics, optional GUI trial | partly-decided | 2026-12-13 |
-| [0065](0065-nix-package-discovery.md) | Nix discovery: small executable index and pinned interactive Comma trial, native Nix for repeatable work | proposed | 2026-12-13 |
-| [0066](0066-immutable-nix-verification.md) | Immutable verification levels, release evidence and committed security | decided-unverified | 2026-12-13 |
-| [0067](0067-reproducible-nix-bootstrap.md) | Pinned installer assets and locked bootstrap tools | decided-unverified | 2026-12-13 |
-| [0068](0068-heavy-job-slice-and-queue.md) | Heavy developer jobs: separate CPU and memory slice, native systemd queue, one transient service per job | decided-unverified | 2026-12-19 |
-| [0069](0069-workstation-resource-health-and-rollout.md) | Workstation resource safeguards, job evidence and recovery rollout | proposed | 2026-12-20 |
-| [0070](0070-desktop-resource-health-display.md) | Read-only desktop health bar, conditional indicators and UI rollout | proposed | 2026-12-20 |
-| [0071](0071-office-suites-by-profile.md) | Office suites by profile: Microsoft Office on work, LibreOffice or ONLYOFFICE by trial on personal; document preview | proposed | 2026-12-22 |
-
-**Unfinished follow-up (2026-12-08):** ADR-0055 to ADR-0058, ADR-0061 and ADR-0062 are proposed Linux desktop/everyday CLI comparisons (ADR-0059 and ADR-0060 were superseded on 2026-12-22). Complete weighted matrices, pinned-version evidence, trials and owner decision gates before implementation. ADR-0013, ADR-0048 and ADR-0053 retain desktop-shell, launcher and terminal-workspace trial authority. No package or default changes are authorised by these drafts.
-
-The tool-selection ADRs 0021 to 0033, 0036 and 0037 are written (ADR-0021 holds parity and profiles); gaps are allowed by the contract.
+The allowed values and their meaning are under [What the labels mean](#what-the-labels-mean). Change the frontmatter `status`, `documentation.status`, the Status line and the index row together.
 
 ## Layers
 

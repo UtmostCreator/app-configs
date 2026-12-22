@@ -25,6 +25,12 @@ documentation:
 # ADR-0071: Office suites by profile and document preview
 Status: proposed · Date: 2026-12-22 · Amends: ADR-0036 (office row) · Cites: [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (Windows additions), [ADR-0021](0021-cross-platform-parity-and-profiles.md) (parity and profiles)
 
+**Proposal:** Microsoft Office on work machines, supplied by the employer. One suite, LibreOffice or ONLYOFFICE, on personal machines, chosen by a trial.
+
+**Why:** Microsoft Office is the reference for its own formats but has no Linux version.
+
+**Still open:** the owner has given a direction, not a final choice. No suite or document viewer is in the repo, and no trial has run.
+
 ## Context
 
 [ADR-0036](0036-screenshots-media-images-and-pdf.md) defers office apps on Linux and macOS and lists LibreOffice as a hand install on personal Windows. Preview, editing and conversion are separate needs. Linux PDF tools are in [ADR-0058](0058-linux-document-and-pdf-productivity.md), which held this comparison until 2026-12-22.
@@ -174,12 +180,6 @@ VS Code extensions have no owner in this repo; VS Code Settings Sync or a manual
 - Work and personal use different suites, so a file edited in both can change layout. The rules under "Moving files between profiles" limit that.
 - Removing the personal suite must leave documents untouched. ODF files need LibreOffice or another ODF reader afterwards.
 
-## Open decisions
-
-- [ ] Owner: confirm Microsoft Office for work on both Windows and macOS, and which edition the employer supplies.
-- [ ] Owner: approve the personal suite after the trial, then update ADR-0036, and ADR-0043 if a manifest entry is wanted.
-- [ ] Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided).
-
 ## Sources
 
 Read on 2026-12-22.
@@ -188,3 +188,12 @@ Read on 2026-12-22.
 - **ONLYOFFICE:** [system requirements](https://helpcenter.onlyoffice.com/desktop/installation/desktop-sys-reqs), [Windows install](https://helpcenter.onlyoffice.com/desktop/installation/desktop-install-windows.aspx), [licence and offline use](https://github.com/ONLYOFFICE/DesktopEditors), [changelog](https://github.com/ONLYOFFICE/DesktopEditors/blob/master/CHANGELOG.md), [Wayland request](https://feedback.onlyoffice.com/forums/966080-your-voice-matters/suggestions/50869367-add-native-wayland-support-on-the-desktop-linux-cl), [slowness report](https://community.onlyoffice.com/t/desktop-editors-poor-performance-wayland-ubuntu-24-04/9278).
 - **Microsoft Office:** [activation and the 30-day rule](https://learn.microsoft.com/en-us/microsoft-365-apps/licensing-activation/overview-licensing-activation-microsoft-365-apps), [Microsoft 365 and Office 2024](https://support.microsoft.com/en-us/office/what-s-the-difference-between-microsoft-365-and-office-2024-ed447ebf-6060-46f9-9e90-a239bd27eb96), [system requirements](https://support.microsoft.com/en-us/office/system-requirements/system-requirements-for-microsoft-365-for-business-education-and-government-use), [privacy controls](https://learn.microsoft.com/en-us/microsoft-365-apps/privacy/overview-privacy-controls), [macro blocking](https://learn.microsoft.com/en-us/microsoft-365-apps/security/internet-macros-blocked), [unattended automation](https://learn.microsoft.com/en-us/office/client-developer/integration/considerations-unattended-automation-office-microsoft-365-for-unattended-rpa).
 - **Packages:** nixpkgs revision `898d20eb25585b8c1943adfe41b3da52a14f4575` (the pinned lock), the Homebrew cask API and [winstall.app](https://winstall.app/).
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| Confirm Microsoft Office for work on both Windows and macOS, and which edition the employer supplies? | Yes; the repo only documents it | It matches your direction and needs no code. |
+| Which personal suite, after the trial? | LibreOffice, unless ONLYOFFICE is clearly better | It converts from the command line and handles ODF best. |
+
+After the choice, update ADR-0036, and ADR-0043 if a manifest entry is wanted. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) first.

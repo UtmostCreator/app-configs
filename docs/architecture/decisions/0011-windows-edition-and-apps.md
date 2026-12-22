@@ -1,6 +1,6 @@
 ---
 adr: 11
-title: "Windows edition and apps"
+title: "Windows edition (Home is enough) and where each app is decided"
 status: partly-decided
 date: 2026-11-14
 platforms: [windows]
@@ -16,52 +16,54 @@ documentation:
   id: ADR-0011
   kind: adr
   status: partly-decided
-  summary: "Windows edition and apps"
+  summary: "Windows edition (Home is enough) and where each app is decided"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0011: Windows edition and apps
-Status: partly-decided (edition decided; app list approved as a manual list; automation OPEN) · Date: 2026-11-14 (T-0041 approval), 2026-11-15 (edition, TrafficMonitor Lite) · Sources: docs/platforms/wsl/windows-and-wsl.md, `docs/work/active/T-0041-windows-app-list/ticket.md`, `docs/work/active/T-0042-install-selection/ticket.md`
+# ADR-0011: Windows edition (Home is enough) and where each app is decided
+Status: partly-decided (edition and the manual-install rule decided; several app choices are still proposed in the ADRs below) · Date: 2026-11-14 (T-0041 approval), 2026-11-15 (edition, TrafficMonitor Lite) · Sources: docs/platforms/wsl/windows-and-wsl.md, `docs/work/active/T-0041-windows-app-list/ticket.md`, `docs/work/active/T-0042-install-selection/ticket.md`
 
-Amended by ADR-0019: Windows app automation is not planned (was OPEN).
+**Decision:** Windows 11 Home is enough. Apps are installed by hand; no repo script installs them.
 
-Amended by ADR-0020 (2026-11-16): registry tweaks stay discarded except the closed settings catalogue (HKCU only, snapshot first). ADR-0020 also removes a closed list of inbox apps for the current user.
+**Why:** WSL2 needs nothing from Pro, and a manual list keeps the repo out of Windows app management.
 
-Amended by ADR-0035 (2026-11-16): registry tweaks stay discarded except the listed telemetry policy values, one service and six scheduled tasks (personal profile, elevated `-MachineWide` only).
+**Still open:** Only app choices, and those belong to the ADRs in the table. See "Open decisions" for this record's status.
 
-Amended by ADR-0021 (partly-decided, 2026-11-16): option A and the R1 rule replace the three-OS parity rule (decided); profile rules, host profiles and the no-change gate are decided; the native-exception test and one owner per binary are proposed. App rows change in ADRs 0022 to 0033, 0036 and 0037.
+## Where each app is decided now
+This table replaces the amendment notes that used to stand here. Where it differs from the first selection below, the table wins. "State there" is the state of that choice in its own ADR.
 
-Amended by ADR-0023 (partly-decided: KeePassXC narrowed to the personal profile; Bitwarden allowed; 1Password desktop still deferred).
-
-Amended by ADR-0024 (partly-decided: HeidiSQL changes from discarded to a permanent owner exception on Windows; Beekeeper Studio added; DBeaver added on macOS).
-
-Amended by ADR-0027 (decided (DU): the "Raycast/Vicinae/PowerToys Run" launcher discard is reversed for Windows, Raycast in both profiles and PowerToys). Proposed amendment in ADR-0027: the Ditto and clipboard item.
-
-Amended by ADR-0028 (decided (DU): the disk-usage exceptions GrandPerspective and WizTree). Proposed amendment in ADR-0028: the T-0042 Q8 7-Zip and archives item.
-
-Proposed amendment in ADR-0030 (Docker Desktop changes from deferred to discarded).
-
-Proposed amendment in ADR-0031 (resolves the Git for Windows conflict).
-
-Amended by ADR-0033 (decided (DU): backup, Kopia plus Time Machine). Proposed amendment in ADR-0033: Telegram narrowed to the personal profile; the Syncthing deferral reversed; the T-0042 Q8 items for Vesktop, Slack and Zoom.
-
-Amended by ADR-0036 (partly-decided: the ShareX rejection reason "Flameshot runs everywhere" is no longer true; Flameshot is the Windows personal pick).
-
-Proposed amendment in ADR-0037 (TrafficMonitor Lite narrowed to the personal profile).
-
-Amended by ADR-0043 (decided, 2026-11-21): a user-run winget import manifest per profile (`ops/windows/winget/home.json`, `work.json`) is allowed; no repo script runs it.
-
-Amended by ADR-0044 (decided-unverified, 2026-11-21): an owner-run script (`ops/windows/taskbar.ps1`) may set two HKCU Start layout policy values for the taskbar pins and unpin Edge, Copilot and Outlook.
-
-Owner exception 2026-11-21 (ADR-0026): Notepad++ is a Windows-only second editor, like HeidiSQL ("for windows i think it is also good to include notepad++ latest version as a second editor").
+| App or group | Current answer | ADR | State there |
+|---|---|---|---|
+| Automation | No repo script installs apps. The owner may run a `winget import` file per profile by hand | [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md), [ADR-0043](0043-windows-winget-app-manifests.md) | decided, unverified |
+| Which profile gets which app | `home.json` and `work.json` | [ADR-0043](0043-windows-winget-app-manifests.md) | decided, unverified |
+| Parity and profile rules | Option A and the R1 rule replace the three-OS rule. The native-exception test and one owner per binary are proposed | [ADR-0021](0021-cross-platform-parity-and-profiles.md) | partly-decided |
+| Registry settings and inbox apps | Registry tweaks stay discarded except the closed HKCU catalogue (snapshot first) and a closed list of inbox apps removed for the current user | [ADR-0020](0020-windows-safe-settings-snapshot-first.md) | decided, not built |
+| Telemetry | Listed policy values, one service and six scheduled tasks; personal profile, elevated `-MachineWide` only | [ADR-0035](0035-windows-telemetry-reduction.md) | decided, not built |
+| Taskbar pins | Owner-run script; two HKCU Start layout policy values; unpins Edge, Copilot and Outlook | [ADR-0044](0044-windows-taskbar-pins-script.md) | decided, unverified |
+| Brave, Firefox | Brave stable everywhere (owner); Firefox secondary is proposed | [ADR-0022](0022-browsers.md) | partly-decided |
+| KeePassXC, Bitwarden, 1Password | KeePassXC on the personal profile, Bitwarden allowed. KeePassXC is also allowed on the Windows work profile, by hand, if the employer agrees. 1Password desktop stays deferred | [ADR-0023](0023-password-managers-and-secrets-cli.md), [ADR-0039](0039-windows-work-password-manager.md) | decided, unverified |
+| HeidiSQL, Beekeeper Studio | HeidiSQL is a permanent Windows exception; Beekeeper Studio added; DBeaver on macOS | [ADR-0024](0024-database-clients.md) | decided, unverified |
+| Windows Terminal, JetBrainsMono | Kept | [ADR-0025](0025-terminal-environment.md) | proposed |
+| VS Code, Notepad++ | Notepad++ is a Windows-only second editor (owner 2026-11-21: "for windows i think it is also good to include notepad++ latest version as a second editor"); VS Code is proposed | [ADR-0026](0026-editors-and-ides.md) | partly-decided |
+| Launcher, PowerToys | Raycast on both Windows profiles, plus PowerToys. This reverses the launcher discard below for Windows | [ADR-0027](0027-launcher-clipboard-windows-input-macos-ux.md) | decided, unverified |
+| Clipboard, remapping | Win+V; Ditto and AutoHotkey discarded | [ADR-0027](0027-launcher-clipboard-windows-input-macos-ux.md) | proposed |
+| Double Commander, archives | Double Commander; built-in extraction, 7-Zip not picked | [ADR-0028](0028-files.md) | proposed |
+| WizTree | Personal profile; GrandPerspective on macOS | [ADR-0028](0028-files.md) | decided, unverified |
+| Docker Desktop | Rejected on WSL ([ADR-0003](0003-docker-on-wsl-one-engine-in-nixos.md)). A discard on every host is proposed | [ADR-0030](0030-containers-and-local-services.md) | proposed |
+| Git for Windows, Bruno | Keep both. The bootstrap needs Git for Windows | [ADR-0031](0031-dev-runtimes-git-clients-api-client.md) | proposed |
+| Backup | Kopia, plus Time Machine on macOS | [ADR-0033](0033-communication-sync-notes-and-backup.md) | decided, unverified |
+| Telegram, Vesktop, Syncthing, LocalSend, Slack, Zoom, Obsidian | Telegram on the personal profile only; Syncthing with Syncthing Tray, which would end its deferral; Slack and Zoom by hand per employer; Discord discarded | [ADR-0033](0033-communication-sync-notes-and-backup.md) | proposed |
+| Teams, Outlook | Work profile only | [ADR-0020](0020-windows-safe-settings-snapshot-first.md) | decided, not built |
+| Flameshot, Paint.NET, Edge PDF | Flameshot on the Windows personal profile. The reason "Flameshot runs everywhere" no longer holds: macOS uses its built-in tool | [ADR-0036](0036-screenshots-media-images-and-pdf.md) | decided, unverified |
+| TrafficMonitor Lite | Approved 2026-11-15; limiting it to the personal profile is proposed | [ADR-0037](0037-system-monitoring-diagnostics-device-software.md) | proposed |
 
 ## Decision
 - Edition: Windows 11 Home is enough. WSL2 needs only Virtual Machine Platform; Pro's Hyper-V Manager, Sandbox, BitLocker and Group Policy are not used. (This PC was being upgraded to Pro anyway; nothing here requires it.)
-- Apps: a documented copy-only list, installed by hand with winget, one `winget install --id <id> --exact` at a time. Ids are unverified until `winget show`. Automation is open (Milestone 2).
-- Selected by the parity rule (already used on macOS or Linux): Windows Terminal, JetBrainsMono Nerd Font, VS Code, Brave, Firefox, Obsidian, Bruno, LocalSend, KeePassXC, Flameshot, Telegram, Double Commander. Plus TrafficMonitor Lite, a user-approved Windows-only exception (2026-11-15).
-- Owner exception 2026-11-16: HeidiSQL is a Windows-only exception, approved like TrafficMonitor Lite (owner: "both Beekeeper Studio and hidesql"); it was previously discarded. It is a permanent Windows exception pinned on the taskbar (docs/platforms/windows/taskbar.md); Beekeeper Studio is handled by the tool-selection ADRs (0021 to 0033, in progress).
+- Apps: a documented copy-only list, installed by hand with winget, one `winget install --id <id> --exact` at a time. ADR-0043 later added import files that the owner runs by hand.
+- First selection (2026-11-14), by the parity rule (already used on macOS or Linux): Windows Terminal, JetBrainsMono Nerd Font, VS Code, Brave, Firefox, Obsidian, Bruno, LocalSend, KeePassXC, Flameshot, Telegram, Double Commander. Plus TrafficMonitor Lite, a user-approved Windows-only exception (2026-11-15).
+- Owner exception 2026-11-16: HeidiSQL is a Windows-only exception, approved like TrafficMonitor Lite (owner: "both Beekeeper Studio and hidesql"); it was previously discarded. It is a permanent Windows exception pinned on the taskbar (docs/platforms/windows/taskbar.md); Beekeeper Studio is handled by ADR-0024.
 
 ## Why
 - The parity rule keeps one app per job across three OSes and the list short.
@@ -70,7 +72,7 @@ Owner exception 2026-11-21 (ADR-0026): Notepad++ is a Windows-only second editor
 ## Strong alternatives
 | Option | Why it lost |
 |--------|-------------|
-| ShareX | Windows-only; fails the all-three-OS rule. Flameshot runs everywhere. |
+| ShareX | Windows-only; failed the all-three-OS rule of the time. ADR-0036 keeps Flameshot for the Windows personal profile. |
 | System Informer | Loads a kernel driver, needs admin; unnecessary as a permanent taskbar monitor. |
 | TrafficMonitor Full | Needs admin (LibreHardwareMonitor); Lite chosen. |
 | AutoHotkey, Kanata | "hotkey and remap scripts to maintain; karabiner and keyd configs do not port". |
@@ -78,10 +80,13 @@ Owner exception 2026-11-21 (ADR-0026): Notepad++ is a Windows-only second editor
 | WezTerm | A second terminal; Windows Terminal is built in. |
 
 ## Discarded
-Twinkle Tray (Windows-only), Ghostty (no Windows build), Raycast/Vicinae/PowerToys Run as launchers ("duplicate launchers"), Git Credential Manager (GitHub goes over SSH), registry/DSC tweaks. Deferred: Syncthing on Windows, 1Password desktop, Docker Desktop.
+Twinkle Tray (Windows-only), Ghostty (no Windows build), Vicinae as a Windows launcher ("duplicate launchers"; Raycast and PowerToys were discarded with it until ADR-0027 reversed that), Git Credential Manager (GitHub goes over SSH), registry/DSC tweaks (exceptions in the table above). Deferred: 1Password desktop, Syncthing on Windows and Docker Desktop. The table shows the proposals that would change the last two; Docker Desktop is already out on WSL.
 
 ## Consequences
 - WinUtil (ChrisTitusTech/winutil) is only an optional, manual, use-at-your-own-risk reference for tool selection and installation, documented in docs/platforms/windows/winutil.md (2026-11-16, owner: "add separate link for windows to allow tools selection and installation or reference his repo"). The repo does not run or vendor it; its Install tab only, never its Tweaks (they conflict with ADR-0020 and ADR-0035).
-- Open: a Windows launcher, PowerToys Command Palette vs Flow Launcher (reopens "Windows search is enough").
-- Candidates, not decided: PowerToys and Flow Launcher (T-0041 open question, ids unconfirmed); Ditto (named only in outside research, not in the repo). AutoHotkey is already discarded above.
-- Proposed, not decided (T-0042 Q8): add Teams, Slack, Zoom, Vesktop; reject Discord, Everything, 7-Zip, Git for Windows. Conflict: docs/platforms/windows/setup.md installs Git for Windows.
+- T-0042 Q8 proposed adding Teams, Slack, Zoom and Vesktop, and rejecting Discord, Everything, 7-Zip and Git for Windows. The table shows where each went; Git for Windows is kept. No ADR covers Everything on Windows.
+
+## Open decisions
+| Question | Recommended | Why |
+|---|---|---|
+| May this become `decided`? | Yes | The edition and the manual-install rule are chosen. Every open app choice now has its own ADR. |

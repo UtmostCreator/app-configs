@@ -1,29 +1,35 @@
 ---
 adr: 51
-title: "NixOS storage: ext4 versus Btrfs"
+title: "Filesystem for new NixOS installs: Btrfs over ext4"
 status: decided-unverified
 date: 2026-12-03
 platforms: [nixos]
 areas: [disks, filesystems, installation, recovery, backup, performance]
-permits: [filesystem-comparison, btrfs-default-for-new-niri-installations]
+permits: [filesystem-comparison, btrfs-for-new-niri-installations]
 forbids: [in-place-filesystem-conversion, filesystem-change-in-sys-update, snapshot-only-backup, speculative-filesystem-infrastructure]
 amends: [33, 38, 46, 49, 50]
 supersedes: []
 superseded_by: []
-related: [30, 33, 38, 46, 49, 50, T-0032, T-0066]
+related: [30, 33, 38, 46, 49, 50, 72, T-0032, T-0066, T-0070]
 documentation:
   schema_version: 1
   id: ADR-0051
   kind: adr
   status: decided-unverified
-  summary: "NixOS storage: ext4 versus Btrfs"
+  summary: "Filesystem for new NixOS installs: Btrfs over ext4"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0051: NixOS storage: ext4 versus Btrfs
+# ADR-0051: Filesystem for new NixOS installs: Btrfs over ext4
 Status: decided-unverified (Btrfs selected on 2026-12-05 as the long-term filesystem of new Niri installations; the Btrfs profile is restored as the experimental output `linux-niri-btrfs` with VM evidence only, and `linux-niri` stays ext4 and the default; the ext4-only decision of 2026-12-04 is superseded and kept as history) · Date: 2026-12-03 · Decided: 2026-12-05
+
+**Decision:** new Niri installations will use Btrfs on LUKS2. ext4 stays the default until Btrfs is accepted on a physical disk.
+
+**Why:** compression, local snapshots and corruption detection. The owner chose it on 2026-12-05 for new installations only.
+
+**Still open:** the VM benchmarks missed the proposed speed limits, and no physical disk runs Btrfs. See [Open decisions](#open-decisions).
 
 ## Decision (2026-12-05)
 
@@ -50,7 +56,7 @@ The owner decided on 2026-12-04: "Retain ext4 as the sole supported filesystem. 
 - **Kept in the repository:** the installer at `nix/hosts/linux-niri/scripts/install.sh` (with `ops/niri/install.sh` as a link to it), its stricter release and per-mount verification, and the boot-entry fix, because they serve ext4.
 - **History:** the implementation remains in git at `c844096a` (the experimental profile) and `72bb8fd9` (the first rehearsal), and was last present at `74ddcf78`. The research, the weighted assessment and the VM results below are preserved as measured, and their present-tense descriptions of the profile now read as past tense.
 - **Reconsider Btrfs** only for a concrete requirement: native snapshots, compression or another filesystem requirement that ext4 does not meet. The comparison below is the starting point; a new proposal would start from the commits above and needs its own owner decision. Nothing speculative is maintained in the meantime.
-- **Verified after the removal (2026-12-04, VM only):** the ext4 storage rehearsal, built from the tree without the Btrfs profile, passed 6 of 6 subtests in 218 s: Disko formats a blank encrypted disk and the installer's `verify_mounts` accepts it; `nixos-install`, then the installer's `release_target` leaves nothing mounted below `/mnt` and closes the mapper; cold boot through UEFI and LUKS; the shipped storage verifier (`Root EXT4 recorded errors: 0`, no failed units); `sys-update rollback` selects the earlier generation; the first generation is restored from the installer by mounting only. LUKS discards stayed off in the guest. The full install test with the live ISO is recorded in [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md). Nothing was run on the laptop or the daily PC's own disks.
+- **Verified after the removal (VM only):** the ext4 rehearsal passed 6 of 6 subtests. [Evidence](../../work/active/T-0066-btrfs-niri-storage/evidence/2026-12-04-vm-rehearsals.md#ext4-after-the-removal-2026-12-04)
 - **Confirmed on 2026-12-05.** The owner forwarded an assessment, made from the remote `main` before the removal was published, that recommended reconsidering Btrfs for a fresh installation. Asked whether that reopens the question, the owner answered: "Keep ext4, land now". The decision above stands, and the reopening condition is unchanged.
 
 The sections below are the record as it stood while the question was open. The decision supersedes the proposal and the open decisions in them.
@@ -59,7 +65,7 @@ The sections below are the record as it stood while the question was open. The d
 
 This record expands G01/G13 future-storage research in [ADR-0046](0046-niri-desktop-installation-decision-register.md). It compares Linux filesystems for the native `linux-niri` workstation and future blank-disk installations. It does not change WSL, the existing GNOME host, macOS, Windows, firmware, Secure Boot, TPM enrolment, encryption or backup policy.
 
-[ADR-0038](0038-disko-nixos-anywhere-fresh-hosts.md) selects GPT, a dedicated 1 GiB FAT32 ESP at `/boot`, systemd-boot, LUKS2 and ext4 at `/`. [layout.nix](../../../nix/hosts/linux-niri/layout.nix) implements that choice; [disk.nix](../../../nix/hosts/linux-niri/disk.nix) enables zram and disables hibernation. The first installation and recovery gates belong to [ADR-0049](0049-niri-safest-staged-installation-order.md); independent backup belongs to [ADR-0033](0033-communication-sync-notes-and-backup.md). The first-boot verifier and install helper explicitly expect ext4.
+[ADR-0038](0038-disko-nixos-anywhere-fresh-hosts.md) selects GPT, a dedicated 1 GiB FAT32 ESP at `/boot`, systemd-boot, LUKS2 and ext4 at `/`. [layout.nix](../../../nix/hosts/linux-niri/layout.nix) implements that choice; [disk-common.nix](../../../nix/hosts/linux-niri/disk-common.nix) enables zram and disables hibernation for both filesystems. The first installation and recovery gates belong to [ADR-0049](0049-niri-safest-staged-installation-order.md); independent backup belongs to [ADR-0033](0033-communication-sync-notes-and-backup.md). The first-boot verifier and the installer read the storage profile and check ext4 or Btrfs accordingly.
 
 The [physical installation record](../../work/active/T-0032-niri-trial-session/physical-install-2026-11-24.md) records an earlier ext4 emergency read-only incident, offline repairs, missing registered Nix store paths subsequently repaired, and a later clean read-only sector scan. The initiating error is unavailable; an intermittent controller, drive, power or transport fault remains possible. A successful scan and zero current filesystem errors do not establish the cause or prove future reliability. Do not infer that ext4 caused the incident or that Btrfs would prevent it. The recorded independent Kopia fixture restore is useful evidence; recovery of the real personal data remains a separate gate.
 
@@ -116,19 +122,15 @@ This is the proposal as written while the status was proposed. The owner's decis
 
 **Owner instruction, later on 2026-12-04:** finish the Btrfs work and continue the rest of the setup. This record reads that as approval to build the experimental profile in the repository and prove it in a VM. It was not a new default, not a physical installation and not a decision on LUKS discards; the status stayed proposed.
 
-**Answer before the decision.** An experimental flake output, `linux-niri-btrfs`, existed next to the ext4 output (`c844096a`; removed on 2026-12-04). In a disposable VM it formatted, installed, cold-booted, passed the shipped storage verifier, selected a rollback with the shipped `sys-update` and recovered offline, and the installer's own mount and release functions accepted it ([profile rehearsal](#profile-rehearsal-through-the-repositorys-own-scripts-2026-12-04)). The ext4 output passed the same rehearsal. Not proven: the live ISO and its interactive stages with this profile, a real `sys-update --apply`, anything on a physical disk and an independent Kopia restore. AC1, AC4 and AC6 to AC8 have no evidence, and AC2, AC3 and AC5 are partly covered.
+The evidence summary given before the decision is in the [VM rehearsals](../../work/active/T-0066-btrfs-niri-storage/evidence/2026-12-04-vm-rehearsals.md#summary-given-before-the-decision-of-2026-12-04).
 
 An optional separate Btrfs scratch/data disk could isolate experimentation without changing root. It is not a requirement and receives no formatting authorization from this ADR. In-place btrfs-convert exists, but inherits layout constraints, requires a clean source and has conditional rollback; a fresh install and independently verified restore is the preferred migration method if separately approved.
 
-## Candidate Btrfs design (never adopted)
+## Btrfs layout and snapshot boundaries
 
-Dated record of the design as it stood before 2026-12-05; the [decision of 2026-12-05](#decision-2026-12-05) selects Btrfs and T-0066 restores this design.
-
-This design was rehearsed in a VM (`72bb8fd9`, `c844096a`) and is kept as research. No installed machine used it, and its files were removed on 2026-12-04 and restored on 2026-12-05 (`8c75d2d6`) as the experimental output `linux-niri-btrfs`.
+This design is built as the experimental output `linux-niri-btrfs` in [layout-btrfs.nix](../../../nix/hosts/linux-niri/layout-btrfs.nix) and [disk-btrfs.nix](../../../nix/hosts/linux-niri/disk-btrfs.nix). No installed machine uses it. The text below dates from before the decision of 2026-12-05.
 
 Retain the existing GPT/ESP, systemd-boot, LUKS2, stable disk identity guards, zram and no hibernation. Disko remains the only owner of filesystem creation and mounts. Use one Btrfs filesystem inside LUKS, single data profile and DUP metadata profile; no RAID5/6. Those two profiles are what `mkfs.btrfs` 7.3 chose by default in the rehearsal, so the rehearsal layout passed no profile arguments. Begin with Zstd level 3, verify actual mount options and compare against compression disabled. Keep normal checksumming/CoW.
-
-TRIM needs its own decision, for ext4 as much as for Btrfs. The host already enables the weekly `fstrim.timer` (the NixOS default), and its LUKS mapping does not pass discards: [layout.nix](../../../nix/hosts/linux-niri/layout.nix) sets no `allowDiscards`. In the rehearsal guest, which uses the same LUKS settings, `fstrim /` answered "the discard operation is not supported", so the timer trims nothing and Btrfs's own asynchronous discard stays off. Passing discards through LUKS lets an observer of the raw disk see which blocks are free: cryptsetup-open(8) warns that it "can make filesystem-level operations visible on the physical device" and ends "If in doubt, do not use it." btrfs(5) gives asynchronous discard as the default "when devices support it since 6.2" and names `fstrim` as the batch alternative when blocks need not be discarded at once. Whether asynchronous discard switches itself on once LUKS passes discards was not tested here. Choose deliberately, and settle on one trim mechanism instead of running two.
 
 | Candidate subvolume | Mount | Purpose and recovery boundary |
 |---|---|---|
@@ -138,44 +140,13 @@ TRIM needs its own decision, for ext4 as much as for Btrfs. The host already ena
 | @var | /var | Mutable service state; no blanket rollback of running application/database data |
 | @snapshots | /.snapshots | Controlled snapshot storage; same device, not an independent backup |
 
-NixOS mounts `/`, `/nix` and `/var` in the initrd without further configuration, because it treats those paths as needed for boot (checked in the evaluated configuration and in the guest). `/home` and `/.snapshots` are mounted later. One consequence showed in the rehearsal: the root subvolume holds an empty `home/<user>` under the `/home` mount point, and a snapshot of the root contains it. The source explains it. The host manages users with the NixOS activation script (neither userborn nor sysusers is enabled), and that script creates a missing home directory for a user with `createHome` and sets its owner and mode, nothing else (`update-users-groups.pl` in the pinned nixpkgs). Run while `/home` is not yet mounted, it finds no home and creates the empty one. The boot ordering itself was not observed. The directory holds no data. An empty directory is no reason to change boot dependencies: leave `/home` as it is unless a regression test shows a benefit.
-
 Nested subvolumes are not recursively captured. Snapshot only the selected subvolumes and verify application consistency: stop/quiesce services or use database-native backups where appropriate. Treat VM images, container data and rebuildable caches as separate candidate boundaries if measurements justify them. Never apply blanket NOCOW: it also disables file-data checksums and compression, sacrificing key Btrfs advantages. Any narrow NOCOW exception requires workload evidence and application-level integrity/backup policy.
 
 Start without impermanence, automated root rollback, quota groups or a second snapshot manager. Evaluate one snapshot owner (Snapper or a small declarative alternative) only after manual restore passes. Initial retention candidate: seven daily and four weekly home snapshots, with a reviewed capacity policy and an alert at 80% used; measure actual data and metadata headroom. Scrub monthly as a proposed cadence, record device error counters and scrub results, and define escalation for uncorrectable errors. Do not run automatic balance/defragmentation or repair merely because a scheduled task exists. Preserve snapshots needed for recovery before retention cleanup.
 
 The ESP is outside Btrfs. A root snapshot cannot rewind the ESP or the separately mounted Nix store, home or service state. Root rollback requires boot entries, system generations, Nix DB/profile consistency, and an explicit tested recovery procedure; prefer NixOS boot-generation rollback and file-level snapshot restore. Do not roll back databases by blindly replacing a live directory.
 
-## Repository impact before adoption
-
-This list was written for an adoption that did not happen. It records what a future Btrfs proposal would have to change and which of it was built in the experimental profile (`c844096a`, removed on 2026-12-04, restored on 2026-12-05 in `8c75d2d6`). Files named in plain text with their commit were absent between those dates and exist again.
-
-- [layout.nix](../../../nix/hosts/linux-niri/layout.nix), [disk.nix](../../../nix/hosts/linux-niri/disk.nix) and installer ISO: candidate Disko layout, Btrfs utilities and supported mount/rescue path; keep the current profile intact during evaluation.
-- [ops/niri/install.sh](../../../ops/niri/install.sh) and [verify-first-boot.sh](../../../nix/hosts/linux-niri/scripts/verify-first-boot.sh): current ext4 checks must not be weakened. Use an explicitly declared expected filesystem and type-specific health checks, mount/mapper validation, fail-closed unknown states and distinct fixtures.
-- [Maintenance](../../../nix/hosts/linux-niri/maintenance.sh), readiness and cleanup: audit direct/indirect callers; block updates on read-only, emergency or missing-health evidence, retain boot-tested generations and keep format/convert operations outside normal updates.
-- [Install runbook](../../platforms/nixos/niri-install.md), [first-boot handoff](../../platforms/nixos/niri-first-boot-handoff.md), [storage diagnostics](../../platforms/nixos/storage-diagnostics.md) and [Kingston walkthrough](../../platforms/nixos/kingston-install-walkthrough.md): separate ext4 and Btrfs rescue instructions, using mount-only inspection, the right tools and independently identified devices. Do not run e2fsck on Btrfs or automate btrfs check --repair.
-- **One flake output cannot serve both filesystems.** The mounts are part of the built system, so the ext4 Kingston and a Btrfs machine need different outputs. Today [ops/niri/install.sh](../../../ops/niri/install.sh) passes `#linux-niri` to Disko and the installer ISO publishes one prebuilt system. Adoption needs a second host output that shares every module except the layout, and an installer and ISO path that select it explicitly. The Kingston stays on the ext4 output.
-- **The installer released only two mounts.** Its last stage ran `umount /mnt/boot` and `umount /mnt`, then closed the mapper. With `/boot` and four further subvolumes mounted below `/mnt`, of which only `/boot` was released first, the second command could be expected to fail as busy. The release step was made stricter in the profile work (unmount deepest first, close the mapper only when nothing is left below `/mnt`) and stayed after the removal because it serves ext4.
-- **Maintenance names the ext4 output.** [maintenance.sh](../../../nix/hosts/linux-niri/maintenance.sh) names `linux-niri` in its build, in `nixos-rebuild boot --flake …#linux-niri` and in its install path. Risk: `sys-update --apply` on a Btrfs machine would build the ext4 output, whose mounts do not match the disk. A different name alone does not keep the two apart either: the system-name pattern in the installer and the verifier, `nixos-system-linux-niri-…`, also matches a name such as `linux-niri-btrfs`. The selection has to be explicit and checked on the installed machine.
-- **Partition labels and the mapper name are fixed.** The system addresses the ESP and the LUKS partition as `/dev/disk/by-partlabel/linux-niri-esp` and `…/linux-niri-luks`, and the mapper is `linux-niri-root`. The installer refuses to run while any of the three exists, which fails closed and also means a second disk cannot be installed with the Kingston attached. Risk: with two such disks attached at boot, a label can resolve to either, so the wrong disk could be unlocked or the wrong ESP mounted. The rehearsal layout inherited these names, so it tested no second output with names of its own.
-- [nix/tests/niri-install.nix](../../../nix/tests/niri-install.nix) asserts ext4 at `/` and `/nix/store` and declares an ext4 placeholder root. `tests/bash/niri-first-boot.bats` and `tests/bash/niri-media-install.bats` hold ext4 fixtures. They stayed the ext4 regression; Btrfs twins were added in `c844096a` and removed again with the profile.
-- The verifier's required-tool list names `e2fsck`, and its storage check reads `/sys/fs/ext4/<device>/errors_count`. The Btrfs counterpart exists: `/sys/fs/btrfs/<filesystem UUID>/devinfo/<device id>/error_stats` is readable by an ordinary user and counted the corruption in the rehearsal. Run against the Btrfs guest, the shipped check failed closed with "Expected an EXT4 root", which was the repository's behaviour between 2026-12-04 and 2026-12-05; the verifier has its Btrfs branch again since `8c75d2d6`.
-- [ops/detect-os-disks.sh](../../../ops/detect-os-disks.sh) already classifies Btrfs as a Linux filesystem and needs no change.
-- [ADR-0046](0046-niri-desktop-installation-decision-register.md), [ADR-0049](0049-niri-safest-staged-installation-order.md) and ADR-0038: update the selection, gates and traceability only after approval. This proposal changes none of them; ADR-0046 only gained a cross-reference to this record on 2026-12-04.
-
-State of that list after the profile work of 2026-12-04, as of `c844096a`. Everything marked done for the Btrfs profile was removed on the same day by the decision of 2026-12-04 and restored unchanged on 2026-12-05 (`8c75d2d6`).
-
-| Item | State |
-|---|---|
-| Second output | Done, later removed. `nixosConfigurations.linux-niri-btrfs` was the `linux-niri` module list with `disk-btrfs.nix` in place of `disk.nix`; `layout-btrfs.nix` was the one layout both Disko and the installed system used (both files at `c844096a`). The host name stayed `linux-niri`. The system carried `/etc/app-configs/storage-profile` with the text `btrfs`; an ext4 system had no such file. `nixosConfigurations.linux-niri` evaluated to the same derivation before and after the split of `disk.nix` |
-| Names | Done, later removed. The Btrfs profile used `linux-niri-btrfs-esp`, `linux-niri-btrfs-luks` and the mapper `linux-niri-btrfs-root`. The installer's isolation guard was unchanged: it still refused any disk other than the installer and the blank target, so the Kingston has to be disconnected for an installation |
-| Installer | Done in the script, partly proven; the profile branches were removed, the release step and per-mount verification stayed for ext4. [install.sh](../../../nix/hosts/linux-niri/scripts/install.sh) read the profile from the closure it installed, passed that profile's output to Disko, verified every mount for filesystem, write access, device and subvolume, unmounted deepest first and closed the mapper only when nothing was left below `/mnt`. Proven in the guest: the mount verification and the release, including a read-only subvolume, a wrong subvolume and a stray mount. Bats only: profile selection and the Disko output name. Not run: the live ISO, its preflight, the isolation guard and the interactive stages |
-| ISO | Never built. No ISO carried the Btrfs system; the ISO module needed no change, only a second image output with that system |
-| Verifier | Done, later removed. Under the Btrfs marker it checked each of the five mounts for filesystem, write access, the mapper and the subvolume, required the filesystem to consist of exactly the mapper, and failed on any non-zero device error counter or missing counter. It never reset a counter. A marker that disagreed with the mounted root failed in both directions, and an unknown marker failed closed |
-| Maintenance | Done in the script, later removed (the boot-entry fix stayed). `sys-update` built the output the running system's marker named and refused a candidate of the other profile before any privileged step. Proven in the guest: `sys-update rollback`. Bats only: the output selection and the refusal. Not run: a real `sys-update --apply` |
-| Runbooks | Never written. No Btrfs rescue or installation instructions existed |
-| Tests | Done, Btrfs cases later removed. The ext4 fixtures were unchanged and 13 Btrfs cases were added to the three Bats suites. `nix/tests/niri-install.nix` is unchanged and still blocked on a download |
-| Cost on the daily machine | Measured with the profile present. `nix flake check` evaluated the second output. The shared updater in `ops/update-all.sh` invokes this check. The installed Niri `sys-update` in `maintenance.sh` verifies storage and builds the pinned candidate directly. With the two rehearsal tests moved to `legacyPackages`, which it does not evaluate, its peak fell from 8.6 GiB to 7.7 GiB (8,999,584 to 8,061,560 KiB). With them under `packages` it rose to 10.0 GiB. Compared with the commit before this work by one method, the peak of the command's cgroup: 8,201,012 KiB on `9f315460` and 8,204,600 KiB on `11090b99` |
+Built since then: Snapper takes daily read-only snapshots of `/home` and keeps seven daily and four weekly. A read-only scrub runs monthly. The 80% and 90% capacity levels only advise. Root, `/var` and `/nix` have no scheduled snapshots. LUKS discards stay off in both layouts ([ADR-0072](0072-luks-trim-on-encrypted-disks.md)). [Guest results](../../work/active/T-0066-btrfs-niri-storage/evidence/2026-12-05-update-iso-and-operations-rehearsals.md#experimental-snapshot-and-health-operations-2026-12-05) · [Mount order in the initrd](../../work/active/T-0066-btrfs-niri-storage/evidence/2026-12-04-vm-rehearsals.md#mount-order-and-the-empty-home-directory)
 
 ## Acceptance criteria and benchmark plan
 
@@ -194,169 +165,13 @@ All measurements use the same locked NixOS/kernel, comparable disposable disks, 
 
 Reject adoption on any unresolved P0, persistent workload regression above the approved threshold, inability to recover independent data, uncontrolled snapshot growth, missing monitoring or absence of meaningful incremental benefit. Treat a missed test as unverified, not as a pass.
 
-### Reproduce the paired guest benchmark
-
-The two drivers share the encrypted storage rehearsal and boot the same locked kernel on fresh 48 GiB virtual disks, with four CPUs, 4 GiB RAM and no guest network. Docker uses `overlay2` in each guest. The fixture primes tool and dependency caches, removes per-run build output and prunes the Docker builder cache between repetitions. It pauses scheduled Btrfs work while measuring. The generated Git tree contains deliberately compressible synthetic source and data.
-
-Run the drivers sequentially from the selected revision. Check available RAM, swap, memory and I/O pressure and the actual Nix daemon cgroup before each build. Repeat the commands with `profile=btrfs` after the ext4 driver exits.
-
-```bash
-profile=ext4
-driver=$(timeout 1600 nix build --max-jobs 2 --cores 4 --no-update-lock-file --no-link \
-  --print-out-paths "./nix#niri-$profile-benchmark-test.driver")
-build_status=$?
-printf 'build exit=%s\n' "$build_status"
-if [ "$build_status" -eq 0 ]; then
-  scratch=$(mktemp -d /tmp/niri-bench.XXXXXX)
-  systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=2G \
-    env TMPDIR="$scratch" XDG_RUNTIME_DIR="$scratch" \
-    timeout 1800 "$driver/bin/nixos-test-driver"
-  vm_status=$?
-  printf 'guest exit=%s\n' "$vm_status"
-fi
-```
-
-Retain each exit status and the JSON delimited by `NIRI_STORAGE_BENCHMARK_BEGIN` and `NIRI_STORAGE_BENCHMARK_END`. It records per-repetition runtimes, client CPU and maximum RSS, fio p95 and p99 completion latency and throughput, mount options, versions, guest resources, file allocation and snapshot cost. Docker, PostgreSQL and the Nix daemon execute work outside the timed client's process tree. Compare both file allocation samples and the additional Btrfs compressed extent reading. Record host contention when interpreting the measurements.
-
 ### Paired encrypted VM results (2026-12-05)
 
-Both drivers built and returned 0 after five repetitions per workload. The candidate was based on `10b461ef24d245cb12a5dcd777b09e9d6c6bb68d` with the unchanged lock. Both guests ran Linux `6.18.66` with four virtual CPUs, 4 GiB configured RAM and Docker `overlay2`. Detected RAM differed by 12 KiB. The host used AMD-V on a Ryzen 7 7840HS and ext4 backed both virtual drives. The fresh guests installed the same workload tools. Before the timed work, `df` reported about 32% used on ext4 and 15% on the compressed Btrfs profile. The host had sustained I/O pressure, and the figures describe this VM comparison.
-
-| Workload | ext4 median (s) | Btrfs median (s) | Btrfs difference |
-| --- | ---: | ---: | ---: |
-| Composer install and PHPUnit | 0.227 | 0.225 | −1.1% |
-| Docker build | 2.573 | 3.596 | +39.8% |
-| Git checkout and status | 0.303 | 0.420 | +38.4% |
-| Nix build | 0.472 | 0.778 | +64.7% |
-| Nix GC | 0.099 | 0.123 | +23.5% |
-| pnpm install and build | 0.071 | 0.086 | +20.0% |
-| PostgreSQL initialization | 0.474 | 0.563 | +18.8% |
-| PostgreSQL transactions | 0.884 | 2.463 | +178.6% |
-| qcow2 write, flush and read | 1.287 | 1.310 | +1.8% |
-
-For the 15-second fio workload, median per-run p95 write completion latency was 0.202 ms on ext4 and 0.766 ms on Btrfs. The five p95 values ranged from 0.196 to 0.222 ms on ext4 and 0.668 to 0.913 ms on Btrfs. Median p99 was 0.313 ms and 2.376 ms, and median throughput was 95.6 MB/s and 20.2 MB/s, respectively. The proposed 10% workload and 20% latency limits remain unmet.
-
-The Btrfs follow-up VM returned 0. On one fresh encrypted Btrfs guest it alternated five 10-second direct-write trials on a default scratch file and five on a scratch file individually marked NOCOW. Both used 4 KiB random writes at queue depth four on 256 MiB files. Median p95 was 0.750 ms for the default and 0.643 ms for the NOCOW file. The ranges overlapped and the NOCOW median remained well above the original ext4 median. It also changes file checksumming and compression, so the experiment cannot isolate CoW overhead or explain the application workload regressions. The production layout and integrity policy remain in force. [Btrfs file attributes](https://btrfs.readthedocs.io/en/latest/btrfs-man5.html#file-attributes)
-
-The deliberately compressible fixture added 96 MiB on ext4 and 8 MiB of compressed file extents on Btrfs. The common `du` reading reported 96 MiB on each. Filesystem-wide used space grew by 96.2 MiB and 10.6 MiB, respectively. Btrfs snapshot creation took 0.0087 s at the median and added 28–40 KiB of filesystem use per snapshot. Restoring the fixture file took 0.0042 s at the median and matched its SHA-256. The file-recovery benefit passes the local-recovery alternative in T-0066 item 8 AC4. Physical adoption still depends on the latency and workload findings, independent restore and the physical gates in [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md).
+Btrfs missed the workload and latency limits and passed the storage and file recovery checks. [Evidence](../../work/active/T-0066-btrfs-niri-storage/evidence/2026-12-05-paired-vm-benchmark.md#paired-encrypted-vm-results-2026-12-05)
 
 ## VM rehearsal (2026-12-04)
 
-This first rehearsal used a test-only layout and called Disko directly. Its test files were replaced the same day by the [profile rehearsal](#profile-rehearsal-through-the-repositorys-own-scripts-2026-12-04); the results below stand as measured.
-
-Guest only, on the working PC; no physical disk, host module or installed system changed. The test was the first `niri-btrfs-rehearsal` test, since reworked into the storage rehearsal described below, with a test-only layout file that has been removed, on the worktree branch at `72bb8fd9`, driver `3dgsms6dyn0fcdj2agfpl5qiqiadq5zv-nixos-test-driver-linux-niri-btrfs-rehearsal`. No host imports that layout. `nixosConfigurations.linux-niri` and the ext4 install test evaluate to the same derivations as before.
-
-What it is: the `linux-niri` modules with only the content of the LUKS container replaced, plus the NixOS test instrumentation, on a blank 48 GiB virtual disk in a 4 GiB UEFI guest, kernel 6.18.66, btrfs-progs 7.3, Disko v1.13.0. What it is not: Disko's script is called directly, not through `ops/niri/install.sh` or the ISO; the `nvidia-open` boot entry is left out because its installer could not be downloaded; a VM says nothing about a physical SSD.
-
-The command below works only on that commit (`72bb8fd9`); the test no longer exists in the tree.
-
-```bash
-nix build --max-jobs 1 --cores 2 --no-update-lock-file -o result-niri-btrfs ./nix#niri-btrfs-rehearsal-test.driver
-run=$(mktemp -d /tmp/nb.XXXXXX)
-(cd "$run" && systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=1G -- \
-  env TMPDIR="$run" XDG_RUNTIME_DIR="$run" timeout 2700 "$OLDPWD"/result-niri-btrfs/bin/nixos-test-driver)
-```
-
-Three full runs passed all nine subtests, in 231 s, 304 s and 259 s, the last with the command above as written, with a peak of 4.1 GiB (4,291,416 KiB) for the largest process. Each run leaves about 7 GiB of guest disk image in `$run`; delete that directory afterwards:
-
-| Subtest | Result |
-|---|---|
-| Disko formats the blank disk: GPT, ESP, LUKS2, Btrfs with `@`, `@home`, `@nix`, `@var`, `@snapshots`, each mounted with `compress=zstd:3,noatime`; `nixos-install` of the system | Passed (format and mount 12–19 s, install 81–141 s) |
-| Cold boot through UEFI, passphrase prompt, all five mounts and the ESP, greeter and Home Manager unit up, zram swap active, hibernation disabled | Passed |
-| The shipped ext4 storage check refuses the Btrfs root | Passed (fails closed) |
-| Boot a second generation, then return to the first | Passed |
-| From the installer, mount only with Disko's mount script and restore the first generation; cold boot | Passed |
-| Read-only snapshot of `/home`, delete a 1 MiB file, restore it as the user, same SHA-256 | Passed |
-| A snapshot of `/` contains no content of `/home`, `/nix` or `/var` | Passed |
-| Scrub reports no errors; an ordinary user reads five zero error counters from sysfs | Passed |
-| One 4 KiB block of a file overwritten on the mapped device: the read fails, the kernel logs `csum failed`, `corruption_errs` rises, scrub exits non-zero | Passed |
-
-Measured in the guest:
-
-| Fact | Value |
-|---|---|
-| Profiles chosen by `mkfs.btrfs` | Data single, metadata DUP, system DUP |
-| Root mount options | `rw,noatime,compress=zstd:3,space_cache=v2,subvol=/@` |
-| Space after installation | 6.25–6.29 GB of data blocks, plus 0.26 GB of metadata, for 11.02 GB of file content in the Nix store: 57% for data alone. The same closure on ext4 was not measured |
-| Failed units after the first boot | None |
-| Scrub after the corruption | `csum=1 Corrected: 0 Uncorrectable: 1`: detected, not repaired, as expected with one device and the single data profile |
-| TRIM | LUKS passes no discards; `fstrim /` is unsupported; the weekly timer is enabled |
-| Root subvolume under the mount points | An empty `home/<user>`; nothing under `nix` or `var` |
-
-Status of the acceptance criteria after this run:
-
-| Gate | Status |
-|---|---|
-| AC1 baseline and safety | Untested. The ext4 host's derivation is unchanged; the storage-fault investigation and the target-disk guards were not exercised |
-| AC2 install | Partly passed in a VM: blank UEFI install, cold boot, interactive LUKS unlock, the subvolumes, mounts and ESP, zram, hibernation disabled and no failed unit. Not covered: a login (the test waits for the greeter unit and does not log in), the NVIDIA entry, the installer script and the ISO |
-| AC3 recovery | Partly passed in a VM: generation return, mount-only rescue, snapshot file restore with hashes and the snapshot boundary. The second generation was selected from the running system, not from the systemd-boot menu, and no recovery procedure is written |
-| AC4 independent backup | Untested |
-| AC5 failure handling | Partly passed: corruption is detected and reported, and the ext4 check fails closed. Interrupted writes, near-full behaviour and a Btrfs verifier path are untested |
-| AC6 development workloads | Untested |
-| AC7 material benefit | Untested. The 57% figure covers a system closure, not the representative dataset AC7 names |
-| AC8 operations | Untested |
-
-Gates on the tree of this change: `RUN_BATS_JOBS=2 bash ops/run-bats.sh` ran 2,188 cases with no failure and five platform or tool skips; `nix flake check --no-update-lock-file ./nix` passed for x86-64 Linux; `bash ops/validate-config.sh` and its `--eval` mode passed; `darwinConfigurations.macos` evaluated. An earlier run stopped at a wrong assertion in the test script after six subtests had passed; the assertion was corrected before the runs counted here.
-
-The scores in the weighted assessment are unchanged: one VM run is not a measurement of workload fit or durability.
-
-## Profile rehearsal through the repository's own scripts (2026-12-04)
-
-Guest only. At `c844096a` the test `nix/tests/niri-storage-rehearsal.nix` took a host and ran the same script for either profile; it now runs ext4 only (`niri-ext4-rehearsal-test`). Each system is the real flake output plus the NixOS test instrumentation, with the `nvidia-open` entry replaced by one other generation. The commands and the Btrfs column below describe `c844096a`; the `niri-btrfs-rehearsal-test` command works only there.
-
-```bash
-nix build --max-jobs 1 --cores 2 --no-update-lock-file -o result-niri-btrfs ./nix#niri-btrfs-rehearsal-test.driver
-nix build --max-jobs 1 --cores 2 --no-update-lock-file -o result-niri-ext4 ./nix#niri-ext4-rehearsal-test.driver
-run=$(mktemp -d /tmp/nb.XXXXXX)
-(cd "$run" && systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=1G -- \
-  env TMPDIR="$run" XDG_RUNTIME_DIR="$run" timeout 1500 "$OLDPWD"/result-niri-btrfs/bin/nixos-test-driver)
-```
-
-One passing run of each profile is counted: Btrfs in 258 s, ext4 in 243 s, each with a peak of 4.1 GiB for the largest process. Delete `$run` afterwards.
-
-| Subtest | Btrfs | ext4 |
-|---|---|---|
-| Disko formats the blank disk; the installer's `verify_mounts` accepts the result | Passed. It also refused a read-only `/home` and the wrong subvolume at `/home` | Passed |
-| `nixos-install`; the installer's `release_target` unmounts everything and closes the mapper | Passed. It refused to close the mapper while a mount it did not know was left below `/mnt` | Passed |
-| Cold boot through UEFI and the passphrase prompt; mounts, greeter, Home Manager unit, zram, hibernation off, no failed unit | Passed | Passed |
-| The shipped `app-configs-verify-first-boot --storage-only`, as the ordinary user | Passed: five subvolume lines, error counters 0, disk receipt matched | Passed |
-| Boot another generation, log in on a text console, `sys-update rollback <generation>`; the next boot uses the selected entry once | Passed | Passed |
-| Mount-only rescue from the installer, checked and released by the installer's functions | Passed | Passed |
-| Snapshot file restore, snapshot boundary, clean scrub | Passed | Not applicable |
-| One corrupted block: the read fails, scrub reports it, and the shipped verifier then fails with `Btrfs device error counters are non-zero: corruption_errs 4` | Passed | Not applicable |
-
-Confirmed in the guest and used by the scripts: a subvolume mount reports its source as `/dev/mapper/linux-niri-btrfs-root[/@home]`; with `--nofsroot` the source is the bare device and the `FSROOT` column is `/@home`; `/sys/fs/btrfs/<UUID>/devices` holds the one `dm-0` entry and `devinfo` the one device `1`. Space after installation matched the first rehearsal: 6.36 GB of data blocks and 0.26 GB of metadata for 11.02 GB of store content.
-
-**Found on the way, not a Btrfs matter.** `sys-update rollback` failed in the first run of both profiles. The pinned NixOS boot-loader builder writes the bare generation number as the entry's `version`, and `maintenance.sh` looked for `Generation <n> …` there, the format of an older nixpkgs. Nothing built from the current lock could resolve a boot entry, so `sys-update --apply` and `sys-update rollback` both stopped. The blocked install test is the only other check that runs this code against a real boot loader. The lookup now matches the number, and this rehearsal runs it against the real builder (for both profiles at `c844096a`, for ext4 since). What happens on the installed Kingston, whose own script and entries are older, when it next stages a system from the current lock was not tested.
-
-Status of the acceptance criteria after the profile rehearsal:
-
-| Gate | Status |
-|---|---|
-| AC1 baseline and safety | Untested. The storage-fault investigation and the blank-target guards of the live installer were not exercised |
-| AC2 install | Partly passed in a VM, now with the real flake output and the installer's mount and release functions. Not covered: the ISO and the installer's other stages, a graphical login (a text-console login as the user is covered) and the NVIDIA entry |
-| AC3 recovery | Partly passed in a VM: a rollback selected through the shipped command and taken by systemd-boot, the generation return, mount-only rescue, snapshot file restore and the snapshot boundary. No recovery procedure is written |
-| AC4 independent backup | Untested. Needs the owner's data and repository |
-| AC5 failure handling | Partly passed: both verifier paths, wrong and read-only mounts, missing and invalid counters (Bats) and real corruption (guest). Interrupted writes and near-full behaviour are untested |
-| AC6 to AC8 | Untested |
-
-## Staged Btrfs update rehearsal (2026-12-05)
-
-The candidate based on `df55e5aa0360db1bae30d14f3cff16546fc0964e` passed all ten Btrfs storage rehearsal subtests in a disposable encrypted UEFI guest. The shipped `sys-update --apply` evaluated the clean fixture's Git revision and resolved its pinned Btrfs flake output to the prebuilt local Nix closure. It staged a different generation while retaining the running system. The guest booted the candidate and the next boot after `sys-update rollback` returned to the original closure. The system profile still pointed to the candidate after the one-shot boot. Mount-only rescue also passed. This covers T-0066 item 4 AC4 and AC5.
-
-## Btrfs live ISO rehearsal (2026-12-05)
-
-The candidate based on `22d3c6057b98024a5dc73adce1adf02b88e38877` passed five of five subtests (exit 0) using the production `niri-btrfs-installer-iso` and a synthetic deployment bundle. The UEFI guest had no network interface. The live installer rejected unsuitable targets and then copied the prebuilt `linux-niri-btrfs` closure onto a blank 48 GiB virtual USB disk. It released the mapper and all mounts. The stock installed closure cold-booted from that disk alone, verified its LUKS2 layout and ESP, and accepted an authenticated Niri session through tuigreet. The ext4 ISO and `linux-niri` remain the default. Physical acceptance, storage monitoring and the independent backup gate are still open. [T-0066 evidence](../../work/active/T-0066-btrfs-niri-storage/ticket.md#3-installer-and-iso-p0)
-
-## Experimental snapshot and health operations (2026-12-05)
-
-The Btrfs candidate uses Snapper for daily read-only home snapshots. The existing `@snapshots` subvolume is also mounted at `/home/.snapshots` with root-only traversal. The timeline retains seven daily and four weekly slots. A disposable guest restored a deleted file with matching content and metadata, retained ten distinct snapshots across the seven daily and four weekly slots, and collected an unreferenced Nix store path. Snapper has no scheduled root, `/var` or `/nix` snapshots. Boot generations own system rollback, and independent Kopia storage remains the data recovery gate.
-
-The NixOS Btrfs timer schedules a monthly read-only scrub. The service writes a sanitized receipt for the ordinary-user storage verifier. An active timer, the read-only service and its clean result passed in the guest. The verifier also reports device use, allocated and unallocated bytes, and separate metadata headroom. The experimental 80% and 90% levels are advisory. Missing evidence appears as unknown. Device errors still fail the required storage checks.
-
-The encrypted guest based on `cf5d791621b745257d38ff29048632cca1f5b868` passed all 15 storage rehearsal subtests. The guest kept a synced checkpoint after power loss during a write and after making the filesystem return ENOSPC. Wrong, missing or read-only mounts and missing device counters blocked readiness and staged updates with boot selection preserved. A corrupted block failed both the read and the scrub, and the normal-user verifier showed the persistent error counter. These results were on a disposable VM disk. [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md)
-
-LUKS discards remain disabled in both pilot profiles. Passing discards through the mapping would reveal which encrypted blocks have been freed on the raw device. A future opt-in remains an owner decision recorded separately from the scrub and capacity policy.
+The first Btrfs rehearsal and the rehearsal through the repository scripts passed in a guest. [Evidence](../../work/active/T-0066-btrfs-niri-storage/evidence/2026-12-04-vm-rehearsals.md#vm-rehearsal-2026-12-04)
 
 ## Consequences and open questions
 
@@ -371,24 +186,23 @@ This section is the record as it stood on 4 December before the decision of 2026
 
 | Decision | Recommendation on record | State |
 |---|---|---|
-| Discards through LUKS | Opt in on personal SSDs, accepting that the raw device then shows which blocks are in use. One trim mechanism. Try it in a guest and on an approved spare SSD before the Kingston. Do not attribute the earlier ext4 incident to missing TRIM | Open. Needs the owner's explicit acceptance |
+| Discards through LUKS | Moved to [ADR-0072](0072-luks-trim-on-encrypted-disks.md) | Open there |
 | Second host output | Name it `linux-niri-btrfs`. Reuse the desktop and Home Manager modules; separate only the layout, the installer target, verification and recovery | Built as an experimental output on the owner's instruction of 2026-12-04 (`c844096a`); removed the same day by the decision above. VM evidence only |
 | `/home` in the initrd | Leave unchanged unless a regression test shows a benefit | Open, P2 |
 | AC7 thresholds and retention | Keep the AC7 thresholds for the evaluation. Seven daily and four weekly snapshots of `@home`, no routine snapshots of `@nix`, a warning at 80% used and a proposed critical level at 90%, both judged with metadata headroom and not from `df` alone | Open |
-| Blank-SSD trial | Not before the order of work below is done | Open. Needs the owner's explicit approval of the identified disk |
+| Blank-SSD trial | Not before the recorded order of work is done | Open. Needs the owner's explicit approval of the identified disk |
 
-Recommended order of work before a blank-SSD trial, with its state at `c844096a`. It was not continued after the decision of 2026-12-04; T-0066 continues it:
+The recommended order of work is in the [implementation ledger](../../work/active/T-0066-btrfs-niri-storage/evidence/2026-12-04-implementation-ledger.md#order-of-work-before-a-blank-ssd-trial).
 
-1. P0: a separate Btrfs output. The ext4 output stays as it is, and neither the installer nor maintenance can pick the wrong one. Done; VM and Bats evidence.
-2. P0: installer and ISO. Blank-disk guards, the right system closure, every subvolume mount verified, recursive unmount and mapper close. Installer done; the Btrfs ISO output and a run of the live installer are open.
-3. P0: storage verifier. Read-only state, non-zero device error counters, wrong mounts and missing evidence all fail. Never reset the counters to obtain a pass. Done.
-4. P0: a Kopia restore of representative real data without the original SSD (AC4). Open; needs the owner.
-5. P0: failure handling. Interrupted writes, a nearly full filesystem, a wrong target refused, a failed mount (AC5). Partly done; interrupted writes and a nearly full filesystem are open.
-6. P1: one snapshot owner and a monthly scrub, with bounded retention and failures that are visible (AC8).
-7. P1: ext4 against Btrfs on comparable workloads, judged by AC7 (AC6, AC7).
-8. P1: at least 14 days on the approved spare SSD (AC8).
+## Open decisions
 
-Not planned: another identical VM rehearsal without changed behaviour, automated rollback of root snapshots, and any conversion of the Kingston.
+| Question | Recommended | Why |
+|---|---|---|
+| Do you accept that Btrfs missed the proposed performance limits? | Accept it for a trial on an approved blank SSD only. Keep ext4 the default. | File recovery and space savings passed. Only real hardware can settle daily speed. |
+
+The first run measured a Nix build 65% slower, PostgreSQL transactions 179% slower and write p95 latency of 0.766 ms against 0.202 ms. The [second run](../../work/active/T-0070-nix-verification/progress.md#paired-storage-performance-evidence) measured 62%, 180% and 0.594 ms against 0.187 ms. The proposed limits were 10% for workloads and 20% for latency.
+
+The restore of real data from Kopia stays required before adoption ([T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md#7-recovery-and-failure-containment-p0)).
 
 ## References
 

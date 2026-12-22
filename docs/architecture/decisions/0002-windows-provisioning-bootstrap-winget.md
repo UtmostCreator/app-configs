@@ -23,11 +23,17 @@ documentation:
 ---
 
 # ADR-0002: Windows provisioning is one PowerShell bootstrap; winget is the only package manager
-Status: decided (script committed; step C observed on a real PC 2026-11-15, see docs/platforms/wsl/expected-results.md row 2) · Date: 2026-11-15 · Sources: T-0047 ticket and plan, docs/platforms/base.md, `docs/work/active/T-0041-windows-app-list/ticket.md`, `docs/work/active/T-0042-install-selection/ticket.md` (lines 407, 530), `docs/plans/migration/implementation.md` (Appendix A)
+Status: decided (built; full run exit 0 on a real PC 2026-11-16) · Date: 2026-11-15 · Sources: T-0047 ticket and plan, docs/platforms/base.md, `docs/work/active/T-0041-windows-app-list/ticket.md`, `docs/work/active/T-0042-install-selection/ticket.md` (lines 407, 530), `docs/plans/migration/implementation.md` (Appendix A)
+
+**Decision:** One PowerShell script, `ops/windows/bootstrap.ps1`, prepares Windows for WSL. winget is the only Windows package manager.
+
+**Why:** Setting up WSL by hand was not repeatable, and winget comes with Windows 11.
+
+**Still open:** Nothing in this record. Three later opt-in modes are decided elsewhere and not built (see Consequences).
 
 ## Decision
 - One re-runnable script, ops/windows/bootstrap.ps1 (dry-run, stops for human steps; only the WSL install step is elevated).
-- winget is the only Windows package manager. The script uses it automatically only for commit tooling (chezmoi, gitleaks, lefthook); app installs stay a manual list (T-0041).
+- winget is the only Windows package manager. The script uses it automatically only for commit tooling (chezmoi, gitleaks, lefthook); the owner installs apps by hand, from the list in T-0041 or the import files of [ADR-0043](0043-windows-winget-app-manifests.md).
 - Reverses "Windows provisioning stays manual" (2026-05; Appendix A excludes PowerShell automation and Windows package managers).
 
 ## Why
@@ -49,9 +55,9 @@ Homebrew on Linux/WSL (a second manager next to Nix), a new app-selection menu o
 ## Consequences
 - Contradiction to know: T-0041 discards "a repo-run windows/ layer (setup.ps1, doctor.ps1, DSC)" as an open-ended maintenance burden; the bootstrap partly reverses that. Keep it to WSL and commit tooling.
 - Amended by ADR-0019: app-list automation and `winget configure` are not planned.
-- Amended by ADR-0020: one more opt-in step W (`-WindowsSnapshot`, `-WindowsSettings`, `-WindowsRollback`) is added to the bootstrap surface; non-elevated, HKCU only, never in the default run.
+- Amended by ADR-0020: one more opt-in step W (`-WindowsSnapshot`, `-WindowsSettings`, `-WindowsRollback`) may join the bootstrap; non-elevated, HKCU only, never in the default run. Not built.
 - Amended by ADR-0034: a further elevated opt-in step `-NvidiaProfile` (personal profile, NVIDIA hardware only; staged, not built).
-- Amended by ADR-0035: an elevated opt-in `-MachineWide` mode (personal telemetry, machine scope) exists beside the single elevated WSL step.
-- Was open: automate the app list (`winget import` of a committed JSON) or keep it manual; `winget configure` (DSC) deferred "if the plain list proves insufficient". See ADR-0011.
-- Commit-tooling step (step C): observed on a real PC 2026-11-15 (expected-results.md row 2); not yet re-run after later script changes (unknown).
+- Amended by ADR-0035: an elevated opt-in `-MachineWide` mode (personal telemetry, machine scope) may join the single elevated WSL step. Not built.
+- Settled: ADR-0043 commits `winget import` files that the owner runs by hand. ADR-0019 rules out `winget configure` (DSC), which was deferred here "if the plain list proves insufficient".
+- Commit-tooling step (step C): installed the three tools on a real PC on 2026-11-15 ([expected results](../../platforms/wsl/expected-results.md), row 2). It ran again on 2026-11-16 and installed the Git hooks; its `--check` failed then and was fixed the same day ([final run evidence](../../work/active/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md)).
 - ADR-0016 amends "only for commit tooling" / "Keep it to WSL and commit tooling" with one opt-in step (Claude status line; jq via winget).

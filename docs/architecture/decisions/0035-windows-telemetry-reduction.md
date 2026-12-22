@@ -1,6 +1,6 @@
 ---
 adr: 35
-title: "Telemetry reduction for the personal setup profile; the work profile touches no telemetry"
+title: "Windows telemetry: reduced on personal PCs, untouched on work PCs"
 status: decided-unverified
 date: 2026-11-16
 platforms: [windows]
@@ -16,14 +16,20 @@ documentation:
   id: ADR-0035
   kind: adr
   status: decided-unverified
-  summary: "Telemetry reduction for the personal setup profile; the work profile touches no telemetry"
+  summary: "Windows telemetry: reduced on personal PCs, untouched on work PCs"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0035: Telemetry reduction for the personal setup profile; the work profile touches no telemetry
-Status: decided-unverified (owner decision 2026-11-16; not built) · Date: 2026-11-16 · Amends: ADR-0002, ADR-0010, ADR-0011, ADR-0019, ADR-0020 · Sources: T-0055, Microsoft Learn "Configure Windows diagnostic data in your organization" (https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization)
+# ADR-0035: Windows telemetry: reduced on personal PCs, untouched on work PCs
+Status: decided-unverified (owner decision 2026-11-16. Built: the catalogue entries and their allowlist. Not built: device detection and every command that applies them) · Date: 2026-11-16 · Amends: ADR-0002, ADR-0010, ADR-0011, ADR-0019, ADR-0020 · Sources: T-0055, Microsoft Learn "Configure Windows diagnostic data in your organization" (https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization)
+
+**Decision:** The personal profile turns off a closed list of telemetry settings. The work profile changes none, and a managed PC is refused.
+
+**Why:** The owner wants less telemetry at home. Changing it on an employer's PC is unsafe.
+
+**Still open:** Device detection and the elevated `-MachineWide` mode (T-0055 task T8), then check H3 on a real PC.
 
 Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (owner decision below). Builds on [ADR-0020](0020-windows-safe-settings-snapshot-first.md), which owns the snapshot, undo record, profile selector and catalogue; this ADR adds telemetry entries and a separate elevated `-MachineWide` mode. Amended by none yet.
 
@@ -61,50 +67,8 @@ Personal profile only, as catalogue entries with Profiles [personal] (work: noth
 - Excluded: the Compatibility Appraiser and the other Application Experience tasks, WerSvc, plus everything in `forbids`.
 
 ## Key expansion (2026-11-17, T-0055 T3)
-Labels as in ADR-0020 "Catalogue contract" (Source: public, adr, chosen, none; Host: HC, HK, UC). Executable = Source public or adr AND Host HC. Host values were read on this PC on 2026-11-17 (dmwappushservice DelayedAutoStart from the design review's host read).
-Sources:
-- [MC] Microsoft Learn, "Manage connections from Windows operating system components to Microsoft services" (https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services), read 2026-11-17.
-- [DD] Microsoft Learn, "Configure Windows diagnostic data in your organization" (https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization), read 2026-11-17.
-- [ADR] this ADR's 2026-11-16 Decision text. [HOST] a read-only read on this PC.
-| Ref | Id | Hive and key | Value name | Target | Source | Citation | Host | Executable |
-|---|---|---|---|---|---|---|---|---|
-| U1 | tel-advertising-id | HKCU Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo | Enabled | 0 | chosen | ADR named no key; key chosen ([MC] lists the HKLM variant) | HC (0) | no |
-| U2 | tel-tailored-experiences | HKCU Software\Microsoft\Windows\CurrentVersion\Privacy | TailoredExperiencesWithDiagnosticDataEnabled | 0 | chosen | ADR named no key; key chosen from [HOST] ([MC] names only a policy under a Policies key) | HC (0) | no |
-| U3 | tel-feedback-frequency | HKCU Software\Microsoft\Siuf\Rules | NumberOfSIUFInPeriod | 0 | public | [MC]; [ADR] | UC | no |
-| U4 | tel-implicit-ink | HKCU Software\Microsoft\InputPersonalization | RestrictImplicitInkCollection | 1 | public | [MC]; [ADR] | HC (0) | yes |
-| U4 | tel-implicit-text | HKCU Software\Microsoft\InputPersonalization | RestrictImplicitTextCollection | 1 | public | [MC]; [ADR] | HC (0) | yes |
-| U4 | tel-harvest-contacts | HKCU Software\Microsoft\InputPersonalization\TrainedDataStore | HarvestContacts | 0 | adr | [ADR]; no public page located in [MC] or [DD] | HC (1) | yes |
-| U4 | tel-personalization-policy | HKCU Software\Microsoft\Personalization\Settings | AcceptedPrivacyPolicy | 0 | adr | [ADR]; no public page located in [MC] or [DD] | HC (1) | yes |
-| U5 | tel-online-speech | HKCU Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy | HasAccepted | 0 | public | [MC]; [ADR] | UC | no |
-| U6 | tel-tips-338389 | HKCU Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager | SubscribedContent-338389Enabled | 0 | adr | [ADR]; no public page located in [MC] or [DD] | HC (1) | yes |
-| U6 | tel-system-pane-suggestions | same key | SystemPaneSuggestionsEnabled | 0 | adr | [ADR]; no public page located in [MC] or [DD] | HC (1) | yes |
-| U6 | tel-soft-landing | same key | SoftLandingEnabled | 0 | adr | [ADR]; no public page located in [MC] or [DD] | HC (1) | yes |
-| U7 | tel-suggested-338393 | same key | SubscribedContent-338393Enabled | 0 | none | [ADR] shorthand names no key; key and "Enabled" suffix inferred | HK | no |
-| U7 | tel-suggested-353694 | same key | SubscribedContent-353694Enabled | 0 | none | as above | HK | no |
-| U7 | tel-suggested-353696 | same key | SubscribedContent-353696Enabled | 0 | none | as above | HK | no |
-| U7 | tel-suggested-310093 | same key | SubscribedContent-310093Enabled | 0 | none | as above | HK | no |
-| U8 | tel-scoobe | HKCU Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement | ScoobeSystemSettingEnabled | 0 | adr | [ADR] | UC | no |
-| U9 | tel-track-progs | HKCU Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced | Start_TrackProgs | 0 | public | [MC]; [ADR] | HK | no |
-| U9 | tel-iris-recommendations | same key | Start_IrisRecommendations | 0 | adr | [ADR] | HK | no |
-| U10 | tel-accept-language-optout | HKCU Control Panel\International\User Profile | HttpAcceptLanguageOptOut | 1 | public | [MC]; [ADR] | HK | no |
-| E2 | tel-m-feedback-notifications | HKLM SOFTWARE\Policies\Microsoft\Windows\DataCollection | DoNotShowFeedbackNotifications | 1 | public | [MC]; [ADR] | HK | no |
-| E3 | tel-m-publish-activities | HKLM SOFTWARE\Policies\Microsoft\Windows\System | PublishUserActivities | 0 | public | [MC]; [ADR] | HK | no |
-| E3 | tel-m-upload-activities | same key | UploadUserActivities | 0 | public | [MC]; [ADR] | HK | no |
-| E4 | tel-m-ceip | HKLM SOFTWARE\Policies\Microsoft\SQMClient\Windows | CEIPEnable | 0 | adr | [ADR] ("3 policy keys"; the non-policy SQMClient\Windows CEIPEnable is already 0) | UC | no |
-| S1 | tel-m-diagtrack | service DiagTrack | StartMode | Disabled, stopped | adr | [ADR]; N6 applies to this row only | HC (Auto, Running, DelayedAutoStart False) | yes |
-| T1 | tel-m-task-consolidator | task \Microsoft\Windows\Customer Experience Improvement Program\Consolidator | State | Disabled | adr | [ADR] | HC (Ready) | yes |
-| T1 | tel-m-task-usbceip | task \Microsoft\Windows\Customer Experience Improvement Program\UsbCeip | State | Disabled | adr | [ADR] | HC (Ready) | yes |
-| T2 | tel-m-task-diskdiag | task \Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector | State | Disabled | adr | [ADR] (name completed from [HOST]) | HC (Ready) | yes |
-| T3 | tel-m-task-dmclient | task \Microsoft\Windows\Feedback\Siuf\DmClient | State | Disabled | adr | [ADR] | HC (Ready) | yes |
-| T3 | tel-m-task-dmclient-download | task \Microsoft\Windows\Feedback\Siuf\DmClientOnScenarioDownload | State | Disabled | adr | [ADR] | HC (Ready) | yes |
-| T4 | tel-m-task-autochk-proxy | task \Microsoft\Windows\Autochk\Proxy | State | Disabled | adr | [ADR] | HC (Ready) | yes |
-| E1 | rec-allowtelemetry-policy | HKLM SOFTWARE\Policies\Microsoft\Windows\DataCollection | AllowTelemetry | record | chosen | [DD] names the policy "Allow diagnostic data" without a registry path | HK | - |
-| E1 | rec-allowtelemetry-current | HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection | AllowTelemetry | record | chosen | [HOST] live value | HC (1) | - |
-| E1 | rec-maxtelemetry-current | same key | MaxTelemetryAllowed | record | adr | [ADR] "Honesty about what is possible"; [HOST] | HC (1) | - |
-| REC | rec-limit-diaglog | HKLM SOFTWARE\Policies\Microsoft\Windows\DataCollection | LimitDiagnosticLogCollection | record | chosen | [DD] policy "Limit diagnostic log collection", MDM System/LimitDiagnosticLogCollection; registry name inferred | HK | - |
-| REC | rec-limit-dump | same key | LimitDumpCollection | record | chosen | [DD] policy "Limit dump collection", MDM System/LimitDumpCollection; registry name inferred | HK | - |
-| REC | rec-dmwappush | service dmwappushservice | StartMode | record | adr | [ADR] | HC (Manual, DelayedAutoStart True; captured, never refused) | - |
-| REC | rec-location | HKLM SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location | Value | record | adr | [ADR] "location (Deny)" | HC ('Deny') | - |
+Each setting has its exact key, target, source and host evidence in the [T-0055 spec](../../work/active/T-0055-windows-safe-settings/spec.md#key-expansion-2026-11-17-t-0055-t3).
+
 Executable: 14 (U4 x4, U6 x3, S1, T1 to T4); `-MachineWide` writes only S1 and T1 to T4. Records are never written.
 
 ## Corporate-device detection
@@ -131,11 +95,7 @@ Read once before any write; values are printed, never identities.
 - The `-MachineWide` help text is the explicit acknowledgement that no account on this PC is used for work. setup.md tells the owner to run `-WindowsRollback -MachineWide` before adding a work account or enrolling.
 
 ## Closed seams
-- Writers: Set-ServiceStart, Set-TaskEnabled, Set-MachinePolicyValue (sets or removes a value; creates only Assert-MachineTarget keys (N2); on rollback removes only keys a run created, when empty; deferred until an E entry is promoted).
-- Readers: detection Get-DeviceJoinState (`dsregcmd.exe /status` only; parsed booleans only), Get-DomainMembership (Win32_ComputerSystem PartOfDomain only), Get-MdmEnrollments, Get-EnabledLocalUserCount; snapshot readers Get-MachinePolicyValue, Get-ServiceStart, Get-TaskState (read only, used by `-WindowsSnapshot`, non-elevated).
-- Each seam's commands and callers are listed in ADR-0020 "Boundary rules".
-- A pure Assert-MachineTarget that reads `Get-WindowsSettingsTagKeys` (telemetry-machine: 3 policy keys, DiagTrack, 6 tasks), keeps no list of its own, accepts only executable writer entries and refuses Record entries.
-- Tests P1 to P12 plus dsregcmd and MDM fixtures (to be built).
+The permitted readers and writers are in the [T-0055 spec](../../work/active/T-0055-windows-safe-settings/spec.md#closed-seams).
 
 ## Why
 - The owner wants personal telemetry reduced and the work profile left untouched.

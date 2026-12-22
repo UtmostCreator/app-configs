@@ -25,6 +25,12 @@ documentation:
 # ADR-0017: Interactive shell: fish as primary, on trial against zsh
 Status: trial (owner decision 2026-11-16: fish was selected for testing purposes) · Date: 2026-11-16 · Sources: `docs/guides/shell-setup.md`, `home/dot_bashrc.tmpl`, `ops/system-setup.sh`, `ops/readiness.sh`, owner-supplied AI-assisted comparisons (estimates, not measurements)
 
+**Decision:** fish is the primary interactive shell for a trial period. zsh stays supported and bash is the fallback.
+
+**Why:** fish was already primary, so the trial needs no migration.
+
+**Still open:** The final choice. zsh and bash still lack the WSL `wsl-open` setup (T-0036), and the trial has no end date.
+
 ## Decision
 - fish is the primary interactive shell **for testing purposes**: an evaluation period, not a permanent selection.
 - zsh stays supported as the alternative (`home/dot_zshrc.tmpl` keeps shipping). bash stays the fallback and the entry point that execs into fish.
@@ -33,8 +39,8 @@ Status: trial (owner decision 2026-11-16: fish was selected for testing purposes
 ## Context (verified in the repository)
 - `docs/guides/shell-setup.md` names fish the primary interactive shell; zsh and bash configs are still shipped.
 - `home/dot_bashrc.tmpl` execs into fish for interactive terminals when fish is on PATH, unless `NO_FISH=1` is set; otherwise bash config is the fallback.
-- On NixOS, `ops/system-setup.sh` writes `programs.fish.enable = true;` and `users.users."<user>".shell = pkgs.fish;` into the generated module (unless `/etc/nixos/configuration.nix` already assigns `programs.fish.enable`). On NixOS-WSL the login shell is `/nix/store/<hash>-wrapped-fish/wrapper` (handled by `detect_shell` in `ops/unix/ssh-agent-setup.sh`, tested in `tests/bash/ssh-agent-setup.bats`; readiness's `*fish*` match accepts it).
-- Scope: NixOS gets a fish login shell; other Linux/WSL with a bash login: bash execs fish; macOS: the repo leaves the login shell unchanged (zsh).
+- On NixOS hosts set up by `ops/system-setup.sh`, that script writes `programs.fish.enable = true;` and `users.users."<user>".shell = pkgs.fish;` into the generated module (unless `/etc/nixos/configuration.nix` already assigns `programs.fish.enable`). On NixOS-WSL the login shell is `/nix/store/<hash>-wrapped-fish/wrapper` (handled by `detect_shell` in `ops/unix/ssh-agent-setup.sh`, tested in `tests/bash/ssh-agent-setup.bats`; readiness's `*fish*` match accepts it).
+- Scope: NixOS hosts set up by `ops/system-setup.sh` get a fish login shell. `linux-niri` does not use that script and its `system.nix` sets no login shell, so it relies on bash starting fish (read from the code, not checked in a guest). Other Linux/WSL with a bash login: bash execs fish; macOS: the repo leaves the login shell unchanged (zsh).
 - zsh config is `home/dot_zshrc.tmpl`. Oh My Zsh is optional: the repo does not install it and the template sources it only if present. zsh-autosuggestions and zsh-syntax-highlighting come from Nix (`nix/modules/home/shell-packages.nix`) and are sourced by the template (on macOS the template sources zsh-syntax-highlighting from Homebrew).
 - Starship, zoxide, fzf and Atuin are initialised in both `home/dot_config/fish/config.fish.tmpl` and `home/dot_zshrc.tmpl`; the Starship config is shared.
 - `ops/readiness.sh` (NixOS block) reports "login shell is fish" when the account's shell contains `fish`; otherwise it notes the shell and points to `sudo sys-setup --apply`.
@@ -76,4 +82,4 @@ bash as the primary interactive shell (kept as fallback only); Nushell, Xonsh an
 
 ## Verification
 - Existing shell suites stay green: `fish-completion`, `fish-ctrl-c`, `shell-os-parity`, `ws-shell-parity`, `wsl-open`, `cli-abbr`.
-- On NixOS a fresh install has a fish login shell (`sys-readiness` reports it); on other Linux/WSL, bash execs fish; on macOS the login shell stays zsh. The Starship prompt and Atuin history work in fish. Not yet checked on a fresh machine: `unknown`.
+- A fresh NixOS install set up by `ops/system-setup.sh` has a fish login shell (`sys-readiness` reports it); on other Linux/WSL, bash execs fish; on macOS the login shell stays zsh. The Starship prompt and Atuin history work in fish. NixOS-WSL was checked on a real PC on 2026-11-16: `$SHELL` is the wrapped fish and `fish -ic true` exits 0 ([final run](../../work/active/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md)). Other fresh machines: `unknown`.

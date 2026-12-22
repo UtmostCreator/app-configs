@@ -165,3 +165,29 @@ Switching zram to zswap, global systemd-oomd, changing scheduler, permanent shel
 `heavy-run` to this user through the shared terminal module. The isolation guest
 test has a new subtest for it, which passed on 2026-12-19. AC3 stays open: only
 work started through `heavy-run` is covered.
+
+## Evidence moved from ADR-0054 (2026-12-22)
+
+ADR-0054 keeps the policy. The text below is its dated evidence, unchanged.
+
+### Source snapshot, 3 December 2026
+
+Source inspected at [6f19abf](https://github.com/UtmostCreator/app-configs/commit/6f19abfe5d8faeefcd36c50899214ada5f215779).
+Two points were fixed later: the integrated Niri home now imports the application and terminal limits, and the memory test suites now cover the integrated host (AC4).
+
+- [memory-limit.nix](../../../../nix/modules/home/memory-limit.nix): standalone Linux app.slice drop-in, hard RAM 90% and swap 75%; no aggregate MemoryHigh.
+- [gui.nix](https://github.com/UtmostCreator/app-configs/blob/6f19abfe5d8faeefcd36c50899214ada5f215779/nix/modules/home/gui.nix#L371-L455) (the slice and the Ghostty drop-in have since moved to [terminal-memory-limits.nix](../../../../nix/modules/home/terminal-memory-limits.nix)): shared app-terminals.slice RAM high/max 60%/70%, swap 25%; per Ghostty/VTE tab RAM high/max 40%/50%, swap 12%. AI remote-control units use matching individual limits and desktop slice placement. Keep X-SwitchMethod=keep-old: the [stability guide](../../../platforms/nixos/desktop-stability.md) records the 24 November slice restart terminating all terminal tabs and remote-control services.
+- [Integrated Niri home](../../../../nix/hosts/linux-niri/home.nix#L40-L46) omits the memory-limit import and legacy GUI declarations; [T-0064](../T-0064-niri-workload-isolation/ticket.md) already owns correction, coverage and bounded VM proof. The omission is source evidence, not proof of live state.
+- [Vicinae](../../../../nix/modules/home/vicinae.nix) runs a user service; [launch helper](../../../../nix/modules/home/scripts/vicinae-toggle-app.sh) delegates to it or executes Ghostty/Brave directly. The stability guide records apps sharing vicinae.service; the supplied audit reports previous victims in this cgroup. Existing-instance/D-Bus activation and descendants may bypass a newly created scope. Verify rather than infer.
+- [desktop-stability.nix](../../../../nix/modules/nixos/desktop-stability.nix) deliberately defers broad oomd policies and leaves zram opt-in. [docker.nix](../../../../nix/modules/nixos/docker.nix) owns the engine, not external projects' container budgets. The supplied audit reports four monitoring containers without memory caps; their Compose source is not identified in this repository.
+- [app-slice tests](../../../../tests/bash/app-slice-memory-limit.bats) and [terminal tests](../../../../tests/bash/terminal-memory-limits.bats) evaluate declared standalone Home Manager configuration; they do not assert effective kernel limits. [audit.sh](../../../../ops/audit.sh) checks live user units, while [audit.nix](../../../../nix/modules/home/audit.nix) runs that audit weekly. The shared [hm-switch.sh](../../../../ops/lib/hm-switch.sh) and [update-all.sh](../../../../ops/update-all.sh) own standalone activation and its reporting; use them rather than another updater.
+
+The integrated Niri evaluation found neither the application drop-in nor the terminal slice. Runtime protection on the Niri host remains unverified.
+
+The ADR closed with this scope note: "This is a documentation-only proposal. No workstation commands, Nix builds, regression tests, deployment or hardware experiments were executed in this review."
+
+### Guest result, 3 December 2026
+
+[T-0064](../T-0064-niri-workload-isolation/ticket.md) imported the existing application limit and the shared terminal budget into the integrated Niri user without changing a percentage. It also placed swayidle, swaylock and the polkit agent in `session.slice`. A 4 GiB Niri guest on systemd 262.2 reported the declared percentages in the kernel files, including the swap ceilings with no swap device present. A 64 MiB leaf in the terminal slice absorbed a cgroup OOM while its sibling, the tab and the session kept running. The ticket lists the launch paths that were not exercised.
+
+This ADR stays proposed. The guest result covers the Niri row of the work table. The daily GNOME host items are unchanged: swap diagnosis, launch isolation through Vicinae, Gradle, containers, monitoring and the independent crashes.

@@ -1,6 +1,6 @@
 ---
 adr: 70
-title: "Desktop resource health display"
+title: "Resource health indicator in the desktop bar"
 status: proposed
 date: 2026-12-20
 platforms: [linux, nixos, macos]
@@ -10,20 +10,26 @@ forbids: [duplicate-alert-policy, resource-policy-changes-from-bar, unconditiona
 amends: []
 supersedes: []
 superseded_by: []
-related: [13, 19, 37, 45, 59, 64, 69, T-0032, T-0068, T-0069, T-0076]
+related: [13, 19, 37, 45, 64, 69, T-0032, T-0068, T-0069, T-0076]
 documentation:
   schema_version: 1
   id: ADR-0070
   kind: adr
   status: proposed
-  summary: "Desktop resource health display"
+  summary: "Resource health indicator in the desktop bar"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0070: Desktop resource health display
+# ADR-0070: Resource health indicator in the desktop bar
 Status: proposed · Date: 2026-12-20
+
+**Proposal:** Show one small, read-only health indicator in the desktop bar. It displays the status from ADR-0069 and controls nothing.
+
+**Why:** A stall should be visible, with its cause, without opening a terminal.
+
+**Still open:** Nothing is built. The display waits for the monitor trial and the Niri shell choice. See [Open decisions](#open-decisions).
 
 ## Proposed decision
 
@@ -111,4 +117,11 @@ stays with [ADR-0011](0011-windows-edition-and-apps.md).
 | Niri · [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) | Trial the bar with the already approved shell order under ADR-0013. |
 | GNOME · [T-0068](../../work/active/T-0068-desktop-memory-io/ticket.md) | Try the existing collectors first and measure any need for a Vitals extension. |
 | macOS · [ADR-0037](0037-system-monitoring-diagnostics-device-software.md) | Validate the installed Stats build against native memory pressure before choosing its menu-bar view. |
+
 The UI proposal leaves activation and shell selection to their existing owners.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Do you want this indicator once the monitor trial passes? | Decide after the seven-day trial in ADR-0069 | The display is only as reliable as the data behind it |

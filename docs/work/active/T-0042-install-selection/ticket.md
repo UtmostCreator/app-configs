@@ -569,6 +569,12 @@ against a primary source; [memory/unverified] = recalled, not checked.
 10. **Defaults:** (A) every group defaults to today's effective state (existing packages on in both profiles, personal apps personal-only, new apps off), or (B) a literal all-on for both profiles (work hosts would get Telegram, Vesktop and Syncthing, and new apps would change the default drvPaths)? (B) contradicts profile.nix ("work ships nothing personal") and the drvPath rule. Recommend: (A), as a refinement of "both profiles start all-on, preserving the current effective configs".
 11. **"Default output unchanged" for phases 4–7:** parent-commit comparison on the same lock (draft), or the T1 baseline (pushed)? Recommend: parent-commit, because lock bumps after T1 make the T1 baseline stale.
 
+### Open item: ask for the selection before installing dependencies
+
+Moved from [ADR-0018](../../../architecture/decisions/0018-interactive-config-manager-frontend.md). Proposed, not decided. It does not depend on the setup wizard.
+
+Selection should come before dependency installation. Verified in ops/install.sh: step 2 "Nix", step 3 "Base tools" (`nix profile install`) and step 4 "Validate flake" all run before step 4b "Selection". The script itself says a cancel at selection leaves "Nix, base tools, preflight seeding of personal.yaml" in place. Moving the selection earlier is not free: the preview evaluates the flake with Nix, so a Nix-less machine can only ask, not preview. `unknown`: how much of the current preview can run before Nix exists; step 3 of the implementation order in ADR-0018 settles it.
+
 ### 8. Risks and rollback
 
 - Cask tokens and winget ids are unverified; a wrong cask token fails darwin-rebuild. Verify in T11–T13 (`brew info --cask`) and T15 (`winget show`).

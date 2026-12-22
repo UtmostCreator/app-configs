@@ -1,7 +1,7 @@
 ---
 adr: 43
 title: "Windows apps: one winget import manifest per profile, run by hand"
-status: decided
+status: decided-unverified
 date: 2026-11-21
 platforms: [windows]
 areas: [windows, apps, winget, profiles]
@@ -15,7 +15,7 @@ documentation:
   schema_version: 1
   id: ADR-0043
   kind: adr
-  status: decided
+  status: decided-unverified
   summary: "Windows apps: one winget import manifest per profile, run by hand"
   review:
     approval_ref: unknown
@@ -23,7 +23,13 @@ documentation:
 ---
 
 # ADR-0043: Windows apps: one winget import manifest per profile, run by hand
-Status: decided 2026-11-21 (owner: "now create those manifests for installion home/work profiles") · Date: 2026-11-21 · Cites: ADR-0019 (Windows additions need an ADR and an owner decision) · Amends: ADR-0011 (manual app list), T-0041 ("no automation") · Sources: [apps.md](../../platforms/windows/apps.md), `winget show --id <id> --exact` on this PC 2026-11-21
+Status: decided-unverified 2026-11-21 (owner: "now create those manifests for installion home/work profiles"; the manifests are built, but no `winget import` run is recorded) · Date: 2026-11-21 · Cites: ADR-0019 (Windows additions need an ADR and an owner decision) · Amends: ADR-0011 (manual app list), T-0041 ("no automation") · Sources: [apps.md](../../platforms/windows/apps.md), `winget show --id <id> --exact` on this PC 2026-11-21
+
+**Decision:** The repo keeps one winget import file for home PCs and one for work PCs. The owner runs the import by hand; no script does.
+
+**Why:** One command replaces about 21 separate installs, and the repo still installs no Windows apps by itself.
+
+**Still open:** Run an import on a real PC and record which packages fail.
 
 ## Decision
 - Commit two winget import files: `ops/windows/winget/home.json` and `ops/windows/winget/work.json` (the `winget export` schema). They list only the apps below, by exact id, with no version pin.

@@ -40,7 +40,7 @@ Related work keeps its owner:
 | Work | Owner |
 | --- | --- |
 | Vicinae index roots and rollout | [T-0067](../T-0067-vicinae-file-index/ticket.md) |
-| Pressure monitoring and alerts | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |
+| Pressure monitoring and alerts | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) under [ADR-0069](../../../architecture/decisions/0069-workstation-resource-health-and-rollout.md) |
 | Desktop launch isolation | [T-0068](../T-0068-desktop-memory-io/ticket.md), [T-0064](../T-0064-niri-workload-isolation/ticket.md) |
 | Gradle strict admission, worker count, daemon placement | `advanced-gym` repository |
 | Test fan-out, orphaned watchers, scratch clean-up | `restsift` repository |
@@ -88,3 +88,77 @@ heavy-run --env ANDROID_HOME --queue-timeout 600 ./gradlew build
 
 Only a short list of variables reaches the job. Name others with `--env` or
 `HEAVY_RUN_ENV`, and never pass secrets that way.
+
+## Proposed follow-ups moved from ADR-0069 (2026-12-22)
+
+None of these is approved or built. [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) keeps the accepted design. The preflight check that must pass first is proposed in [ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md).
+
+### Job history (P1)
+
+[ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) already provides per-job hard
+limits and a bounded stderr report from the stop hook. The disposable Niri
+VM verified OOM attribution, cleanup and session survival. Persistent
+per-execution history, actual caller adoption and daily-host comparison
+are open.
+
+Extend the `heavy-run` stop hook and existing systemd accounting for a
+bounded local execution history. A record should contain a safe optional
+label, unit identifier, timestamps and elapsed time where known, job
+result, exit status, memory and swap peaks, effective ceilings, available
+CPU/memory/I/O evidence and cleanup outcome where observed. Capture before
+collection, record unknown fields explicitly, and distinguish an ordinary
+exit 137 from a recorded OOM. Bound total space, age and record size with
+private permissions. Exclude argv, environment values, output, project
+contents and unrelated journal excerpts. Keep the immediate stderr report.
+Local pre-incident trend retention can follow after measuring overhead.
+[systemd service stop hooks](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#ExecStopPost=)
+
+Gate: Verify bounded records for cgroup OOM, ordinary failure, timeout, cancellation and unavailable telemetry. Check sequence and retention, and prove unrelated processes and the desktop survive. Migrate one representative caller at a time. Roll back history and caller wiring independently of the existing caps and stderr evidence.
+
+### Admission under pressure (P1)
+
+Keep one active heavy-job service and
+reuse systemd's native queue. With valid healthy readings and a free slot,
+admit eligible work. An occupied slot queues it. Trial waiting or deferral
+during sustained pressure. After calibration and approval, refuse new
+protected unattended jobs during critical pressure. Keep deadlines bounded,
+state why work was deferred and revalidate at dispatch. Stale or missing
+readings cannot qualify as healthy. This policy acts on new work.
+
+### Task counts (P1)
+
+The [heavy slice](../../../../nix/modules/home/heavy-jobs.nix)
+has no workload-specific `TasksMax` declaration. Read `EffectiveTasksMax`
+and cgroup `pids.current`, `pids.peak` where supported, `pids.max` and
+interval `pids.events`. Threads count individually. Measure representative
+build and test worker peaks and trial a per-job ceiling with headroom in a
+guest. Preserve inherited platform limits and avoid a new global task cap.
+[systemd resource controls](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html#TasksMax=) · [Kernel PID controller](https://docs.kernel.org/admin-guide/cgroup-v2.html#pid)
+
+Gate for admission and task counts: Trial pressure-aware admission and measured task ceilings separately. Test queue deadline, cancellation and task-limit hits without harming sibling workloads. Remove the candidate pressure or task policy independently of verified hard limits.
+
+### I/O, scratch and polling (P2)
+
+Use `IOAccounting` and compare
+I/O PSI, device latency, throughput and interactive response under matched
+workloads. Trial `IOWeight`, `IOReadBandwidthMax` or `IOWriteBandwidthMax`
+only where the controller, block device and scheduler show an effect.
+For explicitly temporary jobs, use private per-job scratch under the existing cleanup
+policy. Check the backing mount and its capacity since `tmpfs` can add
+memory pressure. Clean up only explicitly disposable files on success.
+Retain bounded evidence on failure, mark interrupted scratch for inspection
+and report abandoned directories after reboot. Leave ambiguous ownership
+alone. The wrapper currently sleeps 200 ms between queue probes. A one-second
+trial reduces a 20-minute wait from up to roughly 6,000 probes to 1,200
+before command overhead. Measure deadline and cancellation lag. Systemd
+still determines when jobs start.
+
+Gate: Compare polling cadence, scratch backing, I/O isolation and interactive latency. Trial reclaim protection separately. Retain known-good generations and keep each change independently reversible.
+
+### Comparison method
+
+Compare matched workloads on the same host and revision with cache state,
+swap, power profile, tool versions and concurrency recorded. Capture elapsed
+time, per-job peaks, CPU/memory/I/O stalls and desktop response. Accept only
+when a failure can be attributed and contained, unrelated work survives and
+successful representative workloads still complete.

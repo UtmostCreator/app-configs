@@ -25,7 +25,13 @@ documentation:
 # ADR-0015: WSL distro: NixOS-WSL by default, Ubuntu supported; one profile
 Status: decided-unverified 2026-11-15 (design ruled; NixOS-WSL implemented and verified on a real PC 2026-11-16, T-0047; Ubuntu path untested) · Date: 2026-11-15 · Amends: ADR-0001 · Sources: session decision 2026-11-15 (architect ruling), user-supplied outside research (unverified where it cites Microsoft docs), `nix/hosts/wsl/home.nix`, `ops/detect-host.sh`, `ops/system-setup.sh`
 
-Amends ADR-0001 (see its Consequences).
+**Decision:** NixOS-WSL is the default distro. Ubuntu is supported where an employer requires a standard one. Both use the `wsl` profile.
+
+**Why:** One profile avoids copies, and Ubuntu keeps the setup usable at work.
+
+**Still open:** Ubuntu has never run on a real distro. T-0040 tracks the six checks below.
+
+Amends [ADR-0001](0001-wsl2-base-nixos-wsl.md), which says how the NixOS system is applied. [ADR-0042](0042-wsl-ubuntu-on-corporate-machines.md) (proposed) would allow NixOS-WSL on a work PC.
 
 ## Decision
 - Both distros are supported under the one host profile `wsl`. Install only the one a machine needs: NixOS-WSL on the personal PC, Ubuntu where an employer requires a standard distro. They can coexist.
@@ -53,4 +59,4 @@ Separate repos or branches per distro; duplicated Home Manager modules; a generi
 - With both running: watch ports, memory and disk (two /nix stores). Pick the distro with `wsl -d <name>`; run `wsl --set-default NixOS` if Ubuntu was registered first.
 - Corporate machines: WSL, the distro, Nix itself, external caches and proxy/certificates need employer approval. Ubuntu does not remove a ban on Nix; the installer must report the blocked dependency, not switch architecture.
 - The Ubuntu path is covered only by detect-host, hm-switch and eval tests until someone runs six checks on a real Ubuntu distro: (1) detect-host prints wsl and --hm-attr prints wsl; (2) install dry-run, then real; (3) XDG_DATA_DIRS includes /usr/share; (4) sys-readiness and sys-update; (5) sys-setup refuses "not NixOS"; (6) the NixOS distro is unaffected.
-- Supersedes two D0 points in the T-0047 plan: genericLinux is NOT dropped from the wsl home (it stays for Ubuntu; the wsl-nixos output turns it off) and preflight does NOT refuse a non-NixOS wsl host. The NixOS session was told on 2026-11-15; the plan text is updated after the first docs commits land.
+- Supersedes two D0 points in the T-0047 plan: genericLinux is NOT dropped from the wsl home (it stays for Ubuntu; the wsl-nixos output turns it off) and preflight does NOT refuse a non-NixOS wsl host. The NixOS session was told on 2026-11-15.

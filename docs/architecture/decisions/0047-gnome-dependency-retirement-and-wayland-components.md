@@ -1,6 +1,6 @@
 ---
 adr: 47
-title: "Niri desktop without the GNOME desktop: what is excluded, what stays, and the feature-based replacement audit"
+title: "GNOME components kept and excluded on Niri"
 status: partly-decided
 date: 2026-11-22
 platforms: [linux, nixos]
@@ -16,22 +16,30 @@ documentation:
   id: ADR-0047
   kind: adr
   status: partly-decided
-  summary: "Niri desktop without the GNOME desktop: what is excluded, what stays, and the feature-based replacement audit"
+  summary: "GNOME components kept and excluded on Niri"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0047: Niri desktop without the GNOME desktop: what is excluded, what stays, and the feature-based replacement audit
+# ADR-0047: GNOME components kept and excluded on Niri
 Status: partly-decided (the niri install carries no GNOME desktop, by the owner's direction of 2026-11-22; the evaluation rule is chosen; the replacement products for the two remaining GNOME-named services, and GNOME removal on the existing system, remain open) · Date: 2026-11-22 · Sources: ADR-0012/0013/0041/0046/0048; [Niri upstream Important Software](https://github.com/niri-wm/niri/wiki/Important-Software); [Niri packaging](https://github.com/niri-wm/niri/blob/main/docs/wiki/Packaging-niri.md).
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · high complexity.** GNOME desktop closure exclusions checked. Portal and Secret Service owners identified. Exercise chooser, screencast and keyring on the laptop, then check service ownership during shell trials. Verify what a remote participant can actually see when a window is shared. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Decision:** The Niri install has no GNOME desktop. Two GNOME-named services stay: the GNOME ScreenCast portal and GNOME Keyring.
+
+**Why:** Niri's screen sharing goes through that portal, and applications expect a Secret Service. The replacements are less proven.
+
+**Still open:** Replacing those two services, removing GNOME from the existing PC, and real screen sharing, file dialogs and keyring use on the laptop.
+
+**Built so far:** `nix/hosts/linux-niri/system.nix` sets the portal and refuses to build if GDM, GNOME Shell, the GNOME session, its extensions or Nautilus enter the closure.
+
+**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · high complexity.** GNOME desktop closure exclusions checked. Portal and Secret Service owners identified. Exercise chooser, screencast and keyring on the laptop, then check service ownership during shell trials. Verify what a remote participant can actually see when a window is shared. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
 
 ## Decision and boundary
 
 **Long-term architecture preference: Niri without the GNOME desktop environment.** A GNOME package/service is **not kept solely because it is installed today** or supplied by a desktop metapackage. A GNOME component may be retained if it (a) supplies a required, independently useful capability; (b) **outperforms or is more reliable/compatible than available non-GNOME substitutes in a documented comparison**, or (c) is an unavoidable tested compatibility dependency for the selected Niri integration. Prefer the smallest retained GNOME *component*, not a full GNOME session.
 
-For the **existing GNOME system** this is a future-state policy, **not** a removal authorisation: its GNOME+GDM stay through the owner’s laptop trial. After the owner confirms Niri works for daily use, tag the final verified GNOME revision before removing the desktop from future releases. Any change to the running PC has its own backup and approval. For the **new niri install** the owner's direction of 2026-11-22 applies: it is built without the GNOME desktop from the start (see the next section). ADR-0041's greetd preference and ADR-0048's launcher comparison likewise cannot silently change currently running software. Every row below must differentiate **user-facing GNOME applications, GNOME Shell/session, freedesktop portal backends, keyring daemons and GTK libraries**: depending on GTK or a GNOME portal does **not** imply installing the GNOME desktop.
+For the **existing GNOME system** this is a future-state policy, **not** a removal authorisation: its GNOME+GDM stay through the owner’s laptop trial. After the owner confirms Niri works for daily use, tag the final verified GNOME revision before removing the desktop from future releases. Any change to the running PC has its own backup and approval. The **new niri install** never has the GNOME desktop, by the owner direction in [ADR-0012](0012-desktop-compositor-gnome-niri-hyprland.md). ADR-0041's greetd preference and ADR-0048's launcher comparison likewise cannot silently change currently running software. Every row below must differentiate **user-facing GNOME applications, GNOME Shell/session, freedesktop portal backends, keyring daemons and GTK libraries**: depending on GTK or a GNOME portal does **not** imply installing the GNOME desktop.
 
 **Selection test:** keep a GNOME component only if it passes the same functionality/reliability/reproducibility assessment as its competitors, or a proven compatibility block exists. A preference for a lighter candidate does not waive P0 security, screen sharing, login/recovery or required app workflows.
 
@@ -51,9 +59,9 @@ The target excludes the GNOME desktop session, GNOME Shell, GDM, GNOME extension
 
 **Why the two stay.** niri's screen sharing goes through `xdg-desktop-portal-gnome`, and applications expect a Secret Service. Their replacements (`xdg-desktop-portal-generic` or niri-screenshare; oo7) are candidates below and are less proven. Removing either is optional and comes after cutover.
 
-**What the GNOME module was switching on.** With GNOME off, these are off too and must be declared where needed: `hardware.bluetooth`, `services.udisks2`, `services.gvfs`, `services.upower`, `services.power-profiles-daemon`, `security.rtkit`, and, only for a named need, `services.accounts-daemon`, `avahi`, `colord` and `geoclue2`. PipeWire, WirePlumber, NetworkManager, polkit, dconf, graphics and the default fonts stay on.
+**What the GNOME module was switching on.** With GNOME off, these are off too and must be declared where needed. `linux-niri` now declares the first six: `hardware.bluetooth`, `services.udisks2`, `services.gvfs`, `services.upower`, `services.power-profiles-daemon`, `security.rtkit`, and, only for a named need, `services.accounts-daemon`, `avahi`, `colord` and `geoclue2`. PipeWire, WirePlumber, NetworkManager, polkit, dconf, graphics and the default fonts stay on.
 
-**What the GNOME application set was covering.** The pilot's GNOME desktop installs, among others, Loupe (images), Papers (PDF), Showtime and Decibels (video and audio), GNOME Text Editor, Console, Calculator, System Monitor, Disks and the Settings application. The older Linux desktop profile covers terminal (Ghostty), editor (VS Code), system monitor (btop), disk usage (QDirStat), file manager (Double Commander), calculator (Vicinae) and PDF (Brave is the handler). For the new host, assess image viewing, media playback and graphical archives in the daily-use trial; ADR-0036 and ADR-0028 own those choices, and each is added only when it is missed. The Settings application is also what niri's documentation names for the GlobalShortcuts portal, so that portal is untested without it (ADR-0046 G18).
+**What the GNOME application set was covering.** The pilot's GNOME desktop installs, among others, Loupe (images), Papers (PDF), Showtime and Decibels (video and audio), GNOME Text Editor, Console, Calculator, System Monitor, Disks and the Settings application. The older Linux desktop profile covers terminal (Ghostty), editor (VS Code), system monitor (btop), disk usage (QDirStat), file manager (Double Commander), calculator (Vicinae) and PDF (Brave is the handler). For the new host, assess image viewing, media playback and graphical archives in the daily-use trial; ADR-0036 and ADR-0028 own those choices, and each is added only when it is missed. The Settings application is also what niri's documentation names for the GlobalShortcuts portal, so that portal is untested without it (register gap G18).
 
 These figures describe a historical evaluation of a modified GNOME pilot. For the new host, evaluate the exact system and integrated user profile, inspect the built runtime closure for GNOME Shell, GDM, Nautilus and extension packages, and inspect the actual sessions and running units for GNOME startup helpers. Treat GTK libraries, the GNOME ScreenCast portal and GNOME Keyring as separate dependencies. Verify the GTK FileChooser routing and credential provider after cold login.
 
@@ -62,13 +70,13 @@ The stage order, the safety conditions and the pass checks are in [ADR-0049](004
 
 ## GNOME dependency and replacement matrix
 
-**Legend:** `CURRENT` = existing live app or declared PC 2 integration; `TRIAL` = candidate, not selected; `—` = no permanent choice. **P0** blocks the affected safe-session or parity gate; **P1** daily feature parity; **P2** optional polish. Links identify owning decisions; the central installation table and gap IDs belong to [ADR-0046](0046-niri-desktop-installation-decision-register.md).
+**Legend:** `CURRENT` = existing live app or declared PC 2 integration; `TRIAL` = candidate, not selected; `—` = no permanent choice. **P0** blocks the affected safe-session or parity gate; **P1** daily feature parity; **P2** optional polish. Links identify owning decisions; the central installation table and gap IDs belong to the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md).
 
 ### P0 — compositor, login, security and session plumbing
 
 | Existing GNOME element / role | Non-GNOME choices (quick pros / cons) | Long-term target | Condition / owner |
 |---|---|---|---|
-| **GNOME Shell / Mutter** window manager, overview, panels | **Niri** scrolling tiling and IPC (selected trial target, not native minimise); Hyprland (broader effects/rules, different migration risk); KDE Plasma (full DE, more stack) | **Niri**, trial only | Already chosen for investigation; full GNOME Shell should eventually be dispensable if window close/focus/restore and P0 pass. [ADR-0012](0012-desktop-compositor-gnome-niri-hyprland.md), [ADR-0045](0045-niri-windows-like-desktop-shell-ux.md) |
+| **GNOME Shell / Mutter** window manager, overview, panels | **Niri** scrolling tiling and IPC (selected trial target, not native minimise); Hyprland (broader effects/rules, different migration risk); KDE Plasma (full DE, more stack) | **Niri**, trial only | Already chosen for investigation; full GNOME Shell should eventually be dispensable if window close/focus/restore and P0 pass. [ADR-0012](0012-desktop-compositor-gnome-niri-hyprland.md), [ADR-0013](0013-desktop-shell-bar-notifications-trial.md) |
 | **GDM** graphical login, GNOME fallback integration | **greetd+tuigreet** (TTY, no graphical compositor dependency); **greetd+gtkgreet** (GTK interface, needs greeter compositor); **greetd+ReGreet** (richer graphical theming, requires compositor). | **greetd + tuigreet** on the GNOME-free niri install (unverified on hardware); **ReGreet** (feature-rich) and **gtkgreet** (lean) compared later, neither ranked | GDM stays on the existing GNOME system. See [ADR-0041](0041-login-greeter-gdm-greetd-tuigreet-regreet.md). |
 | **GNOME Shell extensions** (Vicinae GNOME extension, AppIndicator, focus helpers) | Niri IPC and native event stream; shell taskbar/system tray; freedesktop StatusNotifier; compositor-neutral [T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md) | **Not needed on the GNOME-free niri install** (the dedicated integrated Home Manager profile must exclude the extension packages and GNOME-only startup helpers); the existing GNOME system keeps its required extensions | Do not remove required GNOME extension before the fallback session is retired; do not let GNOME-only pollers start under Niri. |
 | **gnome-settings-daemon** settings and desktop global keys | Native Niri KDL, XKB/libinput, keyd for existing F1 remap; portal GlobalShortcuts for requesting apps | **Niri KDL + existing keyd**, application GlobalShortcuts still **—** | Separate compositor shortcuts from app-registered GlobalShortcuts; required portal may involve a small GNOME dependency. [T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md) |
@@ -83,8 +91,8 @@ The stage order, the safety conditions and the pass checks are in [ADR-0049](004
 
 | Existing GNOME element / role | Non-GNOME options, why worth comparing | Target | Owner / test |
 |---|---|---|---|
-| **GNOME top bar, notifications and tray extension** | Dux / Noctalia / iNiR integrated bars (feature-rich, integrated process), Waybar + SwayNC (modular, higher glue cost) | **—**; Dux→Noctalia trials | P0 tray/history/DND, running-window buttons and single DBus notification owner. [ADR-0013](0013-desktop-shell-bar-notifications-trial.md), [ADR-0045](0045-niri-windows-like-desktop-shell-ux.md). |
-| **GNOME lock screen / idle** | Shell-integrated locker (cohesive, shell crash dependence); swaylock+swayidle (independent and auditable); gtklock (GTK modular) | **swaylock + swayidle** throughout the baseline and shell trial | Verify **lock before suspend**, resume, failed shell, reconnect and emergency TTY. G03/G17/G21 in ADR-0046. |
+| **GNOME top bar, notifications and tray extension** | Dux / Noctalia / iNiR integrated bars (feature-rich, integrated process), Waybar + SwayNC (modular, higher glue cost) | **—**; Dux→Noctalia trials | P0 tray/history/DND, running-window buttons and single DBus notification owner. [ADR-0013](0013-desktop-shell-bar-notifications-trial.md). |
+| **GNOME lock screen / idle** | Shell-integrated locker (cohesive, shell crash dependence); swaylock+swayidle (independent and auditable); gtklock (GTK modular) | **swaylock + swayidle** throughout the baseline and shell trial | Verify **lock before suspend**, resume, failed shell, reconnect and emergency TTY. G03/G17/G21 in the register. |
 | **Nautilus / GNOME Files** general manager | **Double Commander** (existing dual-pane power features); **Dux Files** (integrated tab/split and chooser, newer); **Dolphin** (rich, KDE framework); **Thunar** (lean); **Nemo** (traditional) | **—** preferred browser | Exclude Nautilus from the first installation. `xdg-desktop-portal-gnome` defaults to Nautilus; set FileChooser to GTK portal before removing it. [ADR-0028](0028-files.md), [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md). |
 | **GNOME portal file chooser** | GTK portal (small cross-app fallback); Dux Files portal (newer; standalone, needs no Dux Shell, though its closure includes Quickshell); KDE portal (larger dependency) | **GTK portal** on the GNOME-free install (`programs.niri.useNautilus = false`); **—** as a permanent choice | Test file upload/save-as, dialogs, sandboxing and picker focus with browsers, editor, messenger; do not guess that Double Commander replaces a portal. |
 | **GNOME System Monitor / Baobab** | btop (existing TUI), QDirStat (existing disk usage), Mission Center (rich GPU graphs), bottom (TUI) | **btop/QDirStat inherited**; GUI **—** | Do not install a second GUI merely for parity; add only if a required diagnostic workflow is missing. [ADR-0037](0037-system-monitoring-diagnostics-device-software.md). |
@@ -135,7 +143,7 @@ The research shortlist now includes **[niri-screenshare](https://github.com/pant
 
 ### Feature comparison evidence and provenance
 
-For every GNOME replacement, record the pinned release/commit, the real module/package source, service owner, runtime dependency closure, persistence/mutation of config files, any PAM/group privilege change, current issue status, and reproducible success/failure traces. A **GNOME-free desktop UI** does not require a **GNOME-free dependency closure** when a standalone portal offers materially stronger support. Use [ADR-0046](0046-niri-desktop-installation-decision-register.md) G18/G22 and T-0032 for the tracked acceptance.
+For every GNOME replacement, record the pinned release/commit, the real module/package source, service owner, runtime dependency closure, persistence/mutation of config files, any PAM/group privilege change, current issue status, and reproducible success/failure traces. A **GNOME-free desktop UI** does not require a **GNOME-free dependency closure** when a standalone portal offers materially stronger support. Use the [register](../../platforms/nixos/niri-desktop-register.md) gaps G18/G22 and T-0032 for the tracked acceptance.
 
 ## GNOME-specific retirement gates (non-negotiable)
 
@@ -149,9 +157,9 @@ For every GNOME replacement, record the pinned release/commit, the real module/p
 
 ## Interaction with other ADRs and gaps
 
-- [ADR-0046](0046-niri-desktop-installation-decision-register.md) remains the **installation manifest and empty-choice register**, including P0/P1/P2 new gaps G17–G28.
+- The [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) lists the components and gaps G01 to G43, under the rules of ADR-0046.
 - [ADR-0041](0041-login-greeter-gdm-greetd-tuigreet-regreet.md) owns **login**; [ADR-0048](0048-niri-launcher-vscode-project-workflows.md) owns the **launcher**. This ADR does not change either option's implementation.
-- [ADR-0013](0013-desktop-shell-bar-notifications-trial.md) and [ADR-0045](0045-niri-windows-like-desktop-shell-ux.md) own the **shell and taskbar**. GNOME-free target does not waive the trial order or handwave locker/clipboard ownership.
+- [ADR-0013](0013-desktop-shell-bar-notifications-trial.md) owns the **shell and taskbar**. GNOME-free target does not waive the trial order or handwave locker/clipboard ownership.
 - [ADR-0033](0033-communication-sync-notes-and-backup.md): Kopia remains the recorded backup selection; restic/Borg are comparison candidates, **not selected replacements**. [ADR-0038](0038-disko-nixos-anywhere-fresh-hosts.md): Disko owns the selected GPT, dedicated ESP and encrypted ext4 layout.
 - [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) records **actual runtime evidence**, not hypothetical paper preferences. [T-0033](../../work/active/T-0033-refresh-stale-migration-docs/ticket.md) reconciles older GNOME/portal ownership claims.
 

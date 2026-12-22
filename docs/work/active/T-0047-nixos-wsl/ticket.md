@@ -156,7 +156,7 @@ Open after the final run (details and owners: evidence file, same heading):
 - tests/bash/path-contract.bats needs python3, which is not on the plain WSL PATH: it passes 10/10 via `nix shell nixpkgs#python3 -c bats ...`. Upstream 7b246e9 (not in 531c4d8) skips path-contract without python3 (follow-up, owned by the NixOS session). Resolved in the repo (owner decision 2026-11-17): `nix/modules/home/dev.nix` now declares python3 (with lizard and pytest) for every host; it reaches WSL at the next `sys-update`. Live removal of the desktop `python312` profile element is pending. Owner live steps, in order: (1) after this lands, `nix profile list` (element `python312`); (2) `nix profile remove python312` (python3 is missing from PATH until step 3); (3) run `sys-update`, not `hms` or a bare `home-manager switch`; (4) check `type -a python3` shows only ~/.nix-profile/bin/python3 (python3-3.14.10-env), `python3 -c 'import lizard, pytest'` works, and `bats tests/bash` passes; (5) WSL: remove any python profile element the same way, then `sys-update`. Note: sys-update's package report skips `*-env` paths (update-facts.sh:73), so its first run lists lizard and pytest as removed and never shows python3 (follow-up, not changed here).
 - Other follow-ups (not done here):
   - Stale setup.md line references in the T-0037 ticket:34 and T-0038 ticket:26; followups.md:18 "WSL validation" is partly stale.
-  - ADR status lines: ADR-0015 ("not yet implemented; Ubuntu path untested") and ADR-0001 ("not yet verified on a real WSL install") still carry their pre-run text, while their frontmatter and index rows say `decided-unverified`. Moving either to `decided` after the 2026-11-16 NixOS-WSL run is an ADR edit for the owner; not done here. The ADR-0001 consequence line may also be stale.
+  - ADR status: ADR-0001 and ADR-0015 now cite the 2026-11-16 run. Whether ADR-0001 becomes `decided` is an owner question in that ADR; ADR-0015 waits for the Ubuntu checks (T-0040).
   - T-0051 should record the _lefthook.sh case (owner `all-reviewed-landing`).
   - T-0048 should capture the Windows time format (key missing in windows.yaml; see AC-TZ evidence).
   - sys-readiness `chezmoi verify` needs `--source=$HOME/app-configs` (false "pending" on WSL; `ops/readiness.sh:73`). Landed in 0b08838 and 5c31d98 (on origin/main); verified on WSL at 531c4d8: readiness exit 0, ALL SET, 45 OK / 1 TODO (no Docker daemon), the chezmoi TODO is gone.
@@ -227,7 +227,12 @@ Validation split, recorded separately in the evidence
 - Shared, append-only: docs/work/index.md (own rows only).
 - Shared: README.md. The Windows session added the setup link; the NixOS session edits it in S3-2. Pull before editing.
 - Shared: this ticket. The NixOS session edits only the Pass/Fail cells and evidence links.
+- Moved from ADR-0009: files are split between the Windows session and the NixOS session.
 - Handoff: the NixOS session commits, pushes, and notifies the Windows session with SHAs and D1-D8 results.
+
+### Laptop delivery progress (moved from ADR-0009)
+
+**Laptop delivery · 23 November 2026 · 33% (1/3) · P0 · medium complexity.** One repository identified. Freeze the clean deployment revision, then verify the offline checkout on the installed laptop. Carry the matching Git bundle and digest with the installation kit. [Decision progress and evidence](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
 ## Reboot points
 - R1: the edition upgrade or a pending update. The bootstrap refuses while pending.
@@ -235,6 +240,7 @@ Validation split, recorded separately in the evidence
 
 ## Open
 - None blocking.
+- Windows `docker` command (moved from ADR-0003, Milestone 2, not built): a docker.cmd shim to the WSL CLI. Paths passed through it (bind mounts, `-f`) must be WSL paths. It needs its own ADR under ADR-0019.
 - Unknowns, verified in H1/H2:
   - NixOS-WSL tag and asset digest
   - whether the stock config enables flakes
@@ -244,6 +250,22 @@ Validation split, recorded separately in the evidence
 - Follow-up proposal (separate change, not this work): ops/hooks/pre-commit.sh uses `gitleaks protect --staged`, deprecated since gitleaks v8.19.0 (still works). The maintained form is `gitleaks git --staged`.
 - No passwd step in the script. Only if sudo asks, from Windows: `wsl -d NixOS -u root passwd utmostcreator`.
 - The distro installs via `wsl --import NixOS` (not `--from-file`).
+
+## NixOS-WSL and Ubuntu on a work PC: estimates
+
+Moved from [ADR-0042](../../../architecture/decisions/0042-wsl-ubuntu-on-corporate-machines.md). Session estimates of 2026-11-21, not measurements.
+
+| | NixOS-WSL | Ubuntu |
+|---|---|---|
+| State | Run end to end on a real PC (2026-11-16), readiness ALL SET | Automated tests only; never on a real distro |
+| Install | Bootstrap, 3 runs | Manual: `wsl --install`, `wsl.conf`, clone, `install.sh` |
+| Hands-on time (approved, no proxy) | about 1.5 to 3 h | about 1 to 2 days (1 to 2 h install plus 0.5 to 1 day first real pass and fixes) |
+| Corporate proxy or TLS inspection | plus 0.5 to 1 day | plus 0.5 to 1 day |
+| Docker | Repo-managed engine (opt-in, unverified on WSL) | Not repo-managed |
+| Approval risk | Higher: imported distro, often unknown to EDR and compliance tools | Lower: standard Store distro |
+| Upkeep | `sys-update`, same as the other hosts | apt for the base, Nix for the tools |
+
+Time to IT approval is outside these numbers (days to weeks).
 
 ## Progress
 - 2026-11-21 audit (verified by reading, not executed): WSL-OWN-01, `ops/windows/bootstrap.ps1:2156-2160` discovers with `find /home/$user -xdev` but repairs with a bare `chown -R`, which crosses mounts under home (it does not follow symlinks); repair only the found paths (`find -xdev ... -exec chown`). WSL-01: bootstrap.ps1:80 and ops/lib/preflight.sh:120 share the username pattern by copy; no test compares the two, and the comment at bootstrap.ps1:79 is stale.

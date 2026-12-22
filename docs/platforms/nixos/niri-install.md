@@ -205,7 +205,7 @@ ls -l /dev/disk/by-id/
 
 Trace device-mapper, RAID and multi-device roots to all backing disks. Check kernel holders for the target and its children, including inactive-looking members claimed by another device. Require a whole disk under `/dev/disk/by-id/`; re-resolve it and repeat the checks immediately before any write. Compare partition labels across every attached disk. A USB bridge may change the by-id name after moving the SSD. Boot and rescue use the destination's actual partition identities. Save any needed data to independent media and verify a restore first.
 
-**Attached-SSD formatting stays blocked until the later installer implements and tests these refusals.** A visual check alone is insufficient on the daily PC. Use only the target ESP; the portable host sets `boot.loader.efi.canTouchEfiVariables = false`. Omit the Disko option for writing firmware entries. Never activate the target on the source PC.
+**Attached-SSD formatting stays blocked ([ADR-0038](../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md#open-decisions) asks whether to keep this route) until the later installer implements and tests these refusals.** A visual check alone is insufficient on the daily PC. Use only the target ESP; the portable host sets `boot.loader.efi.canTouchEfiVariables = false`. Omit the Disko option for writing firmware entries. Never activate the target on the source PC.
 
 ## 4. Install, enrol the account, cold boot
 
@@ -490,7 +490,7 @@ niri msg outputs
 
 Record the base and NVIDIA boots, the retained generation and the outcome of a one-shot recovery. Check the live USB's read-only inspection and separate Kopia restore. Exercise the destination laptop's lock-before-suspend, resume, monitor hotplug, network, audio and representative development session under T-0032. Review snapshot retention, scrub results, capacity and device counters during the proposed fourteen days of ordinary use.
 
-Review the missed workload and write-latency limits before adopting the trial profile for daily use. Keep ext4 as the default until the owner accepts the physical Btrfs results and confirms that the deployment inventory contains zero Niri systems that depend on ext4. Keep the ext4 host and its recovery kit for every installation that still uses ext4. Preserve the ext4 recovery instructions and artifacts after its last deployment is retired. [Paired VM benchmark](../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#paired-encrypted-vm-results-2026-12-05)
+Review the missed workload and write-latency limits before adopting the trial profile for daily use. Keep ext4 as the default until the owner accepts the physical Btrfs results and confirms that the deployment inventory contains zero Niri systems that depend on ext4. Keep the ext4 host and its recovery kit for every installation that still uses ext4. Preserve the ext4 recovery instructions and artifacts after its last deployment is retired. [Paired VM benchmark](../../work/active/T-0066-btrfs-niri-storage/evidence/2026-12-05-paired-vm-benchmark.md#paired-encrypted-vm-results-2026-12-05)
 
 ### Offline recovery kit
 

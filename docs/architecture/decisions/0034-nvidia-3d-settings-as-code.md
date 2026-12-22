@@ -1,6 +1,6 @@
 ---
 adr: 34
-title: "NVIDIA global 3D settings as code (personal profile, NVIDIA hardware only): captured Profile Inspector profile, snapshot first"
+title: "Windows NVIDIA 3D settings: captured profile, personal PCs only"
 status: decided-unverified
 date: 2026-11-16
 platforms: [windows]
@@ -16,14 +16,20 @@ documentation:
   id: ADR-0034
   kind: adr
   status: decided-unverified
-  summary: "NVIDIA global 3D settings as code (personal profile, NVIDIA hardware only): captured Profile Inspector profile, snapshot first"
+  summary: "Windows NVIDIA 3D settings: captured profile, personal PCs only"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0034: NVIDIA global 3D settings as code (personal profile, NVIDIA hardware only): captured Profile Inspector profile, snapshot first
+# ADR-0034: Windows NVIDIA 3D settings: captured profile, personal PCs only
 Status: decided-unverified (owner decision 2026-11-16; not built; staged) · Date: 2026-11-16 · Amends: ADR-0002, ADR-0010, ADR-0019, ADR-0020 · Sources: T-0055, NVIDIA Profile Inspector (MIT, https://github.com/Orbmu2k/nvidiaProfileInspector, winget id `Orbmu2k.nvidiaProfileInspector`)
+
+**Decision:** Capture the NVIDIA global 3D settings from the live driver into the repo, then import them with an opt-in step. This applies only to personal PCs with an NVIDIA card.
+
+**Why:** Typed values are guesses that depend on the driver version. A capture is exact.
+
+**Still open:** The owner updates the driver and runs the Slice 0 round trip. Nothing is built.
 
 Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (anything the repo writes on the Windows host needs an ADR and an owner decision; see below). Follows the snapshot-first rule of [ADR-0020](0020-windows-safe-settings-snapshot-first.md); related to [ADR-0035](0035-windows-telemetry-reduction.md) (same profile selector).
 
@@ -67,25 +73,7 @@ Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (anything the re
 Typed DRS values, DRS database file copy, driver update automation, NVIDIA app-profile (per-game) management, work-profile GPU settings, a mandatory driver install, AMD settings.
 
 ## Reconstruction of the owner's pasted values (cross-check only, not a source)
-| Setting | Value | Setting | Value |
-|---------|-------|---------|-------|
-| Image Scaling | Off | Low Latency Mode | Ultra |
-| Ambient Occlusion | Off | Max Frame Rate | 120 |
-| Anisotropic Filtering | App-controlled | MFAA | Off |
-| FXAA | Off | OpenGL GDI compatibility | Auto |
-| Gamma correction | On | OpenGL rendering GPU | GTX 1660 Ti |
-| AA Mode / AA Setting | App-controlled | Power management | Prefer maximum performance |
-| Transparency AA | missing | Preferred refresh rate | Highest available |
-| Background Max FPS | missing | Shader Cache Size | Driver Default |
-| CUDA GPUs | All | Texture filtering: aniso sample optimization | Off |
-| Sysmem Fallback Policy | Driver Default | Texture filtering: negative LOD bias | Clamp |
-| DSR | Off | Texture filtering: quality | High quality |
-| Texture filtering: trilinear optimization | On | Threaded optimization | Auto |
-| Triple buffering | On | Vertical sync | On |
-| VR pre-rendered frames | 1 | VRSS | Off |
-| Vulkan/OpenGL present method | Auto | | |
-
-Note: a global "Prefer maximum performance" power setting costs battery life on a laptop.
+The table is in the [T-0055 spec](../../work/active/T-0055-windows-safe-settings/spec.md#reconstruction-of-the-owners-pasted-values-cross-check-only-not-a-source).
 
 ## Consequences
 - ADR-0010 (the step may apply before T-0047 completes; owner 2026-11-16 "Yes, allow now") and ADR-0019 (DRS profile apply outside the ADR-0020 catalogue is permitted here) carry "Amended by ADR-0034" notes.

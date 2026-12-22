@@ -1,6 +1,6 @@
 ---
 adr: 67
-title: "Reproducible Nix bootstrap inputs"
+title: "Pinned Nix installer and first-run tools"
 status: decided-unverified
 date: 2026-12-13
 platforms: [linux, macos, wsl]
@@ -16,14 +16,20 @@ documentation:
   id: ADR-0067
   kind: adr
   status: decided-unverified
-  summary: "Reproducible Nix bootstrap inputs"
+  summary: "Pinned Nix installer and first-run tools"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# ADR-0067: Reproducible Nix bootstrap inputs
+# ADR-0067: Pinned Nix installer and first-run tools
 Status: decided-unverified · Date: 2026-12-13
+
+**Decision:** a first install uses one pinned, checksum-verified Nix installer. Its first tools come from the repository lock.
+
+**Why:** two machines set up on different days then get the same versions.
+
+**Still open:** both install scripts do this and tests cover it. No cold install on Linux, macOS or WSL is recorded yet ([T-0071](../../work/active/T-0071-reproducible-bootstrap/ticket.md)).
 
 ## Decision
 

@@ -44,7 +44,7 @@ Next step belongs to: Owner 44, Agent 19, Hardware 14, None 5.
 
 ## Gap index: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 123 gaps. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 123 gaps; 5 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
 
 With one priority for everything, this is the suggested order:
 
@@ -199,17 +199,17 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | C04 | P0 | The committed Niri tests lack the file-chooser and keyring checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | C05 | P0 | `mise run cleanup:gc` deletes without a preview or a question | [T-0020](../T-0020-mise-tasks/findings.md) |
 | C06 | P0 | `mise run vscode:extensions` installs, although its bare name does not say so | [T-0020](../T-0020-mise-tasks/findings.md) |
-| C07 | P0 | `docs/plans/migration/implementation.md` shows an unpinned Nix installer command | [T-0071](../T-0071-reproducible-bootstrap/ticket.md) |
+| C07 | Done | `docs/plans/migration/implementation.md` shows an unpinned Nix installer command | [T-0071](../T-0071-reproducible-bootstrap/ticket.md) |
 | C08 | P0 | The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | [T-0010](../T-0010-update-lifecycle/ticket.md) |
 | C09 | P0 | Comments in `ops/windows/` and `tests/windows/` name ADR-0020 and ADR-0035 as the contract, which moved | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
-| C10 | P0 | `tests/bash/starship-untracked.bats` test 6 fails, and failed before this review | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
+| C10 | Done | `tests/bash/starship-untracked.bats` test 6 fails, and failed before this review | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
 | C11 | P0 | Two extra Nix caches have no measured benefit | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
 | C12 | P0 | Pins for GitHub Actions, the installer and the WSL image have no owner or review date | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
 | C13 | P0 | ADR-0047, 0048, 0041, 0049, 0038 and 0071 still hold research or test details that belong elsewhere | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| C14 | P0 | `sys-update rollback` does three different things | [T-0020](../T-0020-mise-tasks/findings.md) |
-| C15 | P0 | Readers cannot reach some pages by links | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| C14 | Done | `sys-update rollback` does three different things | [T-0020](../T-0020-mise-tasks/findings.md) |
+| C15 | Done | Readers cannot reach some pages by links | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C16 | P0 | `.claude/rules/project.md` tells agents to run `bats tests/bash`, which skips the scratch `HOME` and guards in `ops/run-bats.sh` | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| C17 | P0 | One wrong field makes `ops/check-docs-frontmatter.py` print about 79 KB, which hides the problem | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| C17 | Done | One wrong field makes `ops/check-docs-frontmatter.py` print about 79 KB, which hides the problem | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C18 | P0 | No test compares an ADR's date, platforms and title with its index row | [T-0083](../T-0083-documentation-checks/ticket.md) |
 
 ### B: waiting for another session's edits

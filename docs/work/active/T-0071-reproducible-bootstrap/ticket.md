@@ -47,4 +47,4 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | H10 | P0 | Cold bootstrap install | One cold install passes in a disposable machine | [ADR-0067](../../../architecture/decisions/0067-reproducible-nix-bootstrap.md) |
-| C07 | P0 | `docs/plans/migration/implementation.md` shows an unpinned Nix installer command | It uses the pinned installer | None |
+| C07 | P0 | **Done 2026-12-22:** the plan now calls the pinned, checksum-checked installer. Was: `docs/plans/migration/implementation.md` shows an unpinned Nix installer command | It uses the pinned installer | None |

@@ -38,6 +38,7 @@ def main(report, exception_file):
             raise ValueError(f"{suite}: invalid duration for {name}")
         if seconds > 1 and (suite, name) not in exceptions:
             failures.append((seconds, suite, name))
+    # ops/summarize-bats.py reads these lines: change both together.
     for seconds, suite, name in sorted(failures, reverse=True):
         print(f"[test:timing] {seconds * 1000:g} ms exceeds 1000 ms — {suite}: {name}",
               file=sys.stderr)

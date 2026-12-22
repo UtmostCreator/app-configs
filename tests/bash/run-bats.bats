@@ -265,3 +265,171 @@ XML
     [[ "$output" != *"at the limit"* ]]
     [[ "$output" != *"skipped slow case"* ]]
 }
+
+# ── the summary at the end of a failed run ───────────────────────────────────
+
+# case_xml <name> [failure text]: one testcase of a fake JUnit report.
+case_xml() {
+    printf '<testcase classname="fixture.bats" name="%s" time="0.1">' "$1"
+    if [[ $# -gt 1 ]]; then printf '<failure type="failure">%s</failure>' "$2"; fi
+    printf '</testcase>'
+}
+
+# fake_bats <exit> <planned> [testcases]: writes that report where run-bats
+# asked for it, and answers `bats --count` with <planned>. No testcases
+# argument means bats stopped before it wrote a report.
+fake_bats() {
+    ln -sf "$(command -v python3)" "$STUB/python3"
+    printf '%s' "${3-}" >"$BATS_TEST_TMPDIR/cases"
+    stub bats "if [[ \$1 == --count ]]; then echo $2; exit 0; fi
+while (( \$# )); do
+    if [[ \$1 == --output && -s '$BATS_TEST_TMPDIR/cases' ]]; then
+        printf '<testsuites><testsuite>%s</testsuite></testsuites>' \"\$(<'$BATS_TEST_TMPDIR/cases')\" >\"\$2/report.xml\"
+    fi
+    shift
+done
+echo bats-output
+exit $1"
+}
+
+summary_run() {
+    run env -u RUN_BATS_PROFILE PATH="$STUB" bash "$SCRIPT"
+}
+
+@test "run-bats summary: one failed test -> count, name and the command to repeat it, last" {
+    fake_bats 1 2 "$(case_xml 'good one')$(case_xml 'bad one' boom)"
+    summary_run
+    [ "$status" -eq 1 ]
+    local n=${#lines[@]}
+    [ "${lines[n-3]}" = "FAIL  1 of 2 tests" ]
+    [ "${lines[n-2]}" = "  fixture.bats: bad one" ]
+    [ "${lines[n-1]}" = "  run: bash ops/run-bats.sh -f '^(bad one)\$'" ]
+}
+
+@test "run-bats summary: two failed tests -> both listed, one command for both" {
+    fake_bats 1 3 "$(case_xml 'good one')$(case_xml 'bad one' boom)$(case_xml 'bad two' boom)"
+    summary_run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  2 of 3 tests"* ]]
+    [[ "$output" == *"  fixture.bats: bad one"* ]]
+    [[ "$output" == *"  fixture.bats: bad two"* ]]
+    [[ "$output" == *"-f '^(bad one|bad two)\$'"* ]]
+}
+
+@test "run-bats summary: a name with shell and regex characters -> the printed filter selects exactly it" {
+    local name="bad &lt;one&gt; &amp; 'q' (x) [y] \$z"
+    local real="bad <one> & 'q' (x) [y] \$z"
+    fake_bats 1 1 "$(case_xml "$name" boom)"
+    summary_run
+    local last="${lines[${#lines[@]}-1]}" re
+    eval "re=${last#  run: bash ops/run-bats.sh -f }"
+    [[ "$real" =~ $re ]]
+    [[ ! "bad <one> & 'q' x [y] \$z" =~ $re ]]
+}
+
+@test "run-bats summary: more than 20 failed tests -> 20 named, the rest counted" {
+    local all="" i
+    for i in {1..23}; do all+="$(case_xml "bad $i" boom)"; done
+    fake_bats 1 23 "$all"
+    summary_run
+    [[ "$output" == *"FAIL  23 of 23 tests"* ]]
+    [[ "$output" == *"fixture.bats: bad 20"* ]]
+    [[ "$output" != *"fixture.bats: bad 21"* ]]
+    [[ "$output" == *"and 3 more, named above"* ]]
+}
+
+@test "run-bats summary: a passing run -> no summary" {
+    fake_bats 0 1 "$(case_xml 'good one')"
+    summary_run
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"FAIL"* ]]
+}
+
+@test "run-bats summary: bats killed before it wrote a report -> exit code kept, no count" {
+    fake_bats 137 5
+    summary_run
+    [ "$status" -eq 137 ]
+    [[ "$output" == *"FAIL  bats stopped with exit code 137"* ]]
+    [[ "$output" == *"cause not known"* ]]
+    [[ "$output" != *" of "*"tests"* ]]
+}
+
+@test "run-bats summary: bats failed, the report holds no failure and misses tests -> incomplete, never 0 failures" {
+    fake_bats 1 3 "$(case_xml 'good one')"
+    summary_run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  bats stopped with exit code 1; only 1 of 3 tests are in the report"* ]]
+    [[ "$output" == *"does not mean every test passed"* ]]
+    [[ "$output" != *"0 of"* ]]
+}
+
+@test "run-bats summary: a failure and then a crash -> says at least, and how much the report holds" {
+    fake_bats 1 3 "$(case_xml 'bad one' boom)"
+    summary_run
+    [[ "$output" == *"FAIL  at least 1 test failed; only 1 of 3 are in the report"* ]]
+    [[ "$output" == *"fixture.bats: bad one"* ]]
+}
+
+@test "run-bats summary: the report is unreadable after a stop -> no count at all" {
+    fake_bats 1 4 "<broken"
+    summary_run
+    [[ "$output" == *"FAIL  bats stopped with exit code 1"* ]]
+    [[ "$output" != *" of 4"* ]]
+}
+
+@test "run-bats summary: a report left by an earlier run is not used" {
+    mkdir -p "$BATS_TEST_TMPDIR/timings"
+    printf '<testsuites><testsuite>%s</testsuite></testsuites>' "$(case_xml 'old one' boom)" \
+        >"$BATS_TEST_TMPDIR/timings/report.xml"
+    ln -sf "$(command -v touch)" "$STUB/touch"
+    touch -t 200001010000 "$BATS_TEST_TMPDIR/timings/report.xml"
+    fake_bats 1 3
+    run env -u RUN_BATS_PROFILE PATH="$STUB" RUN_BATS_TIMINGS_DIR="$BATS_TEST_TMPDIR/timings" bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  bats stopped with exit code 1"* ]]
+    [[ "$output" != *"old one"* ]]
+}
+
+@test "run-bats summary: setup_file failed -> named, without a filter that selects nothing" {
+    fake_bats 1 1 "<testcase classname=\"setup_suite\" name=\"setup_file failed\" time=\"0\"><failure>boom</failure></testcase>"
+    summary_run
+    [[ "$output" == *"FAIL  1 of 1 tests"* ]]
+    [[ "$output" == *"setup_file failed"* ]]
+    [[ "$output" != *" -f "* ]]
+}
+
+@test "run-bats summary: only too slow -> last lines say no test failed, how many and that the run failed" {
+    fake_bats 0 3 "$(case_xml 'good one')<testcase classname=\"fixture.bats\" name=\"slow one\" time=\"1.5\"/><testcase classname=\"fixture.bats\" name=\"slow two\" time=\"2\"/>"
+    summary_run
+    [ "$status" -eq 1 ]
+    local n=${#lines[@]}
+    [ "${lines[n-3]}" = "FAIL  no test failed, but 2 of 3 tests ran over the 1000 ms limit" ]
+    [ "${lines[n-2]}" = "  the run still counts as failed; the slow tests are listed above" ]
+    [ "${lines[n-1]}" = "  run: bash ops/run-bats.sh -f '^(slow two|slow one)\$'" ]
+}
+
+@test "run-bats summary: the timing check cannot read the report -> says that, not that 0 were slow" {
+    fake_bats 0 1 "<broken"
+    summary_run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  no test failed, but the timing check could not run"* ]]
+    [[ "$output" != *"0 of"* ]]
+}
+
+@test "run-bats summary: a failed test and a HOME leak -> both, at the end" {
+    fake_bats 1 1 "$(case_xml 'bad one' boom)"
+    sed -i.bak 's/^echo bats-output$/mkdir -p "$HOME\/.config"/' "$STUB/bats"
+    summary_run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"wrote outside their temp dirs"*"FAIL  1 of 1 tests"* ]]
+    [[ "$output" == *"also: tests wrote into HOME, see above"* ]]
+}
+
+@test "run-bats summary: profiling off -> exit code and where to look, no count" {
+    stub bats 'exit 3'
+    run env PATH="$STUB" bash "$SCRIPT"
+    [ "$status" -eq 3 ]
+    [ "${lines[0]}" = "FAIL  bats stopped with exit code 3" ]
+    [[ "$output" == *"investigate: the output above"* ]]
+    [[ "$output" != *"tests"*"of"* ]]
+}

@@ -230,12 +230,27 @@ if [[ -n "$timings_dir" ]]; then
     timing_args=(--timing --report-formatter junit --output "$timings_dir")
 fi
 
+# A report older than this marker is from an earlier run: a run that stops
+# before writing its own must not be summed up from that one.
+: >"$scratch/started"
 status=0
 bats "${args[@]}" "$@" "${timing_args[@]}" || status=$?
-
-if [[ "$profile" == 1 && -n "$timings_dir" && "$status" == 0 ]]; then
-    python3 ops/check-bats-timings.py "$timings_dir/report.xml" tests/bash-timing-exceptions.tsv || status=$?
+bats_status="$status"
+report=""
+if [[ -n "$timings_dir" && -f "$timings_dir/report.xml" && ! "$timings_dir/report.xml" -ot "$scratch/started" ]]; then
+    report="$timings_dir/report.xml"
 fi
+
+timing_status=0
+if [[ "$profile" == 1 && -n "$timings_dir" && "$status" == 0 ]]; then
+    python3 ops/check-bats-timings.py "$timings_dir/report.xml" tests/bash-timing-exceptions.tsv \
+        2>"$scratch/timing.log" || timing_status=$?
+    # printf, not cat: the script also runs with a near-empty PATH.
+    printf '%s' "$(<"$scratch/timing.log")" >&2
+    if [[ -s "$scratch/timing.log" ]]; then printf '\n' >&2; fi
+    status="$timing_status"
+fi
+also=()
 
 # Tests must write inside their own temp dirs. Anything left in the shared
 # scratch HOME could affect the developer's HOME on a plain Bats run.
@@ -254,6 +269,7 @@ if (( ${#leaks[@]} > 0 )); then
     printf '[test:bash]   ~/%s\n' "${leaks[@]}" >&2
     echo "[test:bash] Give those tests their own HOME (e.g. HOME=\$BATS_TEST_TMPDIR)." >&2
     (( status != 0 )) || status=1
+    also+=("tests wrote into HOME")
 fi
 fingerprint_after="$(HOME="$REAL_HOME" isolation_fingerprint "$ROOT_DIR" 2>/dev/null)"
 if [[ "$fingerprint_before" != "$fingerprint_after" ]]; then
@@ -262,5 +278,31 @@ if [[ "$fingerprint_before" != "$fingerprint_after" ]]; then
         diff <(printf '%s\n' "$fingerprint_before") <(printf '%s\n' "$fingerprint_after") >&2 || true
     fi
     (( status != 0 )) || status=1
+    also+=("the host changed during the run")
+fi
+
+# The last lines of a failed run say what failed. They never change the status.
+if (( status != 0 )); then
+    summary=(--bats "$bats_status" --timing "$timing_status")
+    for problem in "${also[@]+"${also[@]}"}"; do summary+=(--also "$problem"); done
+    if [[ -n "$report" ]]; then
+        summary+=(--report "$report" --timing-log "$scratch/timing.log")
+        # A report can be complete XML and still miss tests (a killed file).
+        if (( bats_status != 0 && bats_status < 128 )); then
+            echo "[test:bash] counting the tests, to check that every one ran" >&2
+            planned="$(bats --count "${args[@]}" "$@" 2>/dev/null)" || planned=""
+            [[ ! "$planned" =~ ^[0-9]+$ ]] || summary+=(--planned "$planned")
+        fi
+    fi
+    # With profiling off there is no report, so a bats failure cannot be counted.
+    if { (( bats_status != 0 )) && [[ -z "$timings_dir" ]]; } \
+        || ! python3 ops/summarize-bats.py "${summary[@]}" >&2; then
+        if (( bats_status != 0 )); then
+            printf 'FAIL  bats stopped with exit code %s\n' "$bats_status" >&2
+        else
+            printf 'FAIL  no test failed, but the run did (exit code %s)\n' "$status" >&2
+        fi
+        printf '  cause not known; investigate: the output above\n' >&2
+    fi
 fi
 exit "$status"

@@ -230,47 +230,13 @@ run = "bash ops/vscode-extensions.sh --dry-run"
 description = "Default safe sync preview (alias for sync:dry-run)"
 run = "mise run sync:dry-run"
 
-# ─── Installation, update and cleanup ───────────────────
-
-[tasks.install]
-description = "Fully-automated unattended install (NixOS-aware). DRY_RUN=1 to preview."
-run = "bash ops/install.sh"
-
-[tasks.update]
-description = "Update everything (flake inputs, HM, chezmoi, mise) + safe cleanup. Report-only; add -- --apply."
-run = "bash ops/update-all.sh"
-
-[tasks."update:apply"]
-description = "Apply the full update unattended (brewup equivalent)"
-run = "bash ops/update-all.sh --apply --yes"
-
-[tasks."update:rollback"]
-description = "Undo the last applied update (Home Manager generation + flake.lock)"
-run = "bash ops/update-all.sh rollback"
-
-[tasks.readiness]
-description = "Am I all set? Verify everything is installed + usable; reports what's left"
-run = "bash ops/readiness.sh"
-
-[tasks."system:setup"]
-description = "Report the NixOS system snippet (fish login shell + trusted-users + gc). Apply with: sudo bash ops/system-setup.sh --apply"
-run = "bash ops/system-setup.sh"
+# ─── Host setup ─────────────────────────────────────────────────────────────
+# Install, update, readiness, setup and cleanup of this computer are the
+# `sys-*` commands (ops/*.sh); they have no mise tasks.
 
 [tasks."tailscale:setup"]
 description = "Manual opt-in (personal hosts only, ADR-0029): report the private Tailscale NixOS setup; apply with sudo bash ops/tailscale-setup.sh --apply"
 run = "bash ops/tailscale-setup.sh"
-
-[tasks.cleanup]
-description = "Safe non-destructive cleanup (store optimise + cache prune). Report-only; add -- --apply."
-run = "bash ops/cleanup.sh"
-
-[tasks."cleanup:apply"]
-description = "Run safe cleanup now (keeps all rollback generations)"
-run = "bash ops/cleanup.sh --apply --yes"
-
-[tasks."cleanup:gc"]
-description = "Cleanup + reclaim aged generations older than KEEP_DAYS (default 14d; keeps recent)"
-run = "bash ops/cleanup.sh --apply --yes --gc"
 
 # ─── Nix flake helpers ──────────────────────────────────────────────────────
 

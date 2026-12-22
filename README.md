@@ -157,8 +157,8 @@ Rationale and boundaries: [`tool-ownership.md`](docs/architecture/tool-ownership
 | `bash ops/audit.sh --ci` / `mise run audit:deep` / `audit:live` | no | Only the deterministic gate / restsift arch, refactor, dupes, shell, history (needs `res`) / read-only checks of this machine (also a weekly user timer) |
 | `bash ops/uninstall.sh [--apply]` | no / **yes** | Report / remove; never removes Nix or snapshots |
 
-Each `sys-*` command wraps an `ops/*.sh` script and has a `mise run` equivalent
-(`install`, `update:apply`, `cleanup:apply`, `readiness`). Optional extras
+Each `sys-*` command wraps an `ops/*.sh` script. Before `sys-*` is on your PATH
+(first install), run the script: `bash ops/install.sh`. Optional extras
 (dive, fx, gum): `mise run tools:optional:install`.
 
 `mise run test:bash` and CI time every Bats test and fail if any test takes

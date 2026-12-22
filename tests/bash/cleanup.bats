@@ -381,3 +381,26 @@ STUB
   clean --apply --yes
   [[ "$output" != *"Largest caches"* ]]
 }
+
+# The mise task that deleted without asking is gone, so the wrapper is the one
+# way in. It puts --apply first and must still ask.
+@test "sys-cleanup --gc still asks: no terminal and no yes runs nothing" {
+  [[ -e /etc/app-configs/linux-niri ]] && skip "linux-niri uses the system wrapper"
+  command -v chezmoi >/dev/null || skip "chezmoi not installed"
+  : >"$BATS_TEST_TMPDIR/chezmoi.toml"
+  chezmoi --config "$BATS_TEST_TMPDIR/chezmoi.toml" --source "$REPO_ROOT/home" execute-template \
+    --file "$REPO_ROOT/home/dot_local/bin/executable_sys-cleanup.tmpl" >"$BATS_TEST_TMPDIR/sys-cleanup"
+  run env PATH="$STUBS:$PATH" bash "$BATS_TEST_TMPDIR/sys-cleanup" --gc </dev/null
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"aged GC (delete generations older than 14d, keep recent)? [y/N]"* ]]
+  [[ "$output" == *"Aborted: nothing was changed."* ]]
+  if command -v fish >/dev/null; then
+    chezmoi --config "$BATS_TEST_TMPDIR/chezmoi.toml" --source "$REPO_ROOT/home" execute-template \
+      --file "$REPO_ROOT/home/dot_config/fish/conf.d/dotfiles.fish.tmpl" >"$BATS_TEST_TMPDIR/dotfiles.fish"
+    run env PATH="$STUBS:$PATH" fish --no-config -c "source $BATS_TEST_TMPDIR/dotfiles.fish; sys-cleanup --gc" </dev/null
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Aborted: nothing was changed."* ]]
+  fi
+  run grep -vx 'home-manager generations' "$STUB_LOG"
+  [ -z "$output" ]
+}

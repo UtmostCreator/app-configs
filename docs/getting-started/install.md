@@ -25,7 +25,7 @@ NixOS handling.
 ## 0. "Am I all set?" — check in one command
 
 ```bash
-sys-readiness        # or: bash ops/readiness.sh   or: mise run readiness
+sys-readiness        # or: bash ops/readiness.sh
 ```
 
 It verifies core tooling, all apps/CLI, dotfiles, git aliases, health checks,
@@ -47,8 +47,7 @@ accurate no matter whether settings live in `configuration.nix` or in the
 - **`NOT READY`** (exit 1) — a required tool/file is missing; run `sys-install`.
 
 Precedence: a missing item (exit 1) wins over a pending rebuild (exit 2),
-which wins over TODO items (exit 3). The `mise run readiness` task reports
-every non-zero exit as a failed task, which is intended: only exit 0 means done.
+which wins over TODO items (exit 3).
 
 You are **done** exactly when `sys-readiness` prints `ALL SET` and exits 0.
 
@@ -175,12 +174,6 @@ file and `personal.yaml` disagrees, `install.sh`, `bootstrap.sh` and `sys-update
 the configured `hostProfile` and `gui`, and the fix: set `hostProfile: "<p>"` and
 `gui: true|false` in `personal.yaml`, then run `chezmoi apply`. The warning only
 reads those two keys and never edits `personal.yaml`.
-
-Equivalent mise task:
-
-```bash
-mise run install
-```
 
 > Difference vs `ops/bootstrap.sh`: bootstrap defaults to a dry-run and
 > prompts before applying. `install.sh` is the non-interactive, NixOS-aware
@@ -534,8 +527,9 @@ On macOS you ran a `brewup` function (update + upgrade + cleanup). The
 cross-platform equivalent here:
 
 ```bash
-mise run update            # report only: shows the full plan, mutates nothing
-mise run update:apply      # apply unattended (brewup equivalent)
+sys-update --dry-run       # preview: shows the full plan, mutates nothing
+sys-update                 # update, with one confirmation
+sys-update --yes           # apply unattended (brewup equivalent)
 ```
 
 `ops/update-all.sh` runs as a transaction. **Nothing is mutated until every
@@ -649,9 +643,9 @@ exact `cp -a <snapshot>/. ~/` to run if you want it back.
 `ops/cleanup.sh` reclaims disk **without destroying rollbacks**.
 
 ```bash
-mise run cleanup           # report only (shows the plan + generation count)
-mise run cleanup:apply     # SAFE tier: store optimise + cache prune; keeps ALL generations
-mise run cleanup:gc        # SAFE + remove generations older than KEEP_DAYS (default 14d)
+sys-cleanup --dry-run      # preview (shows the plan + generation count)
+sys-cleanup                # SAFE tier: store optimise + cache prune; keeps ALL generations
+sys-cleanup --gc           # SAFE + remove generations older than KEEP_DAYS (default 14d)
 ```
 
 - **SAFE tier** (`--apply`): `nix store optimise` (hard-links identical files —
@@ -717,7 +711,7 @@ nh os switch ./nix         # friendlier home-manager/nixos-rebuild + GC wrapper
 
 Discipline that keeps the config maintainable (per Nix community guidance):
 
-- Keep `flake.lock` committed; update it deliberately via `mise run update`.
+- Keep `flake.lock` committed; update it deliberately via `sys-update`.
 - Keep modules small and split by concern (`modules/home/{cli,dev,gui,shell}`,
   `modules/common`, `modules/darwin`); avoid one giant file.
 - System packages → `configuration.nix` (system); user packages/dotfiles →
@@ -852,12 +846,12 @@ Notes:
 
 | Goal | Command |
 | --- | --- |
-| Install everything, unattended | `sys-install` · `mise run install` · `bash ops/install.sh` |
+| Install everything, unattended | `sys-install` · `bash ops/install.sh` |
 | Preview install | `bash ops/install.sh --dry-run` · `DRY_RUN=1 bash ops/install.sh` |
 | Choose what to install | `bash ops/install.sh --reconfigure` · `bash ops/install.sh --profile work` |
-| Update everything (brewup) | `sys-update` · `mise run update:apply` |
-| Safe cleanup (keep rollbacks) | `sys-cleanup` · `mise run cleanup:apply` |
-| Reclaim aged generations | `sys-cleanup --gc` · `mise run cleanup:gc` |
+| Update everything (brewup) | `sys-update` |
+| Safe cleanup (keep rollbacks) | `sys-cleanup` |
+| Reclaim aged generations | `sys-cleanup --gc` |
 | Format / lint Nix | `mise run nix:fmt` · `mise run nix:lint` |
 | Health check (in the repo) | `mise run doctor` · `mise run repo:check` |
 | Make fish the login shell (NixOS) | see `docs/platforms/nixos/install.md` |

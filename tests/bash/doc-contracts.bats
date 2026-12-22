@@ -6,13 +6,25 @@ setup() {
     cd "$REPO_ROOT"
 }
 
+# named_tasks <pathspec...>: every task named as 'mise run <task>' there.
+# No pathspec inclusion means the whole tree.
+named_tasks() {
+    git ls-files -- "$@" ':!docs/plans/**' ':!docs/research/**' |
+        grep -E '\.(md|yml|yaml|sh|fish|tmpl)$' |
+        xargs grep -ohE 'mise run [a-z][a-z0-9:_-]*' 2>/dev/null | awk '{print $3}' | sort -u
+}
+
 @test "every 'mise run <task>' named in docs, workflows and scripts is a real task" {
     tasks="$(sed -nE 's/^\[tasks\."?([^]"]+)"?\]$/\1/p' mise.toml | sort -u)"
+    # Tickets and ADRs are dated records: they may still name a task that
+    # T-0089 (R3) removed. Every other missing name fails there too.
+    retired='^(update|cleanup:gc)$'
+    live="$(named_tasks ':!docs/work/**' ':!docs/architecture/decisions/**')"
+    records="$(named_tasks 'docs/work/**' 'docs/architecture/decisions/**' | grep -vE "$retired")"
     missing=""
     while IFS= read -r t; do
         grep -qxF "$t" <<<"$tasks" || missing+=" $t"
-    done < <(git ls-files -- '*.md' '*.yml' '*.yaml' '*.sh' '*.fish' '*.tmpl' ':!docs/plans/**' ':!docs/research/**' |
-        xargs grep -ohE 'mise run [a-z][a-z0-9:_-]*' 2>/dev/null | awk '{print $3}' | sort -u)
+    done < <(printf '%s\n%s\n' "$live" "$records" | grep . | sort -u)
     [ -z "$missing" ] || { echo "named but not defined in mise.toml:$missing"; return 1; }
 }
 

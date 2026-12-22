@@ -792,8 +792,8 @@ if is_nixos; then
   fi
 
   step "Maintenance"
-  log "Update everything (brewup):  mise run update:apply"
-  log "Safe cleanup (keep rollbacks): mise run cleanup:apply"
+  log "Update everything (brewup):  bash $REPO_ROOT/ops/update-all.sh --apply   (new terminal: sys-update)"
+  log "Safe cleanup (keep rollbacks): bash $REPO_ROOT/ops/cleanup.sh --apply   (new terminal: sys-cleanup)"
   log "See docs/getting-started/install.md and docs/platforms/nixos/rebuild.md."
 fi
 

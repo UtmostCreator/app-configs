@@ -230,12 +230,6 @@ run = "bash ops/vscode-extensions.sh --dry-run"
 description = "Default safe sync preview (alias for sync:dry-run)"
 run = "mise run sync:dry-run"
 
-# ─── Bootstrap convenience ──────────────────────────────────────────────────
-
-[tasks.bootstrap]
-description = "Cold-start: ops/bootstrap.sh (default dry-run)"
-run = "bash ops/bootstrap.sh"
-
 # ─── Installation, update and cleanup ───────────────────
 
 [tasks.install]
@@ -257,10 +251,6 @@ run = "bash ops/update-all.sh rollback"
 [tasks.readiness]
 description = "Am I all set? Verify everything is installed + usable; reports what's left"
 run = "bash ops/readiness.sh"
-
-[tasks."detect-os-disks"]
-description = "Read-only scan: which disk has Windows/Linux + suggested dual-boot config (no changes)"
-run = "bash ops/detect-os-disks.sh"
 
 [tasks."system:setup"]
 description = "Report the NixOS system snippet (fish login shell + trusted-users + gc). Apply with: sudo bash ops/system-setup.sh --apply"
@@ -287,10 +277,6 @@ run = "bash ops/cleanup.sh --apply --yes --gc"
 [tasks."nix:check"]
 description = "Validate Nix flake (never rewrites flake.lock)"
 run = "nix flake check ./nix --no-update-lock-file"
-
-[tasks."nix:show"]
-description = "Show flake outputs"
-run = "nix flake show ./nix"
 
 [tasks."nix:fmt"]
 description = "Format all Nix files (nixfmt RFC style)"
@@ -405,31 +391,8 @@ done
 # ─── Project orchestrator (opt-in) ──────────────────────────────────────────
 # Per-host project list lives in home/.chezmoidata/projects.yaml (gitignored).
 # Render it into ~/.config/projects/config.yaml via `chezmoi apply` (or
-# `mise run sync:apply`). Then any of these tasks just work.
-
-[tasks."projects:tmux"]
-description = "Open the master tmux workspace (one pane per project + logs + services)"
-run = "bash ops/projects/tmux/master.sh"
-
-[tasks."projects:tmux:stop"]
-description = "Stop the tmux workspace and its services"
-run = "bash ops/projects/workspace/stop.sh"
-
-[tasks."projects:tmux:restart"]
-description = "Stop the master tmux workspace, wait for shutdown, and open it again"
-run = "bash ops/projects/workspace/restart.sh"
-
-[tasks."projects:verify"]
-description = "Verify tmux, Herd, Redis, backend, integration, frontend and logs"
-run = "bash ops/projects/health/verify-workspace.sh"
-
-[tasks."projects:frontend:restart"]
-description = "Restart only the frontend dev pane/process"
-run = "bash ops/projects/workspace/frontend/restart.sh"
-
-[tasks."projects:components:local"]
-description = "Pack ui-components and install it into web-frontend (usage: -- apply|refresh [--start-dev] | watch | rollback | status)"
-run = "bash ops/projects/workspace/components-local.sh"
+# `mise run sync:apply`). Then any of these tasks just work. The tmux
+# workspace itself is `ws` and the other `ws-*` shell commands.
 
 [tasks."projects:ssh"]
 description = "Open one tmux pane per SSH host listed in projects.yaml"
@@ -442,10 +405,6 @@ run = "bash ops/projects/repo-checks.sh"
 [tasks."projects:health"]
 description = "Run every check in ops/projects/health/checks.d/ and pretty-print"
 run = "bash ops/projects/health/run.sh"
-
-[tasks."projects:health:json"]
-description = "Run health checks and emit raw JSON (for scripting / dashboards)"
-run = "bash ops/projects/health/run.sh --json"
 
 [tasks."projects:sync-main"]
 description = "Fetch + fast-forward 'main' on every project (or one: -- <project-id>)"
@@ -460,10 +419,6 @@ run = "bash ops/projects/github/pr-watch.sh"
 [tasks.audit]
 description = "Full audit: CI gate, restsift deep checks, live machine checks (PASS/WARN/FAIL; exit 1 on FAIL)"
 run = "bash ops/audit.sh"
-
-[tasks."audit:ci"]
-description = "Audit: the deterministic gate (ops/ci.sh)"
-run = "bash ops/audit.sh --ci"
 
 [tasks."audit:deep"]
 description = "Audit: restsift arch, refactor, dupes, shell and git-history checks (needs res)"

@@ -2,7 +2,7 @@
 # Repeatable audit: the checks that used to be manual bug-hunting, one command.
 #
 #   bash ops/audit.sh [--ci] [--deep] [--live] [--allow-missing-restsift]
-#   mise run audit | audit:ci | audit:deep | audit:live
+#   mise run audit | audit:deep | audit:live
 #
 #   --ci    run ops/ci.sh with its default validation level.
 #   --deep  restsift (`res`), local only: arch check gated at error, refactor

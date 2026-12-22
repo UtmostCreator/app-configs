@@ -17,7 +17,8 @@ bug types are the twelve found on 2026-11-14 (about 40 fixes in 70 commits);
 the table at the end maps each type to the checks that now guard it.
 
 Run it all: `mise run audit` (CI gate, restsift, live machine). The parts:
-`mise run audit:ci`, `audit:deep`, `audit:live`. Every line is PASS, WARN or
+`bash ops/audit.sh --ci`, `mise run audit:deep`,
+`mise run audit:live`. Every line is PASS, WARN or
 FAIL; the exit status is 1 on any FAIL. WARN is advisory and never fails.
 
 ## Bug types

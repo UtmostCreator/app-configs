@@ -11,10 +11,6 @@ function ws
     bash "$WS_PROJECTS_DIR/tmux/master.sh" $argv
 end
 
-function ws-start
-    bash "$WS_PROJECTS_DIR/tmux/master.sh" $argv
-end
-
 function ws-restart
     bash "$WS_PROJECTS_DIR/workspace/restart.sh" $argv
 end
@@ -63,10 +59,6 @@ function ws-components-local
     bash "$WS_PROJECTS_DIR/workspace/components-local.sh" $argv
 end
 
-function ws-health-raw
-    bash "$WS_PROJECTS_DIR/health/monitor.sh" $argv
-end
-
 function ws-fix
     bash "$WS_PROJECTS_DIR/workspace/fix.sh" $argv
 end
@@ -90,8 +82,4 @@ end
 
 function ws-health
     bash "$WS_PROJECTS_DIR/health/dashboard.sh" $argv
-end
-
-function ws-health-once
-    bash "$WS_PROJECTS_DIR/health/dashboard.sh" --once $argv
 end

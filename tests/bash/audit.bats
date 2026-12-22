@@ -748,14 +748,14 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
 
 # -- wiring --------------------------------------------------------------------
 
-@test "mise exposes audit, audit:ci, audit:deep and audit:live" {
+@test "mise exposes audit, audit:deep and audit:live; audit.sh takes --ci" {
     local t
-    for t in audit audit:ci audit:deep audit:live; do
+    for t in audit audit:deep audit:live; do
         grep -qE "^\[tasks\.\"?$t\"?\]" "$REPO_ROOT/mise.toml" || { echo "no task $t"; return 1; }
     done
     grep -q 'bash ops/audit.sh --deep' "$REPO_ROOT/mise.toml"
     grep -q 'bash ops/audit.sh --live' "$REPO_ROOT/mise.toml"
-    grep -q 'bash ops/audit.sh --ci' "$REPO_ROOT/mise.toml"
+    grep -q -- '--ci) want_ci=1' "$REPO_ROOT/ops/audit.sh"
 }
 
 @test "the arch gate in audit.sh is the one in the arch:check mise task (twin guard)" {

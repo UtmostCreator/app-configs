@@ -15,7 +15,7 @@ project_order: [cms, frontend, api, components, payments]
 
 projects:
   # Each id is a short slug used as the mise task suffix
-  # (e.g. `mise run projects:tmux` reads all of these).
+  # (e.g. `mise run projects:repo` takes one).
   cms:
     name: "cms"                                 # human label, no real product name
     dir: "~/work/cms"                           # absolute path; tilde expanded at use

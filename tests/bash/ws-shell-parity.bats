@@ -57,7 +57,7 @@ fish_targets() {
     chezmoi execute-template --source "$REPO_ROOT/home" \
         --file "$FISH_TMPL" >"$rendered"
     fish -n "$rendered"
-    run fish --no-config -c "source $rendered; functions -q ws ws-health ws-health-once log-errors; and echo ok"
+    run fish --no-config -c "source $rendered; functions -q ws ws-health log-errors; and echo ok"
     [ "$output" = "ok" ]
 }
 

@@ -15,7 +15,7 @@
 #   ws-frontend-debug   start/stop/status/logs helper for standalone frontend debugging
 #   ws-components-local pack ui-components and install the tarball into web-frontend
 #                       (apply | refresh | watch | rollback | status; --start-dev)
-#   ws-health           live health dashboard   ws-health-once  single snapshot
+#   ws-health           live health dashboard (--once: single snapshot)
 #   ws-fix              interactive fix picker for health failures
 #   log-workspace       persistent lnav log investigation workspace
 #   log-errors          error report over log files (restsift: res log-errors)
@@ -26,7 +26,6 @@ WS_LOGGING_DIR="$WS_PROJECTS_DIR/logging"
 WS_HEALTH_DIR="$WS_PROJECTS_DIR/health"
 
 alias ws="bash $WS_PROJECTS_DIR/tmux/master.sh"
-alias ws-start="bash $WS_PROJECTS_DIR/tmux/master.sh"
 alias ws-restart="bash $WS_PROJECTS_DIR/workspace/restart.sh"
 alias ws-stop="bash $WS_PROJECTS_DIR/workspace/stop.sh"
 alias ws-verify="bash $WS_HEALTH_DIR/verify-workspace.sh"
@@ -39,13 +38,11 @@ alias ws-stop-frontend="bash $WS_PROJECTS_DIR/workspace/frontend/stop.sh"
 alias ws-frontend-restart="bash $WS_PROJECTS_DIR/workspace/frontend/restart.sh"
 alias ws-frontend-debug="bash $WS_PROJECTS_DIR/workspace/frontend/debug.sh"
 alias ws-components-local="bash $WS_PROJECTS_DIR/workspace/components-local.sh"
-alias ws-health-raw="bash $WS_HEALTH_DIR/monitor.sh"
 alias ws-fix="bash $WS_PROJECTS_DIR/workspace/fix.sh"
 alias log-workspace="bash $WS_LOGGING_DIR/watch/run.sh"
 alias log-errors='res log-errors'  # lives in restsift now
 alias kill-logs="bash $WS_LOGGING_DIR/kill-logs.sh"
 
 unalias ws-health 2>/dev/null || true
-unfunction ws-health ws-health-once 2>/dev/null || true
+unfunction ws-health 2>/dev/null || true
 alias ws-health="bash $WS_HEALTH_DIR/dashboard.sh"
-alias ws-health-once="bash $WS_HEALTH_DIR/dashboard.sh --once"

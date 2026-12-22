@@ -21,13 +21,12 @@ schema with placeholders; copy it there and edit it.
 
 ## What it gives you
 
-| Task | Script | What it does |
+| Command | Script | What it does |
 |------|--------|--------------|
-| `mise run projects:tmux` | `ops/projects/tmux/master.sh` | Master workspace (fixed 5-pane layout, percentage model). Configured via `WS_*` variables in `ops/projects/workspace/config.sh`, not `config.yaml`. |
+| `ws` | `ops/projects/tmux/master.sh` | Master workspace (fixed 5-pane layout, percentage model). Configured via `WS_*` variables in `ops/projects/workspace/config.sh`, not `config.yaml`. |
 | `mise run projects:ssh` | `ops/projects/tmux/ssh.sh` | N tmux panes, one `ssh <alias>` per entry under `ssh_workspace.hosts`. |
 | `mise run projects:repo -- <id>` | `ops/projects/repo-checks.sh` | Per-repo git status snapshot for one project. |
-| `mise run projects:health` | `ops/projects/health/run.sh` | Discover & run every `health/checks.d/*.sh`, pretty-print via `glow`. |
-| `mise run projects:health:json` | same, `--json` | Raw aggregate JSON for dashboards. |
+| `mise run projects:health` | `ops/projects/health/run.sh` | Discover & run every `health/checks.d/*.sh`, pretty-print via `glow`. `-- --json` gives raw JSON for dashboards. |
 | `mise run projects:sync-main` | `ops/projects/github/sync-main.sh` | Fetch + fast-forward `main` on every project. |
 | `mise run projects:pr-watch` | `ops/projects/github/pr-watch.sh` | Poll GitHub for PR transitions on tracked repos. |
 
@@ -125,7 +124,7 @@ Adding:
 $EDITOR home/.chezmoidata/projects.yaml
 # add a `<new-id>:` block under `projects:` with at minimum: name, dir, repo_url, pane_label
 chezmoi apply         # re-renders ~/.config/projects/config.yaml
-mise run projects:tmux --force   # restart workspace
+ws --force   # restart workspace
 ```
 
 Removing:
@@ -134,7 +133,7 @@ Removing:
 $EDITOR home/.chezmoidata/projects.yaml
 # delete the `<id>:` block
 chezmoi apply
-mise run projects:tmux --force
+ws --force
 ```
 
 The scripts have no hard-coded project ids — everything follows from the YAML.
@@ -206,7 +205,7 @@ Project names are generic placeholders (`backend`, `web-frontend`, `integration`
 | `ws` | `tmux/master.sh` | Open the tmux workspace, pull/check repos, start services, verify |
 | `ws-restart` / `ws-stop` | `workspace/restart.sh` / `workspace/stop.sh` | Stop, refresh and reopen / stop only |
 | `ws-verify` | `health/verify-workspace.sh` | Verify tmux, Herd, Redis, services, endpoints, logs |
-| `ws-health` / `ws-health-once` | `health/monitor.sh` | Live dashboard with sounds / one snapshot |
+| `ws-health` / `ws-health --once` | `health/dashboard.sh` | Live dashboard with sounds / one snapshot |
 | `ws-fix` | `workspace/fix.sh` | Interactive fixer for failed health checks |
 | `ws-stack` / `ws-stop-stack` | `workspace/stack/{start,stop}.sh` | Herd, Colima, Redis, backend dev server |
 | `ws-frontend` / `ws-stop-frontend` | `workspace/frontend/{start,stop}.sh` | Frontend dev server (netlify dev) |

@@ -8,10 +8,8 @@
     sys-update    -> update all apps/CLI/dotfiles + safe cleanup (brewup)
     sys-update rollback -> undo the last update (HM generation + flake.lock)
     sys-update-log-> tail the log of the most recent update run
-    sys-cleanup   -> de-dup store + prune caches (keeps rollbacks)
-    sys-cleanup-gc-> + remove aged generations (keeps recent)
+    sys-cleanup   -> de-dup store + prune caches (keeps rollbacks; --gc removes aged ones)
     sys-install   -> re-run unattended full install
-    sys-doctor    -> health check
     syscd         -> cd into the repo
   Add --dry-run to sys-update or sys-cleanup to preview; it changes nothing.
 */ -}}
@@ -62,18 +60,6 @@ function sys-cleanup --description 'Safe cleanup of app store + caches (keeps al
         return $status
     end
     bash "$DOTFILES_DIR/ops/cleanup.sh" --apply $argv
-end
-
-function sys-cleanup-gc --description 'Cleanup + remove aged generations (keeps recent)'
-    if test -e /etc/app-configs/linux-niri
-        /run/current-system/sw/bin/sys-cleanup --gc $argv
-        return $status
-    end
-    bash "$DOTFILES_DIR/ops/cleanup.sh" --apply --gc $argv
-end
-
-function sys-doctor --description 'Run the system/dotfiles health check'
-    bash "$DOTFILES_DIR/ops/doctor.sh" $argv
 end
 
 function sys-readiness --description 'Am I all set? Verify install + report whats left'

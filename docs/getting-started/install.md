@@ -806,9 +806,9 @@ applications + CLI tools + dotfiles**, not just dotfiles:
 | `sys-install` | `sys-install` | Re-run the unattended full install (Nix base + all apps/CLI via home-manager + dotfiles + git hooks). Runs `home-manager switch`, so it APPLIES user-layer config like keybindings/layouts. |
 | `sys-update` | `sys-update` | Update all apps/CLI + config (brewup equivalent) + safe cleanup. Also runs `home-manager switch`, so it APPLIES user-layer config changes. |
 | `sys-cleanup` | `sys-cleanup` | De-dup Nix store + prune caches (keeps all rollbacks) |
-| `sys-cleanup --gc` | `sys-cleanup-gc` | + remove aged generations (keeps recent) |
+| `sys-cleanup --gc` | `sys-cleanup --gc` | + remove aged generations (keeps recent) |
 | `sudo sys-setup --apply` | — | Apply the NixOS SYSTEM layer Home Manager cannot: fish login shell, trusted-users, declarative GC, timezone, then `nixos-rebuild switch`. Run WITHOUT `--apply` (no sudo) for a report-only preview. Does NOT touch user-layer config. |
-| — | `sys-doctor` / `syscd` | Health check / cd into the repo |
+| — | `syscd` | cd into the repo |
 | `sys-readiness` | `sys-readiness` | Report whether the system layer is active (login shell, trusted-users, GC timers) |
 
 ### Which command applies what (important)
@@ -859,5 +859,5 @@ Notes:
 | Safe cleanup (keep rollbacks) | `sys-cleanup` · `mise run cleanup:apply` |
 | Reclaim aged generations | `sys-cleanup --gc` · `mise run cleanup:gc` |
 | Format / lint Nix | `mise run nix:fmt` · `mise run nix:lint` |
-| Health check | `sys-doctor` · `mise run repo:check` |
+| Health check (in the repo) | `mise run doctor` · `mise run repo:check` |
 | Make fish the login shell (NixOS) | see `docs/platforms/nixos/install.md` |

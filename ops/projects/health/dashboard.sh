@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Live markdown workspace-health dashboard (shared by the zsh and fish
-# `ws-health` / `ws-health-once` commands).
+# `ws-health` command, `--once` for one snapshot).
 #
 # Usage:
 #   bash ops/projects/health/dashboard.sh          live view, Ctrl+C to stop

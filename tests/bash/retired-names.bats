@@ -13,6 +13,15 @@ left_over() {
 }
 
 @test "no removed second name is left in code or docs" {
-    run left_over 'mise run (install|update|readiness|system:setup|cleanup)\b|tasks\.(install|readiness|cleanup)\]|tasks\."(update|system:setup|cleanup)[:"]|cleanup:gc|ws-start|ws-health-once|ws-health-raw|sys-doctor|sys-cleanup-gc|audit:ci|nix:show|projects:(tmux|verify|frontend|components|health:json)|tasks\.(bootstrap|"detect-os-disks")|mise run (bootstrap|detect-os-disks)'
+    run left_over 'mise run (install|update|readiness|system:setup|cleanup)\b|tasks\.(install|readiness|cleanup)\]|tasks\."(update|system:setup|cleanup)[:"]|cleanup:gc|update:(apply|rollback)|system:setup|ws-start|ws-health-once|ws-health-raw|sys-doctor|sys-cleanup-gc|audit:ci|nix:show|projects:(tmux|verify|frontend|components|health:json)|tasks\.(bootstrap|"detect-os-disks")|mise run (bootstrap|detect-os-disks)'
     [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+}
+
+# The installer ends before sys-* is sure to be on PATH.
+@test "the installer's maintenance hints name scripts that exist" {
+    cd "$BATS_TEST_DIRNAME/../.." || return 1
+    for s in update-all cleanup; do
+        grep -qF "bash \$REPO_ROOT/ops/$s.sh --apply" ops/install.sh
+        [ -f "ops/$s.sh" ]
+    done
 }

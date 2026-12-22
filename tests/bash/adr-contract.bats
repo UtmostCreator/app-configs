@@ -32,7 +32,7 @@ fm_load() {
     while IFS= read -r line && [ "$line" != "---" ]; do
         key="${line%%:*}"
         [ "$key" != "$line" ] || continue
-        in_set "$key" $FM_KEYS || continue
+        [[ " $FM_KEYS " == *" $key "* ]] || continue
         [ -z "${FM[$key]+set}" ] || continue
         line="${line#"$key":}"
         FM[$key]="${line#"${line%%[! ]*}"}"
@@ -58,6 +58,16 @@ list_items() {
 }
 
 in_set() { local x="$1"; shift; local s; for s in "$@"; do [ "$s" = "$x" ] && return 0; done; return 1; }
+
+# mentions TEXT FILE...: true when a file holds TEXT. No process per ADR.
+mentions() {
+    local text="$1" f body; shift
+    for f in "$@"; do
+        IFS= read -r -d '' body <"$f" || true
+        [[ "$body" != *"$text"* ]] || return 0
+    done
+    return 1
+}
 
 # seed FILE SED-EXPR: apply a sed edit and fail the test if nothing changed.
 seed() {
@@ -101,7 +111,7 @@ check() {
                 targets=("$dir/$ref-"*.md)
                 [ -f "${targets[0]}" ] || { echo "$base: $k names missing ADR $v"; continue; }
                 if [ "$k" = amends ]; then
-                    grep -qF "ADR-$n" "${targets[@]}" || echo "$base: amends $v but ADR $v never mentions ADR-$n"
+                    mentions "ADR-$n" "${targets[@]}" || echo "$base: amends $v but ADR $v never mentions ADR-$n"
                 fi
             done
         done

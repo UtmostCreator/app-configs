@@ -271,6 +271,33 @@ refute_log() {
     grep -q "^chezmoi --source=$FAKE status" "$STUB_LOG"
 }
 
+# mac_personal [cask...]: a macOS host on the personal profile whose only
+# personal-only additions are those casks; with none, it adds nothing at all.
+mac_personal() {
+    HP=macos; with_brew
+    export STUB_STATE_DIR="$BATS_TEST_TMPDIR/state"
+    cp -R "$FIXD/state" "$STUB_STATE_DIR"
+    awk -F '\t' '$1 != "A" && $1 != "Y"' "$FIXD/state/mac-members.tsv" >"$STUB_STATE_DIR/mac-members.tsv"
+    local c
+    for c in "$@"; do printf 'Y\t%s\n' "$c" >>"$STUB_STATE_DIR/mac-members.tsv"; done
+    sed $'s/^P\t.*/P\tpersonal/' "$FIXD/state/mac-committed.tsv" >"$STUB_STATE_DIR/mac-committed.tsv"
+}
+
+@test "macOS personal profile: it adds only casks -> no 'declares no personal-only packages' line" {
+    mac_personal granola localsend
+    sd --selection-diff
+    [[ "$output" == *"profile personal"* ]]
+    [[ "$output" != *"declares no personal-only"* ]]
+    sd --selection-diff --json
+    [[ "$output" != *'"@personal"'* ]]
+}
+
+@test "macOS personal profile: no personal-only package and no cask -> the line stays" {
+    mac_personal
+    sd --selection-diff
+    [[ "$output" == *"the profile is personal but declares no personal-only packages"* ]]
+}
+
 @test "macOS: brew fails: exit 11, the cask source is unknown" {
     HP=macos; with_brew
     install_gen mac-committed

@@ -388,7 +388,8 @@ selection_diff_collect() {
       printf 'group\t%s\tunsupported\tignored on %s: this host has no such group\t\t\t\tfalse\n' "$g" "$HOST_PROFILE" >>"$w/entries.tsv" || { _sd_err "internal error: recording an unsupported group failed"; return 1; }
     fi
   done
-  if [[ "$SD_PROFILE" == personal && -z "$(_sel_members_of @personal)" ]]; then
+  # On macOS the personal profile may add only Homebrew casks.
+  if [[ "$SD_PROFILE" == personal && -z "$(_sel_members_of @personal)$(_sel_personal_casks)" ]]; then
     printf 'group\t@personal\tunsupported\tthe profile is personal but declares no personal-only packages\t\t\t\tfalse\n' >>"$w/entries.tsv" || { _sd_err "internal error: recording an unsupported group failed"; return 1; }
   fi
 

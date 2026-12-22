@@ -132,6 +132,7 @@ selection_hm_profile() {
 #            A<TAB>outPath of the personal-only packages /
 #            X<TAB>group<TAB>cask a group gates (macOS only: casks with the
 #            group on minus casks with it off)
+#              Y<TAB>cask only the personal profile declares (macOS only)
 # Neither builds anything: outPath is computed, not realised.
 # shellcheck disable=SC2016  # Nix source: ${g} and \t are for Nix, not the shell
 _SEL_STATE_BODY='h: mac: casks: builtins.concatStringsSep "\n" ([ ("P\t" + h.myConfig.profile) ] ++ map (g: "G\t" + g + "\t" + (if h.myConfig.groups.${g} then "true" else "false")) (builtins.filter (g: mac || g != "macInput") (builtins.attrNames h.myConfig.groups)) ++ map (p: "K\t" + toString p) h.home.packages ++ map (f: "F\t" + f.target + "\t" + toString f.source) (builtins.filter (f: f.enable) (builtins.attrValues h.home.file)) ++ map (n: "C\t" + n) casks) + "\n"'
@@ -148,7 +149,7 @@ _SEL_STATE_DARWIN="let body = $_SEL_STATE_BODY; in c: let u = builtins.head (bui
 # extends the host configuration with the groups and the profile forced, so a
 # local selection cannot change the answer.
 # shellcheck disable=SC2016  # Nix source
-_SEL_MEMBERS_BODY='mac: ck: cfgOf: mkMod: base: let force = v: { _type = "override"; priority = 10; content = v; }; names = builtins.filter (g: mac || g != "macInput") (builtins.attrNames (cfgOf base).myConfig.groups); ext = profile: groups: base.extendModules { modules = [ (mkMod { myConfig.profile = force profile; myConfig.groups = builtins.mapAttrs (_: v: force v) groups; }) ]; }; allOn = builtins.listToAttrs (map (g: { name = g; value = true; }) names); pk = e: map toString (cfgOf e).home.packages; on = pk (ext "work" allOn); minus = a: b: builtins.filter (p: !(builtins.elem p b)) a; members = g: minus on (pk (ext "work" (allOn // { ${g} = false; }))); in builtins.concatStringsSep "\n" ([ ("H\t" + (cfgOf base).myConfig.profile) ] ++ map (g: "N\t" + g) names ++ builtins.concatMap (g: map (p: "G\t" + g + "\t" + p) (members g)) names ++ map (p: "A\t" + p) (minus (pk (ext "personal" allOn)) on) ++ builtins.concatMap (g: map (c: "X\t" + g + "\t" + c) (minus (ck (ext "work" allOn)) (ck (ext "work" (allOn // { ${g} = false; }))))) names) + "\n"'
+_SEL_MEMBERS_BODY='mac: ck: cfgOf: mkMod: base: let force = v: { _type = "override"; priority = 10; content = v; }; names = builtins.filter (g: mac || g != "macInput") (builtins.attrNames (cfgOf base).myConfig.groups); ext = profile: groups: base.extendModules { modules = [ (mkMod { myConfig.profile = force profile; myConfig.groups = builtins.mapAttrs (_: v: force v) groups; }) ]; }; allOn = builtins.listToAttrs (map (g: { name = g; value = true; }) names); pk = e: map toString (cfgOf e).home.packages; on = pk (ext "work" allOn); personal = ext "personal" allOn; minus = a: b: builtins.filter (p: !(builtins.elem p b)) a; members = g: minus on (pk (ext "work" (allOn // { ${g} = false; }))); in builtins.concatStringsSep "\n" ([ ("H\t" + (cfgOf base).myConfig.profile) ] ++ map (g: "N\t" + g) names ++ builtins.concatMap (g: map (p: "G\t" + g + "\t" + p) (members g)) names ++ map (p: "A\t" + p) (minus (pk personal) on) ++ map (c: "Y\t" + c) (minus (ck personal) (ck (ext "work" allOn))) ++ builtins.concatMap (g: map (c: "X\t" + g + "\t" + c) (minus (ck (ext "work" allOn)) (ck (ext "work" (allOn // { ${g} = false; }))))) names) + "\n"'
 _SEL_MEMBERS_HM="let gen = $_SEL_MEMBERS_BODY; in d: gen false (_: [ ]) (e: e.config) (m: m) d"
 _SEL_MEMBERS_DARWIN="let gen = $_SEL_MEMBERS_BODY; in d: let u = builtins.head (builtins.attrNames d.config.home-manager.users); in gen true (e: map (x: x.name) e.config.homebrew.casks) (e: e.config.home-manager.users.\${u}) (m: { home-manager.users.\${u} = m; }) d"
 
@@ -364,6 +365,11 @@ _sel_brew_casks() {
   else
     SEL_BREW=unknown
   fi
+}
+
+# _sel_personal_casks: the casks only the personal profile declares (macOS).
+_sel_personal_casks() {
+  awk -F '\t' '$1 == "Y" { print $2 }' "$SELECTION_WORK/m.tsv" | LC_ALL=C sort -u
 }
 
 # _sel_sets: fills SEL_SETS with the groups, then @personal, the order the

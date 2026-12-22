@@ -12,6 +12,10 @@
 description = "Run repo health checks"
 run = "bash ops/doctor.sh"
 
+[tasks."tools:usage"]
+description = "Count how often you typed the named commands (read-only, for the tool review)"
+run = "bash ops/tool-usage.sh"
+
 [tasks.diff]
 description = "Preview chezmoi changes (no mutation)"
 run = "chezmoi diff"

@@ -532,6 +532,9 @@ sys-update                 # update, with one confirmation
 sys-update --yes           # apply unattended (brewup equivalent)
 ```
 
+On the Niri laptop, `sys-update` and `sys-cleanup` only report. Add `--apply` to
+change something; `--yes` is not accepted there.
+
 `ops/update-all.sh` runs as a transaction. **Nothing is mutated until every
 precondition passes**, and each phase reports one line instead of raw output:
 

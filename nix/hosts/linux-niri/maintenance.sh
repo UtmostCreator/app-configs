@@ -60,6 +60,16 @@ storage_output() {
   echo linux-niri-btrfs
 }
 
+boot_free_mib() { df --output=avail -B1M /boot | tail -n1 | tr -d ' '; }
+
+# Nothing removes old boot files on this host, and one update can add about
+# 72 MB (two initrds and a kernel). Stop before building, not halfway through.
+require_boot_space() {
+  local free
+  free=$(boot_free_mib) && [[ $free =~ ^[0-9]+$ ]] || die 'Cannot read the free space on /boot. Nothing was changed.'
+  (( free >= 200 )) || die "Only $free MB free on /boot; an update needs 200. Nothing was changed. Next: remove one old system generation, never the running or last verified one (ADR-0063)."
+}
+
 clean_revision() {
   local changes
   changes=$(git -C "$1" status --porcelain --untracked-files=normal) || return 1
@@ -75,6 +85,7 @@ stage_update() {
   revision=$(clean_revision "$repo") || return 1
   output=$(storage_output '') || die 'Unknown storage profile on this system.'
   app-configs-verify-first-boot --storage-only || die 'Storage verification failed.'
+  require_boot_space
   path=$(jq -nr --arg path "$repo" '$path | split("/") | map(@uri) | join("/")')
   flake="git+file://$path?dir=nix&rev=$revision"
   expected=$(nix build --no-update-lock-file --no-write-lock-file --max-jobs 1 --cores 2 --no-link --print-out-paths \

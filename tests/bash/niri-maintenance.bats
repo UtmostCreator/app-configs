@@ -22,6 +22,7 @@ setup() {
     done
     ln -s "$old" "$profile-1-link"
     ln -s system-1-link "$profile"
+    boot_free_mib() { echo "${boot_free-900}"; }
     clean_revision() { echo 1111111111111111111111111111111111111111; }
     app-configs-verify-first-boot() {
         [[ "$1" == --storage-only && ${unhealthy:-0} == 0 ]]
@@ -269,4 +270,17 @@ rollback_refused() {
     [[ "$output" == *"Generation 2 (nvidia-open) selected"* ]]
     [ "$(cat "$history")" = 'set-oneshot nixos-new-nv.conf' ]
     [ "$(cat "$default")" = nixos-old.conf ]
+}
+
+@test "an update stops before building when /boot is nearly full or unreadable" {
+    nix() { echo built >>"$history"; return 1; }
+    for boot_free in 199 '' broken; do
+        run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+        [ "$status" -ne 0 ]
+        [[ "$output" == *"/boot"*"Nothing was changed"* ]]
+        [ ! -s "$history" ]
+    done
+    boot_free=200
+    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [[ "$output" != *"/boot"* ]]
 }

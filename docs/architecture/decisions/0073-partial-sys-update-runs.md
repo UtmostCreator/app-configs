@@ -106,6 +106,12 @@ If category-specific update cadence is still wanted after profiling, first selec
 
 Order: add the timings of ADR-0052 first, optimise demonstrated duplicate work second, separate execution by existing owners third. Introduce new pins or profiles only after a quantified benefit and explicit owner approval.
 
+## Consequences and rollback
+
+- Each mode is one more path to test, and a partial run can leave package versions older than expected.
+- The full run stays the default.
+- Undo: remove the mode. No stored state depends on it.
+
 ## Open decisions
 
 | Question | Recommended | Why |

@@ -87,7 +87,7 @@ The repo already has **two different implementation surfaces**:
 
 **Decision rule:** all P0 tests must pass; score verified dimensions 0–100 with supporting source/trace, unverified = **unknown**, not 0. If a lean frontend requires a small **shared, repo-owned VS Code project picker** and preserves full parity, it is eligible to win; do not give Vicinae monopoly credit for its UI. Tie within 5 points: favour fewer overlapping services, better reproducibility and less workflow-specific custom code.
 
-## Integration decision
+## Decision
 
 - During the planned Dux→Noctalia trial (ADR-0049 shell trial; no shell is installed yet), **keep Vicinae running**, its extension available and its bindings functional **for continuity only**. This is not a future endorsement.
 - Exercise Alt+E with recent folders and saved workspaces under Niri. Check which existing Code window receives focus when more than one is open.
@@ -119,3 +119,16 @@ The current [Walker provider documentation](https://walkerlauncher.com/docs/prov
 The [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) records launcher **G23** and clipboard **G06** as unresolved for the permanent Niri session. [ADR-0027](0027-launcher-clipboard-windows-input-macos-ux.md) retains separate Windows/macOS profile decisions; this ADR changes only the **Niri** launcher-selection policy, not Windows Raycast or macOS policies. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) owns the GNOME component retirement rule.
 
 **No launcher is newly selected or installed by this record.**
+
+## Consequences and rollback
+
+- Vicinae keeps running, including its file index, so its memory and disk cost stay for now.
+- Alt+E depends on the repository's own script, not on the launcher. A later change of launcher keeps that shortcut.
+- Undo: bind Alt+E to the Vicinae extension again. It is still installed.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Keep Vicinae as the permanent launcher unless a trial shows a clear gain? | Yes | It already does the required jobs. A replacement would need the VS Code workflow rebuilt and tested. |
+| Compare Walker with Elephant now? | Not now; after the laptop check of Alt+E | Without that check there is no baseline to compare with. |

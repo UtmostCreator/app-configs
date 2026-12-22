@@ -164,3 +164,16 @@ For every GNOME replacement, record the pinned release/commit, the real module/p
 - [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) records **actual runtime evidence**, not hypothetical paper preferences. [T-0033](../../work/active/T-0033-refresh-stale-migration-docs/ticket.md) reconciles older GNOME/portal ownership claims.
 
 **Outcome:** the first-generation target excludes the GNOME desktop and uses the GNOME portal and GNOME Keyring for their selected interfaces. Acceptance requires evidence on the selected host revision. **No package/service is removed or activated by this document.**
+
+## Consequences and rollback
+
+- Screen sharing and stored passwords depend on two GNOME-named services. If one breaks, replace that service only.
+- Services that the GNOME module used to turn on must be declared by hand.
+- Undo: start the previous generation. The existing PC keeps GNOME until the owner accepts the laptop.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Keep the GNOME ScreenCast portal and GNOME Keyring until a named problem appears? | Yes | Both passed in a guest and pull in no GNOME desktop. The alternatives are less proven. |
+| When may GNOME leave the existing PC? | After you confirm that the Niri laptop works for daily use | Until then it is the working fallback. |

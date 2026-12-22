@@ -69,6 +69,11 @@ Nothing has been shown on a physical disk.
 This record owns generation retention only. It does not decide how update
 commands lock each other out.
 
+## Consequences and rollback
+
+- Old generations stay until a person prunes them, so the store grows. Boot entries can fill the boot partition; an update checks for space first.
+- Undo: restore the previous timer option and apply it. That brings back the risk of deleting the only working system.
+
 ## Open decisions
 
 | Question | Recommended | Why |

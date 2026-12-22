@@ -99,6 +99,12 @@ documented features support the baseline decision. Physical Niri
 compatibility, overhead and release-specific security review remain open.
 Record observations before assigning final scores.
 
+## Consequences and rollback
+
+- No history of past load. A stall must be looked at while it happens, or through the journal.
+- Nothing new runs in the background.
+- Undo: remove an optional viewer from the Niri profile. The system tools stay.
+
 ## Open decisions
 
 | Question | Recommended | Why |

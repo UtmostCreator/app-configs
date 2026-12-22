@@ -82,6 +82,12 @@ Before enabling provisioning, test dry-run and two successive Home Manager activ
 
 The [Niri installation plan](0049-niri-safest-staged-installation-order.md) owns the physical disk and encryption checks. Use [ADR-0033](0033-communication-sync-notes-and-backup.md) for Kopia backup and verify a representative restore from the independent destination before moving existing work or relying on the backup at cutover.
 
+## Consequences and rollback
+
+- New work has fixed places, so backups can include `Projects` and `Archive` and leave out `Scratch`.
+- Existing folders keep their paths, so older machines can differ.
+- Undo: remove the declarations from `nix/hosts/linux-niri/home.nix`. The folders and files stay.
+
 ## Open decisions
 
 | Question | Recommended | Why |

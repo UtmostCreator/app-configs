@@ -75,3 +75,15 @@ Moved to the [register](../../platforms/nixos/niri-desktop-register.md#software-
 Moved to [docs/research](../../research/niri-reference-bpavlo-nix-config.md).
 
 The component matrices, open gaps, dependency map and tool coverage audit are in the [register](../../platforms/nixos/niri-desktop-register.md).
+
+## Consequences and rollback
+
+- One extra step when a component changes: the owner record first, then the register.
+- A gap stays visible until its own record closes it.
+- Undo: delete this record and the register rules. No package or service changes.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Accept the four ownership rules as the owner's decision? | Yes | They are in use, and a test already checks the fourth. The components themselves are decided in their own records. |

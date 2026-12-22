@@ -79,3 +79,10 @@ KDE (score 78; no reason beyond the score recorded), COSMIC (recorded on 2026-11
 - The niri-only host exists as `linux-niri`. The in-place route on the existing PC needs T-0029 first (flake-owned NixOS system; in progress since 2026-11-21: the PC 2 pilot host `linux-desktop-pilot` exists, PC 1 not started); the trial is T-0032.
 - Follow the [migration overview](../../plans/migration/overview.md) for the fresh laptop.
 - Revisit Hyprland only after its plan is rewritten against the current config format (the audit marks the plan's assumptions stale); the old trigger "HM Lua support stable" is not supported by the audit.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| May GNOME be removed from the existing PC? | Not yet; after you confirm that the Niri laptop works for daily use | It is the working fallback. |
+| Reopen Hyprland? | No, unless Niri fails acceptance | The old plan no longer matches its configuration format. |

@@ -33,6 +33,10 @@ Status: proposed (no owner quote covers this rule; the check is not written) · 
 
 [ADR-0014](0014-tool-stack-recap.md) assigns owners per concern; this record adds a rule per binary, with the owner directories and allowlist below.
 
+## Proposed decision
+
+Each command has one install owner from the list below. A short allowlist names the duplicates that stay. An audit check warns about every other duplicate and never removes anything.
+
 ## Owner directories
 1. Home Manager: the `home-manager-path` element of the user's nix profile, and on macOS the nix-darwin HM directory `/etc/profiles/per-user/<user>/bin` (`useUserPackages` in `nix/flake.nix`).
 2. Other imperative nix profile elements: only chezmoi, mise, home-manager and lefthook are allowed. This four-element allowlist is new. Today `live_nix_profile` only flags files that collide with Home Manager (`profile_hm_conflicts` in `ops/lib/profile-conflicts.sh`, called from `ops/audit.sh`); the planned `live_owner_duplicates` check enforces the allowlist. The desktop already breaks this allowlist; see [Known violations](#known-violations-not-allowlisted).

@@ -39,6 +39,10 @@ The **KeePassXC password-manager decision stays unchanged**. An operating-system
 
 **Tested in a guest.** The [T-0032 verification](../../work/active/T-0032-niri-trial-session/ticket.md#vm-verification-and-laptop-handoff-2026-12-08) found the login collection unlocked before and after a new greetd session, and read back a dummy item through a new keyring daemon.
 
+## Proposed decision
+
+Keep GNOME Keyring as the only running Secret Service on Niri. Never run two providers at once. Trial `oo7` only for a named problem, and only after the acceptance criteria below can be repeated for it.
+
 ## Comparison
 
 | Candidate | Advantages | Risks / trial outcome |
@@ -53,6 +57,12 @@ The **KeePassXC password-manager decision stays unchanged**. An operating-system
 **P0 security gate (before changing keyring provider):** use fake secrets on a machine or VM that holds no real keyring. A disposable test user is not isolation: the pinned `services.oo7` module starts `oo7-daemon` from `default.target` for every user and enables its PAM hook on `login` (which greetd also uses); check exact pinned packages and `org.freedesktop.secrets` ownership, startup in a Niri session, greetd/PAM unlock after reboot, Secret portal requests, browser/VS Code/native application secret persistence, lock/suspend state and full rollback. [oo7 greetd report #516](https://github.com/linux-credentials/oo7/issues/516) was **closed in July 2026**; this does **not** prove every pinned Nix package version and greetd environment is safe. Do not test on the real KeePassXC database or migrate real GNOME keyring data without a backup and explicit approval.
 
 **Reproducibility gate:** no package is allowed to silently replace the Secret provider or rewrite portal preferences. The chosen daemon, portal, PAM module, files and environment owner must be declared by Nix and verified with the actual session manager; `gnome-keyring` and `oo7-daemon` must not both claim `org.freedesktop.secrets`. With the pinned modules that is the default outcome: `services.oo7` does not turn gnome-keyring off (the niri and GNOME modules both default it on), and the niri portal config keeps routing Secret to gnome-keyring. A trial must switch the keyring off and reroute the Secret portal in the same generation, which is incompatible with keeping the GNOME fallback's keyring on that machine. Keep the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) gaps G18/G22 and [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) as the installation/retirement gate owners.
+
+## Consequences and rollback
+
+- Applications find their stored passwords as before. The keyring opens with the login password.
+- Changing the provider needs every stored item moved or entered again.
+- Undo a trial: turn off the new provider first, then turn GNOME Keyring on.
 
 ## Open decisions
 

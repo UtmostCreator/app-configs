@@ -63,6 +63,12 @@ A USB adapter can report a different identity from the internal controller. Keep
 
 Rehearse on an empty disposable UEFI disk, detach the installer and boot the installed system through the passphrase prompt. Rehearse a separate mount-only rescue and boot a distinct recovery generation. Check an independent Kopia restore before risking unique data. At installation time record the exact hardware revision and obtain confirmation of the physical target. The destination and its passphrase remain owner inputs. [Installation runbook](../../platforms/nixos/niri-install.md) · [ADR-0049](0049-niri-safest-staged-installation-order.md)
 
+## Consequences and rollback
+
+- Installing erases the whole target disk. The installer needs the exact disk identity and refuses other disks.
+- The passphrase is needed at every start. A lost passphrase without a backup means lost data.
+- Undo on a running system is not possible: a different layout needs a new installation and a restore from backup.
+
 ## Open decisions
 
 | Question | Recommended | Why |

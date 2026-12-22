@@ -51,6 +51,10 @@ Three gaps on Niri:
 2. **`sys-update-log` finds nothing.** It reads files written by `ops/update-all.sh`, which the Niri `sys-update` does not use.
 3. **lnav is not installed.** It is declared in `nix/modules/home/dev.nix`, which Niri does not import.
 
+## Proposed decision
+
+Keep journald as the only log store. Use one tool per goal, as the next table lists. Trial at most one new viewer, and add a command only for steps people forget.
+
 ## The strongest tool for each goal
 
 | Goal | Pick | Runner-up | Switch when |

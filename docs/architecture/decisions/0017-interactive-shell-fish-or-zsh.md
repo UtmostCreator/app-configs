@@ -83,3 +83,9 @@ bash as the primary interactive shell (kept as fallback only); Nushell, Xonsh an
 ## Verification
 - Existing shell suites stay green: `fish-completion`, `fish-ctrl-c`, `shell-os-parity`, `ws-shell-parity`, `wsl-open`, `cli-abbr`.
 - A fresh NixOS install set up by `ops/system-setup.sh` has a fish login shell (`sys-readiness` reports it); on other Linux/WSL, bash execs fish; on macOS the login shell stays zsh. The Starship prompt and Atuin history work in fish. NixOS-WSL was checked on a real PC on 2026-11-16: `$SHELL` is the wrapped fish and `fish -ic true` exits 0 ([final run](../../work/active/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md)). Other fresh machines: `unknown`.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Is the fish trial long enough to decide? | Yes: keep fish, with bash as the fallback | It has been the daily shell since 2026-11-16. No incompatibility is recorded as costing real time, but that was not measured. |

@@ -6,7 +6,8 @@ paths:
 # Decision records (ADRs)
 
 The [ADR index](../../docs/architecture/decisions/index.md) defines the
-frontmatter, statuses, states and layout. Follow it. This file lists only what
+frontmatter, statuses, states and layout. Follow it, and copy the
+[template](../../docs/shared/templates/adr.template.md) for a new record. This file lists only what
 agents get wrong.
 
 ## Before you write
@@ -43,6 +44,7 @@ Do not put a losing or provisional tool in the title.
 ## Check
 
 ```bash
-bats tests/bash/adr-contract.bats
+bats tests/bash/adr-contract.bats tests/bash/adr-layout.bats
+python3 ops/check-adr-layout.py   # counts the required parts
 python3 ops/check-docs-frontmatter.py
 ```

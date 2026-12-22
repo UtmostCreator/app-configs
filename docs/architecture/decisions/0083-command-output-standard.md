@@ -51,6 +51,10 @@ So these parts are decided:
 
 Claude and Codex follow one page: [output rule](../../../.claude/rules/output.md).
 
+## Decision
+
+Every output uses the format, words and rules below. Each one has a named reader and reason. A change to an output is shown to the owner before it is built.
+
 ## The format
 
 ```text

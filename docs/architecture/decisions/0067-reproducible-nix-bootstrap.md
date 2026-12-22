@@ -48,3 +48,9 @@ from a bootstrap Home Manager entry to Home Manager's managed package.
 
 Update the installer version and digests together in a reviewed patch. Exercise
 cold installation on each supported OS before accepting a new installer.
+
+## Consequences and rollback
+
+- A new installer release needs a reviewed change of its version and checksum.
+- An outdated pin stops the first install instead of running unknown code.
+- Undo: `git revert` the pin. Machines that already have Nix are not affected.

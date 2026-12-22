@@ -72,6 +72,12 @@ Keep the repository commit, its exact lockfile, host output, destination-hardwar
 
 An installed generation recovers declared software and configuration. Restore a project tree, a test copy of the KeePassXC database, required application data and access-recovery material from an independent Kopia repository. Keep credentials and the recovery identity outside the disk being recovered. Move personal data after these restore tests, hardware checks and daily workflows pass. [Backup decision](0033-communication-sync-notes-and-backup.md)
 
+## Consequences and rollback
+
+- The laptop takes longer to finish, but each fault appears while the GNOME PC still works.
+- A failed gate stops the next one. Work continues on the GNOME PC.
+- Undo: start the previous generation, or use the rescue USB. Before gate D, the laptop can be erased and installed again.
+
 ## Open decisions
 
 | Question | Recommended | Why |

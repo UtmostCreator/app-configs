@@ -35,6 +35,10 @@ Status: partly-decided (the owner asked for the rule; the numbers are proposed) 
 
 Owner, 2026-12-22: "generate a file for Claude Codex on how we must select a tool to avoid cluttering system and ensuring highest value and everyday use. and review how often tools must be reviewed and how for discarding".
 
+## Decision
+
+A tool stays when it is used every week, or when it is needed for recovery, backup or security. New tools get a 14-day trial. Review all tools every three months, and drop what is unused.
+
 ## How often to review
 
 | When | What | Time |

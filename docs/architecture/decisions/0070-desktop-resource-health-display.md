@@ -120,6 +120,12 @@ stays with [ADR-0011](0011-windows-edition-and-apps.md).
 
 The UI proposal leaves activation and shell selection to their existing owners.
 
+## Consequences and rollback
+
+- One more item in the bar, and a small constant cost for reading the values.
+- It shows "Unknown" when the monitor stops, never a false "OK".
+- Undo: turn off the widget. The monitor and its warnings continue.
+
 ## Open decisions
 
 | Question | Recommended | Why |

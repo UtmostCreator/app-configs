@@ -35,6 +35,10 @@ Status: partly-decided (the owner asked for the rule; the exact questions are pr
 
 Owner, 2026-12-22: "adr must be created for selected tool per platform those that overlap go into shared I assume? create for now adr or a rule that any new tool and ticket would need to undergo, but ensure it is not overly complex".
 
+## Decision
+
+Every selected tool has a record, placed by the table below. Every new tool or ticket first passes the quick or the full check.
+
 ## Where a tool is recorded
 
 | Situation | Record |

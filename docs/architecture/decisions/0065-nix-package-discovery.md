@@ -95,3 +95,16 @@ and maintenance (10%) once those measurements exist.
 - No unpinned CI dependency, implicit profile change or manual lock commit.
 - Temporary execution is not a sandbox, and its store paths stay until garbage collection.
 - Keep `nix shell nixpkgs#nix-index` as the manual fallback. Rollback removes the optional module; never delete store paths by hand.
+
+## Consequences and rollback
+
+- Occasional tools need a download at first use, and their files stay until garbage collection.
+- The index can name a package that no longer has that command. Check the match before running it.
+- Undo: remove the optional module. Native `nix shell` and `nix run` keep working.
+
+## Open decisions
+
+| Question | Recommended | Why |
+| --- | --- | --- |
+| Trial the small index with Comma in the Niri profile for 14 days? | Yes, after stale entries and failures are measured in a guest | It changes no default, and automation stays on native Nix. |
+| Adopt it on the other hosts at the same time? | No | Prove it on one host first. |

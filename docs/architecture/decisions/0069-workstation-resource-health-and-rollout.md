@@ -135,6 +135,12 @@ This record used to hold about ten proposals. Moving them approved none of them.
 | Audit of free space, inodes and read-only mounts | Not built. Belongs with [ADR-0056](0056-linux-disk-usage-and-storage-investigation.md) and [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md) |
 | Restore from independent storage | [T-0066 recovery gate](../../work/active/T-0066-btrfs-niri-storage/ticket.md#7-recovery-and-failure-containment-p0), under [ADR-0033](0033-communication-sync-notes-and-backup.md) |
 
+## Consequences and rollback
+
+- A small timer reads system counters. It can miss a stall shorter than its interval.
+- Wrong limits cause false warnings, never a killed program.
+- Undo: turn off the timer. The limits of ADR-0054 stay.
+
 ## Open decisions
 
 | Question | Recommended | Why |

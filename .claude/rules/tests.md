@@ -1,0 +1,25 @@
+---
+paths:
+  - "tests/bash/**"
+  - "tests/lib/**"
+  - "ops/projects/logging/test/**"
+---
+
+# Bash tests
+
+Methods and bug types are in [bug detection](../../docs/reference/bug-detection.md).
+Read its "Naming a test" section before you add a test.
+
+## Run
+
+- Full suite: `mise run test:bash`. It gives the tests a scratch `HOME`, their own tmux sockets and guard wrappers.
+- Some tests only: `bash ops/run-bats.sh -f '<name regex>'`. A file path adds to the full suite; it does not narrow it.
+- Calling `bats` directly skips that isolation. Do it only for tests that make their own `HOME`.
+
+## Write
+
+- Give the test its own `HOME` under `$BATS_TEST_TMPDIR`. Put stubs first on `PATH`.
+- `! cmd` and `[ a ] && [ b ]` cannot fail a test unless they are its last statement. Use one assertion per line, or `|| return 1`. `tests/bash/test-hygiene.bats` checks this.
+- In a contract test, plant the defect in a copy of the repo and prove the check finds it. Remove an allowlist entry once nothing needs it.
+- Keep each test under 1,000 ms. If it stays slower on an idle machine, add its file, exact title and reason to `tests/bash-timing-exceptions.tsv`. Update that row when you rename the test.
+- A script with an apply mode needs `preflight_bats_guard`. `tests/bash/single-owner.bats` checks this.

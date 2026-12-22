@@ -15,7 +15,9 @@ Metadata rules are in [documentation maintenance](../../docs/shared/operations/d
 3. The reason, then how it works.
 4. Limits and what is not proven. Never hide these in a collapsed section.
 
-Use one idea per short paragraph. Explain a term the first time you use it. Add
+Use one idea per short paragraph. Explain a term the first time you use it, or
+link the [glossary](../../docs/reference/glossary.md). Add a term there only when
+two pages need it. Add
 an example when it shows something the rule does not.
 
 ## Pick the format

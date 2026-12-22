@@ -30,6 +30,39 @@ packages_in_profile() {
   if [[ -n "$out" ]]; then printf '%s\n' "$out"; else printf '%s\n' "$UVR_EMPTY_SET"; fi
 }
 
+# closure_packages <generation> -> "pname\tversion" list of what it installs.
+# Home Manager keeps them in home-path (nix_toplevel_packages follows it). A
+# darwin system has two places: sw and the per-user profiles.
+closure_packages() {
+  local dir out all=""
+  if [[ ! -e "$1/sw" ]]; then nix_toplevel_packages "$1"; return; fi
+  for dir in "$1"/sw "$1"/etc/profiles/per-user/*; do
+    [[ -e "$dir" ]] || continue
+    out="$(nix_toplevel_packages "$dir")" || return 1
+    all+="$out"$'\n'
+  done
+  printf '%s' "$all"
+}
+
+# report_planned_changes <active generation> <built generation>: one line of
+# counts and the removed names, before activation. A list that fails is a
+# warning; the update goes on.
+report_planned_changes() {
+  local before after delta up add rm
+  if [[ -z "$1" ]]; then
+    ui_skip "package changes" "no previous generation to compare with"
+    return 0
+  fi
+  if ! before="$(closure_packages "$1")" || ! after="$(closure_packages "$2")"; then
+    ui_warn "package changes" "could not list them; the update continues"
+    return 0
+  fi
+  delta="$(package_delta "$before" "$after")"
+  IFS=$'\t' read -r _ up add rm _ <<< "$(grep '^summary' <<< "$delta")"
+  ui_info "package changes" "Will change: $up upgraded, $add added, $rm removed"
+  ((rm == 0)) || ui_info "will remove" "$(awk -F '\t' '$1 == "removed" { printf "%s%s", sep, $2; sep = ", " }' <<< "$delta")"
+}
+
 mise_versions() {
   command -v mise >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 || return 1
   mise ls --json 2>/dev/null \

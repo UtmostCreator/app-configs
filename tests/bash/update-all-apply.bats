@@ -2284,3 +2284,63 @@ assert_dry_run_acted_on_nothing() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"--dry-run"* ]]
 }
+
+# The package list comes before activation. nix-store -q answers from a "refs"
+# file in the queried directory, and fails without one, as nix-store does.
+store_refs() {
+  mkdir -p "$1"
+  printf '/nix/store/%032d-%s\n' 0 "${2:-}" > "$1/refs"
+  local p; for p in "${@:3}"; do printf '/nix/store/%032d-%s\n' 0 "$p" >> "$1/refs"; done
+}
+stub_nix_store_queries() {
+  mv "$STUBS/nix-store" "$STUBS/nix-store.real"
+  cat > "$STUBS/nix-store" <<'STUB'
+#!/usr/bin/env bash
+if [[ "$1" == -q ]]; then cat "$3/refs"; exit; fi
+exec "$(dirname "$0")/nix-store.real" "$@"
+STUB
+  chmod +x "$STUBS/nix-store"
+}
+
+@test "the planned package changes are listed before activation, removals by name" {
+  stub_nix_store_queries
+  store_refs "$GEN_DIR/home-path" git-1.0 ripgrep-13.0 navi-2.0
+  store_refs "$STUB_HM_OUT/home-path" git-1.1 ripgrep-13.0 fd-9.0
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Will change: 1 upgraded, 1 added, 1 removed"* ]]
+  [[ "$output" == *"will remove"*"navi"* ]]
+  local log; log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log)"
+  [ "$(grep -n -m1 'Will change:' "$log" | cut -d: -f1)" -lt "$(grep -n -m1 '^\$ chezmoi' "$log" | cut -d: -f1)" ]
+}
+
+@test "a package list that fails prints WARN and the update goes on" {
+  stub_nix_store_queries
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  package changes"*"could not list"* ]]
+  [[ "$output" != *"Will change:"* ]]
+  grep -q '^home-manager switch' "$STUB_LOG"
+}
+
+@test "macOS lists system and user packages of the new system before the switch" {
+  export HOST_PROFILE=macos
+  stub_nix_store_queries
+  local old="$BATS_TEST_TMPDIR/darwin-old"
+  store_refs "$old/sw" git-1.0 vim-9.0
+  store_refs "$old/etc/profiles/per-user/me" jq-1.6 navi-2.0
+  store_refs "$STUB_HM_OUT/sw" git-1.0
+  store_refs "$STUB_HM_OUT/etc/profiles/per-user/me" jq-1.7
+  export SYS_UPDATE_DARWIN_SYSTEM_LINK="$BATS_TEST_TMPDIR/current-system"
+  ln -s "$old" "$SYS_UPDATE_DARWIN_SYSTEM_LINK"
+  cat > "$STUBS/darwin-rebuild" <<'STUB'
+#!/usr/bin/env bash
+printf 'darwin-rebuild %s\n' "$*" >> "$STUB_LOG"
+rm "$SYS_UPDATE_DARWIN_SYSTEM_LINK"; ln -s "$STUB_HM_OUT" "$SYS_UPDATE_DARWIN_SYSTEM_LINK"
+STUB
+  chmod +x "$STUBS/darwin-rebuild"
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Will change: 1 upgraded, 0 added, 2 removed"* ]]
+  [[ "$output" == *"will remove"*"navi, vim"* ]]
+}

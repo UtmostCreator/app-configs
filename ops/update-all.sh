@@ -10,7 +10,8 @@
 #             is snapshotted or configured
 #   SNAPSHOT  dotfiles, flake.lock, Home Manager generation (pinned by a GC
 #             root), tool versions
-#   PREPARE   update pins, check the flake and build the host
+#   PREPARE   update pins, check the flake, build the host and, on apply, list
+#             the package changes (removals by name)
 #   ACTIVATE  apply dotfiles, switch and check the profile target.
 #             On failure the exit handler attempts guarded pin recovery.
 #             Dotfiles or the profile may have changed. Review the run log
@@ -1258,6 +1259,11 @@ if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
       printf '  Fix:       nix profile remove %s   (Home Manager now provides it), then sys-update\n' "${HM_CONFLICT_PKGS[*]}"
     fi
   fi
+fi
+
+if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
+  if [[ "$HOST_PROFILE" == macos ]]; then _active="${DARWIN_BEFORE:-}"; else _active="$HM_PATH_BEFORE"; fi
+  report_planned_changes "$_active" "$BUILD_OUT"
 fi
 
 # ── 5. ACTIVATE ────────────────────────────────────────────────────────────

@@ -10,9 +10,10 @@
 # mise_run_blocks ROOT      the text of every `run = ...` block in mise.toml.
 
 repo_files() {
-    local f
-    git -C "$REPO_ROOT" ls-files --cached --others --exclude-standard -- "$@" |
-        while IFS= read -r f; do [ -e "$REPO_ROOT/$f" ] && printf '%s\n' "$f"; done
+    # No loop over the files: bats traces every line, which made this take 1 s.
+    LC_ALL=C comm -23 \
+        <(git -C "$REPO_ROOT" ls-files --cached --others --exclude-standard -- "$@" | LC_ALL=C sort -u) \
+        <(git -C "$REPO_ROOT" ls-files --deleted -- "$@" | LC_ALL=C sort -u)
 }
 
 repo_copy() {

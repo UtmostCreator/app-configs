@@ -89,7 +89,7 @@ Suggested wording is in the [findings](findings.md#proposed-wording). The first 
 
 | Fix | Commit |
 | --- | --- |
-| O1 and C20: `sync:apply` and `hms` stop on the Niri laptop and name `sys-update --apply` | see `git log --grep C20` |
+| O1 and C20: `sync:apply` and `hms` stop on the Niri laptop and name `sys-update --apply` | `b9207d55`, together with the app profiles |
 | Weekly timers no longer delete generations by age | `f3f04934` |
 | CI had no Lefthook, so a test failed with a misleading message | `813ec4d8` |
 | `KEEP_DAYS=0` was accepted and would drop every older generation | `959e284d` |

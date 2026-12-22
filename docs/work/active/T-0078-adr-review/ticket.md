@@ -24,16 +24,16 @@ All 86 ADRs were compared with the code on 2026-12-22. Each one now has a state,
 | --- | ---: |
 | Built, checks open | 23 |
 | Needs owner | 16 |
-| Partly built | 16 |
+| Partly built | 17 |
 | Built, needs owner | 7 |
-| Needs evidence | 8 |
+| Needs evidence | 7 |
 | Policy | 6 |
 | Selected, not built | 3 |
 | In trial | 3 |
 | Superseded | 3 |
 | Implemented | 1 |
 
-Next step belongs to: Owner 47, Agent 20, Hardware 14, None 5.
+Next step belongs to: Owner 48, Agent 19, Hardware 14, None 5.
 
 ## Scope
 
@@ -44,7 +44,7 @@ Next step belongs to: Owner 47, Agent 20, Hardware 14, None 5.
 
 ## Gap index: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 139 gaps; 6 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 139 gaps; 13 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
 
 With one priority for everything, this is the suggested order:
 
@@ -147,7 +147,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | D07 | P0 | No native Apple Silicon build runs | [T-0070](../T-0070-nix-verification/findings.md) |
 | D08 | P0 | Commands have few expected-output tests | [T-0020](../T-0020-mise-tasks/findings.md) |
 | D09 | P0 | No Linux file-name search tool is chosen | [T-0067](../T-0067-vicinae-file-index/ticket.md) |
-| D10 | P0 | No disk usage tool is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D10 | Done | No disk usage tool is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D11 | P0 | No annotation tool is chosen for Wayland | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D12 | P0 | No PDF editor is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D13 | P0 | The Nix package finder has no measurements | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
@@ -207,14 +207,14 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
 | C01 | P0 | `home/dot_gitconfig.tmpl` rebases on pull, while ADR-0009 requires fast-forward | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
-| C02 | P0 | `sys-cleanup --gc` exits 2 on `linux-niri` without saying why, and the README describes only the other hosts | [T-0020](../T-0020-mise-tasks/findings.md) |
-| C03 | P0 | `sys-update` behaves differently on Niri and elsewhere under one name | [T-0020](../T-0020-mise-tasks/findings.md) |
+| C02 | Done | `sys-cleanup --gc` exits 2 on `linux-niri` without saying why, and the README describes only the other hosts | [T-0020](../T-0020-mise-tasks/findings.md) |
+| C03 | Done | `sys-update` behaves differently on Niri and elsewhere under one name | [T-0020](../T-0020-mise-tasks/findings.md) |
 | C04 | P0 | The committed Niri tests lack the file-chooser and keyring checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| C05 | P0 | `mise run cleanup:gc` deletes without a preview or a question | [T-0020](../T-0020-mise-tasks/findings.md) |
-| C06 | P0 | `mise run vscode:extensions` installs, although its bare name does not say so | [T-0020](../T-0020-mise-tasks/findings.md) |
+| C05 | Done | `mise run cleanup:gc` deletes without a preview or a question | [T-0020](../T-0020-mise-tasks/findings.md) |
+| C06 | Done | `mise run vscode:extensions` installs, although its bare name does not say so | [T-0020](../T-0020-mise-tasks/findings.md) |
 | C07 | Done | `docs/plans/migration/implementation.md` shows an unpinned Nix installer command | [T-0071](../T-0071-reproducible-bootstrap/ticket.md) |
-| C08 | P0 | The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | [T-0010](../T-0010-update-lifecycle/ticket.md) |
-| C09 | P0 | Comments in `ops/windows/` and `tests/windows/` name ADR-0020 and ADR-0035 as the contract, which moved | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
+| C08 | Done | The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | [T-0010](../T-0010-update-lifecycle/ticket.md) |
+| C09 | Done | Comments in `ops/windows/` and `tests/windows/` name ADR-0020 and ADR-0035 as the contract, which moved | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
 | C10 | Done | `tests/bash/starship-untracked.bats` test 6 fails, and failed before this review | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
 | C11 | P0 | Two extra Nix caches have no measured benefit | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
 | C12 | P0 | Pins for GitHub Actions, the installer and the WSL image have no owner or review date | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
@@ -458,7 +458,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md) | Terminal workspaces for AI agents: tmux, Herdr or Zellij | In trial | Owner | Use Herdr for five sessions and compare |
 | [0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md) | Linux memory limits, swap safety and workload isolation | Built, needs owner | Owner | Accept items 1, 4 and 7 |
 | [0055](../../../architecture/decisions/0055-linux-file-search-navigation-and-archives.md) | Linux file-name search and archive tools | Needs evidence | Agent | Test Vicinae file search first |
-| [0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md) | Linux disk usage tools | Needs evidence | Agent | Compare dua, gdu and ncdu on one read-only folder |
+| [0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md) | Linux disk usage tools | Needs owner | Owner | Accept: install nothing new |
 | [0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) | Linux screenshots and image editing | Needs evidence | Agent | Test Satty and Swappy against Flameshot |
 | [0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md) | Linux PDF viewing, annotation and page tools | Needs evidence | Agent | Test annotate, fill, save and reopen with dummy PDFs |
 | [0059](../../../architecture/decisions/0059-linux-system-resource-monitoring.md) | Linux system resource monitoring and diagnostics | Superseded | None | Replaced by ADR-0064 |
@@ -476,7 +476,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0071](../../../architecture/decisions/0071-office-suites-by-profile.md) | Office suites by profile and document preview | Needs owner | Owner | Confirm Office for work; then the personal trial starts |
 | [0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md) | TRIM on encrypted SSDs (LUKS discards) | Needs owner | Owner | Accept or refuse the TRIM privacy cost |
 | [0073](../../../architecture/decisions/0073-partial-sys-update-runs.md) | Partial sys-update runs: locked, maintenance and selected inputs | Needs owner | Owner | Allow measurement, then one locked mode |
-| [0074](../../../architecture/decisions/0074-command-names-and-safe-defaults.md) | Command names, previews and safe defaults | Needs owner | Owner | Adopt the naming rules |
+| [0074](../../../architecture/decisions/0074-command-names-and-safe-defaults.md) | Command names, previews and safe defaults | Partly built | Owner | Adopt the naming rules |
 | [0075](../../../architecture/decisions/0075-nix-binary-caches-and-trust.md) | Nix binary caches and trusted users | Built, needs owner | Owner | Decide whether your user belongs in `trusted-users` |
 | [0076](../../../architecture/decisions/0076-dependency-update-ownership.md) | Dependency updates: who updates what, and when | Needs owner | Owner | Accept a monthly review of other pins |
 | [0077](../../../architecture/decisions/0077-published-install-images.md) | Publishing ready-made WSL and ISO images | Needs owner | Owner | Agree not to publish images yet |

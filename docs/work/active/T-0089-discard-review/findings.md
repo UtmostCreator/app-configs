@@ -61,7 +61,7 @@ Not checked: macOS, Windows and WSL as running systems, `uninstall.sh --apply`, 
 | `ws-start` and `ws-health-once` repeat `ws` and `ws-health --once`; `ws-health-raw` is the older screen | R2: keep `monitor.sh --json`, because `ws-health` reads it |
 | `sys-update --last` does nothing | R2 |
 | `audit:ci`, `projects:health:json`, `nix:show`, `tools:*:list`, `detect-os-disks`, and the `bootstrap` task repeat another command | R2 |
-| `sys-update-log` exists only in fish, but messages name it in every shell | Later: `sys-update log` |
+| `sys-update-log` exists only in fish, but messages name it in every shell | Built: one script for every shell |
 | Two scripts can install Tailscale | Later: check the host that uses it first |
 | Nine suggested `sys-*` names and twelve suggested tasks | None needed; existing commands do these jobs |
 

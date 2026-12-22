@@ -25,11 +25,11 @@ documentation:
 # ADR-0055: Linux file-name search and archive tools
 Status: proposed · Date: 2026-12-08
 
-**Proposal:** test the file search that Vicinae already provides. Trial FSearch only if it falls short, and trial Ouch for everyday archives.
+**Proposal:** test the file search that Vicinae already provides. Trial FSearch only if it falls short. Do not install Ouch: run it once with `nix run nixpkgs#ouch` when a format is unfamiliar.
 
-**Why:** a second file indexer costs disk space and exposes file names twice. Archive commands differ for each format today.
+**Why:** a second file indexer costs disk space and exposes file names twice. Ouch passed its test, but there is no weekly need for it, as asked by [ADR-0085](0085-tool-selection-and-retirement.md).
 
-**Still open:** no tool has been measured, and the owner has approved nothing.
+**Still open:** file search is not measured, and the owner has approved nothing.
 
 Amends ADR-0028 (Linux archive tools). Amended by ADR-0079, which took over file managers on 2026-12-22. Duplicate finders moved to [ADR-0028](0028-files.md#linux-duplicate-finders-compared).
 
@@ -57,25 +57,38 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
-| [Ouch](https://github.com/ouch-org/ouch) | One interface, many/chained archive formats. | RAR extraction/listing only; encrypted and overwrite behaviour need testing. | Paper leader for interactive use. |
+| [Ouch](https://github.com/ouch-org/ouch) | One interface, many/chained archive formats. | RAR extraction/listing only. 7z archives lose symlinks and the executable bit. | Run on demand. |
 | [7-Zip](https://www.7-zip.org/) | Broad formats and specialised options. | Less uniform command syntax. | Retain compatibility. `linux-niri` has no `p7zip`, because it does not import `dev.nix`. |
 | [atool](https://www.nongnu.org/atool/) | Unified archive wrapper. | Several backend dependencies. | Comparator. |
 | [libarchive/bsdtar](https://www.libarchive.org/) | Established portable archive tools. | Less convenient varied interactive compression. | Retain script baseline. |
 
-## Scoring
+## Ouch measured on 2026-12-22
 
-Earlier paper estimates, not measurements, were FSearch 94/100 and Ouch 90/100. They did not include Vicinae. Final scores use the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and are not done.
+Version 0.8.3, with throw-away files. It was fetched, not installed.
+
+| Test | Result |
+| --- | --- |
+| tar.gz, tar.zst, tar.xz and zip, packed and unpacked | Identical: names with spaces and umlauts, the executable bit and a symlink |
+| 7z, packed and unpacked | The content is the same, but the symlink and the executable bit are lost. Use a tar format for programs and projects |
+| Archive with `../` or a symlink that points outside | Nothing was written outside. The bad zip unpacks no file and does not say so |
+| File already exists | It asks and does not overwrite without an answer |
+| Damaged zip, cut-off tar.gz | Exit code 1 |
+| Password | Unpacking and listing accept one. Do not use Ouch to encrypt: it was not proven that packing encrypts |
+
+FSearch has only an earlier paper estimate, which did not include Vicinae.
 
 ## Proposed decision
 
-Test Vicinae file search against the criteria below, then trial FSearch only for a named gap. Trial Ouch. Retain the existing command-line tools.
+Test Vicinae file search against the criteria below, then trial FSearch only for a named gap. Run Ouch on demand and do not declare it. Retain the existing command-line tools.
 
 Existing accepted owner decisions remain in force; this is a proposed refinement.
 
 ## Acceptance criteria and trial plan
 
-- [ ] P0: Scope indexing to approved roots; exclude secrets, /nix/store, caches and generated dependencies; no network indexing or automated deletion. Extract dummy archives without traversal, overwrites or uncontrolled expansion.
-- [ ] P1: Measure index build/size/RSS/refresh and cold/warm p50/p95 query latency on identical data. Verify that renamed and deleted files update in the results. Compare ZIP, 7z, tar.gz, tar.zst and encrypted fixtures with hashes.
+- [ ] P0: Scope indexing to approved roots; exclude secrets, /nix/store, caches and generated dependencies; no network indexing or automated deletion.
+- [x] P0: Unpack dummy archives without writing outside the folder and without overwriting. Limits for archives that expand to a huge size were not tested.
+- [ ] P1: Measure index build/size/RSS/refresh and cold/warm p50/p95 query latency on identical data. Verify that renamed and deleted files update in the results.
+- [x] P1: Compare zip, 7z, tar.gz, tar.zst and tar.xz with the original files.
 
 ## Consequences and rollback
 
@@ -85,11 +98,11 @@ Installation, defaults, permissions and removals remain deferred.
 
 ## Completion
 
-Unfinished comparison draft of 2026-12-08, not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision.
+The archive part is measured and the search part is not. This is not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision.
 
 ## Open decisions
 
 | Question | Recommended | Why |
 |---|---|---|
 | Is a dedicated file-search app wanted beside Vicinae? | Not unless Vicinae fails the test | It would be a second index of the same folders. |
-| Approve a trial of Ouch? | Yes, on disposable archives | It gives one command for common formats and changes no default. |
+| Leave Ouch out, and run it on demand? | Yes | It works, but there is no weekly need. |

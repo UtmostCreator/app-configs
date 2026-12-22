@@ -120,4 +120,4 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | U01 | P0 | Windows settings have no snapshot, apply or rollback step | T-0055 T4 and later steps pass on Windows | [ADR-0020](../../../architecture/decisions/0020-windows-safe-settings-snapshot-first.md) |
 | U02 | P0 | Windows telemetry settings and work-PC detection are not built | T-0055 T8 passes | [ADR-0035](../../../architecture/decisions/0035-windows-telemetry-reduction.md) |
 | U03 | P0 | The NVIDIA profile is not captured | It is exported from the Windows PC and reviewed | [ADR-0034](../../../architecture/decisions/0034-nvidia-3d-settings-as-code.md) |
-| C09 | P0 | Comments in `ops/windows/` and `tests/windows/` name ADR-0020 and ADR-0035 as the contract, which moved | They name the T-0055 specification | None |
+| C09 | P0 | **Done 2026-12-22:** the comments name the specification. The Windows tests were not run. Was: Comments in `ops/windows/` and `tests/windows/` name ADR-0020 and ADR-0035 as the contract, which moved | They name the T-0055 specification | None |

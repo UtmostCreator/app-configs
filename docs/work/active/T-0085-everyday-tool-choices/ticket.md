@@ -14,7 +14,7 @@ Source: local
 
 # T-0085: Test and choose the remaining everyday tools
 
-Status: proposed, P0 (written down only; no work has started)
+Status: proposed, P0 (disk usage and archive tools are measured; the rest has not started)
 
 ## Problem
 
@@ -24,7 +24,7 @@ Several ADRs compare tools but have no test result, so nobody can choose. Others
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| D10 | P0 | No disk usage tool is chosen | dua, gdu and ncdu are compared on one read-only folder | [ADR-0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md) |
+| D10 | P0 | **Done 2026-12-22:** compared and written down. The owner still has to accept the answer: install nothing new. Was: No disk usage tool is chosen | dua, gdu and ncdu are compared on one read-only folder | [ADR-0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md) |
 | D11 | P0 | No annotation tool is chosen for Wayland | Satty and Swappy are tested against Flameshot | [ADR-0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) |
 | D12 | P0 | No PDF editor is chosen | Annotate, fill, save and reopen pass with dummy files | [ADR-0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md) |
 | D13 | P0 | The Nix package finder has no measurements | Index size, speed and stale entries are measured in a guest | [ADR-0065](../../../architecture/decisions/0065-nix-package-discovery.md) |
@@ -37,7 +37,7 @@ Several ADRs compare tools but have no test result, so nobody can choose. Others
 
 ## Order of work
 
-1. Run the small tests with dummy files: disk usage ([ADR-0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md)), screenshots ([ADR-0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md)) and PDF editing ([ADR-0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md)).
+1. Run the small tests with dummy files: screenshots ([ADR-0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md)) and PDF editing ([ADR-0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md)).
 2. Measure the package finder in a guest ([ADR-0065](../../../architecture/decisions/0065-nix-package-discovery.md)).
 3. Use Herdr for five real sessions ([ADR-0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md)).
 4. Declare Beekeeper Studio ([ADR-0024](../../../architecture/decisions/0024-database-clients.md)) and IINA ([ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md)), after their open questions are answered.
@@ -49,6 +49,8 @@ New candidates, unless every current one fails. Office apps stay in [ADR-0071](.
 
 ## Next step
 
-**Agent:** the three tests with dummy files. They install nothing permanently.
+**Owner:** accept "install nothing new" in [ADR-0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md) and [ADR-0055](../../../architecture/decisions/0055-linux-file-search-navigation-and-archives.md).
+
+**Together at the screen:** the screenshot and PDF tests. They need someone who looks at the result, and they install nothing permanently.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

@@ -139,7 +139,7 @@ How are disks laid out, encrypted and cleaned?
 | [0038](0038-disko-nixos-anywhere-fresh-hosts.md) | **Disk layout for new NixOS installs (Disko, LUKS2).** Pinned Disko with a separate boot partition, LUKS2 and ext4 | decided-unverified | Partly built | 2026-11-22 | nixos |
 | [0051](0051-nixos-ext4-vs-btrfs.md) | **Filesystem for new NixOS installs: Btrfs over ext4.** ext4 stays the default until a real disk passes | decided-unverified | Built, checks open | 2026-12-03 | nixos |
 | [0072](0072-luks-trim-on-encrypted-disks.md) | **TRIM on encrypted SSDs (LUKS discards).** Allow TRIM through LUKS after a trial; off until the owner accepts the privacy cost | proposed | Needs owner | 2026-12-22 | nixos |
-| [0056](0056-linux-disk-usage-and-storage-investigation.md) | **Linux disk usage tools.** Compare dua, gdu and ncdu on the same folder | proposed | Needs evidence | 2026-12-08 | linux, nixos |
+| [0056](0056-linux-disk-usage-and-storage-investigation.md) | **Linux disk usage tools.** Install nothing new; run gdu on demand | proposed | Needs owner | 2026-12-08 | linux, nixos |
 | [0040](0040-macos-home-layout-and-cleanup-policy.md) | **macOS home folders and report-only cleanup.** Add Scratch and Archive; nothing is deleted automatically | proposed | Needs owner | 2026-11-20 | macos |
 
 ### Shell, editors and developer tools
@@ -151,7 +151,7 @@ What do I type in, edit with and build with?
 | [0017](0017-interactive-shell-fish-or-zsh.md) | **Interactive shell: fish as primary, on trial against zsh.** fish is the interactive shell on trial; zsh stays supported | trial | In trial | 2026-11-16 | linux, nixos, macos, wsl |
 | [0025](0025-terminal-environment.md) | **Terminal, multiplexer, prompt and font.** Ghostty, Windows Terminal, tmux and Starship as installed | proposed | Built, needs owner | 2026-11-16 | cross, windows |
 | [0053](0053-agent-aware-terminal-workspaces-herdr.md) | **Terminal workspaces for AI agents: tmux, Herdr or Zellij.** tmux stays the default; Herdr is on trial | trial | In trial | 2026-12-03 | linux, nixos, macos, wsl |
-| [0074](0074-command-names-and-safe-defaults.md) | **Command names, previews and safe defaults.** Keep known names; new commands preview first; no `just` | proposed | Needs owner | 2026-12-22 | cross |
+| [0074](0074-command-names-and-safe-defaults.md) | **Command names, previews and safe defaults.** One name each, `--dry-run` everywhere, no `just`; the naming rules wait for the owner | partly-decided | Partly built | 2026-12-22 | cross |
 | [0083](0083-command-output-standard.md) | **Command output: one format, and a reason for every output.** One format, six status words, and a reason for every output | partly-decided | Partly built | 2026-12-22 | cross |
 | [0008](0008-git-editor-per-host-profile.md) | **Git editor per host profile.** Neovim on WSL and Linux CLI hosts, `code --wait` elsewhere | decided-unverified | Selected, not built | 2026-11-15 | linux, macos, wsl |
 | [0026](0026-editors-and-ides.md) | **Code editors and IDEs by platform.** VS Code and Neovim, Android Studio on personal Linux, Notepad++ on Windows | partly-decided | Built, checks open | 2026-11-16 | cross, windows |
@@ -172,7 +172,7 @@ Which app do I use for this job?
 | [0027](0027-launcher-clipboard-windows-input-macos-ux.md) | **Launcher, clipboard, window and input tools by platform.** Raycast and PowerToys on Windows; macOS tools recorded as installed | partly-decided | Partly built | 2026-11-16 | cross, windows |
 | [0028](0028-files.md) | **Disk usage, duplicate finders and archives by platform.** GrandPerspective and WizTree for disk usage; duplicates and archives by platform | partly-decided | Built, checks open | 2026-11-16 | cross, windows |
 | [0079](0079-file-managers-by-platform.md) | **File managers by platform.** Double Commander is optional and stays until something stronger replaces it | partly-decided | Built, checks open | 2026-12-22 | cross, windows |
-| [0055](0055-linux-file-search-navigation-and-archives.md) | **Linux file-name search and archive tools.** fd, ripgrep and existing launcher search first | proposed | Needs evidence | 2026-12-08 | linux, nixos |
+| [0055](0055-linux-file-search-navigation-and-archives.md) | **Linux file-name search and archive tools.** Test the launcher search first; run Ouch on demand | proposed | Needs evidence | 2026-12-08 | linux, nixos |
 | [0036](0036-screenshots-media-images-and-pdf.md) | **Screenshots, media players, image editors and PDF apps per OS.** Flameshot, Preview, IINA and Paint.NET, by platform | partly-decided | Partly built | 2026-11-16 | cross, windows |
 | [0057](0057-wayland-screenshots-and-image-editing.md) | **Linux screenshots and image editing.** Keep Flameshot; test Satty and Swappy | proposed | Needs evidence | 2026-12-08 | linux, nixos |
 | [0058](0058-linux-document-and-pdf-productivity.md) | **Linux PDF viewing, annotation and page tools.** Keep Brave for reading; test Okular and PDF Arranger | proposed | Needs evidence | 2026-12-08 | linux, nixos |
@@ -204,7 +204,7 @@ For a new tool, follow [choosing, keeping and dropping tools](../../../.claude/r
 
 1. Search the frontmatter for overlap: `grep -l "windows" docs/architecture/decisions/0*.md`, or grep the `platforms:`, `permits:` and `forbids:` lines for your keywords.
 2. Read every related ADR found, and check whether yours amends or supersedes one.
-3. Add frontmatter (below) and one index row in the matching group, with the same status and a state. `tests/bash/adr-contract.bats` checks the required fields and the row.
+3. Copy the [template](../../shared/templates/adr.template.md) and add one index row in the matching group, with the same status and a state. `tests/bash/adr-contract.bats` checks the fields and the row. `python3 ops/check-adr-layout.py` counts the required parts in all records.
 4. An ADR numbered above 19 with the `windows` platform must cite ADR-0019 in `amends` or `related`, and needs an explicit owner decision. Earlier ADRs are not retro-required to cite ADR-0019 unless it amends them.
 
 ## Frontmatter

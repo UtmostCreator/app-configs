@@ -115,4 +115,4 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| C08 | P0 | The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | The output is aligned and tested | None |
+| C08 | P0 | **Done 2026-12-22:** a name of 24 or more characters ran into its version. Covered by `update-version-report.bats`. Was: The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | The output is aligned and tested | None |

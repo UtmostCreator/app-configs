@@ -1,7 +1,7 @@
 ---
 adr: 74
 title: "Command names, previews and safe defaults"
-status: proposed
+status: partly-decided
 date: 2026-12-22
 platforms: [cross]
 areas: [commands, mise, shell, naming]
@@ -15,7 +15,7 @@ documentation:
   schema_version: 1
   id: ADR-0074
   kind: adr
-  status: proposed
+  status: partly-decided
   summary: "One naming standard for repo tasks, machine commands and workspace commands"
   review:
     approval_ref: unknown
@@ -23,28 +23,39 @@ documentation:
 ---
 
 # ADR-0074: Command names, previews and safe defaults
-Status: proposed · Date: 2026-12-22 · Cites: [ADR-0014](0014-tool-stack-recap.md) (mise owns tasks), [T-0020](../../work/active/T-0020-mise-tasks/ticket.md) (rollout)
+Status: partly-decided · Date: 2026-12-22 · Cites: [ADR-0014](0014-tool-stack-recap.md) (mise owns tasks), [T-0020](../../work/active/T-0020-mise-tasks/ticket.md) (rollout)
+
+**Decision:** `sys-update` and `sys-cleanup` accept `--dry-run` on every computer, `cleanup:gc` is gone, and second names are removed.
 
 **Proposal:** keep the well-known command names, give each family one job, and make every new command preview unless its name says it acts.
 
-**Why:** the same word means different things today. `mise run update` only reports, while the shell command `sys-update` applies after a prompt, and on `linux-niri` it only reports again.
+**Why:** one word had several meanings. `mise run update` only reported, while `sys-update` applies after a prompt, and on `linux-niri` it only reports.
 
-**Still open:** the owner has not approved the standard or the three changes below. ADR-0014 decides which tool owns tasks; this record decides how commands are named and behave. T-0020 builds it.
+**Still open:** the owner has not approved the eight naming rules. The changes are built and tested on Linux, not on a Mac, and are not active yet. ADR-0014 decides which tool owns tasks; this record decides how commands are named and behave. T-0020 builds it.
 
 ## Context
 
-Behaviour below was read from the source on 2026-12-22, not run.
+Behaviour in the source on 2026-12-22:
 
-| You type | Standalone hosts | Installed `linux-niri` | Matching mise task |
-| --- | --- | --- | --- |
-| `sys-update` | Applies after a prompt | Reports; `--apply` changes | `update` reports |
-| `sys-cleanup` | Applies after a prompt | Reports; `--apply` changes | `cleanup` reports |
-| `sys-cleanup --gc` | Removes aged generations | Refused with exit 2 | `cleanup:gc` applies without a prompt |
-| `sys-install` | Applies | Builds the system | `install` applies |
+| You type | Standalone hosts | Installed `linux-niri` |
+| --- | --- | --- |
+| `sys-update` | Applies after a prompt | Reports; `--apply` changes |
+| `sys-cleanup` | Applies after a prompt | Reports; `--apply` changes |
+| `sys-cleanup --gc` | Asks, then removes aged generations | Refused with exit 2 |
+| `sys-install` | Applies | Builds the system |
+| any of the first two with `--dry-run` | Reports | Reports |
 
-Sources: `home/dot_config/fish/conf.d/dotfiles.fish.tmpl`, `nix/hosts/linux-niri/maintenance.sh`, `ops/cleanup.sh` and `mise.toml`.
+The mise tasks that repeated these commands are gone. Each `sys-*` command is one script in `home/dot_local/bin`, the same in fish, zsh and bash.
 
-The Niri refusal of `--gc` protects retained generations ([ADR-0063](0063-nixos-recovery-retention.md)). Keep the guard and explain it in the message.
+Sources: `home/dot_local/bin/`, `nix/hosts/linux-niri/maintenance.sh` and `ops/cleanup.sh`.
+
+The Niri refusal of `--gc` protects retained generations ([ADR-0063](0063-nixos-recovery-retention.md)). The guard stays, and its message says why.
+
+## Owner decisions
+
+On 2026-12-22 the owner sent an answer that begins "I would approve O2–O9 and R1–R5, but with several acceptance conditions". In [T-0089](../../work/active/T-0089-discard-review/ticket.md#approved-on-2026-12-22), O3 is `--dry-run`, R2 the second names and R3 the removal of `cleanup:gc`.
+
+Later the same day the owner asked to "possibly start command imolementation changes where we identified stronger command stack list and names". That starts the work. It does not answer the open questions below.
 
 ## Proposed decision
 
@@ -67,13 +78,13 @@ The Niri refusal of `--gc` protects retained generations ([ADR-0063](0063-nixos-
 
 ### Changes worth their cost
 
-The second and third rows are the earlier proposal. The [review of 2026-12-22](#review-of-2026-12-22) recommends something simpler for both.
-
-| Change | Compatibility | Priority |
+| Change | Compatibility | State |
 | --- | --- | --- |
-| `vscode:extensions` becomes `vscode:extensions:install`, because the bare name installs | Keep the old name as a hidden task for one release cycle | P1 |
-| `cleanup:gc` becomes a preview, with `cleanup:gc:apply` to act, because it removes rollback generations | The old behaviour needs the new name; update callers and docs together | P1 |
-| Add `ws-logs-stop`, `ws-stack-stop` and `ws-frontend-stop` | Keep `ws-stop-*`; add to fish and zsh together | P2 |
+| `vscode:extensions` becomes `vscode:extensions:install`, because the bare name installs | The old name works as a hidden task until 2027-03-22 | Built |
+| `--dry-run` in `sys-update` and `sys-cleanup` | Defaults stay | Built |
+| `cleanup:gc` is removed | `sys-cleanup --gc` asks first | Built |
+| Second names are removed, with the fish copies of `sys-*`, `sys-update --last` and two `tools:*:list` tasks | None; one name each | Built |
+| `sys-update-log` works in every shell | Same name and output | Built |
 
 Do not rename `sys-update`, `sys-install`, `sys-setup`, `sys-readiness` or `sync:apply`. Documents, tests and VM scripts use them widely.
 
@@ -88,10 +99,8 @@ Do not rename `sys-update`, `sys-install`, `sys-setup`, `sys-readiness` or `sync
 | Point | Result |
 | --- | --- |
 | New names such as `sys-status` or `sys-diff` | None. Existing commands do these jobs |
-| One safe way to preview | Accept `--dry-run` in `sys-update` and `sys-cleanup` on every computer. Defaults stay |
-| `cleanup:gc` | Now recommended: **remove it** and use `sys-cleanup --gc`, which asks first. This replaces the preview proposed above |
-| `ws-logs-stop` and the two similar names | Now recommended: do not add them. The commands exist already |
-| Second names | Remove about 19, listed in the ticket |
+| `ws-logs-stop` and the two similar names | Not added. The commands exist already |
+| Everything else | See the table above |
 
 ## Comparison
 
@@ -105,20 +114,19 @@ Do not rename `sys-update`, `sys-install`, `sys-setup`, `sys-readiness` or `sync
 
 - **Contract tests:** a test fails when a new mise task has no description, or passes `--yes` without saying "no prompt".
 - **Same meaning on every host:** the README table states what each bare `sys-*` command does on `linux-niri`.
-- **No surprise change:** `cleanup:gc` is gone, or, if the owner keeps it, a Bats test proves that it removes nothing and prints the apply command.
+- **Removed names stay away:** `tests/bash/retired-names.bats` finds none in code or docs.
+- **One source:** `tests/bash/sys-commands.bats` finds no shell copy of a `sys-*` command.
 - **Old names work:** the hidden `vscode:extensions` task calls the new one.
 
 ## Consequences and rollback
 
-New commands become predictable. The cost is a few extra compatibility names. Each change can be reverted alone, because the scripts under `ops/` do not change their own flags.
+New commands become predictable. The cost is one hidden old name and new habits for the removed ones. Each change can be reverted alone, because the scripts under `ops/` do not change their own flags.
 
 ## Open decisions
 
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Adopt the eight naming rules for new commands? | Yes | They cost nothing until a command is added |
-| Remove `cleanup:gc`, or make it preview first? | Remove it | It deletes rollback generations without a prompt, and `sys-cleanup --gc` already asks |
-| Accept `--dry-run` in `sys-update` and `sys-cleanup` everywhere? | Yes | One preview that works on each computer, without changing a habit |
 | Should bare `sys-update` keep applying on standalone hosts? | Yes, for now | It already asks first, and changing a daily habit needs its own trial |
 
 ## Sources

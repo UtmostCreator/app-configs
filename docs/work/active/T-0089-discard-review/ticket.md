@@ -47,7 +47,7 @@ The owner said yes to O2 to O9 and R1 to R5. R6 is put off.
 | Batch | State |
 | --- | --- |
 | O2 to O9, R1, R2, R3, R5 | Built and tested on Linux. Not run on macOS, not active yet |
-| R2, left over | Five fish copies of `sys-*` commands, `sys-update --last`, and the tasks `tools:optional:list` and `tools:observability:list`. The raw health screen has no short name now: `bash ops/projects/health/monitor.sh` |
+| R2, second part | Also built: the fish copies of `sys-*`, `sys-update --last` and two `tools:*:list` tasks are gone, and `sys-update-log` works in every shell. The raw health screen has no short name now: `bash ops/projects/health/monitor.sh` |
 | R4 | Nothing is closed yet. T-0038 can be archived, but its index row is in a file another session has open. T-0035 can move into T-0040 later. The other nine have open points, so they stay |
 | R6 | Put off |
 

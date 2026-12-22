@@ -103,8 +103,8 @@ Suggested wording is in the [findings](findings.md#proposed-wording). The first 
 
 | Fix | Commit |
 | --- | --- |
-| O1 and C20: `sync:apply` and `hms` stop on the Niri laptop and name `sys-update --apply` | `b9207d55`, together with the app profiles |
-| Weekly timers no longer delete generations by age | `f3f04934` |
+| O1 and C20: `sync:apply` and `hms` stop on the Niri laptop and name `sys-update --apply` | `a5e967d1`, together with the app profiles |
+| Weekly timers no longer delete generations by age | `8e869e06` |
 | CI had no Lefthook, so a test failed with a misleading message | `813ec4d8` |
 | `KEEP_DAYS=0` was accepted and would drop every older generation | `959e284d` |
 | `uninstall --apply --yes` stopped at a hidden second question | `959e284d` |

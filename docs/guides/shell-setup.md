@@ -53,7 +53,7 @@ Source files live in `home/` under the chezmoi tree.
 | --- | --- |
 | `home/dot_config/fish/config.fish.tmpl` | `~/.config/fish/config.fish` (primary) |
 | `home/dot_config/fish/conf.d/ssh-agent.fish` | `~/.config/fish/conf.d/ssh-agent.fish` |
-| `home/dot_config/fish/conf.d/dotfiles.fish.tmpl` | `~/.config/fish/conf.d/dotfiles.fish` (sys-* functions) |
+| `home/dot_config/fish/conf.d/dotfiles.fish.tmpl` | `~/.config/fish/conf.d/dotfiles.fish` (`syscd`; the `sys-*` commands are in `~/.local/bin`) |
 | `home/dot_bashrc.tmpl` | `~/.bashrc` (exec-into-fish + fallback) |
 | `home/dot_zshrc.tmpl` | `~/.zshrc` (zsh, still supported) |
 | `home/dot_zprofile.tmpl` | `~/.zprofile` |

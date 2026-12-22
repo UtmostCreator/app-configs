@@ -951,15 +951,17 @@ render() { # render <template> <out>
     refute_log '^(home-manager|darwin-rebuild)|^chezmoi( --source=[^ ]+)? apply( |$)'
 }
 
-@test "wrapper: the fish sys-update always adds --apply, and sys-update --selection-diff still runs the diff, not an apply" {
+@test "wrapper: in fish, sys-update is the same script, and sys-update --selection-diff still runs the diff, not an apply" {
     command -v fish >/dev/null || skip "fish not installed"
     command -v chezmoi >/dev/null || skip "chezmoi not installed"
     : >"$BATS_TEST_TMPDIR/chezmoi.toml"
     render home/dot_config/fish/conf.d/dotfiles.fish.tmpl "$BATS_TEST_TMPDIR/dotfiles.fish"
-    grep -q 'update-all.sh" --apply \$argv' "$BATS_TEST_TMPDIR/dotfiles.fish"
     fish -n "$BATS_TEST_TMPDIR/dotfiles.fish"
+    mkdir "$BATS_TEST_TMPDIR/wrappers"
+    render home/dot_local/bin/executable_sys-update.tmpl "$BATS_TEST_TMPDIR/wrappers/sys-update"
+    chmod +x "$BATS_TEST_TMPDIR/wrappers/sys-update"
     install_gen committed
-    run --separate-stderr env HOME="$HOME_T" PATH="$TPATH" HOST_PROFILE=linux-desktop USER="$UNAME" \
+    run --separate-stderr env HOME="$HOME_T" PATH="$BATS_TEST_TMPDIR/wrappers:$TPATH" HOST_PROFILE=linux-desktop USER="$UNAME" \
         SYS_UPDATE_STATE_DIR="$STATE" REAL_GIT="$REAL_GIT" \
         timeout 120 fish --no-config -c "source $BATS_TEST_TMPDIR/dotfiles.fish; sys-update --selection-diff"
     [ "$status" -eq 0 ]

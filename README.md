@@ -142,7 +142,7 @@ Rationale and boundaries: [`tool-ownership.md`](docs/architecture/tool-ownership
 | `bash ops/update-all.sh` | no | Report the full update plan |
 | `sys-update` | **yes** | Update apps, CLI packages, dotfiles and hooks |
 | `sys-update rollback` | **yes** | Undo an update. The effect differs on the Niri laptop and the Mac: [which undo do I need?](docs/reference/glossary.md#which-undo-do-i-need) |
-| `sys-update-log` | no | Show the last update run's log (fish) |
+| `sys-update-log` | no | Show the last update run's log |
 | `sys-setup` / `sudo sys-setup --apply` | no / **yes** | Preview / apply the NixOS system layer and rebuild |
 | `sys-backup projects` | no | List Git projects with work that may exist only on this computer; uses no network, so it cannot see what a server has now. Backups are not built yet |
 | `sys-cleanup` | **yes** | De-dup the Nix store and prune caches; keeps all rollbacks |
@@ -156,6 +156,10 @@ Rationale and boundaries: [`tool-ownership.md`](docs/architecture/tool-ownership
 | `mise run audit` | no | CI gate + restsift checks + live machine checks; PASS/WARN/FAIL, exit 1 on FAIL. See [`bug-detection.md`](docs/reference/bug-detection.md) |
 | `bash ops/audit.sh --ci` / `mise run audit:deep` / `audit:live` | no | Only the deterministic gate / restsift arch, refactor, dupes, shell, history (needs `res`) / read-only checks of this machine (also a weekly user timer) |
 | `bash ops/uninstall.sh [--apply]` | no / **yes** | Report / remove; never removes Nix or snapshots |
+
+Add `--dry-run` to `sys-update` or `sys-cleanup` to preview on any computer. On the
+installed Niri laptop both only report until you add `--apply`, and
+`sys-cleanup --gc` is refused, because it could delete the only working system.
 
 Each `sys-*` command wraps an `ops/*.sh` script. Before `sys-*` is on your PATH
 (first install), run the script: `bash ops/install.sh`. Optional extras

@@ -48,7 +48,8 @@ entry_scripts() {
                 -e 's#\$\{?(WS_HEALTH_DIR)\}?#ops/projects/health#g' \
                 -e 's#\$\{?(DOTFILES_DIR|dots)\}?/##g' "$f" |
                 grep -oE '(^|[^A-Za-z0-9_./-])(ops|scripts)/[A-Za-z0-9_./-]+\.sh' |
-                grep -oE '(ops|scripts)/[A-Za-z0-9_./-]+\.sh'
+                grep -oE '(ops|scripts)/[A-Za-z0-9_./-]+\.sh' ||
+                true # a file that calls no script must not end the loop under set -e
         done
     } | grep -v '^ops/lib/' | sort -u |
         while IFS= read -r s; do [ -f "$root/$s" ] && printf '%s\n' "$s"; done

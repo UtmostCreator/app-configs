@@ -42,7 +42,7 @@ Workflow:
 
    ```bash
    mise run vscode:extensions:dry-run
-   mise run vscode:extensions
+   mise run vscode:extensions:install
    ```
 
 ## Export your current list

@@ -437,7 +437,8 @@ STUB
   if command -v fish >/dev/null; then
     chezmoi --config "$BATS_TEST_TMPDIR/chezmoi.toml" --source "$REPO_ROOT/home" execute-template \
       --file "$REPO_ROOT/home/dot_config/fish/conf.d/dotfiles.fish.tmpl" >"$BATS_TEST_TMPDIR/dotfiles.fish"
-    run env PATH="$STUBS:$PATH" fish --no-config -c "source $BATS_TEST_TMPDIR/dotfiles.fish; sys-cleanup --gc" </dev/null
+    chmod +x "$BATS_TEST_TMPDIR/sys-cleanup"
+    run env PATH="$STUBS:$BATS_TEST_TMPDIR:$PATH" fish --no-config -c "source $BATS_TEST_TMPDIR/dotfiles.fish; sys-cleanup --gc" </dev/null
     [ "$status" -eq 1 ]
     [[ "$output" == *"Aborted: nothing was changed."* ]]
   fi

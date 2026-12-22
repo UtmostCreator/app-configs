@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Show the log of the newest sys-update run. Read-only.
+set -euo pipefail
+
+case "${1:-}" in
+  '') ;;
+  -h|--help) echo "usage: sys-update-log   show the log of the newest sys-update run"; exit 0 ;;
+  *) echo "sys-update-log: unknown argument: $1 (try --help)" >&2; exit 2 ;;
+esac
+
+# Same location rule as ops/update-all.sh.
+state="${SYS_UPDATE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/sys-update}"
+# Run names are UTC times, so the last name is the newest run.
+newest=""
+for log in "$state"/runs/*.log; do
+  if [[ -f "$log" ]]; then newest="$log"; fi
+done
+if [[ -z "$newest" ]]; then
+  echo "no sys-update runs recorded yet"
+  exit 1
+fi
+exec less -R -- "$newest"

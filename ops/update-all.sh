@@ -396,7 +396,6 @@ for arg in "$@"; do
     --verbose|-v)  VERBOSE=1 ;;
     --selection-diff) SELECTION_DIFF=1 ;;
     --json)        JSON_OUT=1 ;;
-    --last)        : ;;  # accepted for `rollback --last` symmetry
     -h|--help)     awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) printf 'sys-update: unknown argument: %s (try --help)\n' "$arg" >&2; exit 2 ;;
   esac

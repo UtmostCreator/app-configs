@@ -218,9 +218,15 @@ bash ops/install-git-hooks.sh
 bash ops/install-git-hooks.sh --check
 """
 
-[tasks."vscode:extensions"]
+[tasks."vscode:extensions:install"]
 description = "Install curated VS Code extensions shipped with this config"
 run = "bash ops/vscode-extensions.sh"
+
+# Old name, kept until 2027-03-22.
+[tasks."vscode:extensions"]
+description = "Old name of vscode:extensions:install"
+hide = true
+run = "mise run vscode:extensions:install"
 
 [tasks."vscode:extensions:dry-run"]
 description = "Preview missing curated VS Code extensions"
@@ -300,18 +306,6 @@ echo "Binaries are available via mise shims (mise activate <shell>) on next shel
 echo "or run them directly under $HOME/.local/share/mise/shims/."
 """
 
-[tasks."tools:optional:list"]
-description = "List the opt-in convenience tools and their install state"
-run = """
-for tool in dive fx gum; do
-  if command -v "$tool" >/dev/null 2>&1; then
-    printf '  %-8s %s\\n' "$tool" "$(command -v "$tool")"
-  else
-    printf '  %-8s missing (run: mise run tools:optional:install)\\n' "$tool"
-  fi
-done
-"""
-
 # Home Manager supplies promptfoo. Install the Phoenix CLI and MCP server
 # through mise's npm backend so they can use a writable user prefix.
 # Their selections live in conf.d/observability-tools.toml.
@@ -336,22 +330,6 @@ echo
 echo "Done. Pins written to $config_file."
 echo "Binaries (px, phoenix-cli, pxi) are available via mise shims on next shell start,"
 echo "or run them directly under $HOME/.local/share/mise/shims/."
-"""
-
-[tasks."tools:observability:list"]
-description = "List the observability tools and their install state"
-run = """
-for tool in promptfoo px phoenix-cli; do
-  if command -v "$tool" >/dev/null 2>&1; then
-    printf '  %-12s %s\\n' "$tool" "$(command -v "$tool")"
-  else
-    case "$tool" in
-      promptfoo) hint='home-manager switch (nix/modules/home/dev.nix)' ;;
-      *)         hint='mise run tools:observability:install' ;;
-    esac
-    printf '  %-12s missing (run: %s)\\n' "$tool" "$hint"
-  fi
-done
 """
 
 # ─── Project orchestrator (opt-in) ──────────────────────────────────────────

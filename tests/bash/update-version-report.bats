@@ -133,3 +133,16 @@ report() {
   [[ "$empty_part" != *"unavailable"* ]]
   [[ "$failed_part" == *"unavailable"* ]]
 }
+
+@test "a long package name keeps a space before its version" {
+  long=a-package-name-of-24-chars
+  [ "${#long}" -ge 24 ]
+  run bash -c '
+    source "$1/ops/update-version-report.sh"
+    render_package_delta "Tools" "$(printf "%s\t1.0\n%s-old\t3.0" "$2" "$2")" "$(printf "%s\t1.1\n%s-new\t2.0" "$2" "$2")" 1
+  ' _ "$REPO_ROOT" "$long"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"$long 1.0 → 1.1"* ]]
+  [[ "$output" == *"$long-new 2.0"* ]]
+  [[ "$output" == *"$long-old 3.0"* ]]
+}

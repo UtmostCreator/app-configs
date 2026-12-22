@@ -76,9 +76,9 @@ mise_versions() {
 _uvr_rows() {
   awk -F '\t' -v kind="$1" '
     $1 != kind { next }
-    kind == "upgraded" { printf "      %-24s%s → %s\n", $2, ($3 == "" ? "∅" : $3), $4; next }
-    kind == "added"    { printf "      %-24s%s\n", $2, $4; next }
-                       { printf "      %-24s%s\n", $2, $3 }
+    kind == "upgraded" { printf "      %-23s %s → %s\n", $2, ($3 == "" ? "∅" : $3), $4; next }
+    kind == "added"    { printf "      %-23s %s\n", $2, $4; next }
+                       { printf "      %-23s %s\n", $2, $3 }
   '
 }
 

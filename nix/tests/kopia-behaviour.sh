@@ -10,7 +10,7 @@ cd "$W"
 [[ -z "$(ls -A)" ]] || { echo "FAIL  the folder must be empty: $W" >&2; exit 2; }
 export HOME="$W/home" XDG_CONFIG_HOME="$W/home/.config" XDG_CACHE_HOME="$W/home/.cache"
 export KOPIA_CHECK_FOR_UPDATES=false KOPIA_PERSIST_CREDENTIALS_ON_CONNECT=false
-unset DBUS_SESSION_BUS_ADDRESS
+unset DBUS_SESSION_BUS_ADDRESS KOPIA_CACHE_DIRECTORY
 mkdir -p "$HOME" src/sub
 
 k() { # k REPOSITORY_CONFIG ARGS...
@@ -130,6 +130,20 @@ quiet k b repository connect filesystem --path="$W/r2" "${uncached[@]}"
 expect "the copy has the same repository ID" "$(repo_id b)" "$(repo_id a)"
 expect "the copy passes a full check on its own" "$(full_check b)" 0
 
+echo "# Read-only connection"
+quiet k ro repository connect filesystem --readonly --path="$W/r1" "${uncached[@]}"
+blobs="$(state r1; hashes r1)"
+expect "a read-only connection can check every file" "$(full_check ro)" 0
+expect "a read-only connection can restore" "$(rc k ro snapshot restore "$root" "$W/ro-restore")" 0
+nonzero "a read-only connection cannot back up" "$(rc k ro snapshot create src)"
+nonzero "a read-only connection cannot pin" "$(rc k ro snapshot pin "$new_id" --add no)"
+expect "the repository files did not change" "$([[ "$(state r1; hashes r1)" == "$blobs" ]] && echo same)" same
+expect "the saved settings have no cache and are read-only" "$(jq -c '[.caching, .readonly]' ro.config)" '[{},true]'
+export KOPIA_CACHE_DIRECTORY="$W/env-cache"
+nonzero "a cache folder from the environment breaks the check, so unset it" "$(full_check ro)"
+unset KOPIA_CACHE_DIRECTORY
+
+echo "# Wrong repository and damage"
 mkdir other
 quiet k o repository create filesystem --path="$W/other"
 expect "another repository has another ID" "$([[ "$(repo_id o)" != "$(repo_id a)" ]] && echo differs)" differs

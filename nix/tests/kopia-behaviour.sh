@@ -29,16 +29,22 @@ expect() { # expect WHAT ACTUAL EXPECTED
     failed=1
   fi
 }
+# A check through a connection without a cache reads the disk every time.
+uncached=(--content-cache-size-mb=0 --metadata-cache-size-mb=0)
+full_check() { rc k "$1" snapshot verify --verify-files-percent=100; }
+repo_id() { k "$1" repository status --json 2>>"$W/kopia.log" | jq -r .uniqueIDHex; }
+hashes() { (cd "$1" && find . -type f -exec sha256sum {} + | sort -k2); }
 nonzero() { if [[ "$2" == 0 ]]; then expect "$1" "exit 0" "a failure"; else expect "$1" ok ok; fi; }
 # Size, change times and inode of every file. ctime also moves when a program
 # puts the old modification time back.
 state() { find "$1" -type f -printf '%P\t%s\t%T@\t%C@\t%i\n' | sort; }
-damage() { # overwrite bytes inside every data blob of a repository copy
+damage() { # overwrite bytes inside every data blob; sync-to names folders p5f, not p/5f3
   local blob n=0
   while IFS= read -r blob; do
+    chmod u+w "$blob"
     printf 'XXXXXXXX' | dd of="$blob" bs=1 seek=1000 conv=notrunc 2>/dev/null
     n=$((n + 1))
-  done < <(find "$1" -type f -path "$1/p*" -size +2k)
+  done < <(find "$1" -type f -path "$1/p*" -size +100k)
   ((n > 0)) || { echo "FAIL  no data blob was damaged; the test proves nothing" >&2; exit 1; }
 }
 
@@ -56,6 +62,7 @@ k a snapshot list src --json >list.json 2>>kopia.log
 new_id="$(jq -r --arg r "$root" '.[] | select(.rootEntry.obj == $r) | .id' list.json)"
 expect "a pin changes the snapshot ID" "$([[ "$new_id" != "$id" ]] && echo changed)" changed
 nonzero "the old snapshot ID no longer works" "$(rc k a snapshot verify "$id")"
+expect "the pin is on the new ID" "$(jq -r --arg i "$new_id" '.[] | select(.id == $i) | .pins | join(" ")' list.json)" approved-1
 expect "the root ID finds the pinned snapshot" "$(rc k a snapshot verify --verify-files-percent=100 "$new_id")" 0
 
 for n in 2 3 4 5 6; do
@@ -80,6 +87,8 @@ expect "--no-overwrite-files keeps the file" "$(cat over/a.txt)" mine
 expect "one file restores from a folder snapshot" "$(rc k a snapshot restore "$root/sub/copy.bin" "$W/new/copy.bin")" 0
 expect "the restored file is identical" "$(cmp new/copy.bin src/big.bin && echo same)" same
 
+expect "SHA-256 of the whole restored folder matches" "$(quiet k a snapshot restore "$root" "$W/all" && [[ "$(hashes src | grep -v ' ./a.txt$')" == "$(hashes all | grep -v ' ./a.txt$')" ]] && echo same)" same
+
 echo "# Files that change or cannot be read"
 mkdir live
 head -c 200000000 /dev/zero >live/big
@@ -97,6 +106,7 @@ k a snapshot create live --json >live.json 2>live.log || status=$?
 touch stop
 wait "$writer"
 expect "a file changing during the backup gives no error" "$status $(jq -r '.stats.errorCount // 0' live.json)" "0 0"
+expect "the changed file kept its size and date" "$(stat -c %s live/big) $([[ live/big -nt stamp || live/big -ot stamp ]] || echo same-date)" "200000000 same-date"
 expect "comparing file states before and after finds the change" "$(state live | cmp -s before - || echo changed)" changed
 
 if [[ "$(id -u)" != 0 ]]; then
@@ -116,24 +126,42 @@ mkdir r2
 nonzero "--must-exist also stops at an empty folder" "$(rc k a repository sync-to filesystem --path="$W/r2" --must-exist)"
 expect "the first copy works without --must-exist" "$(rc k a repository sync-to filesystem --path="$W/r2")" 0
 expect "later copies work with --must-exist" "$(rc k a repository sync-to filesystem --path="$W/r2" --must-exist)" 0
-quiet k b repository connect filesystem --path="$W/r2"
-expect "the copy passes a full check on its own" "$(rc k b snapshot verify --verify-files-percent=100)" 0
+quiet k b repository connect filesystem --path="$W/r2" "${uncached[@]}"
+expect "the copy has the same repository ID" "$(repo_id b)" "$(repo_id a)"
+expect "the copy passes a full check on its own" "$(full_check b)" 0
+
+mkdir other
+quiet k o repository create filesystem --path="$W/other"
+expect "another repository has another ID" "$([[ "$(repo_id o)" != "$(repo_id a)" ]] && echo differs)" differs
+nonzero "sync-to refuses a different repository" "$(rc k a repository sync-to filesystem --path="$W/other")"
 
 cp -a r1 r3
 damage r3
-quiet k c repository connect filesystem --path="$W/r3"
+quiet k c repository connect filesystem --path="$W/r3" "${uncached[@]}"
 expect "the default check misses damaged data" "$(rc k c snapshot verify)" 0
-nonzero "the full check finds damaged data" "$(rc k c snapshot verify --verify-files-percent=100)"
+nonzero "the full check finds damaged data" "$(full_check c)"
 mkdir r4
 expect "sync-to copies damaged data without an error" "$(rc k c repository sync-to filesystem --path="$W/r4")" 0
-quiet k d repository connect filesystem --path="$W/r4"
-nonzero "the full check finds the damage in that copy" "$(rc k d snapshot verify --verify-files-percent=100)"
-expect "an earlier good copy is still good" "$(rc k b snapshot verify --verify-files-percent=100)" 0
+quiet k d repository connect filesystem --path="$W/r4" "${uncached[@]}"
+nonzero "the full check finds the damage in that copy" "$(full_check d)"
+expect "an earlier good copy is still good" "$(full_check b)" 0
 
 echo "# Password"
 quiet k a repository change-password --new-password=dummy-new
 expect "an earlier copy still opens with the old password" "$(rc k e repository connect filesystem --path="$W/r2")" 0
 PW=wrong
 nonzero "a wrong password does not open it" "$(rc k f repository connect filesystem --path="$W/r2")"
+PW=dummy-one
+
+echo "# Damage after a good check"
+quiet k g repository connect filesystem --path="$W/r2"
+expect "a connection with a cache passes on good data" "$(full_check g)" 0
+damage r2
+expect "that connection still passes on damaged data" "$(full_check g)" 0
+nonzero "a connection without a cache finds the damage" "$(full_check b)"
+PW=dummy-new
+expect "copying again reports success" "$(rc k a repository sync-to filesystem --path="$W/r2" --must-exist)" 0
+PW=dummy-one
+nonzero "copying again does not repair the damage" "$(full_check b)"
 
 exit "$failed"

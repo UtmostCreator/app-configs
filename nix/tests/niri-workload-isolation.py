@@ -189,6 +189,95 @@ def run_workload_isolation(machine, user, password):
         assert_session_alive()
         machine.succeed(f"systemctl {manager} stop niri-isolation-leaf.service")
 
+    # T-0069, ADR-0069: the warn-only monitor, started by its own timer.
+    monitor = "memory-pressure-monitor"
+    monitor_state = f"/home/{user}/.local/state/{monitor}"
+
+    def monitor_log(since):
+        return machine.succeed(
+            f"journalctl --no-pager -o cat --since=@{since} _SYSTEMD_USER_UNIT={monitor}.service"
+        )
+
+    def guest_time():
+        return int(machine.succeed("date +%s").strip())
+
+    def leaf_oom(name):
+        # A finite 128 MiB allocation against a 32 MiB unit.
+        machine.fail(
+            f"systemd-run {manager} --unit={name} --slice=app-terminals.slice --wait --collect "
+            "-p MemoryMax=32M -p MemorySwapMax=0 "
+            f"-- {python} -c 'x = [bytes([1]) * 1048576 for _ in range(128)]'"
+        )
+
+    def sample_once():
+        since = guest_time()
+        machine.succeed(f"systemctl {manager} start {monitor}.service")
+        return monitor_log(since)
+
+    with subtest("the memory monitor runs from its timer and reports the leaf OOM in the journal"):
+        machine.succeed(f"systemctl {manager} is-active {monitor}.timer")
+        machine.wait_until_succeeds(
+            f"journalctl --no-pager -o cat _SYSTEMD_USER_UNIT={monitor}.service | grep -q 'Detected memcg kernel OOM'",
+            timeout=timedelta(seconds=100),
+        )
+        # Stock Niri has no notification daemon.
+        machine.wait_until_succeeds(
+            f"journalctl --no-pager -o cat _SYSTEMD_USER_UNIT={monitor}.service "
+            "| grep -q 'notification journal-only: notification service unavailable'",
+            timeout=timedelta(seconds=30),
+        )
+        machine.succeed(f"test -d /proc/{tab_shell}")
+        assert_session_alive()
+
+    with subtest("the memory monitor stays small and keeps its evidence private"):
+        machine.wait_until_succeeds(
+            f"systemctl {manager} show {monitor}.service -p ActiveState --value | grep -qx inactive",
+            timeout=timedelta(seconds=45),
+        )
+        used = dict(
+            line.split("=", 1)
+            for line in machine.succeed(
+                f"systemctl {manager} show {monitor}.service -p Result -p CPUUsageNSec -p MemoryPeak "
+                "-p ExecMainStartTimestampMonotonic -p ExecMainExitTimestampMonotonic"
+            ).splitlines()
+        )
+        print("monitor sample:", used)
+        assert used["Result"] == "success", used
+        assert int(used["CPUUsageNSec"]) < 10_000_000_000, used
+        assert int(used["MemoryPeak"]) < 128 * MIB, used
+        took = int(used["ExecMainExitTimestampMonotonic"]) - int(used["ExecMainStartTimestampMonotonic"])
+        assert 0 < took < 20_000_000, used
+        assert machine.succeed(f"stat -c %a {monitor_state}").strip() == "700"
+        for line in machine.succeed(f"stat -c '%a %U %s %n' {monitor_state}/*").splitlines():
+            mode, owner, size, name = line.split()
+            assert (mode, owner) == ("600", user) and int(size) <= MIB, line
+        for line in machine.succeed(f"cat {monitor_state}/evidence.jsonl").splitlines():
+            json.loads(line)
+
+    with subtest("an incident while the screen is locked leaves the locker running"):
+        machine.succeed("loginctl lock-sessions")
+        swaylock_cgroups()
+        locker = machine.succeed("pidof swaylock").strip()
+        machine.succeed(f"systemctl {manager} stop {monitor}.timer")
+        leaf_oom("niri-monitor-locked")
+        # Forget the cooldown of the first incident.
+        machine.succeed(f"rm {monitor_state}/baseline.json")
+        assert "notification journal-only: notification service unavailable" in sample_once()
+        assert machine.succeed("pidof swaylock").strip() == locker
+        unlock()
+        assert_session_alive()
+
+    with subtest("stopping the timer ends the trial and starting it resumes it"):
+        assert machine.succeed(f"systemctl {manager} show {monitor}.timer -p ActiveState --value").strip() == "inactive"
+        stopped = guest_time() + 1
+        # Longer than one interval of the timer.
+        machine.succeed("sleep 65")
+        assert "memory-pressure-monitor" not in monitor_log(stopped)
+        last_run = f"systemctl {manager} show {monitor}.service -p ExecMainStartTimestampMonotonic --value"
+        before = machine.succeed(last_run)
+        machine.succeed(f"systemctl {manager} start {monitor}.timer")
+        machine.wait_until_succeeds(f"test \"$({last_run})\" != {before.strip()}", timeout=timedelta(seconds=90))
+
     with subtest("a runaway with no limit of its own is killed at the app.slice ceiling"):
         # A VS Code terminal, or an application started from a launcher or a
         # key, runs in a scope with no memory limit: app.slice is its only
@@ -360,6 +449,15 @@ def run_workload_isolation(machine, user, password):
         for path in swaylock_cgroups():
             assert path.startswith(session + "app-niri-swaylock-"), path
         unlock()
+        assert_session_alive()
+
+    # Last, because Niri loses its display while another console is in front.
+    with subtest("without an active graphical session the alert stays in the journal"):
+        machine.succeed(f"systemctl {manager} stop {monitor}.timer")
+        machine.succeed("chvt 2")
+        leaf_oom("niri-monitor-away")
+        machine.succeed(f"rm {monitor_state}/baseline.json")
+        assert "notification journal-only: no active local graphical session" in sample_once()
         assert_session_alive()
 
     print(machine.succeed("systemd-cgls --no-pager -l " + root + " | cut -c1-160"))

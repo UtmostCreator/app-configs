@@ -17,6 +17,9 @@
   # ever focused, so the session and workload-isolation tests use key
   # bindings and `niri msg`, not typing into a window. niri-graphical.nix
   # boots the same system with a GL-capable QEMU for checks that need focus.
+  # Both desktops' monitor is opt-in. The guest runs it, so its timer, alerts and
+  # evidence are tested in a real session (T-0069).
+  home-manager.sharedModules = [ { myConfig.memoryPressureMonitor.enable = true; } ];
   # The host stamps the git revision into the system, which changes about 35
   # derivations on every commit. A fixed value lets a commit that does not
   # touch the guest reuse the built test. The install test

@@ -16,7 +16,7 @@ so use them for new commands only.
 
 - Search for an existing command first: `mise tasks`, `ls ops home/dot_local/bin`.
 - Keep a mise task thin. The logic stays in the script, so it works before mise is installed.
-- Suggested: a new command only reports unless its name says it acts, such as `install` or `stop`. `--apply` makes the change.
+- A new command only reports unless its name says it acts, such as `install` or `stop`. `--apply` makes the change.
 - Give every task a description that starts with a verb and says when it changes the system or skips a prompt.
 - A script with options accepts `--help` and rejects unknown flags (`tests/bash/arg-contract.bats`).
 - Do not give a destructive command a short alias.

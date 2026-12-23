@@ -102,6 +102,38 @@ The first real job was a 132-second `nix flake check` through `heavy-run`:
 There is no baseline for comparison. Nix builds ran in the daemon, outside the
 slice, and other work was running, so this does not prove the CPU controls.
 
+## Terminal freeze and stall totals (2026-12-23)
+
+The owner's terminals froze while two Nix evaluations ran side by side in one AI
+session. An earlier attempt inside `app-heavy.slice` had ended with the whole job
+killed at its limit. Measured afterwards, over the ten days since boot:
+
+| Measure | Result |
+| --- | --- |
+| Memory stall (`full`) in `app-terminals.slice` | 19,537 s, about 5.4 hours |
+| The same in `session.slice` and in `app-heavy.slice` | 34 s and 10 s |
+| `memory.high` events of the slice itself | 688 million of 717 million, so mostly the shared limit and not the limit per tab |
+| File pages read again after eviction (`workingset_refault_file`) | 5.4 billion |
+| Host-wide OOM kills since that boot | 0 |
+| Memory of one `nix flake check` of this repository | 4.6 to 9.7 GB seen; two at once passed 13.7 GB |
+
+What this does and does not show:
+
+- The counters are events, not separate freezes, and a refaulted page is not
+  proof of a physical read.
+- Ghostty itself runs outside the slice. The shared throttling is the likely
+  cause of the freeze and is not proven.
+- `app-terminals.slice` also carried a runtime `CPUQuota=800%` that is in no
+  configuration file. A session in another repository set it on 2026-12-19. It
+  ends at the next reboot. `nproc` therefore reports 8 there and 16 in the heavy slice.
+- Gradle still ran inside a remote-control service, outside both build slices.
+
+Follow-up here: `ops/ci.sh` runs one Nix step at a time, and the full check goes
+through `heavy-run` (`ops/lib/heavy-queue.sh`). It is the first caller of the
+queue in this repository. The shared `MemoryHigh` is still in place; removing it
+is an open owner decision under
+[ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md).
+
 ## Challenge to the first plan
 
 A second search looked for arguments against the plan.

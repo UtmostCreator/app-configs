@@ -235,7 +235,6 @@ update-all-apply.bats	S12: the Home Manager profile follows XDG_STATE_HOME	Exerc
 update-all-apply.bats	S12: without an XDG profile directory the per-user Nix profile directory is used	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	S13: an empty second build result stops before dotfiles or the switch	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	S14: a failing second build stops before dotfiles or the switch	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S17: the Brave release hash is recorded after the writer, even when it fails	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	S24: a verified update records verified and commits afterwards	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	S25b: an empty xdg-mime answer is advisory, not a failure	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	S25c: with no graphical session a wrong mapping is advisory	Exercises an updater transaction with a writable repository and isolated tools.

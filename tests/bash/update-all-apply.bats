@@ -1191,7 +1191,7 @@ make_profile_dir() {
   git -C "$FAKE" diff --quiet -- nix/flake.lock
 }
 
-@test "S17: the Brave release hash is recorded when the file is written, and not when the updater fails" {
+@test "S17: a failed Brave updater records no release hash and leaves the repository file alone" {
   prepare_brave_lock
   original="$(git -C "$FAKE" hash-object nix/packages/brave/release.json)"
   FAIL_BRAVE_UPDATE=1 run_update
@@ -1199,7 +1199,11 @@ make_profile_dir() {
   # the updater works on a private copy: a failure never reaches the repository
   [ -z "$(meta_value brave_release_hash_written)" ]
   [ "$(git -C "$FAKE" hash-object nix/packages/brave/release.json)" = "$original" ]
-  reset_repo
+}
+
+@test "S17: the Brave release hash is recorded when the file is written" {
+  prepare_brave_lock
+  original="$(git -C "$FAKE" hash-object nix/packages/brave/release.json)"
   run_update
   [ "$status" -eq 0 ]
   [ "$(meta_value brave_release_hash_written)" = "$(git -C "$FAKE" hash-object nix/packages/brave/release.json)" ]

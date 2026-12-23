@@ -54,7 +54,7 @@ Inventories: [system commands](system.md), [daily helpers](helpers.md), [checks 
 
 ## Waiting for the owner
 
-- **The 18 P0 places** in the [comparison with the writing rules](books.md#p0-fix-these-first), with [samples](books.md#samples-for-the-owner) for the four risky ones.
+- **The 12 P0 places** in the [comparison with the writing rules](books.md#p0-fix-these-first), with [samples](books.md#samples-for-the-owner) for the four risky ones.
 - The open questions in [ADR-0083](../../../architecture/decisions/0083-command-output-standard.md#open-decisions).
 
 The nine proposals O1 to O9 are answered and built; see [T-0089](../T-0089-discard-review/ticket.md#output).
@@ -63,7 +63,7 @@ The nine proposals O1 to O9 are answered and built; see [T-0089](../T-0089-disca
 
 From now on each group below is shown to the owner, before and after, and built only after a yes ([output rule](../../../../.claude/rules/output.md)).
 
-Before group 1 come the [18 P0 places](books.md#p0-fix-these-first), because they can lose files or give a wrong picture. Start with the prompts of `git undohard`, `git cleanf`, `nreset` and uninstall. The P1 findings are fixed together with their group.
+Before group 1 come the [12 P0 places](books.md#p0-fix-these-first), because they can lose files or give a wrong picture. Start with the prompts of `git undohard`, `git cleanf`, `nreset` and uninstall. The P1 findings are fixed together with their group.
 
 1. `sys-readiness`: show problems and a count, with `--verbose` for the rest.
 2. `sys-update` report and final summary: effects instead of raw commands; result last.
@@ -80,6 +80,8 @@ Small gaps found on the way:
 - `sys-update --allow-dirty` still reports "updated from a dirty worktree" without saying which files. Add this to group 2.
 - Nine scripts in `ops/` have no `--help`. Only scripts that people start themselves need it: `ci-local.sh`, `ci-release.sh`, `ci-security.sh` and `wsl-check.sh`.
 
+- Codex does not find the output rule yet, because `AGENTS.md` does not name it. The line to add is B05 in [T-0083](../T-0083-documentation-checks/ticket.md); another session has that file open.
+
 ## Not included
 
 Step counts and download progress for `sys-update` ([ADR-0052](../../../architecture/decisions/0052-sys-update-download-build-progress.md)) and command names ([ADR-0074](../../../architecture/decisions/0074-command-names-and-safe-defaults.md)).
@@ -91,6 +93,6 @@ Step counts and download progress for `sys-update` ([ADR-0052](../../../architec
 
 ## Next step
 
-**Owner:** approve or change the four [samples](books.md#samples-for-the-owner). **Agent:** build them test first, then show the other 14 P0 places, then `sys-readiness` before and after. The tests of `sys-readiness` match many lines, so change them together.
+**Owner:** approve or change the four [samples](books.md#samples-for-the-owner). **Agent:** build them test first, then show the other 8 P0 places, then `sys-readiness` before and after. The tests of `sys-readiness` match many lines, so change them together.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

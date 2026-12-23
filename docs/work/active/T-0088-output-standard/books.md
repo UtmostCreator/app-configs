@@ -14,7 +14,7 @@ documentation:
 
 # The 95 outputs compared with the writing rules
 
-**Where do our outputs break the rules, and what comes first?** 17 of the 95 outputs break a P0 rule, in 18 places. Another 46 break only P1 rules. For 32 the books add nothing new. Fix the P0 places first: they are small, and three of them are about deleting files.
+**Where do our outputs break the rules, and what comes first?** 11 of the 95 outputs break a P0 rule, in 12 places. Another 52 break only P1 rules. For 32 the books add nothing new. Fix the P0 places first: they are small, and three of them are about deleting files.
 
 The rules and their IDs are in [rules for writing command output](../../../reference/output-writing-rules.md). Nothing here is built. Each change waits for the owner's yes.
 
@@ -27,23 +27,19 @@ The rules and their IDs are in [rules for writing command output](../../../refer
 | 1 | `git undohard` | The list includes new, untracked files, which it does **not** delete. It does not say that the changes are gone for good, or which commits leave the branch | P0-1, P0-6 | Sample below |
 | 2 | `git cleanf` | Does not say that these files were never in Git, so they cannot come back | P0-1 | Sample below |
 | 3 | `nreset` | Deletes `node_modules`, `.nuxt` and `.next` without a word. Without a lock file `npm ci` then refuses, and nothing is left | P0-10, P0-14 | Sample below |
-| 4 | `ops/uninstall.sh` | `Proceed with uninstall?` does not name what goes | P0-1 | Sample below |
-| 5 | `sys-update rollback` | `Proceed with rollback?` does not name the computer or the version | P0-1, P0-5 | `Go back to version 210 on linux-desktop? [y/N]` |
+| 4 | `ops/uninstall.sh` | `Proceed with uninstall?` does not name what goes. The lines above it do, but people often answer the question alone | P0-1 | Sample below |
+| 5 | `sys-update rollback` | `Proceed with rollback?` does not name the computer or the version. The list above it does | P0-1, P0-5 | `Go back to version 210 on linux-desktop? [y/N]` |
 | 6 | `sys-cleanup --apply` | Names the versions it removes, but not that they are gone for good | P0-1 | `Clear caches and remove 3 old Home Manager versions for good: 12, 13, 14? [y/N]` |
-| 7 | `sys-update` without a network | Continues with the old settings. The last line says only "with warnings" | P0-7 | `WARN  updated, but without the newest repository changes: git pull failed` |
-| 8 | `mise run sync:apply` | No result line | P0-14 | `OK    sync  applied on linux-desktop` |
-| 9 | `ops/vscode-extensions.sh` | `skipping` and exit 0 when VS Code is missing | P0-7 | `SKIP  VS Code extensions  not installed: the code command was not found` |
-| 10 | `ops/audit.sh` | A check that does not apply counts as `PASS` | P0-6 | `SKIP  systemd: not used on macOS` |
-| 11 | `ws-verify` | Every failure says `NEEDS RESTART`, also when a restart does not help | P0-6 | `FAIL`, and the real fix |
-| 12 | `projects:sync-main` | After several projects there is no result, so an early failure scrolls away | P0-8 | `FAIL  sync-main  4 updated, 1 failed: app` |
-| 13 | `ws-stop-stack` | Says nothing, whether it stopped something or not | P0-14 | `OK    backend  stopped`, or `INFO  backend  was not running` |
-| 14 | macOS memory guard | Stops a program and writes it only to a log | P0-14 | Notification: `Stopped node: it used 52% of memory` |
-| 15 | Pre-push secret scan | One message for "a secret was found" and "the scan did not finish" | P0-6 | Two messages, each with its own next step |
-| 16 | `ops/ci-security.sh` | A clean history scan prints no result | P0-14 | `OK    security  12 commits scanned` |
-| 17 | `mise run nix:lint` | A missing check shows only `missing: statix`, and the task passes | P0-7 | `SKIP  statix  not installed; not checked` |
-| 18 | Niri disk scan | Ends with `Sector scan exit status: 0`, which does not say whether bad blocks were found | P0-6 | `Scan finished. Bad blocks found: 0. Log: <file>` |
+| 7 | `mise run sync:apply` | No result line | P0-14 | `OK    sync  applied on linux-desktop` |
+| 8 | `ws-verify` | Every failure says `NEEDS RESTART`, also when a restart does not help | P0-6 | `FAIL`, and the real fix |
+| 9 | `projects:sync-main` | After several projects there is no result, so an early failure scrolls away | P0-8 | `FAIL  sync-main  4 updated, 1 failed: app` |
+| 10 | `ws-stop-stack` | Says nothing, whether it stopped something or not | P0-14 | `OK    backend  stopped`, or `INFO  backend  was not running` |
+| 11 | macOS memory guard | Stops a program and writes it only to a log | P0-14 | Notification: `Stopped node: it used 52% of memory` |
+| 12 | Niri disk scan | Ends with `Sector scan exit status: 0`, which reads as "the disk is fine" but does not say whether bad blocks were found | P0-6 | `Scan finished. Bad blocks found: 0. Log: <file>` |
 
-Numbers 15 and 18 need more than new wording: the script must first learn which of the cases it is.
+Number 12 needs more than new wording: the script must first read the number of bad blocks.
+
+Six more outputs looked like P0 at first: U6, C3 and M8 in the system list, and A5, B8 and B10 in the checks list. In the code they already print the skip or the warning, so they are in the P1 table.
 
 ## Samples for the owner
 
@@ -119,8 +115,10 @@ IDs are the row names in each inventory.
 | P1-1 say it in the reader's terms | U1, I1 | 16, 17 | C2, D3 |
 | P1-2, P1-3 name the item first | | 2, 4 | B7, C6 |
 | P1-5 count instead of a long list | U7, C1, M5 | 3, 18 | A4, B3, C1, C7 |
-| P1-6 the main fact stands out | U5, I3, V2, V3, O1 | 6, 12 | B4, B9, D2, D4 |
+| P1-6 the main fact stands out | U5, U6, I3, M8, V2, V3, O1 | 6, 12 | B4, B8, B9, B10, D2, D4 |
 | P1-7 fewer warnings that need no action | | 5, 8, 14 | |
+| P1-9 only what applies here | C3 | | |
+| P1-10 two findings, two lines | | | A5 |
 | P1-11, P1-21 who acts, and one safe command | U2, U3, U9, O2, O4 | 11, 28 | A1 |
 | P1-13 the same word everywhere | I5 | | D5 |
 | P1-18 say that it started, and how long | U4 | | C5 |

@@ -33,7 +33,8 @@ setup() {
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL  bats"*"run: bash ops/run-bats.sh"* ]]
     [[ "${lines[-1]}" == "RESULT  1 step failed" ]]
-    printf 'exit 0\n' >"$fake/ops/run-bats.sh"
+    # The time limit per test is for an idle computer, so CI leaves it out.
+    printf '[ "$RUN_BATS_PROFILE" = 0 ]\n' >"$fake/ops/run-bats.sh"
     run env CI_BUILD_PROFILES= PATH="$STUBS:$PATH" bash "$fake/ops/ci.sh"
     [ "$status" -eq 0 ]
     [[ "${lines[-1]}" == "RESULT  all steps passed" ]]

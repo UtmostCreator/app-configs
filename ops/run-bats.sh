@@ -206,6 +206,7 @@ case "$profile" in
     0 | 1) ;;
     *) echo "[test:bash] RUN_BATS_PROFILE must be 0 or 1." >&2; exit 2 ;;
 esac
+unset RUN_BATS_PROFILE   # for this run only, not for a runner that a test starts
 timings_dir="${RUN_BATS_TIMINGS_DIR:-}"
 if [[ "$profile" == 1 && -z "$timings_dir" ]]; then
     timings_dir="$scratch/timings"

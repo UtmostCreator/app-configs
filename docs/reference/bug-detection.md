@@ -68,13 +68,13 @@ copy of the repo, and fails when an allowlist entry stops being needed.
 
 #### Test time limit
 
-`mise run test:bash` and CI time every Bats test and fail when one takes more
-than 1,000 ms. If a test still needs longer after you made it faster, repeat it
+`mise run test:bash` times every Bats test and fails when one takes more than
+1,000 ms. If a test still needs longer after you made it faster, repeat it
 on an idle computer. Then add its file name, exact title and reason to
 [`tests/bash-timing-exceptions.tsv`](../../tests/bash-timing-exceptions.tsv),
 separated by tabs. Remove the line when the test is fast enough.
 
-- Without the time limit, for debugging: `RUN_BATS_PROFILE=0 mise run test:bash`
+- Without the time limit, for debugging: `RUN_BATS_PROFILE=0 mise run test:bash`. GitHub and `mise run ci:local` leave the limit out too: a slower or busy computer would fail it without any fault in the code
 - Times as a CSV: `python3 ops/profile-bats.py --jobs 8 --output /tmp/bats-timings.csv`
 - Continue at one test: add `--start-from 1640`, with the same job count and checkout. The CSV keeps the numbers of the full suite; the terminal counts from 1.
 

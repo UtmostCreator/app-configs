@@ -78,7 +78,9 @@ if [[ "$level" == integration ]]; then
 else
   step "validate-config" bash ops/validate-config.sh
   step "lint:shell" bash ops/lint-shell.sh
-  step "bats" bash ops/run-bats.sh
+  # Without the 1,000 ms limit per test: it is meant for an idle computer, and
+  # GitHub's shared one is slower. `mise run test:bash` still enforces it.
+  RUN_BATS_PROFILE=0 step "bats" bash ops/run-bats.sh
   step "nix flake check" nix flake check "${lock_flags[@]}" "path:./nix"
   step "nix flake check --all-systems --no-build" nix flake check "${lock_flags[@]}" "path:./nix" --all-systems --no-build
   if [[ "$(uname -s)" != Linux ]]; then

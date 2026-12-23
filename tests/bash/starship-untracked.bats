@@ -6,7 +6,12 @@ setup() {
     export HOME="$BATS_TEST_TMPDIR/home"
     export XDG_CONFIG_HOME="$HOME/.config"
     export XDG_CACHE_HOME="$HOME/.cache"
-    export STARSHIP_CONFIG="$BATS_TEST_DIRNAME/../../home/dot_config/starship/starship.toml"
+    # The real limit of 700 ms suits a prompt. On a busy computer it cuts the
+    # module off, so the tests use the same settings with a longer limit.
+    export STARSHIP_CONFIG="$BATS_TEST_TMPDIR/starship.toml"
+    sed 's/^command_timeout = .*/command_timeout = 30000/' \
+        "$BATS_TEST_DIRNAME/../../home/dot_config/starship/starship.toml" >"$STARSHIP_CONFIG"
+    grep -qx 'command_timeout = 30000' "$STARSHIP_CONFIG"
     export GIT_CONFIG_NOSYSTEM=1
     # Starship prints no prompt when TERM=dumb, which agent shells and CI may set.
     export TERM=xterm-256color

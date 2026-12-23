@@ -54,6 +54,8 @@ The `sys-*` commands exist after the first install. Before that, run the script:
 | `mise run ci:local` | The same in a clean environment, like GitHub | No |
 | `mise run test:bash` | All test suites. [Time limit and debugging](bug-detection.md#test-time-limit) | No |
 | `mise run lint:shell` | Syntax check and ShellCheck on the scripts | No |
+| `mise run nix:fmt` | Formats the Nix files | **Yes** |
+| `mise run nix:lint` | Checks the Nix files | No |
 | `mise run audit` | All checks plus this computer. [Parts](bug-detection.md) | No |
 | `mise run arch:check` | Checks the folder structure | No |
 | `mise run history:report` | Summary of your shell history, without private details | No |

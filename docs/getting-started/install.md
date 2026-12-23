@@ -638,7 +638,7 @@ stopped before activation has nothing to roll back. On macOS the files are
 restored and the system switch is manual. If cleanup collected the previous
 generation the update warns and records `rollback_handle=lost`.
 
-On standalone hosts the extra GC roots expire after `KEEP_DAYS` (default 14). The
+On standalone hosts the extra GC roots, in `~/.local/state/sys-update/gcroots`, expire after `KEEP_DAYS` (default 14). The
 version itself stays.
 
 The dotfiles snapshot is *shown*, not restored. The command prints
@@ -683,6 +683,9 @@ sys-cleanup --gc           # SAFE + remove old Home Manager versions, by count
   asks, then removes Home Manager versions by number. It keeps the current one,
   the two before it, newer ones, the newest 3, protected ones and the last 4 verified ones, and
   never uses age (ADR-0063). System versions are only shown.
+
+The preview also lists the largest caches as `REBUILDABLE`, `REVIEW` or `UNKNOWN`.
+Only a rebuildable one comes with a clean-up command. The preview deletes nothing.
 
 Nothing is removed until two earlier versions are recorded as verified. After you
 used a version without problems, record it. For version 121:
@@ -827,19 +830,12 @@ directory is refused as foreign, so unset it first
 
 ## Short commands (installed to PATH + fish)
 
-After install, these are on `PATH` (`~/.local/bin`) and as fish functions, so
-you can run them from any directory / any shell. They manage **installed
+After install, the `sys-*` commands are on `PATH` (`~/.local/bin`), so you can run
+them from any directory and any shell. They manage **installed
 applications + CLI tools + dotfiles**, not just dotfiles:
 
-| Command (PATH) | fish function | Does |
-| --- | --- | --- |
-| `sys-install` | `sys-install` | Re-run the unattended full install (Nix base + all apps/CLI via home-manager + dotfiles + git hooks). Runs `home-manager switch`, so it APPLIES user-layer config like keybindings/layouts. |
-| `sys-update` | `sys-update` | Update all apps/CLI + config (brewup equivalent) + safe cleanup. Also runs `home-manager switch`, so it APPLIES user-layer config changes. |
-| `sys-cleanup` | `sys-cleanup` | De-dup Nix store + prune caches (keeps all rollbacks) |
-| `sys-cleanup --gc` | `sys-cleanup --gc` | + remove old Home Manager versions, by count |
-| `sudo sys-setup --apply` | — | Apply the NixOS SYSTEM layer Home Manager cannot: fish login shell, trusted-users, declarative GC, timezone, then `nixos-rebuild switch`. Run WITHOUT `--apply` (no sudo) for a report-only preview. Does NOT touch user-layer config. |
-| — | `syscd` | cd into the repo |
-| `sys-readiness` | `sys-readiness` | Report whether the system layer is active (login shell, trusted-users, GC timers) |
+The list, with what each one changes, is in [maintenance commands](../reference/commands.md).
+`syscd` (fish) opens the repository folder.
 
 ### Which command applies what (important)
 
@@ -880,17 +876,7 @@ Notes:
 
 ## Quick reference
 
-| Goal | Command |
-| --- | --- |
-| Install everything, unattended | `sys-install` · `bash ops/install.sh` |
-| Preview install | `bash ops/install.sh --dry-run` · `DRY_RUN=1 bash ops/install.sh` |
-| Choose what to install | `bash ops/install.sh --reconfigure` · `bash ops/install.sh --profile work` |
-| Update everything (brewup) | `sys-update` |
-| Safe cleanup (keep rollbacks) | `sys-cleanup` |
-| Remove old Home Manager versions, by count | `sys-cleanup --gc` |
-| Format / lint Nix | `mise run nix:fmt` · `mise run nix:lint` |
-| Health check (in the repo) | `mise run doctor` · `mise run repo:check` |
-| Make fish the login shell (NixOS) | see `docs/platforms/nixos/install.md` |
+See [maintenance commands](../reference/commands.md).
 
 ## Common problems
 

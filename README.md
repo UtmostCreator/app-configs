@@ -29,7 +29,7 @@ A new computer should not depend on remembering every package, setting and tool
 of the old one. Here those decisions are in Git, and each change can be looked
 at before it happens.
 
-- **See it first.** `sys-update` builds the new version, lists what will be added, changed and removed, and then asks once.
+- **See it first.** `sys-update` builds the new version, lists what will be added, changed and removed, and then asks once. The Niri laptop has its own update command, which does not list packages yet.
 - **Choose what you install.** Work and personal profiles, with optional groups of tools.
 - **Go back.** Dotfiles are copied before they are replaced, and the previous version of your programs stays available.
 - **One owner for each thing.** Every package and file belongs to exactly one tool.
@@ -45,6 +45,7 @@ Plan
   INFO  will downgrade       fzf 2.0 → 1.9
   INFO  will remove          docker-buildx, navi
   INFO  managed files        1 to write
+  INFO  not listed           new versions from mise and nix profile; they come after this step
 Install this version? 2 package entries will be removed. [y/N]
 ```
 
@@ -54,7 +55,7 @@ Install this version? 2 package entries will be removed. [y/N]
 | --- | --- | --- | --- |
 | NixOS with GNOME | Home Manager, plus `sys-setup` for the system | In daily use | [NixOS](docs/platforms/nixos/install.md) |
 | NixOS with Niri | One NixOS system that includes the home | Installed; [acceptance still open](docs/work/active/T-0032-niri-trial-session/ticket.md) | [Niri](docs/platforms/nixos/niri-install.md) |
-| Other Linux, desktop or CLI | Home Manager | Automated checks; no real run recorded | [Install](docs/getting-started/install.md) |
+| Other Linux, desktop or CLI | Home Manager | Automated checks only | [Install](docs/getting-started/install.md) |
 | WSL2 | Home Manager, CLI only | NixOS-WSL on a real PC; Ubuntu not yet | [WSL2](docs/platforms/wsl/setup.md) |
 | macOS (Apple Silicon) | nix-darwin, Home Manager, Homebrew | **Never run on a real Mac.** [Open work](docs/work/active/T-0046-macos-first-run-readiness/ticket.md) | [macOS](docs/platforms/macos/setup.md) |
 
@@ -67,7 +68,8 @@ On Windows itself, only [a small WSL setup](docs/architecture/project-scope.md) 
 > after copying the ones it manages. Read the preview first.
 
 These steps are for Linux, WSL2 and an existing NixOS. For a new Niri laptop use
-the [USB walkthrough](docs/platforms/nixos/kingston-install-walkthrough.md). On a
+the [USB walkthrough](docs/platforms/nixos/kingston-install-walkthrough.md); once it
+is installed, the [first-login guide](docs/platforms/nixos/niri-first-boot-handoff.md). On a
 Mac, read the [macOS guide](docs/platforms/macos/setup.md) first.
 
 You need Git, Bash and internet access.
@@ -150,8 +152,9 @@ flowchart TB
   ops --> nixos["sys-setup<br/>NixOS system"]
 ```
 
-Nix packages are locked to exact versions. Homebrew apps and some mise tools are
-not, so two computers can differ there.
+The programs from the Nix flake are locked to exact versions. Homebrew apps, and
+the base tools the installer adds with `nix profile`, are not, so two computers
+can differ there.
 [Who owns what](docs/architecture/tool-ownership.md)
 
 ## Checks

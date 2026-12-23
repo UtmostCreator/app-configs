@@ -21,6 +21,8 @@ with [Install and maintain](getting-started/install.md). Otherwise pick a topic.
 | When | Read |
 |------|------|
 | Install, update, clean up or remove | [Install and maintain](getting-started/install.md) |
+| Change this repository: where to edit, what to check, how to apply | [Make a change](shared/overview/conventions.md) |
+| What the project is, its computers and entry points | [Project context](shared/overview/project-context.md) and [stack](shared/overview/project-stack.md) |
 | Run the lower-level setup by hand | [`bootstrap.md`](getting-started/bootstrap.md) |
 | Undoing an update, or looking up a word | [Which undo do I need?](reference/glossary.md#which-undo-do-i-need) and the [glossary](reference/glossary.md) |
 | Why something was chosen, and what is still open | [Decision records](architecture/decisions/index.md) and the [gap index](work/active/T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) |

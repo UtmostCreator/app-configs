@@ -4,21 +4,132 @@ documentation:
   id: TPL-0020
   kind: reference
   status: active
-  summary: "Conventions"
+  summary: "How to make, check, commit and apply a change in app-configs"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
 <!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
-# Conventions
+# Make a change
 
-Only the conventions that are NOT already enforced by a linter or formatter. If a tool
-checks it, do not restate it here.
+**How do I change something here without breaking a computer?** Edit the file that
+owns it, run its check, commit, then apply it.
 
-| Area | Convention | Why |
-|---|---|---|
-| Naming | [OWNER TO FILL] | |
-| Errors | | |
-| Tests | | |
-| Commits | | |
+**Before you start** you need a computer where the [install](../../getting-started/install.md)
+has finished, and a terminal in the clone that chezmoi uses:
+
+```bash
+cd "$(git -C "$(chezmoi source-path)" rev-parse --show-toplevel)"
+```
+
+Editing, checking and committing change nothing on the computer. Only step 6 does.
+
+## 1. Look before you edit
+
+```bash
+git status --short
+```
+
+Files you did not change can belong to another session: leave them alone.
+`sys-update` refuses to run while changes are uncommitted.
+
+Once per clone, check that the Git hooks are installed. If not, the output says
+what to run.
+
+```bash
+bash ops/install-git-hooks.sh --check
+```
+
+## 2. Find the file that owns it
+
+| I want to change | Edit | Read first |
+| --- | --- | --- |
+| A terminal program | `nix/modules/home/cli.nix`, or `dev.nix` for developer tools | [Choosing tools](../../../.claude/rules/tools.md) and its [safety questions](../../../.claude/rules/intake.md#new-tool) |
+| A desktop app | Linux: `nix/modules/home/gui.nix`. macOS: `nix/modules/darwin/homebrew.nix`. Niri laptop: `nix/hosts/linux-niri/workflow-apps.nix` | The same, and the [app catalogue](../../reference/app-catalog.md), which needs a row |
+| A setting in your home folder | `home/`. Never the live file: the next apply can overwrite it | [Managed home files](../../../.claude/rules/home.md) |
+| A NixOS system setting | `ops/system-setup.sh`. Niri laptop: `nix/hosts/linux-niri/` | [System layer](../../architecture/tool-ownership.md#nixos-system-layer) |
+| A command | A script in `ops/` with a short task in `mise.toml`, and a row in [maintenance commands](../../reference/commands.md) | [Commands](../../../.claude/rules/commands.md) |
+| What a command prints | The script | [Output](../../../.claude/rules/output.md): agree on the text before you build it |
+| A page | The page that owns the fact | [Documentation](../../../.claude/rules/documentation.md) |
+| Why something was chosen | A [decision record](../../architecture/decisions/index.md) | [Decision records](../../../.claude/rules/adr.md) |
+
+Work that needs more than one commit gets a [ticket](../../work/index.md).
+
+## 3. Make the change
+
+- For a bug, write a test that fails first. Then fix it.
+- Change the pages that describe the behaviour in the same commit.
+- Run `git add` on a new `.nix` file before you check it. Nix ignores files Git does not know.
+- Leave `nix/flake.lock` alone. `sys-update` changes and commits it.
+- Never commit secrets, `personal.yaml` or `projects.yaml`.
+
+## 4. Check it
+
+None of these commands changes your settings or programs.
+
+| Changed | Run |
+| --- | --- |
+| A script | `mise run lint:shell`, then its tests: `bash ops/run-bats.sh -f 'part of the test name'` |
+| `ops/update-all.sh` or a file in `ops/lib/` | `mise run test:bash`, which runs every test |
+| A Nix file | `mise run nix:lint`, then `mise run nix:check` |
+| A file in `home/` | `chezmoi diff`, which shows what would change on this computer |
+| A page | `python3 ops/check-docs-frontmatter.py`, then `bats tests/bash/path-contract.bats tests/bash/doc-contracts.bats` |
+
+A passed check does not prove that it works on a real computer. Say which one you
+used, and what is still open.
+
+## 5. Commit it
+
+Name the files, look at what is staged, then commit. Replace `FILE` and the message.
+
+```bash
+git add FILE
+git diff --cached
+```
+
+```bash
+git commit -m "fix(update): keep the old version when the build fails"
+```
+
+The form is `type(part): what changed`. The hook lists the allowed types when it
+refuses one. If it refuses a file that is only partly staged, follow
+[partial commits](../../getting-started/install.md#partial-commits-and-the-git-hooks).
+
+Before a push, run `mise run ci:local` on Linux. It runs the same Linux checks as
+GitHub. Then look at the result on GitHub: the Windows tests run only there.
+
+## 6. Apply it
+
+First see what the next update would change. This applies nothing, and names what it
+cannot compare, such as Homebrew and mise tools:
+
+```bash
+sys-update --selection-diff
+```
+
+| To apply | Run |
+| --- | --- |
+| Only dotfiles | `mise run apply` |
+| Everything, with today's versions | `mise run sync:apply` |
+| Everything, and newer versions | `sys-update` |
+| NixOS system settings | `sudo sys-setup --apply` |
+
+The first three ask before they change anything. `mise run sync:apply` lists only the
+dotfile changes, not the programs. `sudo sys-setup --apply` does not ask; run `sys-setup`
+first to see its changes.
+
+**Niri laptop:** the commands above are for the other computers. There, `sys-update`
+reports and `sys-update --apply` prepares the committed version for the next restart.
+
+If it went wrong: [Which undo do I need?](../../reference/glossary.md#which-undo-do-i-need)
+To take the change out of the repository, run `git revert COMMIT` and apply again.
+
+## Rules no tool checks
+
+- One tool owns each file and program on a computer. [Who owns what](../../architecture/tool-ownership.md)
+- A new command only reports, unless its name or `--apply` says that it acts.
+- An error says what failed, what may already have changed and what to do next.
+- One logical change per commit.
+
+The full rules, by task, are in the [rules index](../../../.claude/rules/index.md).

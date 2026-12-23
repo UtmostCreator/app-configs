@@ -2,153 +2,64 @@
 documentation:
   schema_version: 1
   id: TPL-0021
-  kind: template
-  status: template
-  summary: "Project Context"
+  kind: reference
+  status: active
+  summary: "What app-configs is, what it owns, its computers and entry points"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
 <!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
-# Project Context
+# Project context
 
-What an agent, automation workflow, or new engineer needs before touching this repository.
+**What is this repository, and where do I start reading?** It holds one person's
+programs, settings and update scripts for several computers, so that a new or
+broken computer can be set up from Git. It is a personal setup, not a general
+installer.
 
-Use this file as the durable, canonical project context for repository instructions, agents, prompts, reviews, and operational decisions.
+## What belongs here
 
-## 1) Project Identity
+| Belongs here | Does not belong here |
+| --- | --- |
+| Programs and settings for Linux, NixOS, WSL2 and macOS | Passwords, keys and tokens |
+| Scripts that install, update, clean up and check | Personal files and backups |
+| A small WSL setup for Windows. [Scope](../../architecture/project-scope.md) | General Windows settings |
+| Tests, decisions and tickets | Raw reports about a computer: this repository is public |
 
-| Field | Value |
-|---|---|
-| Project | `[OWNER_TO_FILL]` |
-| Purpose | `[OWNER_TO_FILL]` |
-| Project type | `[OWNER_TO_FILL]` |
-| Primary language | `[OWNER_TO_FILL]` |
-| Primary runtime or framework | `[OWNER_TO_FILL]` |
-| Primary stack | `[OWNER_TO_FILL]` |
-| Package manager | `[OWNER_TO_FILL]` |
-| Supported targets | `[OWNER_TO_FILL: server, browser, CLI, CI, worker, mobile, admin UI, etc.]` |
-| Main test command | `[OWNER_TO_FILL]` |
-| Main build command | `[OWNER_TO_FILL]` |
-| Main verification command | `[OWNER_TO_FILL]` |
-| Last verified | `[OWNER_TO_FILL: YYYY-MM-DD]` |
+## Computers
 
-## 2) Repository Purpose
+One host name selects one set of programs. What was proven on a real computer is
+in the [README](../../../README.md#platforms).
 
-`[OWNER_TO_FILL: one short paragraph explaining what this repository owns, why it exists, and what kind of changes normally belong here.]`
+| Host | For | Built as |
+| --- | --- | --- |
+| `linux-desktop` | A Linux or NixOS desktop with GNOME | Home Manager |
+| `linux-cli` | Linux without a desktop | Home Manager |
+| `wsl`, `wsl-nixos` | WSL2: Ubuntu and similar, or NixOS-WSL | Home Manager |
+| `macos` | Apple Silicon Mac | nix-darwin with Home Manager |
+| `linux-niri` | The Niri laptop | One NixOS system that includes the home |
 
-This repository owns:
+`linux-desktop-pilot` and `linux-niri-btrfs` are for tests only; no computer uses
+them. The list comes from `nix/flake.nix`. `bash ops/detect-host.sh` prints the
+host name of the computer you are on.
 
-- `[OWNER_TO_FILL]`
-- `[OWNER_TO_FILL]`
-- `[OWNER_TO_FILL]`
+## Entry points
 
-This repository does not own:
+| To follow | Start in |
+| --- | --- |
+| A first install | `ops/install.sh`; `ops/bootstrap.sh` is the lower-level way |
+| An update | `ops/update-all.sh`. On the Niri laptop, `nix/hosts/linux-niri/maintenance.sh` |
+| "Is this computer ready?" | `ops/readiness.sh` |
+| What a host installs | `nix/flake.nix`, then `nix/hosts/<host>/` |
+| Dotfiles | `home/` |
+| Repository tasks | `mise.toml` |
+| The checks GitHub runs | `.github/workflows/ci.yml`, then `ops/ci.sh` |
 
-- `[OWNER_TO_FILL]`
-- `[OWNER_TO_FILL]`
-- `[OWNER_TO_FILL]`
+All folders are in the [repository layout](../../architecture/tool-ownership.md#repository-layout).
 
-## 3) Where Things Live
+## When two sources disagree
 
-Fill in the 5 to 10 paths that matter most. Prefer ownership and intent over exhaustive directory listings.
-
-| Path | Owns / Purpose | Notes |
-|---|---|---|
-| `[PATH]` | `[OWNER_TO_FILL]` | `[OWNER_TO_FILL]` |
-| `[PATH]` | `[OWNER_TO_FILL]` | `[OWNER_TO_FILL]` |
-| `[PATH]` | `[OWNER_TO_FILL]` | `[OWNER_TO_FILL]` |
-| `[PATH]` | `[OWNER_TO_FILL]` | `[OWNER_TO_FILL]` |
-| `[PATH]` | `[OWNER_TO_FILL]` | `[OWNER_TO_FILL]` |
-
-## 4) Main Entrypoints
-
-Use these first when trying to understand the repository.
-
-- Primary documentation: `[OWNER_TO_FILL]`
-- Application entrypoint: `[OWNER_TO_FILL]`
-- API or route entrypoint: `[OWNER_TO_FILL]`
-- Configuration entrypoint: `[OWNER_TO_FILL]`
-- Test entrypoint: `[OWNER_TO_FILL]`
-- Build entrypoint: `[OWNER_TO_FILL]`
-- Deployment or CI entrypoint: `[OWNER_TO_FILL]`
-
-## 5) Source Of Truth
-
-When files disagree, use this precedence order:
-
-1. Current git diff and working tree
-2. Source code
-3. Tests
-4. Schemas, contracts, migrations, types, or public interfaces
-5. Runtime, build, deployment, and environment configuration
-6. This file
-7. Other project documentation
-8. Agent, CI, or tool adapter files
-9. Generated files
-
-Stale documentation must not override current code evidence.
-
-## 6) Task-Context Gate
-
-Before planning or editing, load the most relevant repository context.
-
-Use one or more of:
-
-- `[OWNER_TO_FILL: latest task-context file]`
-- `[OWNER_TO_FILL: context compilation command]`
-- `[OWNER_TO_FILL: impact analysis command]`
-- `[OWNER_TO_FILL: architecture or ownership document]`
-
-If these are missing, perform read-only discovery first and produce a brief plan before making edits.
-
-## 7) Placement, Naming, And Reuse Rules
-
-File placement rules:
-
-- `[OWNER_TO_FILL]`
-- `[OWNER_TO_FILL]`
-- `[OWNER_TO_FILL]`
-
-Naming rules:
-
-- `[OWNER_TO_FILL]`
-- `[OWNER_TO_FILL]`
-- `[OWNER_TO_FILL]`
-
-Golden examples to copy:
-
-- `[OWNER_TO_FILL: path or file]`
-- `[OWNER_TO_FILL: path or file]`
-- `[OWNER_TO_FILL: path or file]`
-
-Before adding non-trivial logic:
-
-1. Search for existing overlap.
-2. Identify the nearest reusable pattern.
-3. Compare behavior and responsibility; report numeric similarity only when a tool measured it, naming the method and scope.
-4. When overlap is substantial, extend or adapt the existing pattern instead of adding a duplicate.
-
-## 8) System Integration Map
-
-Replace, remove, or extend nodes as needed.
-
-```mermaid
-flowchart LR
-    USER["[USER_OR_CALLER]"]
-    FE["[FRONTEND_OR_CLIENT]"]
-    APP["[THIS_REPOSITORY]"]
-    SYS["[INTERNAL_SYSTEM_OR_SERVICE]"]
-    DB["[DATABASE_OR_STORAGE]"]
-    SEARCH["[SEARCH_SERVICE]"]
-    CACHE["[CACHE_OR_QUEUE]"]
-    PAY["[PAYMENT_OR_EXTERNAL_PROVIDER]"]
-
-    USER --> FE
-    FE -->|"[API_OR_PROTOCOL]"| APP
-    APP -->|"[API_OR_PROTOCOL]"| SYS
-    APP --> DB
-    APP --> SEARCH
-    APP --> CACHE
-    APP --> PAY
+Believe the code and its tests first, then a decision record, then other pages.
+Tickets, plans and archived pages say what was true on their date. When a page is
+wrong, correct it in the same change.

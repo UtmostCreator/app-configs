@@ -169,6 +169,7 @@ These checks do not prove that an installation works on a real computer; the
 | I want to | Read |
 | --- | --- |
 | Install, update, clean up or remove | [Install and maintain](docs/getting-started/install.md) |
+| Change something in this repository | [Make a change](docs/shared/overview/conventions.md) |
 | Fix a common problem | [Common problems](docs/getting-started/install.md#common-problems) |
 | See which apps are installed | [App catalogue](docs/reference/app-catalog.md) |
 | Look up a shortcut | [CLI shortcuts](docs/reference/cli-shortcuts.md) |

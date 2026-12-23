@@ -98,3 +98,23 @@ work_index_problems() {
     [[ "$output" == *"T-3-moved"*"found under 'Blocked'"* ]] || { echo "$output"; return 1; }
     [[ "$output" != *"T-4-good"* ]] || { echo "$output"; return 1; }
 }
+
+# overview_placeholders <root>: template tokens such as [OWNER_TO_FILL] left in
+# the pages that people and agents read as facts. Links are not tokens.
+overview_placeholders() {
+    (cd "$1" && grep -rnoP '\[[A-Z][A-Z0-9_ ]{2,}(:[^\]]*)?\](?!\()' docs/shared/overview)
+}
+
+@test "the project overview pages hold no unfilled template tokens" {
+    run overview_placeholders "$REPO_ROOT"
+    [ "$status" -eq 1 ] || { echo "$output" | head -20; return 1; }
+}
+
+@test "seeded: an unfilled token in an overview page is caught, a link is not" {
+    copy="$BATS_TEST_TMPDIR/repo"
+    mkdir -p "$copy/docs/shared/overview"
+    printf '%s\n' '[OWNER_TO_FILL: a path]' '[OWNER TO FILL]' '[README](x.md)' '[WSL2](y.md)' >"$copy/docs/shared/overview/a.md"
+    run overview_placeholders "$copy"
+    [ "$status" -eq 0 ]
+    [ "${#lines[@]}" -eq 2 ] || { echo "$output"; return 1; }
+}

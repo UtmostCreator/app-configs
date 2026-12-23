@@ -738,25 +738,26 @@ chezmoi verify             # all managed dotfiles match (exit 0)
 
 ## 5. Maintaining the Nix config (best practices)
 
+To change something, follow [Make a change](../shared/overview/conventions.md).
+
 This repo ships a small Nix maintenance toolchain (in
 `nix/modules/home/dev.nix`):
 
 ```bash
 mise run nix:fmt           # nixfmt (RFC 166 style) — format all .nix files
-mise run nix:lint          # statix + deadnix + nixfmt --check (advisory)
+mise run nix:lint          # fails on wrong formatting; statix and deadnix only advise
 nix shell nixpkgs#nix-index -c nix-locate <file>  # which package provides a file; run `nix run nixpkgs#nix-index` once first
-nh os switch ./nix         # friendlier home-manager/nixos-rebuild + GC wrapper
 ```
 
 Discipline that keeps the config maintainable (per Nix community guidance):
 
-- Keep `flake.lock` committed; update it deliberately via `sys-update`.
-- Keep modules small and split by concern (`modules/home/{cli,dev,gui,shell}`,
+- Let `sys-update` change and commit `flake.lock`.
+- Keep modules small and split by concern (`modules/home/{cli,dev,gui}`,
   `modules/common`, `modules/darwin`); avoid one giant file.
 - System packages → `configuration.nix` (system); user packages/dotfiles →
   Home Manager; project runtimes → flake dev shells / mise.
-- Prefer the **stable** nixpkgs channel for the OS; pull specific newer
-  packages via an overlay/input rather than moving everything to unstable.
+- The programs follow `nixpkgs-unstable`. On a NixOS computer set up with
+  `sys-setup`, the system in `/etc/nixos` has its own versions.
 - Learn rollback before you need it: `home-manager generations`,
   `sudo nixos-rebuild switch --rollback`.
 

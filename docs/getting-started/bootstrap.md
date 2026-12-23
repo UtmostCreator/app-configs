@@ -171,18 +171,9 @@ repository lock. Existing Nix installations follow the usual preflight.
 
 ## Dependency updates
 
-```bash
-# Refresh Nix inputs (typically quarterly)
-nix flake update --flake ./nix              # all inputs
-# nix flake update nixpkgs --flake ./nix  # or selected inputs only
-nix flake check ./nix
-
-# Preview
-mise run sync
-
-# Apply
-mise run sync:apply
-```
+Use `sys-update`: it gets new versions, shows the changes and asks first. Do not
+update `nix/flake.lock` by hand.
+[Why](../architecture/tool-ownership.md#dependency-update-procedure)
 
 `mise outdated` lists tool-version drift; bump with `mise upgrade <tool>`.
 

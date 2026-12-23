@@ -72,7 +72,7 @@ other than an attrset literal, is printed as a NOTE and is only decided by
 Known exceptions to the rule, all follow-ups:
 
 - `flameshot/flameshot.ini` is declared by both owners, on different hosts.
-  Home Manager owns it on Linux (`nix/modules/home/gui.nix:401`); chezmoi owns
+  Home Manager owns it on Linux (`nix/modules/home/gui.nix`); chezmoi owns
   the macOS copy (`home/dot_config/flameshot/flameshot.ini`, excluded on Linux
   by `home/.chezmoiignore:41-44`). The flameshot cask is removed on macOS, so
   the macOS copy now configures an app that is not installed. Follow-up:
@@ -109,16 +109,16 @@ to it. Evaluation-based enforcement tolerates `programs.man` and
 
 | Item | Evidence |
 |------|----------|
-| `programs.home-manager` | `nix/lib/mkhome.nix:27` |
-| `programs.vicinae` | `nix/modules/home/vicinae.nix:37` |
-| `programs.openclaw` | `nix/modules/home/openclaw.nix:83` |
+| `programs.home-manager` | `nix/lib/mkhome.nix` |
+| `programs.vicinae` | `nix/modules/home/vicinae.nix` |
+| `programs.openclaw` | `nix/modules/home/openclaw.nix` |
 | `services.swayidle` and `xdg.configFile."niri/config.kdl"` (linux-niri only) | [Integrated Niri user](../../nix/hosts/linux-niri/home.nix); chezmoi excludes the KDL on this host |
-| `services.syncthing` | `nix/modules/home/gui.nix:476` |
-| `xdg.configFile."flameshot/flameshot.ini"` (Linux) | `nix/modules/home/gui.nix:401` |
-| `xdg.configFile."wireplumber/wireplumber.conf.d/51-kanto-ora4.conf"` | `nix/modules/home/gui.nix:527` |
-| `xdg.configFile."gremlins/gremlins/.gremlins.yaml"` (the path gremlins v0.6.0 reads; a repo-level `.gremlins.yaml` still overrides it) | `nix/modules/home/dev.nix:182` |
-| `xdg.configFile."mimeapps.list"` (Linux) | `nix/modules/home/default-apps.nix:106` |
-| `xdg.configFile."systemd/user/*"` takeover entries (`force = true`, replacing formerly hand-made units) | `nix/modules/home/ai-cli-updates.nix:112-132` |
+| `services.syncthing` | `nix/modules/home/gui.nix` |
+| `xdg.configFile."flameshot/flameshot.ini"` (Linux) | `nix/modules/home/gui.nix` |
+| `xdg.configFile."wireplumber/wireplumber.conf.d/51-kanto-ora4.conf"` | `nix/modules/home/gui.nix` |
+| `xdg.configFile."gremlins/gremlins/.gremlins.yaml"` (the path gremlins v0.6.0 reads; a repo-level `.gremlins.yaml` still overrides it) | `nix/modules/home/dev.nix` |
+| `xdg.configFile."mimeapps.list"` (Linux) | `nix/modules/home/default-apps.nix` |
+| `xdg.configFile."systemd/user/*"` takeover entries (`force = true`, replacing formerly hand-made units) | `nix/modules/home/ai-cli-updates.nix` |
 
 ### Also permitted (not covered by the enforced families)
 
@@ -127,28 +127,28 @@ a new one needs a row here.
 
 | Item | Evidence |
 |------|----------|
-| `systemd.user.services` / `systemd.user.timers` | `nix/modules/home/ai-cli-updates.nix:131`, `nix/modules/home/dev.nix:190-263`, `nix/modules/home/gui.nix:434,452`, `nix/modules/home/openclaw.nix:173` |
-| `dconf.settings` (Linux GNOME) | `nix/modules/home/gnome-extensions.nix:48`, `nix/modules/home/gnome-files.nix:14`, `nix/modules/home/gnome-keybindings.nix:244` |
-| `xdg.dataFile."applications/mimeapps.list"` (Linux) | `nix/modules/home/default-apps.nix:114` |
+| `systemd.user.services` / `systemd.user.timers` | `nix/modules/home/ai-cli-updates.nix`, `nix/modules/home/dev.nix`, `nix/modules/home/gui.nix`, `nix/modules/home/openclaw.nix` |
+| `dconf.settings` (Linux GNOME) | `nix/modules/home/gnome-extensions.nix`, `nix/modules/home/gnome-files.nix`, `nix/modules/home/gnome-keybindings.nix` |
+| `xdg.dataFile."applications/mimeapps.list"` (Linux) | `nix/modules/home/default-apps.nix` |
 | `home.activation.checkNiriDirectories` and `home.activation.createNiriDirectories` | [Niri first-login directories](../../nix/hosts/linux-niri/home.nix) |
-| `home.activation.mutableMimeApps` (Linux) | `nix/modules/home/default-apps.nix:119` |
-| `home.activation.defaultBrowser` (macOS) | `nix/modules/home/default-browser-macos.nix:5` |
-| `targets.genericLinux` (linux-cli, WSL) | `nix/hosts/linux-cli/home.nix:10,13`, `nix/hosts/wsl/home.nix:12,15` |
+| `home.activation.mutableMimeApps` (Linux) | `nix/modules/home/default-apps.nix` |
+| `home.activation.defaultBrowser` (macOS) | `nix/modules/home/default-browser-macos.nix` |
+| `targets.genericLinux` (linux-cli, WSL) | `nix/hosts/linux-cli/home.nix`, `nix/hosts/wsl/home.nix` |
 | `nix.*` client settings and user GC | see "Nix installation ownership per host" |
 
 ## Runtimes
 
 - **Nix** owns the global runtimes: Node 22 (`nodejs_22`), pnpm, and PHP 8.4
   with composer. PHP and composer are bound together through one variable,
-  `phpPkg = pkgs.php84` (`nix/modules/home/dev.nix:10`), installed as `phpPkg`
-  and `phpPkg.packages.composer` (`dev.nix:117,120`), so they cannot drift
-  apart. pnpm is a Nix package, not corepack (`dev.nix:124`); Node is at
-  `dev.nix:112`.
+  `phpPkg = pkgs.php84` (`nix/modules/home/dev.nix`), installed as `phpPkg`
+  and `phpPkg.packages.composer` in the same file, so they cannot drift
+  apart. pnpm is a Nix package, not corepack. Both pnpm and Node are
+  declared there too.
 - **mise** owns per-project tool versions, env vars and tasks. On NixOS mise
   must not own Node: the `core:node` backend cannot run the nodejs.org
   prebuilt binaries (stub ld-linux loader) and would compile from source
-  (`nix/modules/home/dev.nix:113-115`,
-  `home/dot_config/mise/config.toml.tmpl:2-5`). Pin a per-project runtime in
+  (`nix/modules/home/dev.nix`,
+  `home/dot_config/mise/config.toml.tmpl`). Pin a per-project runtime in
   mise only when Nix does not already supply it.
 - Version bumps of global runtimes go through the flake (nixpkgs input or the
   package expression), never through `mise upgrade`.
@@ -171,14 +171,14 @@ system, and Home Manager writes client settings only.**
 | Host | Owns the Nix package and daemon settings | User `nix.conf` | Garbage collection |
 |------|------------------------------------------|-----------------|--------------------|
 | NixOS (linux-niri) | The [Niri host](../../nix/hosts/linux-niri/system.nix) configures Nix and flake support. | Integrated home uses the system package set. | Keep the boot-tested generation during installation and recovery. |
-| NixOS (linux-desktop) | The system configuration (`ops/system-setup.sh`: `trusted-users` at `:220`, `nix.gc` at `:222`, `nix.optimise.automatic` at `:224`; `nix/modules/nixos/substituters.nix:32`). | Home Manager writes `extra-experimental-features = nix-command flakes` (`nix/modules/common/nix-settings.nix:45`), which appends to the system value. | System `nix.gc` timer (`ops/system-setup.sh:222`) plus the Home Manager user timer. |
-| Other Linux desktop, linux-cli, WSL | `/etc/nix/nix.conf` for daemon settings; Home Manager keeps `nix.package` (`nix-settings.nix:41`). | Home Manager, as above. | Home Manager user timer. |
-| macOS | Determinate Nix. nix-darwin sets `nix.enable = false` (`nix/hosts/macos/darwin.nix:11`). | None: `myConfig.nixSystemManaged = true` (`nix/hosts/macos/home.nix:10`, option at `nix-settings.nix:23`) leaves `nix.package` null. | Determinate Nix. Home Manager sets no GC on macOS. |
+| NixOS (linux-desktop) | The system configuration (`ops/system-setup.sh`: `trusted-users`, `nix.gc`, `nix.optimise.automatic`; `nix/modules/nixos/substituters.nix`). | Home Manager writes `extra-experimental-features = nix-command flakes` (`nix/modules/common/nix-settings.nix`), which appends to the system value. | System `nix.gc` timer (`ops/system-setup.sh`) plus the Home Manager user timer. |
+| Other Linux desktop, linux-cli, WSL | `/etc/nix/nix.conf` for daemon settings; Home Manager keeps `nix.package` (`nix-settings.nix`). | Home Manager, as above. | Home Manager user timer. |
+| macOS | Determinate Nix. nix-darwin sets `nix.enable = false` (`nix/hosts/macos/darwin.nix`). | None: `myConfig.nixSystemManaged = true` (`nix/hosts/macos/home.nix`, option at `nix-settings.nix`) leaves `nix.package` null. | Determinate Nix. Home Manager sets no GC on macOS. |
 
 - `myConfig.nixClientAutoOptimise` defaults to `false`
-  (`nix-settings.nix:11-13`). `auto-optimise-store` is a restricted setting
+  (`nix-settings.nix`). `auto-optimise-store` is a restricted setting
   that the daemon ignores from a user `nix.conf` unless the user is trusted.
-  Nothing in this repo sets it system-wide. `ops/system-setup.sh:224` adds
+  Nothing in this repo sets it system-wide. `ops/system-setup.sh` adds
   `nix.optimise.automatic`, a different mechanism (a periodic store
   deduplication timer). On non-NixOS hosts neither is set unless you configure
   `/etc/nix/nix.conf` yourself.
@@ -193,16 +193,16 @@ system, and Home Manager writes client settings only.**
 
 Homebrew owns macOS GUI apps (`casks`), fonts, and CLIs (`brews`) that have no
 usable darwin nixpkgs build or that need macOS integration. Each `brews` entry
-carries a reason in `nix/modules/darwin/homebrew.nix:75-95` (`docker-compose`,
+carries a reason in `nix/modules/darwin/homebrew.nix` (`docker-compose`,
 `mysql-client`, `duti`). `mysql-client` is keg-only, so its `bin` is added to
-`environment.systemPath` (`homebrew.nix:96`). The `flameshot` cask is removed:
+`environment.systemPath` (`homebrew.nix`). The `flameshot` cask is removed:
 Flameshot is Linux-only here. A CLI without a stated reason belongs in Nix.
 Homebrew upgrades run from `sys-update`, not from every rebuild
-(`homebrew.nix:18-21`).
+(`homebrew.nix`).
 
 Follow-ups:
 
-- The casks `1password-cli` and `copilot-cli` (`homebrew.nix:41-42`) are CLIs
+- The casks `1password-cli` and `copilot-cli` (`homebrew.nix`) are CLIs
   with no stated reason. State the reason (for example, macOS integration) or
   move them to Nix.
 - `brewup` in `home/dot_zshrc.tmpl` is now only a name for `sys-update`, so
@@ -214,7 +214,7 @@ Follow-ups:
 
 `ops/system-setup.sh` and the NixOS modules in `nix/modules/nixos` own system
 services, users and system packages: login shell, `trusted-users`, the GC
-timer, time zone, Docker daemon and Tailscale (`ops/system-setup.sh:2-5`).
+timer, time zone, Docker daemon and Tailscale (`ops/system-setup.sh`).
 Standalone Home Manager cannot set these and must not try.
 
 ## Remembered linux host
@@ -316,11 +316,11 @@ the mechanism and why.
 
 | Command | Meaning |
 |---------|---------|
-| `bash ops/bootstrap.sh` | Initial setup of a machine (`ops/bootstrap.sh:2`). Dry-run by default; must stay safe to re-run. |
-| `bash ops/install.sh` | Unattended and idempotent: re-running installs only what is missing and re-applies the declared state (`ops/install.sh:2,10`). |
-| `mise run sync` / `mise run sync:apply` | `sync` is an alias for `sync:dry-run` (`mise.toml:91,196`). `sync:apply` (`mise.toml:142`) applies the **current declared config**: snapshot, chezmoi, Home Manager or darwin-rebuild, `mise install`, VS Code extensions (`ops/vscode-extensions.sh`, `mise.toml:184`), lefthook. They do not update flake inputs. |
-| `bash ops/update-all.sh` | Report mode; changes nothing (`ops/update-all.sh:20`). |
-| `bash ops/update-all.sh --apply` | Full update: flake inputs (`:448`), chezmoi, Home Manager, brew (`:566-567`), `mise upgrade` (`:603`) and more (`:21-22`). |
+| `bash ops/bootstrap.sh` | Initial setup of a machine. Dry-run by default; must stay safe to re-run. |
+| `bash ops/install.sh` | First install and repair. On a first run it asks what to install. Safe to run again: it installs only what is missing and applies the declared state again. |
+| `mise run sync` / `mise run sync:apply` | `sync` is an alias for `sync:dry-run`. `sync:apply` applies the **current declared config**: snapshot, chezmoi, Home Manager or darwin-rebuild, `mise install`, VS Code extensions (`ops/vscode-extensions.sh`), lefthook. They do not update flake inputs. |
+| `bash ops/update-all.sh` | Report mode; changes nothing. |
+| `bash ops/update-all.sh --apply` | Full update: flake inputs, chezmoi, Home Manager, Homebrew, `mise upgrade` and more. `bash ops/update-all.sh --help` lists the steps. |
 | `bash ops/update-all.sh rollback` | Partial recovery, see below. |
 
 `mise upgrade` respects the version ranges configured in mise; only
@@ -330,8 +330,7 @@ the mechanism and why.
 
 `rollback` re-activates the previous Home Manager generation (if it is still in
 the store), restores `nix/flake.lock` and the Brave release lock from the run's
-backups, and prints the command that restores the dotfile snapshot by hand
-(`ops/update-all.sh:106-171`). It does NOT undo Homebrew upgrades, `mise
+backups, and prints the command that restores the dotfile snapshot by hand. It does NOT undo Homebrew upgrades, `mise
 upgrade`, or chezmoi file content. NixOS system generations and
 darwin-rebuild generations are also outside its scope.
 
@@ -345,9 +344,9 @@ Moving a path from one owner to another:
 2. Preview collisions: `chezmoi diff` and
    `nix build --no-link "path:$PWD/nix#homeConfigurations.$(bash ops/detect-host.sh).activationPackage"`.
    A hand-made file in the way needs a deliberate `force = true` takeover entry
-   (see `nix/modules/home/ai-cli-updates.nix:112-132`). A hand-installed
+   (see `nix/modules/home/ai-cli-updates.nix`). A hand-installed
    `nix profile` package that collides is removed first
-   (`ops/update-all.sh:509-521`).
+   (`ops/update-all.sh`).
 3. Apply: `mise run sync:apply` or `bash ops/update-all.sh --apply`.
 4. Verify: `chezmoi diff` shows nothing for the moved path, the path now comes
    from the new owner, and `bash ops/validate-config.sh` passes.
@@ -355,14 +354,9 @@ Moving a path from one owner to another:
 ## Validation
 
 `bash ops/validate-config.sh` enforces part of the above (run automatically
-via Lefthook pre-push). It does not flag native Windows files because those
+by the pre-commit and pre-push hooks). It does not flag native Windows files because those
 are deferred / out-of-scope, not forbidden. (The legacy `.husky/` hook shims
 were removed; Lefthook is the sole hook engine.)
-
-Known stale code comment: `nix/lib/mkhome.nix:25-26` still says
-`programs.home-manager.enable` is the only allowed `programs.<x>.enable` and
-everything else is `home.packages` only. That is not true of the repo; fix the
-comment together with T-0014.
 
 ## Secrets handling
 
@@ -370,10 +364,8 @@ This repo does NOT store secrets. Identity that drives templating lives in
 `home/.chezmoidata/personal.yaml` which is gitignored. Only
 `home/personal.yaml.example` is committed (it lives outside `.chezmoidata/` because chezmoi autoloads every YAML/TOML/JSON in that dir).
 Per-host project data lives in `home/.chezmoidata/projects.yaml`, with the
-schema in `home/projects.yaml.example`. That file is **not** gitignored yet:
-`.gitignore` lists only `personal.yaml`, `personal.local.yaml` and
-`.chezmoistate/`. Until the ignore entry is added, do not stage it. Several
-docs and `mise.toml:421` already say it is gitignored; that is a follow-up.
+schema in `home/projects.yaml.example`. Git ignores it too (`home/.gitignore`),
+and the pre-commit hook refuses it.
 
 For real per-host secrets (SSH keys, API tokens), chezmoi supports
 `age`, `1Password`, and `Bitwarden` integrations. Choose explicitly when
@@ -381,21 +373,10 @@ needed. Until then, do not bolt on a secrets layer.
 
 ## Dependency update procedure
 
-Quarterly or as needed:
-
-```bash
-# Refresh Nix inputs (Nix >= 2.19: positional arguments are input names)
-nix flake update --flake ./nix
-# or one input only:
-nix flake update nixpkgs --flake ./nix
-nix flake check ./nix
-
-# Preview the impact
-mise run sync         # alias for sync:dry-run
-
-# Apply if preview looks right
-mise run sync:apply
-```
+`sys-update` gets new versions, builds them, shows the changes and commits
+`nix/flake.lock` after a successful update. Do not run `nix flake update` in the
+repository by hand: it leaves the lock file changed, and `sys-update` then
+refuses to run.
 
 Per-tool version bumps:
 
@@ -410,4 +391,4 @@ Home Manager `stateVersion` should only be bumped when Home Manager
 explicitly asks you to. It's a migration anchor, not a "latest" knob.
 
 `nixpkgs` currently follows `nixpkgs-unstable`. To pin a stable release,
-edit `nix/flake.nix` and run `nix flake update --flake ./nix`.
+change the input in `nix/flake.nix`; that also changes the lock file, so agree on it with the owner first.

@@ -4,7 +4,7 @@ documentation:
   id: TPL-0019
   kind: index
   status: active
-  summary: "Overview"
+  summary: "What app-configs is, what it is built with and how to change it"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -13,19 +13,16 @@ documentation:
 <!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Overview
 
-For work that crosses repositories, read [project interaction](project-interaction.md) first, together with [the documentation map](../../index.md).
+What this project is and how to work on it. To change something, start with
+[Make a change](conventions.md).
 
-How this project works and how to work on it. Four documents, each answering one
-question a newcomer — human or agent — asks before touching anything.
+| Question | Read |
+| --- | --- |
+| How do I make, check and apply a change? | [Make a change](conventions.md) |
+| What is this, which computers does it cover, where does it start? | [Project context](project-context.md) |
+| What is it built with? | [Stack](project-stack.md) |
+| Does it depend on other projects? | [Project interaction](project-interaction.md) |
 
-| Document | Answers |
-|---|---|
-| [Project interaction](project-interaction.md) | how the pieces talk to each other |
-| [Project context](project-context.md) | what this project is and who it is for |
-| [Project stack](project-stack.md) | what it is built with |
-| [Conventions](conventions.md) | how we write code and documents here |
-
-Keep these short. When one grows past a screen, the detail belongs in a domain under
-[`../domains/`](../domains/README.md), not here.
-
-A blank copy of each document is kept in [`../templates/overview/`](../templates/overview/README.md).
+Everything else is in the [documentation index](../../index.md). Keep these pages
+short, and link to the page that owns a detail. Blank copies are in the
+[templates](../templates/overview/README.md).

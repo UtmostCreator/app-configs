@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0062
   kind: ticket
-  status: open
+  status: done
   summary: "Canonical project context pages are still unfilled templates (docs)"
   review:
     approval_ref: unknown
@@ -14,13 +14,19 @@ Source: local
 
 # T-0062: Canonical project context pages are still unfilled templates (docs)
 
-Status: open (verified 2026-11-21 with qmd and grep; not started)
+Status: done (2026-12-23; all six results below are met)
 Relates to: T-0033
 
 Written 2026-11-21 against main cf53949 from a documentation audit.
 
 ## Finding (verified)
 `docs/shared/overview/project-context.md` (lines 23-32: project, purpose, type, language, runtime, stack, package manager, targets, test and build commands), `project-stack.md` and `conventions.md` still hold `[OWNER_TO_FILL]`, and `project-interaction.md:19` holds generic placeholders such as `[CANONICAL_DOC_OWNER_REPOSITORY]`. Their metadata says `kind: template`, `status: template`, yet agents are told to read them as project context. They are Glyphbrace-seeded and owner-editable ("seeded once and yours to edit"); the copies under `docs/shared/templates/` stay as templates.
+
+## Result (2026-12-23)
+The four pages hold checked facts. Three details differ from the criteria below:
+the Windows tests are plain PowerShell scripts, not Pester; there are more hosts
+than the four named; and the check commands come from `mise.toml`, not from
+`AGENTS.md`. `doc-contracts.bats` fails when a template token comes back.
 
 ## Acceptance criteria
 - AC1: replace each placeholder with a verified app-configs fact, or mark the page as not authoritative.

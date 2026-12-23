@@ -33,6 +33,9 @@ esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
+# shellcheck source=ops/lib/heavy-queue.sh
+source "$ROOT/ops/lib/heavy-queue.sh"
+queue_heavy bash "$ROOT/ops/ci.sh" "$@"
 
 lock_flags=(--no-update-lock-file --no-write-lock-file)
 lock_before="$(git hash-object nix/flake.lock)" || exit 1
@@ -40,21 +43,57 @@ verify_lock() { [[ "$(git hash-object nix/flake.lock)" == "$lock_before" ]]; }
 
 results=()
 failed=0
-step() { # step <name> <command...>
+step() { # step <name> <command...>; STARTED=<n> takes the result of `nix_step <n>`
   local name="$1"; shift
   printf '\n== %s ==\n' "$name"
-  if "$@"; then results+=("PASS  $name"); return 0; fi
+  if if [[ -n "${STARTED:-}" ]]; then finish "$STARTED"; else "$@"; fi; then results+=("PASS  $name"); return 0; fi
   failed=$((failed + 1))
   # A shell function has no command a person can paste; name the task instead.
   if declare -F "$1" >/dev/null; then results+=("FAIL  $name (details above)")
   else results+=("FAIL  $name (run: $*)"); fi
 }
 
+# The Nix steps run beside the tests, but never beside each other: one evaluation
+# takes up to 10 GB, and two at once froze every terminal on a 32 GB computer.
+# Their output waits in a file until it is their turn, so the order on the screen
+# stays the same and the tests still print while they run.
+logs="" nix_pid=""
+nix_steps() {
+  local child=""
+  trap 'kill "$child" 2>/dev/null; exit 143' TERM
+  nix_step 1 "${native[@]}"
+  nix_step 2 "${every[@]}"
+  if [[ "$build" == 1 ]]; then nix_step 3 build_homes; fi
+}
+nix_step() { # nix_step <n> <command...>
+  local n="$1" rc=0; shift
+  if declare -F "$1" >/dev/null; then "$@" >"$logs/$n" 2>&1 </dev/null &
+  else (exec "$@") >"$logs/$n" 2>&1 </dev/null &
+  fi
+  child=$!
+  wait "$child" || rc=$?
+  printf '%s\n' "$rc" >"$logs/$n.part" && mv "$logs/$n.part" "$logs/$n.rc"
+}
+finish() {
+  # Ends too when the Nix steps died without leaving a result: that is a failure.
+  while [[ ! -e "$logs/$1.rc" ]] && kill -0 "$nix_pid" 2>/dev/null; do sleep 0.2; done
+  cat "$logs/$1" 2>/dev/null
+  [[ -e "$logs/$1.rc" ]] || { echo 'the Nix steps stopped before this one had a result'; return 1; }
+  return "$(<"$logs/$1.rc")"
+}
+stop_nix_steps() {
+  [[ -z "$nix_pid" ]] || kill "$nix_pid" 2>/dev/null
+  [[ -z "$logs" ]] || rm -rf "$logs"
+}
+
 build_homes() {
-  local h ok=0
+  local h ok=0 build=""
+  trap 'kill "$build" 2>/dev/null; exit 143' TERM
   # shellcheck disable=SC2086 # word-splitting the profile list is intended
   for h in ${CI_BUILD_PROFILES-linux-cli wsl wsl-nixos}; do
-    nix build "${lock_flags[@]}" --no-link "path:./nix#homeConfigurations.$h.activationPackage" || { echo "build failed: $h"; ok=1; }
+    nix build "${lock_flags[@]}" --no-link "path:./nix#homeConfigurations.$h.activationPackage" &
+    build=$!
+    wait "$build" || { echo "build failed: $h"; ok=1; }
   done
   return "$ok"
 }
@@ -76,19 +115,28 @@ if [[ "$level" == integration ]]; then
     step "$output" nix build "${lock_flags[@]}" --no-link "$source_ref#$output"
   done
 else
+  native=(nix flake check "${lock_flags[@]}" "path:./nix")
+  every=("${native[@]}" --all-systems --no-build)
+  build=1
+  if [[ "$(uname -s)" != Linux ]]; then build="not Linux"
+  elif [[ -z "${CI_BUILD_PROFILES-linux-cli wsl wsl-nixos}" ]]; then build="CI_BUILD_PROFILES is empty"
+  fi
+  trap stop_nix_steps EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  logs="$(mktemp -d "${TMPDIR:-/tmp}/ci.XXXXXX")" || exit 1
+  nix_steps &
+  nix_pid=$!
+
   step "validate-config" bash ops/validate-config.sh
   step "lint:shell" bash ops/lint-shell.sh
   # Without the 1,000 ms limit per test: it is meant for an idle computer, and
   # GitHub's shared one is slower. `mise run test:bash` still enforces it.
   RUN_BATS_PROFILE=0 step "bats" bash ops/run-bats.sh
-  step "nix flake check" nix flake check "${lock_flags[@]}" "path:./nix"
-  step "nix flake check --all-systems --no-build" nix flake check "${lock_flags[@]}" "path:./nix" --all-systems --no-build
-  if [[ "$(uname -s)" != Linux ]]; then
-    results+=("SKIP  linux activation build (not Linux)")
-  elif [[ -z "${CI_BUILD_PROFILES-linux-cli wsl wsl-nixos}" ]]; then
-    results+=("SKIP  linux activation build (CI_BUILD_PROFILES is empty)")
-  else
-    step "linux activation build" build_homes
+  STARTED=1 step "nix flake check" "${native[@]}"
+  STARTED=2 step "nix flake check --all-systems --no-build" "${every[@]}"
+  if [[ "$build" == 1 ]]; then STARTED=3 step "linux activation build" build_homes
+  else results+=("SKIP  linux activation build ($build)")
   fi
 fi
 step "unchanged flake lock" verify_lock

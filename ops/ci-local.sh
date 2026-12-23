@@ -17,6 +17,13 @@ if [[ "$(uname -s)" != Linux ]]; then
     exit 2
 fi
 
+# The full check is a heavy job. A single command, such as one test file, is not.
+if (($# == 0)) || [[ " $* " == *" ops/ci.sh "* ]]; then
+    # shellcheck source=ops/lib/heavy-queue.sh
+    source "$ROOT/ops/lib/heavy-queue.sh"
+    queue_heavy bash "$ROOT/ops/ci-local.sh" "$@"
+fi
+
 mapfile -t pkgs < <(grep -vE '^\s*(#|$)' ops/ci-packages.txt)
 installables=()
 for p in "${pkgs[@]}"; do installables+=("nixpkgs#$p"); done
@@ -37,5 +44,5 @@ if (($#)); then cmd=("$@"); else cmd=(bash ops/ci.sh); fi
 # shellcheck disable=SC2016 # expanded by the inner bash, on purpose
 nix shell --no-update-lock-file --no-write-lock-file --inputs-from ./nix "${installables[@]}" --command bash -c '
   p="$(printf %s "$PATH" | tr : "\n" | grep "^/nix/store" | paste -sd:):$NIXBIN"
-  exec env -i HOME="$CI_HOME" TERM=dumb PATH="$p" CI=true \
+  exec env -i HOME="$CI_HOME" TERM=dumb PATH="$p" CI=true RUN_BATS_JOBS="${RUN_BATS_JOBS:-}" \
     NIX_CONFIG="experimental-features = nix-command flakes" "$@"' ci-local "${cmd[@]}"

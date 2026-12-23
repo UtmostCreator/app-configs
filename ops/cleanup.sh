@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Clean caches and optionally expire old Nix generations.
-#
-# The default apply avoids expiring generations. Opting into --gc can
-# remove rollback targets.
+# Clean caches and, with --gc, remove old Home Manager versions.
 #
 #   SAFE (default, --apply):
 #     - nix store --optimise   (hard-link identical files; never deletes refs)
@@ -10,21 +7,21 @@
 #     - npm cache verify        (integrity check and cache maintenance)
 #     - report reclaimed space + Home Manager generation count
 #
-#   AGED (opt-in, --gc):
-#     - nix-collect-garbage --delete-older-than <N>d
-#       (removes generations older than N days; KEEPS recent rollbacks)
-#       Default 14d. Override with KEEP_DAYS=<n>.
-#     - home-manager expire-generations "-<N> days"
-#     - Protected Home Manager generations (--protect-hm-generation <N>,
-#       repeatable, and/or env PROTECT_HM_GENERATIONS="<N> <N> ...") are
-#       never removed. When any are set, the blanket age-based steps cannot
-#       honour that, so instead: aged, unprotected generations (never the
-#       newest) are removed by id with `home-manager remove-generations`,
-#       `nix profile wipe-history --older-than <N>d` handles the default
-#       profile, and a plain `nix-collect-garbage` (no age flag) frees
-#       unreachable paths only. This narrower path leaves aged generations of
-#       other profiles (system, others) alone, and needs home-manager on PATH
-#       to age HM generations at all (a warning says so when it is absent).
+#   OLD VERSIONS (opt-in, --gc):
+#     - Removes Home Manager versions by number, never by age. It keeps the
+#       current one, the two before it, every newer one, the newest 3,
+#       protected ones and the last 4 verified ones (ADR-0063, ops/lib/generations.sh).
+#     - It removes nothing unless two earlier versions are recorded as
+#       verified. You record them yourself, after you tested one, in
+#       ~/.config/app-configs/keep-generations:
+#         home-manager 121 verified /nix/store/...-home-manager-generation
+#         system 17 protected /nix/store/...-nixos-system-... my baseline
+#     - System versions are only shown. This script never removes them.
+#     - Then a plain `nix-collect-garbage`, which frees only files that no
+#       version uses. It is skipped when a list cannot be trusted.
+#     - --yes skips the question, never these checks.
+#     - --protect-hm-generation <N> (repeatable) and the environment variable
+#       PROTECT_HM_GENERATIONS="<N> <N>" protect more versions for one run.
 #
 # A scheduled Home Manager nix.gc timer also exists; it is owned by
 # nix/modules/common/nix-settings.nix, not by this script.
@@ -41,8 +38,7 @@
 # Usage:
 #   bash ops/cleanup.sh                 # report only (default)
 #   bash ops/cleanup.sh --apply         # SAFE tier only
-#   bash ops/cleanup.sh --apply --gc    # SAFE + aged-generation GC (keeps recent)
-#   KEEP_DAYS=30 bash ops/cleanup.sh --apply --gc
+#   bash ops/cleanup.sh --apply --gc    # SAFE + old Home Manager versions
 #   bash ops/cleanup.sh --apply --gc --protect-hm-generation 42
 #     (value must be digits; env PROTECT_HM_GENERATIONS="42 41" also works and
 #      is an error if set but containing no id)
@@ -59,9 +55,8 @@ MODE="report"
 DO_GC=0
 DRY_RUN=0
 ASSUME_YES=0
-KEEP_DAYS="${KEEP_DAYS:-14}"
 FAILED=()
-PROTECTION_OK=1
+GC_OK=1
 # Normalised (base-10) protected Home Manager generation numbers.
 PROTECT_IDS=()
 
@@ -71,11 +66,6 @@ add_protected() {
   fi
   PROTECT_IDS+=("$((10#$1))")
 }
-
-if [[ ! "$KEEP_DAYS" =~ ^0*[1-9][0-9]*$ ]]; then  # 0 would drop every older generation
-  printf '[cleanup] KEEP_DAYS must be a whole number of days, 1 or more: "%s"\n' "$KEEP_DAYS" >&2; exit 1
-fi
-KEEP_DAYS=$((10#$KEEP_DAYS))  # decimal: "031" is 31, never octal
 
 while (( $# )); do
   case "$1" in
@@ -102,6 +92,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO_ROOT/ops/lib/preflight.sh"
 # shellcheck source=ops/lib/bounded.sh
 source "$REPO_ROOT/ops/lib/bounded.sh"
+# shellcheck source=ops/lib/generations.sh
+source "$REPO_ROOT/ops/lib/generations.sh"
 # Test guard: an apply run under bats must use a scratch HOME. cleanup never
 # writes to the repository, so only HOME is checked.
 [[ "$MODE" == "apply" ]] && preflight_bats_guard cleanup "to apply" "$HOME"
@@ -116,12 +108,6 @@ if [[ -n "${PROTECT_HM_GENERATIONS+x}" ]]; then
   fi
 fi
 
-is_protected() {
-  local want="$1" p
-  for p in "${PROTECT_IDS[@]}"; do [[ "$p" == "$want" ]] && return 0; done
-  return 1
-}
-
 log()  { printf '[cleanup:%s] %s\n' "$MODE" "$*"; }
 step() { printf '\n[cleanup] ── %s ──\n' "$*"; }
 warn() { printf '[cleanup:warn] %s\n' "$*" >&2; }
@@ -134,26 +120,42 @@ run()  {
   fi
 }
 
-# Home Manager generation ids older than KEEP_DAYS, newest generation and every
-# protected id excluded. Input is `home-manager generations`
-# ("YYYY-MM-DD HH:MM : id N -> /nix/store/..."), newest first, local time.
-# Return 1: listing failed. Return 2: cutoff date could not be formatted.
-# The cutoff is formatted once (GNU `date -d @x`, else BSD `date -r x`) and
-# compared as text with the listing's own date; no listing date is parsed.
-aged_unprotected_hm_ids() {
-  local cutoff_epoch cutoff first=1 date_part time_part id gens
-  gens="$(home-manager generations 2>/dev/null)" || return 1
-  cutoff_epoch=$(( $(date +%s) - KEEP_DAYS * 86400 ))
-  cutoff="$(date -d "@$cutoff_epoch" '+%Y-%m-%d %H:%M' 2>/dev/null \
-    || date -r "$cutoff_epoch" '+%Y-%m-%d %H:%M' 2>/dev/null)" || return 2
-  [[ -n "$cutoff" ]] || return 2
-  while read -r date_part time_part _ _ id _; do
-    [[ "$id" =~ ^[0-9]+$ ]] || continue
-    if (( first )); then first=0; continue; fi
-    [[ "$date_part $time_part" < "$cutoff" ]] || continue
-    is_protected "$((10#$id))" && continue
-    printf '%s\n' "$id"
-  done <<< "$gens"
+# Same folder rule as the home-manager command.
+hm_profile() {
+  local own="${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles"
+  [[ -d "$own" ]] || own="${NIX_STATE_DIR:-/nix/var/nix}/profiles/per-user/${USER:-$(id -un)}"
+  printf '%s\n' "$own/home-manager"
+}
+
+# show_plan TITLE: print the last generations_plan. Sets GC_OK=0 on "fail".
+show_plan() {
+  local title="$1" row word id why
+  case "$PLAN_STATE" in
+    none) printf '\n%s: no versions found\n' "$title"; return ;;
+    fail)
+      GC_OK=0
+      FAILED+=("$title: $PLAN_WHY")
+      printf '\nFAIL  %s: %s\n      required: %s\n' "$title" "$PLAN_WHY" "$PLAN_NEXT"
+      printf '      No %s version was removed. Unused store files stay too.\n' "$title"
+      return ;;
+  esac
+  printf '\n%s: %d available. Minimum %d, never by age.\n' "$title" "$PLAN_COUNT" "$GENERATIONS_MIN"
+  if [[ "$PLAN_STATE" == low ]]; then
+    printf 'WARN  Recovery protection is below the minimum\n'
+    printf '      Available: %s\n' "$PLAN_WHY"
+    printf '      Required:  %d in total, %d earlier verified\n' "$GENERATIONS_MIN" "$GENERATIONS_MIN_VERIFIED"
+    if (( ! HINTED )); then
+      HINTED=1
+      printf '      After you tested a version, record it in %s\n' "$(keep_file)"
+      printf '      The format is in: sys-cleanup --help\n'
+    fi
+  fi
+  for row in "${PLAN_ROWS[@]}"; do
+    IFS=$'\t' read -r word id why <<<"$row"
+    [[ "$word" == REMOVE && "$title" == System ]] && word="CAN GO"
+    printf '%-6s  %s%s\n' "$word" "$id" "${why:+  $why}"
+  done
+  if (( ${#PLAN_REMOVE[@]} == 0 )); then printf 'REMOVE  none\n'; fi
 }
 
 # Free space on the filesystem holding the store, in KiB. `df` answers
@@ -283,14 +285,30 @@ CACHES
 }
 
 FREE_BEFORE="$(store_free_kb)"
-log "KEEP_DAYS=$KEEP_DAYS   gc=$([[ $DO_GC == 1 ]] && echo on || echo off)"
+HM_REMOVE=() HM_SEEN="" HM_OK=0 HINTED=0
+if [[ $DO_GC == 1 ]]; then
+  [[ -z "${KEEP_DAYS+x}" ]] || warn "KEEP_DAYS is not used here: versions are kept by count, not by age"
+  generations_plan system "${NIX_STATE_DIR:-/nix/var/nix}/profiles/system"
+  show_plan System
+  if [[ "$PLAN_STATE" != none ]]; then
+    printf 'This command never removes system versions.\n'
+    if [[ "$(uname -s)" == Linux ]] && ! boot_entries_readable; then
+      printf 'WARN  Boot entries were not checked: only root can read them, or there are none\n'
+    fi
+  fi
+  generations_plan home-manager "$(hm_profile)" "${PROTECT_IDS[*]}"
+  show_plan "Home Manager"
+  HM_REMOVE=("${PLAN_REMOVE[@]}"); HM_SEEN="$PLAN_SEEN" HM_OK=1
+  [[ "$PLAN_STATE" != fail ]] || HM_OK=0
+  printf '\n'
+fi
 if have home-manager; then
   log "Home Manager generations: $(home-manager generations 2>/dev/null | wc -l)"
 fi
 
 if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then
   msg="Run SAFE cleanup"
-  [[ $DO_GC == 1 ]] && msg="$msg + aged GC (delete generations older than ${KEEP_DAYS}d, keep recent)"
+  (( ${#HM_REMOVE[@]} )) && msg="$msg and remove ${#HM_REMOVE[@]} old Home Manager versions: ${HM_REMOVE[*]}"
   printf '%s? [y/N] ' "$msg"
   read -r ans
   [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted: nothing was changed."; exit 1; }
@@ -316,51 +334,26 @@ if have npm; then
   run npm cache verify
 fi
 
-# ── AGED GC tier (opt-in) ───────────────────────────────────────────────────
+# ── Old versions (opt-in) ───────────────────────────────────────────────────
 if [[ $DO_GC == 1 ]]; then
-  step "Garbage-collect aged generations (keeps anything newer than ${KEEP_DAYS}d)"
-  if (( ${#PROTECT_IDS[@]} )); then
-    log "protecting Home Manager generation(s): ${PROTECT_IDS[*]}"
-    if have home-manager; then
-      AGED_OUT="$(aged_unprotected_hm_ids)"; rc=$?
-      mapfile -t AGED_IDS <<< "$AGED_OUT"
-      [[ -n "${AGED_IDS[0]:-}" ]] || AGED_IDS=()
-      if (( rc != 0 )); then
-        # Cannot tell which generations to keep: run no GC at all.
-        PROTECTION_OK=0
-        if (( rc == 2 )); then reason="cutoff date could not be computed"; else reason="listing failed"; fi
-        warn "Home Manager generations: $reason; protection not established, skipping GC"
-        FAILED+=("protect Home Manager generations ($reason; GC skipped)")
-      elif (( ${#AGED_IDS[@]} )); then
-        run home-manager remove-generations "${AGED_IDS[@]}"
-      else
-        log "no aged, unprotected Home Manager generations to remove"
-      fi
-    else
-      warn "home-manager not on PATH (Home Manager generations were not aged)"
-    fi
-    if (( PROTECTION_OK )); then
-      have nix && run nix profile wipe-history --older-than "${KEEP_DAYS}d"
-      if have nix-collect-garbage; then
-        run nix-collect-garbage
-      else
-        warn "nix-collect-garbage not available (skip GC)"
-      fi
-    fi
-  else
-    if have home-manager; then
-      run home-manager expire-generations "-${KEEP_DAYS} days"
-    else
-      warn "home-manager not on PATH (Home Manager generations were not aged)"
-    fi
-    if have nix-collect-garbage; then
-      run nix-collect-garbage --delete-older-than "${KEEP_DAYS}d"
-    else
-      warn "nix-collect-garbage not available (skip aged GC)"
+  step "Old versions and unused store files"
+  if (( HM_OK )) && [[ "$MODE" == apply ]]; then
+    # Judge again: another program may have changed something since the preview.
+    generations_plan home-manager "$(hm_profile)" "${PROTECT_IDS[*]}"
+    if [[ "$PLAN_STATE" == fail || "$PLAN_SEEN" != "$HM_SEEN" ]]; then
+      GC_OK=0 HM_OK=0
+      FAILED+=("Home Manager versions changed after the preview; none was removed. Run it again")
     fi
   fi
-else
-  log "Aged-generation GC not requested (pass --gc to enable; it keeps recent rollbacks)."
+  if (( HM_OK && ${#HM_REMOVE[@]} )); then
+    failed_before=${#FAILED[@]}
+    run nix-env --profile "$(hm_profile)" --delete-generations "${HM_REMOVE[@]}"
+    if (( ${#FAILED[@]} > failed_before )); then GC_OK=0
+    elif [[ "$MODE" == apply ]]; then log "Removed ${#HM_REMOVE[@]} Home Manager versions: ${HM_REMOVE[*]}"; fi
+  fi
+  if (( ! GC_OK )); then warn "store files were not collected"
+  elif have nix-collect-garbage; then run nix-collect-garbage
+  else warn "nix-collect-garbage not available (skip GC)"; fi
 fi
 
 [[ "$MODE" == "report" ]] && largest_caches
@@ -377,7 +370,7 @@ if [[ "$MODE" == apply && -n "${FREE_BEFORE:-}" && -n "${FREE_AFTER:-}" ]]; then
   fi
 fi
 if (( DRY_RUN )); then log "Dry run: nothing was changed."
-elif [[ "$MODE" == "report" ]]; then log "Report only. Re-run with --apply (add --gc to reclaim aged generations)."
+elif [[ "$MODE" == "report" ]]; then log "Report only. Re-run with --apply (add --gc for old versions); nothing was changed."
 fi
 if (( ${#FAILED[@]} )); then
   printf '\n[cleanup:error] %d step(s) failed:\n' "${#FAILED[@]}" >&2

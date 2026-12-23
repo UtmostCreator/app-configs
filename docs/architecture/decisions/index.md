@@ -88,7 +88,7 @@ How do I get back to a working state? ADR-0033 chose the backup tools; ADR-0086 
 
 | ID | Decision in one line | Status | State | Date | Platforms |
 |----|----------------------|--------|-------|------|-----------|
-| [0063](0063-nixos-recovery-retention.md) | **Which NixOS generations to keep for rollback.** Never delete by age alone; keep at least three. The weekly timers are fixed, count-based pruning is not built | decided-unverified | Partly built | 2026-12-13 | nixos |
+| [0063](0063-nixos-recovery-retention.md) | **Which NixOS generations to keep for rollback.** Never delete by age alone; keep at least three. Home Manager versions are pruned by count; system versions are only shown | decided-unverified | Partly built | 2026-12-13 | nixos |
 | [0007](0007-safety-net-restore-points-and-pinned-downloads.md) | **WSL setup recovery: restore points, exports and pinned downloads.** Restore point, exports and a pinned image give three separate ways back | decided | Built, checks open | 2026-11-15 | windows, wsl |
 | [0086](0086-backup-scope-verification-and-recovery.md) | **Backups: what to save, how to prove it and how to recover.** Two encrypted Kopia copies; a backup counts only after a compared restore | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
 
@@ -151,7 +151,7 @@ What do I type in, edit with and build with?
 | [0017](0017-interactive-shell-fish-or-zsh.md) | **Interactive shell: fish as primary, on trial against zsh.** fish is the interactive shell on trial; zsh stays supported | trial | In trial | 2026-11-16 | linux, nixos, macos, wsl |
 | [0025](0025-terminal-environment.md) | **Terminal, multiplexer, prompt and font.** Ghostty, Windows Terminal, tmux and Starship as installed | proposed | Built, needs owner | 2026-11-16 | cross, windows |
 | [0053](0053-agent-aware-terminal-workspaces-herdr.md) | **Terminal workspaces for AI agents: tmux, Herdr or Zellij.** tmux stays the default; Herdr is on trial | trial | In trial | 2026-12-03 | linux, nixos, macos, wsl |
-| [0074](0074-command-names-and-safe-defaults.md) | **Command names, previews and safe defaults.** One name each, `--dry-run` everywhere, no `just`; the naming rules wait for the owner | partly-decided | Partly built | 2026-12-22 | cross |
+| [0074](0074-command-names-and-safe-defaults.md) | **Command names, previews and safe defaults.** One name each, `--dry-run` everywhere, no `just`; eight naming rules for new ones | partly-decided | Partly built | 2026-12-22 | cross |
 | [0083](0083-command-output-standard.md) | **Command output: one format, and a reason for every output.** One format, six status words, and a reason for every output | partly-decided | Partly built | 2026-12-22 | cross |
 | [0008](0008-git-editor-per-host-profile.md) | **Git editor per host profile.** Neovim on WSL and Linux CLI hosts, `code --wait` elsewhere | decided-unverified | Selected, not built | 2026-11-15 | linux, macos, wsl |
 | [0026](0026-editors-and-ides.md) | **Code editors and IDEs by platform.** VS Code and Neovim, Android Studio on personal Linux, Notepad++ on Windows | partly-decided | Built, checks open | 2026-11-16 | cross, windows |

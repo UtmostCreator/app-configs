@@ -584,8 +584,8 @@ NO_CLEANUP=1 bash ops/update-all.sh --apply
 
 Useful flags: `--full-check` (`nix flake check --all-systems`, every platform
 rather than this host), `--force` (`chezmoi apply --force`, overwrite local
-edits to managed files), `--no-pull`, `--skip-verify`, `--gc` (also reclaim
-generations older than `KEEP_DAYS`).
+edits to managed files), `--no-pull`, `--skip-verify`, `--gc` (also remove
+old Home Manager versions, see [clean up](#3-clean-up-safely-non-destructive-by-default)).
 
 ### What the package summary reports
 
@@ -648,20 +648,28 @@ exact `cp -a <snapshot>/. ~/` to run if you want it back.
 ```bash
 sys-cleanup --dry-run      # preview (shows the plan + generation count)
 sys-cleanup                # SAFE tier: store optimise + cache prune; keeps ALL generations
-sys-cleanup --gc           # SAFE + remove generations older than KEEP_DAYS (default 14d)
+sys-cleanup --gc           # SAFE + remove old Home Manager versions, by count
 ```
 
 - **SAFE tier** (`--apply`): `nix store optimise` (hard-links identical files —
   never deletes references), `mise cache prune`, `npm cache verify`. Verified
   to free multiple GiB while keeping every Home Manager generation.
-- **AGED tier** (`--apply --gc`): `home-manager expire-generations` +
-  `nix-collect-garbage --delete-older-than ${KEEP_DAYS}d`. This removes only
-  generations **older than** the window, but by age only: avoid it when you need
-  an old version (ADR-0063).
+- **Old versions** (`--apply --gc`): shows every version with `KEEP` or `REMOVE`,
+  asks, then removes Home Manager versions by number. It keeps the current one,
+  the two before it, newer ones, the newest 3, protected ones and the last 4 verified ones, and
+  never uses age (ADR-0063). System versions are only shown.
+
+Nothing is removed until two earlier versions are recorded as verified. After you
+used a version without problems, record it. For version 121:
 
 ```bash
-KEEP_DAYS=30 bash ops/cleanup.sh --apply --gc
+mkdir -p ~/.config/app-configs
+echo "home-manager 121 verified $(readlink ~/.local/state/nix/profiles/home-manager-121-link)" \
+  >> ~/.config/app-configs/keep-generations
 ```
+
+For a system version, write `system` and use `/nix/var/nix/profiles/system-17-link`.
+Write `protected` instead of `verified` to keep one for good.
 
 This script **never** runs `nix-collect-garbage -d` (delete all old
 generations) — that would wipe every rollback point. Run that yourself only if

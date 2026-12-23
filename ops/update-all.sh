@@ -22,7 +22,7 @@
 #             and any required runtime gate. Git hooks guard the commit.
 #   MAINTAIN  Homebrew on macOS, nix profile, mise and Syncthing ignores
 #   CHECKS    managed files, required commands, user services (advisory)
-#   CLEANUP   ops/cleanup.sh, including generation expiry with --gc
+#   CLEANUP   ops/cleanup.sh, including old versions with --gc
 #   SUMMARY   package delta, warnings worth acting on, rollback handle
 #
 # Command output is captured to a run log; the terminal keeps one line per
@@ -48,7 +48,8 @@
 #   --no-pull         never fast-forward the repo from its upstream
 #   --full-check      nix flake check --all-systems (every platform)
 #   --force           chezmoi apply --force (overwrite local edits to targets)
-#   --gc              also reclaim generations older than KEEP_DAYS (14)
+#   --gc              also remove old Home Manager versions, by count and only
+#                     when verified ones are recorded (ops/cleanup.sh --help)
 #   --no-cleanup      skip the cleanup phase (same as NO_CLEANUP=1)
 #   --skip-verify     skip the VERIFY gate and the CHECKS (the profile target
 #                     check still runs)
@@ -1104,7 +1105,7 @@ if [[ "$MODE" == "apply" ]]; then
     rm -rf -- "${STATE_DIR:?}/gcroots/$old_id"
   done < <(find "$RUN_DIR" -maxdepth 1 -name '*.meta' -type f 2>/dev/null \
     | LC_ALL=C sort -r | tail -n "+$((KEEP_RUNS + 1))")
-  # GC roots also expire with age (the same KEEP_DAYS as sys-cleanup), except
+  # GC roots also expire with age (KEEP_DAYS, default 14; the generations themselves stay), except
   # the one of the run last-run now points at.
   GCROOT_KEEP_DAYS="${KEEP_DAYS:-14}"
   [[ "$GCROOT_KEEP_DAYS" =~ ^[0-9]+$ ]] || GCROOT_KEEP_DAYS=14
@@ -1646,7 +1647,7 @@ if [[ "$DO_CLEANUP" == 1 && -x "$REPO_ROOT/ops/cleanup.sh" ]]; then
     if [[ "$MODE" == "apply" ]]; then
       RECLAIMED="$(grep -oE 'freed [0-9.]+ [KMG]iB' "$UI_LAST_LOG" | tail -1)"
       ui_ok "cleanup" "${RECLAIMED:-caches pruned, store optimised}"
-      [[ "$DO_GC" == 1 ]] || ui_info "generations" "kept (pass --gc to reclaim ones older than ${KEEP_DAYS:-14}d)"
+      [[ "$DO_GC" == 1 ]] || ui_info "generations" "all kept (preview what could go: sys-cleanup --gc --dry-run)"
     fi
   else
     ui_warn "cleanup" "returned non-zero (see the run log)"

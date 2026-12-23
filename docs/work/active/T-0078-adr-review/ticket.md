@@ -71,7 +71,7 @@ The B rows wait for another session's files and can be done as soon as those are
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| S01 | P0 | The weekly timers no longer delete by age, but `sys-cleanup --gc` still does, and nothing protects the last verified system | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
+| S01 | P0 | Nothing in the repository deletes versions by age any more. Installed timers are not fixed yet, and no guest has started a kept version after pruning | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
 | S02 | P0 | There is no Kopia repository location or schedule, and no real project has been restored | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S03 | P0 | Time Machine recovery has never been checked | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S04 | P0 | `sys-setup --apply` adds your user to `trusted-users`, which is equal to root | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
@@ -465,7 +465,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0060](../../../architecture/decisions/0060-nix-package-discovery-and-on-demand-execution.md) | Nix package discovery: first comparison | Superseded | None | Replaced by ADR-0065 |
 | [0061](../../../architecture/decisions/0061-linux-cloud-storage-transfer-and-recovery.md) | Linux cloud file transfer | Needs evidence | Owner | Name a provider only if one is needed |
 | [0062](../../../architecture/decisions/0062-linux-system-wide-text-expansion.md) | Linux text expansion and snippets | Needs owner | Owner | Say whether automatic text expansion is wanted |
-| [0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) | Which NixOS generations to keep for rollback | Partly built | Agent | Prune by count and protect the verified system (T-0079) |
+| [0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) | Which NixOS generations to keep for rollback | Partly built | Agent | Start a kept version in a guest after pruning (T-0079) |
 | [0064](../../../architecture/decisions/0064-niri-resource-monitoring.md) | Linux resource monitoring tools: btop, cgroups, GPU and network | Built, checks open | Owner | Confirm that btop is enough |
 | [0065](../../../architecture/decisions/0065-nix-package-discovery.md) | Find and run Nix packages without installing them | Needs evidence | Agent | Measure index size, speed and stale entries in a test VM |
 | [0066](../../../architecture/decisions/0066-immutable-nix-verification.md) | Immutable Nix verification levels | Built, checks open | Owner | Start the verification workflow once on `main` |
@@ -476,7 +476,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0071](../../../architecture/decisions/0071-office-suites-by-profile.md) | Office suites by profile and document preview | Needs owner | Owner | Confirm Office for work; then the personal trial starts |
 | [0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md) | TRIM on encrypted SSDs (LUKS discards) | Needs owner | Owner | Accept or refuse the TRIM privacy cost |
 | [0073](../../../architecture/decisions/0073-partial-sys-update-runs.md) | Partial sys-update runs: locked, maintenance and selected inputs | Needs owner | Owner | Allow measurement, then one locked mode |
-| [0074](../../../architecture/decisions/0074-command-names-and-safe-defaults.md) | Command names, previews and safe defaults | Partly built | Owner | Adopt the naming rules |
+| [0074](../../../architecture/decisions/0074-command-names-and-safe-defaults.md) | Command names, previews and safe defaults | Partly built | Owner | Two small questions |
 | [0075](../../../architecture/decisions/0075-nix-binary-caches-and-trust.md) | Nix binary caches and trusted users | Built, needs owner | Owner | Decide whether your user belongs in `trusted-users` |
 | [0076](../../../architecture/decisions/0076-dependency-update-ownership.md) | Dependency updates: who updates what, and when | Needs owner | Owner | Accept a monthly review of other pins |
 | [0077](../../../architecture/decisions/0077-published-install-images.md) | Publishing ready-made WSL and ISO images | Needs owner | Owner | Agree not to publish images yet |

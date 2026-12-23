@@ -146,7 +146,7 @@ Rationale and boundaries: [`tool-ownership.md`](docs/architecture/tool-ownership
 | `sys-setup` / `sudo sys-setup --apply` | no / **yes** | Preview / apply the NixOS system layer and rebuild |
 | `sys-backup projects` | no | List Git projects with work that may exist only on this computer; uses no network, so it cannot see what a server has now. Backups are not built yet |
 | `sys-cleanup` | **yes** | De-dup the Nix store and prune caches; keeps all rollbacks |
-| `sys-cleanup --gc` | **yes** | Also remove aged generations; keeps recent rollbacks |
+| `sys-cleanup --gc` | **yes** | Also remove old Home Manager versions, by count. Keeps the current, verified, protected and newest 3 |
 | `mise run sync` / `sync:apply` | no / **yes** | Preview / snapshot + apply chezmoi, HM/darwin, mise, VS Code extensions, Lefthook |
 | `mise run apply` | **yes** | chezmoi only, no Nix or mise side effects |
 | `mise run doctor` / `repo:check` | no | Health check / doctor + validator + optional flake check |
@@ -209,12 +209,12 @@ What the safety net covers, and what it does not:
   rebuildable, for review or unknown. Only a rebuildable one comes with a
   clean-up command, and the preview deletes nothing.
 - **Cleanup keeps rollbacks.** `sys-cleanup` never removes generations;
-  `--gc` removes only those older than `KEEP_DAYS`. The cleanup that
-  `sys-update` runs protects the generation it just replaced
-  (`--protect-hm-generation`); a standalone `sys-cleanup --gc` does not
-  protect that generation link, but the closure stays in the store because the
-  update pinned it with a GC root under `~/.local/state/sys-update/gcroots`
-  (roots older than `KEEP_DAYS` expire).
+  `--gc` removes old Home Manager versions by number, never by age, and none
+  until you recorded two earlier ones as verified in
+  `~/.config/app-configs/keep-generations`. It only shows system versions. The
+  cleanup that `sys-update` runs also protects the version it just replaced, and
+  pins it with a GC root under `~/.local/state/sys-update/gcroots` (these extra
+  roots expire after `KEEP_DAYS`, default 14; the version itself stays).
 
 ## Repository layout
 

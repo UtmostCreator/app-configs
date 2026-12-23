@@ -172,8 +172,8 @@ system, and Home Manager writes client settings only.**
   only. It deletes only unreachable store paths, never a generation
   ([ADR-0063](decisions/0063-nixos-recovery-retention.md)), so it overlaps the
   NixOS system timer.
-- Only `ops/cleanup.sh --gc` still deletes by age (`KEEP_DAYS`, default 14), when
-  a person runs it.
+- `ops/cleanup.sh --gc` removes old Home Manager versions by count, when a person
+  runs it. Nothing deletes a version by age.
 
 ## Homebrew
 

@@ -31,7 +31,7 @@ Status: decided-unverified · Date: 2026-12-13
 
 **Owner confirmed on 2026-12-22.** No age-only deletion. Nothing is pruned until this policy and the recovery steps are tested.
 
-**Still open:** how old generations are pruned later. See [Open decisions](#open-decisions).
+**Still open:** the owner has not confirmed the record file (see below). Pruning is built and tested with made-up versions only. No real version was pruned, and starting a kept version afterwards was not tested.
 
 ## Decision
 
@@ -56,11 +56,32 @@ user and manual GC paths together before re-enabling generation pruning.
 
 Three is a floor. It does not replace the larger set in [Decision](#decision).
 
+### How `sys-cleanup --gc` decides
+
+On 2026-12-23 the owner answered the proposed output by pasting a review. It says: "Yes to the eight naming rules and the count-based generation retention policy, with one important correction: keeping the newest three generations must not weaken ADR-0063's existing recovery protections." The answer allows synthetic tests and a local commit only: "Do not activate the configuration, prune real generations, enable automatic pruning or push."
+
+| Case | What happens |
+| --- | --- |
+| Current, booted and running version | Stay |
+| Any version newer than the current one | Stays: it may be the trial candidate |
+| Protected versions | Stay |
+| The last verified version and three more verified ones | Stay |
+| The current version and the two before it, and the newest three | Stay, but do not count as verified |
+| All others | Go, by exact number, when at least two earlier versions are verified |
+| Fewer than two earlier verified versions | Nothing goes |
+| The list, a record or the top folder of a kept version is missing or wrong, or something changed after the preview | Nothing goes, and no store files are collected |
+| A recorded, current, booted or running system has no boot entry, or the running system is not in the list | It is reported, and no store files are collected. Home Manager versions are still judged by their own list |
+| `--yes` | Skips the question, not the checks |
+
+A person records verified and protected versions in `~/.config/app-configs/keep-generations`, with the store path, so that a number cannot come to mean another version. No program writes this file. The file and its format are the agent's design; the owner has not confirmed them yet. Boot entries are checked only when they can be read, which needs root. The check looks at the top folder of a version, not at every file it uses. System and Home Manager versions are judged apart. **System versions are only shown, never removed**, because that needs root and also changes the boot menu.
+
 ## State
 
 **Partly built.** The weekly timers written by `ops/system-setup.sh` and `nix/modules/common/nix-settings.nix` no longer delete generations. A timer that is already installed keeps its old rule until `sys-setup --apply` (system) and `sys-update` (Home Manager) run.
 
-**Not built:** `ops/cleanup.sh --gc` still deletes Home Manager generations by age when a person runs it. No tool protects the last verified generation, and no system closure is pinned.
+`ops/cleanup.sh --gc` prunes Home Manager generations by the table above. The rule is in `ops/lib/generations.sh`.
+
+**Not built:** nothing prunes system generations, and no system closure is pinned.
 
 A disposable guest showed that a dedicated GC root keeps a known-good closure,
 its generation link and its boot entry ([T-0070](../../work/active/T-0070-nix-verification/progress.md#recovery-and-staging-evidence)).
@@ -73,9 +94,3 @@ commands lock each other out.
 
 - Old generations stay until a person prunes them, so the store grows. Boot entries can fill the boot partition; an update checks for space first.
 - Undo: restore the previous timer option and apply it. That brings back the risk of deleting the only working system.
-
-## Open decisions
-
-| Question | Recommended | Why |
-|---|---|---|
-| Should `sys-cleanup --gc` prune by count instead of age? | Yes, after the recovery test. It would keep at least three and list what it removes first. | It is the last command that deletes by age. The exact output needs a yes under the [output rule](../../../.claude/rules/output.md). |

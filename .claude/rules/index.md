@@ -5,21 +5,31 @@ paths:
 
 # Rules index
 
-Read the rule that matches the files you are changing.
+Read every rule that fits the task before you act. One task can need several.
+Go by what you are about to do, not only by the files: a rule loads by itself
+only when a matching file is opened, so advice, plans and edits made with a shell
+command can miss it.
 
-| Rule | Loads for | Covers |
-| --- | --- | --- |
-| Project rules, named in `CLAUDE.md` and `AGENTS.md` | Every task | Safety, validation, commits, platforms |
-| [adr.md](adr.md) | `docs/architecture/decisions/**` | Naming, splitting, status and state of decision records |
-| [intake.md](intake.md) | Tickets, ADRs, `nix/**`, `mise.toml`, `ops/windows/**` | Short check for a new tool or ticket |
-| [tools.md](tools.md) | Same files as intake | Choosing a useful tool, the trial, the review and removal |
-| [documentation.md](documentation.md) | `docs/**/*.md`, `README.md` | How to explain, name and link |
-| [commands.md](commands.md) | `mise.toml`, `ops/**`, `home/dot_local/bin/**`, shell functions | Command names, previews and help |
-| [output.md](output.md) | `mise.toml`, `ops/**`, shell functions, `nix/hosts/linux-niri/**` | The least a command may show, the owner's yes, next steps and discovery |
-| [tests.md](tests.md) | `tests/bash/**`, `tests/lib/**`, `ops/projects/logging/test/**` | Running, isolating and naming Bash tests |
-| [home.md](home.md) | `home/**` | File ownership and how `modify_` scripts merge |
-| [windows.md](windows.md) | `ops/windows/**`, `tests/windows/**` | Windows scope, PowerShell limits and checks |
+The project rules (`project.md`: safety, checks, commits, platforms) hold for
+every task. `CLAUDE.md` and `AGENTS.md` name them.
 
-A rule file holds what an agent must do. The reasons and definitions live in
-the document it links to. Rules without `paths:` load every time, so keep only
-safety and commit rules there.
+| When you | Read |
+| --- | --- |
+| Write any text a person will read | [communication.md](communication.md) |
+| Write a README, guide or reference page | [documentation.md](documentation.md) |
+| Change output, an error, a question, help or a notification | [output.md](output.md) |
+| Add, rename or change a command | [commands.md](commands.md) |
+| Write or change a decision record | [adr.md](adr.md) |
+| Open a ticket, or bring in a new tool | [intake.md](intake.md) |
+| Recommend, compare, try or remove a tool | [tools.md](tools.md) |
+| Change a file under `home/`, or who owns it | [home.md](home.md) |
+| Write, run or review Bash tests | [tests.md](tests.md) |
+| Change the Windows setup | [windows.md](windows.md) |
+
+## Keep the rules in order
+
+- A rule file holds what an agent must do. Reasons and long examples live in the document it links to.
+- The `paths:` at the top of a rule decide when it loads. Do not repeat them here.
+- A rule without `paths:` loads every time. Keep only safety and commit rules there.
+- Add a line here when you add, rename or remove a rule. `tests/bash/rules-index.bats` checks this.
+- When two rules disagree, say so before you go on.

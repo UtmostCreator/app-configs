@@ -14,7 +14,8 @@ paths:
 # Output: show the least that supports a correct decision
 
 For Claude, Codex and people. Use it for every new tool, and for every change to
-what a command, hook or notification shows. The words and the format are in
+what a command, hook or notification shows. The shared rules are in
+[communication](communication.md). The words and the format are in
 [ADR-0083](../../docs/architecture/decisions/0083-command-output-standard.md).
 
 ## 1. Agree on it before you build it
@@ -22,7 +23,7 @@ what a command, hook or notification shows. The words and the format are in
 1. **Research.** Who reads this, and what do they decide with it? Run the command, or read its code. Search tests and scripts for the old text. For a new tool, look at what it prints by default and which quiet setting it has.
 2. **Cut.** Remove one line at a time. If the reader would still do the right thing, leave it out.
 3. **Show the owner** the output before and after, for success, for failure and for a long wait. Name what was removed and where it can still be found.
-4. **Wait for a yes.** One yes can cover a group of outputs shown together. A spelling fix needs none.
+4. **Wait for a yes.** One yes can cover a group of outputs shown together. A spelling fix needs none. This yes is about the text only. It never replaces the question to the person who runs the command.
 
 ## 2. What may stay on screen
 
@@ -46,12 +47,12 @@ pipe. Something that cannot be undone needs a clear yes: an answer, or `--yes`.
 ## 3. Every problem says what to do
 
 - **Cause known:** give the exact command, and say `required` or `optional`.
-- **Files may be lost:** first say what to inspect and keep. Never suggest to delete, move, stage or overwrite files that can belong to someone else without `if these are yours`. Quote paths.
+- **Files may be lost:** first say what to inspect and keep. Never suggest to delete, move, stage or overwrite files that can belong to someone else without `if these are yours`. Owning a file does not make it safe to move: say to check what uses it and to keep a copy. Quote paths.
 - **Cause not known:** say so. Give the log path and the first command to investigate. Never guess a cause.
 
 ```text
 FAIL  home-manager  a file is in the way: ~/.config/mise/config.toml
-      required: look at that file and keep what you need; move it away, then run: sys-update
+      required: check what uses that file and copy what you need; then move it away and run: sys-update
 Nothing was activated.
 ```
 
@@ -77,8 +78,9 @@ A good message answers two questions: what went wrong, and how do I fix it? [G]
 | Words this reader knows. Rewrite a raw tool error; keep the original in the log | `EACCES: open` | `cannot read <path>: permission denied` | G, C |
 | Group repeated errors under one line | 12 similar lines | `FAIL  12 files are not formatted` and the command | C |
 
-No "sorry", "please" or jokes [G]. Never fail silently [G]. Put the most
-important line last, where people look first [C]. If the explanation needs more
+No "sorry", "please" or jokes [G]. Never fail silently [G]. Put a risk
+before the question or the action, and the result last, where people look first
+[C]. If the explanation needs more
 than two lines, print the short form and say where the rest is [G].
 
 The examples show wording only; they are not output of real commands.
@@ -101,7 +103,7 @@ rule, is in [rules for writing command output](../../docs/reference/output-writi
 
 **After it**
 
-- Print the undo command and what it does not bring back. If there is none, the question must have said so.
+- After a change that matters, print how to undo it and what that does not bring back. If it cannot be undone, the question must have said so.
 - The words, the counts, the record and the exit code agree. A step that passed never shows `FAIL`.
 - Say what exactly did not change: "nothing was activated", when a log, a lock file or a download did.
 - Confirm an action whose effect cannot be seen.
@@ -118,7 +120,7 @@ rule, is in [rules for writing command output](../../docs/reference/output-writi
 
 **In instructions**
 
-- The condition comes first: `if the files are yours, run: …`
+- The condition comes first: `if the disk is connected, run: …`
 - Number steps that must all be done. Mark choices with "do one of".
 
 ## 6. Easy to find

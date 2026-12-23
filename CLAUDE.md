@@ -1,6 +1,9 @@
-@AGENTS.md
+# App Configs instructions
+
+Project rules are in `.claude/rules/project.md`.
 
 <!-- glyphbrace:managed:begin guidance-claude:v1 -->
+
 # Repository Instructions
 
 ## Authority and Context
@@ -14,10 +17,10 @@
 
 - Reviews, explanations, diagnoses and plans are read-only unless the request includes changes. Keep
   edits bounded; preserve unrelated worktree state.
-- Personal profile: commit, pull or merge on request or when all agent-file safe checks pass; push or tag
-  only on explicit request; never open pull requests or force-push. Never create branches, issues
-  or releases, publish, deploy or perform destructive cleanup unless the user explicitly requests
-  that action for the current task.
+- Personal profile: commit, pull, merge or clean up merged work on request or when agent-file safe
+  checks pass; push (`main` too) or tag only on explicit request; never open pull requests or
+  force-push. Never create branches, issues or releases, publish, deploy or do other destructive
+  cleanup unless the user explicitly requests it in this task.
 - Add no AI attribution trailers (Co-Authored-By, Claude-Session, "Generated with") to commits or
   pull requests unless project instructions allow them.
 - Plans, tickets, drafts, examples and agent recommendations grant no execution authority. Ask if the
@@ -46,6 +49,14 @@
   fallbacks or dependencies.
 - Do not weaken tests, assertions or trusted baselines to pass. Verify behaviour with the narrowest
   relevant check; expand if justified.
+- When you check or compare code, leave the repository as it is: no stash, checkout, restore, reset,
+  linked worktree or swapped-in old file, even if you would undo it, and run formatters in check
+  mode only. To compare old and new code, copy the files to a temporary directory
+  (`git show HEAD:<path>` for the old ones) and run the same test there. If the user asks for one of
+  these steps, do it as asked.
+- If the source is merged into a live or generated file (template, overlay, deep merge), check how
+  the merge treats lists. When lists are replaced, entries that exist only in the live file are lost
+  on apply: say so, and how to carry them in the source. Do not read live files to find them.
 - Report implementation and verification separately: exact checks, scope, results, checks not run.
   Never present unverified behaviour as proven.
 
@@ -63,12 +74,13 @@
 
 ## Guidance installed by Glyphbrace
 
-- Agents: 14 installed in `.claude/agents/<name>.md`.
-- Skills: 35 installed in `.claude/skills/<name>/SKILL.md`.
+- Agents: 3 installed in `.claude/agents/<name>.md`.
+- Skills: 13 installed in `.claude/skills/<name>/SKILL.md`.
 - Model profile: balanced. Each agent file sets its own model and effort.
 - The install record `.glyphbrace/installed/claude.json` belongs in git.
 
 To customise an agent or skill, write only between the `glyphbrace:user` markers
 at the end of its file; `glyphbrace update` keeps that text. Edits anywhere else are reported as
 conflicts and never overwritten.
+
 <!-- glyphbrace:managed:end guidance-claude:v1 -->

@@ -74,31 +74,242 @@ new_repo() {
     echo keep >tracked; git add tracked; git -c commit.gpgsign=false commit -q -m init
 }
 
-@test "cleanf shows what it would delete and deletes nothing unless confirmed" {
-    new_repo
-    echo junk >untracked; echo '.env' >.gitignore; echo secret >.env
+# git undohard and git cleanf are the commands git-undohard and git-cleanf
+# (git finds them on PATH). Synthetic repositories only.
+use_commands() {
+    mkdir -p "$BATS_TEST_TMPDIR/cmd"
+    cp "$REPO_ROOT/home/dot_local/bin/executable_git-undohard" "$BATS_TEST_TMPDIR/cmd/git-undohard"
+    cp "$REPO_ROOT/home/dot_local/bin/executable_git-cleanf" "$BATS_TEST_TMPDIR/cmd/git-cleanf"
+    export PATH="$BATS_TEST_TMPDIR/cmd:$PATH"
+}
+
+commit_file() { echo "$2" >"$1"; git add "$1"; git -c commit.gpgsign=false commit -q -m "$3"; }
+
+@test "cleanf lists what it would delete, says Git has no copy, and deletes nothing unless confirmed" {
+    new_repo; use_commands
+    echo junk >untracked; echo '.env' >.gitignore; git add .gitignore; git commit -q -m ign; echo secret >.env
     run sh -c 'echo n | git cleanf'
     [ "$status" -ne 0 ]
-    [[ "$output" == *"Would remove"*"untracked"* ]]
+    [[ "$output" == *"Would remove untracked"* ]]
+    [[ "$output" == *"Git has no copy"* ]]
+    [[ "$output" == *"Ignored files stay"* ]]
+    [[ "$output" == *"Aborted: nothing was changed."* ]]
     [[ "$output" != *".env"* ]]
-    [ -f .env ]
     [ -f untracked ]
     run sh -c 'echo y | git cleanf'
     [ "$status" -eq 0 ]
-    # ignored files (.env) are never deleted
+    [[ "$output" == *"OK    cleanf  deleted 1 item"* ]]
     [ ! -e untracked ] && [ -f .env ] && [ -f tracked ]
 }
 
-@test "undohard shows the changes it would drop and needs confirmation" {
-    new_repo
-    echo changed >tracked
+@test "cleanf with nothing to delete says so and does not ask" {
+    new_repo; use_commands
+    run git cleanf </dev/null
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"nothing to delete"* ]]
+    [[ "$output" != *"[y/N]"* ]]
+}
+
+@test "cleanf leaves a nested Git repository alone and does not claim to delete it" {
+    new_repo; use_commands
+    git init -q nested; echo x >nested/f; echo junk >untracked
+    run sh -c 'echo y | git cleanf'
+    [ "$status" -eq 0 ]
+    [ -f nested/f ]
+    [ ! -e untracked ]
+    [[ "$output" == *"nested Git repositories"* ]]
+    [[ "$output" == *"deleted 1 item"* ]]
+}
+
+# answer_after <command> <change>: runs the command, waits for its question,
+# makes the change, then says yes.
+answer_after() {
+    local out="$BATS_TEST_TMPDIR/answer.out" in="$BATS_TEST_TMPDIR/answer.in" i pid
+    mkfifo "$in"
+    sh -c "$1" <"$in" >"$out" 2>&1 &
+    pid=$!
+    exec 7>"$in"
+    for ((i = 0; i < 200; i++)); do grep -q 'y/N' "$out" && break; sleep 0.02; done
+    eval "$2"
+    echo y >&7; exec 7>&-
+    status=0; wait "$pid" || status=$?
+    output="$(cat "$out")"
+}
+
+@test "cleanf deletes nothing when files appear between the list and the yes" {
+    new_repo; use_commands; echo junk >untracked
+    answer_after 'git cleanf' 'echo late >late'
+    [ "$status" -ne 0 ]
+    [ -f untracked ]; [ -f late ]
+    [[ "$output" == *"FAIL  cleanf  the files changed after the list was made"* ]]
+    [[ "$output" == *"Nothing was deleted."* ]]
+}
+
+@test "cleanf deletes nothing when a listed file is edited after the list" {
+    new_repo; use_commands; echo junk >untracked
+    answer_after 'git cleanf' 'sleep 0.02; echo work >>untracked'
+    [ "$status" -ne 0 ]
+    grep -q work untracked
+}
+
+@test "undohard keeps changes and commits under one reference that survives a cleanup" {
+    new_repo; use_commands
+    echo two >second; git add second; git commit -qm second; old="$(git rev-parse HEAD)"
+    echo edit >>second
+    run sh -c 'echo n | git undohard HEAD~1'
+    [ -z "$(git for-each-ref refs/undohard)" ]
+    run sh -c 'echo y | git undohard HEAD~1'
+    [ "$status" -eq 0 ]
+    git reflog expire --expire=now --all; git gc -q --prune=now
+    ref="$(git for-each-ref --format='%(refname)' refs/undohard)"
+    [[ "$output" == *"$ref"* ]]
+    [ "$(git rev-parse "$ref^1")" = "$old" ]
+    git show "$ref:second" | grep -q edit
+}
+
+@test "cleanf counts the files in a new folder and notices one added there later" {
+    new_repo; use_commands; mkdir new; echo a >new/a; echo b >new/b
+    answer_after 'git cleanf' 'echo late >new/late'
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Delete the 1 item listed above (2 files) for good?"* ]]
+    [ -f new/a ]; [ -f new/late ]
+}
+
+@test "cleanf refuses arguments and unknown options" {
+    new_repo; use_commands; echo junk >untracked
+    run git cleanf -x </dev/null
+    [ "$status" -ne 0 ]
+    run git cleanf untracked </dev/null
+    [ "$status" -ne 0 ]
+    [ -f untracked ]
+}
+
+@test "cleanf output, exactly" {
+    new_repo; use_commands; echo junk >untracked
+    run sh -c 'echo y | git cleanf'
+    [ "$output" = "Would remove untracked
+Git has no copy of these files. Ignored files stay.
+Delete the 1 item listed above (1 file) for good? [y/N] OK    cleanf  deleted 1 item" ]
+}
+
+@test "undohard lists tracked changes only, saves a copy, and needs confirmation" {
+    new_repo; use_commands
+    echo changed >tracked; echo new >untracked
     run sh -c 'echo n | git undohard'
     [ "$status" -ne 0 ]
-    [[ "$output" == *"tracked"* ]]
+    [[ "$output" == *"These changes will be undone:"* ]]
+    [[ "$output" == *" M tracked"* ]]
+    [[ "$output" != *"untracked"*"will be undone"* ]]
+    [[ "$output" != *"?? untracked"* ]]
+    [[ "$output" == *"New files that Git does not know stay (1)"* ]]
+    [[ "$output" == *"Aborted: nothing was changed."* ]]
     [ "$(cat tracked)" = "changed" ]
     run sh -c 'echo y | git undohard'
     [ "$status" -eq 0 ]
     [ "$(cat tracked)" = "keep" ]
+    [ -f untracked ]
+    [ -z "$(git stash list)" ]
+}
+
+@test "undohard: the printed copy brings back staged and unstaged edits and a staged new file" {
+    new_repo; use_commands
+    echo staged >tracked; git add tracked; echo unstaged >>tracked
+    echo added >newfile; git add newfile
+    run sh -c 'echo y | git undohard'
+    [ "$status" -eq 0 ]
+    [ "$(cat tracked)" = "keep" ]
+    [ ! -e newfile ]
+    copy="$(sed -n 's/^After a yes a copy of them is kept as \(.*\):$/\1/p' <<<"$output")"
+    [ -n "$copy" ]
+    [[ "$output" == *"git diff $copy^1 $copy"* ]]
+    [[ "$output" == *"git checkout $copy -- <file>"* ]]
+    git checkout "$copy" -- tracked newfile
+    [ "$(cat tracked)" = "$(printf 'staged\nunstaged')" ]
+    [ "$(cat newfile)" = "added" ]
+}
+
+@test "undohard lists the commits that leave the branch with the exact way back" {
+    new_repo; use_commands
+    commit_file f 1 "second"; commit_file f 2 "third"
+    old="$(git rev-parse --short HEAD)"; full="$(git rev-parse HEAD)"
+    run sh -c "echo y | git undohard 'HEAD~2'"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"2 commits leave main:"* ]]
+    [[ "$output" == *"third"* && "$output" == *"second"* ]]
+    [[ "$output" == *"git reset --hard $old"* ]]
+    [[ "$output" == *"Move main to HEAD~2"* ]]
+    [ "$(git rev-parse HEAD)" != "$full" ]
+    git reset -q --hard "$old"
+    [ "$(git rev-parse HEAD)" = "$full" ]
+}
+
+@test "undohard caps a long commit list and shows the count" {
+    new_repo; use_commands
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12; do commit_file f "$i" "c$i"; done
+    run sh -c "echo n | git undohard 'HEAD~12'"
+    [[ "$output" == *"12 commits leave main:"* ]]
+    [[ "$output" == *"... and 2 more"* ]]
+}
+
+@test "undohard with an invalid target fails before any question and changes nothing" {
+    new_repo; use_commands; echo changed >tracked
+    run git undohard nonsense </dev/null
+    [ "$status" -ne 0 ]
+    [[ "$output" == *'FAIL  undohard  "nonsense" is not a commit'* ]]
+    [[ "$output" == *"Nothing was changed."* ]]
+    [[ "$output" != *"[y/N]"* ]]
+    [ "$(cat tracked)" = "changed" ]
+}
+
+@test "undohard keeps one target and refuses several arguments or options" {
+    new_repo; use_commands; echo changed >tracked
+    run git undohard HEAD HEAD~0 </dev/null
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"takes one target"* ]]
+    run git undohard --soft </dev/null
+    [ "$status" -ne 0 ]
+    [ "$(cat tracked)" = "changed" ]
+}
+
+@test "undohard with nothing to discard says so and does not ask" {
+    new_repo; use_commands; echo new >untracked
+    run git undohard </dev/null
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"nothing to discard"* ]]
+    [[ "$output" != *"[y/N]"* ]]
+}
+
+@test "undohard works on a detached HEAD" {
+    new_repo; use_commands; commit_file f 1 second
+    git checkout -q --detach; echo changed >tracked
+    run sh -c "echo y | git undohard 'HEAD~1'"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"1 commit leaves HEAD (detached):"* ]]
+    [ "$(cat tracked)" = "keep" ]
+}
+
+@test "undohard says there is no copy when Git cannot make one (unfinished merge)" {
+    new_repo; use_commands
+    git switch -q -c other; commit_file tracked other "o"
+    git switch -q main; commit_file tracked mine "m"
+    run git merge other
+    [ "$status" -ne 0 ]
+    run sh -c 'echo n | git undohard'
+    [[ "$output" == *"No copy of them could be made"* ]]
+    [[ "$output" != *"is saved as"* ]]
+}
+
+@test "undohard output, exactly" {
+    new_repo; use_commands; echo changed >tracked
+    run sh -c 'echo y | git undohard'
+    ref="$(git for-each-ref --format='%(refname)' refs/undohard)"
+    [ "$output" = "These changes will be undone:
+   M tracked
+After a yes a copy of them is kept as $ref:
+  to see it:       git diff $ref^1 $ref
+  to get a file:   git checkout $ref -- <file>
+To delete what is kept, later: git update-ref -d $ref
+Discard 1 change? [y/N] OK    undohard  main is now at $(git log -1 --format='%h %s')" ]
 }
 
 @test "ppr pushes with hooks enabled" {
@@ -449,7 +660,8 @@ branch_pruned() { ! git rev-parse -q --verify "refs/remotes/${1:-origin}/gone" >
     run git cleann
     [[ "$output" == *"untracked"* ]]
     [[ "$output" != *".env"* ]]
-    [ -f untracked ] && [ -f .env ]
+    [ -f untracked ]
+    [ -f .env ]
 }
 
 @test "lostcommits lists a dropped commit and never writes .git/lost-found" {
@@ -502,4 +714,38 @@ branch_pruned() { ! git rev-parse -q --verify "refs/remotes/${1:-origin}/gone" >
     [[ "$output" == *"global"* ]]
     run git filelog new.txt
     [[ "$output" == *"add old"* ]]
+}
+
+@test "undohard refuses when the target would overwrite an untracked file, ignored or not" {
+    new_repo; use_commands
+    mkdir sub; echo one >notes; echo two >sub/secret; git add -A; git commit -qm add
+    git rm -q -r notes sub; echo sub/ >.gitignore; git add .gitignore; git commit -qm drop
+    echo mine >notes; mkdir sub; echo mine >sub/secret; head="$(git rev-parse HEAD)"
+    run git undohard HEAD~1 </dev/null
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"notes"*"sub/secret"*"Nothing was changed."* && "$output" != *"y/N"* ]]
+    [ "$(cat notes)" = mine ]; [ "$(cat sub/secret)" = mine ]
+    [ "$(git rev-parse HEAD)" = "$head" ]
+    # the same content is no loss
+    echo one >notes; echo two >sub/secret
+    run sh -c 'echo y | git undohard HEAD~1'
+    [ "$status" -eq 0 ]
+}
+
+@test "undohard refuses when an untracked file is in the way of a folder" {
+    new_repo; use_commands
+    mkdir d; echo x >d/x; git add -A; git commit -qm add; git rm -q -r d; git commit -qm drop
+    echo mine >d
+    run git undohard HEAD~1 </dev/null
+    [ "$status" -ne 0 ]
+    [ "$(cat d)" = mine ]
+}
+
+@test "undohard changes nothing when a tracked file is edited after the list" {
+    new_repo; use_commands
+    f="$(git ls-files | head -n1)"; echo first >>"$f"
+    answer_after 'git undohard' 'echo second >>"$f"'
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"the files changed after the list was made"* ]]
+    grep -q second "$f"
 }

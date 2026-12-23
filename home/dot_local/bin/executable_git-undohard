@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# git-undohard: git reset --hard with a list of what is lost and a way back.
+#
+#   git undohard [TARGET]     TARGET is any commit; default HEAD
+#
+# Lists the tracked changes and the commits that would go. After the yes, one
+# reference (refs/undohard/<time>) keeps both: it names a copy of the changes
+# (git stash create: the stash list is not touched), whose parent is the old
+# commit, or the old commit itself. Git never cleans up what a reference names.
+# asks once, then resets. reset --hard silently overwrites an untracked file
+# when TARGET has a file of that name; Git has no copy, so that is refused.
+
+usage() {
+  cat <<'USAGE'
+Usage: git undohard [TARGET]
+
+Throw away uncommitted changes to tracked files, and move the current branch
+to TARGET (default HEAD, for example: git undohard 'HEAD@{3}').
+It lists what is lost, then asks. Untracked files stay.
+USAGE
+}
+
+fail() { # fail WHAT NEXT
+  printf 'FAIL  undohard  %s\n' "$1" >&2
+  [ -z "${2:-}" ] || printf '      %s\n' "$2" >&2
+  echo "Nothing was changed." >&2
+  exit 1
+}
+
+case "${1:-}" in
+  -h | --help) usage; exit 0 ;;
+  -*) fail "unknown option: $1" "usage: git undohard [TARGET]" ;;
+esac
+[ "$#" -le 1 ] || fail "takes one target; got $#: $*" "run: git undohard <one commit>"
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+  || fail "this is not a Git work tree: $PWD" "run it inside a repository"
+target="${1:-HEAD}"
+target_hash="$(git rev-parse --verify --quiet "$target^{commit}")" \
+  || fail "\"$target\" is not a commit" "see recent positions with: git reflog"
+old_head="$(git rev-parse --verify --quiet HEAD)" \
+  || fail "this repository has no commit yet" ""
+old_short="$(git rev-parse --short "$old_head")"
+target_short="$(git rev-parse --short "$target_hash")"
+ref="refs/undohard/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+where="$(git symbolic-ref --short -q HEAD || true)"
+[ -n "$where" ] || where="HEAD (detached)"
+
+# Files TARGET would create where an untracked file or folder already is.
+top="$(git rev-parse --show-toplevel)"
+blocked=""
+while IFS= read -r -d '' f; do
+  p="$f"
+  while :; do
+    # A parent folder is fine; a file or link in its place is not.
+    if [ "$p" = "$f" ]; then
+      if [ -f "$top/$p" ] && [ ! -L "$top/$p" ] \
+        && [ "$(git -C "$top" hash-object -- "$p" 2>/dev/null)" = "$(git rev-parse "$target_hash:$f")" ]; then break; fi
+      if [ -e "$top/$p" ] || [ -L "$top/$p" ]; then blocked="$blocked${blocked:+$'\n'}$p"; break; fi
+    elif { [ -e "$top/$p" ] || [ -L "$top/$p" ]; } && { [ ! -d "$top/$p" ] || [ -L "$top/$p" ]; }; then
+      # Tracked today: it is listed with the changes or comes back from Git.
+      [ -n "$(git -C "$top" ls-files -- "$p")" ] || blocked="$blocked${blocked:+$'\n'}$p"
+      break
+    fi
+    case "$p" in */*) p="${p%/*}" ;; *) break ;; esac
+  done
+done < <(git -C "$top" diff --cached --no-renames --name-only --diff-filter=D -z "$target_hash")
+if [ -n "$blocked" ]; then
+  echo "These untracked files would be overwritten, and Git has no copy of them:" >&2
+  printf '%s\n' "$blocked" | sort -u | sed 's/^/  /' >&2
+  fail "$target has files with the same names" "move or rename them, then run git undohard again"
+fi
+
+# What the list below is based on; compared again after the yes.
+state() { { git rev-parse HEAD; git status --porcelain --untracked-files=no; git diff --binary HEAD; } | git hash-object --stdin; }
+before="$(state)"
+
+changes="$(git status --short --untracked-files=no)"
+n_changes=0
+[ -z "$changes" ] || n_changes="$(printf '%s\n' "$changes" | wc -l | tr -d ' ')"
+n_commits="$(git rev-list --count "$target_hash..$old_head")"
+n_untracked="$(git ls-files --others --exclude-standard | wc -l | tr -d ' ')"
+
+if [ "$n_changes" -eq 0 ] && [ "$n_commits" -eq 0 ]; then
+  if [ "$target_hash" = "$old_head" ]; then
+    echo "OK    undohard  nothing to discard: no changes to tracked files, and $where is already at $old_short"
+    exit 0
+  fi
+  # Only moves forward: no change and no commit is lost.
+  git reset --hard -q "$target_hash" || fail "git reset --hard failed" ""
+  echo "OK    undohard  nothing was lost; $where is now at $(git log -1 --format='%h %s' HEAD)"
+  exit 0
+fi
+
+copy=""
+if [ "$n_changes" -gt 0 ]; then
+  copy="$(git stash create 2>/dev/null)" || copy=""
+  echo "These changes will be undone:"
+  printf '%s\n' "$changes" | head -n 20 | sed 's/^/  /'
+  [ "$n_changes" -le 20 ] || echo "  ... and $((n_changes - 20)) more"
+  if [ -n "$copy" ]; then
+    echo "After a yes a copy of them is kept as $ref:"
+    echo "  to see it:       git diff $ref^1 $ref"
+    echo "  to get a file:   git checkout $ref -- <file>"
+  else
+    echo "No copy of them could be made, so they cannot be recovered."
+  fi
+fi
+if [ "$n_commits" -gt 0 ]; then
+  [ "$n_commits" -eq 1 ] && s="commit leaves" || s="commits leave"
+  echo "$n_commits $s $where:"
+  git log --oneline -n 10 "$target_hash..$old_head" | sed 's/^/  /'
+  [ "$n_commits" -le 10 ] || echo "  ... and $((n_commits - 10)) more"
+  echo "  to get them back: git reset --hard $old_short (this also discards newer changes)"
+fi
+[ -z "$copy" ] && [ "$n_commits" -eq 0 ] || echo "To delete what is kept, later: git update-ref -d $ref"
+[ "$n_untracked" -eq 0 ] || echo "New files that Git does not know stay ($n_untracked)."
+
+what=""
+if [ "$n_changes" -gt 0 ]; then
+  [ "$n_changes" -eq 1 ] && what="1 change" || what="$n_changes changes"
+fi
+if [ "$target_hash" = "$old_head" ]; then
+  printf 'Discard %s? [y/N] ' "$what"
+else
+  if [ -n "$what" ]; then printf 'Discard %s and move %s to %s? [y/N] ' "$what" "$where" "$target ($target_short)"
+  else printf 'Move %s to %s? [y/N] ' "$where" "$target ($target_short)"; fi
+fi
+read -r a || a=""
+[ "$a" = y ] || { echo "Aborted: nothing was changed."; exit 1; }
+[ "$(state)" = "$before" ] || fail "the files changed after the list was made" "run git undohard again to see the new list"
+if [ -n "$copy" ] || [ "$n_commits" -gt 0 ]; then
+  git update-ref -m "git undohard" "$ref" "${copy:-$old_head}" "" \
+    || fail "the reference that keeps the old state could not be written" "check with: git status"
+fi
+
+git reset --hard -q "$target_hash" || {
+  echo "FAIL  undohard  git reset --hard failed; check with: git status" >&2
+  exit 1
+}
+echo "OK    undohard  $where is now at $(git log -1 --format='%h %s' HEAD)"

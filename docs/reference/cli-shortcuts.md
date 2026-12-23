@@ -49,7 +49,7 @@ below (`gi`, `nreset`, `patw`, `zc`, `hms`) are **fish-only**; zsh has no
 twin for them.
 
 Functions: `gi tst` runs `git st` (fixes the misplaced space); `nreset`
-removes `node_modules`, `.nuxt`, `.next` and runs `npm ci`; `patw <filter>`
+checks for `package.json`, an npm lock file and `npm`, removes `.nuxt` and `.next`, then runs `npm ci`, which replaces `node_modules` (it deletes nothing when `npm ci` cannot run); `patw <filter>`
 reruns one artisan test on every PHP change (watchexec).
 
 ## Git aliases (`dot_gitconfig.tmpl`)
@@ -98,8 +98,9 @@ commit without `-m`.
 
 Safety rules (enforced by `tests/bash/git-shortcuts.bats`): no alias skips
 hooks (`--no-verify` is typed out on purpose), force pushes always use a
-lease (`git pf`), `git cleanf` and `git undohard` show what they would
-destroy and ask first, and no alias duplicates another or shadows a git
+lease (`git pf`), `git cleanf` and `git undohard` (the commands `git-cleanf` and
+`git-undohard`) list what they would destroy and ask first (`undohard` also keeps
+tracked changes and leaving commits under `refs/undohard/`, and refuses to overwrite untracked files), and no alias duplicates another or shadows a git
 command.
 
 ## High-value git commands
@@ -129,7 +130,7 @@ native command.
 tags, even when `fetch.pruneTags` or `remote.<name>.pruneTags` is set. It refuses while any remote
 stores tags through its fetch refspec (destination `refs/tags/*` or a `refs/*` mirror), because
 `--prune` would then delete local-only tags; use `git fetch --no-prune` to fetch anyway. `git fptags`
-also deletes local tags that are absent on the remote. `git cleanf` never deletes ignored files.
+also deletes local tags that are absent on the remote. `git cleanf` never deletes ignored files or nested Git repositories, and deletes only what it listed.
 
 Provisioned helper tools that pair with these (Nix, `dev.nix` and `cli.nix`):
 `lazygit` (TUI), `difftastic` (structural diff), `shellcheck` and `shfmt` (shell

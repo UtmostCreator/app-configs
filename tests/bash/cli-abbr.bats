@@ -133,3 +133,78 @@ SH
     [ "$output" = "FAIL  hms  this computer is updated as one system
       run: sys-update --apply" ]
 }
+
+# nreset: checks first, so nothing is deleted when npm ci cannot run.
+nreset_proj() { # a project folder with an npm stub that records its calls
+    P="$BATS_TEST_TMPDIR/proj"; mkdir -p "$P/node_modules" "$P/.next" "$BATS_TEST_TMPDIR/bin"
+    echo '{}' >"$P/package.json"; echo '{}' >"$P/package-lock.json"
+    printf '#!/bin/sh\necho "npm $*"\nexit ${NPM_EXIT:-0}\n' >"$BATS_TEST_TMPDIR/bin/npm"
+    chmod +x "$BATS_TEST_TMPDIR/bin/npm"
+}
+nreset_run() { run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" "$@" fish --no-config -c "cd $P; source $FISH_FILE; nreset"; }
+
+@test "nreset names what it deletes and what stays, deletes only existing folders, then runs npm ci" {
+    nreset_proj
+    nreset_run
+    [ "$status" -eq 0 ]
+    [ "$output" = "nreset: deleting .next, then npm ci replaces node_modules; package.json and package-lock.json stay
+npm ci" ]
+    [ ! -e "$P/.next" ] && [ -f "$P/package-lock.json" ] && [ -f "$P/package.json" ]
+}
+
+@test "nreset without a lock file fails and deletes nothing" {
+    nreset_proj; rm "$P/package-lock.json"
+    nreset_run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  nreset  no package-lock.json here, so npm ci cannot run"* ]]
+    [[ "$output" == *"if this project uses npm, run: npm install"* ]]
+    [[ "$output" == *"Nothing was deleted."* ]]
+    [ -d "$P/node_modules" ] && [ -d "$P/.next" ]
+}
+
+@test "nreset names the right command when the project uses pnpm, yarn or bun" {
+    nreset_proj; rm "$P/package-lock.json"
+    local pair
+    for pair in pnpm-lock.yaml:pnpm yarn.lock:yarn bun.lockb:bun bun.lock:bun; do
+        : >"$P/${pair%%:*}"
+        nreset_run
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"run: ${pair##*:} install --frozen-lockfile"* ]]
+        [ -d "$P/node_modules" ]
+        rm "$P/${pair%%:*}"
+    done
+}
+
+@test "nreset without package.json or without npm fails and deletes nothing" {
+    nreset_proj; rm "$P/package.json"
+    nreset_run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  nreset  no package.json in"* ]]
+    [ -d "$P/node_modules" ]
+    echo '{}' >"$P/package.json"; rm "$BATS_TEST_TMPDIR/bin/npm"
+    # a PATH with fish and nothing else, so npm is missing
+    mkdir -p "$BATS_TEST_TMPDIR/only-fish"; ln -s "$(command -v fish)" "$BATS_TEST_TMPDIR/only-fish/fish"
+    run env PATH="$BATS_TEST_TMPDIR/only-fish" "$(command -v fish)" --no-config -c "cd $P; source $FISH_FILE; nreset"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  nreset  npm is not on PATH"* ]]
+    [ -d "$P/node_modules" ]
+}
+
+@test "nreset keeps a build folder that Git tracks" {
+    nreset_proj; echo x >"$P/.next/page"
+    git -C "$P" init -q; git -C "$P" add .next
+    nreset_run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *".next stays: Git tracks files in it"* ]]
+    [ -f "$P/.next/page" ]
+}
+
+@test "nreset says what is gone and how to retry when npm ci fails" {
+    nreset_proj
+    nreset_run NPM_EXIT=3
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"FAIL  nreset  npm ci failed (exit 3)"* ]]
+    [[ "$output" == *".next deleted already; node_modules may be incomplete; retry: npm ci"* ]]
+    # npm keeps node_modules when the lock file does not fit; nreset must too
+    [ -d "$P/node_modules" ]
+}

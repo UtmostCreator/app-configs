@@ -208,8 +208,8 @@
 	rl   = reflog
 	# git rld -> reflog with local timestamps (when did HEAD move?)
 	rld  = reflog --date=local
-	# git undohard -> jump HEAD back to a reflog entry: git undohard 'HEAD@{3}'
-	undohard = "!f(){ git status --short; printf 'Discard ALL uncommitted changes above (reset --hard %s)? [y/N] ' \"${1:-HEAD}\"; read -r a; [ \"$a\" = y ] || { echo aborted; return 1; }; git reset --hard \"$@\"; }; f"
+	# git undohard [target] is the command git-undohard (home/dot_local/bin): it lists
+	# what is lost, saves a copy of tracked changes, asks, then resets --hard.
 	# git lostcommits -> unreachable commits left after reset/rebase (recover work).
 	# Read-only: no --lost-found, which would write .git/lost-found.
 	lostcommits = "!git fsck --no-reflogs --unreachable --no-progress 2>/dev/null | awk '/commit/ {print $3}' | xargs -r git --no-pager log --no-walk --oneline"
@@ -222,7 +222,8 @@
 	# Preview untracked files before cleaning. The default commands respect
 	# ignore rules. Check that local files are actually ignored before confirming.
 	cleann = clean -dn
-	cleanf = "!f(){ git clean -dn; printf 'Delete ALL of the above untracked files (ignored files are kept)? [y/N] '; read -r a; [ \"$a\" = y ] || { echo aborted; return 1; }; git clean -df; }; f"
+	# git cleanf is the command git-cleanf (home/dot_local/bin): lists untracked files,
+	# asks, deletes only what was listed; ignored files and nested repositories stay.
 
 	# --- Bug-history reports (where bugs cluster) ---
 	# git deleted <pathspec> -> find the commit that DELETED a path

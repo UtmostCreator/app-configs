@@ -57,9 +57,77 @@ function gi --description 'git, fixing the "gi tst" slip'
     git $a
 end
 
-# Fresh node_modules (and Nuxt/Next caches), then a clean install.
-function nreset --description 'rm node_modules .nuxt .next, then npm ci'
-    rm -rf node_modules .nuxt .next; and npm ci
+# Clear the Nuxt/Next build folders, then a clean install. `npm ci` replaces
+# node_modules itself, and kept it in a test where the install could not start. It checks
+# first, so nothing is deleted when `npm ci` cannot run afterwards.
+function nreset --description 'rm .nuxt .next, then npm ci (replaces node_modules)'
+    set -l lock
+    for f in package-lock.json npm-shrinkwrap.json
+        if test -f $f
+            set lock $f
+            break
+        end
+    end
+    set -l why
+    set -l next
+    if not test -f package.json
+        set why "no package.json in "(pwd)
+        set next "required: run nreset in the project folder"
+    else if test -z "$lock"
+        set -l other
+        test -f pnpm-lock.yaml; and set other "pnpm install --frozen-lockfile"
+        test -f yarn.lock; and set other "yarn install --frozen-lockfile"
+        if test -f bun.lockb; or test -f bun.lock
+            set other "bun install --frozen-lockfile"
+        end
+        if test -n "$other"
+            set why "this project uses another package manager, so npm ci cannot run"
+            set next "run: $other"
+        else
+            set why "no package-lock.json here, so npm ci cannot run"
+            set next "if this project uses npm, run: npm install (it writes a new lock file and can pick newer versions)"
+        end
+    else if not command -q npm
+        set why "npm is not on PATH"
+        set next "required: install Node.js, then run nreset again"
+    end
+    if test -n "$why"
+        echo "FAIL  nreset  $why" >&2
+        echo "      $next" >&2
+        echo "Nothing was deleted." >&2
+        return 1
+    end
+    set -l dirs
+    for d in .nuxt .next
+        if test -e $d; or test -L $d
+            # A folder that Git tracks is no build output.
+            if test -n "$(git ls-files -- $d 2>/dev/null | head -n 1)"
+                echo "nreset: $d stays: Git tracks files in it"
+            else
+                set -a dirs $d
+            end
+        end
+    end
+    if test (count $dirs) -gt 0
+        echo "nreset: deleting $dirs, then npm ci replaces node_modules; package.json and $lock stay"
+        rm -rf $dirs; or begin
+            echo "FAIL  nreset  could not delete $dirs" >&2
+            echo "      required: check the folder permissions, then run nreset again" >&2
+            return 1
+        end
+    else
+        echo "nreset: npm ci replaces node_modules; package.json and $lock stay"
+    end
+    npm ci; or begin
+        set -l code $status
+        echo "FAIL  nreset  npm ci failed (exit $code)" >&2
+        if test (count $dirs) -gt 0
+            echo "      $dirs deleted already; node_modules may be incomplete; retry: npm ci" >&2
+        else
+            echo "      node_modules may be incomplete; retry: npm ci" >&2
+        end
+        return $code
+    end
 end
 
 # Rerun one focused artisan test whenever a PHP file changes (-r restarts a

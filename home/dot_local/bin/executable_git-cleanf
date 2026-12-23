@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# git-cleanf: delete untracked files and folders, after listing them.
+#
+#   git cleanf
+#
+# Ignored files stay (no git clean -x). Nested Git repositories stay (no
+# git clean -ff). Only what was listed is deleted: the list is made again just
+# before deleting, and a different list stops the run.
+
+usage() {
+  cat <<'USAGE'
+Usage: git cleanf
+
+Delete the untracked files and folders that Git lists, after you confirm.
+Ignored files and nested Git repositories stay. Git has no copy of what is
+deleted. Run it inside a repository; it covers the current folder and below.
+USAGE
+}
+
+fail() { # fail WHAT NEXT
+  printf 'FAIL  cleanf  %s\n' "$1" >&2
+  [ -z "${2:-}" ] || printf '      %s\n' "$2" >&2
+  echo "Nothing was deleted." >&2
+  exit 1
+}
+
+case "${1:-}" in
+  -h | --help) usage; exit 0 ;;
+  "") ;;
+  -*) fail "unknown option: $1" "usage: git cleanf" ;;
+  *) fail "takes no argument: $1" "usage: git cleanf" ;;
+esac
+[ "$#" -le 1 ] || fail "takes no argument: $*" "usage: git cleanf"
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 \
+  || fail "this is not a Git work tree: $PWD" "run it inside a repository"
+
+list="$(git clean -dn 2>&1)" || fail "git clean could not list the files" "run: git clean -dn"
+remove="$(printf '%s\n' "$list" | grep '^Would remove ' || true)"
+# git clean -d skips nested Git repositories without saying so: find them.
+skip=""
+while IFS= read -r d; do
+  case "$d" in */) [ ! -e "${d}.git" ] || skip="$skip${skip:+$'\n'}$d" ;; esac
+done < <(git ls-files --others --exclude-standard --directory)
+
+if [ -z "$remove" ]; then
+  echo "OK    cleanf  nothing to delete: Git lists no untracked files outside the ignore rules"
+  [ -z "$skip" ] || { echo "      not touched (nested Git repositories):"; printf '%s\n' "$skip" | sed 's/^/        /'; }
+  exit 0
+fi
+
+# Git lists a new folder as one line. Every file in it is counted here, and a
+# file added after the list stops the run too.
+files() { git ls-files --others --exclude-standard | grep -v '/$' || true; }
+before="$(files)"
+n_files=0
+[ -z "$before" ] || n_files="$(printf '%s\n' "$before" | wc -l | tr -d ' ')"
+marker="$(mktemp "${TMPDIR:-/tmp}/git-cleanf.XXXXXX")" || fail "no temporary file could be made" ""
+trap 'rm -f "$marker"' EXIT
+edited() { # a listed file that was written after the list was made
+  local f
+  while IFS= read -r -d '' f; do
+    if [ ! -L "$f" ] && [ "$f" -nt "$marker" ]; then return 0; fi
+  done < <(git ls-files -z --others --exclude-standard)
+  return 1
+}
+n="$(printf '%s\n' "$remove" | wc -l | tr -d ' ')"
+printf '%s\n' "$remove"
+[ -z "$skip" ] || { echo "Stay (nested Git repositories):"; printf '%s\n' "$skip" | sed 's/^/  /'; }
+echo "Git has no copy of these files. Ignored files stay."
+[ "$n" -eq 1 ] && s="item" || s="items"
+[ "$n_files" -eq 1 ] && f="file" || f="files"
+printf 'Delete the %s %s listed above (%s %s) for good? [y/N] ' "$n" "$s" "$n_files" "$f"
+read -r a || a=""
+[ "$a" = y ] || { echo "Aborted: nothing was changed."; exit 1; }
+
+again="$(git clean -dn 2>&1 | grep '^Would remove ' || true)"
+[ "$again" = "$remove" ] && [ "$(files)" = "$before" ] && ! edited \
+  || fail "the files changed after the list was made" "run git cleanf again to see the new list"
+
+git clean -df >/dev/null || {
+  echo "FAIL  cleanf  git clean failed; some listed files may be gone; check with: git clean -dn" >&2
+  exit 1
+}
+left="$(git clean -dn 2>&1 | grep -c '^Would remove ' || true)"
+if [ "$left" -gt 0 ]; then
+  echo "WARN  cleanf  $left of $n items are still there; check with: git clean -dn"
+  exit 1
+fi
+echo "OK    cleanf  deleted $n $s"

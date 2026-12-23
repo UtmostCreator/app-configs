@@ -207,7 +207,7 @@ For a new tool, follow [choosing, keeping and dropping tools](../../../.claude/r
 
 1. Search the frontmatter for overlap: `grep -l "windows" docs/architecture/decisions/0*.md`, or grep the `platforms:`, `permits:` and `forbids:` lines for your keywords.
 2. Read every related ADR found, and check whether yours amends or supersedes one.
-3. Copy the [template](../../shared/templates/adr.template.md) and add one index row in the matching group, with the same status and a state. `tests/bash/adr-contract.bats` checks the fields and the row. `python3 ops/check-adr-layout.py` counts the required parts in all records.
+3. Copy the [template](../../shared/templates/adr.template.md) and add one index row in the matching group, with the same status and a state. `tests/bash/adr-contract.bats` checks the fields and the row. `python3 ops/check-adr-layout.py` counts the required parts in all records. A [version 2 template](adr-template.md) is proposed; do not use it until these checks accept it.
 4. An ADR numbered above 19 with the `windows` platform must cite ADR-0019 in `amends` or `related`, and needs an explicit owner decision. Earlier ADRs are not retro-required to cite ADR-0019 unless it amends them.
 
 ## Frontmatter

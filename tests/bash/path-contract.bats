@@ -22,6 +22,7 @@ setup() {
 # Gitignored per-host data. Docs name it, chezmoi reads it, the repo cannot
 # contain it (lefthook refuses to commit it).
 *              | home/.chezmoidata/*       | gitignored local data
+*              | home/dot_config/qmd-update/indexes.txt | gitignored local data
 # Historical records of the migration: they name files that were later removed
 # (ops/check-source-of-truth.sh, ops/git-branch-origin.sh) or renamed
 # (home/dot_bashrc is now dot_bashrc.tmpl) and say so.

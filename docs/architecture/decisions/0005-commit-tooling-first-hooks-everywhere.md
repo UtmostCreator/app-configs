@@ -19,7 +19,7 @@ documentation:
   status: decided
   summary: "gitleaks scans at push; CI scans committed history as a backstop"
   review:
-    approval_ref: unknown
+    approval_ref: "#decision"
     summary_by: agent
 ---
 
@@ -30,11 +30,13 @@ Status: decided (Windows commit-tooling step built in ops/windows/bootstrap.ps1 
 
 **Why:** A secret or broken config must be stopped before it leaves the machine.
 
+**Approval:** The two changes marked "(owner)" below record the owner's answers of 2026-11-20 in summary. The owner's words for the rest, including the first choice of tools, were not kept.
+
 **Still open:** The push-time scan has not been checked on Windows (T-0051).
 
 ## Decision
 - lefthook runs the hooks, gitleaks scans for secrets, chezmoi is needed by `ops/validate-config.sh`. All three are installed before the first commit on every machine.
-- Linux and macOS: automatic in `ops/install.sh` (chezmoi and lefthook in step 3, the guarded hook dispatchers through `ops/install-git-hooks.sh` in step 9; gitleaks comes from `nix/modules/home/dev.nix`). Windows: the bootstrap's commit-tooling step (step C, built).
+- Linux and macOS: automatic in `ops/install.sh` (chezmoi and lefthook in step 3, the guarded hook dispatchers through `ops/install-git-hooks.sh` in the later git hooks step; gitleaks comes from `nix/modules/home/dev.nix`). Windows: the bootstrap's commit-tooling step (step C, built).
 - Rules: never bypass a failing hook (no `--no-verify`); commit only where the hooks are installed and pass.
 - Amended 2026-11-20 (owner): the secret scan runs when commits are pushed, not at commit. `ops/hooks/pre-push.sh` scans only the pushed commits with gitleaks, within a time budget (10 s by default, `APP_CONFIGS_SECRET_SCAN_TIMEOUT`); a scan that runs over, a finding, or a missing scanner blocks the push. `ops/hooks/pre-commit.sh` runs no scanner. gitleaks is used in a repository only where a scan stays within 5 to 10 seconds; here the full history takes about 5 s and a typical push well under 1 s.
 - Amended 2026-11-20 (owner): the pre-push hook runs actionlint and zizmor when workflows change. The 2026-12-13 amendment in [ADR-0066](0066-immutable-nix-verification.md) adds an independent CI backstop for committed history and workflow snapshots (T-0058). No OpenSSF Scorecard workflow for now.
@@ -53,9 +55,11 @@ Status: decided (Windows commit-tooling step built in ops/windows/bootstrap.ps1 
 ## Discarded
 `APP_CONFIGS_ALLOW_MISSING_SCANNER=1` exists as a loud bootstrap-only escape hatch; it is not a standing option.
 
+`SKIP_HOOKS=1` skips the checks only when `ops/hooks/pre-push.sh` is run directly. The installed hook refuses it. Whether to keep it is an open owner decision in [T-0047](../../work/active/T-0047-nixos-wsl/ticket.md#final-design-and-outcome-2026-11-16), item (d).
+
 ## Consequences
 - On Windows the hooks come from step C of the bootstrap (observed installing chezmoi, gitleaks and lefthook, then the hooks, on a real PC 2026-11-15). Before step C has run, docs-only commits are allowed with `ops/validate-config.sh` and gitleaks run by hand, code commits only where hooks run.
-- Follow-up: `gitleaks protect --staged` is deprecated since v8.19.0 (maintained form `gitleaks git --staged`). Done 2026-11-20: the pre-push hook uses `gitleaks git --log-opts=<pushed range>`; the `secretstaged` git alias uses `gitleaks git --pre-commit --staged` for a manual check of staged changes.
+- The `secretstaged` git alias checks staged changes by hand. The change from the deprecated `gitleaks protect` is in [T-0051](../../work/active/T-0051-windows-git-hooks/ticket.md), F4.
 
 ## Open decisions
 | Question | Recommended | Why |

@@ -30,7 +30,16 @@ Status: decided; phase 1 (Windows inventory) done, read-only · Date: 2026-11-15
 
 **Why:** Shared defaults taken from outside research were partly wrong for this PC.
 
+**Approval:** The method was a session decision of 2026-11-15; no owner words were kept. The quote below covers only the exception it stands with.
+
 **Still open:** The NixOS inventory, the baseline, per-host overrides and the apply command are not built (T-0048).
+
+## Decision
+- One YAML inventory per system with real values, then compare, then choose a baseline, then per-host overrides, then an optional apply command.
+- Apart from the exceptions below, nothing is applied until the WSL2 milestone (T-0047) is done. A value that cannot be read is `unknown`; never guess.
+- NixOS-WSL gets no inventory: it inherits display and power from Windows.
+
+### Amendments and exceptions
 
 Amended by ADR-0019: applying Windows settings needs its own ADR.
 
@@ -39,11 +48,6 @@ Amended by ADR-0020 (2026-11-16): for step W's scope only, apply may run before 
 Amended by ADR-0034 and ADR-0035 (2026-11-16): the NVIDIA profile step and the elevated `-MachineWide` mode may also apply before T-0047 completes. Owner decision 2026-11-16, asked "May -MachineWide and the NVIDIA profile step run before T-0047 closes?": "Yes, allow now". Each keeps its own snapshot, restore point or undo export and `-DryRun`.
 
 Exception by [ADR-0044](0044-windows-taskbar-pins-script.md) (2026-11-21): the owner-run taskbar script may write two HKCU Start layout policy values. That ADR holds the owner's request and has its own `-Undo`. It does not say whether the script may run before T-0047 completes.
-
-## Decision
-- One YAML inventory per system with real values, then compare, then choose a baseline, then per-host overrides, then an optional apply command.
-- Apart from the exceptions above, nothing is applied until the WSL2 milestone (T-0047) is done. A value that cannot be read is `unknown`; never guess.
-- NixOS-WSL gets no inventory: it inherits display and power from Windows.
 
 ## Why
 - Alignment needs facts from each machine first; every Windows value was read by a stated command.
@@ -59,7 +63,7 @@ Exception by [ADR-0044](0044-windows-taskbar-pins-script.md) (2026-11-21): the o
 None recorded.
 
 ## Consequences
-- Phase 2 is in progress: the Windows and macOS inventories exist (T-0048); the NixOS inventory and phases 3 to 5 (baseline, overrides, apply command) are not started.
+- The phases and their progress are in [T-0048](../../work/active/T-0048-cross-os-settings/ticket.md#summary).
 - An apply command that changes Windows power settings needs admin and its own ADR (ADR-0019).
 - Later apply steps need a restore point (`powercfg /export`) and a `--dry-run` first.
 - NixOS and macOS read commands in the ticket are unverified research input.
@@ -69,4 +73,5 @@ None recorded.
 |---|---|---|
 | Where does per-host override data live: chezmoi data, nix vars or a new directory? | Decide after the baseline exists | The settings that need overrides are not known yet. |
 | May the ADR-0044 taskbar script run before T-0047 closes? | Yes | You run it by hand, it changes two values, and `-Undo` removes them. |
+| T-0047 reads "done, pending human". Which event lifts the "nothing is applied" rule? | When T-0047 is archived; until then it stays in force | "Done" can be read both ways today. |
 | Should this status become `partly-decided`? | Yes | The method is chosen, but the override location is not. |

@@ -12,6 +12,8 @@ paths:
 Use this before you add a tool or open a ticket. The reasons are in
 [ADR-0082](../../docs/architecture/decisions/0082-new-tool-and-ticket-intake.md).
 Version updates and edits to existing entries do not need it.
+The owner asked for a check that stays simple. The exact questions, risk signs and
+levels are proposed: use them, and do not call them approved.
 
 ## New tool
 

@@ -5,19 +5,19 @@ status: proposed
 date: 2026-12-22
 platforms: [linux, nixos, macos, wsl]
 domain: security
-areas: [nix, security, caches, trust]
-permits: [official-cache, reviewed-third-party-caches]
+areas: [nix, security, caches, trust, official-cache, reviewed-third-party-caches]
+permits: []
 forbids: [unreviewed-caches, automatic-trusted-users]
 amends: []
 supersedes: []
 superseded_by: []
-related: [14, 38, 65, 66, 67, T-0070]
+related: [14, 38, 65, 66, 67, 76, T-0070, T-0081]
 documentation:
   schema_version: 1
   id: ADR-0075
   kind: adr
   status: proposed
-  summary: "Trust the official cache; review every other one"
+  summary: "Proposed: trust the official cache, review every other one, add no trusted users"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -38,14 +38,26 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0066](0066-immutable-nix-ver
 | --- | --- |
 | Two extra caches with trusted keys: nix-community and Garnix | `nix/modules/nixos/substituters.nix` |
 | That module is imported by `linux-desktop-pilot` through `nix/modules/nixos`, not by `linux-niri` | `nix/hosts/linux-desktop-pilot/system.nix` |
-| `sys-setup` prints this setting, and writes it with `--apply`: the login user joins `trusted-users` | `ops/system-setup.sh` |
-| The installer neither checks nor recommends `trusted-users` | `ops/install.sh` |
+| That module sets both `extra-substituters` (both caches are used by default) and `extra-trusted-substituters` (a normal user may ask for them) | `nix/modules/nixos/substituters.nix` |
+| `linux-niri` sets no extra cache and no trusted user, so it already fits this proposal | `nix/hosts/linux-niri/system.nix` |
+| `sys-setup` prints this setting, and writes it with `--apply`: the login user joins `trusted-users`. This includes NixOS-WSL | `ops/system-setup.sh` |
+| `sys-readiness` lists a user who is **not** trusted as a TODO and says to run `sudo sys-setup --apply` | `ops/readiness.sh` |
+| The installer neither checks nor recommends `trusted-users`, but it sends the user to `sys-setup --apply` for other settings | `ops/install.sh` |
+| The guides tell the user to join `trusted-users` | [rebuild](../../platforms/nixos/rebuild.md), [shell setup](../../guides/shell-setup.md) |
+| The daemon settings are not managed here. The proposal is a manual check of the system's own Nix settings | macOS (`nix.enable = false`), Ubuntu on WSL, `linux-cli` |
+
+So a computer that follows this proposal is told today to break it. The live settings of each computer were not read for this record.
 
 **Checked on 2026-12-22:** a search found nothing in this repository that needs the user in `trusted-users` ([details](../../work/active/T-0089-discard-review/findings.md#what-needs-trusted-users)). It was not tested in a run. Deleting the line in `ops/system-setup.sh` is not enough: computers that are already set up keep the old entry.
 
 A **substituter** is a server that provides ready-made builds. Nix accepts a build only when it is signed by a trusted key. The signature proves who built it, not that the build is safe.
 
-Whether the two extra caches save time for our packages has not been measured.
+Whether the two extra caches save time for our packages has not been measured. The comment in the module calls them the biggest gain in rebuild speed; that is an assumption.
+
+| Extra cache | Packages it serves for us | Who runs it | Measured benefit |
+| --- | --- | --- | --- |
+| nix-community (`nix-community.cachix.org`) | unknown | unknown, not reviewed | unknown |
+| Garnix (`cache.garnix.io`) | unknown | unknown, not reviewed | unknown |
 
 ## Proposed decision
 
@@ -66,7 +78,7 @@ Whether the two extra caches save time for our packages has not been measured.
 ## Acceptance criteria
 
 - **P1:** list what each extra cache supplied for the current lock on `linux-desktop-pilot`. Remove a cache that supplied nothing.
-- **P0:** `sys-setup` explains the risk before it adds the user to `trusted-users`, or stops adding it.
+- **P0:** `sys-setup` explains the risk before it adds the user to `trusted-users`, or stops adding it. `sys-readiness`, the guides and the tests change with it.
 - **P1:** a test fails when a new trusted key appears without a row in this record.
 
 ## Consequences and rollback
@@ -78,7 +90,8 @@ Fewer trusted parties, with a possible cost in local build time. To roll back, r
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Keep nix-community and Garnix as trusted caches? | Measure first, then keep only what helps | The benefit is assumed, not measured |
-| Stop adding your user to `trusted-users`? | Yes, after checking that updates still work | It gives essentially root access for convenience |
+| Stop adding your user to `trusted-users`, and stop `sys-readiness` from asking for it? | Yes, after checking in a guest that updates still work | It gives essentially root access for convenience |
+| If a cache stays, should it be used by default (`extra-substituters`) or only on request (`extra-trusted-substituters`)? | Decide after measuring | The module sets both today |
 | Run a private cache? | Not now | Two hosts do not justify protecting a signing key |
 
 ## Sources

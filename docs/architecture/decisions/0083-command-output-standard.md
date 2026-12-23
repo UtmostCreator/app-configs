@@ -5,9 +5,9 @@ status: partly-decided
 date: 2026-12-22
 platforms: [cross]
 domain: governance
-areas: [cli, output, notifications, logging]
-permits: [status-word-output, output-inventory]
-forbids: [symbol-only-status, failure-without-next-step]
+areas: [cli, output, notifications, logging, status-word-output]
+permits: [output-inventory]
+forbids: [output-change-without-owner-review, failure-without-next-step]
 amends: []
 supersedes: []
 superseded_by: []
@@ -17,20 +17,20 @@ documentation:
   id: ADR-0083
   kind: adr
   status: partly-decided
-  summary: "One format, six status words, and a reason for every output"
+  summary: "One standard, a reason for every output, owner approval first; exact words and rules are proposed"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decision"
     summary_by: agent
 ---
 
 # ADR-0083: Command output: one format, and a reason for every output
 Status: partly-decided (the owner decided on one standard, the minimum and approval first; the exact words are proposed) · Date: 2026-12-22
 
-**Decision:** everything this repository prints follows one format, and every output has a known reader and reason. An output without a reason is removed.
+**Decision:** everything this repository prints follows one standard, shows the minimum, and has a known reason. The owner sees a change before it is built. The exact format, words and rules are proposed.
 
 **Why:** the review found 95 outputs. "It failed" was written in five ways: `✗`, `FAIL`, `[MISS]`, `[ERROR]` and `[tool:error]`. Some commands printed 40 good lines around one bad one. Four gave a wrong result.
 
-**Still open:** the owner has not confirmed the six words and the numbered rules below. [T-0088](../../work/active/T-0088-output-standard/ticket.md) tracks what is changed and what is left.
+**Still open:** the owner has not confirmed the format, the six words, the numbered rules, the notification text or the exceptions below. They are in use meanwhile. [T-0088](../../work/active/T-0088-output-standard/ticket.md) tracks what is changed and what is left.
 
 ## Owner decision
 
@@ -50,13 +50,17 @@ So these parts are decided:
 | Questions only when needed | Only when the answer changes what happens next |
 | Guidance and discovery | The next command, useful `--help`, and a description in `mise tasks` |
 
+Proposed by the agent, not in these words: the line format, the six words, rules 1 to 11 (with the exit codes, 30 seconds and 20 log lines), the notification text, the exceptions, and removing an output that has no reason.
+
 Claude and Codex follow one page: [output rule](../../../.claude/rules/output.md).
 
 ## Decision
 
-Every output uses the format, words and rules below. Each one has a named reader and reason. A change to an output is shown to the owner before it is built.
+Every output follows one standard and has a named reader and reason. A change to an output is shown to the owner before it is built. An output without a reason is removed only after the owner's yes.
 
-## The format
+The next two sections are the proposed standard.
+
+## The format (proposed)
 
 ```text
 FAIL  jq       not installed
@@ -76,7 +80,7 @@ NOT READY: 1 missing, 1 warning, 34 ok
 
 `PASS` means the same as `OK`. It stays where other programs match it exactly: `ops/audit.sh`, `ops/ci.sh`, the pre-push hook and the Niri checks. New commands use `OK`.
 
-## Rules
+## Rules (proposed)
 
 1. **Result last.** The last line says what happened and whether anything changed.
 2. **A word, not only a symbol or a colour.** One status line per item; details are indented below it.
@@ -105,7 +109,7 @@ The title says what happened. The text gives one fact and `Run: <command>`. Noti
 
 ## Every output: why it exists and what it looks like
 
-The three inventories hold each output with its reader, reason, sample, readers in code and planned change: [system commands](../../work/active/T-0088-output-standard/system.md) (36), [daily helpers](../../work/active/T-0088-output-standard/helpers.md) (28) and [checks and installers](../../work/active/T-0088-output-standard/checks.md) (31). In short:
+The three inventories hold each output with its reader, reason, sample, readers in code and planned change: [system commands](../../work/active/T-0088-output-standard/system.md) (36), [daily helpers](../../work/active/T-0088-output-standard/helpers.md) (28) and [checks and installers](../../work/active/T-0088-output-standard/checks.md) (31). In short, with current and planned text mixed; the inventories say which is which:
 
 | Output | Why we have it | What it looks like, or will |
 | --- | --- | --- |
@@ -125,7 +129,7 @@ The three inventories hold each output with its reader, reason, sample, readers 
 | Login, audit and memory notifications | Learn about a problem while doing something else | `AI login needed` |
 | Prompt, tmux and Claude status lines | See branch, session and limits while working | `Opus │ Ctx 84% │ 5h 72%` |
 
-No output was found without a reason. Two parts have no reader: the exit-code triples in the live installer and a storage list that Niri prints twice. The text view of `ws-health-raw` repeats `ws-health`; the owner decides whether it goes.
+Every output has a reason, but two parts inside them have no reader: the exit-code triples in the live installer and a storage list that Niri prints twice. The text view of `ws-health-raw` repeats `ws-health`; the owner decides whether it goes.
 
 ## Where we differ from the guides
 
@@ -143,7 +147,7 @@ On 2026-12-23 the owner also asked to "document 0%p0-p2 rules from each book how
 
 | Option | Use when | Avoid when |
 | --- | --- | --- |
-| Written format plus tests (chosen) | Scripts run from the repo, from Nix and from `~/.local/bin`, in several languages | Never here |
+| Written format plus tests (proposed, in use) | Scripts run from the repo, from Nix and from `~/.local/bin`, in several languages | Never here |
 | One shared library for every script | All scripts can load the same file | Here: scripts built by Nix cannot load `ops/lib` |
 | A tool such as gum for all output | Rich interactive screens | First install, hooks and CI, where it is not installed yet |
 
@@ -160,6 +164,7 @@ Scripts in `ops/` still share code: `ops/lib/update-ui.sh` for steps and `ops/li
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Use these six words? | Yes | They cover all ten word lists in use today |
+| Use rules 1 to 11, the notification text and the exceptions as written? | Yes | They include numbers you did not give: exit codes 0 to 3, a line every 30 seconds, at most 20 log lines |
 | Replace `PASS` with `OK` everywhere? | No | Tests and guest checks match it, and readers understand both |
 | Put the conclusion first in saved reports, such as `Summary.txt` on the Niri laptop? | Yes; keep the result last in a terminal | A terminal ends at the last line. A file opens at the first |
 | Remove the text view of `ws-health-raw`? | Yes | `ws-health` answers the same question; `--json` stays |

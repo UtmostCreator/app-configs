@@ -5,26 +5,26 @@ status: proposed
 date: 2026-12-22
 platforms: [linux, nixos, macos, wsl]
 domain: governance
-areas: [path-owners, audit, packages]
-permits: [owner-duplicate-allowlist]
+areas: [path-owners, audit, packages, owner-duplicate-allowlist]
+permits: []
 forbids: [removing-hm-copy-of-allowlisted-duplicate]
-amends: [21]
+amends: []
 supersedes: []
 superseded_by: []
-related: [6, 14, 30, T-0029, T-0047]
+related: [6, 14, 21, 30, T-0029, T-0047, T-0086]
 documentation:
   schema_version: 1
   id: ADR-0078
   kind: adr
   status: proposed
-  summary: "Each command has one installer; duplicates only warn"
+  summary: "Proposed: each command has one installer; duplicates only warn"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
 # ADR-0078: One owner per installed command
-Status: proposed (no owner quote covers this rule; the check is not written) · Date: 2026-12-22 (moved from ADR-0021 P6, written 2026-11-16) · Amends: [ADR-0021](0021-cross-platform-parity-and-profiles.md) (takes over its P6 row)
+Status: proposed (no owner quote covers this rule; the check is not written) · Date: 2026-12-22 (moved from ADR-0021 P6, written 2026-11-16) · Takes over the proposed row P6 of [ADR-0021](0021-cross-platform-parity-and-profiles.md)
 
 **Proposal:** each command has one install owner. A short allowlist names the duplicates that must stay. An audit check warns about the rest.
 
@@ -39,8 +39,8 @@ Status: proposed (no owner quote covers this rule; the check is not written) · 
 Each command has one install owner from the list below. A short allowlist names the duplicates that stay. An audit check warns about every other duplicate and never removes anything.
 
 ## Owner directories
-1. Home Manager: the `home-manager-path` element of the user's nix profile, and on macOS the nix-darwin HM directory `/etc/profiles/per-user/<user>/bin` (`useUserPackages` in `nix/flake.nix`).
-2. Other imperative nix profile elements: only chezmoi, mise, home-manager and lefthook are allowed. This four-element allowlist is new. Today `live_nix_profile` only flags files that collide with Home Manager (`profile_hm_conflicts` in `ops/lib/profile-conflicts.sh`, called from `ops/audit.sh`); the planned `live_owner_duplicates` check enforces the allowlist. The desktop already breaks this allowlist; see [Known violations](#known-violations-not-allowlisted).
+1. Home Manager: the `home-manager-path` element of the user's nix profile, and, where Home Manager is part of the system, `/etc/profiles/per-user/<user>/bin`: macOS (`useUserPackages` in `nix/flake.nix`) and `linux-niri` (`nix/hosts/linux-niri/system.nix`).
+2. Other imperative nix profile elements: only chezmoi, mise, home-manager and lefthook are allowed. This four-element allowlist is new. Today `live_nix_profile` only flags files that collide with Home Manager (`profile_hm_conflicts` in `ops/lib/profile-conflicts.sh`, called from `ops/audit.sh`); the planned `live_owner_duplicates` check enforces the allowlist. The desktop already breaks this allowlist; see [known duplicates](../../work/active/T-0086-one-installer-per-command/ticket.md#known-duplicates-on-the-desktop).
 3. `/run/current-system/sw/bin` (NixOS, and nix-darwin on macOS).
 4. The Homebrew prefix: `bin`, plus `opt/*/bin` for keg-only formulae.
 5. mise installs and shims.
@@ -57,24 +57,18 @@ Not owners: OS base directories (`/usr/bin`, `/bin`, `/usr/sbin`, the macOS `/us
 
 The HM copy of an allowlisted duplicate is never removed.
 
-## Known violations (not allowlisted)
-Found by the live inventory of the linux-desktop host on 2026-11-16, with the imperative elements re-read on 2026-12-22. Each is proposed for removal or a decision; none is applied by this ADR. HM wins on PATH for all system copies.
+## Known duplicates and the check
 
-| Item | Where it comes from | Follow-up | Status |
-|---|---|---|---|
-| brave, keepassxc, neovim, vscode, opencode, wget (system copies) | the hand-edited /etc/nixos/configuration.nix environment.systemPackages (lines 150-161 as of 2026-11-16; machine-local, will drift). HM wins: vscode 1.119 vs 1.146, neovim 0.12.2 vs 0.12.6, opencode 1.15.13 vs 2.2.6 | remove the system copies: T-0029 | Pr |
-| firefox (system copy) | programs.firefox.enable in the hand-edited /etc/nixos/configuration.nix (line 146 as of 2026-11-16; machine-local, will drift) | remove: T-0029 | Pr |
-| universal-ctags (system copy) | the hand-edited /etc/nixos/configuration.nix environment.systemPackages, not `nix/modules/nixos/default.nix` (only the build-only pilot host imports that module; see T-0029:34 and :42). Unintended: no reason recorded in commit 8aaa94ef | remove the system copy: T-0029 | Pr |
-| gcc, gnumake, gnupg, sqlite, yamllint; new since November: google-cloud-sdk, libxml2, maestro, miller (imperative nix profile elements) | outside the four-element allowlist | per element: keep (move into Home Manager) or remove (new follow-up row). python312 is resolved: `python3` is in `nix/modules/home/dev.nix` (owner decision 2026-11-17), and the element was gone from the live profile on 2026-12-22 | Pr |
-| rg, fd, jq, node, shellcheck, actionlint (mise global shadows of the HM copies) | mise globals (2026-11-16; not re-checked since) | remove: ADR-0014 makes mise per-project only, and this ADR asks for one owner | Pr |
-| uv in ~/.local/bin, first on PATH before the HM uv | owner directory 6 allows only vendor binaries (ADR-0006) and chezmoi scripts | remove | Pr |
-| `jq` and `gdu` in ~/.local/bin (seen 2026-12-22) | not vendor binaries under ADR-0006, and not chezmoi scripts | decide per tool: declare it or remove it | Pr |
+The duplicates found on the desktop, and the design of the check, are in [T-0086](../../work/active/T-0086-one-installer-per-command/ticket.md#known-duplicates-on-the-desktop). None is removed by this record. The check gives WARN, not FAIL, because the audit timer raises a notification on any FAIL.
 
-## The planned check
-- `live_owner_duplicates` in `ops/audit.sh --live` (planned, not yet written; the check, not the ADRs). It skips what `live_nix_profile` already reports.
-- Severity WARN, not FAIL: the repo-audit timer runs `--live` and raises a toast on any FAIL (`nix/modules/home/scripts/repo-audit.sh`).
-- Tests: planned tests/bash/audit-owner-duplicates.bats (not yet created), with seeded directories, one allowlisted and one unlisted duplicate. A change to `ops/audit.sh` or `ops/lib/*` runs the full `bats tests/bash` suite (AGENTS.md).
-- The planned check must define how it recognises the NixOS base and desktop-module set (for example system-path entries not declared by the repo systemPackages or programs.* settings or by the hand-edited configuration, computed from an eval or from a named static list), and the planned audit-owner-duplicates.bats gets a case for it. The method is left to follow-up I-01.
+## Options compared
+
+| Option | Use when | Avoid when |
+| --- | --- | --- |
+| No rule, as now | One tool installs everything | Several do, as here: an old copy can hide an update |
+| One owner, and a warning for the rest (proposed) | Some duplicates must stay | A duplicate must stop an update |
+| The check fails | Every known duplicate is solved | Today: each audit would raise an alarm |
+| Remove duplicates automatically | Never here | A removed copy can be the one that bootstrap or login needs |
 
 ## Consequences
 - Nothing is removed by this ADR. System copies are cleaned up under [T-0029](../../work/active/T-0029-nixos-system-ownership/ticket.md).

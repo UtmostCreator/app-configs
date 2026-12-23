@@ -22,7 +22,7 @@ Make every output for people correct, useful, consistent and safe, and keep the 
 
 ## Problem
 
-The repository has 95 outputs and ten different sets of status words. [ADR-0083](../../../architecture/decisions/0083-command-output-standard.md) sets one format and says why each output exists.
+The repository has 95 outputs and ten different sets of status words. [ADR-0083](../../../architecture/decisions/0083-command-output-standard.md) sets one standard and says why each output exists. Its exact format, words and rules are still proposed.
 
 ## Done when
 

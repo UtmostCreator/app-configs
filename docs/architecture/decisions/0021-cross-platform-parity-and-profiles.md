@@ -19,12 +19,12 @@ documentation:
   status: partly-decided
   summary: "Linux and macOS first, Windows follows winget; named native exceptions"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions-2026-11-16-quoted"
     summary_by: agent
 ---
 
 # ADR-0021: Cross-platform app parity, native exceptions and host profiles
-Status: partly-decided (P1, P2a, P3a, P4 and the P5a gate are owner-decided 2026-11-16; the P2b test wording, the P3b definitions and P5b are proposed; P6 moved to ADR-0078) · Date: 2026-11-16 · Amends: ADR-0011 · Sources: tool-selection design round 3, T-0042
+Status: partly-decided (P1, P2a, P3a, P4 and the P5a gate are owner-decided 2026-11-16, except the parts marked "not confirmed"; the P2b test wording, the P3b definitions and P5b are proposed; P6 moved to ADR-0078) · Date: 2026-11-16 · Amends: ADR-0011 · Sources: tool-selection design round 3, T-0042
 
 **Decision:** use one tool per job on Linux and macOS, and let Windows follow when winget has it. A free, better native app may replace the shared pick on macOS or Windows. Each host has a personal or work profile.
 
@@ -33,8 +33,6 @@ Status: partly-decided (P1, P2a, P3a, P4 and the P5a gate are owner-decided 2026
 **Still open:** the exact five-part exception test, the work and suspect definitions, how profile rows get applied, and the profile of `linux-niri`.
 
 **Built so far:** `linux-desktop` sets the personal profile and other Home Manager hosts default to work. `nix/profiles/personal.toml` and `work.toml` enable the same groups, so the groups do not separate the profiles yet.
-
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · medium complexity.** Base and optional app sets separated. Optional bundle built. Enable the required apps in the integrated profile, then verify the resulting daily workflows. Record enabled groups separately from package availability. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
 Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (Windows additions need an owner decision; the quotes below are that decision). This is the parity and profile authority for the per-category tool-selection ADRs 0022 to 0033, 0036 and 0037; they cite it and do not restate it. ADR-0020 (`-SetupProfile`, Windows built-ins), ADR-0034 and ADR-0035 keep their own mechanics.
 
@@ -49,6 +47,9 @@ Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (Windows additio
 - R2: "ensure work profile won't have drivers as mandatory because video card could be AMD or Nvidia so we must be careful home profile Nvidia ok".
 - R3: "check other software programming only in work setup for windows so any suspects must be selected carefully for work profile".
 - Host profiles: "all should have personal/home work/corporate. focus on simple for now if it adds complexity nixos personal for now as is macos work (only for now OK as is), windows both".
+
+Summarised, because the words were not kept:
+
 - P5 gate: no host profile changes now; rows that change a host's default derivation are not applied (owner settled this 2026-11-16).
 
 ## Decision
@@ -59,16 +60,12 @@ One status per row.
 | P1 Parity | Option A. One tool per job on each in-scope OS that has an unattended install owner (nixpkgs/Home Manager, or a cask that is not disabled; WSL counts for CLIs). Windows follows when winget has the tool. A tool with no Windows build is not disqualified | D 2026-11-16 (owner: "0021 option A") |
 | P2a R1 rule | A native, free, better app on macOS or Windows may be considered instead of the parity pick (R1 quote above) | D 2026-11-16 (owner quote) |
 | P2b five-part test wording | An Ex row must pass all five tests: (a) free under its licence for that profile; (b) native or built in; (c) closes a named feature gap against the parity pick; (d) is a dated row naming the gap, the replaced pick and a revisit trigger; (e) has a dated owner approval. Without (e) the row stays Pr. CM and Exempt (for example HeidiSQL; no trigger needed) are separate from R1 | Pr |
-| P3a Profile rules | R2 and R3 quotes above. Drivers and device software are never mandatory. GPU-vendor items are P only (consistent with ADR-0034's forbids `mandatory-driver-install` and `work-profile-gpu-settings`). A suspect app is in W only through an explicit W row | D 2026-11-16 (owner quotes) |
-| P3b W and suspect definition | W = programming plus employer-required work tools; nothing personal. Suspect screening applies on every OS: kernel drivers, personal-use-only licences, LAN listeners, unofficial clients, overlays, meeting recorders, AI or data-egress features | Pr |
-| P4 Host profiles | linux-desktop = personal (`myConfig.profile` in `nix/hosts/linux-desktop/home.nix`). macOS, WSL and linux-cli = work (the default in `nix/modules/home/profile.nix`). Windows = chosen per run through ADR-0020's `-SetupProfile personal\|work`, which has no default | D 2026-11-16 (owner quote) |
-| P5a Gate | No host profile changes now. Rows that would change a host's default derivation are recorded and not applied | D 2026-11-16 (owner) |
-| P5b Applying rows | Applied after acceptance: only owner-decided rows that need no new mechanism. macOS rows that need a profile have no install owner until T-0042 reopens groups: the approved decision allows only the macOS cask group `macInput` (T-0042:238), the extension is still proposed (:256-257), and per-package toggles are out (:218). Such rows are marked "needs a T-0042 group (Q2/Q4/Q9/Q10, T-0042 section 7 :543-555)". Windows built-ins belong to ADR-0020; on macOS and Linux, workComms apps are offered but off by default (T-0042 Q4 and AC-N6, :318, :356, :495, :548). This answers T-0042 open question 2 ("What should each profile actually turn off?", :198) for now: nothing. The P/W columns of ADRs 0022 to 0037 are the target once T-0042's groups land | Pr |
-| P6 One owner per binary | Moved to [ADR-0078](0078-one-owner-per-binary.md) | Pr |
-
-## P6: one owner per binary
-
-Moved to [ADR-0078](0078-one-owner-per-binary.md) on 2026-12-22, with its owner directories, allowlist, known violations and planned check. It is still a proposal.
+| P3a Profile rules | R2 and R3 quotes above. Drivers and device software are never mandatory. (The quotes speak of the work profile; using the rule for every profile is not confirmed.) GPU-vendor items are P only (consistent with ADR-0034's forbids `mandatory-driver-install` and `work-profile-gpu-settings`). A suspect app is in W only through an explicit W row | D 2026-11-16 (owner quotes) |
+| P3b W and suspect definition | W = programming plus employer-required work tools; nothing personal. Suspect screening applies on every OS: kernel drivers, personal-use-only licences, LAN listeners, unofficial clients, overlays, meeting recorders, AI or data-egress features. The [risk signs](../../../.claude/rules/intake.md#risk-signs) of ADR-0082 are a second, different list for the same purpose; both are proposed | Pr |
+| P4 Host profiles | linux-desktop = personal (`myConfig.profile` in `nix/hosts/linux-desktop/home.nix`). macOS, WSL and linux-cli = work (the default in `nix/modules/home/profile.nix`). The quote names NixOS, macOS and Windows; WSL and linux-cli are in use as work, not confirmed. Windows = chosen per run through ADR-0020's `-SetupProfile personal\|work`, which has no default | D 2026-11-16 (owner quote) |
+| P5a Gate | No host profile changes now. Rows that would change a host's default derivation are recorded and not applied | D 2026-11-16 (owner, summarised) |
+| P5b Applying rows | Applied after acceptance: only owner-decided rows that need no new mechanism. macOS rows that need a profile have no install owner until T-0042 reopens groups: the approved decision allows only the macOS cask group `macInput` ([T-0042 decisions](../../work/active/T-0042-install-selection/ticket.md#decisions-user-2026-11-14)), the [extension](../../work/active/T-0042-install-selection/ticket.md#2-selectable-groups-packages-services-and-configuration) is still proposed, and per-package toggles are [out](../../work/active/T-0042-install-selection/ticket.md#out-of-scope--notes). Such rows are marked "needs a T-0042 group (Q2/Q4/Q9/Q10, [T-0042 section 7](../../work/active/T-0042-install-selection/ticket.md#7-open-questions-user-decisions))". Windows built-ins belong to ADR-0020; on macOS and Linux, workComms apps are offered but off by default (T-0042 Q4 and [AC-N6](../../work/active/T-0042-install-selection/ticket.md#5-acceptance-criteria-and-plan)). This answers T-0042 [open question 2](../../work/active/T-0042-install-selection/ticket.md#open-questions-answer-before-implementation) ("What should each profile actually turn off?") for now: nothing. The P/W columns of ADRs 0022 to 0037 are the target once T-0042's groups land | Pr |
+| P6 One owner per binary | Moved to [ADR-0078](0078-one-owner-per-binary.md) on 2026-12-22; still a proposal | Pr |
 
 ## Consequences
 - This ADR changes no host profile and removes nothing. ADR-0011 has a note.
@@ -85,4 +82,6 @@ The fresh laptop uses `nixosConfigurations.linux-niri`. Its dedicated Home Manag
 | Question | Recommended | Why |
 |---|---|---|
 | Accept the proposed rules P2b, P3b and P5b as written? | Yes | The category ADRs already use them to judge and record their rows. |
+| Are WSL and linux-cli work hosts, and are drivers optional on every profile? | Yes | Both are in use, but your words did not name them. |
+| Use one list for suspect apps: the risk signs, plus the work-only rule here? | Yes | Two lists for one check drift apart. |
 | Is `linux-niri` a personal host? | Yes | P4 does not list it. It sets no profile, so it takes the work default. This has no visible effect today, because the host does not import `gui.nix`. |

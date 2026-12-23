@@ -33,9 +33,9 @@ Three trust choices were made without a review. `sys-setup --apply` puts your us
 ## Order of work
 
 1. Test in a guest that `sys-update` works with only `root` trusted.
-2. If it does, and the owner agrees, stop adding the user.
-3. Measure what each extra cache provides for the locked packages. Remove one that provides nothing.
-4. Set the review interval for the other pins.
+2. If it does, and the owner agrees, stop adding the user. Change `ops/system-setup.sh`, `ops/readiness.sh` (it asks for the user today), `tests/bash/system-setup.bats` and the guides (`rebuild.md`, `shell-setup.md`, `wsl/setup.md`) together. Computers that are already set up need the old entry removed.
+3. Measure what each extra cache provides for the locked packages. Remove one that provides nothing. Fill in the cache table in ADR-0075.
+4. Set the review interval for the other pins, including the fixed flake inputs and our own packages.
 5. Add the report-only check of newer inputs.
 
 ## Not included

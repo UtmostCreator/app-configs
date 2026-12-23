@@ -14,6 +14,9 @@ tools, or reviews what is installed. The reasons are in
 [ADR-0085](../../docs/architecture/decisions/0085-tool-selection-and-retirement.md).
 
 An agent recommends. The owner decides what is installed or removed.
+The owner asked for everyday value and regular review. All numbers and gates here are
+proposed: use them, and do not call them approved. They do not overrule a tool the
+owner already approved, such as the winget files without a pinned version.
 
 ## 1. Before you suggest a tool
 

@@ -69,14 +69,14 @@ What does this repo cover, who owns what, and which rules hold?
 | ID | Decision in one line | Status | State | Date | Platforms |
 |----|----------------------|--------|-------|------|-----------|
 | [0014](0014-tool-stack-recap.md) | **Tool stack recap: one owner per concern.** chezmoi, mise, Nix with Home Manager, nix-darwin and lefthook each own one job | decided | Policy | unknown | cross |
-| [0018](0018-interactive-config-manager-frontend.md) | **Setup wizard: an optional frontend for choosing profile and groups.** It would sit on the existing selection and never install anything itself | proposed | Needs owner | 2026-11-16 | linux, macos |
+| [0018](0018-interactive-config-manager-frontend.md) | **Setup wizard: an optional frontend for choosing profile and groups.** Proposed, build not recommended now: it would sit on the existing selection and never install anything itself | proposed | Needs owner | 2026-11-16 | linux, macos |
 | [0019](0019-platform-scope-linux-macos-wsl2-first.md) | **Platform scope: Linux, macOS and WSL2 first; Windows stays bounded.** The Windows host gets only a bounded bootstrap and named exceptions | decided | Policy | 2026-11-16 | cross, windows |
 | [0021](0021-cross-platform-parity-and-profiles.md) | **Cross-platform app parity, native exceptions and host profiles.** Linux and macOS first, Windows follows winget; named native exceptions | partly-decided | Policy | 2026-11-16 | cross, windows |
 | [0074](0074-command-names-and-safe-defaults.md) | **Command names, previews and safe defaults.** One name each, `--dry-run` everywhere, no `just`; eight naming rules for new ones | partly-decided | Partly built | 2026-12-22 | cross |
-| [0078](0078-one-owner-per-binary.md) | **One owner per installed command.** Each command has one installer; duplicates only warn | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
-| [0082](0082-new-tool-and-ticket-intake.md) | **New tools and tickets: a short check before work starts.** One record per job; eight questions, and a fuller check when a risk sign applies | partly-decided | Policy | 2026-12-22 | cross |
-| [0083](0083-command-output-standard.md) | **Command output: one format, and a reason for every output.** One format, six status words, and a reason for every output | partly-decided | Partly built | 2026-12-22 | cross |
-| [0085](0085-tool-selection-and-retirement.md) | **Tools: choose by daily value, review every three months, drop what is unused.** Weekly need, 14-day trial, three-month review; unused tools go | partly-decided | Policy | 2026-12-22 | cross |
+| [0078](0078-one-owner-per-binary.md) | **One owner per installed command.** Proposed: each command has one installer; duplicates only warn | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
+| [0082](0082-new-tool-and-ticket-intake.md) | **New tools and tickets: a short check before work starts.** Record every selected tool and check new ones; the questions and risk signs are proposed | partly-decided | Policy | 2026-12-22 | cross |
+| [0083](0083-command-output-standard.md) | **Command output: one format, and a reason for every output.** One standard, a reason for every output, owner approval first; exact words and rules are proposed | partly-decided | Partly built | 2026-12-22 | cross |
+| [0085](0085-tool-selection-and-retirement.md) | **Tools: choose by daily value, review every three months, drop what is unused.** Keep tools of real everyday value and review them; all numbers are proposed | partly-decided | Policy | 2026-12-22 | cross |
 | [0090](0090-decision-record-format.md) | **Decision records: one decision, its approval and its limits.** The status says only what was decided; build and test state live elsewhere; the index is generated | accepted | Policy | 2026-12-23 | cross |
 
 ### Provisioning
@@ -166,7 +166,7 @@ What is trusted, what stays private and where do secrets live?
 | [0023](0023-password-managers-and-secrets-cli.md) | **Password managers and developer secrets CLI.** KeePassXC first, Bitwarden allowed, `op` for developer secrets | partly-decided | Partly built | 2026-11-16 | cross, windows |
 | [0035](0035-windows-telemetry-reduction.md) | **Windows telemetry: reduced on personal PCs, untouched on work PCs.** Reduce telemetry on personal PCs; never touch work PCs | decided-unverified | Partly built | 2026-11-16 | windows |
 | [0039](0039-windows-work-password-manager.md) | **Windows work PCs: KeePassXC or Bitwarden, installed by hand.** Employer policy wins | decided-unverified | Selected, not built | 2026-11-20 | windows |
-| [0075](0075-nix-binary-caches-and-trust.md) | **Nix binary caches and trusted users.** Trust the official cache; review every other one | proposed | Built, needs owner | 2026-12-22 | linux, nixos, macos, wsl |
+| [0075](0075-nix-binary-caches-and-trust.md) | **Nix binary caches and trusted users.** Proposed: trust the official cache, review every other one, add no trusted users | proposed | Built, needs owner | 2026-12-22 | linux, nixos, macos, wsl |
 | [0080](0080-linux-secret-service.md) | **Linux Secret Service and keyring provider.** GNOME Keyring stays; oo7 and KeePassXC compared | proposed | Needs evidence | 2026-12-22 | linux, nixos |
 
 ### Storage
@@ -208,7 +208,7 @@ How do I update and check a machine, why is it slow, and what protects it?
 | [0068](0068-heavy-job-slice-and-queue.md) | **Heavy developer jobs: own resource limits and one-at-a-time queue.** A systemd slice with `heavy-run`; nothing else is bounded | decided-unverified | Built, checks open | 2026-12-19 | linux, nixos |
 | [0069](0069-workstation-resource-health-and-rollout.md) | **Linux and macOS resource health monitor and alert rules.** One warn-only monitor owns health data and alerts | proposed | Needs owner | 2026-12-20 | linux, nixos, macos |
 | [0073](0073-partial-sys-update-runs.md) | **Partial sys-update runs: locked, maintenance and selected inputs.** Measure first, then one locked mode | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
-| [0076](0076-dependency-update-ownership.md) | **Dependency updates: who updates what, and when.** `sys-update` owns the lock; other pins get an owner and a monthly review | proposed | Needs owner | 2026-12-22 | cross |
+| [0076](0076-dependency-update-ownership.md) | **Dependency updates: who updates what, and when.** `sys-update` owns the lock; proposed: an owner and a monthly review for other pins | proposed | Needs owner | 2026-12-22 | cross |
 | [0081](0081-autostart-apps-and-services.md) | **What starts at login, at boot or on demand.** Start input, session, protection and always-listening services; open the rest by hand | proposed | Needs owner | 2026-12-22 | linux, nixos, macos |
 | [0084](0084-logs-on-nixos-and-niri.md) | **Logs on NixOS and Niri: one store, one tool per goal.** The system journal stays the only store; lazyjournal to browse, lnav to analyse | proposed | Needs owner | 2026-12-22 | linux, nixos |
 | [0088](0088-nix-build-and-update-performance.md) | **Reduce repeated work in Nix builds and updates.** Measure phases, reuse verified output and trial resource settings | proposed | Needs evidence | 2026-12-23 | linux, nixos, macos, wsl |

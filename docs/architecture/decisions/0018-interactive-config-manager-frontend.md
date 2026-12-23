@@ -5,8 +5,8 @@ status: proposed
 date: 2026-11-16
 platforms: [linux, macos]
 domain: governance
-areas: [installer, selection]
-permits: [optional-frontend]
+areas: [installer, selection, optional-frontend]
+permits: []
 forbids: [own-installer, eval-user-input, windows-frontend]
 amends: []
 supersedes: []
@@ -17,7 +17,7 @@ documentation:
   id: ADR-0018
   kind: adr
   status: proposed
-  summary: "It would sit on the existing selection and never install anything itself"
+  summary: "Proposed, build not recommended now: it would sit on the existing selection and never install anything itself"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -61,7 +61,7 @@ P1:
 
 ## What exists today (verified at origin/main 4cfbae0)
 - Local file: `${XDG_CONFIG_HOME:-$HOME/.config}/app-configs/selection/selection.toml` (T-0042 ticket; install.sh header, lines 53-54).
-- Schema: only two top-level keys, `profile` (`work` or `personal`) and `[groups]` (nix/modules/home/profile.nix lines 22-36). Groups: `media`, `security`, `go`, `macInput` (profile.nix, groupDescriptions).
+- Schema: only two top-level keys, `profile` (`work` or `personal`) and `[groups]` (nix/modules/home/profile.nix lines 22-36). Groups: `media`, `security`, `go`, `macInput` (profile.nix, groupDescriptions). Added since: `dualPane`.
 - Nix rejects unknown keys, unknown profiles, unknown groups, and groups without `profile`, by `throw` (profile.nix lines 41-48). So an `[apps]` table is rejected today; accepting it is a Nix change, not a frontend change.
 - `sys-install --reconfigure` asks again and exits 1 without a terminal (install.sh lines 37, 99, 205). `--profile NAME` and `--dry-run` also exist (T-0042 design; --dry-run never persists a selection).
 - Read-only comparison: `sys-update --selection-diff` (T-0043, ops/lib/selection-diff.sh).
@@ -74,17 +74,17 @@ P1:
 - The wizard module already supplies a preview pane, accessible mode and "ask only on a terminal" guidance (kitpact/wizard/README.md), and is generic (it "imports nothing from KitPact").
 
 ## Strong alternatives
-Scores are external AI-assisted estimates from the owner's pasted recommendation. They were not reproduced here and are not repo evidence.
+The owner's pasted recommendation gave paper estimates: 93 for the KitPact wizard, 87 Huh, 82 Gum, 76 fzf, 63 pure Bash or PowerShell, 57 @clack/prompts and 49 Python. They were not reproduced and are not evidence.
 
-| Option | Estimate | Why it lost or is kept |
-|--------|----------|------------------------|
-| KitPact wizard, compiled Go (chosen) | 93 | Best fit for the stated criteria, with the caveats below. |
-| Huh directly | 87 | Same stack without the wizard layer. Fallback if the private, untagged wizard cannot be pinned reviewably. |
-| Gum | 82 | A shell-out per question; ADR-0002 already discarded a gum/fzf menu while the T-0042 prompts were enough. |
-| fzf | 76 | Selection list only; no confirm or preview flow. |
-| Pure Bash/PowerShell | 63 | Kept as the fallback, not the main UI. |
-| @clack/prompts | 57 | Needs Node on user machines. |
-| Python | 49 | Needs Python on user machines. |
+| Option | Why it lost or is kept |
+|--------|------------------------|
+| KitPact wizard, compiled Go (best candidate if built) | Best fit for the stated criteria, with the caveats below. |
+| Huh directly | Same stack without the wizard layer. Fallback if the private, untagged wizard cannot be pinned reviewably. |
+| Gum | A shell-out per question; ADR-0002 already discarded a gum/fzf menu while the T-0042 prompts were enough. |
+| fzf | Selection list only; no confirm or preview flow. |
+| Pure Bash/PowerShell | Kept as the fallback, not the main UI. |
+| @clack/prompts | Needs Node on user machines. |
+| Python | Needs Python on user machines. |
 
 ## Discarded
 - A second package manager or installer inside the TUI.
@@ -98,10 +98,10 @@ Scores are external AI-assisted estimates from the owner's pasted recommendation
 - No silent "latest" downloads.
 - No Windows installs from WSL (ADR-0011, T-0042 extension section 1; no winget.exe from WSL).
 - No new sources of truth for what a package is: the catalog points at Nix, Homebrew and WinGet declarations.
-- Windows apps stay a manual list (ADR-0011) until a separate decision; this ADR does not decide T-0042 Q2, Q3 or Q8.
+- Windows apps stay under ADR-0011 and ADR-0043; this ADR does not decide T-0042 Q2, Q3 or Q8.
 
 ## Windows and WSL
-- Today ops/windows/bootstrap.ps1 uses winget only for commit tooling (ADR-0002); ADR-0016 proposes adding jq. Apps are manual (ADR-0011). A Windows-native app list and a WSL app list would need separate owners and are T-0042's extension (section 3, proposed, awaiting Q1-Q11). This ADR does not duplicate it.
+- Today ops/windows/bootstrap.ps1 uses winget only for commit tooling (ADR-0002); ADR-0016 adds jq. Apps are a manual list (ADR-0011), plus one winget import file per profile that the owner runs by hand (ADR-0043). A Windows-native app list and a WSL app list would need separate owners and are T-0042's extension (section 3, proposed, awaiting Q1-Q11). This ADR does not duplicate it.
 - The proposed frontend therefore targets the Linux/macOS selection first. Windows support is `unknown` and not planned here.
 
 ## Consequences
@@ -130,4 +130,4 @@ Remove the frontend and the download path if the pinned binary cannot be kept ve
 ## Open decisions
 | Question | Recommended | Why |
 |---|---|---|
-| Build the compiled setup wizard? | No for now; reopen if T-0042 adds per-app choices | Only four groups exist, and the Bash prompts cover them. The wizard needs a release host, verified binaries and access to a private repository. |
+| Build the compiled setup wizard? | No for now; reopen if T-0042 adds per-app choices | Only a few groups exist, and the Bash prompts cover them. The wizard needs a release host, verified binaries and access to a private repository. |

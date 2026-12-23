@@ -17,6 +17,8 @@ For Claude, Codex and people. Use it for every new tool, and for every change to
 what a command, hook or notification shows. The shared rules are in
 [communication](communication.md). The words and the format are in
 [ADR-0083](../../docs/architecture/decisions/0083-command-output-standard.md).
+The owner decided on one standard, the minimum and approval first. The exact words,
+numbers and format are proposed: use them, and do not call them approved.
 
 ## 1. Agree on it before you build it
 

@@ -19,7 +19,7 @@ documentation:
   status: decided
   summary: "The desktop is prepared first; each machine owns its files"
   review:
-    approval_ref: unknown
+    approval_ref: "../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user"
     summary_by: agent
 ---
 
@@ -30,7 +30,9 @@ Status: decided · Date: 2026-11-15 · Sources: T-0047 ticket (Transfer, Coordin
 
 **Why:** The desktop is the real system layer, and fast-forward keeps one history with no silent overwrites.
 
-**Still open:** The managed Git config rebases on pull. See "Open decisions".
+**Approval:** [T-0047](../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user) records that the owner authorised commit and push to origin instead of a Git bundle. It does not cover the other rules here; the owner's words for those were not kept.
+
+**Still open:** The managed Git config breaks this rule today: it rebases on pull. See "Open decisions".
 
 Progress and the per-session file lists are in [T-0047](../../work/active/T-0047-nixos-wsl/ticket.md#coordination-two-sessions).
 
@@ -44,7 +46,7 @@ Progress and the per-session file lists are in [T-0047](../../work/active/T-0047
 - The desktop is the real system layer; untested desktop-affecting changes would first meet it in production.
 - Fast-forward-only keeps one linear history with no silent overwrites between concurrent sessions.
 - `AGENTS.md`: authorisation does not carry over; the stash is shared across worktrees.
-- Disjoint file ownership avoids collisions (Windows files stay untracked until their commit).
+- Disjoint file ownership avoids collisions.
 
 ## Strong alternatives
 | Option | Why it lost |
@@ -56,12 +58,12 @@ Progress and the per-session file lists are in [T-0047](../../work/active/T-0047
 Force-push, rebase and stash as sync tools.
 
 ## Consequences
-- Slower for WSL: it waits for the desktop checks (D0) and the pushes.
-- Collision risk remains for untracked Windows files; they are moved aside by the user before a pull that adds them.
+- Slower for the other machines: they wait for the desktop checks and the push.
+- A pull can collide with untracked files. Only the user moves those aside.
 - Revisit if the desktop ceases to be the reference machine.
 
 ## Open decisions
 | Question | Recommended | Why |
 |---|---|---|
 | This ADR syncs with `git pull --ff-only` and discards rebase. `home/dot_gitconfig.tmpl` sets `[pull] rebase = true`, and its `git up` alias runs `git pull --rebase`. Which one wins? | Keep fast-forward only for `main`; change the config to match in a separate change | Unpushed local commits are the only case where the two differ, and a refused pull is easy to notice. |
-| This ADR and `AGENTS.md` rule out force-push. `.claude/rules/project.md` (not yet tracked by Git) allows it, and history rewriting, when you explicitly ask. Should this ADR allow that exception? | Yes, only on your explicit request | `main` was already rewritten once, on 2026-11-18 (T-0047 status line). |
+| This ADR and `AGENTS.md` rule out force-push. `.claude/rules/project.md` allows it, and history rewriting, when you explicitly ask. Should this ADR allow that exception? | Yes, only on your explicit request | `main` was already rewritten once, on 2026-11-18 (T-0047 status line). |

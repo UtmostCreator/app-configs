@@ -19,7 +19,7 @@ documentation:
   status: partly-decided
   summary: "One name each, `--dry-run` everywhere, no `just`; eight naming rules for new ones"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions"
     summary_by: agent
 ---
 
@@ -32,7 +32,7 @@ New commands follow the eight rules below: well-known names stay, each family ha
 
 **Why:** one word had several meanings. `mise run update` only reported, while `sys-update` applies after a prompt, and on `linux-niri` it only reports.
 
-**Still open:** two small questions below. The changes are built and tested on Linux, not on a Mac, and are not active yet. ADR-0014 decides which tool owns tasks; this record decides how commands are named and behave. T-0020 builds it.
+**Still open:** the small questions below. The changes are built and tested on Linux, not on a Mac, and are not active yet. ADR-0014 decides which tool owns tasks; this record decides how commands are named and behave. T-0020 builds it.
 
 ## Context
 
@@ -78,7 +78,7 @@ The owner had also asked to "possibly start command imolementation changes where
    The first two rows never change managed files, settings or the repository.
 
 4. **Preview by default.** A new command without an acting verb only reports. `--apply` or `:apply` makes the change.
-5. **Prompts.** `--apply` asks once and shows the target. `--yes` skips the question, and the description says "no prompt". It never skips a safety check and never means `--apply`.
+5. **Prompts.** `--apply` asks once and shows the target. (Existing gap: `sys-update --apply` on `linux-niri` asks nothing. [T-0088](../../work/active/T-0088-output-standard/ticket.md#order-of-work), group 7, decides.) `--yes` skips the question, and the description says "no prompt". It never skips a safety check and never means `--apply`.
 6. **Help.** A new command with options accepts `--help` and rejects unknown flags. Help gives the purpose, the default mode, one example and the undo command.
 7. **One full name.** Docs, tests and scripts use it. Short aliases are for typing and only for frequent, safe actions. Never shorten a destructive command.
 8. **Check for a clash first.** Run `type -a NAME` on each platform before adding a name.
@@ -87,7 +87,7 @@ The owner had also asked to "possibly start command imolementation changes where
 
 | Change | Compatibility | State |
 | --- | --- | --- |
-| `vscode:extensions` becomes `vscode:extensions:install`, because the bare name installs | The old name works as a hidden task until 2027-03-22 | Built |
+| `vscode:extensions` becomes `vscode:extensions:install`, because the bare name installs. Not named in the owner's answers | The old name works as a hidden task until 2027-03-22 | Built |
 | `--dry-run` in `sys-update` and `sys-cleanup` | Defaults stay | Built |
 | `cleanup:gc` is removed | `sys-cleanup --gc` asks first | Built |
 | Second names are removed, with the fish copies of `sys-*`, `sys-update --last` and two `tools:*:list` tasks | None; one name each | Built |
@@ -97,7 +97,7 @@ Do not rename `sys-update`, `sys-install`, `sys-setup`, `sys-readiness` or `sync
 
 ### Should `just` be added?
 
-**No.** `just` is installed for other projects, but this repository has no justfile. mise already provides descriptions, aliases, hidden tasks, confirmation and dependencies. A second runner would give every task two names and two places to break. Reopen this only for a job mise cannot do.
+**No** (the owner's answers do not mention it). `just` is installed for other projects, but this repository has no justfile. mise already provides descriptions, aliases, hidden tasks, confirmation and dependencies. A second runner would give every task two names and two places to break. Reopen this only for a job mise cannot do.
 
 ### Review of 2026-12-22
 
@@ -113,7 +113,7 @@ Do not rename `sys-update`, `sys-install`, `sys-setup`, `sys-readiness` or `sync
 
 | Option | Use when | Avoid when |
 | --- | --- | --- |
-| Keep the names, add rules (proposed) | Names are widely known and referenced | A name hides a destructive action |
+| Keep the names, add rules (chosen) | Names are widely known and referenced | A name hides a destructive action |
 | Rename everything to one scheme | The interface has few users or references | Here: `sys-update` alone appears in about 100 files |
 | Do nothing | No new commands are planned | People already meet two meanings for one word |
 
@@ -133,7 +133,8 @@ New commands become predictable. The cost is one hidden old name and new habits 
 
 | Question | Recommended | Why |
 | --- | --- | --- |
-| Keep the old name `vscode:extensions` until 2027-03-22? | Yes | The date was chosen by the agent: one three-month review |
+| Confirm the new name `vscode:extensions:install`, and keep the old one until 2027-03-22? | Yes | The rename is built. The date was chosen by the agent: one three-month review |
+| Leave `just` out of this repository? | Yes | Nothing changes: there is no justfile |
 | Should bare `sys-update` keep applying on standalone hosts? | Yes, for now | It already asks first, and changing a daily habit needs its own trial |
 
 ## Sources

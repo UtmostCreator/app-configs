@@ -5,8 +5,8 @@ status: partly-decided
 date: 2026-12-22
 platforms: [cross]
 domain: governance
-areas: [tools, security, tickets, process]
-permits: [shared-tool-record, quick-tool-check]
+areas: [tools, security, tickets, process, quick-tool-check]
+permits: [shared-tool-record]
 forbids: [tool-without-decision-record]
 amends: []
 supersedes: []
@@ -17,30 +17,37 @@ documentation:
   id: ADR-0082
   kind: adr
   status: partly-decided
-  summary: "One record per job; eight questions, and a fuller check when a risk sign applies"
+  summary: "Record every selected tool and check new ones; the questions and risk signs are proposed"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decision"
     summary_by: agent
 ---
 
 # ADR-0082: New tools and tickets: a short check before work starts
-Status: partly-decided (the owner asked for the rule; the exact questions are proposed) · Date: 2026-12-22
+Status: partly-decided (the owner asked for the rule; the details are proposed) · Date: 2026-12-22
 
 **Decision:** every selected tool has a decision record, and every new tool or ticket passes a short check first. The check itself is one page: [new tools and tickets](../../../.claude/rules/intake.md).
 
 **Why:** tools were installed before anyone recorded why, who installs them or what they can access. The 2026-12-22 review found many such choices.
 
-**Still open:** the owner has not confirmed the exact questions or the risk signs.
+**Still open:** the owner has not confirmed the details marked "proposed" below. They are in use meanwhile.
 
 ## Owner decision
 
 Owner, 2026-12-22: "adr must be created for selected tool per platform those that overlap go into shared I assume? create for now adr or a rule that any new tool and ticket would need to undergo, but ensure it is not overly complex".
 
+| Covered by these words | Proposed, not confirmed |
+| --- | --- |
+| A record for every selected tool, per platform | One shared record when platforms use **different** tools for a job. This differs from the owner's words |
+| Tools used on several platforms share a record (asked as "I assume?") | A new row instead of a new ADR, and no record for small libraries |
+| A check for every new tool and every new ticket | The two levels, the eight tool questions, the five ticket questions, the risk signs, the trial in a guest and the result words |
+| Not overly complex | Checking existing tools only when their record is next edited, and the reasons to check again |
+
 ## Decision
 
-Every selected tool has a record, placed by the table below. Every new tool or ticket first passes the quick or the full check.
+Every selected tool has a record. Every new tool or ticket first passes a short check. The two tables below are the proposed way to do it.
 
-## Where a tool is recorded
+## Where a tool is recorded (proposed)
 
 | Situation | Record |
 | --- | --- |
@@ -51,7 +58,7 @@ Every selected tool has a record, placed by the table below. Every new tool or t
 
 So a new tool often needs one new row, not a new file. Small libraries that another package brings in need no record.
 
-## Two levels of check
+## Two levels of check (proposed)
 
 | Level | Use when | Work |
 | --- | --- | --- |
@@ -64,7 +71,7 @@ A risk sign is something like root access, reading secrets, sending data out, or
 
 | Option | Use when | Avoid when |
 | --- | --- | --- |
-| Two-level check (chosen) | One person maintains the setup and most tools are low risk | An auditor needs formal evidence |
+| Two-level check (proposed, in use) | One person maintains the setup and most tools are low risk | An auditor needs formal evidence |
 | A full security assessment for every tool | Company or regulated systems | Personal tools: the work would be skipped |
 | No check | Throwaway test machines | Anything that stays installed |
 
@@ -93,6 +100,8 @@ The template (`technology-security-assessment-template.md`, in the local `copy-p
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Use the eight questions and the risk signs as written? | Yes | They cover access, data, updates and removal on one page |
+| Keep one shared record per job, also when each platform uses a different tool? | Yes | One place answers "what do we use for this?". You had said one record per platform |
+| Use two levels, and check existing tools only when their record changes? | Yes | Most tools are low risk, and a full review at once would not be done |
 | Use your full security assessment template for work tools? | Only when an employer needs a formal approval | It has named approvers, scores and evidence tables that a personal tool does not need |
 
 ## Sources

@@ -4,6 +4,7 @@ title: "Nix package discovery: first comparison"
 status: superseded
 date: 2026-12-08
 platforms: [linux, nixos]
+domain: developer-tools
 areas: [nix, packages, cli, productivity]
 permits: [indexed-package-discovery, on-demand-package-execution, pinned-package-resolution]
 forbids: [duplicate-package-ownership, unmanaged-package-installation, implicit-system-generation-changes]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0060
   kind: adr
   status: superseded
-  summary: "Nix package discovery: first comparison"
+  summary: "Replaced by ADR-0065"
   review:
     approval_ref: unknown
     summary_by: agent

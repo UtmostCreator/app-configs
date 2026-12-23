@@ -19,7 +19,7 @@ First check that the tool is worth having: [choosing, keeping and dropping tools
 Then check that it is safe:
 
 Find the record for that **job** in the
-[ADR index](../../docs/architecture/decisions/index.md). Add a row there if it
+[ADR index](../../docs/architecture/decisions/index.md). Add a row to that record if it
 exists. Write a new ADR only when it does not. A tool shared by several
 platforms gets one record with a row for each platform.
 

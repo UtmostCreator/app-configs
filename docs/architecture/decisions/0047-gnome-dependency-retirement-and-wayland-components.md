@@ -4,6 +4,7 @@ title: "GNOME components kept and excluded on Niri"
 status: partly-decided
 date: 2026-11-22
 platforms: [linux, nixos]
+domain: desktop
 areas: [desktop, gnome, replacement, session, portals, services, migration]
 permits: [gnome-free-niri-install, gnome-dependency-inventory, comparative-replacement-research, staged-gnome-retirement]
 forbids: [blanket-gnome-purge, untested-portal-replacement, premature-gnome-removal, duplicate-desktop-service-ownership]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0047
   kind: adr
   status: partly-decided
-  summary: "GNOME components kept and excluded on Niri"
+  summary: "No GNOME desktop; two GNOME services stay for screen sharing and secrets"
   review:
     approval_ref: unknown
     summary_by: agent

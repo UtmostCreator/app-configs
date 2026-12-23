@@ -1,50 +1,69 @@
 ---
 paths:
   - "docs/architecture/decisions/**"
+  - "docs/work/**"
 ---
 
 # Decision records (ADRs)
 
-The [ADR index](../../docs/architecture/decisions/index.md) defines the
-frontmatter, statuses, states and layout. Follow it, and copy the
-[template](../../docs/shared/templates/adr.template.md) for a new record. This file lists only what
-agents get wrong.
+An ADR says what was decided, why, for what, and what it costs. Nothing else.
+New records are version 2: copy the
+[template](../../docs/architecture/decisions/adr-template.md). The
+[ADR index](../../docs/architecture/decisions/index.md) explains the fields.
+The reasons are in [ADR-0090](../../docs/architecture/decisions/0090-decision-record-format.md).
 
-## Before you write
+## First: does it need a record?
 
-1. Search titles, `areas:` and `permits:` for the same problem. Extend the existing record if the decision is the same.
-2. If two records would answer the same question, one must supersede the other or say how it differs.
-3. If you cannot give it a short, clear name, it probably holds two decisions. Split it by platform, owner or approval date.
+Write one only when the choice is costly to undo, sets a lasting rule, moves a
+boundary or owner, touches security, privacy, recovery or data, or changes an
+accepted record. Otherwise use the ticket, a catalogue row or the setting itself.
 
-## Name it for the reader
+Search titles, `tags:`, `areas:`, `permits:` and `forbids:` first. If a record
+already answers the question, use it. Two live records must never answer the same question.
 
-| Part | Holds | Example |
-| --- | --- | --- |
-| File name | The subject, in kebab-case. Never rename it later | `0072-luks-trim-on-encrypted-disks.md` |
-| Title | The subject in plain words, about nine words, topic first | `TRIM on encrypted disks` |
-| Index line | The current answer | `Off until the owner accepts the privacy cost` |
+## Where each fact goes
 
-Do not put a losing or provisional tool in the title.
+| Fact | Place |
+| --- | --- |
+| The choice, the reason, limits, costs, what would reopen it | ADR |
+| Steps, progress, open checks, owner questions about details | Ticket |
+| Test output, measurements, reviews | The ticket's `evidence/` |
+| Long comparisons of tools | `docs/research/` |
+| How to operate or recover | `docs/platforms/` |
+| What exists today | One word in `delivery-state.tsv` |
+| Files made by a tool, such as an export bundle | Outside the repo |
+
+## Approval
+
+- `status` is only the decision: `proposed`, `accepted`, `rejected`, `superseded` or `retired`. Built, tested and in use are not decisions.
+- `accepted` needs the owner's own words: the day, and a link to where they stand. Code that runs, a passed test, a pasted review or your own advice is not approval.
+- Approval covers only what the words cover. A yes to a goal is not a yes to numbers, dates or rules that you added. Mark those "Proposed, not approved", or put them in the ticket as a question.
+- No link in the metadata does not mean no approval. Search the record, its tickets and `git log` for the words, and link them. Never invent them, and do not ask the owner again for what they already said.
+- An accepted ADR does not permit you to build, activate or touch a real machine.
+
+## Change a record
+
+- Same choice, new fact or measurement: add it with its date.
+- Different choice: write a new record that `supersedes` the old one. Change the old one only after the new one is accepted.
+- Never renumber, rename or move a record, and never delete a safety rule. If you move text, add it to its new place in the same commit.
+- Version 1 records (up to 0089) stay as they are until their content changes. Never turn `partly-decided` or `decided-unverified` into `accepted` in bulk.
 
 ## Write it
 
-- Start with the answer: decision or proposal, why, what is still open.
-- Compare options by **use when** and **avoid when**. Include "keep what we have".
-- Say whether a claim was measured, documented or estimated.
-- Move test logs, runbooks and long candidate research to the ticket's `evidence/`, `docs/platforms/` or `docs/research/`.
-
-## Status and state
-
-- **Status** says who decided. Only the owner's own words, quoted, move a record to a decided status.
-- **State** in the index says what exists today. Check the code before you write it.
-- Code that exists before approval is "Built, needs owner". Never upgrade the status to match the code.
-- Put owner questions in `## Open decisions` with a recommended answer and a reason.
-- Change the frontmatter `status`, `documentation.status`, the Status line and the index row together.
+- The file name and the title name the subject, not the winning tool: `0072-luks-trim-on-encrypted-disks.md`.
+- Always include "keep what we have" as an option, and at least one real cost.
+- Say what the decision does **not** allow.
+- Say whether a claim was measured, documented or estimated. No exact scores from paper estimates; unknown stays unknown, and a failed must-have cannot be outweighed.
+- Aim for 200 to 500 words. Use more only for risky or permanent choices.
 
 ## Check
 
 ```bash
-bats tests/bash/adr-contract.bats tests/bash/adr-layout.bats
-python3 ops/check-adr-layout.py   # counts the required parts
-python3 ops/check-docs-frontmatter.py
+python3 ops/adr-index.py --write      # rebuild the index lists
+python3 ops/check-adr-layout.py       # required parts, approval, links between records
+bats tests/bash/adr-contract.bats tests/bash/adr-layout.bats tests/bash/adr-index.bats
 ```
+
+These prove that a record is complete. They do not prove that the decision is good, approved or safe.
+
+For a new tool, follow [choosing, keeping and dropping tools](tools.md), then answer the [intake questions](intake.md).

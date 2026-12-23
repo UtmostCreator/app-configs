@@ -4,6 +4,7 @@ title: "NVIDIA driver on the GNOME desktop"
 status: trial
 date: 2026-12-23
 platforms: [nixos]
+domain: desktop
 areas: [gpu, drivers, boot, cuda]
 permits: [nvidia-boot-entry]
 forbids: [nvidia-as-default-before-acceptance, unreviewed-nvidia-driver-upgrade]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0089
   kind: adr
   status: trial
-  summary: "NVIDIA's own driver runs from a second boot entry; it becomes the default after the checks pass"
+  summary: "NVIDIA runs from a second boot entry on 595; it becomes the default after the checks pass"
   review:
     approval_ref: unknown
     summary_by: agent

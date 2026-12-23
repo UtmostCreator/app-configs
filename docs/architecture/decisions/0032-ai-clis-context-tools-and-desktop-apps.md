@@ -4,6 +4,7 @@ title: "AI command-line tools, context packers and desktop apps"
 status: partly-decided
 date: 2026-11-16
 platforms: [linux, nixos, macos, wsl, windows]
+domain: developer-tools
 areas: [ai-cli, context-packers, ai-desktop-apps, tool-selection]
 permits: []
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0032
   kind: adr
   status: partly-decided
-  summary: "AI command-line tools, context packers and desktop apps"
+  summary: "Keep the current tools; two context packers go after an audit"
   review:
     approval_ref: unknown
     summary_by: agent

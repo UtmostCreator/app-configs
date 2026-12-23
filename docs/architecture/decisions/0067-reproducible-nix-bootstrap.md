@@ -4,6 +4,7 @@ title: "Pinned Nix installer and first-run tools"
 status: decided-unverified
 date: 2026-12-13
 platforms: [linux, macos, wsl]
+domain: provisioning
 areas: [bootstrap, nix, reproducibility]
 permits: [verified-installer-assets, locked-bootstrap-tools]
 forbids: [rolling-installer-downloads, mutable-bootstrap-package-resolution]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0067
   kind: adr
   status: decided-unverified
-  summary: "Pinned Nix installer and first-run tools"
+  summary: "Installer and first tools are pinned by checksum"
   review:
     approval_ref: unknown
     summary_by: agent

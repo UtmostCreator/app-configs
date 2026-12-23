@@ -4,6 +4,7 @@ title: "File managers by platform"
 status: partly-decided
 date: 2026-12-22
 platforms: [cross, windows]
+domain: applications
 areas: [file-managers, desktop, tool-selection]
 permits: [interactive-file-management]
 forbids: [competing-default-file-manager-ownership]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0079
   kind: adr
   status: partly-decided
-  summary: "File managers by platform"
+  summary: "Double Commander is optional and stays until something stronger replaces it"
   review:
     approval_ref: unknown
     summary_by: agent

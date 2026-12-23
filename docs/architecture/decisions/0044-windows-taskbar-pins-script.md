@@ -4,6 +4,7 @@ title: "Windows taskbar: pin and unpin apps with a user-run script"
 status: decided-unverified
 date: 2026-11-21
 platforms: [windows]
+domain: desktop
 areas: [windows, taskbar, profiles]
 permits: [user-run-taskbar-script, start-layout-policy-hkcu, shell-unpin-verb]
 forbids: [scripted-taskbar-from-bootstrap, wsl-running-taskbar-script, taskband-binary-registry-edits]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0044
   kind: adr
   status: decided-unverified
-  summary: "Windows taskbar: pin and unpin apps with a user-run script"
+  summary: "A user-run script pins the profile's apps"
   review:
     approval_ref: unknown
     summary_by: agent

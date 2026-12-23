@@ -4,6 +4,7 @@ title: "Windows provisioning is one PowerShell bootstrap; winget is the only pac
 status: decided
 date: 2026-11-15
 platforms: [windows, wsl]
+domain: provisioning
 areas: [bootstrap, packages]
 permits: [powershell-bootstrap, winget-commit-tooling]
 forbids: [other-windows-package-managers, elevated-full-run, gum-fzf-menu]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0002
   kind: adr
   status: decided
-  summary: "Windows provisioning is one PowerShell bootstrap; winget is the only package manager"
+  summary: "One committed script; no Chocolatey or Scoop"
   review:
     approval_ref: unknown
     summary_by: agent

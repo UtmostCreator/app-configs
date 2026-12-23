@@ -4,6 +4,7 @@ title: "Staged installation and recovery of linux-niri"
 status: decided-unverified
 date: 2026-11-22
 platforms: [linux, nixos]
+domain: provisioning
 areas: [desktop, compositor, installation, migration, recovery, session]
 permits: [gnome-free-niri-install, baseline-first-niri-install, integrated-home-manager, staged-pass-checks, standalone-security-services, isolated-comparison-before-cutover]
 forbids: [gnome-desktop-on-the-niri-install, changing-the-existing-system-during-the-install, skipping-a-failed-stage, shell-owned-lock-before-trial-pass, first-activation-with-switch, cutover-without-window-parity-signoff]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0049
   kind: adr
   status: decided-unverified
-  summary: "Staged installation and recovery of linux-niri"
+  summary: "Build, blank disk, recovery, then real use, in that order"
   review:
     approval_ref: unknown
     summary_by: agent

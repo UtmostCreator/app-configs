@@ -4,6 +4,7 @@ title: "Partial sys-update runs: locked, maintenance and selected inputs"
 status: proposed
 date: 2026-12-22
 platforms: [linux, nixos, macos, wsl]
+domain: operations
 areas: [sys-update, nix, updates, performance]
 permits: [measured-partial-updates]
 forbids: [package-group-update-flags, parallel-updates, new-update-timers]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0073
   kind: adr
   status: proposed
-  summary: "Partial sys-update runs: locked, maintenance and selected inputs"
+  summary: "Measure first, then one locked mode"
   review:
     approval_ref: unknown
     summary_by: agent

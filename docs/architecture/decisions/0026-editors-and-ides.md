@@ -4,6 +4,7 @@ title: "Code editors and IDEs by platform"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
+domain: developer-tools
 areas: [editors, ide, tool-selection]
 permits: []
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0026
   kind: adr
   status: partly-decided
-  summary: "Code editors and IDEs by platform"
+  summary: "VS Code and Neovim, Android Studio on personal Linux, Notepad++ on Windows"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -55,6 +55,8 @@ Archiving a ticket preserves its recorded outcome.
 
 Use `active` for maintained pages, `recorded` for historical evidence or research
 and `template` for reusable scaffolding. Plans and findings can also be
-`draft`, `proposed`, `parked` or `blocked`. For ADRs, copy the exact flat
+`draft`, `proposed`, `parked` or `blocked`. A version 2 ADR (`format: 2`) has no
+`documentation.status` and no `review`: its top-level `status` and `approval` are the only copy.
+For a version 1 ADR, copy the exact flat
 `status` value from the [decision register](../../architecture/decisions/index.md#frontmatter)
 into `documentation.status`. Keep all decision-specific fields at the top level.

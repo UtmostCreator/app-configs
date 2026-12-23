@@ -4,6 +4,7 @@ title: "Linux Secret Service and keyring provider"
 status: proposed
 date: 2026-12-22
 platforms: [linux, nixos]
+domain: security
 areas: [secrets, keyring, desktop]
 permits: []
 forbids: [second-secret-service-provider, unapproved-keyring-migration]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0080
   kind: adr
   status: proposed
-  summary: "Linux Secret Service and keyring provider"
+  summary: "GNOME Keyring stays; oo7 and KeePassXC compared"
   review:
     approval_ref: unknown
     summary_by: agent

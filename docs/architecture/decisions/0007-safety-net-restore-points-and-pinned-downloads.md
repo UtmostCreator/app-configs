@@ -4,6 +4,7 @@ title: "WSL setup recovery: restore points, exports and pinned downloads"
 status: decided
 date: 2026-11-15
 platforms: [windows, wsl]
+domain: recovery
 areas: [safety, recovery]
 permits: [restore-point, wsl-export, pinned-image]
 forbids: [scripted-wsl-unregister, unpinned-download]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0007
   kind: adr
   status: decided
-  summary: "WSL setup recovery: restore points, exports and pinned downloads"
+  summary: "Restore point, exports and a pinned image give three separate ways back"
   review:
     approval_ref: unknown
     summary_by: agent

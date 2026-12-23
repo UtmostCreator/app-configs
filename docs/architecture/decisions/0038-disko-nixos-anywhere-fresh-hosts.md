@@ -4,6 +4,7 @@ title: "Disk layout for new NixOS installs (Disko, LUKS2)"
 status: decided-unverified
 date: 2026-11-22
 platforms: [nixos]
+domain: storage
 areas: [install, disks, nixos-system, recovery]
 permits: [disko-fresh-host, attached-ssd-preparation, vm-test-first]
 forbids: [format-source-desktop-disks, disk-path-not-by-id, disko-in-sys-update, implicit-target-host, copied-host-secrets]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0038
   kind: adr
   status: decided-unverified
-  summary: "Disk layout for new NixOS installs (Disko, LUKS2)"
+  summary: "Pinned Disko with a separate boot partition, LUKS2 and ext4"
   review:
     approval_ref: unknown
     summary_by: agent

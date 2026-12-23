@@ -4,6 +4,7 @@ title: "Cross-platform app parity, native exceptions and host profiles"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
+domain: governance
 areas: [tool-selection, parity, profiles]
 permits: [linux-macos-parity, windows-follows-winget, native-exception-with-owner-approval, per-host-profile]
 forbids: [mandatory-driver-install]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0021
   kind: adr
   status: partly-decided
-  summary: "Cross-platform app parity, native exceptions and host profiles"
+  summary: "Linux and macOS first, Windows follows winget; named native exceptions"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -4,6 +4,7 @@ title: "Office suites by profile and document preview"
 status: proposed
 date: 2026-12-22
 platforms: [cross, windows]
+domain: applications
 areas: [office, documents, preview, profiles]
 permits: [local-document-editing, local-document-preview, employer-managed-office-on-work]
 forbids: [automatic-document-upload, unapproved-macro-execution, repo-managed-microsoft-office, two-permanent-personal-suites]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0071
   kind: adr
   status: proposed
-  summary: "Microsoft Office on work; LibreOffice or ONLYOFFICE by trial on personal; preview tools"
+  summary: "Microsoft Office at work; LibreOffice or ONLYOFFICE at home after a trial"
   review:
     approval_ref: unknown
     summary_by: agent

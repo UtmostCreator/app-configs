@@ -4,6 +4,7 @@ title: "Windows telemetry: reduced on personal PCs, untouched on work PCs"
 status: decided-unverified
 date: 2026-11-16
 platforms: [windows]
+domain: security
 areas: [privacy, telemetry, settings, profiles]
 permits: [personal-telemetry-reduction, machine-wide-elevated-apply, telemetry-state-snapshot, corporate-device-detection]
 forbids: [hosts-file-blocking, firewall-endpoint-blocking, defender-removal, smartscreen-removal, windows-update-removal, debloater-tools, service-deletion, compatibility-appraiser-disable, work-profile-telemetry-changes, telemetry-on-managed-device, multi-account-machine-wide, default-setup-profile]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0035
   kind: adr
   status: decided-unverified
-  summary: "Windows telemetry: reduced on personal PCs, untouched on work PCs"
+  summary: "Reduce telemetry on personal PCs; never touch work PCs"
   review:
     approval_ref: unknown
     summary_by: agent

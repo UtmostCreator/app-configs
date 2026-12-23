@@ -4,6 +4,7 @@ title: "New tools and tickets: a short check before work starts"
 status: partly-decided
 date: 2026-12-22
 platforms: [cross]
+domain: governance
 areas: [tools, security, tickets, process]
 permits: [shared-tool-record, quick-tool-check]
 forbids: [tool-without-decision-record]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0082
   kind: adr
   status: partly-decided
-  summary: "New tools and tickets: a short check before work starts"
+  summary: "One record per job; eight questions, and a fuller check when a risk sign applies"
   review:
     approval_ref: unknown
     summary_by: agent

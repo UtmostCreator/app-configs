@@ -4,6 +4,7 @@ title: "System monitoring, diagnostics and device software"
 status: proposed
 date: 2026-11-16
 platforms: [cross, windows]
+domain: operations
 areas: [monitoring, diagnostics, device-software, tool-selection]
 permits: []
 forbids: [mandatory-driver-install]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0037
   kind: adr
   status: proposed
-  summary: "System monitoring, diagnostics and device software"
+  summary: "btop, Stats and TrafficMonitor Lite; driver tools stay manual"
   review:
     approval_ref: unknown
     summary_by: agent

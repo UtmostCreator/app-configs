@@ -4,6 +4,7 @@ title: "Git hooks and secret scanning: installed before the first commit"
 status: decided
 date: 2026-11-15
 platforms: [cross, windows]
+domain: security
 areas: [hooks, secrets]
 permits: [lefthook, gitleaks, chezmoi-before-first-commit]
 forbids: [no-verify, hook-bypass, fail-open-scanner]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0005
   kind: adr
   status: decided
-  summary: "Git hooks and secret scanning: installed before the first commit"
+  summary: "gitleaks scans at push; CI scans committed history as a backstop"
   review:
     approval_ref: unknown
     summary_by: agent

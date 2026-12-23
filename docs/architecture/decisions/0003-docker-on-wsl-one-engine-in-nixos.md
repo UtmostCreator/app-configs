@@ -4,6 +4,7 @@ title: "Docker on WSL is one declarative engine inside NixOS-WSL"
 status: decided-unverified
 date: 2026-11-15
 platforms: [wsl, nixos]
+domain: developer-tools
 areas: [docker]
 permits: [nixos-docker-engine, explicit-docker-group]
 forbids: [automatic-docker-group]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0003
   kind: adr
   status: decided-unverified
-  summary: "Docker on WSL is one declarative engine inside NixOS-WSL"
+  summary: "One Docker engine inside NixOS-WSL; no automatic `docker` group"
   review:
     approval_ref: unknown
     summary_by: agent

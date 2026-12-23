@@ -4,6 +4,7 @@ title: "Publishing ready-made WSL and ISO images"
 status: proposed
 date: 2026-12-22
 platforms: [nixos, wsl]
+domain: provisioning
 areas: [release, installer, wsl, checksums]
 permits: [local-image-builds, image-digest-in-release-evidence]
 forbids: [public-image-without-privacy-check, images-containing-secrets]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0077
   kind: adr
   status: proposed
-  summary: "Whether the repo publishes WSL and ISO images with checksums"
+  summary: "Do not publish images yet"
   review:
     approval_ref: unknown
     summary_by: agent

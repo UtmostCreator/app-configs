@@ -92,7 +92,8 @@ def check_documents():
         if path.parent == Path("docs/architecture/decisions") and re.match(r"^[0-9]{4}-", path.name):
             if doc["kind"] != "adr" or key != f"ADR-{path.name[:4]}" or header.get("adr") != int(path.name[:4]):
                 errors.append(f"{path}: decision kind or number disagrees with filename")
-            if doc["status"] != header.get("status"):
+            # Version 2 keeps the status in one place, so there is nothing to compare.
+            if header.get("format") != 2 and doc["status"] != header.get("status"):
                 errors.append(f"{path}: decision statuses disagree")
         for target in doc.get("relations", {}).get("related", []):
             references.append((path, target))

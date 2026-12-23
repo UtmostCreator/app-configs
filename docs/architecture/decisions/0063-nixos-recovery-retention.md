@@ -4,6 +4,7 @@ title: "Which NixOS generations to keep for rollback"
 status: decided-unverified
 date: 2026-12-13
 platforms: [nixos]
+domain: recovery
 areas: [recovery, rollback, storage]
 permits: [dedicated-gc-roots, boot-entry-retention, disposable-recovery-rehearsal]
 forbids: [age-only-system-retention, unapproved-physical-activation, in-place-storage-conversion]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0063
   kind: adr
   status: decided-unverified
-  summary: "Which NixOS generations to keep for rollback"
+  summary: "Never delete by age alone; keep at least three. Home Manager versions are pruned by count; system versions are only shown"
   review:
     approval_ref: unknown
     summary_by: agent

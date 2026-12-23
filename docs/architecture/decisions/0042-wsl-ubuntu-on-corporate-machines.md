@@ -4,6 +4,7 @@ title: "WSL2 on corporate machines: Ubuntu when IT requires a standard distro, N
 status: proposed
 date: 2026-11-21
 platforms: [wsl]
+domain: provisioning
 areas: [wsl, distro, corporate, work-profile]
 permits: [ubuntu-on-corporate-wsl, nixos-wsl-on-corporate-when-approved, manual-ubuntu-install]
 forbids: [bootstrap-provisioning-ubuntu, system-setup-on-ubuntu, bypassing-employer-approval]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0042
   kind: adr
   status: proposed
-  summary: "WSL2 on corporate machines: Ubuntu when IT requires a standard distro, NixOS-WSL otherwise"
+  summary: "Allowed when IT approves; otherwise ADR-0015 applies"
   review:
     approval_ref: unknown
     summary_by: agent

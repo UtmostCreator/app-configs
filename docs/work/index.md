@@ -57,6 +57,7 @@ Work has started and more is left to do.
 | [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | in progress, P0 (the misleading outputs and the first small fixes are done) | 2026-12-22 |
 | [T-0089: Drop what is not used](active/T-0089-discard-review/ticket.md) | in progress, P0 (O1 to O9, R1, R2, R3 and R5 are built on Linux, not yet active on any computer; R4 is partly checked; R6 is put off) | 2026-12-22 |
 | [T-0090: Build `sys-backup`](active/T-0090-sys-backup/ticket.md) | in progress, P0 (the report and the local Git check are built and tested with made-up projects only; nothing makes a backup yet) | 2026-12-22 |
+| [T-0091: Clear decision records, and repair of all 89](active/T-0091-adr-format-and-repair/ticket.md) | in progress, P0 (the new format and its checks are built; the repair of the old records is under way) | 2026-12-23 |
 
 ## Waiting for a review, the owner or another computer
 
@@ -99,6 +100,7 @@ Open or proposed. T-0001 only groups other tickets, and T-0037 is partly replace
 | [T-0037: VS Code on WSL2: report a missing `code`, skip the extension installer (bug)](active/T-0037-vscode-on-wsl/ticket.md) | partly superseded by T-0047 (code check dropped); extension-installer skip on WSL still open | 2026-11 |
 | [T-0059: OpenCode OTel plugin: verify against a live session, redact at the source (bug)](active/T-0059-opencode-otel-plugin-verification/ticket.md) | open (verified 2026-11-21 from an external audit; owner to decide keep or remove) | 2026-11-21 |
 | [T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)](active/T-0060-github-date-userscript-modifier-clicks/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
+| [T-0092: Keep RestSift bundles out of source folders](active/T-0092-restsift-output-folder/ticket.md) | open (this repo now refuses such a file; the default in RestSift itself is not changed) | 2026-12-23 |
 | [T-0061: Karabiner docs say Right Cmd, the config uses Left Cmd (docs)](active/T-0061-karabiner-left-cmd-docs/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
 | [T-0063: Install and bootstrap docs disagree on the first-run command (docs)](active/T-0063-unify-first-run-install-docs/ticket.md) | open (verified 2026-11-21; not started) | 2026-11-21 |
 | [T-0065: Disposable development VM for unfamiliar repositories](active/T-0065-disposable-development-vm/ticket.md) | open (design and manual workflow drafted) | 2026-11-30 |

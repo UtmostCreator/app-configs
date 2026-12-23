@@ -4,6 +4,7 @@ title: "Disk usage, duplicate finders and archives by platform"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
+domain: applications
 areas: [disk-usage, duplicates, archives, tool-selection]
 permits: [grandperspective-exception, wiztree-personal-exception]
 forbids: [automatic-duplicate-deletion]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0028
   kind: adr
   status: partly-decided
-  summary: "Disk usage, duplicate finders and archives by platform"
+  summary: "GrandPerspective and WizTree for disk usage; duplicates and archives by platform"
   review:
     approval_ref: unknown
     summary_by: agent

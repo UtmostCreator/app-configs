@@ -4,6 +4,7 @@ title: "Login greeter: tuigreet on Niri, GDM on GNOME"
 status: proposed
 date: 2026-11-22
 platforms: [linux, nixos]
+domain: desktop
 areas: [desktop, greeter, login, session]
 permits: [gdm-during-trial, greetd-tuigreet-evaluation, greetd-regreet-evaluation, greetd-gtkgreet-evaluation, greeter-vm-test-first]
 forbids: [two-display-managers, greeter-change-on-live-desktop-without-approval, greeter-change-during-gnome-safety-trial]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0041
   kind: adr
   status: proposed
-  summary: "Login greeter: tuigreet on Niri, GDM on GNOME"
+  summary: "A text login that works without graphics"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -4,6 +4,7 @@ title: "Windows work PCs: KeePassXC or Bitwarden, installed by hand"
 status: decided-unverified
 date: 2026-11-20
 platforms: [windows]
+domain: security
 areas: [password-manager, windows, tool-selection]
 permits: [keepassxc-windows-work, bitwarden-windows-work]
 forbids: [vault-in-git, repo-written-vault]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0039
   kind: adr
   status: decided-unverified
-  summary: "Windows work PCs: KeePassXC or Bitwarden, installed by hand"
+  summary: "Employer policy wins"
   review:
     approval_ref: unknown
     summary_by: agent

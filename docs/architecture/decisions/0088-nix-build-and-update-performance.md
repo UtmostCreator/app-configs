@@ -4,6 +4,7 @@ title: "Reduce repeated work in Nix builds and updates"
 status: proposed
 date: 2026-12-23
 platforms: [linux, nixos, macos, wsl]
+domain: operations
 areas: [nix, performance, sys-update]
 permits: [phase-timing, pinned-build-reuse, bounded-build-benchmarks]
 forbids: [bypassing-update-verification, default-parallelism-without-measurement, unreviewed-builder-trust]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0088
   kind: adr
   status: proposed
-  summary: "Measure update phases and reuse reviewed build outputs before tuning parallelism"
+  summary: "Measure phases, reuse verified output and trial resource settings"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -3,10 +3,18 @@
   "title": "App-configs documentation",
   "type": "object",
   "required": ["documentation"],
+  "if": { "required": ["format"], "properties": { "documentation": { "properties": { "kind": { "const": "adr" } } } } },
+  "then": {
+    "properties": {
+      "format": { "const": 2 },
+      "documentation": { "not": { "anyOf": [{ "required": ["status"] }, { "required": ["review"] }] } }
+    }
+  },
+  "else": { "properties": { "documentation": { "required": ["status", "review"] } } },
   "properties": {
     "documentation": {
       "type": "object",
-      "required": ["schema_version", "id", "kind", "status", "summary", "review"],
+      "required": ["schema_version", "id", "kind", "summary"],
       "properties": {
         "schema_version": { "const": 1 },
         "id": { "type": "string", "pattern": "^(ADR|T|DOC|TPL)-[0-9]{4}$" },

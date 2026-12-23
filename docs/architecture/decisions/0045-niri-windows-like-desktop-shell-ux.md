@@ -4,6 +4,7 @@ title: "Niri desktop shell: taskbar, dock, window controls, features and ecosyst
 status: superseded
 date: 2026-11-22
 platforms: [linux, nixos]
+domain: desktop
 areas: [desktop, shell, taskbar, window-management, user-experience]
 permits: [inir-waffle-research, feature-first-shell-comparison, workflow-evaluation]
 forbids: [unapproved-live-shell-change, duplicate-desktop-service-owners, unreviewed-shell-autostart]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0045
   kind: adr
   status: superseded
-  summary: "Niri desktop shell: taskbar, dock, window controls, features and ecosystem"
+  summary: "Compared taskbars and window controls; replaced by ADR-0013"
   review:
     approval_ref: unknown
     summary_by: agent

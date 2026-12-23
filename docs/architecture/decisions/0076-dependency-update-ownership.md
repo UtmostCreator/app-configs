@@ -4,6 +4,7 @@ title: "Dependency updates: who updates what, and when"
 status: proposed
 date: 2026-12-22
 platforms: [cross]
+domain: operations
 areas: [updates, nix, ci, supply-chain]
 permits: [reviewed-update-changes, pinned-actions]
 forbids: [unreviewed-automatic-merges, two-owners-for-flake-lock]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0076
   kind: adr
   status: proposed
-  summary: "Owner, trigger and proof for each kind of pinned dependency"
+  summary: "`sys-update` owns the lock; other pins get an owner and a monthly review"
   review:
     approval_ref: unknown
     summary_by: agent

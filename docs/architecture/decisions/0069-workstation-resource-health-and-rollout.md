@@ -4,6 +4,7 @@ title: "Linux and macOS resource health monitor and alert rules"
 status: proposed
 date: 2026-12-20
 platforms: [linux, nixos, macos]
+domain: operations
 areas: [monitoring, alerts, diagnostics, memory, cpu, storage]
 permits: [bounded-local-evidence, warn-only-monitor-trial, read-only-health-status, disposable-resource-tests]
 forbids: [duplicate-alert-policy, utilization-only-termination, command-arguments-in-incident-records, automatic-swap-cycling, automatic-cache-dropping, live-host-stress-tests]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0069
   kind: adr
   status: proposed
-  summary: "Linux and macOS resource health monitor and alert rules"
+  summary: "One warn-only monitor owns health data and alerts"
   review:
     approval_ref: unknown
     summary_by: agent

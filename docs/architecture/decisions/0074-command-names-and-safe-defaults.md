@@ -4,6 +4,7 @@ title: "Command names, previews and safe defaults"
 status: partly-decided
 date: 2026-12-22
 platforms: [cross]
+domain: governance
 areas: [commands, mise, shell, naming]
 permits: [preview-by-default, typing-aliases, compatibility-names]
 forbids: [second-task-runner, short-names-for-destructive-commands, renaming-widely-used-commands]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0074
   kind: adr
   status: partly-decided
-  summary: "One naming standard for repo tasks, machine commands and workspace commands"
+  summary: "One name each, `--dry-run` everywhere, no `just`; eight naming rules for new ones"
   review:
     approval_ref: unknown
     summary_by: agent

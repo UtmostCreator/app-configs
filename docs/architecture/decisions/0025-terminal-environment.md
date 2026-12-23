@@ -4,6 +4,7 @@ title: "Terminal, multiplexer, prompt and font"
 status: proposed
 date: 2026-11-16
 platforms: [cross, windows]
+domain: developer-tools
 areas: [terminal, shell-tools, fonts, tool-selection]
 permits: []
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0025
   kind: adr
   status: proposed
-  summary: "Terminal, multiplexer, prompt and font"
+  summary: "Ghostty, Windows Terminal, tmux and Starship as installed"
   review:
     approval_ref: unknown
     summary_by: agent

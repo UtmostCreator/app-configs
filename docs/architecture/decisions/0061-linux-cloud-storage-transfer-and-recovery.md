@@ -4,6 +4,7 @@ title: "Linux cloud file transfer"
 status: proposed
 date: 2026-12-08
 platforms: [linux, nixos]
+domain: applications
 areas: [storage, cloud, file-transfer, synchronisation]
 permits: [explicit-cloud-transfer]
 forbids: [automatic-remote-deletion, unapproved-cloud-synchronisation, plaintext-repository-credentials]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0061
   kind: adr
   status: proposed
-  summary: "Linux cloud file transfer"
+  summary: "Test Rclone for cloud copies; backup stays in ADR-0033"
   review:
     approval_ref: unknown
     summary_by: agent

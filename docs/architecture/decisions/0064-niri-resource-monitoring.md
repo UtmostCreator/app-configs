@@ -4,6 +4,7 @@ title: "Linux resource monitoring tools: btop, cgroups, GPU and network"
 status: partly-decided
 date: 2026-12-13
 platforms: [linux, nixos]
+domain: operations
 areas: [monitoring, diagnostics, desktop, cgroup, gpu]
 permits: [read-only-resource-diagnostics, optional-monitor-trial]
 forbids: [privileged-dashboard, new-persistent-dashboard-service]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0064
   kind: adr
   status: partly-decided
-  summary: "Linux resource monitoring tools: btop, cgroups, GPU and network"
+  summary: "btop and the built-in system tools; a graphical monitor is optional"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -4,6 +4,7 @@ title: "Tools: choose by daily value, review every three months, drop what is un
 status: partly-decided
 date: 2026-12-22
 platforms: [cross]
+domain: governance
 areas: [tools, process, maintenance]
 permits: [tool-trial, tool-review, tool-usage-count]
 forbids: [tool-without-a-job, unlimited-trial]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0085
   kind: adr
   status: partly-decided
-  summary: "Tools: choose by daily value, review every three months, drop what is unused"
+  summary: "Weekly need, 14-day trial, three-month review; unused tools go"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -4,6 +4,7 @@ title: "Linux PDF viewing, annotation and page tools"
 status: proposed
 date: 2026-12-08
 platforms: [linux, nixos]
+domain: applications
 areas: [documents, pdf, productivity]
 permits: [pdf-annotation, pdf-page-manipulation]
 forbids: [automatic-document-upload, unapproved-macro-execution, duplicate-default-mime-ownership]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0058
   kind: adr
   status: proposed
-  summary: "Linux PDF viewing, annotation and page tools"
+  summary: "Keep Brave for reading; test Okular and PDF Arranger"
   review:
     approval_ref: unknown
     summary_by: agent

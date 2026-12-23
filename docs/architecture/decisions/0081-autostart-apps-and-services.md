@@ -4,6 +4,7 @@ title: "What starts at login, at boot or on demand"
 status: proposed
 date: 2026-12-22
 platforms: [linux, nixos, macos]
+domain: operations
 areas: [autostart, login, services, timers, launchd, systemd]
 permits: [declared-login-items, on-demand-activation]
 forbids: [duplicate-autostart-owners, undeclared-repo-autostart]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0081
   kind: adr
   status: proposed
-  summary: "Start only input, session, protection and always-listening services; open everything else on demand"
+  summary: "Start input, session, protection and always-listening services; open the rest by hand"
   review:
     approval_ref: unknown
     summary_by: agent

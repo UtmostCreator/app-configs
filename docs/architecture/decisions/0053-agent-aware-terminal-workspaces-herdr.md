@@ -4,6 +4,7 @@ title: "Terminal workspaces for AI agents: tmux, Herdr or Zellij"
 status: trial
 date: 2026-12-03
 platforms: [linux, nixos, macos, wsl]
+domain: developer-tools
 areas: [terminal, multiplexer, ai-cli, workspace, orchestration, safety]
 permits: [optional-isolated-trial, native-agent-cli, read-only-status-observation]
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0053
   kind: adr
   status: trial
-  summary: "Terminal workspaces for AI agents: tmux, Herdr or Zellij"
+  summary: "tmux stays the default; Herdr is on trial"
   review:
     approval_ref: unknown
     summary_by: agent

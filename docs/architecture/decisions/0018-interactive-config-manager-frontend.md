@@ -4,6 +4,7 @@ title: "Setup wizard: an optional frontend for choosing profile and groups"
 status: proposed
 date: 2026-11-16
 platforms: [linux, macos]
+domain: governance
 areas: [installer, selection]
 permits: [optional-frontend]
 forbids: [own-installer, eval-user-input, windows-frontend]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0018
   kind: adr
   status: proposed
-  summary: "Setup wizard: an optional frontend for choosing profile and groups"
+  summary: "It would sit on the existing selection and never install anything itself"
   review:
     approval_ref: unknown
     summary_by: agent

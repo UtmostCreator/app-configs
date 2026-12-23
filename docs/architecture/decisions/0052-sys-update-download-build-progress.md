@@ -4,6 +4,7 @@ title: "Show progress and timings during sys-update"
 status: proposed
 date: 2026-12-03
 platforms: [linux, nixos, macos, wsl]
+domain: operations
 areas: [sys-update, nix, progress, terminal, observability]
 permits: [observational-progress, native-nix-events, optional-progress-renderer]
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0052
   kind: adr
   status: proposed
-  summary: "Show progress and timings during sys-update"
+  summary: "Use Nix's own progress first; add stage counts and timings"
   review:
     approval_ref: unknown
     summary_by: agent

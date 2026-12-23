@@ -4,6 +4,7 @@ title: "AI coding CLIs: Claude Code and Codex, installed only when missing"
 status: decided-unverified
 date: 2026-11-15
 platforms: [linux, wsl]
+domain: developer-tools
 areas: [ai-cli]
 permits: [install-when-missing, claude-in-wsl]
 forbids: [reinstall-over-working-binary]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0006
   kind: adr
   status: decided-unverified
-  summary: "AI coding CLIs: Claude Code and Codex, installed only when missing"
+  summary: "Claude runs in WSL; Niri gets both from Nix"
   review:
     approval_ref: unknown
     summary_by: agent

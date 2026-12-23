@@ -4,6 +4,7 @@ title: "Database clients: Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQ
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
+domain: applications
 areas: [database-clients, tool-selection]
 permits: [beekeeper-studio, dbeaver-macos, heidisql-windows-exception]
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0024
   kind: adr
   status: partly-decided
-  summary: "Database clients: Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows"
+  summary: "Sequel Ace stays on macOS until confirmed"
   review:
     approval_ref: unknown
     summary_by: agent

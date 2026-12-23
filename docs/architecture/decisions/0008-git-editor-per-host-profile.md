@@ -4,6 +4,7 @@ title: "Git editor per host profile"
 status: decided-unverified
 date: 2026-11-15
 platforms: [linux, macos, wsl]
+domain: developer-tools
 areas: [git]
 permits: [editor-template-value]
 forbids: [editor-wrapper]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0008
   kind: adr
   status: decided-unverified
-  summary: "Git editor per host profile"
+  summary: "Neovim on WSL and Linux CLI hosts, `code --wait` elsewhere"
   review:
     approval_ref: unknown
     summary_by: agent

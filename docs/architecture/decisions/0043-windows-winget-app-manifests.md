@@ -4,6 +4,7 @@ title: "Windows apps: one winget import manifest per profile, run by hand"
 status: decided-unverified
 date: 2026-11-21
 platforms: [windows]
+domain: provisioning
 areas: [windows, apps, winget, profiles]
 permits: [winget-import-manifest, per-profile-app-list, user-run-winget-import]
 forbids: [scripted-winget-import, wsl-running-winget, store-only-or-unlisted-apps-in-manifest, auto-accepting-agreements]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0043
   kind: adr
   status: decided-unverified
-  summary: "Windows apps: one winget import manifest per profile, run by hand"
+  summary: "One winget file for home and one for work, run by hand"
   review:
     approval_ref: unknown
     summary_by: agent

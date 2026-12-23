@@ -4,6 +4,7 @@ title: "Desktop compositor: GNOME, Niri or Hyprland"
 status: partly-decided
 date: 2026-11-15
 platforms: [linux, nixos]
+domain: desktop
 areas: [desktop, compositor]
 permits: [gnome-default, niri-trial, gnome-free-niri-install]
 forbids: [unauthorised-niri-migration]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0012
   kind: adr
   status: partly-decided
-  summary: "Desktop compositor: GNOME, Niri or Hyprland"
+  summary: "GNOME stays on the existing PC; Niri runs on the new laptop"
   review:
     approval_ref: unknown
     summary_by: agent

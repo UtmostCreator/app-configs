@@ -4,6 +4,7 @@ title: "WSL2 system setup: NixOS-WSL with sys-setup and Home Manager"
 status: decided-unverified
 date: 2026-11-15
 platforms: [wsl, nixos]
+domain: provisioning
 areas: [wsl, sys-setup, home-manager]
 permits: [nixos-wsl, standalone-home-manager, sys-setup]
 forbids: [nixosConfigurations-for-wsl]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0001
   kind: adr
   status: decided-unverified
-  summary: "WSL2 system setup: NixOS-WSL with sys-setup and Home Manager"
+  summary: "NixOS settings and user settings are applied separately"
   review:
     approval_ref: unknown
     summary_by: agent

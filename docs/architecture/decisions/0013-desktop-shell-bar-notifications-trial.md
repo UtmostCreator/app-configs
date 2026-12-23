@@ -4,6 +4,7 @@ title: "Desktop shell for Niri: bar, notifications and tray"
 status: trial
 date: 2026-11-15
 platforms: [linux, nixos]
+domain: desktop
 areas: [desktop, shell]
 permits: [dux-trial, noctalia-trial]
 forbids: [shell-selection-before-trial]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0013
   kind: adr
   status: trial
-  summary: "Desktop shell for Niri: bar, notifications and tray"
+  summary: "Trial Dux first, then Noctalia; nothing selected"
   review:
     approval_ref: unknown
     summary_by: agent

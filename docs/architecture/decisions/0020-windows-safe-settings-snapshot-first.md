@@ -4,6 +4,7 @@ title: "Windows settings: committed snapshot, opt-in apply and rollback"
 status: decided-unverified
 date: 2026-11-16
 platforms: [windows]
+domain: provisioning
 areas: [settings, startup, appx, bootstrap, profiles]
 permits: [hkcu-startup-disable, user-appx-removal, opt-in-user-appx-removal, settings-snapshot, settings-rollback, setup-profile-selector]
 forbids: [hklm-writes-in-step-w, elevated-step-w, provisioned-appx-removal, scheduled-task-changes-in-step-w, appx-install-automation, com-automation, security-settings, reboot-dependent-settings, default-setup-profile, appx-removal-without-opt-in]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0020
   kind: adr
   status: decided-unverified
-  summary: "Windows settings: committed snapshot, opt-in apply and rollback"
+  summary: "Snapshot first, then an opt-in apply with rollback"
   review:
     approval_ref: unknown
     summary_by: agent

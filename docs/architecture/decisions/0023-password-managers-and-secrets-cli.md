@@ -4,6 +4,7 @@ title: "Password managers and developer secrets CLI"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
+domain: security
 areas: [password-manager, secrets-cli, tool-selection]
 permits: [keepassxc-personal, bitwarden-allowed, op-cli-dev-secrets]
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0023
   kind: adr
   status: partly-decided
-  summary: "Password managers and developer secrets CLI"
+  summary: "KeePassXC first, Bitwarden allowed, `op` for developer secrets"
   review:
     approval_ref: unknown
     summary_by: agent

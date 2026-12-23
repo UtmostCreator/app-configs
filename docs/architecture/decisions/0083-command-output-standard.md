@@ -4,6 +4,7 @@ title: "Command output: one format, and a reason for every output"
 status: partly-decided
 date: 2026-12-22
 platforms: [cross]
+domain: governance
 areas: [cli, output, notifications, logging]
 permits: [status-word-output, output-inventory]
 forbids: [symbol-only-status, failure-without-next-step]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0083
   kind: adr
   status: partly-decided
-  summary: "Command output: one format, and a reason for every output"
+  summary: "One format, six status words, and a reason for every output"
   review:
     approval_ref: unknown
     summary_by: agent

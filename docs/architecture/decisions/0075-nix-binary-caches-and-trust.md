@@ -4,6 +4,7 @@ title: "Nix binary caches and trusted users"
 status: proposed
 date: 2026-12-22
 platforms: [linux, nixos, macos, wsl]
+domain: security
 areas: [nix, security, caches, trust]
 permits: [official-cache, reviewed-third-party-caches]
 forbids: [unreviewed-caches, automatic-trusted-users]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0075
   kind: adr
   status: proposed
-  summary: "Which binary caches and users the Nix daemon trusts"
+  summary: "Trust the official cache; review every other one"
   review:
     approval_ref: unknown
     summary_by: agent

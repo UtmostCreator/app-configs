@@ -4,6 +4,7 @@ title: "Browsers: Brave stable everywhere, Firefox secondary"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
+domain: applications
 areas: [browsers, tool-selection]
 permits: [brave-stable-default, firefox-secondary]
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0022
   kind: adr
   status: partly-decided
-  summary: "Browsers: Brave stable everywhere, Firefox secondary"
+  summary: "Built-in browsers stay but are not the default"
   review:
     approval_ref: unknown
     summary_by: agent

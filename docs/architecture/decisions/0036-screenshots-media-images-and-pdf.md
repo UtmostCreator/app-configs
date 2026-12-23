@@ -4,6 +4,7 @@ title: "Screenshots, media players, image editors and PDF apps per OS"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
+domain: applications
 areas: [screenshots, media, images, pdf, tool-selection]
 permits: [flameshot-windows-personal, preview-macos-pdf, edge-pdf-exception, iina-exception, paintnet-exception]
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0036
   kind: adr
   status: partly-decided
-  summary: "Screenshots, media players, image editors and PDF apps per OS"
+  summary: "Flameshot, Preview, IINA and Paint.NET, by platform"
   review:
     approval_ref: unknown
     summary_by: agent

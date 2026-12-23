@@ -4,6 +4,7 @@ title: "Heavy developer jobs: own resource limits and one-at-a-time queue"
 status: decided-unverified
 date: 2026-12-19
 platforms: [linux, nixos]
+domain: operations
 areas: [cpu, memory, cgroup, systemd, builds, agents, desktop]
 permits: [dedicated-heavy-job-slice, native-slice-concurrency-limit, per-job-transient-service, per-job-hard-limits, in-cgroup-failure-report]
 forbids: [kill-by-process-name, live-host-stress-test, secret-values-in-unit-environment, command-arguments-in-failure-report]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0068
   kind: adr
   status: decided-unverified
-  summary: "Heavy developer jobs: own resource limits and one-at-a-time queue"
+  summary: "A systemd slice with `heavy-run`; nothing else is bounded"
   review:
     approval_ref: unknown
     summary_by: agent

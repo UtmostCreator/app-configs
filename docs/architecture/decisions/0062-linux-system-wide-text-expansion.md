@@ -4,6 +4,7 @@ title: "Linux text expansion and snippets"
 status: proposed
 date: 2026-12-08
 platforms: [linux, nixos]
+domain: applications
 areas: [productivity, keyboard, wayland, snippets]
 permits: [local-text-expansion, declarative-non-sensitive-snippets]
 forbids: [secret-expansion, unapproved-input-device-permissions, competing-keyboard-remapping]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0062
   kind: adr
   status: proposed
-  summary: "Linux text expansion and snippets"
+  summary: "No tool chosen; needs a yes or no first"
   review:
     approval_ref: unknown
     summary_by: agent

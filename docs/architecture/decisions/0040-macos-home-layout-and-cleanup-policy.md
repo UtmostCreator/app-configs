@@ -4,6 +4,7 @@ title: "macOS home folders and report-only cleanup"
 status: proposed
 date: 2026-11-20
 platforms: [macos]
+domain: storage
 areas: [home-layout, cleanup, retention, ai-agent-data, privacy, safety]
 permits: [scratch-and-archive-roots, report-only-cleanup, report-only-inventory, native-cache-commands]
 forbids: [automatic-delete-outside-scratch, symlink-following-cleanup, raw-inventory-in-repo, repo-run-homebrew-cleanup, automatic-agent-session-pruning, automatic-cache-cleaning, purge-without-separate-approval]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0040
   kind: adr
   status: proposed
-  summary: "macOS home folders and report-only cleanup"
+  summary: "Add Scratch and Archive; nothing is deleted automatically"
   review:
     approval_ref: unknown
     summary_by: agent

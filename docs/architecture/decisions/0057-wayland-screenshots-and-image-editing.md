@@ -4,6 +4,7 @@ title: "Linux screenshots and image editing"
 status: proposed
 date: 2026-12-08
 platforms: [linux, nixos]
+domain: applications
 areas: [wayland, niri, screenshots, images]
 permits: [native-screenshot-capture, local-image-annotation, lightweight-image-editing]
 forbids: [automatic-screenshot-upload, duplicate-screenshot-daemons, unapproved-portal-replacement]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0057
   kind: adr
   status: proposed
-  summary: "Linux screenshots and image editing"
+  summary: "Keep Flameshot; test Satty and Swappy"
   review:
     approval_ref: unknown
     summary_by: agent

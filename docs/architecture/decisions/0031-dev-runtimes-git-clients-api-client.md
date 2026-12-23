@@ -4,6 +4,7 @@ title: "Dev runtimes, Git clients and API client"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
+domain: developer-tools
 areas: [runtimes, git, api-client, tool-selection]
 permits: []
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0031
   kind: adr
   status: partly-decided
-  summary: "Dev runtimes, Git clients and API client"
+  summary: "Runtimes from Nix; lazygit, gh and delta; Bruno for work only"
   review:
     approval_ref: unknown
     summary_by: agent

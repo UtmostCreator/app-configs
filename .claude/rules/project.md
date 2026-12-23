@@ -339,6 +339,7 @@ WSL must not run winget or PowerShell to change Windows.
 
 Before writing any ADR, follow the "Before writing a new ADR" rule in
 `docs/architecture/decisions/index.md`: search the frontmatter tags
-`permits`, `forbids` and `platforms`, then add frontmatter and an index row.
+`permits`, `forbids` and `platforms`, then add frontmatter and rebuild the index
+(`python3 ops/adr-index.py --write`).
 
 `tests/bash/adr-contract.bats` checks the frontmatter and the index row.

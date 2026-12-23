@@ -4,6 +4,7 @@ title: "Docker and containers: command line and engine per host"
 status: proposed
 date: 2026-11-16
 platforms: [cross, windows]
+domain: developer-tools
 areas: [containers, docker, local-services, tool-selection]
 permits: []
 forbids: [docker-desktop]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0030
   kind: adr
   status: proposed
-  summary: "Docker and containers: command line and engine per host"
+  summary: "One Docker CLI, one engine per host, no Docker Desktop"
   review:
     approval_ref: unknown
     summary_by: agent

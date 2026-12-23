@@ -4,6 +4,7 @@ title: "One owner per installed command"
 status: proposed
 date: 2026-12-22
 platforms: [linux, nixos, macos, wsl]
+domain: governance
 areas: [path-owners, audit, packages]
 permits: [owner-duplicate-allowlist]
 forbids: [removing-hm-copy-of-allowlisted-duplicate]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0078
   kind: adr
   status: proposed
-  summary: "One owner per installed command"
+  summary: "Each command has one installer; duplicates only warn"
   review:
     approval_ref: unknown
     summary_by: agent

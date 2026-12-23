@@ -4,6 +4,7 @@ title: "Windows NVIDIA 3D settings: captured profile, personal PCs only"
 status: decided-unverified
 date: 2026-11-16
 platforms: [windows]
+domain: desktop
 areas: [nvidia, gpu, settings, profiles]
 permits: [nvidia-profile-snapshot, nvidia-profile-import, profile-inspector-elevated-step, gpu-vendor-detection]
 forbids: [typed-drs-values, drs-database-file-copy, nvidia-driver-update, nvidia-app-profiles, unpinned-profile-inspector, work-profile-gpu-settings, mandatory-driver-install, amd-gpu-settings]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0034
   kind: adr
   status: decided-unverified
-  summary: "Windows NVIDIA 3D settings: captured profile, personal PCs only"
+  summary: "Import a captured NVIDIA profile on personal PCs only"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -4,6 +4,7 @@ title: "WSL distro: NixOS-WSL by default, Ubuntu supported; one profile"
 status: decided-unverified
 date: 2026-11-15
 platforms: [wsl, nixos]
+domain: provisioning
 areas: [wsl, distro]
 permits: [nixos-wsl-default, ubuntu-supported]
 forbids: [distro-profile-multiplication, silent-dual-install, bootstrap-touching-other-distros]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0015
   kind: adr
   status: decided-unverified
-  summary: "WSL distro: NixOS-WSL by default, Ubuntu supported; one profile"
+  summary: "Ubuntu is installed by hand and never uses `sys-setup`"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -4,6 +4,7 @@ title: "Filesystem for new NixOS installs: Btrfs over ext4"
 status: decided-unverified
 date: 2026-12-03
 platforms: [nixos]
+domain: storage
 areas: [disks, filesystems, installation, recovery, backup, performance]
 permits: [filesystem-comparison, btrfs-for-new-niri-installations]
 forbids: [in-place-filesystem-conversion, filesystem-change-in-sys-update, snapshot-only-backup, speculative-filesystem-infrastructure]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0051
   kind: adr
   status: decided-unverified
-  summary: "Filesystem for new NixOS installs: Btrfs over ext4"
+  summary: "ext4 stays the default until a real disk passes"
   review:
     approval_ref: unknown
     summary_by: agent

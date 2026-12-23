@@ -4,6 +4,7 @@ title: "Claude Code status line on native Windows"
 status: decided-unverified
 date: 2026-11-15
 platforms: [windows]
+domain: developer-tools
 areas: [claude, statusline]
 permits: [statusline-bootstrap-step, jq-via-winget]
 forbids: [other-windows-claude-keys, chezmoi-on-windows, windows-hooks]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0016
   kind: adr
   status: decided-unverified
-  summary: "Claude Code status line on native Windows"
+  summary: "Opt-in bootstrap step runs the repo script through Git Bash"
   review:
     approval_ref: unknown
     summary_by: agent

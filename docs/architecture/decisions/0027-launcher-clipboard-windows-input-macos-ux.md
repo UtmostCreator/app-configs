@@ -4,6 +4,7 @@ title: "Launcher, clipboard, window and input tools by platform"
 status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
+domain: desktop
 areas: [launcher, clipboard, window-management, input, macos-ux, tool-selection]
 permits: [raycast-windows-both-profiles, powertoys-exception]
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0027
   kind: adr
   status: partly-decided
-  summary: "Launcher, clipboard, window and input tools by platform"
+  summary: "Raycast and PowerToys on Windows; macOS tools recorded as installed"
   review:
     approval_ref: unknown
     summary_by: agent

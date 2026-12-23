@@ -4,6 +4,7 @@ title: "Linux file-name search and archive tools"
 status: partly-decided
 date: 2026-12-08
 platforms: [linux, nixos]
+domain: applications
 areas: [search, archives, productivity]
 permits: [local-file-indexing, archive-processing]
 forbids: [unbounded-system-indexing]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0055
   kind: adr
   status: partly-decided
-  summary: "Linux file-name search and archive tools"
+  summary: "No archive tool is installed; test the launcher search first"
   review:
     approval_ref: unknown
     summary_by: agent

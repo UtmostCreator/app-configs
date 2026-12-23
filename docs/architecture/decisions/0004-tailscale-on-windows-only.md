@@ -4,6 +4,7 @@ title: "Tailscale on a WSL PC: Windows host only"
 status: decided-unverified
 date: 2026-11-15
 platforms: [windows, wsl]
+domain: networking
 areas: [vpn]
 permits: [tailscale-on-windows]
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0004
   kind: adr
   status: decided-unverified
-  summary: "Tailscale on a WSL PC: Windows host only"
+  summary: "WSL reaches the tailnet through Windows; other hosts are in ADR-0029"
   review:
     approval_ref: unknown
     summary_by: agent

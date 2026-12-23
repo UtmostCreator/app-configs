@@ -4,25 +4,30 @@ documentation:
   id: TPL-0043
   kind: template
   status: template
-  summary: "Architecture decision record, proposed version 2; not in use yet"
+  summary: "Architecture decision record, version 2: the template for every new record"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# Decision record template, version 2 (proposed)
+# Decision record template
 
-**Do not use this for a new record yet.** Its statuses and sections differ from what the [index](index.md) and the checks accept, so a record written with it fails them. Until those are changed together, copy the [current template](../../shared/templates/adr.template.md).
+1. Read [Before writing a new ADR](index.md#before-writing-a-new-adr). Often an existing record or a ticket is enough.
+2. Copy the block below to `NNNN-short-title.md` in this folder, with the next unused number.
+3. Fill in the four required sections. Remove every section, field and comment that does not apply.
+4. Add one line for the number to `delivery-state.tsv`, then run `python3 ops/adr-index.py --write` and `python3 ops/check-adr-layout.py`.
 
-Once it is in use: copy the block below to `NNNN-short-title.md` in this folder.
+ADR-0001 to ADR-0089 may keep the older version 1 layout. [ADR-0090](0090-decision-record-format.md) explains the change.
 
 ````markdown
 ---
 adr: 0 # Replace with next unused integer; filename NNNN-short-title.md
+format: 2 # This template. The checks use it to tell new records from old ones
 status: proposed # proposed | accepted | rejected | superseded | retired
 date: YYYY-MM-DD # Date the record was first written
-platforms: [] # cross | linux | nixos | macos | wsl | windows; cross stands alone
-areas: [] # Optional topic tags; omit if not useful
+platforms: [] # cross | linux | nixos | macos | wsl | windows; only windows may stand beside cross
+domain: governance # One of the headings in index.md: the main responsibility
+tags: [] # Optional search words; reuse existing ones, omit if not useful
 # Include the following fields only when applicable:
 # decided_on: YYYY-MM-DD # Original acceptance or rejection date
 # approval:
@@ -34,6 +39,13 @@ areas: [] # Optional topic tags; omit if not useful
 # retired_on: YYYY-MM-DD # Only for retirement without replacement
 # retirement_ref: "<durable link to retirement decision>"
 # related: [] # ADR numbers and/or ticket IDs (e.g. 19, T-0090)
+# permits: [] # Short keywords for what this allows; searched before a new ADR
+# forbids: [] # Short keywords for what this rules out, not merely defers
+documentation:
+  schema_version: 1
+  id: ADR-NNNN
+  kind: adr
+  summary: "The current answer in one line; the index shows it"
 ---
 
 # ADR-NNNN: <Decision subject>
@@ -43,7 +55,7 @@ areas: [] # Optional topic tags; omit if not useful
 <!-- Say "Proposed: we will..." until approved. After acceptance, state the
 actual adopted choice. A decision not to change anything is valid. -->
 
-We will <specific choice> for <scope> because <decisive reason>.
+Proposed: we will <specific choice> for <scope> because <decisive reason>.
 
 <!-- When material: boundaries, exceptions, exclusions, conditions and
 what this decision does NOT authorise. For amendments, name the exact
@@ -155,9 +167,10 @@ ADR and update the relationship/status of the older record only after
 acceptance. A proposed amendment does not change the governing rule.
 Preserve original ADR IDs and paths. Never repurpose an old ID.
 
-One authoritative source for metadata; generate index display, status
-labels and any compatibility fields. Do not hand-copy approval/state
-across documents. Implementation and verification live in work/evidence.
+One authoritative source for metadata: the front matter. The index rows are
+generated from it (ops/adr-index.py --write); do not copy the status anywhere.
+What exists today is one word in delivery-state.tsv. Implementation and
+verification live in the ticket and its evidence.
 
 Use the smallest useful record. Avoid full weighted matrices unless a
 material trade-off warrants them, then link the supporting analysis.
@@ -169,9 +182,5 @@ Before acceptance check: unique decision, scope, need, credible options,
 rationale, honest consequences, approval, material uncertainty, and
 verification/rollback where necessary. Do not approve speculative
 requirements or unsafe action just to close a document.
-
-PROPOSED V2: this template changes the current app-configs metadata and
-section contract. Adopt it only after updating the ADR index and its
-validators/generators together, preserving original approvals and history.
 -->
 ````

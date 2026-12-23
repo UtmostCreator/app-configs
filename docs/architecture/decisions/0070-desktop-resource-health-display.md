@@ -4,6 +4,7 @@ title: "Resource health indicator in the desktop bar"
 status: proposed
 date: 2026-12-20
 platforms: [linux, nixos, macos]
+domain: desktop
 areas: [desktop, monitoring, accessibility, diagnostics]
 permits: [read-only-health-display, native-shell-collectors, conditional-desktop-indicators]
 forbids: [duplicate-alert-policy, resource-policy-changes-from-bar, unconditional-discrete-gpu-polling, new-persistent-dashboard-service]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0070
   kind: adr
   status: proposed
-  summary: "Resource health indicator in the desktop bar"
+  summary: "A read-only indicator that shows only real problems"
   review:
     approval_ref: unknown
     summary_by: agent

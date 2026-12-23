@@ -4,6 +4,7 @@ title: "Windows edition (Home is enough) and where each app is decided"
 status: partly-decided
 date: 2026-11-14
 platforms: [windows]
+domain: applications
 areas: [apps, windows-edition]
 permits: [windows-home, manual-app-list]
 forbids: [windows-app-automation, registry-tweaks, dsc, hotkey-scripts]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0011
   kind: adr
   status: partly-decided
-  summary: "Windows edition (Home is enough) and where each app is decided"
+  summary: "App choices are linked to their current records"
   review:
     approval_ref: unknown
     summary_by: agent

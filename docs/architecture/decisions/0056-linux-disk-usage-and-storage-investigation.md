@@ -4,6 +4,7 @@ title: "Linux disk usage tools"
 status: decided
 date: 2026-12-08
 platforms: [linux, nixos]
+domain: storage
 areas: [storage, diagnostics, disk-usage, cli]
 permits: [read-only-storage-analysis, interactive-storage-investigation]
 forbids: [automatic-file-deletion, automatic-nix-store-deletion, unmanaged-self-updates]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0056
   kind: adr
   status: decided
-  summary: "Linux disk usage tools"
+  summary: "Install nothing new; run gdu on demand"
   review:
     approval_ref: unknown
     summary_by: agent

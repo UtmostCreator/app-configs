@@ -4,6 +4,7 @@ title: "One owner per Niri desktop component"
 status: partly-decided
 date: 2026-11-22
 platforms: [linux, nixos]
+domain: desktop
 areas: [desktop, compositor, shell, installation, session, migration]
 permits: [documented-niri-pilot, decision-inventory, staged-migration]
 forbids: [unapproved-live-cutover, assumed-shell-selection, duplicate-service-ownership, destructive-pilot-install-without-approval]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0046
   kind: adr
   status: partly-decided
-  summary: "One owner per Niri desktop component"
+  summary: "Each desktop job has one owning program and configuration"
   review:
     approval_ref: unknown
     summary_by: agent

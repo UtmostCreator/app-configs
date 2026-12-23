@@ -4,6 +4,7 @@ title: "Tailscale, SSH and file transfer by profile"
 status: partly-decided
 date: 2026-11-16
 platforms: [linux, nixos, macos, wsl, windows]
+domain: networking
 areas: [networking, vpn, remote-access, tool-selection]
 permits: [winscp-exception, openssh]
 forbids: [tailscale-on-work-hosts]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0029
   kind: adr
   status: partly-decided
-  summary: "Tailscale, SSH and file transfer by profile"
+  summary: "No Tailscale on work hosts; OpenSSH; WinSCP on Windows"
   review:
     approval_ref: unknown
     summary_by: agent

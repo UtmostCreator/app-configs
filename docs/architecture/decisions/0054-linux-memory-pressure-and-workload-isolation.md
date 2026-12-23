@@ -4,6 +4,7 @@ title: "Linux memory limits, swap safety and workload isolation"
 status: proposed
 date: 2026-12-03
 platforms: [linux, nixos]
+domain: operations
 areas: [memory, swap, cgroup, oom, systemd, desktop, monitoring, builds, containers, recovery]
 permits: [protected-job-preflight, read-only-memory-diagnostics, bounded-workload-isolation, staged-vm-validation]
 forbids: [automatic-swap-cycling, automatic-cache-dropping, unapproved-live-slice-restart, destructive-host-memory-stress]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0054
   kind: adr
   status: proposed
-  summary: "Linux memory limits, swap safety and workload isolation"
+  summary: "Keep swap, cap apps and terminals, and add no new process killer"
   review:
     approval_ref: unknown
     summary_by: agent

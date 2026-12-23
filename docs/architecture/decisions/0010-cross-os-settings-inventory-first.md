@@ -4,6 +4,7 @@ title: "Cross-OS settings: inventory before alignment"
 status: decided
 date: 2026-11-15
 platforms: [cross, windows]
+domain: provisioning
 areas: [settings, inventory]
 permits: [read-only-inventory]
 forbids: [guessed-values]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0010
   kind: adr
   status: decided
-  summary: "Cross-OS settings: inventory before alignment"
+  summary: "Inventory and compare first; Windows changes only through their own ADRs"
   review:
     approval_ref: unknown
     summary_by: agent

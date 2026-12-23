@@ -4,6 +4,7 @@ title: "Platform scope: Linux, macOS and WSL2 first; Windows stays bounded"
 status: decided
 date: 2026-11-16
 platforms: [cross, windows]
+domain: governance
 areas: [scope, platform]
 permits: [bounded-windows-bootstrap, wsl-runtime-interop]
 forbids: [windows-app-automation, windows-settings-apply, general-windows-layer, wsl-changing-windows]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0019
   kind: adr
   status: decided
-  summary: "Platform scope: Linux, macOS and WSL2 first; Windows stays bounded"
+  summary: "The Windows host gets only a bounded bootstrap and named exceptions"
   review:
     approval_ref: unknown
     summary_by: agent

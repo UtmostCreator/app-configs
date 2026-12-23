@@ -4,6 +4,7 @@ title: "Find and run Nix packages without installing them"
 status: proposed
 date: 2026-12-13
 platforms: [linux, nixos]
+domain: developer-tools
 areas: [nix, package-discovery, development, tooling]
 permits: [small-executable-index, interactive-comma-trial, pinned-native-nix]
 forbids: [automatic-command-not-found-execution, comma-in-automation, new-indexing-timer]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0065
   kind: adr
   status: proposed
-  summary: "Find and run Nix packages without installing them"
+  summary: "Small command index plus a test of Comma"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -4,6 +4,7 @@ title: "TRIM on encrypted SSDs (LUKS discards)"
 status: proposed
 date: 2026-12-22
 platforms: [nixos]
+domain: storage
 areas: [disks, encryption, trim, privacy]
 permits: [discard-trial-in-guest]
 forbids: [luks-discards-without-owner-approval]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0072
   kind: adr
   status: proposed
-  summary: "TRIM on encrypted SSDs (LUKS discards)"
+  summary: "Allow TRIM through LUKS after a trial; off until the owner accepts the privacy cost"
   review:
     approval_ref: unknown
     summary_by: agent

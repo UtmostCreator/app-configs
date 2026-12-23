@@ -34,8 +34,6 @@ The repository only grows. A review on 2026-12-22 found packages nobody needs, t
 
 LocalSend has no switch of its own: choosing the `personal` profile installs it.
 
-**Still to do:** [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) still lists Granola and LocalSend the old way. Another session has that file open.
-
 The Bruno extension for VS Code is still installed on every computer. It is small, and the extension script has no profiles.
 
 **Raw machine reports never go into Git.** They hold usage history and inventories. Keep them in `~/.local/state/app-configs-reports/`.

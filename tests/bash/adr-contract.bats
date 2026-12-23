@@ -10,18 +10,22 @@
 # format is checked only when present. For ADRs numbered above 19 a windows
 # platform needs ADR-0019 in amends or related; earlier ADRs are exempt.
 #
+# Version 2 records (`format: 2`) have their own statuses, may leave out the
+# relation lists and have no "Status:" line; ops/check-adr-layout.py checks the rest.
+#
 # It checks the ADRs that exist in the tree; an ADR that lands from another
-# branch must bring frontmatter and an index row. Seeded tests copy the ADRs
-# and their index, inject one defect and check it is caught.
+# branch must bring frontmatter and an index row. Seeded tests copy fixed short
+# records and their index, inject one defect and check it is caught.
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
 }
 
 STATUSES="decided decided-unverified partly-decided proposed trial superseded rejected"
+STATUSES_2="proposed accepted rejected superseded retired"
 PLATFORMS="linux nixos macos wsl windows cross"
 
-FM_KEYS="adr status platforms amends supersedes superseded_by areas permits forbids related"
+FM_KEYS="adr format status platforms amends supersedes superseded_by areas permits forbids related"
 
 # Read frontmatter and the human status from the same open file.
 fm_load() {
@@ -95,7 +99,7 @@ check() {
         fm_load <"$f" || { echo "$base: no frontmatter"; continue; }
         [ "${FM[adr]-}" = "$num" ] || echo "$base: adr key is not $num"
         s="${FM[status]-}"
-        in_set "$s" $STATUSES || echo "$base: status '$s' not allowed"
+        if [ "${FM[format]-}" = 2 ]; then in_set "$s" $STATUSES_2; else in_set "$s" $STATUSES; fi || echo "$base: status '$s' not allowed"
         list_items "${FM[platforms]-}"
         platforms=("${items[@]}")
         ((${#platforms[@]})) || echo "$base: platforms empty"
@@ -103,7 +107,7 @@ check() {
             in_set "$v" $PLATFORMS || echo "$base: platform '$v' not allowed"
         done
         for k in amends supersedes superseded_by; do
-            [ -n "${FM[$k]-}" ] || echo "$base: $k missing"
+            [ -n "${FM[$k]-}" ] || [ "${FM[format]-}" = 2 ] || echo "$base: $k missing"
             list_items "${FM[$k]-}"
             for v in "${items[@]}"; do
                 if ! [[ "$v" =~ ^[1-9][0-9]*$ ]]; then echo "$base: $k item '$v' is not a plain ADR number"; continue; fi
@@ -135,7 +139,7 @@ check() {
                [ "$col" = "$s" ] || echo "$base: index status '$col' differs from '$s'" ;;
             *) echo "$base: more than one index row" ;;
         esac
-        [ "$word" = "$s" ] || echo "$base: Status line starts '$word', frontmatter says $s"
+        [ "${FM[format]-}" = 2 ] || [ "$word" = "$s" ] || echo "$base: Status line starts '$word', frontmatter says $s"
         if [ "$num" -gt 19 ] && in_set windows "${platforms[@]}"; then
             windows=0
             for k in amends related; do
@@ -156,7 +160,9 @@ states_for() {
         partly-decided) printf '%s\n' "Built, checks open" "Partly built" "Selected, not built" "Policy" ;;
         proposed) printf '%s\n' "Built, needs owner" "Needs owner" "Needs evidence" ;;
         trial) printf '%s\n' "In trial" ;;
+        accepted) printf '%s\n' "Implemented" "Built, checks open" "Partly built" "Selected, not built" "In trial" "Policy" ;;
         superseded) printf '%s\n' "Superseded" ;;
+        retired) printf '%s\n' "Retired" ;;
         rejected) printf '%s\n' "Rejected" ;;
     esac
 }
@@ -192,6 +198,9 @@ check_rows() {
         front=()
         { IFS= read -r line || true
           while IFS= read -r line && [ "$line" != "---" ]; do front["${line%%:*}"]="${line#*: }"; done
+          while [ -z "${front[title]-}" ] && IFS= read -r line; do
+              [[ "$line" != '# ADR-'* ]] || front[title]="${line#*: }"
+          done
         } <"$dir/$file"
         for key in title date platforms; do
             want="${front[$key]-}"
@@ -207,7 +216,7 @@ copy_adrs() {
     local dir
     dir="$(dir_of "$1")"
     mkdir -p "$dir"
-    cp "$(dir_of "$REPO_ROOT")"/{[0-9]*.md,index.md} "$dir/"
+    cp "$BATS_TEST_DIRNAME"/fixtures/adr/legacy/*.md "$dir/"
 }
 
 @test "every ADR has valid frontmatter, one index row and existing references" {
@@ -313,6 +322,21 @@ copy_adrs() {
     seed "$f" 's/^amends: .*/amends: []\nrelated: [19]/'
     run check "$c"
     [ -z "$output" ] || { echo "$output"; return 1; }
+}
+
+@test "seeded: a version 2 record needs its own status, an index row and a fitting state" {
+    local c="$BATS_TEST_TMPDIR/repo" d f
+    copy_adrs "$c"; d="$(dir_of "$c")"; f="$d/9999-example.md"
+    cp "$BATS_TEST_DIRNAME/fixtures/adr/version-2.md" "$f"
+    run check "$c"
+    [ "$output" = "9999-example.md: no index row" ] || { echo "$output"; return 1; }
+    sed -i 's/^## Layers/| [9999](9999-example.md) | **Example decision.** Keep one example | accepted | Policy | 2026-01-01 | linux |\n\n## Layers/' "$d/index.md"
+    run check "$c"; [ -z "$output" ] || { echo "$output"; return 1; }
+    run check_states "$c"; [ -z "$output" ] || { echo "$output"; return 1; }
+    run check_rows "$c"; [ -z "$output" ] || { echo "$output"; return 1; }
+    seed "$f" 's/^status: .*/status: decided/; s/^platforms: .*/platforms: [windows]/'
+    run check "$c"
+    [[ "$output" == *"status 'decided' not allowed"* && "$output" == *"windows tag without ADR-0019"* ]] || { echo "$output"; return 1; }
 }
 
 @test "every index row repeats the ADR's title, date and platforms" {

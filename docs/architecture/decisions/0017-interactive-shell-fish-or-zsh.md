@@ -4,6 +4,7 @@ title: "Interactive shell: fish as primary, on trial against zsh"
 status: trial
 date: 2026-11-16
 platforms: [linux, nixos, macos, wsl]
+domain: developer-tools
 areas: [shell]
 permits: [fish-trial, zsh-alternative, bash-fallback]
 forbids: []
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0017
   kind: adr
   status: trial
-  summary: "Interactive shell: fish as primary, on trial against zsh"
+  summary: "fish is the interactive shell on trial; zsh stays supported"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -4,6 +4,7 @@ title: "Backups: what to save, how to prove it and how to recover"
 status: proposed
 date: 2026-12-22
 platforms: [linux, nixos, macos, wsl]
+domain: recovery
 areas: [backup, recovery, git, security]
 permits: [kopia-snapshot, restore-rehearsal, git-local-work-check]
 forbids: [unverified-backup-as-recovery-point, restore-over-existing-files, delayed-archive-for-live-repository, backup-password-in-git]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0086
   kind: adr
   status: proposed
-  summary: "Backups: what to save, how to prove it and how to recover"
+  summary: "Two encrypted Kopia copies; a backup counts only after a compared restore"
   review:
     approval_ref: unknown
     summary_by: agent

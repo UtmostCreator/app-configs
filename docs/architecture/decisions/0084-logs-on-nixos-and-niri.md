@@ -4,6 +4,7 @@ title: "Logs on NixOS and Niri: one store, one tool per goal"
 status: proposed
 date: 2026-12-22
 platforms: [linux, nixos]
+domain: operations
 areas: [logging, journald, diagnostics, crashes, monitoring]
 permits: [journal-viewers, read-only-log-command, resource-recorder-trial]
 forbids: [second-log-store, cloud-log-account, unreviewed-log-sharing]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0084
   kind: adr
   status: proposed
-  summary: "Keep the system journal as the only log store and pick one viewer per goal"
+  summary: "The system journal stays the only store; lazyjournal to browse, lnav to analyse"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -4,6 +4,7 @@ title: "Linux system resource monitoring and diagnostics"
 status: superseded
 date: 2026-12-08
 platforms: [linux, nixos]
+domain: operations
 areas: [monitoring, memory, gpu, networking, diagnostics]
 permits: [read-only-system-diagnostics, on-demand-process-monitoring]
 forbids: [automatic-process-termination, automatic-swap-cycling, unrestricted-privileged-monitoring]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0059
   kind: adr
   status: superseded
-  summary: "Linux system resource monitoring and diagnostics"
+  summary: "Replaced by ADR-0064"
   review:
     approval_ref: unknown
     summary_by: agent

@@ -4,6 +4,7 @@ title: "App launcher and VS Code project opening on Niri"
 status: partly-decided
 date: 2026-11-22
 platforms: [linux, nixos]
+domain: desktop
 areas: [desktop, launcher, vscode, clipboard, automation, window-management]
 permits: [conditional-vicinae-trial, launcher-comparison, project-opening-evaluation]
 forbids: [assumed-vicinae-superiority, duplicate-launcher-bindings, project-history-data-loss, unapproved-live-launcher-replacement]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0048
   kind: adr
   status: partly-decided
-  summary: "App launcher and VS Code project opening on Niri"
+  summary: "Vicinae for now; exact VS Code project opening is required"
   review:
     approval_ref: unknown
     summary_by: agent

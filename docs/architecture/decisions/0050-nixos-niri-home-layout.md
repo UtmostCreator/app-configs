@@ -4,6 +4,7 @@ title: "NixOS and Niri home directory layout"
 status: proposed
 date: 2026-11-22
 platforms: [nixos]
+domain: storage
 areas: [home-layout, niri, xdg, backup]
 permits: [scratch-and-archive-roots, report-only-inventory, home-manager-folder-provisioning]
 forbids: [automatic-home-folder-deletion, symlink-following-provisioning, raw-inventory-in-repo]
@@ -16,7 +17,7 @@ documentation:
   id: ADR-0050
   kind: adr
   status: proposed
-  summary: "NixOS and Niri home directory layout"
+  summary: "Projects, Scratch and Archive, shared with macOS"
   review:
     approval_ref: unknown
     summary_by: agent

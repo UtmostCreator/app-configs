@@ -27,11 +27,11 @@ Status: partly-decided · Date: 2026-12-22 · Cites: [ADR-0014](0014-tool-stack-
 
 **Decision:** `sys-update` and `sys-cleanup` accept `--dry-run` on every computer, `cleanup:gc` is gone, and second names are removed.
 
-**Proposal:** keep the well-known command names, give each family one job, and make every new command preview unless its name says it acts.
+New commands follow the eight rules below: well-known names stay, each family has one job, and a new command previews unless its name says it acts.
 
 **Why:** one word had several meanings. `mise run update` only reported, while `sys-update` applies after a prompt, and on `linux-niri` it only reports.
 
-**Still open:** the owner has not approved the eight naming rules. The changes are built and tested on Linux, not on a Mac, and are not active yet. ADR-0014 decides which tool owns tasks; this record decides how commands are named and behave. T-0020 builds it.
+**Still open:** two small questions below. The changes are built and tested on Linux, not on a Mac, and are not active yet. ADR-0014 decides which tool owns tasks; this record decides how commands are named and behave. T-0020 builds it.
 
 ## Context
 
@@ -57,9 +57,11 @@ On 2026-12-22 the owner pasted a review as their answer. It says "I would approv
 
 The owner was then asked directly whether that was their yes. The answer they sent says: "Yes, I explicitly confirm approval for adding `--dry-run`, removing duplicate command names and removing `cleanup:gc`". It also says: "Show me the eight ADR-0074 naming rules before treating them as fully approved."
 
+After seeing them, the owner answered: "All eight are sensible", with two additions, now in rules 3 and 5, and "No further command renaming is necessary."
+
 The owner had also asked to "possibly start command imolementation changes where we identified stronger command stack list and names". That starts the work. It does not answer the open questions below.
 
-## Proposed decision
+## Decision
 
 1. **One place per job.** `sys-*` looks after this machine from any folder. `mise run` works on this repository. `ws-*` runs project workspaces.
 2. **Word order.** Use `domain:action` in mise and `domain-object-action` in shells. Single words such as `doctor` may stay.
@@ -72,8 +74,10 @@ The owner had also asked to "possibly start command imolementation changes where
    | `apply`, `install`, `start`, `stop`, `restart` | Changes something |
    | `rollback` | Returns to the previous state |
 
+   The first two rows never change managed files, settings or the repository.
+
 4. **Preview by default.** A new command without an acting verb only reports. `--apply` or `:apply` makes the change.
-5. **Prompts.** `--apply` asks once and shows the target. `--yes` skips the question, and the description says "no prompt".
+5. **Prompts.** `--apply` asks once and shows the target. `--yes` skips the question, and the description says "no prompt". It never skips a safety check and never means `--apply`.
 6. **Help.** A new command with options accepts `--help` and rejects unknown flags. Help gives the purpose, the default mode, one example and the undo command.
 7. **One full name.** Docs, tests and scripts use it. Short aliases are for typing and only for frequent, safe actions. Never shorten a destructive command.
 8. **Check for a clash first.** Run `type -a NAME` on each platform before adding a name.
@@ -129,7 +133,6 @@ New commands become predictable. The cost is one hidden old name and new habits 
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Keep the old name `vscode:extensions` until 2027-03-22? | Yes | The date was chosen by the agent: one three-month review |
-| Adopt the eight naming rules for new commands? | Yes | They cost nothing until a command is added |
 | Should bare `sys-update` keep applying on standalone hosts? | Yes, for now | It already asks first, and changing a daily habit needs its own trial |
 
 ## Sources

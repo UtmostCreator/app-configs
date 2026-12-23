@@ -282,38 +282,34 @@ _sel_read_installed() {
 # _sel_eval_facts: the evaluations of selection_facts (the slow part), run under
 # wait_run so the wait is announced and has a heartbeat. Needs $lenient from the caller.
 _sel_eval_facts() {
-  if [[ "$lenient" == together ]]; then
-    local state_pid state_rc=0 members_rc=0
-    SEL_C_INVALID=0
+  local state_pid="" state_rc=0 members_rc=0
+  SEL_C_INVALID=0
+  if [[ "$lenient" == together || "${SEL_FACTS_PARALLEL:-0}" == 1 ]]; then
     _sel_eval "$SELECTION_WORK/c.tsv" "$SELECTION_WORK/c.err" "$(_sel_attr_state)" "$(_sel_expr_state)" &
     state_pid=$!
-    _sel_eval_for committed "$SELECTION_WORK/m.tsv" "$SELECTION_WORK/m.err" "$(_sel_attr_members)" "$(_sel_expr_members)" || members_rc=$?
-    wait "$state_pid" || state_rc=$?
-    ((members_rc == 0)) || { _sel_show_err "$SELECTION_WORK/m.err"; return 1; }
-    ((state_rc == 0)) || { _sel_show_err "$SELECTION_WORK/c.err"; return 1; }
-    return 0
   fi
-  _sel_eval_for committed "$SELECTION_WORK/m.tsv" "$SELECTION_WORK/m.err" "$(_sel_attr_members)" "$(_sel_expr_members)" \
-    || { _sel_show_err "$SELECTION_WORK/m.err"; return 1; }
-  SEL_C_INVALID=0
-  if ! _sel_eval "$SELECTION_WORK/c.tsv" "$SELECTION_WORK/c.err" "$(_sel_attr_state)" "$(_sel_expr_state)"; then
-    if [[ "$lenient" == lenient && ${#SELECTION_ARGS[@]} -gt 0 ]]; then
-      printf 'The current selection is invalid; comparing with the committed default instead:\n' >&2
-      _sel_show_err "$SELECTION_WORK/c.err"
-      SEL_C_INVALID=1
-      _sel_eval_for committed "$SELECTION_WORK/c.tsv" "$SELECTION_WORK/c.err" "$(_sel_attr_state)" "$(_sel_expr_state)" \
-        || { _sel_show_err "$SELECTION_WORK/c.err"; return 1; }
-    else
-      _sel_show_err "$SELECTION_WORK/c.err"
-      return 1
-    fi
+  _sel_eval_for committed "$SELECTION_WORK/m.tsv" "$SELECTION_WORK/m.err" "$(_sel_attr_members)" "$(_sel_expr_members)" || members_rc=$?
+  if [[ -n "$state_pid" ]]; then wait "$state_pid" || state_rc=$?; fi
+  ((members_rc == 0)) || { _sel_show_err "$SELECTION_WORK/m.err"; return 1; }
+  if [[ -z "$state_pid" ]]; then
+    _sel_eval "$SELECTION_WORK/c.tsv" "$SELECTION_WORK/c.err" "$(_sel_attr_state)" "$(_sel_expr_state)" || state_rc=$?
   fi
+  ((state_rc != 0)) || return 0
+  if [[ "$lenient" == lenient && ${#SELECTION_ARGS[@]} -gt 0 ]]; then
+    printf 'The current selection is invalid; comparing with the committed default instead:\n' >&2
+    _sel_show_err "$SELECTION_WORK/c.err"
+    SEL_C_INVALID=1
+    _sel_eval_for committed "$SELECTION_WORK/c.tsv" "$SELECTION_WORK/c.err" "$(_sel_attr_state)" "$(_sel_expr_state)" && return 0
+  fi
+  _sel_show_err "$SELECTION_WORK/c.err"
+  return 1
 }
 
 # selection_facts [lenient|together]
 #
-# together: run both evaluations at the same time (strict). The installer does not:
-# on a first install both would download the same inputs.
+# together: run both evaluations at the same time (strict). SEL_FACTS_PARALLEL=1
+# does the same in the other modes. ops/install.sh sets it once the inputs are on
+# this computer; before that, both evaluations would download the same inputs.
 #
 # Evaluates, into files under SELECTION_WORK and before anything is printed:
 # the group members (committed default, whatever the local file says), the

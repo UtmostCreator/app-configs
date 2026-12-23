@@ -489,6 +489,8 @@ RUN_EXPECT="1-10 minutes on a first install (evaluates every profile)" run nix f
 # any switch, and a selection that does not evaluate stops the install here.
 step "Selection"
 SELECTION_HOST="$HOST_PROFILE"
+# The flake check above has downloaded the inputs (a dry run skips it).
+[[ "$DRY_RUN" == 1 ]] || SEL_FACTS_PARALLEL=1
 SELECTION_WORK="$(mktemp -d)" || fail "cannot create a temp dir"
 CLEANUP+=("$SELECTION_WORK")
 selection_args

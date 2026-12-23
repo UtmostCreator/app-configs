@@ -23,10 +23,10 @@ runs() {
     [ "$status" -eq 1 ] || { echo "$output"; return 1; }
 }
 
-@test "every sys-* command in the README has a script" {
+@test "every sys-* command in the README and the command list has a script" {
     local names name
-    names="$(grep -oE '^\| `sys-[a-z-]+' "$REPO_ROOT/README.md" | sed 's/^| `//' | sort -u)"
-    [ "$(wc -l <<<"$names")" -ge 6 ]
+    names="$(grep -hoE '^\| `(sudo )?sys-[a-z-]+' "$REPO_ROOT/README.md" "$REPO_ROOT/docs/reference/commands.md" | sed -E 's/^\| `(sudo )?//' | sort -u)"
+    [ "$(wc -l <<<"$names")" -ge 7 ]
     for name in $names; do
         compgen -G "$REPO_ROOT/home/dot_local/bin/executable_$name*" >/dev/null || { echo "no script: $name"; return 1; }
     done

@@ -1,0 +1,64 @@
+---
+documentation:
+  schema_version: 1
+  id: DOC-0150
+  kind: reference
+  status: active
+  summary: "Every maintenance command and whether it changes something"
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
+# Maintenance commands
+
+**Which command do I need, and does it change anything?** The daily ones are in the [README](../../README.md#daily-use). This page lists all of them.
+
+"After a yes" means that it asks first. `--yes` answers the question where a command accepts it.
+
+## On any computer
+
+Add `--dry-run` to `sys-update` or `sys-cleanup` for a preview.
+
+| Command | What it does | Changes something? |
+| --- | --- | --- |
+| `sys-install` | Runs the installer again | **Yes** |
+| `sys-readiness` | Checks whether this computer is set up. [Results and exit codes](../getting-started/install.md#0-am-i-all-set--check-in-one-command) | No |
+| `sys-update` | Updates programs, tools, dotfiles and hooks | After a yes |
+| `sys-update --selection-diff` | Lists what the next update would add, change and remove | No |
+| `sys-update rollback` | Undoes an update. [Which undo do I need?](glossary.md#which-undo-do-i-need) | After a yes |
+| `sys-update-log` | Shows the last update | No |
+| `sys-cleanup` | Removes duplicates in the Nix store and clears caches. Keeps every version | After a yes |
+| `sys-cleanup --gc` | Also removes old Home Manager versions, by count. [What it keeps](../getting-started/install.md#3-clean-up-safely-non-destructive-by-default) | After a yes |
+| `sys-backup projects` | Lists Git projects with work that may exist only on this computer. It uses no network, so it cannot see what a server has now | No |
+| `sys-setup` | Shows the NixOS system changes | No |
+| `sudo sys-setup --apply` | Makes the NixOS system changes and rebuilds | **Yes** |
+
+**On the Niri laptop** `sys-update` and `sys-cleanup` only report until you add `--apply`. `sys-cleanup --gc` is refused there, because it could delete the only working system.
+
+The `sys-*` commands exist after the first install. Before that, run the script: `bash ops/install.sh`.
+
+`sys-readiness` follows this repository's own choices. On NixOS it also expects fish as the login shell, a system clean-up timer and the `Europe/London` time zone; on a `linux-desktop` host, Tailscale too.
+
+## In the repository
+
+| Command | What it does | Changes something? |
+| --- | --- | --- |
+| `bash ops/update-all.sh` | Shows the full update plan | No |
+| `mise run sync` | Previews dotfiles, programs, tools and hooks | No |
+| `mise run sync:apply` | Copies the current dotfiles, then applies all of that | **Yes** |
+| `mise run apply` | Applies dotfiles only | **Yes** |
+| `mise run doctor` | Health check | No |
+| `mise run repo:check` | Health check, configuration rules and an optional flake check | No |
+| `mise run ci` | All checks: rules, shell lint, tests, flake check, host evaluation | No |
+| `mise run ci:local` | The same in a clean environment, like GitHub | No |
+| `mise run test:bash` | All test suites. [Time limit and debugging](bug-detection.md#test-time-limit) | No |
+| `mise run lint:shell` | Syntax check and ShellCheck on the scripts | No |
+| `mise run audit` | All checks plus this computer. [Parts](bug-detection.md) | No |
+| `mise run arch:check` | Checks the folder structure | No |
+| `mise run history:report` | Summary of your shell history, without private details | No |
+| `mise run tools:optional:install` | Installs dive, fx and gum | **Yes** |
+| `bash ops/uninstall.sh` | Shows what an uninstall would remove | No |
+| `bash ops/uninstall.sh --apply` | Removes it. Never removes Nix or snapshots | After a yes |
+
+Shell shortcuts and Git aliases are in [CLI shortcuts](cli-shortcuts.md).

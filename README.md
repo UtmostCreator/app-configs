@@ -14,253 +14,162 @@ documentation:
 
 # app-configs
 
-**Reproducible dotfiles and development environment for NixOS, Linux, macOS and WSL2.**
+**One repository to set up, update and recover my development computers: NixOS, Linux, macOS and WSL2.**
 
-Packages, runtimes, Homebrew apps and system maintenance, built on Nix flakes,
-Home Manager, nix-darwin, chezmoi and mise. Configures bash, zsh, fish, tmux,
-Neovim, VS Code, Git and SSH.
+Built with Nix, Home Manager, nix-darwin, chezmoi and mise.
 
-[Quick start](#quick-start) · [Install from USB](docs/platforms/nixos/kingston-install-walkthrough.md) · [Systems](#supported-systems) ·
-[Architecture](#how-it-fits-together) · [Commands](#commands) ·
-[Recovery](#recovery) · [Docs](#documentation)
+[Quick start](#quick-start) · [Platforms](#platforms) · [Commands](#daily-use) ·
+[Recovery](#safety-and-recovery) · [Documentation](#documentation)
 
 </div>
 
-> [!WARNING]
-> This is a personal configuration. The automated installer applies changes by
-> default and overwrites existing dotfiles with `chezmoi apply --force`, after
-> snapshotting the files it is about to replace. Preview first with `DRY_RUN=1`.
+## Why
 
-## What it provides
+A new computer should not depend on remembering every package, setting and tool
+of the old one. Here those decisions are in Git, and each change can be looked
+at before it happens.
 
-- **Standalone home setup.** `ops/install.sh` bootstraps Nix,
-  Home Manager, chezmoi and mise, applies everything, and is safe to re-run.
-- **One owner per concern.** Dotfiles, CLI packages, runtimes, macOS apps,
-  the NixOS system layer and Git hooks each belong to exactly one tool.
-- **Separate preview and apply paths.** Install, update, system setup, cleanup
-  and uninstall each have a mode that only reports what would change.
-- **Standalone recovery points.** Managed files are snapshotted before every apply, and
-  `sys-update rollback` switches back to the previous Home Manager generation
-  and restores `flake.lock`.
-- **Checks that say where you stand.** `sys-readiness`, `ops/doctor.sh`,
-  `ops/validate-config.sh`, Bats tests and Git hooks (secret scan, identity
-  guard, config validation). GitHub Actions runs the same gate as
-  `mise run ci:local` on every push to `main` and every pull request.
+- **See it first.** `sys-update` builds the new version, lists what will be added, changed and removed, and then asks once.
+- **Choose what you install.** Work and personal profiles, with optional groups of tools.
+- **Go back.** Dotfiles are copied before they are replaced, and the previous version of your programs stays available.
+- **One owner for each thing.** Every package and file belongs to exactly one tool.
+- **The same commands everywhere.** Shell, editor, Git and maintenance work alike on each platform.
+- **Checked.** Automated tests, configuration checks, a secret scan before each push, and written [decisions](docs/architecture/decisions/index.md).
+
+What `sys-update` shows before it asks (from a test repository):
+
+```text
+Plan
+  INFO  package changes      Will change: 1 upgraded, 1 downgraded, 1 added, 2 removed
+  INFO  will add             fd
+  INFO  will downgrade       fzf 2.0 → 1.9
+  INFO  will remove          docker-buildx, navi
+  INFO  managed files        1 to write
+Install this version? 2 package entries will be removed. [y/N]
+```
+
+## Platforms
+
+| Platform | Set up by | Proven so far | Guide |
+| --- | --- | --- | --- |
+| NixOS with GNOME | Home Manager, plus `sys-setup` for the system | In daily use | [NixOS](docs/platforms/nixos/install.md) |
+| NixOS with Niri | One NixOS system that includes the home | Installed; [acceptance still open](docs/work/active/T-0032-niri-trial-session/ticket.md) | [Niri](docs/platforms/nixos/niri-install.md) |
+| Other Linux, desktop or CLI | Home Manager | Automated checks; no real run recorded | [Install](docs/getting-started/install.md) |
+| WSL2 | Home Manager, CLI only | NixOS-WSL on a real PC; Ubuntu not yet | [WSL2](docs/platforms/wsl/setup.md) |
+| macOS (Apple Silicon) | nix-darwin, Home Manager, Homebrew | **Never run on a real Mac.** [Open work](docs/work/active/T-0046-macos-first-run-readiness/ticket.md) | [macOS](docs/platforms/macos/setup.md) |
+
+On Windows itself, only [a small WSL setup](docs/architecture/project-scope.md) is automated.
 
 ## Quick start
 
-**Fresh NixOS laptop:** [Write the project ISO to a flash drive and boot it](docs/platforms/nixos/kingston-install-walkthrough.md). The guide covers carrying this repository offline and installing onto an external Kingston while protecting the Windows SSD. Start with Claude on the working PC. The [installation and recovery runbook](docs/platforms/nixos/niri-install.md) and [media guide](docs/platforms/nixos/niri-install-media.md) cover the underlying procedure.
+> [!WARNING]
+> This is a personal configuration. The installer replaces existing dotfiles,
+> after copying the ones it manages. Read the preview first.
 
-**Installed Niri laptop:** unlock the disk, sign in and open `~/Documents/app-configs-setup/Latest/Summary.txt`. The [first-login guide](docs/platforms/nixos/niri-first-boot-handoff.md) covers automatic offline setup, SSH enrolment and upgrading an earlier installation. On the integrated profile, `sys-update` reports status and `sys-update --apply` stages the next system generation.
+These steps are for Linux, WSL2 and an existing NixOS. For a new Niri laptop use
+the [USB walkthrough](docs/platforms/nixos/kingston-install-walkthrough.md). On a
+Mac, read the [macOS guide](docs/platforms/macos/setup.md) first.
 
-**Standalone home:** choose your platform in the [setup guide](docs/platforms/index.md), then follow the standalone instructions below.
+You need Git, Bash and internet access.
 
-Requires Git, Bash and internet access. `sudo` is needed only for the NixOS
-system layer. The installer bootstraps or verifies everything else.
+1. Get the repository and look at the preview. It can use temporary files and caches, but applies nothing.
 
-```bash
-git clone https://github.com/UtmostCreator/app-configs.git ~/app-configs
-cd ~/app-configs
-DRY_RUN=1 bash ops/install.sh   # preview: prints the plan, changes nothing
-bash ops/install.sh             # install + apply (unattended, no sudo, idempotent)
-sudo sys-setup --apply          # NixOS only, once: login shell, trusted-users, GC, rebuild
-exec fish                       # start a new shell so the login shell applies
-sys-readiness                   # done when it prints ALL SET
-```
+   ```bash
+   git clone https://github.com/UtmostCreator/app-configs.git ~/app-configs
+   cd ~/app-configs
+   bash ops/install.sh --dry-run
+   ```
 
-`sys-readiness` reports `ALL SET` (exit 0, done), `system rebuild pending`
-(exit 2, run `sudo sys-setup --apply`), `N TODO item(s) left` (exit 3, fix the
-`[TODO]` lines) or `NOT READY` (exit 1, re-run the installer). The `sys-*`
-commands exist in `~/.local/bin` only after the first install.
+2. Install. The first run in a terminal asks which kind of computer this is and what you want.
 
-If `home/.chezmoidata/personal.yaml` is missing, the installer seeds it from
-the example and leaves Git identity unset until you edit it.
+   ```bash
+   bash ops/install.sh
+   ```
 
-<details>
-<summary><strong>Manual mode: step by step, dry-run by default</strong></summary>
+3. On NixOS only, once: set up the system part.
 
-```bash
-mkdir -p home/.chezmoidata
-cp home/personal.yaml.example home/.chezmoidata/personal.yaml
-$EDITOR home/.chezmoidata/personal.yaml
-bash ops/bootstrap.sh           # dry-run, no mutations
-bash ops/bootstrap.sh --yes     # install + apply
-```
+   ```bash
+   sudo bash ops/system-setup.sh --apply
+   ```
 
-```yaml
-name: "Your Full Name"
-email: "you@example.com"
-signingKey: ""                  # optional git signing key
-minimal: false                  # true = minimal VS Code settings
-useGitDelta: true               # git-delta in .gitconfig
-hostProfile: "linux-desktop"    # see Supported systems
-gui: true                       # GUI configs (ghostty, etc.)
-```
+4. Open a new terminal and check the result. It names what is still open.
 
-`personal.yaml` is gitignored and must never be committed; a pre-commit hook
-rejects it. Full runbook: [`bootstrap.md`](docs/getting-started/bootstrap.md).
+   ```bash
+   sys-readiness
+   ```
 
-</details>
+Then put your name and email for Git in `home/.chezmoidata/personal.yaml` and run
+`mise run apply`. Git ignores that file; never commit it.
 
-## Supported systems
+**When `sudo` is needed:** for step 3, for the macOS switch, and perhaps when Nix
+is installed for the first time.
 
-| System | `hostProfile` | Nix layer | GUI default |
-|--------|---------------|-----------|:-----------:|
-| NixOS + Niri laptop | system output `linux-niri` | Disko + NixOS with integrated Home Manager; [acceptance status](docs/work/active/T-0032-niri-trial-session/ticket.md) | yes |
-| NixOS (existing GNOME desktop) | `linux-desktop` | Home Manager standalone + `sys-setup` system layer | yes |
-| Other Linux desktop | `linux-desktop` | Home Manager standalone | yes |
-| Linux CLI / headless | `linux-cli` | Home Manager standalone | no |
-| macOS (Apple Silicon) | `macos` | nix-darwin + Home Manager + Homebrew casks | yes |
-| WSL2 | `wsl` | Home Manager standalone, no Windows-side management | no |
+To change your choice later, run `bash ops/install.sh --reconfigure`.
+[Profiles and groups](docs/getting-started/install.md#choose-what-to-install-install-selection)
 
-Native Windows: only a bounded WSL bootstrap, see
-`docs/architecture/project-scope.md`. Override `gui` in `personal.yaml`
-when a machine differs from its profile's default.
+## Daily use
 
-## How it fits together
+| Command | What it does | Changes something? |
+| --- | --- | --- |
+| `sys-readiness` | Checks whether this computer is set up | No |
+| `sys-update --dry-run` | Shows the update steps | No |
+| `sys-update` | Updates programs, tools and dotfiles | After a yes |
+| `sys-update-log` | Shows the last update | No |
+| `sys-cleanup` | Clears caches; keeps every version | After a yes |
+| `sys-backup projects` | Lists Git projects with work that may exist only here. It makes no backup | No |
+| `sys-setup` | Shows the NixOS system changes | Only with `sudo` and `--apply` |
 
-The tools own parallel concerns; they are not a pipeline.
+On the Niri laptop, `sys-update` and `sys-cleanup` only report until you add
+`--apply`. [All commands](docs/reference/commands.md)
+
+## Safety and recovery
+
+| Something broke | Start here |
+| --- | --- |
+| Programs, after an update | `sys-update rollback`; the effect differs on Niri and macOS |
+| A dotfile | [Restore it from a snapshot](docs/getting-started/install.md#restore-dotfiles-from-a-snapshot), one file at a time |
+| The system, or you are not sure | [Which undo do I need?](docs/reference/glossary.md#which-undo-do-i-need) |
+
+What this does **not** protect:
+
+- Snapshots hold only the dotfiles managed here, not your whole home folder.
+- An older version brings back programs and settings, not deleted documents.
+- Backups are not built yet. Keep your own.
+
+## How it works
+
+Each tool owns its own part. They are not steps of one pipeline.
 
 ```mermaid
 flowchart TB
-  ops["ops/*.sh · sys-* commands<br/>install · update · cleanup · readiness"]
-  ops --> chezmoi["chezmoi<br/>dotfiles and templates"]
-  ops --> hm["Nix flake + Home Manager<br/>CLI packages, user services"]
-  ops --> mise["mise<br/>runtimes and repo tasks"]
-  ops --> darwin["nix-darwin + Homebrew<br/>macOS system and GUI apps"]
-  ops --> nixos["sys-setup<br/>NixOS system layer"]
-  lefthook["Lefthook<br/>secret scan, identity guard, validation"] -. guards commits .-> ops
+  ops["sys-* commands<br/>install · update · clean · check"]
+  ops --> hm["Nix + Home Manager<br/>programs, user services"]
+  ops --> chezmoi["chezmoi<br/>dotfiles"]
+  ops --> mise["mise<br/>language versions, repository tasks"]
+  ops --> darwin["nix-darwin + Homebrew<br/>macOS system and apps"]
+  ops --> nixos["sys-setup<br/>NixOS system"]
 ```
 
-Rationale and boundaries: [`tool-ownership.md`](docs/architecture/tool-ownership.md).
+Nix packages are locked to exact versions. Homebrew apps and some mise tools are
+not, so two computers can differ there.
+[Who owns what](docs/architecture/tool-ownership.md)
 
-## Commands
+## Checks
 
-| Command | Changes things? | What it does |
-|---------|:---------------:|--------------|
-| `sys-readiness` | no | Is this host fully configured? |
-| `bash ops/update-all.sh` | no | Report the full update plan |
-| `sys-update` | **yes** | Update apps, CLI packages, dotfiles and hooks |
-| `sys-update rollback` | **yes** | Undo an update. The effect differs on the Niri laptop and the Mac: [which undo do I need?](docs/reference/glossary.md#which-undo-do-i-need) |
-| `sys-update-log` | no | Show the last update run's log |
-| `sys-setup` / `sudo sys-setup --apply` | no / **yes** | Preview / apply the NixOS system layer and rebuild |
-| `sys-backup projects` | no | List Git projects with work that may exist only on this computer; uses no network, so it cannot see what a server has now. Backups are not built yet |
-| `sys-cleanup` | **yes** | De-dup the Nix store and prune caches; keeps all rollbacks |
-| `sys-cleanup --gc` | **yes** | Also remove old Home Manager versions, by count. Keeps the current, verified, protected and newest 3 |
-| `mise run sync` / `sync:apply` | no / **yes** | Preview / snapshot + apply chezmoi, HM/darwin, mise, VS Code extensions, Lefthook |
-| `mise run apply` | **yes** | chezmoi only, no Nix or mise side effects |
-| `mise run doctor` / `repo:check` | no | Health check / doctor + validator + optional flake check |
-| `mise run ci` / `ci:local` | no | Full gate: validator, `lint:shell`, all tests, flake check, host evaluation / the same in a clean, CI-identical environment |
-| `mise run test:bash` / `lint:shell` | no | All test suites (bats, PHP, Python; scratch `HOME`) / `bash -n` on every script + ShellCheck |
-| `mise run arch:check` / `history:report` | no | restsift directory-structure check / sanitised report of your shell history |
-| `mise run audit` | no | CI gate + restsift checks + live machine checks; PASS/WARN/FAIL, exit 1 on FAIL. See [`bug-detection.md`](docs/reference/bug-detection.md) |
-| `bash ops/audit.sh --ci` / `mise run audit:deep` / `audit:live` | no | Only the deterministic gate / restsift arch, refactor, dupes, shell, history (needs `res`) / read-only checks of this machine (also a weekly user timer) |
-| `bash ops/uninstall.sh [--apply]` | no / **yes** | Report / remove; never removes Nix or snapshots |
-
-Add `--dry-run` to `sys-update` or `sys-cleanup` to preview on any computer. On the
-installed Niri laptop both only report until you add `--apply`, and
-`sys-cleanup --gc` is refused, because it could delete the only working system.
-
-Each `sys-*` command wraps an `ops/*.sh` script. Before `sys-*` is on your PATH
-(first install), run the script: `bash ops/install.sh`. Optional extras
-(dive, fx, gum): `mise run tools:optional:install`.
-
-`mise run test:bash` and CI time every Bats test and fail if any test takes
-more than 1,000 ms. If a test still needs longer after optimisation, add its
-suite filename, exact test title and reason to the tab-separated
-[`tests/bash-timing-exceptions.tsv`](tests/bash-timing-exceptions.tsv).
-Repeat the test on an idle machine before adding an exception. Remove the
-exception when the test reliably runs within budget.
-
-Use `RUN_BATS_PROFILE=0 mise run test:bash` when timing gets in the way of
-debugging. For a CSV and the suite wall time, run
-`python3 ops/profile-bats.py --jobs 8 --output /tmp/bats-timings.csv`.
-To resume at a particular test, pass `--start-from 1640` with the same job
-count and checkout. A resumed CSV keeps the full suite's test numbers. The
-terminal numbers the selected tests from 1.
-
-Shell shortcuts (abbreviations, git aliases, port/log helpers):
-[`docs/reference/cli-shortcuts.md`](docs/reference/cli-shortcuts.md). WSL2
-setup and checks: [`docs/platforms/wsl/setup.md`](docs/platforms/wsl/setup.md).
-
-`sys-readiness` is opinionated: on NixOS it also expects fish as the login
-shell, a system GC timer, the `Europe/London` time zone and, on a linux-desktop host, Tailscale.
-
-## Recovery
-
-What the safety net covers, and what it does not:
-
-- **Snapshots cover chezmoi-managed files only**, copied to
-  `~/.local/state/dotfiles-snapshots/<UTC timestamp>/` with a `MANIFEST.txt`.
-  They are not a backup of `$HOME`. Restore by hand:
-  `cp -a <snapshot>/. ~/`.
-- **`sys-update` refuses to start** on a dirty worktree (`--allow-dirty`
-  overrides) or when a managed file was edited by hand: port the edit into
-  `home/`, or let the repo win with `--force`.
-- **`sys-update rollback`** switches Home Manager back to the previous
-  generation (checking that the profile really moved) and restores `flake.lock`
-  unless it was edited since the update. It takes the same lock as an update,
-  so it cannot run next to one. It prints the snapshot path for dotfiles, which
-  you restore manually. On macOS the files are restored and the system switch
-  is manual.
-- **`--dry-run` previews.** `sys-update --dry-run` and `sys-cleanup --dry-run`
-  change nothing, wherever the flag is. With `rollback` it only shows what
-  would be restored. A `sys-cleanup` preview also lists the largest caches as
-  rebuildable, for review or unknown. Only a rebuildable one comes with a
-  clean-up command, and the preview deletes nothing.
-- **Cleanup keeps rollbacks.** `sys-cleanup` never removes generations;
-  `--gc` removes old Home Manager versions by number, never by age, and none
-  until you recorded two earlier ones as verified in
-  `~/.config/app-configs/keep-generations`. It only shows system versions. The
-  cleanup that `sys-update` runs also protects the version it just replaced, and
-  pins it with a GC root under `~/.local/state/sys-update/gcroots` (these extra
-  roots expire after `KEEP_DAYS`, default 14; the version itself stays).
-
-## Repository layout
-
-<details>
-<summary><strong>Directories and root config files</strong></summary>
-
-| Path | Purpose |
-|------|---------|
-| `home/` | chezmoi source tree. `personal.yaml.example` is tracked; the real `.chezmoidata/personal.yaml` is gitignored. |
-| `nix/` | Flake and Home Manager modules. Exposes `homeConfigurations.{linux-desktop,linux-cli,wsl,macos}` and `darwinConfigurations.macos`. |
-| `ops/` | Install, setup, update, cleanup and validation scripts, Git hooks (`ops/hooks/`), project helpers. |
-| `tests/bash/` | Bats suites for the `ops/` scripts. |
-| `docs/` | Canonical documentation. Start at [`docs/index.md`](docs/index.md). |
-| `repo-docs/` | Legacy docs still read by `ops/` scripts; moves once those are updated. |
-| `mise.toml` / `.lefthook.yml` | Repo tasks / Git hooks. Per-user tool versions live in `home/dot_config/mise/config.toml.tmpl`. |
-
-`.editorconfig`, `.prettierrc` and `.gitattributes` are style references for
-downstream projects, not runtime behaviour.
-
-</details>
-
-## Troubleshooting
-
-<details>
-<summary><strong>Common problems</strong></summary>
-
-| Problem | Fix |
-|---------|-----|
-| `sys-*` command not found | Run `bash ops/install.sh`, then open a new shell |
-| Shell did not change to fish | `exec fish`, or reopen the terminal; on NixOS run `sudo sys-setup --apply` |
-| Readiness says `system rebuild pending` | `sudo sys-setup --apply` (NixOS) |
-| Readiness says `NOT READY` | Re-run `sys-install`, then `sys-readiness` |
-| `sys-update` stops on hand-edited files | Port the edit into `home/`, or `sys-update --force` to discard it |
-| macOS GUI apps missing | Check the Homebrew / nix-darwin setup |
-| WSL2 GUI missing | Expected; WSL2 is CLI only |
-
-</details>
+`mise run ci:local` runs the same checks as GitHub on every push to `main`: shell
+tests, configuration rules and Nix. GitHub also tests the Windows setup scripts.
+These checks do not prove that an installation works on a real computer; the
+[platform table](#platforms) says where that was done.
+[How bugs are found](docs/reference/bug-detection.md)
 
 ## Documentation
 
-| Read | For |
-|------|-----|
-| [`docs/index.md`](docs/index.md) | The documentation map, by task |
-| [`install.md`](docs/getting-started/install.md) | Install and maintenance guide |
-| [`bootstrap.md`](docs/getting-started/bootstrap.md) | Cold-start runbook |
-| [Install NixOS from the project ISO](docs/platforms/nixos/kingston-install-walkthrough.md) | Flash and verify the installer USB, open app-configs offline, then install on the external Kingston with the Windows disk disconnected |
-| [`nixos/install.md`](docs/platforms/nixos/install.md) · [`rebuild.md`](docs/platforms/nixos/rebuild.md) | NixOS specifics; when and how to run `nixos-rebuild` |
-| [`nix-package-replacements.md`](docs/reference/nix-package-replacements.md) | Nix-specific packages and cross-distro replacements |
-| [`SECURITY.md`](SECURITY.md) | Reporting a security issue |
+| I want to | Read |
+| --- | --- |
+| Install, update, clean up or remove | [Install and maintain](docs/getting-started/install.md) |
+| Fix a common problem | [Common problems](docs/getting-started/install.md#common-problems) |
+| See which apps are installed | [App catalogue](docs/reference/app-catalog.md) |
+| Look up a shortcut | [CLI shortcuts](docs/reference/cli-shortcuts.md) |
+| Know why something was chosen | [Decisions](docs/architecture/decisions/index.md) |
+| Report a security problem | [Security](SECURITY.md) |
+| Find anything else | [All documentation](docs/index.md) |

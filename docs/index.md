@@ -38,11 +38,13 @@ the topic you need.
 | Reach local services from another device over Tailscale (NixOS desktop): rules, audit, safe sharing | [`tailscale-local-services.md`](guides/tailscale-local-services.md) |
 | Kanto ORA4 / USB audio validation | [`ora4-audio.md`](reference/ora4-audio.md) |
 | Which apps are installed on which system | [App catalogue](reference/app-catalog.md) |
+| Packages that are different or missing on NixOS, and what replaces them | [Nix package replacements](reference/nix-package-replacements.md) |
 | Which app opens a file or link | [Default apps](reference/default-apps.md) |
 | What the personal and work profiles include | [Profiles](reference/profiles.md) |
 | Clock or time zone is wrong | [System time zone](guides/system-timezone.md) |
 | Windows clean-up with WinUtil | [WinUtil](platforms/windows/winutil.md) |
 | VS Code extensions | [`vscode-extensions.md`](../repo-docs/vscode-extensions.md) |
+| Every maintenance command, and whether it changes something | [Maintenance commands](reference/commands.md) |
 | CLI shortcuts: abbreviations, git aliases, ports/logs/process helpers | [`cli-shortcuts.md`](reference/cli-shortcuts.md) |
 | How to write what a command prints: rules by priority, with examples and sources | [Rules for writing command output](reference/output-writing-rules.md) |
 | How bugs are found: every check, the bug types it catches, where it runs (`mise run audit`) | [`bug-detection.md`](reference/bug-detection.md) |

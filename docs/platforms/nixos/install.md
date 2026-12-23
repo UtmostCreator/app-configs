@@ -256,6 +256,6 @@ run, which still exits 0.
 
 ## Rollback
 
-- chezmoi: `cp -a ~/.local/state/dotfiles-snapshots/<UTC>/. ~/`
+- Dotfiles: [restore single files from a snapshot](../../getting-started/install.md#restore-dotfiles-from-a-snapshot)
 - Home Manager: `home-manager generations`, then
   `/nix/store/<hash>-home-manager-generation/activate` for the prior id.

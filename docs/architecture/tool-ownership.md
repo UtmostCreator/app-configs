@@ -27,6 +27,20 @@ Companion to `docs/plans/migration/implementation.md`. Companion audit docs:
   `docs/platforms/wsl/setup.md`. Windows-side tooling is limited to the bounded bootstrap.
 - **Windows native** — only a bounded WSL bootstrap, see `docs/architecture/project-scope.md`.
 
+## Repository layout
+
+| Path | Holds |
+| --- | --- |
+| `home/` | Dotfiles for chezmoi. `personal.yaml.example` is in Git; the real `.chezmoidata/personal.yaml` is not |
+| `nix/` | The flake and the Home Manager, NixOS and nix-darwin modules |
+| `ops/` | Scripts for install, update, clean-up and checks; Git hooks in `ops/hooks/` |
+| `tests/` | Test suites, most of them in `tests/bash/` |
+| `docs/` | Documentation. Start at the [index](../index.md) |
+| `repo-docs/` | Older pages that `ops/` scripts still read |
+| `mise.toml`, `.lefthook.yml` | Repository tasks and Git hooks. Tool versions per user are in `home/dot_config/mise/config.toml.tmpl` |
+
+`.editorconfig`, `.prettierrc` and `.gitattributes` are style references for other projects.
+
 ## Principle: one owner per target path, per host
 
 Every target path (file, unit, package, setting) has exactly one owner **on a

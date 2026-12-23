@@ -75,7 +75,7 @@ Details: `docs/platforms/nixos/rebuild.md`.
 
 ```bash
 git clone <your-fork> ~/dotfiles && cd ~/dotfiles
-bash ops/install.sh            # 1. apps + CLI + dotfiles (unattended, no sudo)
+bash ops/install.sh            # 1. apps + CLI + dotfiles (asks what to install the first time)
 sudo bash ops/system-setup.sh --apply   # 2. system layer + nixos-rebuild (once)
 exec fish                          # 3. (or open a new terminal)
 sys-readiness                      # 4. confirm: should print ALL SET
@@ -638,8 +638,33 @@ stopped before activation has nothing to roll back. On macOS the files are
 restored and the system switch is manual. If cleanup collected the previous
 generation the update warns and records `rollback_handle=lost`.
 
-The dotfiles snapshot is *shown*, not auto-restored — the command prints the
-exact `cp -a <snapshot>/. ~/` to run if you want it back.
+On standalone hosts the extra GC roots expire after `KEEP_DAYS` (default 14). The
+version itself stays.
+
+The dotfiles snapshot is *shown*, not restored. The command prints
+`cp -a <snapshot>/. ~/`. **Do not run that as it is:** it replaces every managed
+file, also the ones you edited after the snapshot. Use the steps below.
+
+### Restore dotfiles from a snapshot
+
+Snapshots are in `~/.local/state/dotfiles-snapshots/<UTC time>/`. Each has a
+`MANIFEST.txt` with its contents. They hold only files that chezmoi manages.
+
+1. List the files that differ from the ones you have now, or that you no longer
+   have. This prints names only and changes nothing:
+
+   ```bash
+   cd ~/.local/state/dotfiles-snapshots/<UTC time>
+   find . -type f ! -name MANIFEST.txt ! -exec cmp -s '{}' "$HOME/{}" \; -print
+   ```
+
+   Links are not compared.
+2. Look at one file. The `<` lines are the snapshot, the `>` lines are now:
+   `diff <file> ~/<file>`
+3. Keep a copy of your current file if you may need it, then restore that one
+   file: `cp -a <file> ~/<file>`
+4. Make the same change in `home/`. Otherwise the next update stops, because the
+   file was edited by hand.
 
 ## 3. Clean up safely (non-destructive by default)
 
@@ -811,7 +836,7 @@ applications + CLI tools + dotfiles**, not just dotfiles:
 | `sys-install` | `sys-install` | Re-run the unattended full install (Nix base + all apps/CLI via home-manager + dotfiles + git hooks). Runs `home-manager switch`, so it APPLIES user-layer config like keybindings/layouts. |
 | `sys-update` | `sys-update` | Update all apps/CLI + config (brewup equivalent) + safe cleanup. Also runs `home-manager switch`, so it APPLIES user-layer config changes. |
 | `sys-cleanup` | `sys-cleanup` | De-dup Nix store + prune caches (keeps all rollbacks) |
-| `sys-cleanup --gc` | `sys-cleanup --gc` | + remove aged generations (keeps recent) |
+| `sys-cleanup --gc` | `sys-cleanup --gc` | + remove old Home Manager versions, by count |
 | `sudo sys-setup --apply` | — | Apply the NixOS SYSTEM layer Home Manager cannot: fish login shell, trusted-users, declarative GC, timezone, then `nixos-rebuild switch`. Run WITHOUT `--apply` (no sudo) for a report-only preview. Does NOT touch user-layer config. |
 | — | `syscd` | cd into the repo |
 | `sys-readiness` | `sys-readiness` | Report whether the system layer is active (login shell, trusted-users, GC timers) |
@@ -840,7 +865,7 @@ Routine maintenance (the usual loop):
 
 ```
 sys-update                  # update + apply everything in the user layer, then safe cleanup
-sys-cleanup --gc            # occasional deeper reclaim (removes aged generations, keeps recent)
+sys-cleanup --gc            # occasional deeper reclaim (removes old versions by count)
 ```
 
 Notes:
@@ -862,7 +887,19 @@ Notes:
 | Choose what to install | `bash ops/install.sh --reconfigure` · `bash ops/install.sh --profile work` |
 | Update everything (brewup) | `sys-update` |
 | Safe cleanup (keep rollbacks) | `sys-cleanup` |
-| Reclaim aged generations | `sys-cleanup --gc` |
+| Remove old Home Manager versions, by count | `sys-cleanup --gc` |
 | Format / lint Nix | `mise run nix:fmt` · `mise run nix:lint` |
 | Health check (in the repo) | `mise run doctor` · `mise run repo:check` |
 | Make fish the login shell (NixOS) | see `docs/platforms/nixos/install.md` |
+
+## Common problems
+
+| Problem | What to do |
+| --- | --- |
+| A `sys-*` command is not found | Run `bash ops/install.sh`, then open a new terminal |
+| The shell is not fish | Open a new terminal. On NixOS run `sudo sys-setup --apply` |
+| `sys-readiness` says `system rebuild pending` | On NixOS run `sudo sys-setup --apply` |
+| `sys-readiness` says `NOT READY` | Run `sys-install`, then `sys-readiness` |
+| `sys-update` stops at a file you edited | Make the same change in `home/`. `sys-update --force` deletes your edit |
+| Mac apps are missing | Check Homebrew and nix-darwin: [macOS guide](../platforms/macos/setup.md) |
+| No windows or desktop apps on WSL2 | Expected: WSL2 is command line only here |

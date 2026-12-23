@@ -102,7 +102,7 @@ mise run apply
 ```
 
 Snapshots live under `~/.local/state/dotfiles-snapshots/<UTC-timestamp>/`.
-Restore from one with `cp -a <snapshot>/. ~/`.
+To restore, copy back single files: [restore dotfiles from a snapshot](install.md#restore-dotfiles-from-a-snapshot).
 
 ## WSL2 caveats
 

@@ -71,16 +71,13 @@ darwin() {
     done
 }
 
-@test "gc timer: on for Linux, off on linux-desktop until pruning is verified, off on macOS (launchd passes options as one argv)" {
+@test "gc timer: on for Linux profiles, off on macOS (launchd passes options as one argv)" {
     local p
-    for p in linux-cli wsl; do
+    for p in linux-desktop linux-cli wsl; do
         run hm "$p" .gcAutomatic
         [ "$output" = true ]
     done
     run hm macos .gcAutomatic
-    [ "$output" = false ]
-    run hm linux-desktop .gcAutomatic
-    [ "$status" -eq 0 ]
     [ "$output" = false ]
 }
 

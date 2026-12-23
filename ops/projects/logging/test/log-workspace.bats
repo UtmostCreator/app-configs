@@ -26,9 +26,11 @@ setup() {
 teardown() {
   # Kill the test tmux server's pane process trees first: kill-server only
   # SIGHUPs panes, and a viewer or lnav that ignores it would outlive the run.
-  local pid
+  local pid child
   for pid in $(tmux list-panes -a -F '#{pane_pid}' 2>/dev/null); do
-    pkill -KILL -P "$pid" 2>/dev/null || true
+    for child in $(ps -eo pid=,ppid= | awk -v p="$pid" '$2 == p { print $1 }'); do
+      kill -KILL "$child" 2>/dev/null || true
+    done
   done
   # A test's fake tail that ignores hangups is not a pane child; stop it by PID.
   if [[ -s "$TEST_ROOT/fake-tail.pid" ]]; then

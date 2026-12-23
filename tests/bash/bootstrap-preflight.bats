@@ -77,12 +77,12 @@ apply() { run env PATH="$STUBS:$PATH" HOST_PROFILE=linux-desktop bash "$FAKE/ops
 # nonix_path: a PATH of symlinks to basic tools only, never a real nix.
 nonix_path() {
     NONIX="$BATS_TEST_TMPDIR/nonix"; mkdir -p "$NONIX"
-    local t p
-    for t in bash env git curl sed awk cat dirname head tail find xargs stat sort grep \
-        uname mkdir tee tr rm cp chmod ls readlink basename sleep date wc cut id mktemp ln; do
-        p="$(command -v "$t" 2>/dev/null)" || continue
-        ln -sf "$p" "$NONIX/$t"
-    done
+    local p links=()
+    while IFS= read -r p; do
+        if [ -x "$p" ]; then links+=("$p"); fi
+    done < <(command -v bash env git curl sed awk cat dirname head tail find xargs stat sort grep \
+        uname mkdir tee tr rm cp chmod ls readlink basename sleep date wc cut id mktemp ln 2>/dev/null)
+    ln -sf "${links[@]}" "$NONIX/"
     ! PATH="$NONIX" command -v nix >/dev/null 2>&1 || { echo "nix leaked into the test PATH" >&2; return 1; }
 }
 

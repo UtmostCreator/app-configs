@@ -140,6 +140,7 @@ exit 0
 STUB
     chmod +x "$S/systemctl"
     PATH="$S" run bash "$SCRIPT"
+    [[ "$output" == *"[MISS]"* ]]   # the script ran and reported
     [[ "$output" != *"codebase-memory-mcp-ui"* ]]
 }
 

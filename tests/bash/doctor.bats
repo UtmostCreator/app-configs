@@ -46,6 +46,7 @@ setup() {
 
 @test "default mode does not warn about jq/yq (readiness owns them)" {
     PATH="$BARE" run bash "$DOCTOR"
+    [ "$status" -eq 0 ]
     [[ "$output" != *"'jq'"* ]]
     [[ "$output" != *"'yq'"* ]]
 }

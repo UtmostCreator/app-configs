@@ -106,6 +106,7 @@ run_setup() {
   run_setup '{ environment.etc."x".text = "/home/*/.cache";
   programs.fish.enable = true;
 }'
+  [ "$status" -eq 0 ]
   [[ "$output" != *"programs.fish.enable = true;"* ]]
 }
 
@@ -116,11 +117,13 @@ run_setup() {
   '';
   programs.fish.enable = true;
 }"
+  [ "$status" -eq 0 ]
   [[ "$output" != *"programs.fish.enable = true;"* ]]
 }
 
 @test "a # inside a string (URL fragment) does not hide later settings" {
   run_setup '{ x = "http://cache.example.org/#frag"; programs.fish.enable = true; }'
+  [ "$status" -eq 0 ]
   [[ "$output" != *"programs.fish.enable = true;"* ]]
 }
 
@@ -129,6 +132,7 @@ run_setup() {
   nix.gc.automatic = true;
   nix.optimise.automatic = false;
 }'
+  [ "$status" -eq 0 ]
   [[ "$output" != *"nix.gc ="* ]]
   [[ "$output" != *"nix.gc disabled"* ]]
 }
@@ -140,6 +144,7 @@ run_setup() {
     "alice"
   ];
 }'
+  [ "$status" -eq 0 ]
   [[ "$output" != *"trusted-users"* ]]
 }
 
@@ -1065,6 +1070,7 @@ DESK_CFG='{ pkgs, ... }:
 
 @test "stability module: every assigned value is lib.mkDefault, so configuration.nix always wins" {
   m="$REPO_ROOT/nix/modules/nixos/desktop-stability.nix"
+  grep -q 'lib.mkDefault' "$m"
   # Literal values (booleans, numbers, strings) assigned under config.
   bad="$(grep -vE '^[[:space:]]*#' "$m" | grep -nE '=[[:space:]]*(true|false|[0-9]+|"[^"]*")[[:space:]]*;' | grep -v 'lib.mkDefault' || true)"
   [ -z "$bad" ] || { echo "$bad"; return 1; }

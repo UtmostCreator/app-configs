@@ -202,7 +202,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     [[ "$output" == *"PASS  arch:"* ]]
     [[ "$output" == *"PASS  refactor: no target at priority >= 90"* ]]
     [[ "$output" == *"PASS  dupes: duplicate rate 1.2%"* ]]
-    [[ "$output" == *"PASS  shell: 1 scripts"* ]] || [[ "$output" == *"PASS  shell:"* ]]
+    [[ "$output" == *"PASS  shell: "[1-9]*" scripts, no syntax or error-level"* ]]
     [[ "$output" == *"PASS  worktree: unchanged"* ]]
     [[ "$output" == *"FAIL 0"* ]]
     # AI_LOG_DIR points at a temp dir, never into the checkout.

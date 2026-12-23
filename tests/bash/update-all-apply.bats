@@ -23,9 +23,35 @@ setup_file() {
   git -C "$FAKE" init -q
   git -C "$FAKE" add -A
   git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -m init
+
+  # One update with the default fixture, for the tests tagged default-run: they
+  # only read its output, log, record and repository.
+  (
+    BATS_TEST_TMPDIR="$BATS_FILE_TMPDIR/default-run"
+    mkdir -p "$BATS_TEST_TMPDIR"
+    fixture
+    run_update
+    printf '%s' "$output" >"$BATS_TEST_TMPDIR/output"
+    printf '%s' "$status" >"$BATS_TEST_TMPDIR/status"
+    declare -p HOME FAKE GEN_DIR STUBS STUB_LOG SYS_UPDATE_STATE_DIR | sed 's/^declare -[-x]*/export/' >"$BATS_TEST_TMPDIR/env"
+  )
 }
 
 setup() {
+  if [[ " ${BATS_TEST_TAGS[*]-} " == *" default-run "* ]]; then
+    source "$BATS_FILE_TMPDIR/default-run/env"
+  else
+    fixture
+  fi
+}
+
+# default_run: the result of the shared update. Do not change its files.
+default_run() {
+  output="$(<"$BATS_FILE_TMPDIR/default-run/output")"
+  status="$(<"$BATS_FILE_TMPDIR/default-run/status")"
+}
+
+fixture() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   export NO_COLOR=1
   export HOME="$BATS_TEST_TMPDIR/home"
@@ -210,29 +236,33 @@ reset_repo() {
 }
 commits() { git -C "$FAKE" rev-list --count HEAD; }
 
+# bats test_tags=default-run
 @test "a clean run keeps raw command output off the terminal" {
-  run_update
+  default_run
   [ "$status" -eq 0 ]
   [[ "$output" != *"unread and relevant news items"* ]]
   [[ "$output" == *"home-manager"* ]]
 }
 
+# bats test_tags=default-run
 @test "the raw output is kept in a run log" {
-  run_update
+  default_run
   log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log | head -1)"
   grep -q "unread and relevant news items" "$log"
   [[ "$output" == *"full log"* ]]
 }
 
+# bats test_tags=default-run
 @test "noisy warnings are re-stated as classified notes" {
-  run_update
+  default_run
   [[ "$output" == *"Warnings"* ]]
   [[ "$output" == *"aarch64-darwin"* ]]
   [[ "$output" == *"394"* ]]
 }
 
+# bats test_tags=default-run
 @test "a rollback handle is recorded before anything is applied" {
-  run_update
+  default_run
   [ -f "$SYS_UPDATE_STATE_DIR/last-run" ]
   meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
   grep -q '^flake_lock_backup=' "$meta"
@@ -242,8 +272,9 @@ commits() { git -C "$FAKE" rev-list --count HEAD; }
   grep -q '"rev":"old"' "$(sed -n 's/^flake_lock_backup=//p' "$meta")"
 }
 
+# bats test_tags=default-run
 @test "nix profile is never asked to upgrade what Home Manager owns" {
-  run_update
+  default_run
   grep -q 'nix profile upgrade chezmoi' "$STUB_LOG"
   ! grep -q 'home-manager-path' "$STUB_LOG"
 }
@@ -256,15 +287,17 @@ commits() { git -C "$FAKE" rev-list --count HEAD; }
   grep -q 'chezmoi apply.*--force' "$STUB_LOG"
 }
 
+# bats test_tags=default-run
 @test "chezmoi never prompts: a hand-edited target fails the step instead" {
-  run_update
+  default_run
   grep -q 'chezmoi apply --no-tty' "$STUB_LOG"
 }
 
 # T-0009 covers an unconfigured checkout requiring --source for status, diff
 # and apply. The plain source-path probe still succeeds.
+# bats test_tags=default-run
 @test "T-0009: unconfigured chezmoi: apply, status and diff carry --source=<repo>" {
-  run_update
+  default_run
   [ "$status" -eq 0 ]
   [[ "$output" != *"no such file"* ]]
   [[ "$output" != *"chezmoi status failed"* ]]
@@ -388,14 +421,16 @@ STUB
   grep -q 'flake check --all-systems' "$STUB_LOG"
 }
 
+# bats test_tags=default-run
 @test "changed flake inputs are counted, not dumped" {
-  run_update
+  default_run
   [[ "$output" == *"flake inputs"* ]]
   [[ "$output" == *"1 input(s) updated"* ]]
 }
 
+# bats test_tags=default-run
 @test "the host closure builds before dotfiles are applied" {
-  run_update
+  default_run
   [ "$status" -eq 0 ]
   build_line="$(grep -n 'nix build --no-link.*homeConfigurations.linux-desktop.activationPackage' "$STUB_LOG" | head -n1 | cut -d: -f1)"
   apply_line="$(grep -n 'chezmoi apply' "$STUB_LOG" | cut -d: -f1)"
@@ -685,8 +720,9 @@ JSON
   run grep -c '^chezmoi apply' "$STUB_LOG"; [ "$output" = 0 ]
 }
 
+# bats test_tags=default-run
 @test "home-manager switch backs up files it would clobber" {
-  run_update
+  default_run
   grep -q '^home-manager switch .*-b hm-bak' "$STUB_LOG"
 }
 
@@ -798,8 +834,9 @@ no_rm_hint() { [[ ! "$1" =~ (^|[^a-z])rm[[:space:]] ]]; }
   flock -n "$SYS_UPDATE_STATE_DIR/lock" true
 }
 
+# bats test_tags=default-run
 @test "S02: a successful run leaves the lock file in place and free" {
-  run_update
+  default_run
   [ "$status" -eq 0 ]
   [ -f "$SYS_UPDATE_STATE_DIR/lock" ]
   flock -n "$SYS_UPDATE_STATE_DIR/lock" true
@@ -909,8 +946,9 @@ STUB
   [ "$(cat "$SYS_UPDATE_STATE_DIR/last-run")" = "$before" ]
 }
 
+# bats test_tags=default-run
 @test "S09: the last-run record is complete, atomic and carries the run status" {
-  run_update
+  default_run
   [ "$status" -eq 0 ]
   meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
   [ -f "$meta" ]
@@ -1197,8 +1235,9 @@ STUB
   [[ "$output" == *"git hook install or check failed"* ]]
 }
 
+# bats test_tags=default-run
 @test "S51: an empty Home Manager package set counts as zero packages, not one" {
-  run_update
+  default_run
   [ "$status" -eq 0 ]
   [[ "$output" == *"0 Home Manager packages recorded"* ]]
 }
@@ -1223,8 +1262,9 @@ STUB
   chmod +x "$STUBS/home-manager"
 }
 
+# bats test_tags=default-run
 @test "S20: a successful update records every phase, in order" {
-  run_update
+  default_run
   [ "$status" -eq 0 ]
   [ "$(statuses)" = "started prepared activating activated verify-skipped committed done" ]
 }
@@ -1781,8 +1821,9 @@ STUB
 
 run_with_cleanup() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --skip-verify "$@"; }
 
+# bats test_tags=default-run
 @test "S41: the Home Manager generation about to be replaced is pinned by a GC root" {
-  run_update
+  default_run
   [ "$status" -eq 0 ]
   id="$(meta_value run_id)"
   root="$SYS_UPDATE_STATE_DIR/gcroots/$id/hm"
@@ -2157,6 +2198,7 @@ mk_selection() {
 @test "T-0043: report mode writes no record" {
   export APP_CONFIGS_STATE_DIR="$BATS_TEST_TMPDIR/app-state"
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
   [ ! -e "$APP_CONFIGS_STATE_DIR" ]
 }
 

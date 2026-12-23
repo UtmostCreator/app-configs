@@ -11,6 +11,30 @@ export BATS_TEST_TIMEOUT=30
 # `! cmd` mid-test cannot fail a test (set -e ignores it): assert absence explicitly.
 no() { if "$@"; then echo "unexpected success: $*" >&2; return 1; fi; }
 
+# The two 3-second runs that several tests only read: one succeeds, one exits 7.
+setup_file() {
+    local name rc
+    for name in ok:0 fail:7; do
+        (
+            rc=0; d="$BATS_FILE_TMPDIR/${name%:*}"; mkdir "$d"
+            export WAIT_HEARTBEAT_SECS=1 WAIT_TICKER_PIDFILE="$d/ticker.pid"
+            source "$BATS_TEST_DIRNAME/../../ops/lib/wait-feedback.sh"
+            wait_run "checking things" "a few seconds" slow "${name#*:}" >"$d/out" 2>"$d/err" || rc=$?
+            printf '%s' "$rc" >"$d/rc"
+        ) 3>&- &
+    done
+    wait
+}
+
+# shared ok|fail: the result of that run, as `run --separate-stderr` would set it.
+shared() {
+    local d="$BATS_FILE_TMPDIR/$1"
+    status="$(<"$d/rc")" output="$(<"$d/out")" stderr="$(<"$d/err")"
+    mapfile -t stderr_lines <"$d/err"
+    ticker="$(<"$d/ticker.pid")"
+    [ -n "$ticker" ]
+}
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     export WAIT_HEARTBEAT_SECS=1
@@ -22,7 +46,7 @@ setup() {
 slow() { sleep 3; echo "payload"; return "${1:-0}"; }
 
 @test "says what and how long first, heartbeats on stderr, then a result line" {
-    run --separate-stderr wait_run "checking things" "a few seconds" slow
+    shared ok
     [ "$status" -eq 0 ]
     [ "$output" = payload ]
     [[ "${stderr_lines[0]}" == *"checking things"*"a few seconds"* ]]
@@ -33,28 +57,26 @@ slow() { sleep 3; echo "payload"; return "${1:-0}"; }
 }
 
 @test "the ticker is gone afterwards on success" {
-    wait_run "x" "y" slow >/dev/null 2>&1
-    local pid; pid="$(cat "$WAIT_TICKER_PIDFILE")"
-    [ -n "$pid" ]
-    no kill -0 "$pid" 2>/dev/null
+    shared ok
+    [ "$status" -eq 0 ]
+    no kill -0 "$ticker" 2>/dev/null
 }
 
 @test "the ticker is gone afterwards on failure, and the exit code is kept" {
-    local rc=0
-    wait_run "x" "y" slow 7 >/dev/null 2>&1 || rc=$?
-    [ "$rc" -eq 7 ]
-    local pid; pid="$(cat "$WAIT_TICKER_PIDFILE")"
-    no kill -0 "$pid" 2>/dev/null
+    shared fail
+    [ "$status" -eq 7 ]
+    no kill -0 "$ticker" 2>/dev/null
 }
 
 @test "a failure ends with a result line carrying the exit code" {
-    run --separate-stderr wait_run "x" "y" slow 7
+    shared fail
     [ "$status" -eq 7 ]
     [[ "${stderr_lines[-1]}" == *"failed after"*"exit 7"* ]]
 }
 
 @test "no escape sequences or carriage returns (non-TTY and CI logs stay plain)" {
-    run --separate-stderr wait_run "x" "y" slow
+    shared ok
+    [[ "$stderr" == *"still running"* ]]
     [[ "$stderr" != *$'\r'* ]]
     [[ "$stderr" != *$'\033'* ]]
 }

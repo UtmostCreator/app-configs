@@ -195,13 +195,13 @@ bs_fixture() {
     mkdir -p "$FX/ops/unix" "$HOME_T" "$BSTUBS" "$BSYS" "$FX/.git"
     # Curated PATH: stubs plus symlinked basic tools, so a real nix, chezmoi,
     # mise, home-manager or darwin-rebuild can never be reached.
-    local t p
-    for t in bash env git curl sed awk cat dirname head find xargs stat sort grep \
+    local p links=()
+    while IFS= read -r p; do
+        if [ -x "$p" ]; then links+=("$p"); fi
+    done < <(command -v bash env git curl sed awk cat dirname head find xargs stat sort grep \
         uname mkdir tee tr rm cp chmod ls readlink basename sleep date wc cut id \
-        mktemp ln script timeout sh; do
-        p="$(command -v "$t" 2>/dev/null)" || continue
-        [ -x "$p" ] && ln -sf "$p" "$BSYS/$t"
-    done
+        mktemp ln script timeout sh 2>/dev/null)
+    ln -sf "${links[@]}" "$BSYS/"
     BPATH="$BSTUBS:$BSYS"
     : >"$CALLS"
     : >"$FX/mise.toml"

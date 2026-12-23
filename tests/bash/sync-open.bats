@@ -39,18 +39,13 @@ setup() {
     grep -q '^xdg-open http://127.0.0.1:8384/$' "$CALLS"
 }
 
-@test "does not open the UI and exits 1 when it never becomes ready" {
-    SYNC_OPEN_TIMEOUT=2 CURL_OK=0 run bash "$SCRIPT"
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"not ready after 2s"* ]]
-    ! grep -q xdg-open "$CALLS"
-}
-
-@test "the wait is bounded by the overall deadline" {
+@test "never ready: stops at the overall deadline, exits 1 and does not open the UI" {
     start=$SECONDS
     SYNC_OPEN_TIMEOUT=2 CURL_OK=0 run bash "$SCRIPT"
     [ "$status" -eq 1 ]
     [ $((SECONDS - start)) -le 6 ]
+    [[ "$output" == *"not ready after 2s"* ]]
+    ! grep -q xdg-open "$CALLS"
 }
 
 @test "rejects a non-numeric timeout" {

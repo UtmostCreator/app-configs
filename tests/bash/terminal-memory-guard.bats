@@ -130,6 +130,7 @@ PS
 @test "processes outside Ghostty are never counted or signalled" {
     fixture 100 100 # pid 900 holds ~9.5 GiB but is not below Ghostty
     run "$BASH_BIN" "$GUARD" --enforce
+    [ "$status" -eq 0 ]
     [ ! -s "$KILL_LOG" ]
 }
 

@@ -663,9 +663,11 @@ cache_file() {
 
 @test "missing quota fields are omitted, not shown as 0%" {
     run statusline '{"rate_limits": {"five_hour": {"resets_at": 1738425040}, "seven_day": {"used_percentage": null}}}'
+    [[ "$output" == *"Ctx"* ]]
     [[ "$output" != *"5h"* && "$output" != *"7d"* ]]
     export COLUMNS=80
     run statusline '{"rate_limits": {"five_hour": {}}}'
+    [[ "$output" == *"Ctx"* ]]
     [[ "$output" != *"5h"* && "$output" != *"7d"* ]]
 }
 

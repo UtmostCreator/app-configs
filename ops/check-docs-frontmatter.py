@@ -1,6 +1,7 @@
 """Validate project documentation with RestSift and check cross-document references."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
@@ -27,6 +28,20 @@ def explain_failure(text):
         return text  # Unknown shape: show everything rather than hide it.
 
 
+def verify(roots):
+    return subprocess.run(
+        ["res", "verify", "frontmatter", *roots, "--require",
+         "--schema", "docs/frontmatter.schema.json", "--json"],
+        stdout=subprocess.PIPE, text=True,
+    )
+
+
+def read_header(path):
+    return json.loads(subprocess.check_output(
+        ["yq", "--front-matter=extract", "-o=json", ".", path]
+    ))
+
+
 def check_documents():
     # The root README has no block: GitHub shows it as a table above the title.
     roots = [
@@ -39,27 +54,33 @@ def check_documents():
         str(path) for path in sorted(Path("docs").iterdir())
         if path.name != "ai" and (path.is_dir() or path.suffix in {".md", ".markdown"})
     )
-    result = subprocess.run(
-        ["res", "verify", "frontmatter", *roots, "--require",
-         "--schema", "docs/frontmatter.schema.json", "--json"],
-        stdout=subprocess.PIPE, text=True,
-    )
-    if result.returncode:
-        print(explain_failure(result.stdout), file=sys.stderr)
-        return result.returncode
-    report = json.loads(result.stdout)
-    if report["outcome"] != "valid" or not report["files"] or report["skipped"]:
-        sys.exit("RestSift did not verify the entire selection")
+    # RestSift checks one file after another, so run it in parts at the same time.
+    # The two largest folders get their own part.
+    large = [root for root in ("docs/work", "docs/architecture") if root in roots]
+    rest = [root for root in roots if root not in large]
+    parts = [part for part in (large[:1], large[1:], rest[::2], rest[1::2]) if part]
+    with ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(verify, parts))
+    failed = [result for result in results if result.returncode]
+    if failed:
+        # Parts can fail for the same reason: show it once.
+        print("\n".join(dict.fromkeys(explain_failure(r.stdout) for r in failed)), file=sys.stderr)
+        return failed[0].returncode
+    paths = []
+    for result in results:
+        report = json.loads(result.stdout)
+        if report["outcome"] != "valid" or not report["files"] or report["skipped"]:
+            sys.exit("RestSift did not verify the entire selection")
+        paths.extend(entry["path"] for entry in report["files"])
+    paths.sort()
+    # RestSift's --unique-key checks top-level fields only, so read each header.
+    with ThreadPoolExecutor(4) as pool:
+        headers = list(pool.map(read_header, paths))
 
     ids = {}
     references = []
     errors = []
-    for entry in report["files"]:
-        path = Path(entry["path"])
-        # RestSift's --unique-key checks top-level fields only.
-        header = json.loads(subprocess.check_output(
-            ["yq", "--front-matter=extract", "-o=json", ".", str(path)]
-        ))
+    for path, header in zip(map(Path, paths), headers):
         doc = header["documentation"]
         key = doc["id"]
         if key in ids:

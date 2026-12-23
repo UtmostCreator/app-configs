@@ -18,7 +18,7 @@ Outputs: DIR/report.json (all metrics) and DIR/report.md (tables).
 Also: `mise run history:report`. Never commit a report from a work machine
 without reading it: the sanitiser is allowlist-based, but review is cheap.
 """
-import argparse, collections, datetime as dt, json, os, re, shlex, shutil
+import atexit, functools, argparse, collections, datetime as dt, json, os, re, shlex, shutil
 import sqlite3, statistics, sys
 
 # ---------------------------------------------------------------- vocab
@@ -206,6 +206,8 @@ def split(cmd):
     except ValueError:
         return first.split()
 
+# Each analysis asks for the same commands again, and an unknown name searches PATH.
+@functools.lru_cache(maxsize=None)
 def first_token(cmd):
     toks = split(cmd)
     while toks and re.fullmatch(r"[A-Z_][A-Z0-9_]*=.*", toks[0]):
@@ -222,6 +224,7 @@ def first_token(cmd):
     # never print unknown names: they may be private tools or project names
     return "<local-tool>" if shutil.which(t) else "<unknown>"
 
+@functools.lru_cache(maxsize=None)
 def pattern(cmd):
     p = _pattern(cmd)
     first = cmd.strip().split("\n")[0]
@@ -704,6 +707,7 @@ def auto_sources(a):
     data = os.environ.get("XDG_DATA_HOME", os.path.join(home, ".local/share"))
     state = os.environ.get("XDG_STATE_HOME", os.path.join(home, ".local/state"))
     tmpdir = tempfile.mkdtemp(prefix="history-report-")
+    atexit.register(shutil.rmtree, tmpdir, ignore_errors=True)   # also after an error
     db = os.path.join(data, "atuin/history.db")
     if os.path.isfile(db):
         copy = os.path.join(tmpdir, "history.db")
@@ -723,7 +727,6 @@ def auto_sources(a):
         a.sys_update_runs = runs
     if not (a.atuin_db or a.fish or a.bash):
         sys.exit("history-report: no history found (atuin, fish or bash)")
-    return tmpdir
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -739,9 +742,8 @@ def main():
     ap.add_argument("--top", type=int, default=25)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    tmpdir = None
     if a.auto:
-        tmpdir = auto_sources(a)
+        auto_sources(a)
     inv = inventory(a.repo) if a.repo and os.path.isdir(a.repo) else None
     if inv:
         GIT_ALIASES.update(inv["git_alias"])
@@ -763,8 +765,6 @@ def main():
         json.dump(rep, fh, indent=1, default=list)
     with open(os.path.join(a.out, "report.md"), "w") as fh:
         fh.write(to_md(rep))
-    if tmpdir:
-        shutil.rmtree(tmpdir, ignore_errors=True)
     print("wrote", os.path.join(a.out, "report.md"))
 
 if __name__ == "__main__":

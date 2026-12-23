@@ -104,3 +104,11 @@ P
     [ "$status" -eq 0 ]
     [ "$output" = "[(['home-manager'], [], False), (['home-manager'], ['mise'], False)]" ]
 }
+
+@test "--auto removes its private copy of the history also when reading it fails" {
+    local h="$BATS_TEST_TMPDIR/h"; mkdir -p "$h/d/atuin" "$BATS_TEST_TMPDIR/t"
+    echo "not a database" >"$h/d/atuin/history.db"
+    run env HOME="$h" XDG_DATA_HOME="$h/d" XDG_STATE_HOME="$h/s" TMPDIR="$BATS_TEST_TMPDIR/t" python3 -I "$SCRIPT" --auto --out "$OUT"
+    [ "$status" -ne 0 ]
+    [ -z "$(ls -A "$BATS_TEST_TMPDIR/t")" ]
+}

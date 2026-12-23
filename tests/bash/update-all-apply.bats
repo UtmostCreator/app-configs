@@ -104,7 +104,10 @@ case "$tool \$*" in
                             printf '%s\n' "\$mcp_rc" >> "\$BATS_TEST_TMPDIR/mcp-contender"
                           fi
                           [[ "\${FAIL_FLAKE_UPDATE:-0}" == 1 ]] && { echo "error: cannot update inputs" >&2; exit 1; }
-                          printf '{"nodes":{"nixpkgs":{"locked":{"rev":"new"}}}}\n' > "$FAKE/nix/flake.lock"
+                          _flake=""; while ((\$#)); do [[ "\$1" == --flake ]] && _flake="\$2"; shift; done
+                          printf '{"nodes":{"nixpkgs":{"locked":{"rev":"new"}}}}\n' > "\$_flake/flake.lock"
+                          [[ "\${STUB_TOUCH_LOCK_EARLY:-0}" == 1 ]] && printf '{"nodes":{"nixpkgs":{"locked":{"rev":"foreign"}}}}\n' > "$FAKE/nix/flake.lock"
+                          [[ "\${STUB_TOUCH_REPO:-0}" == 1 ]] && printf '# edited meanwhile\n' >> "$FAKE/nix/flake.nix"
                           [[ "\${STUB_HUP_AFTER_UPDATE:-0}" == 1 ]] && kill -HUP "\$PPID"
                           [[ "\${STUB_TERM_AFTER_UPDATE:-0}" == 1 ]] && kill -TERM "\$PPID"
                           [[ "\${STUB_INT_AFTER_UPDATE:-0}" == 1 ]] && kill -INT "\$PPID" ;;
@@ -1137,7 +1140,7 @@ make_profile_dir() {
 }
 
 @test "S16: the flake.lock hash written by the update is recorded, even when a later step fails" {
-  export FAIL_HOST_BUILD=1
+  failing_home_manager
   run_update
   [ "$status" -ne 0 ]
   # the failed run restored the old lock; the written content is kept as .failed
@@ -1146,12 +1149,14 @@ make_profile_dir() {
   git -C "$FAKE" diff --quiet -- nix/flake.lock
 }
 
-@test "S17: the Brave release hash is recorded after the writer, even when it fails" {
+@test "S17: the Brave release hash is recorded when the file is written, and not when the updater fails" {
   prepare_brave_lock
   original="$(git -C "$FAKE" hash-object nix/packages/brave/release.json)"
   FAIL_BRAVE_UPDATE=1 run_update
   [ "$status" -ne 0 ]
-  [ "$(meta_value brave_release_hash_written)" = "$original" ]
+  # the updater works on a private copy: a failure never reaches the repository
+  [ -z "$(meta_value brave_release_hash_written)" ]
+  [ "$(git -C "$FAKE" hash-object nix/packages/brave/release.json)" = "$original" ]
   reset_repo
   run_update
   [ "$status" -eq 0 ]
@@ -1242,7 +1247,7 @@ STUB
   [[ "$output" == *"sys-update rollback"* ]]
 }
 
-@test "S21: a failure while preparing restores the lock the update wrote" {
+@test "S21: a failure while preparing leaves the lock as it was" {
   export FAIL_HOST_BUILD=1
   run_update
   [ "$status" -eq 1 ]
@@ -1270,7 +1275,7 @@ STUB
 }
 
 @test "S23: a restore keeps the failed content as a .failed copy outside the repo" {
-  export FAIL_HOST_BUILD=1
+  failing_home_manager
   run_update
   [ "$status" -eq 1 ]
   meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
@@ -1292,8 +1297,7 @@ STUB
   export STUB_TERM_AFTER_UPDATE=1
   run_update --allow-dirty
   [ "$status" -eq 143 ]
-  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
-  [[ "$output" == *"left in place"* ]]
+  grep -q '"rev":"mine"' "$FAKE/nix/flake.lock"
 }
 
 @test "a failed snapshot is recorded as failed:snapshot" {
@@ -2064,8 +2068,10 @@ mk_selection() {
   run_update
   [ "$status" -eq 0 ]
   local t="homeConfigurations.linux-desktop.activationPackage"
-  grep -qx "nix build --no-link $FAKE/nix#$t --override-input selection path:$SEL" "$STUB_LOG"
-  grep -qx "nix build --no-link --print-out-paths $FAKE/nix#$t --override-input selection path:$SEL" "$STUB_LOG"
+  stage="$(sed -n 's|^nix flake update --flake \(.*\)/nix$|\1|p' "$STUB_LOG")"
+  [ -n "$stage" ]; [ "$stage" != "$FAKE" ]
+  grep -qxF "nix build --no-link $stage/nix#$t --override-input selection path:$SEL" "$STUB_LOG"
+  grep -qxF "nix build --no-link --print-out-paths $stage/nix#$t --override-input selection path:$SEL" "$STUB_LOG"
   grep -qx "home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop --override-input selection path:$SEL" "$STUB_LOG"
   # the check stays on the committed default, like CI
   grep -q '^nix flake check' "$STUB_LOG"
@@ -2078,8 +2084,10 @@ mk_selection() {
   run_update
   [ "$status" -eq 0 ]
   local t="homeConfigurations.linux-desktop.activationPackage"
-  grep -qx "nix build --no-link $FAKE/nix#$t" "$STUB_LOG"
-  grep -qx "nix build --no-link --print-out-paths $FAKE/nix#$t" "$STUB_LOG"
+  stage="$(sed -n 's|^nix flake update --flake \(.*\)/nix$|\1|p' "$STUB_LOG")"
+  [ -n "$stage" ]; [ "$stage" != "$FAKE" ]
+  grep -qxF "nix build --no-link $stage/nix#$t" "$STUB_LOG"
+  grep -qxF "nix build --no-link --print-out-paths $stage/nix#$t" "$STUB_LOG"
   grep -qx "home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop" "$STUB_LOG"
   run grep -c 'override-input' "$STUB_LOG"
   [ "$output" = 0 ]
@@ -2343,4 +2351,200 @@ STUB
   [ "$status" -eq 0 ]
   [[ "$output" == *"Will change: 1 upgraded, 0 added, 2 removed"* ]]
   [[ "$output" == *"will remove"*"navi, vim"* ]]
+}
+
+# ── the question comes after the build, when the changes are known ──────────
+
+ask_update() { # ask_update <answer> [flags]
+  local answer="$1"; shift
+  export ANSWER="$answer"
+  run env PATH="$STUBS:$PATH" bash -c 'printf "%s\n" "$ANSWER" | bash "$@"' _ \
+    "$FAKE/ops/update-all.sh" --apply --no-cleanup --skip-verify "$@"
+}
+planned_changes() {
+  stub_nix_store_queries
+  mkdir -p "$GEN_DIR/home-path/bin" "$STUB_HM_OUT/home-path/bin"
+  store_refs "$GEN_DIR/home-path" git-1.0 fzf-2.0 navi-2.0 docker-buildx-1.0
+  store_refs "$STUB_HM_OUT/home-path" git-1.1 fzf-1.9 fd-9.0
+  touch "$GEN_DIR/home-path/bin/"{git,fzf,navi,docker-buildx} "$STUB_HM_OUT/home-path/bin/"{git,fzf,fd,docker-buildx}
+  touch "$GEN_DIR/home-path/bin/.navi-wrapped"
+}
+nothing_applied() { ! grep -qE '^(chezmoi apply|home-manager switch|activate|mise upgrade|nix profile upgrade)' "$STUB_LOG"; }
+
+@test "the question follows the plan, is asked once, and names the number of removals" {
+  planned_changes
+  ask_update y
+  [ "$status" -eq 0 ]
+  [ "$(grep -o '\[y/N\]' <<< "$output" | wc -l)" -eq 1 ]
+  [[ "$output" == *"will remove"*"docker-buildx, navi"*"Install this version? 2 package entries will be removed. [y/N]"* ]]
+  grep -q '^home-manager switch' "$STUB_LOG"
+}
+
+@test "a no leaves lock, profile, worktree and the last rollback pointer as they were" {
+  run_update
+  [ "$status" -eq 0 ]
+  pointer="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  reset_repo; : > "$STUB_LOG"
+  before="$(git hash-object "$FAKE/nix/flake.lock")"
+  profile="$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")"
+  ask_update n
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Cancelled: nothing was installed"* ]]
+  [[ "$output" != *"Update failed"* && "$output" != *"FAIL"* ]]
+  [ "$(git hash-object "$FAKE/nix/flake.lock")" = "$before" ]
+  [ -z "$(git -C "$FAKE" status --porcelain)" ]
+  [ "$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")" = "$profile" ]
+  [ "$(cat "$SYS_UPDATE_STATE_DIR/last-run")" = "$pointer" ]
+  [ "$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.meta | wc -l)" -eq 1 ]
+  nothing_applied
+}
+
+@test "a first run that is cancelled leaves no run record behind" {
+  ask_update n
+  [ "$status" -eq 1 ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/last-run" ]
+  ! ls "$SYS_UPDATE_STATE_DIR"/runs/*.meta 2>/dev/null
+}
+
+@test "no answer at all counts as a no" {
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --no-cleanup --skip-verify </dev/null
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Cancelled: nothing was installed"* ]]
+  nothing_applied
+}
+
+@test "the private copy is removed after success, a no and a failure" {
+  export TMPDIR="$BATS_TEST_TMPDIR/scratch-stage"; mkdir -p "$TMPDIR"
+  run_update; [ "$status" -eq 0 ]
+  reset_repo; ask_update n; [ "$status" -eq 1 ]
+  reset_repo; FAIL_HOST_BUILD=1 run_update; [ "$status" -eq 1 ]
+  [ -z "$(ls "$TMPDIR" | grep sys-update-stage || true)" ]
+}
+
+@test "after a pull that restarts the updater, the question is still asked" {
+  fake_upstream_with_new_updater
+  ask_update n
+  [ "$status" -eq 1 ]
+  grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
+  [[ "$output" == *"[y/N]"*"Cancelled: nothing was installed"* ]]
+  [[ "$output" == *"git pull"*"stay"* ]]
+  nothing_applied
+}
+
+@test "a lock changed by someone else before the yes is kept and stops the update, --yes too" {
+  export STUB_TOUCH_LOCK_EARLY=1
+  run_update
+  [ "$status" -eq 1 ]
+  grep -q '"rev":"foreign"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"changed while the update was prepared"* ]]
+  nothing_applied
+}
+
+@test "a repository edit during the build stops the update when it changes the result" {
+  export STUB_TOUCH_REPO=1 STUB_REPO_OUT="$BATS_TEST_TMPDIR/other-result"
+  mkdir -p "$STUB_REPO_OUT/home-path/bin"
+  mv "$STUBS/nix" "$STUBS/nix.real"
+  cat > "$STUBS/nix" <<STUB
+#!/usr/bin/env bash
+if [[ "\$*" == *--print-out-paths*"$FAKE/nix#"* ]]; then echo "\$STUB_REPO_OUT"; exit 0; fi
+exec "$STUBS/nix.real" "\$@"
+STUB
+  chmod +x "$STUBS/nix"
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"no longer matches"* ]]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  grep -q 'edited meanwhile' "$FAKE/nix/flake.nix"
+  nothing_applied
+}
+
+@test "a repository edit that does not change the result is kept and the update goes on" {
+  export STUB_TOUCH_REPO=1
+  run_update
+  [ "$status" -eq 0 ]
+  grep -q 'edited meanwhile' "$FAKE/nix/flake.nix"
+  grep -q '^home-manager switch' "$STUB_LOG"
+}
+
+@test "an unknown package list is said in the question" {
+  stub_nix_store_queries
+  ask_update n
+  [[ "$output" == *"could not list"*"The package changes are unknown. [y/N]"* ]]
+}
+
+@test "the plan separates downgrades and the commands that really go away" {
+  planned_changes
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Will change: 1 upgraded, 1 downgraded, 1 added, 2 removed"* ]]
+  [[ "$output" == *"will downgrade"*"fzf 2.0 → 1.9"* ]]
+  # another package still brings docker-buildx: only navi leaves PATH
+  line="$(grep 'no longer on PATH' <<< "$output")"
+  [[ "$line" == *"navi"* && "$line" != *"docker-buildx"* && "$line" != *"-wrapped"* ]]
+}
+
+@test "a dirty preview does not claim that something was updated" {
+  echo x > "$FAKE/notes.txt"
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --allow-dirty
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"updated from a dirty"* ]]
+  [[ "$output" == *"would build with uncommitted changes"* ]]
+  [[ "$output" == *"--selection-diff"* ]]
+}
+
+@test "a dotfile edited during the build stops the update, although the list of files is the same" {
+  mv "$STUBS/chezmoi" "$STUBS/chezmoi.real"
+  cat > "$STUBS/chezmoi" <<STUB
+#!/usr/bin/env bash
+[[ " \$* " == *" diff "* ]] && { date +%N; exit 0; }
+exec "$STUBS/chezmoi.real" "\$@"
+STUB
+  chmod +x "$STUBS/chezmoi"
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"managed files"*"changed while the update was prepared"* ]]
+  nothing_applied
+}
+
+@test "the run log names the dotfiles that change, never their contents" {
+  mv "$STUBS/chezmoi" "$STUBS/chezmoi.real"
+  cat > "$STUBS/chezmoi" <<STUB
+#!/usr/bin/env bash
+[[ " \$* " == *" diff "* ]] && { echo "+token = synthetic-secret"; exit 0; }
+exec "$STUBS/chezmoi.real" "\$@"
+STUB
+  chmod +x "$STUBS/chezmoi"
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" != *synthetic-secret* ]]
+  log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log)"
+  grep -q 'dot_thing' "$log"
+  run -1 grep -rq 'synthetic-secret' "$SYS_UPDATE_STATE_DIR" "$BATS_TEST_TMPDIR/calls.log"
+}
+
+@test "a chezmoi status that fails later is never reported as already in sync" {
+  mv "$STUBS/chezmoi" "$STUBS/chezmoi.real"
+  cat > "$STUBS/chezmoi" <<STUB
+#!/usr/bin/env bash
+if [[ " \$* " == *" status "* ]]; then
+  n="\$(cat "$BATS_TEST_TMPDIR/n" 2>/dev/null || echo 0)"; echo \$((n + 1)) > "$BATS_TEST_TMPDIR/n"
+  ((n == 0)) || exit 1
+fi
+exec "$STUBS/chezmoi.real" "\$@"
+STUB
+  chmod +x "$STUBS/chezmoi"
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"the files to write are unknown"* && "$output" == *"how many files changed is unknown"* ]]
+  [[ "$output" != *"already in sync"* ]]
+}
+
+@test "S50b: a failed switch keeps a lock edited during the run, also when it had local edits before" {
+  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"mine"}}}}\n' > "$FAKE/nix/flake.lock"
+  failing_home_manager
+  export STUB_TOUCH_LOCK=1
+  run_update --allow-dirty
+  [ "$status" -eq 1 ]
+  grep -q '"rev":"foreign"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"left in place"* ]]
 }

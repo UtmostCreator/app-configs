@@ -194,7 +194,8 @@ setup() {
     ui_note error "log" "builder failed"
     ui_notes_report
   ' _ "$REPO_ROOT" "$UI_LOG_FILE"
-  [[ "$output" == *"FAIL  log"*"builder failed"* ]]
+  # the step itself passed, so this is no FAIL next to "0 error(s)"
+  [[ "$output" == *"WARN  log"*"builder failed"* && "$output" != *FAIL* ]]
 }
 
 @test "ui_run does not accumulate capture files" {
@@ -259,4 +260,19 @@ setup() {
     echo "rc=$?"
   ' _ "$REPO_ROOT"
   [ "$output" = "rc=1" ]
+}
+
+@test "a run log is private, and a log that cannot be written is said" {
+  [ "$(stat -c %a "$UI_LOG_FILE" 2>/dev/null || stat -f %Lp "$UI_LOG_FILE")" = 600 ]
+  run bash -c 'source "$1/ops/lib/update-ui.sh"; ui_init "$2/file/run.log"; ui_ok a b' _ "$REPO_ROOT" "$UI_LOG_FILE"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN  run log"*"not logged"* ]]
+}
+
+@test "without a terminal a long step prints a plain line, and leaves nothing running" {
+  run --separate-stderr bash -c 'source "$1/ops/lib/update-ui.sh"; ui_init ""; UI_TICK=0.05 UI_HEARTBEAT=0
+    ui_run "host build" sleep 0.2; ui_ok "host build" ready' _ "$REPO_ROOT"
+  [ "$status" -eq 0 ]
+  [[ "$stderr" == *"INFO  host build"*"still running, 0:0"* ]]
+  [[ "$output" != *"still running"* && "$output$stderr" != *$'\033'* && "$output$stderr" != *$'\r'* ]]
 }

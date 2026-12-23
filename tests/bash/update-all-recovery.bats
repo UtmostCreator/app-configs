@@ -53,7 +53,7 @@ STUB
 #!/usr/bin/env bash
 printf '%s %s\n' "$tool" "\$*" >> "\$STUB_LOG"
 case "$tool \$*" in
-  "nix flake update"*)    printf '{"nodes":{"nixpkgs":{"locked":{"rev":"new"}}}}\n' > "$FAKE/nix/flake.lock"
+  "nix flake update"*)    printf '{"nodes":{"nixpkgs":{"locked":{"rev":"new"}}}}\n' > "\${@: -1}/flake.lock"
                           [[ "\${FOREIGN_BRAVE:-0}" == 1 ]] && printf '{"version":"3.0.0"}\n' > "$FAKE/nix/packages/brave/release.json"
                           [[ "\${BUMP_CBM:-0}" == 1 ]] && printf '{"version":"9.9.9"}\n' > "$FAKE/nix/packages/codebase-memory-mcp/release.json" ;;
   "nix build"*)          [[ "\${FAIL_HOST_BUILD:-0}" == 1 ]] && exit 1

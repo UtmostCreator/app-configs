@@ -10,8 +10,9 @@
 #             is snapshotted or configured
 #   SNAPSHOT  dotfiles, flake.lock, Home Manager generation (pinned by a GC
 #             root), tool versions
-#   PREPARE   update pins, check the flake, build the host and, on apply, list
-#             the package changes (removals by name)
+#   PREPARE   in a private copy: update pins, check, build, list the changes
+#   CONFIRM   the only question. A no leaves everything as it was; a yes puts
+#             the new pins in the repository, unless it changed meanwhile
 #   ACTIVATE  apply dotfiles, switch and check the profile target.
 #             On failure the exit handler attempts guarded pin recovery.
 #             Dotfiles or the profile may have changed. Review the run log
@@ -30,7 +31,7 @@
 #
 # Usage:
 #   bash ops/update-all.sh                 # report only (default)
-#   bash ops/update-all.sh --apply         # update, with one confirmation
+#   bash ops/update-all.sh --apply         # update; asks once, after the build
 #   bash ops/update-all.sh --apply --yes   # unattended
 #   bash ops/update-all.sh --apply --dry-run   # preview: --dry-run wins
 #   bash ops/update-all.sh rollback        # recover supported parts of the last run
@@ -43,7 +44,7 @@
 #                     activation or cleanup. It wins over --apply in any order
 #                     (the wrappers put --apply first), and with rollback it
 #                     only shows what would be restored
-#   --yes, -y         skip the confirmation prompt
+#   --yes, -y         skip the question, never a safety check
 #   --allow-dirty     update even though the worktree has local changes
 #   --no-pull         never fast-forward the repo from its upstream
 #   --full-check      nix flake check --all-systems (every platform)
@@ -70,7 +71,7 @@
 #
 # Exit codes:
 #   0    success (warnings allowed); with --selection-diff: in sync
-#   1    a failed precondition or step, or an incomplete rollback; with
+#   1    a failed step, a no to the question or an incomplete rollback; with
 #        --selection-diff: nix missing or the declared state does not evaluate
 #   2    usage error (unknown argument, or a flag that does not fit)
 #   3    refused: bats test running against the real HOME or repository
@@ -102,6 +103,8 @@ fi
 # a new child and the reverse:
 #   - the child accepts --no-pull and --yes and the three variables above;
 #   - the child never pulls when SYS_UPDATE_REEXEC=1;
+#   - the --yes in <args> is the contract's, not the owner's: the child asks
+#     its question unless --yes is there twice;
 #   - the child adopts the parent's lock (the inherited flock descriptor 9, or
 #     the mkdir lock whose owner is this pid and that run id) and its run id,
 #     else it is a fresh run;
@@ -133,6 +136,8 @@ source "$REPO_ROOT/ops/lib/install-record.sh"
 source "$REPO_ROOT/ops/lib/update-ui.sh"
 # shellcheck source=ops/lib/chezmoi-source.sh
 source "$REPO_ROOT/ops/lib/chezmoi-source.sh"
+# shellcheck source=ops/lib/update-stage.sh
+source "$REPO_ROOT/ops/lib/update-stage.sh"
 # shellcheck source=ops/update-version-report.sh
 source "$REPO_ROOT/ops/update-version-report.sh"
 
@@ -159,6 +164,7 @@ LOCK_OWNED=0   # 1 only once this process has taken the lock itself
 # 1 only for a process that created the run record it writes to: report mode,
 # rollback and a refused run never write to a run's metadata.
 RUN_META_OWNED=0
+PREVIOUS_RUN=""
 # Where an apply is, for the EXIT handler: precheck, snapshot, prepare,
 # activate, verify, commit, maintain, checks, cleanup, summary.
 PHASE=precheck
@@ -334,6 +340,29 @@ restore_run_files() {
   return 0
 }
 
+# point_last_run <record>: moves the rollback pointer atomically (temp file and
+# rename), so a reader never sees a half-written one.
+point_last_run() {
+  { [[ ! -d "$STATE_DIR/last-run" ]] && printf '%s\n' "$1" > "$STATE_DIR/last-run.tmp.$$" \
+      && mv -f "$STATE_DIR/last-run.tmp.$$" "$STATE_DIR/last-run"; } 2>/dev/null && return 0
+  rm -f "$STATE_DIR/last-run.tmp.$$"
+  return 1
+}
+
+# A no, or an interrupt at the question. The run never happened: its record goes
+# and the pointer returns to the run before, which stays the one to roll back.
+# shellcheck disable=SC2329  # reached from on_exit
+cancel_run() {
+  printf '\nCancelled: nothing was installed. Your lock file, programs and dotfiles are as they were.\n'
+  [[ "$PULLED_FROM" =~ ^[0-9a-f]{7,64}$ ]] && printf '  The commits from git pull stay in the repository.\n'
+  [[ -n "${SNAPSHOT_DIR:-}" ]] && printf '  A dotfiles snapshot was taken and stays: %s\n' "$(tilde "$SNAPSHOT_DIR")"
+  RUN_META_OWNED=0
+  if [[ -n "$PREVIOUS_RUN" ]]; then point_last_run "$PREVIOUS_RUN" || { ui_warn "last-run" "still names this cancelled run"; return 0; }
+  else rm -f -- "$STATE_DIR/last-run"; fi
+  rm -f -- "$RUN_META" "$LOCK_BACKUP" "$RUN_DIR/$RUN_ID.brave.json"
+  rm -rf -- "${STATE_DIR:?}/gcroots/${RUN_ID:?}"
+}
+
 # What a failed or interrupted run leaves behind, by phase. Idempotent: the
 # EXIT trap is the only caller.
 # shellcheck disable=SC2329  # reached from on_exit
@@ -342,6 +371,7 @@ run_failed() {
   case "$PHASE" in
     snapshot) set_status failed:snapshot ;;
     prepare)  restore_run_files; set_status failed:prepare ;;
+    confirm)  cancel_run ;;
     activate) restore_run_files; set_status failed:activate
               printf '  Roll back with: sys-update rollback   (Home Manager generation %s)\n' "${HM_GEN_BEFORE:-unknown}" ;;
     verify)   set_status failed:verify
@@ -366,6 +396,7 @@ on_exit() {
   kill $(jobs -p) 2>/dev/null; wait 2>/dev/null
   # An interrupt during the snapshot leaves its stderr temp file behind.
   [[ -n ${SNAPSHOT_ERR:-} ]] && rm -f -- "$SNAPSHOT_ERR"
+  stage_remove
   if [[ "$RUN_META_OWNED" == 1 ]]; then
     ((rc == 0)) || run_failed
     meta_put exit_code "$rc" 2>/dev/null
@@ -381,12 +412,13 @@ trap 'exit 129' HUP
 trap 'exit 131' QUIT
 trap 'exit 141' PIPE
 
+YES_COUNT=0
 for arg in "$@"; do
   case "$arg" in
     rollback)      SUBCOMMAND="rollback"; DIFF_INCOMPATIBLE+=("$arg") ;;
     --apply)       MODE="apply" ;;
     --dry-run)     DRY_RUN=1 ;;
-    --yes|-y)      ASSUME_YES=1 ;;
+    --yes|-y)      ASSUME_YES=1; YES_COUNT=$((YES_COUNT + 1)) ;;
     --allow-dirty) ALLOW_DIRTY=1; DIFF_INCOMPATIBLE+=("$arg") ;;
     --no-pull)     DO_PULL=0 ;;
     --full-check)  FULL_CHECK=1; DIFF_INCOMPATIBLE+=("$arg") ;;
@@ -472,6 +504,9 @@ if [[ "$MODE" == "selection-diff" ]]; then
 fi
 
 [[ "$MODE" == apply || ( "$SUBCOMMAND" == rollback && "$DRY_RUN" != 1 ) ]] && acquire_lock
+# The parent of an adopted run added one --yes of its own, which is no answer to
+# the question asked after the build.
+[[ "$ADOPTED" == 1 ]] && ((YES_COUNT < 2)) && ASSUME_YES=0
 
 # ── rollback ────────────────────────────────────────────────────────────────
 # Takes the same exclusive lock as an apply (above): a rollback refused while
@@ -774,10 +809,16 @@ else
         if ! untracked_nix="$(git -C "$REPO_ROOT" ls-files --others --exclude-standard -- nix/ 2>/dev/null)"; then
           precheck_fail "flake" "could not check for untracked files under nix/"
         elif [[ -n "$untracked_nix" ]]; then
-          precheck_fail "flake" "Git-backed flakes omit untracked files under nix/; run: git add ${untracked_nix//$'\n'/ }"
+          _nix_files=""
+          while IFS= read -r _nix_file; do _nix_files+=" $(printf '%q' "$_nix_file")"; done <<< "$untracked_nix"
+          precheck_fail "flake" "Git-backed flakes omit untracked files under nix/; if these are yours, run: git -C $(printf '%q' "$REPO_ROOT") add --$_nix_files"
         fi
         ui_warn "worktree" "$GIT_MODIFIED modified, $GIT_UNTRACKED untracked — updating anyway (--allow-dirty)"
-        ui_note warn git "updated from a dirty worktree: $GIT_MODIFIED modified, $GIT_UNTRACKED untracked"
+        if [[ "$MODE" == apply ]]; then ui_note warn git "updated from a dirty worktree: $GIT_MODIFIED modified, $GIT_UNTRACKED untracked"
+        else
+          _dirty_names="$(git -C "$REPO_ROOT" diff --name-only HEAD 2>/dev/null | awk 'NR <= 5 { printf "%s%s", sep, $0; sep = ", " } END { if (NR > 5) printf " and %d more", NR - 5 }')"
+          ui_note warn git "would build with uncommitted changes: $GIT_MODIFIED modified${_dirty_names:+ ($_dirty_names)}; $GIT_UNTRACKED untracked are left out"
+        fi
         DO_PULL=0
       else
         precheck_fail "worktree" "$((GIT_MODIFIED + GIT_UNTRACKED)) uncommitted changes ($GIT_MODIFIED modified, $GIT_UNTRACKED untracked)"
@@ -866,7 +907,7 @@ if have chezmoi; then
   elif [[ "$CHEZMOI_SOURCE_STATE" == other ]]; then
     ui_warn "managed files" "--apply will refuse: chezmoi is configured for $CHEZMOI_SOURCE_PATH; run sys-update from that checkout"
   fi
-  # A failing `chezmoi status` is not "no local edits": it means unknown.
+  # A failing `chezmoi status` is not "no conflicting local edits": it means unknown.
   if _chezmoi_status="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} status 2>/dev/null)"; then
     chezmoi_collect_conflicts "$_chezmoi_status"
   else
@@ -880,14 +921,14 @@ if have chezmoi; then
   if [[ "$CHEZMOI_STATUS_OK" == 0 ]]; then
     :   # already reported above
   elif [[ "${#CHEZMOI_CONFLICTS[@]}" -eq 0 ]]; then
-    ui_ok "managed files" "no local edits"
+    ui_ok "managed files" "no conflicting local edits"
   elif [[ "$CHEZMOI_FORCE" == 1 ]]; then
     ui_warn "managed files" "${#CHEZMOI_CONFLICTS[@]} hand-edited, will be overwritten (--force): ${CHEZMOI_CONFLICTS[*]}"
     ui_note warn chezmoi "overwrote local edits to: ${CHEZMOI_CONFLICTS[*]}"
   elif [[ "$MODE" == "apply" ]]; then
-    precheck_fail "managed files" "${#CHEZMOI_CONFLICTS[@]} edited since chezmoi wrote them: ${CHEZMOI_CONFLICTS[*]}"
+    precheck_fail "managed files" "${#CHEZMOI_CONFLICTS[@]} edited or deleted since chezmoi wrote them: ${CHEZMOI_CONFLICTS[*]}"
   else
-    ui_warn "managed files" "${#CHEZMOI_CONFLICTS[@]} edited since chezmoi wrote them: ${CHEZMOI_CONFLICTS[*]}"
+    ui_warn "managed files" "${#CHEZMOI_CONFLICTS[@]} edited or deleted since chezmoi wrote them: ${CHEZMOI_CONFLICTS[*]}"
   fi
 fi
 
@@ -930,15 +971,7 @@ if [[ "$PRECHECK_FAILED" == 1 ]]; then
   exit 1
 fi
 
-# ── 2. PLAN / confirmation ──────────────────────────────────────────────────
-
-if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then
-  printf '\nUpdate everything (flake inputs, Home Manager, chezmoi, mise) on host=%s? [y/N] ' "$HOST_PROFILE"
-  read -r ans
-  [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted: nothing was changed."; exit 1; }
-fi
-
-# ── 2b. PULL ────────────────────────────────────────────────────────────────
+# ── 2. PULL ────────────────────────────────────────────────────────────────
 # Before the snapshot and before anything is configured: if the pull brings in
 # a newer updater, the run restarts in it (see the re-exec contract at the top),
 # so the PRECHECK that gated this run is repeated by the code that will run it.
@@ -955,6 +988,10 @@ reexec_updated() {
   ui_err "git pull" "cannot restart the updated updater (exec failed)"
   exit 1
 }
+
+if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then
+  ui_info "question" "comes after the build; nothing is installed before you say yes"
+fi
 
 if [[ "$MODE" == "apply" && "$DO_PULL" == 1 ]]; then
   PHASE=pull
@@ -979,6 +1016,7 @@ fi
 
 HM_PKGS_BEFORE=""; PROFILE_PKGS_BEFORE=""; MISE_BEFORE=""; MISE_OK=0
 HM_GEN_BEFORE=""; HM_PATH_BEFORE=""; SNAPSHOT_DIR=""; BUILD_OUT=""
+PLAN_REMOVED=unknown
 # The snapshot script's stderr file; on_exit removes it if the run stops mid-snapshot.
 SNAPSHOT_ERR=""
 
@@ -1085,13 +1123,18 @@ if [[ "$MODE" == "apply" ]]; then
   # The pointer moves only now, once the record is complete, and atomically
   # (temp file + rename): a reader never sees a half-written or premature one.
   meta_put status started || meta_failed status
-  if ! { [[ ! -d "$STATE_DIR/last-run" ]] && printf '%s\n' "$RUN_META" > "$STATE_DIR/last-run.tmp.$$" \
-         && mv -f "$STATE_DIR/last-run.tmp.$$" "$STATE_DIR/last-run"; } 2>/dev/null; then
-    rm -f "$STATE_DIR/last-run.tmp.$$"
+  [[ -f "$STATE_DIR/last-run" ]] && PREVIOUS_RUN="$(sed -n 1p "$STATE_DIR/last-run")"
+  if ! point_last_run "$RUN_META"; then
     ui_err "last-run" "cannot write $(tilde "$STATE_DIR/last-run") — refusing to apply without a rollback pointer"
     exit 1
   fi
 
+  PHASE=prepare
+fi
+
+# Only once this run goes ahead: a cancelled one removes nothing older.
+prune_old_runs() {
+  local old_meta old_id old_file old_root
   # Keep the last N runs. Logs are cheap, but not unbounded. Everything a run
   # owns is named "<run id>.*"; the run last-run points at is never pruned.
   KEEP_RUNS="${SYS_UPDATE_KEEP_RUNS:-20}"
@@ -1113,8 +1156,7 @@ if [[ "$MODE" == "apply" ]]; then
     [[ -n "$old_root" ]] && rm -rf -- "$old_root"
   done < <(find "$STATE_DIR/gcroots" -mindepth 1 -maxdepth 1 -type d \
     -mtime "+$((10#$GCROOT_KEEP_DAYS))" ! -name "$RUN_ID" -print0 2>/dev/null)
-  PHASE=prepare
-fi
+}
 
 # ── 4. PREPARE ────────────────────────────────────────────────────────────────
 
@@ -1143,12 +1185,42 @@ elif [[ "$DO_PULL" != 1 && "$GIT_STATE" != "no-repo" ]]; then
   ui_skip "git pull" "$_pull_why"
 fi
 
+# update_file_key <repo-relative path>: the run-record key of the hash this
+# run recorded after writing that file.
+update_file_key() {
+  case "$1" in
+    nix/flake.lock) echo flake_lock_hash_written ;;
+    nix/packages/brave/release.json) echo brave_release_hash_written ;;
+  esac
+}
+
+# chezmoi_plan: sets CHEZMOI_LIST (what chezmoi would write now, or "unknown")
+# and CHEZMOI_SEEN, that list with a hash of the contents, to notice a change.
+# Only the hash is kept: the contents can be private.
+chezmoi_plan() {
+  CHEZMOI_LIST=""; CHEZMOI_SEEN=""
+  have chezmoi || return 0
+  CHEZMOI_LIST="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} status 2>/dev/null)" || CHEZMOI_LIST=unknown
+  CHEZMOI_SEEN="$CHEZMOI_LIST $(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} diff --no-pager 2>/dev/null | git hash-object --stdin)"
+}
+
 # flake inputs --------------------------------------------------------------
 lock_inputs() {
   [[ -f "$1" ]] && have jq || return 0
   jq -r '.nodes | to_entries[] | [.key, (.value.locked.rev // .value.locked.narHash // "")] | @tsv' "$1" 2>/dev/null
 }
 LOCK_BEFORE="$(lock_inputs "$REPO_ROOT/nix/flake.lock")"
+
+# Everything up to the question works on this copy (ops/lib/update-stage.sh).
+# A preview runs nothing, so it names the repository itself.
+STAGE="$REPO_ROOT"
+if [[ "$MODE" == apply ]]; then
+  if ! FINGERPRINT="$(repo_fingerprint "$REPO_ROOT" "${UPDATE_FILES[@]}")" || ! stage_create "$REPO_ROOT"; then
+    ui_err "private copy" "cannot copy the repository to ${TMPDIR:-/tmp}"
+    update_failed "Nothing was changed."; exit 1
+  fi
+  STAGE="$STAGE_DIR"
+fi
 
 # Record a writer's output hash even on step failure when available.
 # restore_guarded checks this hash or uses its interrupted-writer fallback.
@@ -1168,12 +1240,12 @@ record_writer_started() {
   meta_put "$1" 1 || meta_failed "$1"
 }
 
-record_writer_started flake_lock_writer_started
-run_step "flake inputs" nix flake update --flake "$REPO_ROOT/nix"; FLAKE_UPDATE_RC=$?
-record_written_hash flake_lock_hash_written "$REPO_ROOT/nix/flake.lock"
-if [[ "$FLAKE_UPDATE_RC" == 0 ]]; then
+run_step "flake inputs" nix flake update --flake "$STAGE/nix"; FLAKE_UPDATE_RC=$?
+if [[ "$FLAKE_UPDATE_RC" == 0 && "$MODE" == apply ]] && grep -qF -- "$STAGE" "$STAGE/nix/flake.lock" 2>/dev/null; then
+  step_fail "flake inputs" "the new lock file names the private copy, which is deleted after the run"
+elif [[ "$FLAKE_UPDATE_RC" == 0 ]]; then
   if [[ "$MODE" == "apply" ]]; then
-    LOCK_AFTER="$(lock_inputs "$REPO_ROOT/nix/flake.lock")"
+    LOCK_AFTER="$(lock_inputs "$STAGE/nix/flake.lock")"
     if [[ -n "$LOCK_BEFORE" && -n "$LOCK_AFTER" ]]; then
       read -r _ n_up n_add n_rm _ <<< "$(package_delta "$LOCK_BEFORE" "$LOCK_AFTER" | grep '^summary' | tr '\t' ' ')"
       if (( n_up + n_add + n_rm == 0 )); then ui_ok "flake inputs" "already current"
@@ -1191,9 +1263,7 @@ fi
 # the binary lock alongside flake inputs so browser security updates continue.
 if [[ "$STEP_FAILED" == 0 && "$HOST_PROFILE" == linux-desktop ]] \
   && [[ -f "$REPO_ROOT/nix/packages/brave/release.json" ]]; then
-  record_writer_started brave_release_writer_started
-  run_step "Brave release" bash "$REPO_ROOT/ops/update-brave.sh"; BRAVE_UPDATE_RC=$?
-  record_written_hash brave_release_hash_written "$REPO_ROOT/nix/packages/brave/release.json"
+  run_step "Brave release" bash "$STAGE/ops/update-brave.sh"; BRAVE_UPDATE_RC=$?
   if [[ "$BRAVE_UPDATE_RC" == 0 ]]; then
     [[ "$MODE" == apply ]] && ui_ok "Brave release" "official stable release checked"
   else
@@ -1203,7 +1273,7 @@ fi
 
 # flake check ---------------------------------------------------------------
 if [[ "$STEP_FAILED" == 0 ]]; then
-  CHECK_ARGS=("$REPO_ROOT/nix")
+  CHECK_ARGS=("$STAGE/nix")
   [[ "$FULL_CHECK" == 1 ]] && CHECK_ARGS=(--all-systems "${CHECK_ARGS[@]}")
   if run_step "flake check" nix flake check "${CHECK_ARGS[@]}"; then
     ui_scan_warnings
@@ -1232,7 +1302,7 @@ if [[ "$STEP_FAILED" == 0 ]]; then
   # below; the flake check above and CI keep evaluating the committed default.
   # An invalid selection fails this build, before anything is activated.
   selection_args
-  if run_step "host build" nix build --no-link "$REPO_ROOT/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}; then
+  if run_step "host build" nix build --no-link "$STAGE/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}; then
     [[ "$MODE" == apply ]] && ui_ok "host build" "$HOST_PROFILE ready to activate"
   else
     step_fail "host build" "build failed — dotfiles and active generation were not changed"
@@ -1246,7 +1316,7 @@ if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
   # Fail closed: a build that exits non-zero, prints nothing or names a path
   # that is not a directory cannot be checked for collisions, so it stops here.
   BUILD_OUT=""
-  if _build_paths="$(nix build --no-link --print-out-paths "$REPO_ROOT/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null)"; then
+  if _build_paths="$(nix build --no-link --print-out-paths "$STAGE/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null)"; then
     BUILD_OUT="$(printf '%s\n' "$_build_paths" | tail -n1)"
   fi
   if [[ -z "$BUILD_OUT" || ! -d "$BUILD_OUT" ]]; then
@@ -1263,14 +1333,89 @@ fi
 
 if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
   if [[ "$HOST_PROFILE" == macos ]]; then _active="${DARWIN_BEFORE:-}"; else _active="$HM_PATH_BEFORE"; fi
+  ui_section "Plan"
   report_planned_changes "$_active" "$BUILD_OUT"
+  chezmoi_plan; CHEZMOI_PLAN="$CHEZMOI_SEEN"
+  if [[ "$CHEZMOI_LIST" == unknown ]]; then ui_warn "managed files" "chezmoi status failed; the files to write are unknown"
+  else ui_info "managed files" "$(grep -c '^.[^ ]' <<< "$CHEZMOI_LIST" || true) to write"; fi
+  ui_info "not listed" "new versions from mise and nix profile$([[ "$HOST_PROFILE" == macos ]] && echo ' and Homebrew'); they come after this step"
+elif [[ "$MODE" == report ]]; then
+  ui_info "removals" "not known in this preview; to see them, run: sys-update --selection-diff"
 fi
+
+# ── 4b. CONFIRM ─────────────────────────────────────────────────────────────
+
+confirm_plan() {
+  local ask="Install this version?" ans=""
+  [[ "$ASSUME_YES" == 1 ]] && return 0
+  case "$PLAN_REMOVED" in
+    0) ;;
+    1) ask+=" 1 package entry will be removed." ;;
+    unknown) ask+=" The package changes are unknown." ;;
+    *) ask+=" $PLAN_REMOVED package entries will be removed." ;;
+  esac
+  # Keep the build while the question waits: a garbage collection may run.
+  run_step "gc root" nix-store --realise "$BUILD_OUT" --add-root "$GCROOT_DIR/next" \
+    || ui_warn "gc root" "cannot pin the new version; a garbage collection now could remove it"
+  PHASE=confirm
+  printf '\n%s [y/N] ' "$ask"
+  read -r ans
+  # A cancel ends in cancel_run (on_exit), like an interrupt here.
+  [[ "$ans" == y || "$ans" == Y ]] || exit 1
+  printf '\n'
+  PHASE=prepare
+}
+
+# write_pins: puts the pins that were built and shown into the repository.
+# What is applied must be what was shown, so it stops when somebody changed the
+# pins, the managed files or the build result meanwhile. --yes does not skip it.
+write_pins() {
+  local file backup key now out recheck=0 write=()
+  for file in "${UPDATE_FILES[@]}"; do
+    case "$file" in nix/flake.lock) backup="$LOCK_BACKUP" ;; *) backup="$RUN_DIR/$RUN_ID.brave.json" ;; esac
+    if [[ ! -f "$STAGE/$file" ]] || cmp -s -- "$STAGE/$file" "$backup"; then
+      # Not changed by this run; an edit by somebody else can still change the build.
+      if [[ -f "$backup" ]] && ! cmp -s -- "$backup" "$REPO_ROOT/$file"; then recheck=1; fi
+      continue
+    fi
+    if [[ -e "$REPO_ROOT/$file" || -f "$backup" ]] && ! cmp -s -- "$backup" "$REPO_ROOT/$file"; then
+      step_fail "$file" "changed while the update was prepared; it was kept. Run sys-update again"
+      return
+    fi
+    write+=("$file")
+  done
+  chezmoi_plan
+  if [[ "$CHEZMOI_SEEN" != "$CHEZMOI_PLAN" ]]; then
+    step_fail "managed files" "changed while the update was prepared. Run sys-update again"
+    return
+  fi
+  for file in ${write[@]+"${write[@]}"}; do
+    key="$(update_file_key "$file")"
+    record_writer_started "${key/hash_written/writer_started}"
+    if ! cp -- "$STAGE/$file" "$REPO_ROOT/$file.tmp.$$" || ! mv -f -- "$REPO_ROOT/$file.tmp.$$" "$REPO_ROOT/$file"; then
+      rm -f -- "$REPO_ROOT/$file.tmp.$$"
+      step_fail "$file" "cannot be written"
+      return
+    fi
+    record_written_hash "$key" "$REPO_ROOT/$file"
+  done
+  # The same files give the same build. If others were edited meanwhile, ask Nix.
+  if ! now="$(repo_fingerprint "$REPO_ROOT" "${UPDATE_FILES[@]}")" || [[ "$recheck" == 1 || "$now" != "$FINGERPRINT" ]]; then
+    out="$(nix build --no-link --print-out-paths "$REPO_ROOT/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null | tail -n1)"
+    [[ "$out" == "$BUILD_OUT" ]] \
+      || step_fail "repository" "was edited while the update was prepared, and the result no longer matches the plan. Run sys-update again"
+  fi
+}
 
 # ── 5. ACTIVATE ────────────────────────────────────────────────────────────
 # Activation has not started. On failure the exit handler attempts guarded
 # recovery of flake.lock and the Brave release file.
 if [[ "$STEP_FAILED" == 1 ]]; then update_failed "Nothing was activated."; exit 1; fi
 if [[ "$MODE" == "apply" ]]; then
+  confirm_plan
+  write_pins
+  if [[ "$STEP_FAILED" == 1 ]]; then update_failed "Nothing was activated."; exit 1; fi
+  prune_old_runs
   phase_status prepared
   # Recorded before anything is applied: rollback reads it to know the profile
   # may have moved. PHASE is still "prepare", so a failed write restores the lock.
@@ -1294,15 +1439,21 @@ check_activated_target() {
 # chezmoi -------------------------------------------------------------------
 if [[ "$STEP_FAILED" == 0 ]] && have chezmoi; then
   chezmoi_source_set "$REPO_ROOT"
-  PENDING="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} status 2>/dev/null | grep -c . || true)"
+  if PENDING="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} status 2>/dev/null)"; then
+    _pending_files="$PENDING"
+    PENDING="$(grep -c . <<< "$PENDING" || true)"
+  else
+    PENDING=unknown; _pending_files="chezmoi status failed"
+  fi
   CHEZMOI_ARGS=()
   [[ "${#CHEZMOI_SOURCE_ARGS[@]}" -gt 0 ]] && CHEZMOI_ARGS+=("${CHEZMOI_SOURCE_ARGS[@]}")
   CHEZMOI_ARGS+=(apply --no-tty)
   [[ "$CHEZMOI_FORCE" == 1 ]] && CHEZMOI_ARGS+=(--force)
-  # Log the proposed changes before applying them.
-  [[ "$MODE" == "apply" ]] && { ui_log_only ""; ui_log_only "\$ chezmoi diff"; chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} diff >> "${UI_LOG:-/dev/null}" 2>&1 || true; }
+  # Log which files change before applying them, not their contents: those can
+  # be private, and a log gets shared. "chezmoi diff" shows them before a run.
+  [[ "$MODE" == "apply" ]] && { ui_log_only ""; ui_log_only "\$ chezmoi status"; ui_log_only "$_pending_files"; }
   if run_step "chezmoi" chezmoi "${CHEZMOI_ARGS[@]}"; then
-    [[ "$MODE" == "apply" ]] && ui_ok "chezmoi" "$( ((PENDING > 0)) && echo "$PENDING file(s) applied" || echo 'already in sync')"
+    [[ "$MODE" == "apply" ]] && ui_ok "chezmoi" "$(case "$PENDING" in unknown) echo 'applied; how many files changed is unknown (chezmoi status failed)' ;; 0) echo 'already in sync' ;; *) echo "$PENDING file(s) applied" ;; esac)"
   else
     # Without --force chezmoi stops at a target that was edited by hand; that
     # is a conflict worth surfacing, not something to steamroll.
@@ -1431,15 +1582,6 @@ fi
 # ── 7. COMMIT ───────────────────────────────────────────────────────────────
 # Attempt to commit changed pins after activation and any enabled gate.
 # Uncommitted changes can trip the next run's dirty-worktree check.
-
-# update_file_key <repo-relative path>: the run-record key of the hash this
-# run recorded after writing that file.
-update_file_key() {
-  case "$1" in
-    nix/flake.lock) echo flake_lock_hash_written ;;
-    nix/packages/brave/release.json) echo brave_release_hash_written ;;
-  esac
-}
 
 if [[ "$MODE" == "apply" ]]; then
   PHASE=commit

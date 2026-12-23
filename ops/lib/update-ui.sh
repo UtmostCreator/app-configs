@@ -18,6 +18,7 @@ UI_VERBOSE=0
 UI_DRY_RUN=0
 UI_PROGRESS=0        # live "still running" line for captured steps (TTY only)
 UI_TICK=1            # seconds between progress redraws
+UI_HEARTBEAT=30      # without a terminal: seconds between "still running" lines
 UI_COUNT_OK=0
 UI_COUNT_WARN=0
 UI_COUNT_ERR=0
@@ -36,7 +37,13 @@ ui_init() {
   UI_NOTES=()
   if [[ -n "$UI_LOG" ]]; then
     mkdir -p "$(dirname "$UI_LOG")" 2>/dev/null || true
-    : > "$UI_LOG" 2>/dev/null || UI_LOG=""
+    # Private: a log holds command output, which can name personal files.
+    if ! (umask 077; : > "$UI_LOG") 2>/dev/null; then
+      printf 'WARN  run log  cannot write %s; this run is not logged\n' "$UI_LOG" >&2
+      UI_LOG=""
+    else
+      chmod 600 "$UI_LOG" 2>/dev/null || true
+    fi
   fi
   UI_LAST_LOG="${UI_LAST_LOG:-}"
   if [[ -t 1 ]]; then UI_PROGRESS=1; else UI_PROGRESS=0; fi
@@ -108,12 +115,15 @@ ui_run() {
       # $$ is the shell that runs the update: inside the forked ticker $PPID
       # would name that shell's parent, which can outlive a killed updater.
       _ui_progress "$label" "$tmp" "$$" & ticker=$!
+    else
+      _ui_heartbeat "$label" "$$" 3>&- & ticker=$!
     fi
     "$@" > "$tmp" 2>&1 < /dev/null
     status=$?
     if [[ -n "$ticker" ]]; then
-      kill "$ticker" 2>/dev/null; wait "$ticker" 2>/dev/null
-      printf '\r\033[K'
+      kill "$ticker" 2>/dev/null || true
+      wait "$ticker" 2>/dev/null || true
+      if [[ "$UI_PROGRESS" == 1 ]]; then printf '\r\033[K'; fi
     fi
   fi
   [[ -n "$UI_LOG" ]] && cat "$tmp" >> "$UI_LOG"
@@ -152,6 +162,21 @@ _ui_progress() {
   done
 }
 
+# _ui_heartbeat <label> <pid>: the same without a terminal (a pipe, a timer, an
+# agent): one plain line every UI_HEARTBEAT seconds on stderr (ADR-0083 rule 8).
+# It sleeps in short steps with its output closed, so nothing waits for it.
+_ui_heartbeat() {
+  local label="$1" watched="${2:-}" start=$SECONDS next elapsed
+  [[ "$watched" =~ ^[0-9]+$ ]] || return 1
+  next=$UI_HEARTBEAT
+  while sleep "$UI_TICK" >/dev/null 2>&1 && kill -0 "$watched" 2>/dev/null; do
+    elapsed=$((SECONDS - start))
+    ((elapsed >= next)) || continue
+    printf '  INFO  %-*s still running, %d:%02d\n' "$UI_LABEL_WIDTH" "$label" $((elapsed / 60)) $((elapsed % 60)) >&2
+    next=$((elapsed + UI_HEARTBEAT))
+  done
+}
+
 # ui_note <severity> <source> <message> — queued for the end-of-run block.
 ui_note() {
   local sev="$1" src="$2"; shift 2
@@ -183,7 +208,9 @@ ui_notes_report() {
   for entry in "${UI_NOTES[@]}"; do
     IFS=$'\t' read -r sev src msg <<< "$entry"
     case "$sev" in
-      error) _ui_line "$UI_C_ERR"  "FAIL" "$src" "$msg" ;;
+      # Only the output of steps that succeeded is scanned. FAIL here would
+      # contradict the step's own OK, the error count and the exit code.
+      error) _ui_line "$UI_C_WARN" "WARN" "$src" "the step passed, but its output has an error: $msg" ;;
       warn)  _ui_line "$UI_C_WARN" "WARN" "$src" "$msg" ;;
       *)    _ui_line "$UI_C_DIM"  "INFO" "$src" "$msg" ;;
     esac
@@ -194,6 +221,6 @@ ui_notes_report() {
 ui_counts_line() {
   printf '%d ok · %d warning(s) · %d error(s) · %d skipped' \
     "$UI_COUNT_OK" "$UI_COUNT_WARN" "$UI_COUNT_ERR" "$UI_COUNT_SKIP"
-  [[ "${#UI_NOTES[@]}" -gt 0 ]] && printf ' · %d note(s)' "${#UI_NOTES[@]}"
+  [[ "${#UI_NOTES[@]}" -gt 0 ]] && printf ' · %d listed under Warnings' "${#UI_NOTES[@]}"
   return 0
 }

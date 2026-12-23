@@ -146,3 +146,16 @@ report() {
   [[ "$output" == *"$long-new 2.0"* ]]
   [[ "$output" == *"$long-old 3.0"* ]]
 }
+
+@test "the plan: an empty version is no downgrade, and past 15 names the log has them all" {
+  run bash -c '
+    source "$1/ops/lib/update-ui.sh"; source "$1/ops/update-version-report.sh"; ui_init "$2"
+    closure_packages() { if [ "$1" = old ]; then printf "foo\t\nbar\t2.0\n"; else printf "foo\t1.0\nbar\t1.0\n"; seq -f "new%g	1" 1 17; fi; }
+    report_planned_changes old new
+  ' _ "$REPO_ROOT" "$BATS_TEST_TMPDIR/run.log"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"1 upgraded, 1 downgraded, 17 added, 0 removed"* ]]
+  [[ "$output" == *"bar 2.0 → 1.0"* && "$output" != *"foo  →"* ]]
+  [[ "$output" == *"and 2 more (all: sys-update-log)"* ]]
+  grep -q 'all, added:.*new9' "$BATS_TEST_TMPDIR/run.log"
+}

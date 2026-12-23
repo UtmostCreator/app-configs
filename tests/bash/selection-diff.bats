@@ -209,6 +209,16 @@ refute_log() {
     [[ "$output" == *'"chezmoi": {"status": "pending", "reason": "conflicts_present"}'* ]]
 }
 
+@test "a merged (modify_) file edited here is a change, not a conflict, as in sys-update" {
+    install_gen committed
+    chz 'MM .claude/settings.json\n'
+    export STUB_CHEZMOI_MODIFY=.claude/settings.json
+    sd --selection-diff
+    [ "$status" -eq 10 ]
+    [[ "$output" == *".claude/settings.json"*"keeps your edits"* ]]
+    [[ "$output" != *"CONFLICT ("* ]]
+}
+
 @test "a conflict together with an add is still 11" {
     install_gen work-nomedia
     write_sel 'profile = "work"\n'

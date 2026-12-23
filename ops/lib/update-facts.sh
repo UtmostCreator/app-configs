@@ -224,8 +224,9 @@ classify_warning() {
       printf 'warn\tnpm\tincompatible peer dependency reported during install (see the run log)\n'
       return 0 ;;
     *"Git tree"*"is dirty"*)
-      printf 'info\tgit\tbuilt from a dirty worktree (--allow-dirty was given)\n'
-      return 0 ;;
+      # Nix says this about every new lock file, and about the updater's private
+      # copy. The updater reports a dirty repository itself.
+      return 1 ;;
     *"error:"*)
       printf 'error\tlog\t%s\n' "${line#*error: }"
       return 0 ;;

@@ -115,7 +115,7 @@ dirty_it() {
   mkdir -p "$FAKE/nix/modules"; printf '{ }\n' > "$FAKE/nix/modules/new.nix"
   run bash "$FAKE/ops/update-all.sh" --apply --yes --allow-dirty
   [ "$status" -ne 0 ]
-  [[ "$output" == *"git add nix/modules/new.nix"* ]]
+  [[ "$output" == *"if these are yours, run: git -C "*" add -- nix/modules/new.nix"* ]]
 }
 
 @test "under bats a clean apply against the real HOME is refused before mutation" {
@@ -172,7 +172,7 @@ STUB
   stub_chezmoi
   export CHEZMOI_STATUS='MM .gitconfig'
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
-  [[ "$output" == *"1 edited since chezmoi wrote them: .gitconfig"* ]]
+  [[ "$output" == *"1 edited or deleted since chezmoi wrote them: .gitconfig"* ]]
 }
 
 @test "a modify_ target is not a conflict: chezmoi merges it without prompting" {
@@ -180,8 +180,15 @@ STUB
   export CHEZMOI_STATUS='MM .claude/settings.json'
   export CHEZMOI_MODIFY_TARGETS='.claude/settings.json'
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
-  [[ "$output" != *"edited since chezmoi wrote them"* ]]
-  [[ "$output" == *"managed files"*"no local edits"* ]]
+  [[ "$output" != *"edited or deleted since chezmoi wrote them"* ]]
+  [[ "$output" == *"managed files"*"no conflicting local edits"* ]]
+}
+
+@test "a managed file deleted by hand is a conflict: chezmoi apply would stop there" {
+  stub_chezmoi
+  export CHEZMOI_STATUS='DA .gitconfig'
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  [[ "$output" == *"1 edited or deleted since chezmoi wrote them: .gitconfig"* ]]
 }
 
 @test "modify_ targets are dropped but plain conflicts beside them still count" {
@@ -189,7 +196,7 @@ STUB
   export CHEZMOI_STATUS=$'MM .claude/settings.json\nMM .gitconfig\nMM .config/Code/User/settings.json'
   export CHEZMOI_MODIFY_TARGETS='.claude/settings.json .config/Code/User/settings.json'
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
-  [[ "$output" == *"1 edited since chezmoi wrote them: .gitconfig"* ]]
+  [[ "$output" == *"1 edited or deleted since chezmoi wrote them: .gitconfig"* ]]
   [[ "$output" != *"wrote them: .claude"* ]]
   [[ "$output" != *"Code/User/settings.json"*"edited"* ]]
 }
@@ -393,5 +400,5 @@ host_file_fixture() { # host_file_fixture <value> <hostProfile-line> <gui-line>
   run env BASH_ENV="$BATS_TEST_TMPDIR/old-bash" PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --allow-dirty
   [ "$status" -ne 0 ]
   [[ "$output" == *"nix/extra.nix"* ]]
-  [[ "$output" == *"1 edited since chezmoi wrote them: folder/file name"* ]]
+  [[ "$output" == *"1 edited or deleted since chezmoi wrote them: folder/file name"* ]]
 }

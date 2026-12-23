@@ -4,6 +4,7 @@
 # prints $STUB_CHEZMOI_SOURCE_PATH (the configured source dir), or nothing.
 printf 'chezmoi %s\n' "$*" >>"$STUB_LOG"
 case " $* " in
+  *" source-path "*"/${STUB_CHEZMOI_MODIFY:-none} ") printf '/src/modify_x\n' ;;
   *" source-path "*) [ -z "${STUB_CHEZMOI_SOURCE_PATH:-}" ] || printf '%s\n' "$STUB_CHEZMOI_SOURCE_PATH" ;;
   *" status "*)
     if [ -n "${STUB_CHEZMOI_STATUS_FAIL:-}" ]; then

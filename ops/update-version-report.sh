@@ -44,11 +44,38 @@ closure_packages() {
   printf '%s' "$all"
 }
 
-# report_planned_changes <active generation> <built generation>: one line of
-# counts and the removed names, before activation. A list that fails is a
-# warning; the update goes on.
+# _uvr_commands <generation>: the commands it puts on PATH, without the hidden
+# .name-wrapped helpers. Fails when it has
+# no command directory to look at.
+_uvr_commands() {
+  local dir found=0
+  for dir in "$1"/home-path/bin "$1"/sw/bin "$1"/etc/profiles/per-user/*/bin; do
+    [[ -d "$dir" ]] || continue
+    found=1
+    ls "$dir" || return 1
+  done
+  ((found == 1))
+}
+
+# _uvr_join <label>: "a, b, c" from lines. Past 15 names it says how many more,
+# and the run log gets them all.
+_uvr_join() {
+  local all; all="$(cat)"
+  awk 'NF { n++; if (n <= 15) { printf "%s%s", sep, $0; sep = ", " } }
+       END { if (n > 15) printf " and %d more (all: sys-update-log)", n - 15 }' <<< "$all"
+  if [[ "$(grep -c . <<< "$all")" -gt 15 ]]; then ui_log_only "all, $1: ${all//$'\n'/ }"; fi
+}
+
+# report_planned_changes <active generation> <built generation>: counts, then
+# the names that matter for a decision, before activation. A list that fails is
+# a warning. Sets PLAN_REMOVED to the number of removals, or to "unknown".
+# A removed package entry is not always a lost program: another package can
+# bring the same command, so the commands on PATH are compared separately. PATH
+# is all this checks: Docker, for example, finds its plugins without it.
+# shellcheck disable=SC2034  # PLAN_REMOVED is read by ops/update-all.sh
 report_planned_changes() {
-  local before after delta up add rm
+  local before after delta up add rm down=0 name old new downs="" lost
+  PLAN_REMOVED=unknown
   if [[ -z "$1" ]]; then
     ui_skip "package changes" "no previous generation to compare with"
     return 0
@@ -59,8 +86,24 @@ report_planned_changes() {
   fi
   delta="$(package_delta "$before" "$after")"
   IFS=$'\t' read -r _ up add rm _ <<< "$(grep '^summary' <<< "$delta")"
-  ui_info "package changes" "Will change: $up upgraded, $add added, $rm removed"
+  PLAN_REMOVED="$rm"
+  # An empty version cannot be compared; awk keeps its column, read would not.
+  while IFS=$'\t' read -r name old new; do
+    [[ "$(printf '%s\n%s\n' "$old" "$new" | sort -V 2>/dev/null | head -n1)" == "$new" ]] || continue
+    down=$((down + 1)); downs+="$name $old → $new"$'\n'
+  done < <(awk -F '\t' '$1 == "upgraded" && $3 != "" && $4 != "" { print $2 "\t" $3 "\t" $4 }' <<< "$delta")
+  ui_info "package changes" "Will change: $((up - down)) upgraded, $( ((down == 0)) || printf '%s downgraded, ' "$down")$add added, $rm removed"
+  ((add == 0)) || ui_info "will add" "$(awk -F '\t' '$1 == "added" { print $2 }' <<< "$delta" | _uvr_join added)"
+  ((down == 0)) || ui_info "will downgrade" "$(_uvr_join downgraded <<< "$downs")"
+  # Every removal by name, never shortened.
   ((rm == 0)) || ui_info "will remove" "$(awk -F '\t' '$1 == "removed" { printf "%s%s", sep, $2; sep = ", " }' <<< "$delta")"
+  if before="$(_uvr_commands "$1" 2>/dev/null)" && after="$(_uvr_commands "$2" 2>/dev/null)"; then
+    lost="$(LC_ALL=C comm -23 <(LC_ALL=C sort -u <<< "$before") <(LC_ALL=C sort -u <<< "$after"))"
+    if [[ -n "$lost" ]]; then ui_info "no longer on PATH" "$(_uvr_join "no longer on PATH" <<< "$lost")"
+    elif ((rm > 0)); then ui_info "no longer on PATH" "nothing: other packages still provide these commands"; fi
+  elif ((rm > 0)); then
+    ui_info "no longer on PATH" "not checked"
+  fi
 }
 
 mise_versions() {

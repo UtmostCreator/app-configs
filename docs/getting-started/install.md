@@ -528,7 +528,7 @@ cross-platform equivalent here:
 
 ```bash
 sys-update --dry-run       # preview: shows the full plan, mutates nothing
-sys-update                 # update, with one confirmation
+sys-update                 # update; asks once, after the build
 sys-update --yes           # apply unattended (brewup equivalent)
 ```
 
@@ -574,7 +574,7 @@ Command output goes to a per-run log under
 text when a step fails or you pass `--verbose`.
 
 ```bash
-sys-update                             # apply, with one confirmation prompt
+sys-update                             # apply; asks once, when the changes are known
 bash ops/update-all.sh                 # report only: the full plan, no mutation
 bash ops/update-all.sh --apply --yes   # no prompt (cron/unattended)
 bash ops/update-all.sh --apply --allow-dirty   # update with local changes

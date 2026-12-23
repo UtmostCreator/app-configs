@@ -151,19 +151,24 @@ _sd_classify_files() {
   done
 }
 
-# _sd_classify_chezmoi < `chezmoi status` output. Columns X (the destination
+# _sd_classify_chezmoi CONFLICTS < `chezmoi status` output. Columns X (the destination
 # changed since chezmoi last wrote it) and Y (what an apply would do):
 #   X blank, Y A / M / D   add / change / remove
 #   X blank, Y R           change (a script runs)
 #   X set, Y blank         keep (a local edit only; an apply leaves it)
-#   X set, Y set           conflict (edited here and in the repo: an apply
-#                          without --force stops)
+#   X set, Y set           conflict when CONFLICTS lists it (an apply without
+#                          --force stops), else change (a modify_ script merges
+#                          the live file)
+# CONFLICTS: one target per line, from chezmoi_collect_conflicts, so this
+# preview and the update itself use the same rule.
 # The count of keeps goes to stderr as "keep<TAB>N" for the caller to read.
 _sd_classify_chezmoi() {
-  awk -v OFS='\t' '
+  SD_CONFLICTS="$1" awk -v OFS='\t' '
+    BEGIN { n = split(ENVIRON["SD_CONFLICTS"], list, "\n"); for (i = 1; i <= n; i++) stops[list[i]] = 1 }
     length($0) < 4 { next }
     {
       x = substr($0, 1, 1); y = substr($0, 2, 1); p = substr($0, 4)
+      stop = (p in stops)
       gsub(/\t/, "\\t", p)
       if (x == " ") {
         if (y == "A") print "chezmoi", p, "add", "chezmoi apply creates it", "", "", "", "true"
@@ -171,6 +176,7 @@ _sd_classify_chezmoi() {
         else if (y == "D") print "chezmoi", p, "remove", "chezmoi apply removes it", "", "", "", "true"
         else if (y == "R") print "chezmoi", p, "change", "chezmoi apply runs the script", "", "", "", "true"
       } else if (y == " ") keep++
+      else if (!stop) print "chezmoi", p, "change", "chezmoi apply merges it and keeps your edits", "", "", "", "true"
       else print "chezmoi", p, "conflict", "chezmoi apply stops: edited here and in the repo (--force overwrites the local edit)", "", "", "", "false"
     }
     END { printf "%d\n", keep > "/dev/stderr" }
@@ -444,7 +450,9 @@ selection_diff_collect() {
   else
     _sel_chezmoi_status
     if [[ "$SEL_CHEZMOI" == ok ]]; then
-      _sd_classify_chezmoi <"$w/chezmoi.out" >>"$w/entries.tsv" 2>"$w/chezmoi.keep" || { _sd_err "internal error: classifying chezmoi status failed"; return 1; }
+      chezmoi_source_set "$(_sel_repo)"
+      chezmoi_collect_conflicts "$(cat "$w/chezmoi.out")"
+      _sd_classify_chezmoi "$(printf '%s\n' "${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"}")" <"$w/chezmoi.out" >>"$w/entries.tsv" 2>"$w/chezmoi.keep" || { _sd_err "internal error: classifying chezmoi status failed"; return 1; }
       row="$(tail -n 1 "$w/chezmoi.keep")"
       [[ "$row" =~ ^[0-9]+$ ]] || { _sd_err "internal error: the chezmoi classifier gave no count"; return 1; }
       SD_KEEP=$((SD_KEEP + row))

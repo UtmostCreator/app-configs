@@ -43,6 +43,27 @@ hook() { # hook <session>
     [[ "$output" == *"CRITICAL"* ]]
 }
 
+@test "a call without readable usage keeps the warning level, so the same warning does not return" {
+    usage_line 0 205000 0 >"$T"
+    run hook s6; [ "$status" -eq 1 ]
+    mv "$T" "$T.away"
+    run hook s6; [ "$status" -eq 0 ]
+    mv "$T.away" "$T"
+    run hook s6
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "the hook starts jq at most twice for one tool call" {
+    usage_line 0 1000 0 >"$T"
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    printf '#!/bin/sh\necho x >>"%s"\nexec "%s" "$@"\n' "$BATS_TEST_TMPDIR/jq.calls" "$(type -P jq)" >"$BATS_TEST_TMPDIR/bin/jq"
+    chmod +x "$BATS_TEST_TMPDIR/bin/jq"
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" run hook s7
+    [ "$status" -eq 0 ]
+    [ "$(wc -l <"$BATS_TEST_TMPDIR/jq.calls")" -le 2 ]
+}
+
 @test "missing or unreadable transcript stays silent" {
     T="$BATS_TEST_TMPDIR/nope.jsonl"
     run hook s4

@@ -20,26 +20,31 @@ INFO_AT=140000
 WARN_AT=160000
 CRIT_AT=200000
 
-input="$(cat)"
-session_id=$(jq -r '.session_id // "unknown"' <<<"$input")
-used=$(jq -r '.context_window.total_input_tokens // 0' <<<"$input")
+# One jq for the three fields: this runs before every tool call.
+fields="$(jq -r '[.session_id // "unknown", .context_window.total_input_tokens // 0, .transcript_path // ""]
+    | map(tostring) | join("\u001f")')"
+IFS=$'\x1f' read -r session_id used transcript <<<"$fields"
 if [[ "$used" == 0 ]]; then
-    transcript=$(jq -r '.transcript_path // empty' <<<"$input")
+    used=""
     if [[ -n "$transcript" && -r "$transcript" ]]; then
         # Only the tail: transcripts grow to many MB. Lines that are not JSON
         # (or not usage records) are skipped.
         used=$(tail -n 400 "$transcript" | jq -R -s -r '
             [split("\n")[] | fromjson? | select(.message.usage? != null) | .message.usage]
-            | last // {}
-            | (.input_tokens // 0) + (.cache_read_input_tokens // 0) + (.cache_creation_input_tokens // 0)' 2>/dev/null || echo 0)
+            | last // empty
+            | (.input_tokens // 0) + (.cache_read_input_tokens // 0) + (.cache_creation_input_tokens // 0)' 2>/dev/null || true)
     fi
 fi
-[[ "$used" =~ ^[0-9]+$ ]] || used=0
+# Unknown usage says nothing about the level: keep the stored one.
+[[ "$used" =~ ^[0-9]+$ ]] || exit 0
 
 state_dir="$HOME/.claude/hooks/.state"
-mkdir -p "$state_dir"
+[[ -d "$state_dir" ]] || mkdir -p "$state_dir"
 state_file="$state_dir/${session_id}.tier"
 last_tier=0
+[[ -f "$state_file" ]] && last_tier=$(<"$state_file")
+
+tier=0
 [[ -f "$state_file" ]] && last_tier=$(cat "$state_file")
 
 tier=0
@@ -48,7 +53,7 @@ elif (( used >= WARN_AT )); then tier=2
 elif (( used >= INFO_AT )); then tier=1
 fi
 
-echo "$tier" > "$state_file"
+[[ "$tier" == "$last_tier" && -f "$state_file" ]] || echo "$tier" > "$state_file"
 
 # Only notify on entering a new (higher) tier, not on every tool call.
 if (( tier > last_tier )); then

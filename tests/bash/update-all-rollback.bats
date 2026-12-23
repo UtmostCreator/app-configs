@@ -1,0 +1,444 @@
+#!/usr/bin/env bats
+#
+# ops/update-all.sh --apply: rollback, and keeping the generations it needs.
+# The fixture and shared helpers are in tests/lib/update-all-fixture.bash.
+
+bats_require_minimum_version 1.5.0
+load ../lib/update-all-fixture.bash
+
+# ── T-0010 Gate B: rollback (T5) ────────────────────────────────────────────
+
+do_rollback_cmd() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes; }
+
+# An update that succeeded, so there is a run to roll back; the stub log is
+# emptied so the rollback's own calls are all that is left in it.
+updated_once() {
+  run_update
+  [ "$status" -eq 0 ]
+  : > "$STUB_LOG"
+}
+
+@test "S32: a rollback whose activate leaves the profile elsewhere sets the profile itself" {
+  updated_once
+  export STUB_ACTIVATE_NO_RELINK=1
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  grep -q "^nix-env --profile $HOME/.local/state/nix/profiles/home-manager --set $GEN_DIR\$" "$STUB_LOG"
+  [ "$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")" = "$(readlink -f "$GEN_DIR")" ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  [ "$(meta_value status)" = rolled-back ]
+}
+
+@test "S33: a rollback that cannot move the profile fails and keeps the lock" {
+  updated_once
+  export STUB_ACTIVATE_NO_RELINK=1
+  printf '#!/usr/bin/env bash\nprintf "nix-env %%s\\n" "$*" >> "$STUB_LOG"\nexit 1\n' > "$STUBS/nix-env"
+  chmod +x "$STUBS/nix-env"
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"still does not point at the previous generation"* ]]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+  [ "$(meta_value status)" != rolled-back ]
+}
+
+@test "S34: rolling back twice is harmless: the second finds the profile on target" {
+  updated_once
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  : > "$STUB_LOG"
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"already on generation 1"* ]]
+  run grep -c '^activate' "$STUB_LOG"
+  [ "$output" = 0 ]
+}
+
+@test "S35b: a run that stopped while preparing has nothing to roll back" {
+  export FAIL_HOST_BUILD=1
+  run_update
+  [ "$status" -eq 1 ]
+  : > "$STUB_LOG"
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"nothing to roll back"* ]]
+  run grep -c '^activate\|^nix-env' "$STUB_LOG"
+  [ "$output" = 0 ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+}
+
+@test "S35b: a run recorded as started restores a clean lock and activates nothing" {
+  run_update
+  [ "$status" -eq 0 ]
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  sed -i 's/^status=.*/status=started/' "$meta"
+  # The update's own lock content is back in the worktree, uncommitted, as it
+  # would be after a run that stopped right after writing it.
+  git -C "$FAKE" reset -q --hard "$(git -C "$FAKE" rev-list --max-parents=0 HEAD)"
+  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"new"}}}}\n' > "$FAKE/nix/flake.lock"
+  : > "$STUB_LOG"
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"nothing to roll back"* ]]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  run grep -c '^activate' "$STUB_LOG"
+  [ "$output" = 0 ]
+}
+
+@test "S36: a rollback uses the profile the run recorded, not one found today" {
+  updated_once
+  export STUB_ACTIVATE_NO_RELINK=1
+  export XDG_STATE_HOME="$BATS_TEST_TMPDIR/somewhere-else"
+  mkdir -p "$XDG_STATE_HOME/nix/profiles"
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  grep -q "^nix-env --profile $HOME/.local/state/nix/profiles/home-manager --set" "$STUB_LOG"
+}
+
+@test "S37: a rollback is refused while an update holds the lock, and changes nothing" {
+  updated_once
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  before="$(sha256sum "$meta" "$FAKE/nix/flake.lock")"
+  runs_before="$(ls "$SYS_UPDATE_STATE_DIR/runs")"
+  hold_flock
+  do_rollback_cmd
+  [ "$status" -eq 5 ]
+  [[ "$output" == *"another sys-update"* ]]
+  no_rm_hint "$output"
+  [ "$(sha256sum "$meta" "$FAKE/nix/flake.lock")" = "$before" ]
+  [ "$(ls "$SYS_UPDATE_STATE_DIR/runs")" = "$runs_before" ]
+  run grep -c '^activate\|^nix-env\|^home-manager' "$STUB_LOG"
+  [ "$output" = 0 ]
+}
+
+@test "S38: in mkdir mode a refused rollback leaves the foreign lock alone" {
+  updated_once
+  export SYS_UPDATE_FORCE_MKDIR_LOCK=1
+  sleep 60 3>&- & HOLDER=$!
+  mkdir -p "$SYS_UPDATE_STATE_DIR/lock.d"
+  printf '%s %s\n' "$HOLDER" "20260101T000000Z-$HOLDER" > "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+  do_rollback_cmd
+  [ "$status" -eq 5 ]
+  [ "$(cat "$SYS_UPDATE_STATE_DIR/lock.d/owner")" = "$HOLDER 20260101T000000Z-$HOLDER" ]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+}
+
+@test "S39: two rollbacks cannot run at once" {
+  updated_once
+  cat > "$GEN_DIR/activate" <<'ACT'
+#!/usr/bin/env bash
+: > "$BATS_TEST_TMPDIR/in-activate"
+for _ in $(seq 200); do [[ -e "$BATS_TEST_TMPDIR/release" ]] && break; sleep 0.05; done
+printf 'activate %s\n' "$*" >> "$STUB_LOG"
+ln -sfn home-manager-1-link "$HOME/.local/state/nix/profiles/home-manager"
+ACT
+  chmod +x "$GEN_DIR/activate"
+  env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes \
+    3>&- > "$BATS_TEST_TMPDIR/first.out" 2>&1 &
+  HOLDER=$!
+  for _ in $(seq 100); do [[ -e "$BATS_TEST_TMPDIR/in-activate" ]] && break; sleep 0.05; done
+  [ -e "$BATS_TEST_TMPDIR/in-activate" ]
+  do_rollback_cmd
+  [ "$status" -eq 5 ]
+  : > "$BATS_TEST_TMPDIR/release"
+  wait "$HOLDER"
+  HOLDER=""
+  grep -q 'rollback.*done' "$BATS_TEST_TMPDIR/first.out"
+  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+}
+
+@test "S40: an interrupted rollback frees its lock and rolls nothing further" {
+  updated_once
+  cat > "$GEN_DIR/activate" <<'ACT'
+#!/usr/bin/env bash
+if flock -n "$SYS_UPDATE_STATE_DIR/lock" true; then echo free > "$BATS_TEST_TMPDIR/lock-state"
+else echo held > "$BATS_TEST_TMPDIR/lock-state"; fi
+kill -TERM "$PPID"
+sleep 0.3
+ACT
+  chmod +x "$GEN_DIR/activate"
+  do_rollback_cmd
+  [ "$status" -eq 143 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/lock-state")" = held ]
+  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+}
+
+@test "S40: a failed rollback frees its lock" {
+  updated_once
+  rm -rf "$GEN_DIR"
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+}
+
+@test "a rollback keeps a lock that was edited after the update" {
+  updated_once
+  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"later-edit"}}}}\n' > "$FAKE/nix/flake.lock"
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  grep -q '"rev":"later-edit"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"left in place"* ]]
+}
+
+@test "a rollback whose restore commit fails says how to settle the repository" {
+  updated_once
+  # The rollback commits the restored lock by itself; with that refused, the
+  # repository is left differing from HEAD and the output must say what to do.
+  mkdir -p "$FAKE/.git/hooks"
+  printf '#!/bin/sh\nexit 1\n' > "$FAKE/.git/hooks/pre-commit"
+  chmod +x "$FAKE/.git/hooks/pre-commit"
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"checkout HEAD -- nix/flake.lock"* ]]
+  [[ "$output" == *"commit --only"* ]]
+}
+
+@test "a record without a host is rolled back with a detected host, and fails closed when detection fails" {
+  updated_once
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  sed -i '/^host=/d; /^hm_profile=/d' "$meta"
+  HOST_PROFILE=bogus do_rollback_cmd
+  [ "$status" -eq 4 ]
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+}
+
+@test "macOS rollback restores the files and says the system switch is manual" {
+  export HOST_PROFILE=macos
+  cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
+  ln -s "$STUB_HM_OUT" "$BATS_TEST_TMPDIR/current-system"
+  export SYS_UPDATE_DARWIN_SYSTEM_LINK="$BATS_TEST_TMPDIR/current-system"
+  updated_once
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"not rolled back automatically"* ]]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+}
+
+# ── T-0010 Gate B: GC roots for the rollback target (T6) ────────────────────
+
+# A cleanup stub the updater will run (committed, so the worktree stays clean).
+# It records its arguments; STUB_CLEANUP_COLLECTS=1 also deletes the previous
+# generation, the way a garbage collection would.
+install_cleanup_stub() {
+  cat > "$FAKE/ops/cleanup.sh" <<'STUB'
+#!/usr/bin/env bash
+printf 'cleanup %s\n' "$*" >> "$STUB_LOG"
+[[ "${STUB_CLEANUP_COLLECTS:-0}" == 1 ]] && rm -rf "$GEN_DIR_TO_COLLECT"
+exit 0
+STUB
+  chmod +x "$FAKE/ops/cleanup.sh"
+  git -C "$FAKE" add ops/cleanup.sh
+  git -C "$FAKE" commit -q -m 'cleanup stub'
+}
+
+run_with_cleanup() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --skip-verify "$@"; }
+
+# bats test_tags=default-run
+@test "S41: the Home Manager generation about to be replaced is pinned by a GC root" {
+  default_run
+  [ "$status" -eq 0 ]
+  id="$(meta_value run_id)"
+  root="$SYS_UPDATE_STATE_DIR/gcroots/$id/hm"
+  [ "$(meta_value gcroot)" = "$root" ]
+  [ -L "$root" ]
+  [ "$(readlink -f "$root")" = "$(readlink -f "$GEN_DIR")" ]
+  grep -q "^nix-store --realise $GEN_DIR --add-root $root\$" "$STUB_LOG"
+  ! grep -q -- '--indirect' "$STUB_LOG"
+}
+
+@test "S41b: with no previous generation there is nothing to pin and the run records gcroot=none" {
+  rm "$HOME/.local/state/nix/profiles/home-manager"
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(meta_value gcroot)" = none ]
+  run grep -c '^nix-store --realise' "$STUB_LOG"
+  [ "$output" = 0 ]
+}
+
+@test "S41: on macOS the running darwin system is pinned too" {
+  export HOST_PROFILE=macos
+  cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
+  ln -s "$STUB_HM_OUT" "$BATS_TEST_TMPDIR/current-system"
+  export SYS_UPDATE_DARWIN_SYSTEM_LINK="$BATS_TEST_TMPDIR/current-system"
+  run_update
+  [ "$status" -eq 0 ]
+  id="$(meta_value run_id)"
+  [ "$(meta_value darwin_system_before)" = "$(readlink -f "$STUB_HM_OUT")" ]
+  [ "$(meta_value darwin_gcroot)" = "$SYS_UPDATE_STATE_DIR/gcroots/$id/darwin" ]
+  [ -L "$SYS_UPDATE_STATE_DIR/gcroots/$id/darwin" ]
+}
+
+@test "S42: a GC root that cannot be created stops the update before anything changes" {
+  export FAIL_GCROOT=1
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"cannot pin"* ]]
+  [[ "$output" == *"cannot add root"* ]]
+  run grep -c '^nix flake update\|^chezmoi apply\|^home-manager switch' "$STUB_LOG"
+  [ "$output" = 0 ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/last-run" ]
+}
+
+@test "S43: cleanup is told which Home Manager generation to protect" {
+  install_cleanup_stub
+  : > "$STUB_LOG"
+  run_with_cleanup
+  [ "$status" -eq 0 ]
+  grep -q '^cleanup --apply --yes --protect-hm-generation 1$' "$STUB_LOG"
+}
+
+@test "S43: no protect flag when the generation number is unknown" {
+  install_cleanup_stub
+  # a profile that is not a numbered generation link has no number to protect
+  ln -sfn "$GEN_DIR" "$HOME/.local/state/nix/profiles/home-manager"
+  : > "$STUB_LOG"
+  run_with_cleanup
+  [ "$status" -eq 0 ]
+  grep -q '^cleanup --apply --yes$' "$STUB_LOG"
+}
+
+@test "S44: a previous generation that cleanup collected is reported as a lost rollback handle" {
+  install_cleanup_stub
+  export STUB_CLEANUP_COLLECTS=1 GEN_DIR_TO_COLLECT="$GEN_DIR"
+  run_with_cleanup
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"no longer in the store"* ]]
+  [ "$(meta_value rollback_handle)" = lost ]
+}
+
+@test "S44: an intact previous generation records no lost handle" {
+  install_cleanup_stub
+  run_with_cleanup
+  [ "$status" -eq 0 ]
+  [ -z "$(meta_value rollback_handle)" ]
+}
+
+@test "S45: GC roots older than KEEP_DAYS are removed, younger ones and the new run's stay" {
+  roots="$SYS_UPDATE_STATE_DIR/gcroots"
+  mkdir -p "$roots/20250101T000000Z-1" "$roots/20260101T000000Z-2"
+  touch -d '30 days ago' "$roots/20250101T000000Z-1"
+  touch -d '2 days ago' "$roots/20260101T000000Z-2"
+  run_update
+  [ "$status" -eq 0 ]
+  [ ! -e "$roots/20250101T000000Z-1" ]
+  [ -d "$roots/20260101T000000Z-2" ]
+  [ -L "$roots/$(meta_value run_id)/hm" ]
+}
+
+@test "S45: KEEP_DAYS from the environment sets the GC root lifetime" {
+  roots="$SYS_UPDATE_STATE_DIR/gcroots"
+  mkdir -p "$roots/20260101T000000Z-2"
+  touch -d '3 days ago' "$roots/20260101T000000Z-2"
+  KEEP_DAYS=1 run_update
+  [ "$status" -eq 0 ]
+  [ ! -e "$roots/20260101T000000Z-2" ]
+}
+
+# ── T-0010 review fixes: rollback of a failed run, .failed copy, verify n/a ──
+
+# A run that stopped right after writing the new lock: status started, the
+# update's own lock content back in the worktree, uncommitted.
+started_run_with_new_lock() {
+  run_update
+  [ "$status" -eq 0 ]
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  sed -i 's/^status=.*/status=started/' "$meta"
+  git -C "$FAKE" reset -q --hard "$(git -C "$FAKE" rev-list --max-parents=0 HEAD)"
+  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"new"}}}}\n' > "$FAKE/nix/flake.lock"
+  : > "$STUB_LOG"
+}
+
+@test "F-01: rolling back a failed run does not claim a restore of a file it kept" {
+  started_run_with_new_lock
+  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"later-edit"}}}}\n' > "$FAKE/nix/flake.lock"
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  grep -q '"rev":"later-edit"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"left in place"* ]]
+  [[ "$output" != *"changes were restored"* ]]
+}
+
+@test "F-01: rolling back a failed run exits 1 when a file cannot be restored" {
+  started_run_with_new_lock
+  chmod 555 "$FAKE/nix"
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"could not be restored"* ]]
+  [[ "$output" != *"changes were restored"* ]]
+}
+
+@test "F-02: a restore that cannot keep the .failed copy leaves the file alone" {
+  updated_once
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  backup="$(sed -n 's/^flake_lock_backup=//p' "$meta")"
+  ln -s /nonexistent-dir/copy "$backup.failed"
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"could not keep a copy"* ]]
+  [[ "$output" == *"incomplete"* ]]
+  [[ "$output" != *"left in place)"* ]]
+  [ "$(meta_value status)" != rolled-back ]
+}
+
+@test "F-02: the same failure in a rollback of a failed run is incomplete, not kept" {
+  started_run_with_new_lock
+  backup="$(sed -n 's/^flake_lock_backup=//p' "$meta")"
+  ln -s /nonexistent-dir/copy "$backup.failed"
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"could not be restored"* ]]
+  [[ "$output" != *"edited since the failed run"* ]]
+}
+
+@test "no sys-update-snapshot temp file is left after an apply, successful or not" {
+  export TMPDIR="$BATS_TEST_TMPDIR/scratch-tmp"
+  mkdir -p "$TMPDIR"
+  run_update
+  [ "$status" -eq 0 ]
+  [ -z "$(ls "$TMPDIR" | grep '^sys-update-snapshot\.' || true)" ]
+  reset_repo
+  export CHEZMOI_MANAGED_FAIL=1
+  run_update
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"snapshot failed"* ]]
+  [ -z "$(ls "$TMPDIR" | grep '^sys-update-snapshot\.' || true)" ]
+}
+
+@test "R3-01: an updater interrupted during the snapshot leaves no sys-update-snapshot temp file" {
+  export TMPDIR="$BATS_TEST_TMPDIR/scratch-tmp"
+  mkdir -p "$TMPDIR"
+  # The snapshot script signals the updater, as a kill would during a slow
+  # snapshot. It runs in a command substitution, so the updater is the parent
+  # of its parent.
+  printf '#!/usr/bin/env bash\nkill -TERM "$(ps -o ppid= -p "$PPID" | tr -d " ")"\nsleep 1\nexit 1\n' > "$FAKE/ops/snapshot-home.sh"
+  chmod +x "$FAKE/ops/snapshot-home.sh"
+  run_update --allow-dirty
+  [ "$status" -eq 143 ]
+  [ -z "$(ls "$TMPDIR" | grep '^sys-update-snapshot\.' || true)" ]
+}
+
+@test "N-01: a host without a verify gate records runtime_verified=n/a" {
+  export HOST_PROFILE=linux-cli
+  # a running user manager with no failed units (T-0045 reads is-system-running)
+  printf '#!/usr/bin/env bash\n[[ "$*" == "--user is-system-running" ]] && echo running\nexit 0\n' > "$STUBS/systemctl"
+  printf '#!/usr/bin/env bash\necho ok\n' > "$STUBS/ai-auth-status"
+  # quiet nix and home-manager stubs, so the final verdict carries no warnings
+  printf '#!/usr/bin/env bash\n[[ "$*" == *--print-out-paths* ]] && echo "%s"\nexit 0\n' "$BATS_TEST_TMPDIR/hm-out" > "$STUBS/nix"
+  printf '#!/usr/bin/env bash\nln -sfn "%s" "%s/home-manager-2-link"\nln -sfn home-manager-2-link "%s/home-manager"\nexit 0\n' \
+    "$BATS_TEST_TMPDIR/hm-out" "$HOME/.local/state/nix/profiles" "$HOME/.local/state/nix/profiles" > "$STUBS/home-manager"
+  chmod +x "$STUBS/systemctl" "$STUBS/ai-auth-status" "$STUBS/nix" "$STUBS/home-manager"
+  # the core-commands check must not depend on what this machine has installed
+  for t in fish rg fd; do printf '#!/usr/bin/env bash\nexit 0\n' > "$STUBS/$t"; chmod +x "$STUBS/$t"; done
+  # no Syncthing step: it needs a real config and would end the run with a warning
+  git -C "$FAKE" rm -q ops/syncthing-obsidian-stignore.sh
+  git -C "$FAKE" commit -q -m "drop the syncthing step"
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"updated"*"(no runtime verification gate for linux-cli)"* ]]
+  [ "$(meta_value runtime_verified)" = "n/a" ]
+  [[ "$output" == *"no runtime verification gate for linux-cli"* ]]
+  [[ "$output" != *"and verified"* ]]
+}

@@ -1,0 +1,284 @@
+#!/usr/bin/env bats
+#
+# ops/update-all.sh --apply: verification before the commit, continuing in a pulled updater, the progress ticker.
+# The fixture and shared helpers are in tests/lib/update-all-fixture.bash.
+
+bats_require_minimum_version 1.5.0
+load ../lib/update-all-fixture.bash
+
+# ── T-0010 Gate B: VERIFY gate, commit order, --skip-verify (T3) ────────────
+
+# A run that keeps the VERIFY gate and the CHECKS, with a graphical session.
+# The tools the CHECKS call are stubbed so the real machine is never queried.
+run_verified() {
+  printf '#!/usr/bin/env bash\nif [[ -n "${STUB_FAILED_UNITS:-}" ]]; then echo "$STUB_FAILED_UNITS loaded failed failed x"; fi\nexit 0\n' > "$STUBS/systemctl"
+  printf '#!/usr/bin/env bash\necho "Claude 30d left · Codex signed in"\n' > "$STUBS/ai-auth-status"
+  chmod +x "$STUBS/systemctl" "$STUBS/ai-auth-status"
+  run env PATH="$STUBS:$PATH" DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland \
+    bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup "$@"
+}
+
+@test "S24: a verification failure keeps the lock uncommitted and offers both ways out" {
+  export FAIL_BRAVE=1
+  run_verified
+  [ "$status" -eq 1 ]
+  [ "$(commits)" -eq 1 ]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+  [ "$(statuses | awk '{print $NF}')" = "failed:verify" ]
+  [[ "$output" == *"sys-update rollback"* ]]
+  [[ "$output" == *'commit --only -m "chore(nix): update flake inputs" -- nix/flake.lock'* ]]
+}
+
+@test "S24: a verified update records verified and commits afterwards" {
+  run_verified
+  [ "$status" -eq 0 ]
+  [ "$(statuses)" = "started prepared activating activated verified committed done" ]
+  [ "$(meta_value runtime_verified)" = 1 ]
+  [ "$(commits)" -eq 2 ]
+  [[ "$(git -C "$FAKE" log -1 --format=%B)" != *"Not runtime-verified"* ]]
+}
+
+@test "S25a: a default-browser mapping that did not apply fails and names mimeapps.list" {
+  export STUB_MIME=firefox.desktop
+  run_verified
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"firefox.desktop"* ]]
+  [[ "$output" == *"mimeapps.list"* ]]
+  [ "$(commits)" -eq 1 ]
+}
+
+@test "S25b: an empty xdg-mime answer is advisory, not a failure" {
+  export STUB_MIME_EMPTY=1
+  run_verified
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"could not be judged"* ]]
+  [ "$(commits)" -eq 2 ]
+}
+
+@test "S25c: with no graphical session a wrong mapping is advisory" {
+  export STUB_MIME=firefox.desktop
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$STUBS/systemctl"
+  printf '#!/usr/bin/env bash\necho ok\n' > "$STUBS/ai-auth-status"
+  chmod +x "$STUBS/systemctl" "$STUBS/ai-auth-status"
+  run env PATH="$STUBS:$PATH" DISPLAY= WAYLAND_DISPLAY= XDG_SESSION_TYPE=tty \
+    bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"no graphical session"* ]]
+  [ "$(commits)" -eq 2 ]
+}
+
+@test "S25: a Brave that does not run is a hard failure even without a graphical session" {
+  export FAIL_BRAVE=1
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$STUBS/systemctl"
+  chmod +x "$STUBS/systemctl"
+  run env PATH="$STUBS:$PATH" DISPLAY= WAYLAND_DISPLAY= XDG_SESSION_TYPE=tty \
+    bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"brave --version failed"* ]]
+}
+
+@test "S26: --skip-verify records that the update was not runtime-verified" {
+  export FAIL_BRAVE=1
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(meta_value runtime_verified)" = 0 ]
+  [ "$(statuses)" = "started prepared activating activated verify-skipped committed done" ]
+  [[ "$(git -C "$FAKE" log -1 --format=%B)" == *"Not runtime-verified"* ]]
+  [ "$(git -C "$FAKE" log -1 --format=%s)" = "chore(nix): update flake inputs" ]
+  [[ "$output" == *"not runtime-verified"* ]]
+}
+
+@test "S27: a failing advisory check warns and never blocks the committed update" {
+  export STUB_FAILED_UNITS=broken.service
+  run_verified
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"broken.service"* ]]
+  [ "$(commits)" -eq 2 ]
+  [ "$(statuses)" = "started prepared activating activated verified committed done" ]
+}
+
+@test "a lock changed by something else during the run is not committed" {
+  export STUB_TOUCH_LOCK=1
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(commits)" -eq 1 ]
+  grep -q '"rev":"foreign"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"changed during the update by something else"* ]]
+  [ "$(statuses)" = "started prepared activating activated verify-skipped commit-skipped done" ]
+}
+
+# ── T-0010 Gate B: pull, re-exec and adoption (T4) ──────────────────────────
+
+@test "S28: a pull that moved HEAD continues in the updated updater" {
+  fake_upstream_with_new_updater
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(grep -c '^updater-version=2' "$STUB_LOG")" -eq 1 ]
+  grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
+  # one run: one record, one log, one update
+  [ "$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.meta | wc -l)" -eq 1 ]
+  [ "$(grep -c '^nix flake update' "$STUB_LOG")" -eq 1 ]
+  [ "$(statuses)" = "started prepared activating activated verify-skipped committed done" ]
+  [[ "$output" == *"restarting in the updated version"* ]]
+}
+
+@test "S28: the re-executed updater appends to the run log of its parent" {
+  fake_upstream_with_new_updater
+  run_update
+  [ "$status" -eq 0 ]
+  log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log)"
+  [ "$(grep -c 'SYSTEM UPDATE\|== Preflight ==' "$log")" -ge 2 ]
+  grep -q '\[OK\] git pull' "$log"
+  grep -q '\[OK\] flake.lock: committed' "$log"
+}
+
+@test "S29: the re-exec happens before anything is snapshotted or changed" {
+  fake_upstream_with_new_updater
+  run_update
+  [ "$status" -eq 0 ]
+  first_marker="$(grep -n '^updater-version=2' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  [ -n "$first_marker" ]
+  # No flake update, build, activation or store command preceded re-exec.
+  ! head -n "$first_marker" "$STUB_LOG" | grep -q '^nix flake update\|^nix build\|^chezmoi apply\|^home-manager switch\|^nix-store'
+}
+
+@test "S30: the lock is held across the re-exec and free afterwards" {
+  fake_upstream_with_new_updater
+  cat > "$STUBS/nix" <<'STUB'
+#!/usr/bin/env bash
+if [[ "$*" == "flake update"* ]]; then
+  if flock -n "$SYS_UPDATE_STATE_DIR/lock" true; then echo lock-free > "$BATS_TEST_TMPDIR/relock.out"
+  else echo lock-held > "$BATS_TEST_TMPDIR/relock.out"; fi
+fi
+[[ "$*" == *--print-out-paths* ]] && echo "$STUB_HM_OUT"
+exit 0
+STUB
+  chmod +x "$STUBS/nix"
+  run_update
+  [ "$status" -eq 0 ]
+  grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
+  [ "$(cat "$BATS_TEST_TMPDIR/relock.out")" = lock-held ]
+  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+}
+
+@test "S30: a second update started while the re-exec'd one runs is refused" {
+  fake_upstream_with_new_updater
+  cat > "$STUBS/nix" <<'STUB'
+#!/usr/bin/env bash
+if [[ "$*" == "flake update"* ]]; then
+  bash "$FAKE_REPO/ops/update-all.sh" --apply --yes --no-cleanup --skip-verify > "$BATS_TEST_TMPDIR/second.out" 2>&1
+  echo "rc=$?" >> "$BATS_TEST_TMPDIR/second.out"
+fi
+[[ "$*" == *--print-out-paths* ]] && echo "$STUB_HM_OUT"
+exit 0
+STUB
+  chmod +x "$STUBS/nix"
+  export FAKE_REPO="$FAKE"
+  run_update
+  [ "$status" -eq 0 ]
+  grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
+  grep -q '^rc=5$' "$BATS_TEST_TMPDIR/second.out"
+}
+
+@test "S30: mkdir-mode lock ownership survives the re-exec" {
+  export SYS_UPDATE_FORCE_MKDIR_LOCK=1
+  fake_upstream_with_new_updater
+  run_update
+  [ "$status" -eq 0 ]
+  grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
+}
+
+@test "S30: the re-exec is a plain restart: no pull happens in the child" {
+  fake_upstream_with_new_updater
+  run_update
+  [ "$status" -eq 0 ]
+  grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
+  log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log)"
+  [ "$(grep -c '^\$ git .* pull' "$log")" -eq 1 ]
+}
+
+@test "report mode never writes to the run record named by a stray re-exec environment" {
+  run_update
+  [ "$status" -eq 0 ]
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  before="$(sha256sum "$meta")"
+  id="$(sed -n 's/^run_id=//p' "$meta")"
+  run env SYS_UPDATE_REEXEC=1 SYS_UPDATE_RUN_ID="$id" PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
+  [ "$(sha256sum "$meta")" = "$before" ]
+}
+
+@test "a re-exec environment without an inherited lock is not adopted" {
+  run env SYS_UPDATE_REEXEC=1 SYS_UPDATE_RUN_ID=20260101T000000Z-4242 \
+    PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup --skip-verify
+  [ "$status" -eq 0 ]
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  [ "$(sed -n 's/^run_id=//p' "$meta")" != 20260101T000000Z-4242 ]
+}
+
+# ── T-0011: the progress ticker follows the updater, not its parent ─────────
+
+# Runs the updater on a pseudo-terminal (so the progress ticker is on) inside a
+# wrapper that, once the updater is gone, reports whether the ticker it forked
+# is still alive and whether the lock is free, without closing the terminal.
+# STUB_KILL_MODE (kill9|int|term|none) is what the stubbed `nix flake update`
+# does to the updater; it records the updater's children (the ticker) first.
+pty_update() {
+  local w="$BATS_TEST_TMPDIR/wrapper.sh" pids="$BATS_TEST_TMPDIR/ticker.pids"
+  cat > "$STUBS/nix" <<'STUB'
+#!/usr/bin/env bash
+if [[ "$*" == "flake update"* ]]; then
+  pgrep -P "$PPID" | grep -vx "$$" > "$BATS_TEST_TMPDIR/ticker.pids"
+  case "${STUB_KILL_MODE:-none}" in
+    kill9) kill -9 "$PPID"; sleep 1 ;;
+    int)   kill -INT "$PPID" ;;
+    term)  kill -TERM "$PPID" ;;
+  esac
+fi
+[[ "$*" == *--print-out-paths* ]] && echo "$STUB_HM_OUT"
+exit 0
+STUB
+  chmod +x "$STUBS/nix"
+  {
+    # bats -j starts tests with SIGINT ignored, and bash cannot trap a signal
+    # ignored at startup: restore the default so the INT mode can be seen.
+    printf 'env --default-signal=INT bash %q --apply --yes --no-cleanup --skip-verify\nrc=$?\n' "$FAKE/ops/update-all.sh"
+    printf 'for _ in $(seq 40); do\n  alive=0\n  for p in $(cat %q 2>/dev/null); do kill -0 "$p" 2>/dev/null && alive=1; done\n  [ "$alive" = 0 ] && break\n  sleep 0.1\ndone\n' "$pids"
+    printf 'if [ "$alive" = 0 ]; then echo TICKER_GONE; else echo TICKER_ALIVE; fi\n'
+    printf 'if flock -n %q true; then echo LOCK_FREE; else echo LOCK_HELD; fi\n' "$SYS_UPDATE_STATE_DIR/lock"
+    printf 'echo "rc=$rc"\n'
+  } > "$w"
+  run env SHELL=/bin/sh script -qec "bash $w" /dev/null
+}
+
+@test "T-0011: after SIGKILL of the updater the ticker exits and the next run gets the lock" {
+  command -v script >/dev/null || skip "script(1) not available"
+  export STUB_KILL_MODE=kill9
+  pty_update
+  [ -s "$BATS_TEST_TMPDIR/ticker.pids" ]
+  [[ "$output" == *"TICKER_GONE"* ]]
+  [[ "$output" == *"LOCK_FREE"* ]]
+  [[ "$output" == *"rc=137"* ]]
+  # the next run is not refused
+  export STUB_KILL_MODE=none
+  run_update
+  [ "$status" -eq 0 ]
+}
+
+@test "T-0011: a normal exit, SIGINT and SIGTERM leave no ticker behind" {
+  command -v script >/dev/null || skip "script(1) not available"
+  for mode in none int term; do
+    reset_repo
+    export STUB_KILL_MODE="$mode"
+    pty_update
+    [ -s "$BATS_TEST_TMPDIR/ticker.pids" ]
+    [[ "$output" == *"TICKER_GONE"* ]]
+    [[ "$output" == *"LOCK_FREE"* ]]
+    case "$mode" in
+      none) [[ "$output" == *"rc=0"* ]] ;;
+      int)  [[ "$output" == *"rc=130"* ]] ;;
+      term) [[ "$output" == *"rc=143"* ]] ;;
+    esac
+  done
+}

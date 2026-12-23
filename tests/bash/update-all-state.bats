@@ -1,0 +1,586 @@
+#!/usr/bin/env bats
+#
+# ops/update-all.sh --apply: the run lock, run records, the profile path, phases and restore on exit.
+# The fixture and shared helpers are in tests/lib/update-all-fixture.bash.
+
+bats_require_minimum_version 1.5.0
+load ../lib/update-all-fixture.bash
+
+# ── T-0010 lock, run id, metadata, pruning ──────────────────────────────────
+
+# A fixed UTC timestamp, so two runs in "the same second" are reproducible.
+freeze_date() {
+  local real_date; real_date="$(command -v date)"
+  cat > "$STUBS/date" <<STUB
+#!/usr/bin/env bash
+if [[ "\$1" == -u && "\$2" == +%Y%m%dT%H%M%SZ ]]; then echo 20260101T000000Z; exit 0; fi
+exec "$real_date" "\$@"
+STUB
+  chmod +x "$STUBS/date"
+}
+
+@test "S01: a running update holds the flock lock: exit 5 and no rm hint" {
+  hold_flock
+  run_update
+  [ "$status" -eq 5 ]
+  [[ "$output" == *"another sys-update"* ]]
+  no_rm_hint "$output"
+  [ -f "$SYS_UPDATE_STATE_DIR/lock" ]
+  run grep -c 'nix flake update' "$STUB_LOG"; [ "$output" = 0 ]
+  [ ! -s "$STUB_LOG" ]
+  [ "$(commits)" -eq 1 ]
+}
+
+@test "MCP refuses an active sys-update in flock and mkdir modes" {
+  export STUB_MCP_CONTENDER=1 FAIL_FLAKE_UPDATE=1
+  for mode in 0 1; do
+    export SYS_UPDATE_FORCE_MKDIR_LOCK="$mode"
+    run_update
+    [ "$status" -eq 1 ]
+    grep -q 'Another sys-update' "$BATS_TEST_TMPDIR/mcp-contender"
+    [ "$(tail -n1 "$BATS_TEST_TMPDIR/mcp-contender")" = 1 ]
+    [ ! -d "$SYS_UPDATE_STATE_DIR/lock.d" ]
+  done
+}
+
+@test "the default lock mode respects a fallback holder" {
+  mkdir -p "$SYS_UPDATE_STATE_DIR/lock.d"
+  printf '1 foreign-run\n' > "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+  run_update
+  [ "$status" -eq 5 ]
+  [ "$(cat "$SYS_UPDATE_STATE_DIR/lock.d/owner")" = "1 foreign-run" ]
+  [ ! -s "$STUB_LOG" ]
+}
+
+@test "S02: the lock is free after a failure and the lock file is kept" {
+  export FAIL_HOST_BUILD=1
+  run_update
+  [ "$status" -ne 0 ]
+  [ -f "$SYS_UPDATE_STATE_DIR/lock" ]
+  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+}
+
+@test "an update succeeds after a failed one, without any clean-up by hand" {
+  FAIL_HOST_BUILD=1 run_update
+  [ "$status" -ne 0 ]
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(commits)" -eq 2 ]
+  [ -z "$(git -C "$FAKE" status --porcelain)" ]
+}
+
+# bats test_tags=default-run
+@test "S02: a successful run leaves the lock file in place and free" {
+  default_run
+  [ "$status" -eq 0 ]
+  [ -f "$SYS_UPDATE_STATE_DIR/lock" ]
+  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+}
+
+@test "S03: mkdir mode refuses a live foreign owner and prints the removal command" {
+  export SYS_UPDATE_FORCE_MKDIR_LOCK=1
+  sleep 60 3>&- & HOLDER=$!
+  mkdir -p "$SYS_UPDATE_STATE_DIR/lock.d"
+  printf '%s %s\n' "$HOLDER" "20260101T000000Z-$HOLDER" > "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+  run_update
+  [ "$status" -eq 5 ]
+  [[ "$output" == *"$HOLDER"* ]]
+  [[ "$output" == *"sleep"* ]]
+  [[ "$output" == *"rm -rf"*"lock.d"* ]]
+  [[ "$output" == *"reused"* ]]
+  [ -d "$SYS_UPDATE_STATE_DIR/lock.d" ]
+  run grep -c 'nix flake update' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "S04: an owner-less lock directory counts as held" {
+  export SYS_UPDATE_FORCE_MKDIR_LOCK=1
+  mkdir -p "$SYS_UPDATE_STATE_DIR/lock.d"
+  run_update
+  [ "$status" -eq 5 ]
+  [[ "$output" == *"rm -rf"*"lock.d"* ]]
+  [ -d "$SYS_UPDATE_STATE_DIR/lock.d" ]
+}
+
+@test "S05: only the owner removes a mkdir lock" {
+  export SYS_UPDATE_FORCE_MKDIR_LOCK=1
+  # a refused run must not remove someone else's lock
+  mkdir -p "$SYS_UPDATE_STATE_DIR/lock.d"
+  printf '1 other-run\n' > "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+  run_update
+  [ "$status" -eq 5 ]
+  [ "$(cat "$SYS_UPDATE_STATE_DIR/lock.d/owner")" = "1 other-run" ]
+  rm -rf "$SYS_UPDATE_STATE_DIR/lock.d"
+  # the owner removes its own lock after success and after failure
+  run_update
+  [ "$status" -eq 0 ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
+  reset_repo
+  FAIL_HOST_BUILD=1 run_update
+  [ "$status" -ne 0 ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
+}
+
+@test "S05: the mkdir lock owner file names this process and run id" {
+  export SYS_UPDATE_FORCE_MKDIR_LOCK=1
+  cat > "$STUBS/mise" <<'STUB'
+#!/usr/bin/env bash
+cat "$SYS_UPDATE_STATE_DIR/lock.d/owner" >> "$STUB_LOG"
+exit 0
+STUB
+  run_update
+  [ "$status" -eq 0 ]
+  grep -Eq '^[0-9]+ [0-9]{8}T[0-9]{6}Z-[0-9]+$' "$STUB_LOG"
+}
+
+@test "report mode takes no lock and says so when an update is running" {
+  hold_flock
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"update is running"* ]]
+}
+
+@test "S06: a metadata write failure stops the run before anything changes" {
+  mkdir -p "$SYS_UPDATE_STATE_DIR/runs"
+  chmod 555 "$SYS_UPDATE_STATE_DIR/runs"
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"metadata"* ]]
+  run grep -c 'nix flake update' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "S07: two runs in the same second get distinct run ids" {
+  freeze_date
+  run_update
+  [ "$status" -eq 0 ]
+  reset_repo
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log | wc -l)" -eq 2 ]
+  [ "$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.meta | wc -l)" -eq 2 ]
+  for m in "$SYS_UPDATE_STATE_DIR"/runs/*.meta; do
+    [[ "$(sed -n 's/^run_id=//p' "$m")" =~ ^20260101T000000Z-[0-9]+$ ]]
+  done
+}
+
+@test "S08: a failed last-run pointer write stops before the update" {
+  mkdir -p "$SYS_UPDATE_STATE_DIR/last-run"
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"last-run"* ]]
+  run grep -c 'nix flake update' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "S08: a failed snapshot leaves the previous last-run pointer alone" {
+  run_update
+  [ "$status" -eq 0 ]
+  before="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  reset_repo
+  export CHEZMOI_MANAGED_FAIL=1
+  run_update
+  [ "$status" -ne 0 ]
+  [ "$(cat "$SYS_UPDATE_STATE_DIR/last-run")" = "$before" ]
+}
+
+# bats test_tags=default-run
+@test "S09: the last-run record is complete, atomic and carries the run status" {
+  default_run
+  [ "$status" -eq 0 ]
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  [ -f "$meta" ]
+  [ -z "$(ls "$SYS_UPDATE_STATE_DIR" | grep 'last-run.tmp' || true)" ]
+  for key in run_id repo host hm_profile hm_path_before hm_gen_before lock_was_clean flake_lock_backup snapshot_dir; do
+    grep -q "^$key=." "$meta"
+  done
+  [ "$(sed -n 's/^hm_gen_before=//p' "$meta")" = 1 ]
+  [ "$(sed -n 's/^hm_profile=//p' "$meta")" = "$HOME/.local/state/nix/profiles/home-manager" ]
+  [ "$(sed -n 's/^lock_was_clean=//p' "$meta")" = 1 ]
+  grep -q '^status=started$' "$meta"
+  [ "$(sed -n 's/^status=//p' "$meta" | tail -1)" = done ]
+  [ "$(sed -n 's/^exit_code=//p' "$meta" | tail -1)" = 0 ]
+}
+
+@test "S09: a run that fails records its exit code" {
+  export FAIL_HOST_BUILD=1
+  run_update
+  [ "$status" -eq 1 ]
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  [ "$(sed -n 's/^exit_code=//p' "$meta" | tail -1)" = 1 ]
+}
+
+@test "S45: pruning removes the oldest runs' files and keeps the newest" {
+  export SYS_UPDATE_KEEP_RUNS=2
+  runs="$SYS_UPDATE_STATE_DIR/runs"
+  mkdir -p "$runs"
+  for d in 20250101 20250102 20250103 20250104; do
+    id="${d}T000000Z-1"
+    for ext in log meta flake.lock brave.json; do : > "$runs/$id.$ext"; done
+    mkdir -p "$SYS_UPDATE_STATE_DIR/gcroots/$id"
+  done
+  run_update
+  [ "$status" -eq 0 ]
+  for d in 20250101 20250102 20250103; do
+    [ -z "$(ls "$runs" | grep "^${d}T" || true)" ]
+    [ ! -e "$SYS_UPDATE_STATE_DIR/gcroots/${d}T000000Z-1" ]
+  done
+  [ -e "$runs/20250104T000000Z-1.meta" ]
+  [ -d "$SYS_UPDATE_STATE_DIR/gcroots/20250104T000000Z-1" ]
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  [ -f "$meta" ]
+}
+
+@test "S45: pruning never removes the run that last-run points at" {
+  export SYS_UPDATE_KEEP_RUNS=1
+  run_update
+  [ "$status" -eq 0 ]
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  [ -f "$meta" ]
+  [ -f "${meta%.meta}.log" ]
+}
+
+@test "S48: a step sees no inherited lock descriptor while the lock is held" {
+  cat > "$STUBS/nix" <<'STUB'
+#!/usr/bin/env bash
+if [[ "$*" == "flake update"* ]]; then
+  out="$BATS_TEST_TMPDIR/step.out"
+  : > "$out"
+  [[ -e /proc/$$/fd/9 ]] && echo fd9-open >> "$out"
+  for fd in /proc/$$/fd/*; do
+    [[ "$(readlink -f "$fd" 2>/dev/null)" == "$SYS_UPDATE_STATE_DIR/lock" ]] && echo "lock-fd-inherited $fd" >> "$out"
+  done
+  if flock -n "$SYS_UPDATE_STATE_DIR/lock" true; then echo lock-free >> "$out"; else echo lock-held >> "$out"; fi
+  echo "reexec=${SYS_UPDATE_REEXEC-unset} runid=${SYS_UPDATE_RUN_ID-unset} pulled=${SYS_UPDATE_PULLED_FROM-unset}" >> "$out"
+  exit 1
+fi
+exit 0
+STUB
+  run env SYS_UPDATE_REEXEC=1 SYS_UPDATE_RUN_ID=zzz SYS_UPDATE_PULLED_FROM=abc \
+    PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup --skip-verify
+  [ "$status" -eq 1 ]
+  grep -q '^lock-held$' "$BATS_TEST_TMPDIR/step.out"
+  run grep -E 'fd9-open|lock-fd-inherited' "$BATS_TEST_TMPDIR/step.out"
+  [ "$status" -eq 1 ]
+  grep -q 'reexec=unset runid=unset pulled=unset' "$BATS_TEST_TMPDIR/step.out"
+}
+
+@test "S48: SIGTERM exits 143, records it and frees the lock" {
+  export STUB_TERM_AFTER_UPDATE=1
+  run_update
+  [ "$status" -eq 143 ]
+  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  [ "$(sed -n 's/^exit_code=//p' "$meta" | tail -1)" = 143 ]
+}
+
+@test "G-03: SIGHUP exits 129 and records a non-zero exit code" {
+  export STUB_HUP_AFTER_UPDATE=1
+  run_update
+  [ "$status" -eq 129 ]
+  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  [ "$(sed -n 's/^exit_code=//p' "$meta" | tail -1)" = 129 ]
+}
+
+@test "G-04: a flake.lock backup failure stops before PREPARE and leaves no started record" {
+  # A cp that refuses to write the flake.lock backup; everything else is real.
+  cat > "$STUBS/cp" <<'STUB'
+#!/usr/bin/env bash
+for a in "$@"; do [[ "$a" == *.flake.lock ]] && { echo "cp: cannot write $a" >&2; exit 1; }; done
+PATH="${PATH//$(dirname "$0"):/}"; exec cp "$@"
+STUB
+  chmod +x "$STUBS/cp"
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"backup failed"* ]]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/last-run" ]
+  run grep -c 'nix flake update' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "G-09: a failed nix flake update stops the run and leaves the lock uncommitted" {
+  export FAIL_FLAKE_UPDATE=1
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"nix flake update failed"* ]]
+  [[ "$output" == *"cannot update inputs"* ]]
+  [ "$(commits)" -eq 1 ]
+  ! grep -q 'home-manager switch\|chezmoi apply' "$STUB_LOG"
+}
+
+@test "S48: the progress ticker does not keep the lock after SIGINT on a terminal" {
+  command -v script >/dev/null || skip "script(1) not available"
+  export STUB_INT_AFTER_UPDATE=1
+  cmd="$(printf 'bash %q --apply --yes --no-cleanup --skip-verify; rc=$?; if flock -n %q true; then echo LOCK_FREE; else echo LOCK_HELD; fi; echo "rc=$rc"' \
+    "$FAKE/ops/update-all.sh" "$SYS_UPDATE_STATE_DIR/lock")"
+  # bats -j runs tests as background jobs, which start with SIGINT ignored,
+  # and bash can neither trap nor reset a signal ignored at startup. Restore
+  # the default disposition so the trap under test can see the interrupt.
+  # script(1) runs the command with $SHELL; pin bash so a login fish (which
+  # rewrites PATH and drops the stubs) is never in between.
+  run env SHELL="$(command -v bash)" \
+    script -qec "env --default-signal=INT bash -c $(printf '%q' "$cmd")" /dev/null
+  [[ "$output" == *"LOCK_FREE"* ]]
+  [[ "$output" == *"rc=130"* ]]
+  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+}
+
+# ── T-0010 host, profile path, PREPARE gaps, lefthook ───────────────────────
+
+# A Home Manager profile directory at <root>/nix/profiles, generation <n>.
+make_profile_dir() {
+  local dir="$1" gen="$2"
+  mkdir -p "$dir"
+  ln -s "$GEN_DIR" "$dir/home-manager-$gen-link"
+  ln -s "home-manager-$gen-link" "$dir/home-manager"
+}
+
+@test "S12: the Home Manager profile follows XDG_STATE_HOME" {
+  export XDG_STATE_HOME="$BATS_TEST_TMPDIR/xdg"
+  export STUB_PROFILE_DIR="$XDG_STATE_HOME/nix/profiles"
+  make_profile_dir "$STUB_PROFILE_DIR" 7
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(meta_value hm_profile)" = "$XDG_STATE_HOME/nix/profiles/home-manager" ]
+  [ "$(meta_value hm_gen_before)" = 7 ]
+}
+
+@test "S12: without an XDG profile directory the per-user Nix profile directory is used" {
+  export XDG_STATE_HOME="$BATS_TEST_TMPDIR/no-such-xdg"
+  user="${USER:-$(id -un)}"
+  export STUB_PROFILE_DIR="$NIX_STATE_DIR/profiles/per-user/$user"
+  make_profile_dir "$STUB_PROFILE_DIR" 5
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(meta_value hm_profile)" = "$STUB_PROFILE_DIR/home-manager" ]
+  [ "$(meta_value hm_gen_before)" = 5 ]
+}
+
+@test "S12: no profile directory at all stops an apply before anything changes" {
+  export XDG_STATE_HOME="$BATS_TEST_TMPDIR/no-such-xdg"
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"home-manager profile"* ]]
+  [[ "$output" == *"stopped before"* ]]
+  run grep -c 'nix flake update' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "S12: no profile directory is only a warning in report mode" {
+  export XDG_STATE_HOME="$BATS_TEST_TMPDIR/no-such-xdg"
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"home-manager profile"* ]]
+}
+
+@test "S13: an empty second build result stops before dotfiles or the switch" {
+  export STUB_HM_OUT_EMPTY=1
+  run_update
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"host build"* ]]
+  run grep -c '^chezmoi apply\|^home-manager switch' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "S14: a failing second build stops before dotfiles or the switch" {
+  export FAIL_PRINT_OUT=1
+  run_update
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"host build"* ]]
+  run grep -c '^chezmoi apply\|^home-manager switch' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "S14: a second build result that is not a directory stops the update" {
+  export STUB_HM_OUT="$BATS_TEST_TMPDIR/does-not-exist"
+  run_update
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"host build"* ]]
+  run grep -c '^chezmoi apply\|^home-manager switch' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "S15: a chezmoi status failure is not read as 'no conflicts'" {
+  export CHEZMOI_STATUS_FAIL=1
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"chezmoi status"* ]]
+  [[ "$output" == *"stopped before"* ]]
+  run grep -c 'nix flake update' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "S15: a chezmoi status failure is a warning in report mode" {
+  export CHEZMOI_STATUS_FAIL=1
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"chezmoi status"* ]]
+}
+
+@test "S16: the flake.lock hash written by the update is recorded, even when a later step fails" {
+  failing_home_manager
+  run_update
+  [ "$status" -ne 0 ]
+  # the failed run restored the old lock; the written content is kept as .failed
+  [ "$(meta_value flake_lock_hash_written)" = "$(git hash-object "$(meta_value flake_lock_backup).failed")" ]
+  [ "$(meta_value flake_lock_hash_written)" != "$(git -C "$FAKE" hash-object nix/flake.lock)" ]
+  git -C "$FAKE" diff --quiet -- nix/flake.lock
+}
+
+@test "S17: a failed Brave updater records no release hash and leaves the repository file alone" {
+  prepare_brave_lock
+  original="$(git -C "$FAKE" hash-object nix/packages/brave/release.json)"
+  FAIL_BRAVE_UPDATE=1 run_update
+  [ "$status" -ne 0 ]
+  # the updater works on a private copy: a failure never reaches the repository
+  [ -z "$(meta_value brave_release_hash_written)" ]
+  [ "$(git -C "$FAKE" hash-object nix/packages/brave/release.json)" = "$original" ]
+}
+
+@test "S17: the Brave release hash is recorded when the file is written" {
+  prepare_brave_lock
+  original="$(git -C "$FAKE" hash-object nix/packages/brave/release.json)"
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(meta_value brave_release_hash_written)" = "$(git -C "$FAKE" hash-object nix/packages/brave/release.json)" ]
+  [ "$(meta_value brave_release_hash_written)" != "$original" ]
+}
+
+@test "S46: the git hooks are installed, then checked, in a repository path containing a quote and a space" {
+  cat > "$STUBS/lefthook" <<'STUB'
+#!/usr/bin/env bash
+printf 'lefthook %s\n' "$*" >> "$STUB_LOG"
+exit 0
+STUB
+  cp "$REPO_ROOT/ops/install-git-hooks.sh" "$FAKE/ops/install-git-hooks.sh"
+  printf 'pre-commit:\n  commands: {}\n' > "$FAKE/.lefthook.yml"
+  git -C "$FAKE" add -A && git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -m real-installer
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"git hooks"*"synced"* ]]
+  # The real installer ran in the fixture repository: an absolute hooksPath
+  # under its git dir, and --check agrees.
+  [ "$(git -C "$FAKE" config --local core.hooksPath)" = "$(git -C "$FAKE" rev-parse --path-format=absolute --git-common-dir)/app-configs-hooks" ]
+  run bash "$FAKE/ops/install-git-hooks.sh" --check
+  [ "$status" -eq 0 ]
+  # The hooks were installed BEFORE the flake.lock commit, so that commit ran
+  # through the guard and reached lefthook.
+  grep -q '^lefthook run pre-commit --no-stage-fixed --no-auto-install$' "$STUB_LOG"
+  # lefthook itself is never asked to install or uninstall hooks.
+  run grep -E '^lefthook (un)?install' "$STUB_LOG"
+  [ "$status" -eq 1 ]
+}
+
+@test "S46b: a failing git hook check is a warning that says how to repair it" {
+  printf '#!/usr/bin/env bash\n[ "${1:-}" = --check ] && exit 1\nexit 0\n' > "$FAKE/ops/install-git-hooks.sh"
+  git -C "$FAKE" add -A && git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -m hooks-stub
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"git hook install or check failed"* ]]
+}
+
+# bats test_tags=default-run
+@test "S51: an empty Home Manager package set counts as zero packages, not one" {
+  default_run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"0 Home Manager packages recorded"* ]]
+}
+
+# ── T-0010 Gate B: phases, EXIT restore, profile-target check (T3) ──────────
+
+# bats test_tags=default-run
+@test "S20: a successful update records every phase, in order" {
+  default_run
+  [ "$status" -eq 0 ]
+  [ "$(statuses)" = "started prepared activating activated verify-skipped committed done" ]
+}
+
+@test "S18: a switch that leaves the profile elsewhere fails, even with --skip-verify" {
+  export STUB_HM_NO_RELINK=1
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"does not point at the built closure"* ]]
+  [ "$(commits)" -eq 1 ]
+  [ "$(statuses | awk '{print $NF}')" = "failed:activate" ]
+}
+
+@test "S19: a failed switch that moved the profile says so" {
+  failing_home_manager
+  export STUB_FAIL_HM_RELINK=1
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"the profile moved"* ]]
+  [[ "$output" == *"sys-update rollback"* ]]
+}
+
+@test "S21: a failure while preparing leaves the lock as it was" {
+  export FAIL_HOST_BUILD=1
+  run_update
+  [ "$status" -eq 1 ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  [ -z "$(git -C "$FAKE" status --porcelain)" ]
+  [ "$(statuses | awk '{print $NF}')" = "failed:prepare" ]
+}
+
+@test "S21: a failure while activating restores the lock and names the rollback" {
+  failing_home_manager
+  run_update
+  [ "$status" -eq 1 ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  [ "$(statuses | awk '{print $NF}')" = "failed:activate" ]
+  [[ "$output" == *"sys-update rollback"* ]]
+}
+
+@test "S22: a lock somebody else changed during the run is kept, not overwritten" {
+  failing_home_manager
+  export STUB_TOUCH_LOCK=1
+  run_update
+  [ "$status" -eq 1 ]
+  grep -q '"rev":"foreign"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"left in place"* ]]
+}
+
+@test "S23: a restore keeps the failed content as a .failed copy outside the repo" {
+  failing_home_manager
+  run_update
+  [ "$status" -eq 1 ]
+  meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  failed="$(sed -n 's/^flake_lock_backup=//p' "$meta").failed"
+  [ -f "$failed" ]
+  grep -q '"rev":"new"' "$failed"
+  [ -z "$(git -C "$FAKE" status --porcelain)" ]
+}
+
+@test "S49: an interrupt before the writer finished restores a lock that was clean" {
+  export STUB_TERM_AFTER_UPDATE=1
+  run_update
+  [ "$status" -eq 143 ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+}
+
+@test "S50: an interrupt keeps a lock that had local edits before the run" {
+  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"mine"}}}}\n' > "$FAKE/nix/flake.lock"
+  export STUB_TERM_AFTER_UPDATE=1
+  run_update --allow-dirty
+  [ "$status" -eq 143 ]
+  grep -q '"rev":"mine"' "$FAKE/nix/flake.lock"
+}
+
+@test "a failed snapshot is recorded as failed:snapshot" {
+  export CHEZMOI_MANAGED_FAIL=1
+  run_update
+  [ "$status" -ne 0 ]
+  meta="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.meta | head -1)"
+  [ "$(sed -n 's/^status=//p' "$meta" | tail -1)" = "failed:snapshot" ]
+}
+
+@test "maintenance runs after the lock is committed, so a failing one cannot block it" {
+  cat > "$STUBS/mise" <<'STUB'
+#!/usr/bin/env bash
+printf 'mise %s\n' "$*" >> "$STUB_LOG"
+if [[ "$1" == upgrade ]]; then
+  git -C "$FAKE_REPO" rev-list --count HEAD > "$BATS_TEST_TMPDIR/mise.commits"
+  exit 1
+fi
+exit 0
+STUB
+  chmod +x "$STUBS/mise"
+  export FAKE_REPO="$FAKE"
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/mise.commits")" -eq 2 ]
+  [ "$(commits)" -eq 2 ]
+  [ "$(statuses)" = "started prepared activating activated verify-skipped committed done" ]
+}

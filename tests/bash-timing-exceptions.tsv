@@ -220,84 +220,84 @@ system-setup.bats	stability apply: the copy is written, imported once, enabled a
 system-setup.bats	stability: zram is opt-in (DESKTOP_STABILITY_ZRAM=1), and toggling it regenerates	Exercises multiple system setup and activation paths against isolated command fixtures.
 system-setup.bats	tailscale apply: ENABLE_TAILSCALE=0 drops the entry from the managed module and keeps linger	Exercises multiple system setup and activation paths against isolated command fixtures.
 unit-suites.bats	health runner Python tests pass (ops/projects/health/test_health.py)	Runs the complete health Python unit suite through Bats.
-update-all-apply.bats	--allow-dirty commits only the lock and leaves other changes alone	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	--allow-dirty commits only the lock and leaves other changes alone	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	--force turns a hand-edited managed file into a warning and overwrites it	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	Brave metadata failure stops before configuration is applied	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	Brave updates are committed with the flake lock and the next run stays clean	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	F-01: rolling back a failed run does not claim a restore of a file it kept	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	G-09: a failed nix flake update stops the run and leaves the lock uncommitted	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	R3-01: an updater interrupted during the snapshot leaves no sys-update-snapshot temp file	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S01: a running update holds the flock lock: exit 5 and no rm hint	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S05: only the owner removes a mkdir lock	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S07: two runs in the same second get distinct run ids	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S08: a failed snapshot leaves the previous last-run pointer alone	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S12: the Home Manager profile follows XDG_STATE_HOME	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S12: without an XDG profile directory the per-user Nix profile directory is used	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S13: an empty second build result stops before dotfiles or the switch	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S14: a failing second build stops before dotfiles or the switch	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S24: a verified update records verified and commits afterwards	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S25b: an empty xdg-mime answer is advisory, not a failure	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S25c: with no graphical session a wrong mapping is advisory	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S26: --skip-verify records that the update was not runtime-verified	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S27: a failing advisory check warns and never blocks the committed update	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S28: a pull that moved HEAD continues in the updated updater	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S28: the re-executed updater appends to the run log of its parent	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S29: the re-exec happens before anything is snapshotted or changed	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S30: a second update started while the re-exec'd one runs is refused	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S30: mkdir-mode lock ownership survives the re-exec	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S30: the lock is held across the re-exec and free afterwards	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S30: the re-exec is a plain restart: no pull happens in the child	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S32: a rollback whose activate leaves the profile elsewhere sets the profile itself	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S33: a rollback that cannot move the profile fails and keeps the lock	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S34: rolling back twice is harmless: the second finds the profile on target	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S35b: a run recorded as started restores a clean lock and activates nothing	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S35b: a run that stopped while preparing has nothing to roll back	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S36: a rollback uses the profile the run recorded, not one found today	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S37: a rollback is refused while an update holds the lock, and changes nothing	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S38: in mkdir mode a refused rollback leaves the foreign lock alone	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S39: two rollbacks cannot run at once	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S40: a failed rollback frees its lock	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S40: an interrupted rollback frees its lock and rolls nothing further	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S43: cleanup is told which Home Manager generation to protect	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S43: no protect flag when the generation number is unknown	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S44: a previous generation that cleanup collected is reported as a lost rollback handle	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S45: KEEP_DAYS from the environment sets the GC root lifetime	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S45: pruning never removes the run that last-run points at	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S45: pruning removes the oldest runs' files and keeps the newest	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S46: the git hooks are installed, then checked, in a repository path containing a quote and a space	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S46b: a failing git hook check is a warning that says how to repair it	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	S48: the progress ticker does not keep the lock after SIGINT on a terminal	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	Brave metadata failure stops before configuration is applied	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	Brave updates are committed with the flake lock and the next run stays clean	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	F-01: rolling back a failed run does not claim a restore of a file it kept	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	G-09: a failed nix flake update stops the run and leaves the lock uncommitted	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	R3-01: an updater interrupted during the snapshot leaves no sys-update-snapshot temp file	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S01: a running update holds the flock lock: exit 5 and no rm hint	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S05: only the owner removes a mkdir lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S07: two runs in the same second get distinct run ids	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S08: a failed snapshot leaves the previous last-run pointer alone	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S12: the Home Manager profile follows XDG_STATE_HOME	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S12: without an XDG profile directory the per-user Nix profile directory is used	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S13: an empty second build result stops before dotfiles or the switch	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S14: a failing second build stops before dotfiles or the switch	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S24: a verified update records verified and commits afterwards	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S25b: an empty xdg-mime answer is advisory, not a failure	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S25c: with no graphical session a wrong mapping is advisory	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S26: --skip-verify records that the update was not runtime-verified	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S27: a failing advisory check warns and never blocks the committed update	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S28: a pull that moved HEAD continues in the updated updater	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S28: the re-executed updater appends to the run log of its parent	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S29: the re-exec happens before anything is snapshotted or changed	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S30: a second update started while the re-exec'd one runs is refused	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S30: mkdir-mode lock ownership survives the re-exec	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S30: the lock is held across the re-exec and free afterwards	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	S30: the re-exec is a plain restart: no pull happens in the child	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S32: a rollback whose activate leaves the profile elsewhere sets the profile itself	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S33: a rollback that cannot move the profile fails and keeps the lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S34: rolling back twice is harmless: the second finds the profile on target	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S35b: a run recorded as started restores a clean lock and activates nothing	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S35b: a run that stopped while preparing has nothing to roll back	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S36: a rollback uses the profile the run recorded, not one found today	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S37: a rollback is refused while an update holds the lock, and changes nothing	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S38: in mkdir mode a refused rollback leaves the foreign lock alone	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S39: two rollbacks cannot run at once	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S40: a failed rollback frees its lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S40: an interrupted rollback frees its lock and rolls nothing further	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S43: cleanup is told which Home Manager generation to protect	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S43: no protect flag when the generation number is unknown	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S44: a previous generation that cleanup collected is reported as a lost rollback handle	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	S45: KEEP_DAYS from the environment sets the GC root lifetime	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S45: pruning never removes the run that last-run points at	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S45: pruning removes the oldest runs' files and keeps the newest	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S46: the git hooks are installed, then checked, in a repository path containing a quote and a space	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S46b: a failing git hook check is a warning that says how to repair it	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-state.bats	S48: the progress ticker does not keep the lock after SIGINT on a terminal	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	T-0009: a chezmoi already configured with this repo is called without --source	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	T-0009: a configured source reached through a symlink is also called without --source	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	T-0009: a default source path that does not exist (real chezmoi prints it with rc 0) applies with --source	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	T-0009: unconfigured chezmoi: the post-apply drift check (verify) carries --source=<repo>	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	T-0011: a normal exit, SIGINT and SIGTERM leave no ticker behind	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	T-0011: after SIGKILL of the updater the ticker exits and the next run gets the lock	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	a failed update leaves the lock uncommitted	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	T-0011: a normal exit, SIGINT and SIGTERM leave no ticker behind	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	T-0011: after SIGKILL of the updater the ticker exits and the next run gets the lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	a failed update leaves the lock uncommitted	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	a hand edit that already matches the repo is not a conflict	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	a lock changed by something else during the run is not committed	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	a nix-profile entry that collides with Home Manager stops before the switch	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	a re-exec environment without an inherited lock is not adopted	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	a record without a host is rolled back with a detected host, and fails closed when detection fails	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	a rollback keeps a lock that was edited after the update	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	a rollback whose restore commit fails says how to settle the repository	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	a lock changed by something else during the run is not committed	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	a nix-profile entry that collides with Home Manager stops before the switch	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	a re-exec environment without an inherited lock is not adopted	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	a record without a host is rolled back with a detected host, and fails closed when detection fails	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	a rollback keeps a lock that was edited after the update	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	a rollback whose restore commit fails says how to settle the repository	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	a successful update commits the new lock so the next run starts clean	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	checks: a degraded manager lists the failed units (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	checks: on WSL2 an offline user manager names the wsl.conf fix (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	checks: systemd running with no failed units still says so (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	checks: systemd user manager offline is reported, never a false 'no failed units' (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	checks: a degraded manager lists the failed units (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	checks: on WSL2 an offline user manager names the wsl.conf fix (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	checks: systemd running with no failed units still says so (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	checks: systemd user manager offline is reported, never a false 'no failed units' (T-0045)	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	chezmoi is applied without --force unless it is asked for	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	macOS Homebrew step reaches the stub brew and never a real one	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	macOS builds the darwin system before activation	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	macOS rollback restores the files and says the system switch is manual	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-rollback.bats	macOS rollback restores the files and says the system switch is manual	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	macOS switch runs under sudo, and the sudo check comes first	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	report mode never writes to the run record named by a stray re-exec environment	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	rollback restores both the browser release and flake lock	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	rollback restores the previous generation and the previous lock	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	selection: with a local file both host builds and the switch carry the override, the flake check does not	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-reexec.bats	report mode never writes to the run record named by a stray re-exec environment	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	rollback restores both the browser release and flake lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	rollback restores the previous generation and the previous lock	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-plan.bats	selection: with a local file both host builds and the switch carry the override, the flake check does not	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	the flake lock is only checked for this host unless --full-check	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	the snapshot dir is taken from --print-dir, not parsed from logs	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	verification says how long until the AI CLIs need a new login	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	the snapshot dir is taken from --print-dir, not parsed from logs	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply-steps.bats	verification says how long until the AI CLIs need a new login	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-recovery.bats	a failed run does not revert a foreign Brave edit on a host that never wrote it	Exercises the updater failure and rollback paths in a writable Git fixture.
 update-all-recovery.bats	a failed step puts the pre-run lock and browser lock back	Exercises the updater failure and rollback paths in a writable Git fixture.
 update-all-recovery.bats	rollback commits nothing when a file it wrote was kept	Exercises the updater failure and rollback paths in a writable Git fixture.

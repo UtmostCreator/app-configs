@@ -28,8 +28,9 @@ def explain_failure(text):
 
 
 def check_documents():
+    # The root README has no block: GitHub shows it as a table above the title.
     roots = [
-        "README.md", "SECURITY.md", "repo-docs", "reference", "scripts/ai",
+        "SECURITY.md", "repo-docs", "reference", "scripts/ai",
         "ops/dev-stack/docs", "ops/projects/logging/README.md",
         "home/dot_config/browser/tampermonkey/README.md",
     ]

@@ -30,7 +30,8 @@ and ADR numbers and statuses. The local rules cover project pages under
 `docs/`, repository and component guides, and migration references.
 Provider instructions and prompt formats have separate owners.
 
-Start each project-owned Markdown file with a YAML block on the first line.
+Start each project-owned Markdown file with a YAML block on the first line,
+except the root `README.md`: GitHub would show it as a table above the title.
 Put provenance comments below the closing delimiter. Keep the document ID
 when moving a page, renaming a ticket or archiving work. The
 [project schema](../../frontmatter.schema.json) defines the required fields.

@@ -126,6 +126,17 @@ What this does and does not show:
 - `app-terminals.slice` also carried a runtime `CPUQuota=800%` that is in no
   configuration file. A session in another repository set it on 2026-12-19. It
   ends at the next reboot. `nproc` therefore reports 8 there and 16 in the heavy slice.
+- The memory check itself costs about nothing. The full check, with the waits measured
+  apart (2026-12-23): queue 1 s, memory 1 s, run 254 s, no new terminal stall. The run
+  took 575 s earlier that day without a memory wait. The heavy slice only gets CPU time
+  that other work leaves, so other load is the likely cause, but that run did not
+  record it.
+- Two memory guards do not know about each other. `heavy-run` and the Gradle guard of
+  `advanced-gym` use different locks and read only the memory in use now. A test job
+  admitted for 8 GB left the free memory at 12.3 GB, so the Gradle guard would count
+  the same room again (its code was read, not run). `dev-build.slice` is also outside
+  `app.slice`, so the 90% limit of `app.slice` does not cover both. Open: a shared
+  reservation or a shared lock, once `advanced-gym` has committed its slice.
 - Gradle still ran inside a remote-control service. `advanced-gym` has a guard that
   moves it to `dev-build.slice`, but that part was not committed and none of the
   repository's worktrees had it.

@@ -33,7 +33,7 @@ looked up. Write "unknown" rather than guess.
 5. **Access:** which files, permissions and accounts does it need?
 6. **Data:** what leaves the machine, and where does it go?
 7. **Running:** only on demand (the default), or at login? Why?
-8. **Upkeep:** is it maintained, does it have open security advisories, and how do you remove it with its data and tokens? Finding no advisory does not prove it is safe.
+8. **Upkeep:** who updates it, which check fails when an update breaks it, is it maintained, does it have open security advisories, and how do you remove it with its data and tokens? Finding no advisory does not prove it is safe.
 
 ### Risk signs
 

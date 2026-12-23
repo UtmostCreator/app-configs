@@ -38,6 +38,30 @@ FAIL; the exit status is 1 on any FAIL. WARN is advisory and never fails.
 | 11 | Nondeterminism (hash seed, ordering) |
 | 12 | Output-channel mixing (stderr merged into parsed stdout) |
 
+## What a passed check proves
+
+Each level shows something the one before it cannot. Name the highest level you
+reached, and what is still open.
+
+| Level | Proves | Does not prove | Run |
+|---|---|---|---|
+| 0 Static | The files are well formed and refer to things that exist | That anything works | `mise run lint:shell`, contract tests |
+| 1 Behaviour | A script reacts correctly to the answers its stubs give | That the real tool answers like that | `mise run test:bash` |
+| 2 Evaluation | Nix accepts the options for each platform | That it builds | `mise run nix:check` |
+| 3 Build | The exact package set can be made | That it starts | Activation package build in `mise run ci` |
+| 4 Virtual machine | It boots, logs in and limits memory | That it works with this hardware | `bash ops/ci.sh --level integration` |
+| 5 Real computer | It works here, after a restart | That it works on another platform | By hand; record it in the ticket |
+
+Use the lowest level that can show the fault: it is the fastest and says most
+clearly what broke. Go higher when the risk sits between the parts. A backup is
+proven only when files come back from it and match the originals.
+[ADR-0066](../architecture/decisions/0066-immutable-nix-verification.md) says
+which levels a release needs.
+
+This table and the test rules use ideas from Winters, Manshreck and Wright,
+[*Software Engineering at Google*](https://abseil.io/resources/swe-book/html/toc.html),
+chapters 11 to 14, read on 2026-12-23.
+
 ## Methods
 
 Where: **CI** = `mise run ci` / `ci:local` and GitHub CI on every push to
@@ -60,6 +84,7 @@ Where: **CI** = `mise run ci` / `ci:local` and GitHub CI on every push to
 | `path-contract.bats` | A repo path named by shell, nix, `mise.toml` or markdown that does not exist | 7 | CI |
 | `managed-writers.bats` | A script writing to a chezmoi-managed path without a `chezmoi_managed` check; Home Manager `xdg.configFile` / `home.file` on a chezmoi path | 4 | CI |
 | `single-owner.bats` | `home-manager switch` outside `ops/lib/hm-switch.sh`; WSL1, username and bats guards copied out of `ops/lib/preflight.sh`; an apply mode without the bats guard; fish and zsh `ws-*` twins running different scripts | 10 | CI |
+| `stable-order.bats` | The history report changing with Python's hash seed | 11 | CI |
 | `audit.bats`, `repo-audit-timer.bats` | The audit and its timer themselves | all | CI |
 
 Each contract test carries a commented allowlist (the exceptions that are
@@ -136,9 +161,9 @@ The Windows PowerShell suite (`tests/windows/bootstrap.tests.ps1`) runs in the
 | 8 | Unsafe defaults | bats behaviour tests (`git-shortcuts.bats`); manual history analysis |
 | 9 | Missing tool, crash after success | bats stubs, `res verify shell`, `audit:live` failed units |
 | 10 | Ordering and twin drift | `single-owner.bats`, `res refactor-scan dupes`, `res git history missing-companions`, `audit:live` nix-profile and sys-update checks |
-| 11 | Nondeterminism | manual hash-seed equivalence only |
+| 11 | Nondeterminism | `stable-order.bats` for the history report; other scripts by hand |
 | 12 | Output-channel mixing | bats `--separate-stderr`, `ci:local`, GitHub CI |
 
-Known gaps: type 11 has no automated check; stale comments (type 7) are found
+Known gaps: type 11 is checked only for `ops/history-report.py`; stale comments (type 7) are found
 only by reading the `comments` inventory; type 6 depends on writing tests with
 input shaped like the real thing.

@@ -30,6 +30,9 @@ every task. `CLAUDE.md` and `AGENTS.md` name them.
 
 - A rule file holds what an agent must do. Reasons and long examples live in the document it links to.
 - The `paths:` at the top of a rule decide when it loads. Do not repeat them here.
+- Add a rule only for a mistake that really happened or a decision the owner made. Every rule costs each reader time.
+- If a program can decide it, write a check instead, and prove that it catches a planted mistake. Keep one line here that names the check.
+- Change or remove a rule when its reason is gone, or when people keep working around it.
 - A rule without `paths:` loads every time. Keep only safety and commit rules there.
 - Add a line here when you add, rename or remove a rule. `tests/bash/rules-index.bats` checks this.
 - When two rules disagree, say so before you go on.

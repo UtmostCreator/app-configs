@@ -77,7 +77,8 @@ None of these commands changes your settings or programs.
 | A page | `python3 ops/check-docs-frontmatter.py`, then `bats tests/bash/path-contract.bats tests/bash/doc-contracts.bats` |
 
 A passed check does not prove that it works on a real computer. Say which one you
-used, and what is still open.
+used, and what is still open:
+[what each check proves](../../reference/bug-detection.md#what-a-passed-check-proves).
 
 ## 5. Commit it
 

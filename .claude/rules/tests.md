@@ -23,4 +23,11 @@ Read its "Naming a test" section before you add a test.
 - `! cmd` and `[ a ] && [ b ]` cannot fail a test unless they are its last statement. Use one assertion per line, or `|| return 1`. `tests/bash/test-hygiene.bats` checks this.
 - In a contract test, plant the defect in a copy of the repo and prove the check finds it. Remove an allowlist entry once nothing needs it.
 - Keep each test under 1,000 ms. If it stays slower on an idle machine, add its file, exact title and reason to `tests/bash-timing-exceptions.tsv`. Update that row when you rename the test.
+- Check what the user gets: the file, link, exit code or message. Check a call log only when the call is the risk: an apply before the yes, a `--force`, the order or the number of calls.
+- Use the real tool when it is fast and works in a temporary folder: Git, jq, files. Otherwise use a stub that answers as the real tool does, exit code included, and fails on a call it does not know. A stub proves nothing about the real tool, so say what still needs a real run.
+- Test the failure too: the tool is missing, fails or is interrupted. "Failed" must never look like "nothing found".
+- Write the expected result out in the test; do not compute it the way the script does. Someone who reads only this test must see why the result is right. `setup` and helpers hold what does not matter to it.
+- Wait for a state, with a limit. Do not wait a fixed time.
+- A test that fails now and then is a bug. Find the cause; do not run it again until it passes.
+- A refactor or speed-up leaves the assertions alone. If one must change, behaviour changed: say so in the commit.
 - A script with an apply mode needs `preflight_bats_guard`. `tests/bash/single-owner.bats` checks this.

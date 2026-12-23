@@ -47,9 +47,9 @@ reached, and what is still open.
 |---|---|---|---|
 | 0 Static | The files are well formed and refer to things that exist | That anything works | `mise run lint:shell`, contract tests |
 | 1 Behaviour | A script reacts correctly to the answers its stubs give | That the real tool answers like that | `mise run test:bash` |
-| 2 Evaluation | Nix accepts the options for each platform | That it builds | `mise run nix:check` |
-| 3 Build | The exact package set can be made | That it starts | Activation package build in `mise run ci` |
-| 4 Virtual machine | It boots, logs in and limits memory | That it works with this hardware | `bash ops/ci.sh --level integration` |
+| 2 Evaluation | Nix accepts the options for each platform | That it builds | `nix flake check ./nix --all-systems --no-build`. `mise run nix:check` covers only this platform |
+| 3 Build | The exact package set can be made | That it starts | The host build command in the [project rules](../../.claude/rules/project.md#validate-first). `mise run ci` builds only `linux-cli`, `wsl` and `wsl-nixos`, and only on Linux |
+| 4 Virtual machine | The Niri system and the login screen pilot start, and the memory limits work | That it works with this hardware, or on GNOME, macOS or WSL | `bash ops/ci.sh --level integration`, on x86_64 Linux |
 | 5 Real computer | It works here, after a restart | That it works on another platform | By hand; record it in the ticket |
 
 Use the lowest level that can show the fault: it is the fastest and says most

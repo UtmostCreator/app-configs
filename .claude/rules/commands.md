@@ -11,8 +11,8 @@ paths:
 
 [ADR-0014](../../docs/architecture/decisions/0014-tool-stack-recap.md) makes mise
 the task runner. [ADR-0074](../../docs/architecture/decisions/0074-command-names-and-safe-defaults.md)
-proposes a naming standard. The owner has not approved it, so treat its naming
-advice as a suggestion and do not rename existing commands because of it.
+holds the naming rules. The owner agreed with them and wants no further renaming,
+so use them for new commands only.
 
 - Search for an existing command first: `mise tasks`, `ls ops home/dot_local/bin`.
 - Keep a mise task thin. The logic stays in the script, so it works before mise is installed.

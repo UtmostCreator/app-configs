@@ -14,7 +14,7 @@ Source: local
 
 # T-0091: Clear decision records, and repair of all 89
 
-Status: in progress, P0 (the format, its checks and the repair are done; the last check and the owner's answers are open)
+Status: in progress, P0 (the format, its checks and the repair are done; the owner's answers are open)
 
 ## Problem
 
@@ -38,6 +38,18 @@ With the second message the owner passed on instructions for the work: support b
 - [x] Every serious or medium fault that can be proven without the owner is repaired. Text that stays because no better place exists is named in the review list.
 - [x] No safety rule, approval or unique evidence was lost. No status changed. Every removed sentence was compared with the rest of the documents by script, then read.
 - [x] The main questions for the owner are in one list by priority, in [T-0078](../T-0078-adr-review/ticket.md#owner-questions). Smaller ones stay in the "Open decisions" of their record.
+
+## Checks
+
+Run on 2026-12-23 on the NixOS desktop, each on a clean copy.
+
+| Commit | Check | Result |
+| --- | --- | --- |
+| `97250e5b` (all record changes) | Full Bash suite | 2665 of 2667 passed. One failure was a path in the qmd guide, fixed in `234da445`. The other was an updater fault that shows only now and then, fixed in the commit after it |
+| `97250e5b` with the updater fix | Full Bash suite | 2667 of 2668 passed; only the guide path failed |
+| Every commit of this ticket | Record, index, path, document and front matter tests | Passed |
+
+`NOT_APPLICABLE`: Nix evaluation, because no Nix file changed. `DEFERRED`: the Bash suite on macOS and WSL.
 
 ## Not included
 

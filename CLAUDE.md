@@ -3,7 +3,6 @@
 Project rules are in `.claude/rules/project.md`.
 
 <!-- glyphbrace:managed:begin guidance-claude:v1 -->
-
 # Repository Instructions
 
 ## Authority and Context
@@ -82,5 +81,4 @@ Project rules are in `.claude/rules/project.md`.
 To customise an agent or skill, write only between the `glyphbrace:user` markers
 at the end of its file; `glyphbrace update` keeps that text. Edits anywhere else are reported as
 conflicts and never overwritten.
-
 <!-- glyphbrace:managed:end guidance-claude:v1 -->

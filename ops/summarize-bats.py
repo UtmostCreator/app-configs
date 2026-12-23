@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 # Names shown; the output above already holds every failure.
 LIST_MAX = 20
 # The line ops/check-bats-timings.py prints for each slow test: change both together.
-SLOW = re.compile(r"^\[test:timing\] \S+ ms exceeds 1000 ms — (\S+): (.*)$")
+SLOW = re.compile(r"^\[test:timing\] .* ms.*, exceeds \d+ ms — (\S+): (.*)$")
 
 
 def read_report(path):
@@ -73,7 +73,7 @@ def tests_passed(args, report):
     if not slow:
         return ["FAIL  no test failed, but the run did", "  see the messages above"]
     total = f" of {report[0]}" if report else ""
-    return [f"FAIL  no test failed, but {len(slow)}{total} tests ran over the 1000 ms limit",
+    return [f"FAIL  no test failed, but {len(slow)}{total} tests ran over their time limit",
             "  the run still counts as failed; the slow tests are listed above"] + listing(slow)[-1:]
 
 

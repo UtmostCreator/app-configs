@@ -1,0 +1,3 @@
+# Expected time of the whole Bats suite. A slower run prints a warning; it does not fail.
+# Platform, jobs, measured seconds, limit in seconds, how it was measured (tab-separated).
+wsl2	2	654	820	2,686 tests at 6d11334e with local changes; Ryzen 7 4800H, 7.6 GB for WSL; 2026-12-23

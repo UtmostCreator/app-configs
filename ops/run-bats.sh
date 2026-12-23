@@ -65,6 +65,14 @@ export APP_CONFIGS_TEST_MODE=isolated APP_CONFIGS_TEST_REAL_HOME="$REAL_HOME"
 mkdir -p "$scratch/tmp"
 export TMPDIR="$scratch/tmp"
 isolation_guard_make "$scratch/guard-bin"
+# WSL adds the Windows PATH (/mnt/<letter>/...). Tests must not use Windows
+# programs, and each lookup there is slow: chezmoi starts in 14 ms without
+# these folders and in 384 ms with them.
+test_path=""
+while IFS= read -r -d : dir; do
+    case "$dir" in /mnt/[a-zA-Z] | /mnt/[a-zA-Z]/*) ;; *) test_path+="${test_path:+:}$dir" ;; esac
+done <<<"$PATH:"
+PATH="$test_path"
 export PATH="$scratch/guard-bin:$PATH"
 
 export HOME="$scratch/home"
@@ -256,7 +264,9 @@ fi
 # before writing its own must not be summed up from that one.
 started="$(mktemp "$scratch/started.XXXXXX")"
 status=0
+suite_started=$SECONDS
 bats "${args[@]}" "$@" "${timing_args[@]}" || status=$?
+suite_seconds=$((SECONDS - suite_started))
 bats_status="$status"
 report=""
 if [[ -n "$timings_dir" && -f "$timings_dir/report.xml" && ! "$timings_dir/report.xml" -ot "$started" ]]; then
@@ -265,8 +275,17 @@ fi
 
 timing_status=0
 if [[ "$profile" == 1 && -n "$timings_dir" && "$status" == 0 ]]; then
+    retime_args=(--retime "$scratch/retime")
+    for file in "${files[@]}"; do
+        if [[ -d "$file" ]]; then retime_args+=(--folder "$file"); else retime_args+=(--folder "${file%/*}"); fi
+    done
+    # The time of the whole run counts only when it was the whole suite.
+    if (( ! ${#named[@]} )) && [[ "$start_from" == 1 && $# == 0 ]]; then
+        [[ "${args[0]}" == --jobs ]] || jobs=1
+        retime_args+=(--suite-seconds "$suite_seconds" --jobs "$jobs" --baseline tests/bash-suite-baseline.tsv)
+    fi
     python3 ops/check-bats-timings.py "$timings_dir/report.xml" tests/bash-timing-exceptions.tsv \
-        2>"$scratch/timing.log" || timing_status=$?
+        "${retime_args[@]}" 2>"$scratch/timing.log" || timing_status=$?
     # printf, not cat: the script also runs with a near-empty PATH.
     printf '%s' "$(<"$scratch/timing.log")" >&2
     if [[ -s "$scratch/timing.log" ]]; then printf '\n' >&2; fi

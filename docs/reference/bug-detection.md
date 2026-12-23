@@ -94,8 +94,9 @@ copy of the repo, and fails when an allowlist entry stops being needed.
 #### Test time limit
 
 `mise run test:bash` times every Bats test and fails when one takes more than
-1,000 ms. If a test still needs longer after you made it faster, repeat it
-on an idle computer. Then add its file name, exact title and reason to
+1,000 ms. It times a slower test once more, alone, and shows both times; the test passes only
+if that second run finishes and stays within the limit. If a test still needs longer after you made it faster, repeat it
+on an idle computer. Then add its file name, exact title, reason, limit in ms and measurement to
 [`tests/bash-timing-exceptions.tsv`](../../tests/bash-timing-exceptions.tsv),
 separated by tabs. Remove the line when the test is fast enough.
 

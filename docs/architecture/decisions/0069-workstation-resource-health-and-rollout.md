@@ -5,8 +5,8 @@ status: proposed
 date: 2026-12-20
 platforms: [linux, nixos, macos]
 domain: operations
-areas: [monitoring, alerts, diagnostics, memory, cpu, storage]
-permits: [bounded-local-evidence, warn-only-monitor-trial, read-only-health-status, disposable-resource-tests]
+areas: [monitoring, alerts, diagnostics, memory, cpu, storage, bounded-local-evidence, read-only-health-status, disposable-resource-tests, warn-only-monitor-trial]
+permits: []
 forbids: [duplicate-alert-policy, utilization-only-termination, command-arguments-in-incident-records, automatic-swap-cycling, automatic-cache-dropping, live-host-stress-tests]
 amends: []
 supersedes: []
@@ -17,7 +17,7 @@ documentation:
   id: ADR-0069
   kind: adr
   status: proposed
-  summary: "One warn-only monitor owns health data and alerts"
+  summary: "Proposed: one warn-only monitor owns health data and alerts; seven-day trial on linux-desktop"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -30,7 +30,7 @@ Status: proposed · Date: 2026-12-20
 
 **Why:** High memory use alone does not explain a stall. The monitor should show what was waiting, and why, without killing anything.
 
-**Still open:** The Linux monitor is built but no host enables it. Its guest checks, seven-day trial and the macOS trial are pending. See [Open decisions](#open-decisions).
+**Still open:** The trial runs on `linux-desktop` only, from about 19:00 on 2026-12-23, with a review about 2026-12-30. The owner passed on a review that approves a warn-only seven-day trial after the guest checks, then asked for the update; no words of their own are quoted, and the rest of this record is not approved. The [checks before the trial](../../platforms/nixos/desktop-stability.md#warn-only-memory-pressure-trial) passed in the guest, but returning to the previous Home Manager generation has not been tried. Niri and the macOS trial are pending. See [Open decisions](#open-decisions).
 
 ## Context and current state
 
@@ -56,8 +56,8 @@ RAM can coincide with normal, elevated or critical pressure. [Linux PSI](https:/
 
 - The existing [sampler](../../../nix/modules/home/scripts/memory-pressure-monitor.py)
   already reads memory PSI, swap, cgroup limits, OOM evidence and reclaim and
-  refault counters. Its opt-in timer is minute-scale. It lacks explicit
-  `app-heavy.slice` and `heavy-run-*.service` coverage and CPU PSI. On a quiet
+  refault counters. Its opt-in timer runs every minute. It covers
+  `app-heavy.slice` and `heavy-run-*.service` since 2026-12-23. It lacks CPU PSI. On a quiet
   sample it stores an empty disk baseline, so the first anomaly can lack I/O
   deltas. This is a source finding, pending fixture reproduction.
 - The macOS [LaunchAgent](../../../home/Library/LaunchAgents/com.local.terminal-memory-guard.plist.tmpl)
@@ -70,7 +70,7 @@ This ADR owns the warn-only monitor, its evidence and its alert rules. [ADR-0054
 ## Proposed decision
 
 1. Extend the existing sampler. Cover the heavy slice and its active jobs
-   within the existing discovery budget. Preserve one valid, time-stamped
+   within the existing discovery budget (done on 2026-12-23). Preserve one valid, time-stamped
    disk-counter baseline through quiet intervals. Require the same boot,
    device identity and a usable sampling interval before calculating rates.
    Report missing, reset or stale readings as unknown. Capture `anon`,
@@ -146,5 +146,6 @@ This record used to hold about ten proposals. Moving them approved none of them.
 
 | Question | Recommended | Why |
 | --- | --- | --- |
-| After the guest checks pass, may the warn-only monitor run on one Linux host for seven days? | Yes | It only reads and warns, and disabling the timer removes it |
+| After the seven days, does the monitor stay on `linux-desktop` with these alert values? | Decide at the review, about 2026-12-30 | The trial shows how many alerts are useful |
+| May Niri run the same trial afterwards? | Decide after that review | One host first; the second needs its own approval |
 | On macOS, may the terminal memory guard run in report-only mode for a comparison before its enforcement policy changes? | Yes | The guard ranks processes by RSS, which can misjudge real memory pressure |

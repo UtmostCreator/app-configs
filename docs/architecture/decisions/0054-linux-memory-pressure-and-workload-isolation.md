@@ -5,21 +5,21 @@ status: proposed
 date: 2026-12-03
 platforms: [linux, nixos]
 domain: operations
-areas: [memory, swap, cgroup, oom, systemd, desktop, monitoring, builds, containers, recovery]
-permits: [protected-job-preflight, read-only-memory-diagnostics, bounded-workload-isolation, staged-vm-validation]
+areas: [memory, swap, cgroup, oom, systemd, desktop, monitoring, builds, containers, recovery, protected-job-preflight, read-only-memory-diagnostics, bounded-workload-isolation, staged-vm-validation]
+permits: [session-services-outside-app-slice]
 forbids: [automatic-swap-cycling, automatic-cache-dropping, unapproved-live-slice-restart, destructive-host-memory-stress]
 amends: []
 supersedes: []
 superseded_by: []
-related: [14, 19, 25, 30, 32, 37, 46, 47, 48, 49, 52, 53, 64, 68, 69, T-0025, T-0030, T-0031, T-0032, T-0064, T-0065, T-0069, T-0076]
+related: [14, 19, 25, 30, 32, 37, 46, 47, 48, 49, 52, 53, 64, 68, 69, 88, T-0025, T-0030, T-0031, T-0032, T-0064, T-0065, T-0069, T-0076]
 documentation:
   schema_version: 1
   id: ADR-0054
   kind: adr
   status: proposed
-  summary: "Keep swap, cap apps and terminals, and add no new process killer"
+  summary: "Limits on apps and terminals, no automatic swap cycling, no new process killer; not confirmed"
   review:
-    approval_ref: unknown
+    approval_ref: "../../work/active/T-0064-niri-workload-isolation/ticket.md#guest-measurement-and-implementation-2026-12-03"
     summary_by: agent
 ---
 
@@ -30,7 +30,7 @@ Status: proposed · Date: 2026-12-03
 
 **Why:** In December 2026 global out-of-memory kills hit the browser and the editor. Limits on each group make a runaway job fail inside its own group more often. They do not rule out a global kill.
 
-**Still open:** No numbered item is approved as a whole. See [Open decisions](#open-decisions).
+**Still open:** No numbered item is approved as a whole. The owner confirmed one point only: the idle controller, locker and polkit agent stay outside the application limit. See [Open decisions](#open-decisions).
 
 ## Context and evidence
 
@@ -50,7 +50,8 @@ Built ahead of the decision; the owner has not confirmed the items as a whole.
 | Terminal budget, 60%/70% shared and 40%/50% per tab | Built in [terminal-memory-limits.nix](../../../nix/modules/home/terminal-memory-limits.nix) for GNOME and Niri |
 | Idle controller, locker and polkit agent outside the application limit | Built for Niri. The owner confirmed this placement on 2026-12-03 ([T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md)) |
 | Heavy-job slice and queue | Built under ADR-0068, which the owner accepted on 2026-12-19 |
-| Preflight check, session memory protection, Gradle, container and Nix build budgets, a limit for VS Code | Not built |
+| Preflight check for protected jobs | Partly built on 2026-12-23: `heavy-run --needs` checks free memory, the limits of all parent groups and memory stalls after the queue, and refuses when it cannot read them. It does not check expected swap or missing hard limits ([T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md#admission-under-pressure-p1)) |
+| Session memory protection, Gradle, container and Nix build budgets, a limit for VS Code | Not built |
 
 A disposable Niri guest confirmed the limits in the kernel files. The physical laptop is not measured.
 
@@ -91,22 +92,7 @@ Community reports are qualitative, not proof of this host's root cause: [NixOS D
 
 ### Preflight for protected heavy jobs (P0)
 
-Moved from ADR-0069 on 2026-12-22. Proposed, not built.
-
-The current
-[wrapper](../../../nix/modules/home/scripts/heavy-run.sh) checks the
-slice's `LoadState` and passes optional limits to systemd. It does not verify
-effective protection before dispatch. Validate the necessary cgroup controllers, slice and ancestor limits,
-requested per-service hard ceilings and the host's expected-swap policy.
-Detect unbounded or weaker effective protection and explain which guard
-failed. Check before queueing and recheck from the actual service cgroup
-before starting its payload. A loaded slice, inaccessible evidence, drift
-while queued or missing required swap must prevent a protected unattended
-launch. Respect a declared swap-free host and distinguish that policy from
-a job's `MemorySwapMax=0`. An explicit unbounded run is outside this
-protected launch path.
-
-Gate: Prove a loaded but unprotected slice cannot run the payload. Replay missing controllers, ineffective caps, missing expected swap, declared swap-free operation and protection lost during a queue wait in fixtures or a guest. Keep the existing queue and caps. Roll back a failed candidate to the known-good generation and treat unattended protected admission as unverified. [T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md) carries the work.
+Proposed. A protected unattended job must not start when its protection is missing, weaker than required, unreadable or lost while it waited, or when required swap is missing. A declared swap-free host is not a failure. An explicit unbounded run is outside this path. The design, the gate and what is built are in [T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md#preflight-for-protected-jobs-moved-from-adr-0054-2026-12-23).
 
 ### Memory protection for sessions
 
@@ -119,21 +105,7 @@ Moved from ADR-0068 and ADR-0069 on 2026-12-22. Proposed, not built.
 
 ### Nix build concurrency
 
-Moved from ADR-0069 on 2026-12-22. Proposed, not built.
-
-Compare cached and local Nix builds separately. Audit install, update and
-developer build entry points on NixOS and macOS. Prefer existing trusted
-caches. Trial bounded concurrency per invocation and record the effective
-builder policy and latency. Keep daemon-wide memory limits deferred.
-
-Niri maintenance already uses `--max-jobs 1 --cores 2`. This is a
-starting point for trials on uncovered build entry points. ADR-0052 covers
-update progress output only, so it does not own this question. The flags govern
-local build concurrency and suggest builder parallelism. The actual
-daemon workers are outside the user-level heavy-job slice.
-[Nix concurrency settings](https://nix.dev/manual/nix/2.34/command-ref/conf-file.html#conf-max-jobs)
-
-Gate: Compare cached and source builds with matched inputs and bounded concurrency. Record elapsed time, memory peaks, stall time and responsiveness in repeated runs. Revert per-entry-point flags on regression. A limit on the Nix daemon itself is a system change and needs its own ADR ([T-0076 plan, step 9](../../work/active/T-0076-heavy-job-isolation/plan.md)).
+[ADR-0088](0088-nix-build-and-update-performance.md#build-concurrency) owns jobs, cores and their trials since 2026-12-23. A limit on the Nix daemon itself is a system change and needs its own ADR.
 
 ### Provisional observations and trial values
 
@@ -145,19 +117,7 @@ Example isolated Gradle trial, only after baseline and owner-approved admission:
 
 ## Work and acceptance
 
-| Priority / owner | Acceptance and negative proof |
-| --- | --- |
-| P0 admission gate / P1 swap diagnosis | Expected swap missing, unreadable or insufficiently known is reported accurately; an explicitly protected unattended heavy workload refuses admission without silently downgrading safety. An intentionally swap-free host is not misclassified. Recover caller from available sudo/journal/audit evidence or record unknown. Test fixtures, never swapoff the real host. |
-| P1 effective policy / existing audit and activation owners | Inspect actual cgroup v2 controller, ControlGroup, systemd declared/effective values and kernel files including ancestors. Cover absent swap, intentionally swap-free hosts, unlimited ceilings, no bus, unsupported controllers, inactive units, stale limits and permission failures. Test materially different RAM and swap capacities and account for kernel page-size rounding. Report the configured percentage, kernel-enforced bytes with ancestor ceilings, and separately the percentage of active swap where calculable. Report a mismatch without restarting/reparenting active units. Extend audit.bats and relevant activation/recovery tests; retain report-only behaviour. |
-| P1 T-0064 / Linux Home Manager and integrated Niri | Reproduce missing integrated policy; reuse existing module and narrowly factor shared terminal declarations only if necessary. Extend app-slice-memory-limit.bats and terminal-memory-limits.bats for actual integrated configuration, not merely the standalone output. Preserve existing GNOME behaviour and keep-old policy. Reuse T-0030/T-0032 gates and T-0064 acceptance. |
-| P1 launch isolation / existing launcher and terminal owners | Inspect membership of direct/Vicinae/IDE/terminal/AI launches and existing-instance reuse. In bounded VM, kill one disposable leaf and prove sentinel workloads, launcher, compositor and locker remain alive. Preserve focus, clipboard, single-instance and remote-control lifecycle. Report any unisolated path, not a blanket PASS. |
-| P1 build/container owners | Same representative Gradle build before/after: record duration, peak group memory, pressure, worker/daemon placement and test results. Do not treat reduced throughput as a free gain. Locate monitoring Compose owner; apply per-service budgets only after baseline, validate real cgroups, health and persistent data. Treat rootful/rootless and Nix daemon placement explicitly. No new host-wide policy on evidence from a single project. |
-
-### Safe verification and rollout
-
-The commands and staged procedure are in the [stability guide](../../platforms/nixos/desktop-stability.md#staged-memory-policy-rollout).
-
-STOP WHEN: T-0064's existing gates pass, expected swap loss and effective-limit drift are visible, bounded VM proof shows the intended workload failure domain, representative host workloads remain usable and rollback is proven. Remaining uncovered launch paths and external owners must be explicit. No additional memory daemon, global tuning, or new monitoring subsystem without a measured need.
+The acceptance table and the stop condition are in [T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md#acceptance-moved-from-adr-0054-2026-12-23). The commands and staged procedure are in the [stability guide](../../platforms/nixos/desktop-stability.md#staged-memory-policy-rollout). Test with fixtures or a guest; never turn off swap on a real host.
 
 ## Consequences and unresolved decisions
 

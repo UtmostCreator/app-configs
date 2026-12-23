@@ -5,19 +5,19 @@ status: proposed
 date: 2026-12-23
 platforms: [linux, nixos, macos, wsl]
 domain: operations
-areas: [nix, performance, sys-update]
-permits: [phase-timing, pinned-build-reuse, bounded-build-benchmarks]
+areas: [nix, performance, sys-update, phase-timing, pinned-build-reuse, bounded-build-benchmarks]
+permits: []
 forbids: [bypassing-update-verification, default-parallelism-without-measurement, unreviewed-builder-trust]
 amends: []
 supersedes: []
 superseded_by: []
-related: [52, 63, 66, 68, 73, 75, 76, 87, T-0010, T-0070]
+related: [52, 54, 63, 66, 68, 73, 75, 76, 87, T-0010, T-0070]
 documentation:
   schema_version: 1
   id: ADR-0088
   kind: adr
   status: proposed
-  summary: "Measure phases, reuse verified output and trial resource settings"
+  summary: "Proposed: measure phases, reuse verified output and try resource settings"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -83,6 +83,34 @@ Bind those facts to the existing candidate evidence. Keep separate records
 for prepared, staged and booted states. Invalidate the prepared candidate if
 any input differs or the closure is missing.
 
+### Build concurrency
+
+Moved from [ADR-0054](0054-linux-memory-pressure-and-workload-isolation.md) on 2026-12-23. Proposed, not built.
+
+Compare cached and local Nix builds separately. Audit install, update and
+developer build entry points on NixOS and macOS. Prefer existing trusted
+caches. Trial bounded concurrency per invocation and record the effective
+builder policy and latency. Keep daemon-wide memory limits deferred.
+
+Niri maintenance already uses `--max-jobs 1 --cores 2`. This is a
+starting point for trials on uncovered build entry points. The flags govern
+local build concurrency and suggest builder parallelism. The actual
+daemon workers are outside the user-level heavy-job slice.
+[Nix concurrency settings](https://nix.dev/manual/nix/2.34/command-ref/conf-file.html#conf-max-jobs)
+
+Gate: Compare cached and source builds with matched inputs and bounded concurrency. Record elapsed time, memory peaks, stall time and responsiveness in repeated runs. Revert per-entry-point flags on regression. A limit on the Nix daemon itself is a system change and needs its own ADR ([T-0076 plan, step 9](../../work/active/T-0076-heavy-job-isolation/plan.md)).
+
+### Standalone updater checks
+
+Moved from [ADR-0073](0073-partial-sys-update-runs.md) on 2026-12-23. Proposed.
+
+| ID | TODO | AC / gate |
+|---|---|---|
+| PERF-01 P0 | Measure all existing steps before optimisation | At least 5 paired representative cached/disposable runs plus separate cold-run evidence; same host/target/lock/selection/cache assumptions recorded; use existing Hyperfine for read-only/replay tests; report median/range, peak RSS and bytes where supported |
+| PERF-02 P1 | Consolidate duplicate host build + output resolution into one invocation if safe | Exact output path from original selected target captured separately from logs; failure, empty, malformed or missing paths still stop before activation; same collision checks, store availability and profile comparison; no weakening of rollback or lock semantics; measured benefit |
+| PERF-03 P1 | Measure check levels and nested Home Manager evaluation | Compare native check, cross-system no-build evaluation (CI) and selected closure; identify work actually repeated; no skipped checks or direct activation replacement until equivalent safety proven; no changes to check policy merely for speed |
+| PERF-04 P1 | Measure cleanup substeps and independent maintenance | Distinguish Nix optimise, mise prune, npm verify and GC; use --no-cleanup as an existing opt-in; no change of default or deletion/retention policy until measured and approved; preserve recovery roots |
+
 ## Measurement examples
 
 Run on the target, from a reviewed checkout. A dry run may query caches.
@@ -132,12 +160,11 @@ rollback procedures available and rebuild from the same reviewed inputs.
 
 | Question | Recommended | Why |
 | --- | --- | --- |
-| Which settings should ship? | Keep `1×2` until the paired trial passes | Core counts are advisory to builders and memory costs vary. |
-| What should ship first after baseline? | Reuse the standalone build output if the measured win and regression checks justify it | It removes a known extra call within the existing transaction. |
-| When should we prebuild elsewhere? | After a manual trial demonstrates a recurring bottleneck | Dedicated builders and cache distribution add ongoing maintenance and trust decisions. |
+| May an agent run the three P0 measurements: a locked and an updating run, substitution on Niri, and `1×2` against `2×2` in a guest? | Yes, with no default changed | Nothing below can be decided without numbers |
+
+After the baseline, in this order and each with its own question: reuse the standalone build output, then build settings, then building ahead or elsewhere. `1×2` stays until a paired trial passes. A dedicated builder waits for a manual trial that shows a recurring bottleneck.
 
 ## Sources
 
-- Gabriella Gonzalez, *NixOS in Production* (2023), chapters 3, 9 and 10. Separate pinned preparation, verification and deployment.
 - The jobs and cores settings control different levels of parallelism. [Nix common options](https://nix.dev/manual/nix/2.34/command-ref/opt-common.html#opt-cores)
 - Named updates can refresh individual flake inputs. [Nix flake update](https://nix.dev/manual/nix/2.34/command-ref/new-cli/nix3-flake-update.html)

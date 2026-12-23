@@ -5,21 +5,21 @@ status: decided-unverified
 date: 2026-12-19
 platforms: [linux, nixos]
 domain: operations
-areas: [cpu, memory, cgroup, systemd, builds, agents, desktop]
-permits: [dedicated-heavy-job-slice, native-slice-concurrency-limit, per-job-transient-service, per-job-hard-limits, in-cgroup-failure-report]
+areas: [cpu, memory, cgroup, systemd, builds, agents, desktop, per-job-hard-limits, in-cgroup-failure-report]
+permits: [dedicated-heavy-job-slice, native-slice-concurrency-limit, per-job-transient-service]
 forbids: [kill-by-process-name, live-host-stress-test, secret-values-in-unit-environment, command-arguments-in-failure-report]
 amends: [54]
 supersedes: []
 superseded_by: []
-related: [37, 64, 69, T-0064, T-0067, T-0068, T-0069, T-0076]
+related: [37, 64, 69, 88, T-0064, T-0067, T-0068, T-0069, T-0076]
 documentation:
   schema_version: 1
   id: ADR-0068
   kind: adr
   status: decided-unverified
-  summary: "A systemd slice with `heavy-run`; nothing else is bounded"
+  summary: "One heavy job at a time in its own limited slice, through `heavy-run`; other work is not bounded"
   review:
-    approval_ref: unknown
+    approval_ref: "../../work/active/T-0076-heavy-job-isolation/ticket.md#owner-decisions"
     summary_by: agent
 ---
 
@@ -30,7 +30,9 @@ Status: decided-unverified · Date: 2026-12-19 (owner accepted the revised propo
 
 **Why:** Builds and tests shared a budget with terminals and AI sessions, so one overload could slow them all.
 
-**Still open:** The slice is active on the GNOME desktop and passed the guest test. The baseline, the seven-day trial and the first real caller are pending in [T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md).
+**Still open:** The slice is active on the GNOME desktop and passed the guest test. The full check of this repo is the first caller since 2026-12-23. The baseline, the seven-day trial and other callers are pending in [T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md). The owner has not confirmed the two later additions, see [Open decisions](#open-decisions).
+
+**Approved:** T-0076 records the acceptance of 2026-12-19: transient services, one job at a time, no CPU quota by default and systemd-oomd off for this slice. It has no quoted words.
 
 ## Context
 
@@ -94,10 +96,11 @@ memory only. This ADR amends it with CPU priority and queueing.
 
 ## Consequences
 
-- Heavy jobs run longer when they want more CPU than the quota, and may queue.
+- Heavy jobs run longer when they want more CPU than a quota allows, if one is set, and may queue.
 - With idle weight, a busy desktop can slow a heavy job a lot. Tests with tight
   timeouts may fail.
 - One Gradle daemon cannot stay warm across jobs if each job is its own service.
+- The heavy slice may use 45% of RAM and 5% swap. Together with the terminals' soft limit of 60% that is more than all RAM, so an overload can still reach the shared 90% limit. [T-0076 plan](../../work/active/T-0076-heavy-job-isolation/plan.md#starting-values) lists these starting values and what to measure.
 - Work started without `heavy-run` is not bounded. Callers must adopt it.
 - Nix builds are not bounded either. The Nix daemon runs them in `system.slice`,
   so wrapping `nix build` limits only the client.
@@ -120,6 +123,8 @@ Status becomes `decided` only after the guest and daily-host checks in the
 [T-0076 plan](../../work/active/T-0076-heavy-job-isolation/plan.md) pass.
 
 ## Amendment (2026-12-20, per-job failure evidence)
+
+Built. No owner confirmation is on record for this amendment.
 
 Let callers set a hard RAM limit, a swap limit and a runtime limit on the
 transient service. The slice's shared ceilings still apply. The runtime clock
@@ -146,9 +151,15 @@ Later ideas for admission, task limits, I/O and job history are proposed in
 [T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md#proposed-follow-ups-moved-from-adr-0069-2026-12-22).
 None is part of this decision.
 
+## Added in code (2026-12-23, not confirmed)
+
+- `heavy-run --needs SIZE` waits after the queue until SIZE plus 1 GB is free and memory stalls are below 15%. It keeps its place, so jobs behind it wait too. After the queue timeout it ends with exit 75. The stall value is not calibrated. T-0076 says that the owner asked for this in a review they passed on; it quotes no words ([details](../../work/active/T-0076-heavy-job-isolation/ticket.md#admission-under-pressure-p1)).
+- `ops/ci.sh` and `ops/ci-local.sh` start themselves through the queue and ask for 11 GB, on a computer that has the slice.
+
 ## Open decisions
 
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Does heat or noise need a target? | Only if it bothers you. Then use a lower power profile during heavy work | The reported temperature was below the published limit for that CPU family |
 | Who moves `advanced-gym` and `restsift` onto `heavy-run`? | Each repository, in its own ticket, after one trial caller here | Work started without `heavy-run` is not bounded |
+| Do you confirm the per-job limits and failure report of 2026-12-20, and the `--needs` memory check of 2026-12-23? | Yes to both | They are built and tested, but were added after your acceptance |

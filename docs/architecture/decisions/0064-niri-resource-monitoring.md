@@ -5,8 +5,8 @@ status: partly-decided
 date: 2026-12-13
 platforms: [linux, nixos]
 domain: operations
-areas: [monitoring, diagnostics, desktop, cgroup, gpu]
-permits: [read-only-resource-diagnostics, optional-monitor-trial]
+areas: [monitoring, diagnostics, desktop, cgroup, gpu, read-only-resource-diagnostics, optional-monitor-trial]
+permits: []
 forbids: [privileged-dashboard, new-persistent-dashboard-service]
 amends: [37]
 supersedes: [59]
@@ -17,7 +17,7 @@ documentation:
   id: ADR-0064
   kind: adr
   status: partly-decided
-  summary: "btop and the built-in system tools; a graphical monitor is optional"
+  summary: "btop and the built-in system tools are in use, not confirmed; a graphical monitor is optional"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -26,7 +26,7 @@ documentation:
 # ADR-0064: Linux resource monitoring tools: btop, cgroups, GPU and network
 Status: partly-decided · Date: 2026-12-13
 
-**Decision:** Use btop and the systemd and kernel tools to investigate resource problems. Add no monitoring service.
+**Decision (in use, not confirmed by the owner):** Use btop and the systemd and kernel tools to investigate resource problems. Add no monitoring service.
 
 **Why:** They are already installed, and they show the limits and events that explain a stall.
 

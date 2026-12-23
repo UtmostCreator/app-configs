@@ -3,7 +3,7 @@ adr: 6
 title: "AI coding CLIs: Claude Code and Codex, installed only when missing"
 status: decided-unverified
 date: 2026-11-15
-platforms: [linux, wsl]
+platforms: [linux, nixos, wsl]
 domain: developer-tools
 areas: [ai-cli]
 permits: [install-when-missing, claude-in-wsl]
@@ -17,9 +17,9 @@ documentation:
   id: ADR-0006
   kind: adr
   status: decided-unverified
-  summary: "Claude runs in WSL; Niri gets both from Nix"
+  summary: "Install both when missing; Claude runs in WSL; the Nix packages on Niri are not confirmed"
   review:
-    approval_ref: unknown
+    approval_ref: "../../work/active/T-0047-nixos-wsl/plan.md#decision"
     summary_by: agent
 ---
 
@@ -28,11 +28,13 @@ Status: decided-unverified (update timers and the Niri system and ISO packages a
 
 **Decision:** Keep both CLIs, install one only when it is missing, and run Claude Code inside WSL2 for daily work.
 
-**Why:** A new machine gets both CLIs without a manual step, and a working binary is never replaced.
+**Why:** Once the install script exists, a new machine gets both CLIs without a manual step. The script never reinstalls over a working binary; the hourly update timers do update it.
 
-**Still open:** The installer (T-0047 task S3-5) and the sign-in checks.
+**Still open:** The installer (T-0047 task S3-5), the sign-in checks, and two owner questions below.
 
-**Laptop delivery · 23 November 2026 · 67% (2/3) · P1 · low complexity.** Both CLIs included on the ISO. Both started in the installed guest. Verify ordinary-user account access from the destination. Keep interactive sign-in outside installation logs. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Approval:** the [recorded user choice](../../work/active/T-0047-nixos-wsl/plan.md#decision) of 2026-11-15 covers keeping both CLIs, the install script and, in the [ticket](../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user), the opt-out key. No recorded words cover the Niri packages.
+
+**Laptop checks:** progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Keep interactive sign-in outside installation logs.
 
 Proposed amendment in ADR-0032 (adds macOS vendor-installer and packer rows; the Claude Code and Codex decisions here are unchanged).
 
@@ -44,10 +46,12 @@ Proposed amendment in ADR-0032 (adds macOS vendor-installer and packer rows; the
 
 ## Niri installation
 
+**Built ahead of the decision; the owner has not confirmed it.**
+
 On the working PC reuse an available Claude binary. For the fresh `linux-niri` deployment, the installed system and its live USB carry Claude Code and Codex CLI from the same locked package set. Package updates follow the reviewed lock. Interactive account setup stays with the user. [Niri runbook](../../platforms/nixos/niri-install.md)
 
 ## Why
-- Closes the reproducibility gap: a new machine gets both CLIs without a manual step.
+- Closes the reproducibility gap once the installer is built: a new machine then gets both CLIs without a manual step.
 - Session reasoning, for every host except `linux-niri`: they are vendor binaries, not Nix packages, so the Nix-based selection does not fit (the plan says only "a deliberate exception"). On `linux-niri` both are Nix packages; see "Niri installation".
 - NixOS needs nix-ld for the vendor binaries (placement decided by desktop check D6).
 - WSL2 gives Linux tools, the repo hooks and the same chezmoi config as the other hosts.
@@ -67,3 +71,10 @@ Piping installers to a shell (no `curl | sh`), reinstalling over a working binar
 - The opt-out key is a second mechanism next to the install selection; keep it limited to these two CLIs.
 - Milestone 2 may add native Windows Claude (winget or an inspected install.ps1) with its own `~/.claude`.
 - Amended by ADR-0016: the native Windows status line (one opt-in bootstrap step) is no longer discarded; installing Claude Code on Windows stays Milestone 2.
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| Should `linux-niri` and its installer keep Claude Code and Codex from the locked Nix packages, instead of the vendor installers? | Yes | It is built that way, and the versions follow the reviewed lock. |
+| May the install script run on work hosts (WSL and `linux-cli`)? [ADR-0032](0032-ai-clis-context-tools-and-desktop-apps.md) proposes that the employer decides there. | Only after you check the employer's policy | This record says every Linux host; the two records must agree before the script is built. |

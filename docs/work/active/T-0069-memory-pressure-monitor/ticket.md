@@ -20,8 +20,8 @@ which owns the monitor and its alert rules.
 [ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md)
 owns the limits, and
 [ADR-0064](../../../architecture/decisions/0064-niri-resource-monitoring.md)
-owns the interactive tools. The monitor is built. `linux-desktop` enables it for the
-seven-day trial; it starts with the next `sys-update --apply`.
+owns the interactive tools. The monitor is built. The seven-day trial runs on
+`linux-desktop` since 2026-12-23.
 Take a week of representative measurements before adopting the trial thresholds.
 
 ## Gap check on a381fcd4
@@ -54,10 +54,14 @@ value of the trial. Include `app-heavy.slice` in the sampled groups; it is activ
 
 ## Trial on the GNOME desktop (2026-12-23)
 
-The review the owner forwarded that day asks for a seven-day warn-only trial after
+The review the owner passed on that day approves a seven-day warn-only trial after
 the guest checks. The checks and their results are in the
 [runbook](../../../platforms/nixos/desktop-stability.md#warn-only-memory-pressure-trial).
-ADR-0069 stays proposed. The trial starts at the first activation, not at this commit.
+ADR-0069 stays proposed. The owner then asked for the update.
+
+Home Manager 125 was activated on `linux-desktop` on 2026-12-23, and the monitor samples
+every minute. The trial counts from about 19:00 that day; review it about 2026-12-30.
+Returning to the previous Home Manager generation has not been tried.
 
 ## Open sampler gaps (2026-12-22)
 

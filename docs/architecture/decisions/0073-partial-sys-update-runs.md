@@ -5,19 +5,19 @@ status: proposed
 date: 2026-12-22
 platforms: [linux, nixos, macos, wsl]
 domain: operations
-areas: [sys-update, nix, updates, performance]
-permits: [measured-partial-updates]
+areas: [sys-update, nix, updates, performance, measured-partial-updates]
+permits: []
 forbids: [package-group-update-flags, parallel-updates, new-update-timers]
 amends: []
 supersedes: []
 superseded_by: []
-related: [14, 52, 63, T-0010]
+related: [14, 52, 63, 88, T-0010]
 documentation:
   schema_version: 1
   id: ADR-0073
   kind: adr
   status: proposed
-  summary: "Measure first, then one locked mode"
+  summary: "Proposed: after measuring, one locked mode that keeps the committed inputs"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -26,15 +26,15 @@ documentation:
 # ADR-0073: Partial sys-update runs: locked, maintenance and selected inputs
 Status: proposed · Date: 2026-12-22
 
-**Proposal:** measure `sys-update` first. Then, only if a full run costs too much, add modes that skip the input refresh, run maintenance alone or refresh named inputs.
+**Proposal:** wait for the measurements of [ADR-0088](0088-nix-build-and-update-performance.md). Then, only if a full run costs too much, add modes that skip the input refresh, run maintenance alone or refresh named inputs.
 
-**Why:** every run refreshes and rebuilds everything, even when only the configuration or a cache needs attention.
+**Why:** on standalone hosts every run refreshes all inputs, even when only the configuration or a cache needs attention. `linux-niri` already builds the committed revision without changing the lock.
 
 **Still open:** nothing here is built, and no measurements exist. See [Open decisions](#open-decisions).
 
 ## Context
 
-This proposal was part of [ADR-0052](0052-sys-update-download-build-progress.md), dated 2026-12-03, and moved here on 2026-12-22. ADR-0052 decides what `sys-update` shows. This record decides what a run may leave out.
+This proposal was part of [ADR-0052](0052-sys-update-download-build-progress.md), dated 2026-12-03, and moved here on 2026-12-22. ADR-0052 decides what `sys-update` shows. This record decides what a run may leave out. ADR-0088 owns the measurements and the reuse of a finished build.
 
 `sys-update --no-cleanup` already exists. The `--mode` and `--inputs` options below do not.
 
@@ -62,18 +62,18 @@ Sources reviewed 2026-12-03:
 - [DeterminateSystems/update-flake-lock](https://github.com/DeterminateSystems/update-flake-lock): demonstrates scheduled dependency refresh and selected input batches. [Renovate grouping and lock maintenance](https://docs.renovatebot.com/configuration-options/#groupname): demonstrates grouped changes and separate cadence. Borrow review/validation separation, not automated PRs, CI write permissions, lock commits or a new bot. Repo policy keeps sys-update the lock writer.
 - [Hyperfine](https://github.com/sharkdp/hyperfine): already declared in dev.nix; controlled repeated timing, warmups and JSON output support an evidence-based optimisation comparison. Do not benchmark repeated real mutating updates against the daily host.
 
-Scores are provisional 0–100 engineering estimates (same qualitative scale as the earlier table; not timings or adoption statistics). Safety gates override rank.
+Judged on paper, best fit first; nothing is measured. The old estimates ran from 98 (keep the full run) to 35 (replace the updater). Safety gates override the order.
 
-| Strategy | Fit | Reason |
-|---|---:|---|
-| Time and label existing phases; keep full update default | 98 | No new package ownership or transaction |
-| Independently invoke existing maintenance/cleanup owners with shared lock and recovery guards | 94 | Avoid unnecessary optional work; existing --no-cleanup is usable now |
-| Locked-config apply vs refresh-all workflow (proposed) | 91 | Can apply configuration changes without changing input revisions; still builds/verifies selected closure |
-| Explicit selected flake-input refresh (proposed) | 84 | Smaller dependency changes where inputs actually independent; shared nixpkgs still broad |
-| Independently pinned small high-churn leaf tool group (trial) | 76 | Can reduce unwanted updates; additional pins and compatibility/cache costs |
-| Stable core + unstable dev/GUI package sets | 69 | Possible, but substantial migration and dependency/security cadence risks |
-| Separate Home Manager generations/profiles for core, dev and GUI | 48 | Collisions, multiple owners, activation/rollback complexity, repeated evaluation |
-| Split entire repository/flakes or replace updater | 35 | Broad redesign, limited proven benefit for one owner |
+| Strategy | Reason |
+|---|---|
+| Time and label existing phases; keep full update default | No new package ownership or transaction |
+| Independently invoke existing maintenance/cleanup owners with shared lock and recovery guards | Avoid unnecessary optional work; existing --no-cleanup is usable now |
+| Locked-config apply vs refresh-all workflow (proposed) | Can apply configuration changes without changing input revisions; still builds/verifies selected closure |
+| Explicit selected flake-input refresh (proposed) | Smaller dependency changes where inputs actually independent; shared nixpkgs still broad |
+| Independently pinned small high-churn leaf tool group (trial) | Can reduce unwanted updates; additional pins and compatibility/cache costs |
+| Stable core + unstable dev/GUI package sets | Possible, but substantial migration and dependency/security cadence risks |
+| Separate Home Manager generations/profiles for core, dev and GUI | Collisions, multiple owners, activation/rollback complexity, repeated evaluation |
+| Split entire repository/flakes or replace updater | Broad redesign, limited proven benefit for one owner |
 
 ## Proposed decision
 
@@ -96,12 +96,10 @@ If category-specific update cadence is still wanted after profiling, first selec
 
 ## Acceptance criteria
 
+PERF-01 to PERF-04 (measurements and the second host build) are in [ADR-0088](0088-nix-build-and-update-performance.md#standalone-updater-checks).
+
 | ID | TODO | AC / gate |
 |---|---|---|
-| PERF-01 P0 | Measure all existing steps before optimisation | At least 5 paired representative cached/disposable runs plus separate cold-run evidence; same host/target/lock/selection/cache assumptions recorded; use existing Hyperfine for read-only/replay tests; report median/range, peak RSS and bytes where supported |
-| PERF-02 P1 | Consolidate duplicate host build + output resolution into one invocation if safe | Exact output path from original selected target captured separately from logs; failure, empty, malformed or missing paths still stop before activation; same collision checks, store availability and profile comparison; no weakening of rollback or lock semantics; measured benefit |
-| PERF-03 P1 | Measure check levels and nested Home Manager evaluation | Compare native check, cross-system no-build evaluation (CI) and selected closure; identify work actually repeated; no skipped checks or direct activation replacement until equivalent safety proven; no changes to check policy merely for speed |
-| PERF-04 P1 | Measure cleanup substeps and independent maintenance | Distinguish Nix optimise, mise prune, npm verify and GC; use --no-cleanup as an existing opt-in; no change of default or deletion/retention policy until measured and approved; preserve recovery roots |
 | SCOPE-01 P1 | Design locked/maintenance/selected-input workflows only if measured need | Exact scope and plan before apply; incompatible flags rejected; all required gates execute for touched resources; pinned inputs stay unchanged for locked mode; actual selected-input diff verified; maintenance receipt cannot displace rollback pointer; Niri mode explicitly unsupported unless safely implemented |
 | SCOPE-02 P2 | Evaluate independent leaf pin only if broad refresh remains material cost | Demonstrate ≥20% median wall-time improvement for the targeted common update scenario (proposed threshold), no material regression in full update/closure size/security/recovery, no duplicate owner. If not achieved, retain shared pin and category reporting only |
 
@@ -117,4 +115,4 @@ Order: add the timings of ADR-0052 first, optimise demonstrated duplicate work s
 
 | Question | Recommended | Why |
 |---|---|---|
-| May an agent measure the current steps, then propose `--mode=locked` as the first partial run? | Yes, measurement first and one mode only. | It applies configuration changes without new package versions and keeps every safety check. The other modes need their own proof. |
+| Once ADR-0088's measurements exist, may an agent propose `--mode=locked` as the first partial run? | Yes, and one mode only. | It applies configuration changes without new package versions and keeps every safety check. The other modes need their own proof. |

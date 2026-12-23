@@ -19,7 +19,7 @@ documentation:
   status: decided-unverified
   summary: "Snapshot first, then an opt-in apply with rollback"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions-2026-11-17-quoted-t-0055-t3-review"
     summary_by: agent
 ---
 
@@ -34,9 +34,9 @@ Status: decided-unverified (owner decision 2026-11-16. Built: the settings catal
 
 Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (anything the repo writes on the Windows host needs an ADR and an owner decision; the quotes below are that decision). Amended by ADR-0034 (NVIDIA 3D settings) and ADR-0035 (telemetry, elevated `-MachineWide` mode).
 
-## Owner decisions (2026-11-16, quoted)
+## Owner decisions (2026-11-16, quoted and summarised)
 - "safest options for windows also setup and installed (w/o changing critical settings etc)"; "yes add claude statu line windows implement and windows settings also safe to do"; "first save defeault settings so we can easily rollback commit them as default and then apply new".
-- Q1: the snapshot is the current hand-tuned state; rollback restores it; factory defaults stay a documented manual path. Q2: label `windows-main`. Q3: OfficeHub startup unchanged. Q4: no extra settings.
+- Summary of the answers to Q1 to Q4. Q1: the snapshot is the current hand-tuned state; rollback restores it; factory defaults stay a documented manual path. Q2: label `windows-main`. Q3: OfficeHub startup unchanged. Q4: no extra settings.
 - Built-ins per profile: "copilot for work, an[d] outlook, media player both" plus "teams work profile should stay". Teams, OfficeHub (M365 Copilot) and Outlook are work-only (removed in personal); Media Player (ZuneMusic) is kept in both. This SUPERSEDES the earlier single-profile keep list (MSTeams, OfficeHub, OutlookForWindows, ZuneMusic kept), dated 2026-11-16. Quick Assist and Get Help: removed in personal, KEPT in work (owner chose "Keep in work"). All are provisioned on this PC (read-only check H0), so re-registration is feasible.
 - Visual effects: "research what to select in here and create yaml file without ui impact or worsening ui ux on windows".
 - Profile selector: the owner chose a "Required switch" over an interactive prompt.
@@ -47,7 +47,7 @@ Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (anything the re
 - Appx removal "Separate opt-in (-RemoveApps)": a normal profile apply never removes applications; removal needs `-RemoveApps`, a pre-removal snapshot and stated rollback limits (re-registration does not restore app data).
 - Work Teams startup "Plan's rule": preserve startup enforced by policy; if management status is unknown, do not modify it; on verified unmanaged devices, allow an explicitly selected startup change. This replaces "work applies the TeamsTfwStartupTask disable".
 - OQ2 "Skip with notice": an entry whose HKCU key is absent prints a NOTICE and is skipped (O1 refined under "Seams and owned commands").
-- Inference recorded for owner visibility (OQ1 was not asked separately): the machine Tags telemetry-machine and telemetry-record are treated as approved for documentation and validation, because the OQ0 answer approves "the schema and all 71 catalogue entries", which include the machine entries, and because ADR-0035 (owner decisions 2026-11-16: "allow 2 script option for telemetry or for this setup and be able to select during install"; "Yes, allow now") already authorises machine-scope telemetry entries applied only by the elevated `-MachineWide` mode. They execute only through `-MachineWide`. The MaxTelemetryAllowed record added by OQ6 makes 72 entries; it is read-only.
+- Not confirmed by the owner (OQ1 was not asked separately; see "Open decisions"): an agent read the machine Tags telemetry-machine and telemetry-record as approved for documentation and validation, because the OQ0 answer approves "the schema and all 71 catalogue entries", which include the machine entries, and because ADR-0035 (owner decisions 2026-11-16: "allow 2 script option for telemetry or for this setup and be able to select during install"; "Yes, allow now") already authorises machine-scope telemetry entries applied only by the elevated `-MachineWide` mode. They execute only through `-MachineWide`. The MaxTelemetryAllowed record added by OQ6 makes 72 entries; it is read-only.
 
 ## Decision
 One opt-in step W in ops/windows/bootstrap.ps1, never in the default run:
@@ -117,7 +117,7 @@ The static rules that keep step W inside its closed catalogue are in the [T-0055
 ### Seams and owned commands
 The table of seams, callers and owned commands is in the [T-0055 spec](../../work/active/T-0055-windows-safe-settings/spec.md#seams-and-owned-commands).
 
-Decided 2026-11-17 (owner): O1 step W never creates a missing HKCU key; refined the same day (OQ2, "Skip with notice"): an entry whose key is absent prints `NOTICE step W: <Id>: key absent; skipped`, is not written, and the run continues; the NOTICE never changes the exit code. The snapshot records the key as absent and rollback never creates it. Drift, an unreadable key or a value of the wrong type still refuse (exit 3). O1 applies to Scope user only; machine keys follow ADR-0035 N2 (deferred with Set-MachinePolicyValue). O2 ADR-0035 lists the reader seams above.
+Decided 2026-11-17 (owner): O1 step W never creates a missing HKCU key; refined the same day (OQ2, "Skip with notice"): an entry whose key is absent prints `NOTICE step W: <Id>: key absent; skipped`, is not written, and the run continues; the NOTICE never changes the exit code. The snapshot records the key as absent and rollback never creates it. Drift, an unreadable key or a value of the wrong type still refuse (exit 3). O1 applies to Scope user only; machine keys follow ADR-0035 N2 (deferred with Set-MachinePolicyValue). O2: ADR-0035 may use the reader seams, which the T-0055 spec lists.
 
 ## Tests to be built
 The planned tests and the human checks H0 to H4 are in the [T-0055 spec](../../work/active/T-0055-windows-safe-settings/spec.md#tests-to-be-built).
@@ -134,3 +134,8 @@ Stays decided-unverified until H1 and H4.
 - Rollback depends on re-registration succeeding; unit-tested only until H4 (unknown on a real host); re-registration does not restore app data.
 - Amended by ADR-0034: NVIDIA global 3D settings follow the same snapshot-first rule in a separate elevated step, not step W.
 - Amended by ADR-0035: personal telemetry entries and the elevated `-MachineWide` mode; step W's own HKCU-only rule is unchanged.
+
+## Open decisions
+| Question | Recommended | Why |
+|---|---|---|
+| Are the machine-scope telemetry entries (the DiagTrack service and six scheduled tasks) approved to run through `-MachineWide` only, once it is built? | Yes, still limited by "Verified only" and check H3 | You approved the 71 entries and the `-MachineWide` mode, but nobody asked about these entries by name. One answer also settles [ADR-0035](0035-windows-telemetry-reduction.md). |

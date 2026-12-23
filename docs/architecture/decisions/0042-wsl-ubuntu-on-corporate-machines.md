@@ -5,8 +5,8 @@ status: proposed
 date: 2026-11-21
 platforms: [wsl]
 domain: provisioning
-areas: [wsl, distro, corporate, work-profile]
-permits: [ubuntu-on-corporate-wsl, nixos-wsl-on-corporate-when-approved, manual-ubuntu-install]
+areas: [wsl, distro, corporate, work-profile, ubuntu-on-corporate-wsl, nixos-wsl-on-corporate-when-approved, manual-ubuntu-install]
+permits: []
 forbids: [bootstrap-provisioning-ubuntu, system-setup-on-ubuntu, bypassing-employer-approval]
 amends: []
 supersedes: []
@@ -17,7 +17,7 @@ documentation:
   id: ADR-0042
   kind: adr
   status: proposed
-  summary: "Allowed when IT approves; otherwise ADR-0015 applies"
+  summary: "Proposal: NixOS-WSL on a work PC when IT approves; otherwise follow ADR-0015"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -32,7 +32,7 @@ Status: proposed 2026-11-21 (awaiting owner decision; the Ubuntu path has never 
 
 **Still open:** The owner's answer. See "Open decisions".
 
-[ADR-0015](0015-wsl-distro-selection-nixos-or-ubuntu.md) already decides the rest: Ubuntu where an employer requires a standard distro, installed by hand, never by the bootstrap, and never with `ops/system-setup.sh`. The steps are in [setup.md](../../platforms/wsl/setup.md#alternative-ubuntu).
+[ADR-0015](0015-wsl-distro-selection-nixos-or-ubuntu.md) already holds the rest, although the owner has not confirmed its Ubuntu part: Ubuntu where an employer requires a standard distro, installed by hand, never by the bootstrap, and never with `ops/system-setup.sh`. The steps are in [setup.md](../../platforms/wsl/setup.md#alternative-ubuntu).
 
 ## Proposed decision
 - On a corporate Windows 11 machine, use **NixOS-WSL** when IT allows Nix and a distro imported from a download (the `nixos.wsl` release). The path is the same as on the personal PC: `ops/windows/bootstrap.ps1`.
@@ -53,7 +53,7 @@ Status: proposed 2026-11-21 (awaiting owner decision; the Ubuntu path has never 
 ## Consequences
 - The first corporate Ubuntu install doubles as the T-0040 acceptance pass: run the six ADR-0015 checks and record evidence; each failure becomes a ticket.
 - No Docker on corporate Ubuntu from this repo until a Docker decision covers it.
-- Windows-side work settings (ADR-0020 `-SetupProfile work`, T-0055) are independent and not built yet.
+- Windows-side work settings (ADR-0020 `-SetupProfile work`, T-0055) are independent; only their catalogue is built.
 
 ## Open decisions
 | Question | Recommended | Why |

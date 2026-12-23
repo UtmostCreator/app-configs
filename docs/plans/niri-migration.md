@@ -23,7 +23,7 @@ Build one locked `nixosConfigurations.linux-niri` for the laptop, with a dedicat
 | B | Fresh install to a disposable UEFI disk | Unlock after a cold boot, authenticate at greetd, open Ghostty and Vicinae, connect from a TTY, capture a screenshot and log out. Start with an empty home. |
 | C | Recovery | Boot two different generations. Break graphical startup in the guest and recover via TTY or enrolled SSH. Rescue from USB without formatting. |
 | D | Older laptop first | Boot the USB and check 64-bit UEFI, storage, graphics and network before writing. Repeat installation and recovery there. Check GPU, outputs, input, Wi-Fi, audio, lock and suspend on each laptop selected for daily use. |
-| Daily use | Shell, workflows, then personal state | Trial Dux then Noctalia, accept the first passing candidate. Use dummy data for multi-window Code, sharing and capture tests. Open restored Kopia copies before enrolling sync or migrating the real vault. |
+| Daily use | Shell, workflows, then personal state | Trial Dux, then Noctalia. Whether to stop at the first one that passes is [open](../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md#open-decisions). Use dummy data for multi-window Code, sharing and capture tests. Open restored Kopia copies before enrolling sync or migrating the real vault. |
 
 The [Niri desktop register](../platforms/nixos/niri-desktop-register.md) names the component owners. [T-0032](../work/active/T-0032-niri-trial-session/ticket.md) holds acceptance and evidence. [ADR-0049](../architecture/decisions/0049-niri-safest-staged-installation-order.md) governs installation order.
 
@@ -45,6 +45,18 @@ The Home Manager configuration under `nix/hosts/linux-niri/` is the package mani
 ## Release transition
 
 Keep the GNOME configuration available in releases while the owner tests the separate Niri installation. Once the owner confirms NixOS + Niri works for daily use on the laptop, tag the last verified GNOME-capable revision with its lockfile. Subsequent releases can then remove the GNOME desktop target and desktop-specific modules. Keep the tag as the reproducible reference for the older setup. The new host imports its own system, storage, hardware, home and KDL from `nix/hosts/linux-niri/`. It shares the desktop-neutral MIME defaults and package definitions. The Niri screen-sharing portal and credential provider remain explicit support components. A source-isolation rehearsal produced the identical installed closure with all GNOME host and desktop module files absent. [Verification record](../work/active/T-0032-niri-trial-session/ticket.md#verification-record)
+
+### Gates before GNOME is removed
+
+Moved here from [ADR-0047](../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md) on 2026-12-23. They are not optional, and passing them removes nothing by itself. Items 3 and 4 also hold for the first Niri generation.
+
+1. Inventory **actual dependency closure** and services of the selected Niri profile with `nix path-info -r`, `nix why-depends`, NixOS option evaluation and `systemctl --user`/journal. **No statement that GNOME is removed may be based only on a package-name grep**: GTK libs, GNOME portal and GNOME desktop are different.
+2. Confirm `xdg-desktop-portal-gnome` ScreenCast, `xdg-desktop-portal-gtk` FileChooser/fallback, Secret provider, GlobalShortcuts portal, `xdg-open`, notifications and session environment **per interface and app**. Niri documentation currently calls for GNOME Portal and `gnome-control-center` for some capabilities.
+3. Route FileChooser to the GTK backend in the first generation and test open/save dialogs on a system without Nautilus.
+4. Set `XDG_CURRENT_DESKTOP=niri` through the proper session, not globally spoofed for unrelated apps. Do not globally set `GDK_BACKEND`, which Niri upstream warns can break ScreenCast.
+5. Keep GDM/GNOME on the current live host until a separate approved cutover and recoverable login. A fresh niri install is not bound by this gate: it never had them. If GNOME session remains as fallback, some GNOME packages and its integration extension **necessarily remain on disk**; a "GNOME-minimal" Niri target does not require deleting the fallback prematurely.
+6. Ensure VS Code, Brave/Firefox, Vesktop, KeePassXC and file dialogs, notifications, screenshot editing, multiple outputs, clipboard history and secure session recovery pass real hardware tests before disabling anything.
+7. Compare substitutes on **feature coverage**, user workflow, Niri compatibility, rebuild/rollback, permissions and actual idle CPU/RSS; do not conflate package count with quality. Record which functionality is *better*, *equivalent*, *worse* or *untested* for each proposed deletion.
 
 ## Existing PC and any later in-place cutover
 

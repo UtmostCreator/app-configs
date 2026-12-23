@@ -49,6 +49,7 @@ they are not fixed here.
 - [ ] 11. [W] Behaviour checks: tmux copy of non-ASCII text (`café — Привет`) pastes into Notepad; `open https://example.com` and `open .` in fish and zsh; `gh auth login` opens the Windows browser; `git commit` without `-m` opens VS Code and waits; `docker compose version` (and `docker info` with the chosen engine); first `nvim` launch clones plugins over SSH. Observation only: `code --list-extensions` from WSL, recording which side it lists. Optional: the AI login-expiry toast.
 - [ ] 12. [W] Run `git status --short` and `git log -1` first (the weekly CBM updater can commit release.json or switch during the test window). `chezmoi diff` is empty; `bash ops/update-all.sh` in report mode is clean; WSL "after" and Windows "after" snapshots; `diff -ru` and `Compare-Object`; record unexpected changes.
 - [ ] 13. [W] Only then `sys-update --apply` (clean worktree, a GitHub SSH key, no concurrent codebase-memory-mcp updater run).
+- [ ] 14. [W] The [six Ubuntu checks](../../../platforms/wsl/setup.md#alternative-ubuntu) all pass. Steps 5, 7, 8, 10 and 13 cover part of them; also check that `--hm-attr` prints `wsl`, XDG_DATA_DIRS includes /usr/share, sys-setup refuses "not NixOS", and the NixOS distro is unaffected.
 
 ### Fix-before gates
 - T-0039's wsl.conf fix before step 3.

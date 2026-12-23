@@ -116,3 +116,35 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | C08 | P0 | **Done 2026-12-22:** a name of 24 or more characters ran into its version. Covered by `update-version-report.bats`. Was: The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | The output is aligned and tested | None |
+
+## Progress and timings backlog moved from ADR-0052 (2026-12-23)
+
+Proposed, not approved and not built. [ADR-0052](../../../architecture/decisions/0052-sys-update-download-build-progress.md) keeps the safety contract, the meaning of each number and the owner question. Moving the text approved nothing.
+
+### Implementation steps and acceptance gates
+
+| Step | TODO | Acceptance criteria |
+|---|---|---|
+| P0.1 — Evidence spike | Capture sanitised streams for flake update/check, selected host build, profile upgrade and nested Home Manager; compare native display and nom using the same traces; record installed Nix/nom/NH versions and capabilities | At least cold/warm cache, parallel transfers, changed plan, retry/failure and slow evaluation fixtures; map which totals/bytes/completions are trustworthy; unknown documented |
+| P0.2 — Minimal UI | Extend existing heartbeat with applicable stage count, activity, completed/known total, remaining and up to 3 names; log full discovered plan when available; use native/nom if sufficient | Correct 25/100 and 75 remaining; no percent for unknown total; growing 50→70 plan updates honestly; cached and failed paths not called completed; download 100% while builds still running is not overall success |
+| P0.3 — Integration | Add explicit provider per step; preserve normal/report/verbose modes, existing raw logs, selected target and recovery state; observe machine-output closure resolution without consuming its stdout | Original status, stdout, warning/error replay, rollback and lock behavior preserved; parser missing or crashing falls back; no second build/evaluation/download; dry-run/report adds no mutations |
+| P0.4 — Tests | Extend update-ui.bats; add provider/replay tests only if adapter exists; extend apply/recovery tests and PTY/non-TTY tests; audit direct/indirect callers | All existing tests pass unchanged or strengthened; SIGINT/SIGTERM/parent death clean owned processes; no ANSI in non-TTY; narrow/NO_COLOR/TERM=dumb tested; malicious or malformed log text is safe |
+| P1.1 — Detailed view | Trial a single optional detail mode (proposed `--progress=detail`), a plain/off fallback only if needed; use nom rather than writing a new full-screen UI | List planned/completed/active/remaining items when observable, show log path; no forced dependencies or new execution authority; --help documents limitations |
+| P1.2 — Bytes and inactivity | Add rate, ETA or inactivity hint only after P0 proves event semantics | Units match, retries do not inflate successful-work counters, no guessed ETA, no auto-abort; distinguish quiet evaluation from observed idle transfer |
+| P1.3 — Niri parity | Extend maintenance.sh observer in disposable VM; test boot staging and recovery | Staged generation never reported as running; exact revision, limits, safety checks and EFI rollback preserved; no new privileged action |
+| P1.4 — Resource gate | Compare baseline vs candidate on same captured traces and repeatable cached/disposable builds; measure wall time, CPU, RSS, disk/log growth and process counts | Proposed median overhead <= max(1s, 2% of baseline) in >=5 paired long-step runs; target incremental peak RSS <= 32 MiB for compact observer and <=1 redraw/s; no extra network requests solely for progress. If target missed, simplify or retain native/nom. Detailed renderer measured separately. |
+
+Tests also cover duplicate event IDs across nested commands, multi-output derivations, partial lines, unknown event types, remote/copy activity, Unicode/terminal control bytes, failed/cancelled transfer, no downloads, re-exec and temporary-file cleanup. Stop the spike if progress events do not support a claim; document the gap instead of inventing numbers.
+
+Validation: follow [AGENTS.md](../../../../AGENTS.md), run full `bats tests/bash` after any shared shell implementation, shell lint, Nix flake check, selected host closure build, chezmoi diff, report mode and disposable real update. Test macOS/Bash compatibility and WSL where available; record untested hosts rather than declaring parity. No production apply merely to test rendering. ADR-only validation is separate (`bats tests/bash/adr-contract.bats`).
+
+### Optimisation backlog and acceptance criteria
+
+| ID | TODO | AC / gate |
+|---|---|---|
+| UX-01 P0 | Phase plan, stable IDs, persistent completion duration and total/phase/step clocks | Replaying owner's transcript shape shows distinct flake check → host build → activation → maintenance → cleanup transitions; every completed long step retains duration; no timer reset mistaken for a new total |
+| UX-02 P0 | Append minimal timing records, including re-exec/failure/interrupt | Synthetic 120s then 85s steps display 2m00s and 1m25s, with total ≥205s before any other time; records append once; no double count; negative/unknown clock data handled; Ctrl+C does not mark completed |
+| UX-03 P0 | Timing summary with top bottlenecks | Shares use nonoverlapping wall intervals and reconcile with total including other/waiting; partially observed data labelled; unknown older logs not backfilled from modification times |
+| UX-04 P1 | Repair report spacing (done in `c3685c93`, see C08) and warning semantics; category summary where source mapping exists | composer-require-checker and scoped npm names always separated from versions; counts reconcile 27 upgraded + 2 added in replay; clean/dirty/override cases tested independently; full warnings remain accessible |
+
+Extend `tests/bash/update-ui.bats`, `update-all-apply.bats`, `update-all-preflight.bats`, `update-all-recovery.bats`, `update-version-report.bats` and related re-exec/cleanup/argument-contract tests. Include report-only, --verbose, non-TTY, narrow terminal, zero-duration, skipped stages, warning-only maintenance, failed Git pull, partial timing record, aborted and re-exec runs. Run full Bash suite for shared changes, existing CI/check-level commands and disposable selected-host build; document unavailable hosts and tests.

@@ -19,7 +19,7 @@ documentation:
   status: decided-unverified
   summary: "Opt-in bootstrap step runs the repo script through Git Bash"
   review:
-    approval_ref: unknown
+    approval_ref: "../../work/active/T-0052-windows-claude-statusline/plan.md#implementation-notes-2026-11-16"
     summary_by: agent
 ---
 

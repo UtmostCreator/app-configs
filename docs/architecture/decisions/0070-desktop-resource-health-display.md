@@ -5,19 +5,19 @@ status: proposed
 date: 2026-12-20
 platforms: [linux, nixos, macos]
 domain: desktop
-areas: [desktop, monitoring, accessibility, diagnostics]
-permits: [read-only-health-display, native-shell-collectors, conditional-desktop-indicators]
+areas: [desktop, monitoring, accessibility, diagnostics, read-only-health-display, native-shell-collectors, conditional-desktop-indicators]
+permits: []
 forbids: [duplicate-alert-policy, resource-policy-changes-from-bar, unconditional-discrete-gpu-polling, new-persistent-dashboard-service]
 amends: []
 supersedes: []
 superseded_by: []
-related: [13, 19, 37, 45, 64, 69, T-0032, T-0068, T-0069, T-0076]
+related: [13, 19, 37, 64, 69, T-0032, T-0068, T-0069, T-0076]
 documentation:
   schema_version: 1
   id: ADR-0070
   kind: adr
   status: proposed
-  summary: "A read-only indicator that shows only real problems"
+  summary: "Proposed: a read-only indicator that shows only real problems"
   review:
     approval_ref: unknown
     summary_by: agent

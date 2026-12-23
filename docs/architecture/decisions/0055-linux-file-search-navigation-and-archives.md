@@ -5,8 +5,8 @@ status: partly-decided
 date: 2026-12-08
 platforms: [linux, nixos]
 domain: applications
-areas: [search, archives, productivity]
-permits: [local-file-indexing, archive-processing]
+areas: [search, archives, productivity, local-file-indexing]
+permits: [on-demand-archive-tools]
 forbids: [unbounded-system-indexing]
 amends: [28]
 supersedes: []
@@ -17,16 +17,18 @@ documentation:
   id: ADR-0055
   kind: adr
   status: partly-decided
-  summary: "No archive tool is installed; test the launcher search first"
+  summary: "No additional archive tool; test the launcher's file search first"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decision"
     summary_by: agent
 ---
 
 # ADR-0055: Linux file-name search and archive tools
-Status: partly-decided · Date: 2026-12-08
+Status: partly-decided (archives are owner-decided, 2026-12-22; file-name search is proposed) · Date: 2026-12-08
 
-**Decision:** install no archive tool. Run Ouch once with `nix run nixpkgs#ouch` when a format is unfamiliar.
+**Decision:** install no additional archive tool. When a format is unfamiliar, Ouch can be run once with `nix run nixpkgs#ouch`.
+
+**Limits of Ouch:** an archive that expands to a huge size was not tested, which matters most for one you do not trust. A bad zip can unpack nothing without saying so. 7z loses symlinks and the executable bit, so use a tar format for programs and projects. Do not use it to encrypt.
 
 **Proposal:** test the file search that Vicinae already provides. Trial FSearch only if it falls short.
 
@@ -40,7 +42,7 @@ Amends ADR-0028 (Linux archive tools). Amended by ADR-0079, which took over file
 
 fd, ripgrep and fzf are in the shared CLI profile. A uniform archive interface is a gap.
 
-Indexed graphical file search already exists: `nix/modules/home/vicinae.nix` sets Vicinae's file provider to index Desktop, Documents, Downloads, Pictures and Projects. [T-0067](../../work/active/T-0067-vicinae-file-index/ticket.md) bounded those folders after the index reached 9.58 GB. On 2026-12-15 it stood at 15.81 GB, and the check that the new limits are live is still pending.
+Indexed graphical file search already exists: `nix/modules/home/vicinae.nix` sets Vicinae's file provider to index Desktop, Documents, Downloads, Pictures and Projects. [T-0067](../../work/active/T-0067-vicinae-file-index/ticket.md) bounded those folders because the index had grown to several gigabytes. The check that the new limits are live is still pending.
 
 Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profile](../../../nix/modules/home/cli.nix), [staged apps](../../../nix/hosts/linux-niri/workflow-apps.nix), [tool ownership](../tool-ownership.md), [ADR-0028](0028-files.md). These are configuration sources, not live host evidence. Upstream links are starting evidence; exact release and runtime verification remain open.
 
@@ -56,39 +58,23 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 | [Recoll](https://www.recoll.org/) | Document contents and metadata indexing. | Broader parsing and indexing than filename search requires. | Defer unless content search required. |
 | [fd](https://github.com/sharkdp/fd) + fzf | Existing CLI; no persistent index. | Not indexed graphical search. | Retain. |
 
+FSearch has only an earlier paper estimate, which did not include Vicinae.
+
 ### Archives
 
-| Candidate | Strength / fit | Limitation / why not selected | Verdict |
-| --- | --- | --- | --- |
-| [Ouch](https://github.com/ouch-org/ouch) | One interface, many/chained archive formats. | RAR extraction/listing only. 7z archives lose symlinks and the executable bit. | Run on demand. |
-| [7-Zip](https://www.7-zip.org/) | Broad formats and specialised options. | Less uniform command syntax. | Retain compatibility. `linux-niri` has no `p7zip`, because it does not import `dev.nix`. |
-| [atool](https://www.nongnu.org/atool/) | Unified archive wrapper. | Several backend dependencies. | Comparator. |
-| [libarchive/bsdtar](https://www.libarchive.org/) | Established portable archive tools. | Less convenient varied interactive compression. | Retain script baseline. |
-
-## Ouch measured on 2026-12-22
-
-Version 0.8.3, with throw-away files. It was fetched, not installed.
-
-| Test | Result |
-| --- | --- |
-| tar.gz, tar.zst, tar.xz and zip, packed and unpacked | Identical: names with spaces and umlauts, the executable bit and a symlink |
-| 7z, packed and unpacked | The content is the same, but the symlink and the executable bit are lost. Use a tar format for programs and projects |
-| Archive with `../` or a symlink that points outside | Nothing was written outside. The bad zip unpacks no file and does not say so |
-| File already exists | It asks and does not overwrite without an answer |
-| Damaged zip, cut-off tar.gz | Exit code 1 |
-| Password | Unpacking and listing accept one. Do not use Ouch to encrypt: it was not proven that packing encrypts |
-
-FSearch has only an earlier paper estimate, which did not include Vicinae.
+Ouch 0.8.3 packed and unpacked tar.gz, tar.zst, tar.xz and zip without a difference on 2026-12-22, wrote nothing outside the folder and did not overwrite without an answer. The candidates and all results are in the [archive tool comparison](../../research/linux-archive-tools.md).
 
 ## Owner decision
 
 On 2026-12-22 the owner was asked, and sent this answer: "Do not install additional disk or archive tools. Use them on demand when necessary."
 
-## Proposed decision
+## Decision: archives
 
-Test Vicinae file search against the criteria below, then trial FSearch only for a named gap. Run Ouch on demand and do not declare it. Retain the existing command-line tools.
+Declare no additional archive tool, Ouch included. Run one on demand. Keep the archive tools that are already installed. The owner's words do not name Ouch; it is the suggestion that passed the test.
 
-Existing accepted owner decisions remain in force; this is a proposed refinement.
+## Proposed decision: file-name search
+
+Test Vicinae file search against the criteria below, then trial FSearch only for a named gap. Keep fd, ripgrep and fzf.
 
 ## Acceptance criteria and trial plan
 
@@ -107,7 +93,7 @@ Installation, defaults, permissions and removals remain deferred.
 
 ## Completion
 
-The archive part is measured and the search part is not. This is not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision.
+The archive part is decided and measured; the search part is neither. This is not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision on search.
 
 ## Open decisions
 

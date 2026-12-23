@@ -8,7 +8,7 @@ domain: desktop
 areas: [windows, taskbar, profiles]
 permits: [user-run-taskbar-script, start-layout-policy-hkcu, shell-unpin-verb]
 forbids: [scripted-taskbar-from-bootstrap, wsl-running-taskbar-script, taskband-binary-registry-edits]
-amends: [11]
+amends: [10, 11, 19]
 supersedes: []
 superseded_by: []
 related: [19, 20, 21, 36, 43, T-0041]
@@ -19,18 +19,18 @@ documentation:
   status: decided-unverified
   summary: "A user-run script pins the profile's apps"
   review:
-    approval_ref: unknown
+    approval_ref: "../../work/active/T-0041-windows-app-list/ticket.md#decision"
     summary_by: agent
 ---
 
 # ADR-0044: Windows taskbar: pin and unpin apps with a user-run script
-Status: decided-unverified 2026-11-21 (owner: "add pins for task panel for the apps we install that are avaiable and if we can add script to unpin from it copilot and edge as well as outlook"; the pin policy is not yet confirmed on Windows 11 Home) · Date: 2026-11-21 · Cites: ADR-0019 (Windows additions need an ADR and an owner decision) · Amends: ADR-0011 (registry tweaks: two HKCU policy values) · Sources: [Configure pinned apps on the taskbar](https://learn.microsoft.com/en-us/windows/configuration/taskbar/pinned-apps) (read 2026-11-21), `Get-StartApps` and the shell verbs on this PC (Windows 11 Home 26H2, build 26300)
+Status: decided-unverified 2026-11-21 (owner: "add pins for task panel for the apps we install that are avaiable and if we can add script to unpin from it copilot and edge as well as outlook"; the pin policy is not yet confirmed on Windows 11 Home) · Date: 2026-11-21 · Cites: ADR-0019 (Windows additions need an ADR and an owner decision) · Amends: ADR-0010 and ADR-0019 (exceptions recorded there), ADR-0011 (registry tweaks: two HKCU policy values) · Sources: [Configure pinned apps on the taskbar](https://learn.microsoft.com/en-us/windows/configuration/taskbar/pinned-apps) (read 2026-11-21), `Get-StartApps` and the shell verbs on this PC (Windows 11 Home 26H2, build 26300)
 
 **Decision:** The owner runs `ops/windows/taskbar.ps1` by hand. It can pin the profile's apps and unpin Edge, Copilot and Outlook.
 
 **Why:** The owner asked for a script. Windows offers no pin command, so pinning uses the Start layout policy.
 
-**Still open:** The script is built, but no real `-Pin` or `-Unpin` run is recorded. The policy may not work on Windows 11 Home.
+**Still open:** The script is built, but no real `-Pin` or `-Unpin` run is recorded. The policy may not work on Windows 11 Home. The owner has not said whether the script may run before T-0047 closes; [ADR-0010](0010-cross-os-settings-inventory-first.md#open-decisions) holds that question.
 
 ## Decision
 - `ops/windows/taskbar.ps1`, run by hand in Windows PowerShell 5.1. No other repo script, WSL or CI runs it (CI runs only its stubbed tests).
@@ -54,6 +54,9 @@ Status: decided-unverified 2026-11-21 (owner: "add pins for task panel for the a
 | Run it from the bootstrap | Would make the repo change the taskbar on its own; ADR-0019 keeps Windows changes owner-run. |
 
 ## Consequences
+- `-Undo` does not bring the old taskbar back. Pins that `-Pin` added stay, and the script does not put back pins that `-Unpin` or `-Pin` removed; restore those by hand.
+- `-Unpin` is the same for both profiles, so it also unpins Outlook and Copilot on a work PC. It does not uninstall them (ADR-0020 keeps them there).
+- The owner asked for pins and for unpinning Copilot, Edge and Outlook. The policy method, and losing the default Store pin, are the agent's design.
 - ADR-0011 gets a dated line: two HKCU policy values for the taskbar layout, written only by this owner-run script.
 - Unverified: whether Explorer honours the per-user Start layout policy on Windows 11 Home (Microsoft lists GPO, CSP, PPKG and Intune, which Home lacks as tools; the registry values are what the GPO writes). If pins do not appear after a sign-out, run `-Undo` and pin by hand ([taskbar.md](../../platforms/windows/taskbar.md)).
 - Unverified: that a `DesktopApplicationID` taken from `Get-StartApps` (a `{known-folder}\path` or an exe path) pins those apps; Microsoft's examples use `MSEdge`-style ids and `.lnk` paths.

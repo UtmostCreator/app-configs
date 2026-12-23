@@ -14,8 +14,8 @@ documentation:
 
 # T-0076 plan
 
-Status: steps 1, 4, 5 and 6 done, step 2 mostly done. Step 7 is activated, with
-no caller moved yet. The step 3 baseline was not recorded first.
+Status: steps 1, 4, 5 and 6 done, step 2 mostly done. Step 7 is activated. The
+full check of this repo is the first caller since 2026-12-23; no other project has moved. The step 3 baseline was not recorded first.
 
 Every safer option found later repeats the same path: ADR, research, plan,
 execution, verification.

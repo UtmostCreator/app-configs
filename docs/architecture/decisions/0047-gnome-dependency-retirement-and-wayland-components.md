@@ -5,28 +5,30 @@ status: partly-decided
 date: 2026-11-22
 platforms: [linux, nixos]
 domain: desktop
-areas: [desktop, gnome, replacement, session, portals, services, migration]
-permits: [gnome-free-niri-install, gnome-dependency-inventory, comparative-replacement-research, staged-gnome-retirement]
+areas: [desktop, gnome, replacement, session, portals, services, migration, gnome-dependency-inventory, comparative-replacement-research, staged-gnome-retirement]
+permits: [gnome-free-niri-install]
 forbids: [blanket-gnome-purge, untested-portal-replacement, premature-gnome-removal, duplicate-desktop-service-ownership]
 amends: []
 supersedes: []
 superseded_by: []
-related: [12, 13, 21, 23, 27, 28, 33, 36, 38, 41, 45, 46, 48, 49, T-0029, T-0030, T-0031, T-0032, T-0033]
+related: [12, 13, 21, 23, 27, 28, 33, 36, 38, 41, 45, 46, 48, 49, 57, 79, 80, T-0029, T-0030, T-0031, T-0032, T-0033]
 documentation:
   schema_version: 1
   id: ADR-0047
   kind: adr
   status: partly-decided
-  summary: "No GNOME desktop; two GNOME services stay for screen sharing and secrets"
+  summary: "No GNOME desktop on Niri; two GNOME services stay for now, not confirmed"
   review:
-    approval_ref: unknown
+    approval_ref: "0012-desktop-compositor-gnome-niri-hyprland.md#owner-directions-summarised"
     summary_by: agent
 ---
 
 # ADR-0047: GNOME components kept and excluded on Niri
 Status: partly-decided (the niri install carries no GNOME desktop, by the owner's direction of 2026-11-22; the evaluation rule is chosen; the replacement products for the two remaining GNOME-named services, and GNOME removal on the existing system, remain open) · Date: 2026-11-22 · Sources: ADR-0012/0013/0041/0046/0048; [Niri upstream Important Software](https://github.com/niri-wm/niri/wiki/Important-Software); [Niri packaging](https://github.com/niri-wm/niri/blob/main/docs/wiki/Packaging-niri.md).
 
-**Decision:** The Niri install has no GNOME desktop. Two GNOME-named services stay: the GNOME ScreenCast portal and GNOME Keyring.
+**Decision:** The Niri install has no GNOME desktop (owner direction, 2026-11-22).
+
+**In use, not confirmed by the owner:** two GNOME-named services stay, the GNOME ScreenCast portal and GNOME Keyring. [ADR-0080](0080-linux-secret-service.md) owns the keyring question; the portal is under [Open decisions](#open-decisions).
 
 **Why:** Niri's screen sharing goes through that portal, and applications expect a Secret Service. The replacements are less proven.
 
@@ -34,7 +36,7 @@ Status: partly-decided (the niri install carries no GNOME desktop, by the owner'
 
 **Built so far:** `nix/hosts/linux-niri/system.nix` sets the portal and refuses to build if GDM, GNOME Shell, the GNOME session, its extensions or Nautilus enter the closure.
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · high complexity.** GNOME desktop closure exclusions checked. Portal and Secret Service owners identified. Exercise chooser, screencast and keyring on the laptop, then check service ownership during shell trials. Verify what a remote participant can actually see when a window is shared. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
+**Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Verify what a remote participant can actually see when a window is shared.
 
 ## Decision and boundary
 
@@ -48,15 +50,7 @@ For the **existing GNOME system** this is a future-state policy, **not** a remov
 
 The target excludes the GNOME desktop session, GNOME Shell, GDM, GNOME extensions and their startup helpers. File selection uses the GTK portal without Nautilus. It does not mean no package with GNOME in its name. Evaluated from the pinned nixpkgs on 2026-11-22, by switching GNOME and GDM off in the committed pilot, turning greetd on and setting `programs.niri.useNautilus = false` (evaluation only):
 
-| Question | Result |
-|---|---|
-| Does it evaluate? | Yes; the only login session is `niri` |
-| System packages | 239 fall to 149 |
-| GNOME-named system packages | 45 fall to 2: `xdg-desktop-portal-gnome` and `gnome-keyring` |
-| Does the GNOME portal pull in the desktop? | No. Its runtime closure holds one other GNOME-named path, the `gnome-desktop` library |
-| Does gnome-keyring pull in the desktop? | No GNOME-named path besides itself |
-| File chooser | GTK portal; Nautilus is not installed |
-| Keyring unlock at login | Configured: greetd's PAM includes `login`, where the keyring hook is enabled |
+Result: one login session, `niri`; 45 GNOME-named packages fell to two, and neither pulls in the GNOME desktop. The [full table](../../work/active/T-0032-niri-trial-session/ticket.md#gnome-free-evaluation-2026-11-22) is in T-0032.
 
 **Why the two stay.** niri's screen sharing goes through `xdg-desktop-portal-gnome`, and applications expect a Secret Service. Their replacements (`xdg-desktop-portal-generic` or niri-screenshare; oo7) are candidates below and are less proven. Removing either is optional and comes after cutover.
 
@@ -83,10 +77,10 @@ The stage order, the safety conditions and the pass checks are in [ADR-0049](004
 | **gnome-settings-daemon** settings and desktop global keys | Native Niri KDL, XKB/libinput, keyd for existing F1 remap; portal GlobalShortcuts for requesting apps | **Niri KDL + existing keyd**, application GlobalShortcuts still **—** | Separate compositor shortcuts from app-registered GlobalShortcuts; required portal may involve a small GNOME dependency. [T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md) |
 | **xdg-desktop-portal-gnome** ScreenCast/Screenshot provider | Niri-documented **GNOME portal** (compatible, selected PC 2 backend); `xdg-desktop-portal-gtk` (basic fallback, not a screencast replacement); KDE/wlroots provider (test feature compatibility, not equivalent by name) | **Keep GNOME portal conditionally**, not GNOME Shell | Niri upstream currently describes the GNOME portal as required for screencasting. **Do not remove** until browser/Vesktop monitor/window share, hotplug and security pass with a proven alternative. [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md). |
 | **gnome-control-center** GlobalShortcuts settings dependency | Keep minimal `gnome-control-center` if required; implement/choose a tested portal alternative; skip only if no essential app depends on this interface | **—** | Niri upstream specifically lists GNOME Control Center for GlobalShortcuts. Audit request/consent/persistence with actual apps; package may remain as a narrow compatibility exception **without the GNOME session**. |
-| **gnome-keyring** Secret portal and login integration | `oo7-portal` (Niri-documented Secret alternative, different keyring lifecycle); KeePassXC Secret Service (existing password database, unlock/portal considerations); KWallet (larger KDE integration) | **GNOME Keyring** for first login and the shell trial | Password manager **KeePassXC** remains separate from Secret portal. Switching requires re-test of PAM, Secret portal, stored application credentials and login/unlock ordering. [ADR-0023](0023-password-managers-and-secrets-cli.md), [ADR-0041](0041-login-greeter-gdm-greetd-tuigreet-regreet.md). |
+| **gnome-keyring** Secret portal and login integration | `oo7-portal` (Niri-documented Secret alternative, different keyring lifecycle); KeePassXC Secret Service (existing password database, unlock/portal considerations); KWallet (larger KDE integration) | **GNOME Keyring** for first login and the shell trial | Password manager **KeePassXC** remains separate from Secret portal. Switching requires re-test of PAM, Secret portal, stored application credentials and login/unlock ordering. [ADR-0080](0080-linux-secret-service.md), [ADR-0041](0041-login-greeter-gdm-greetd-tuigreet-regreet.md). |
 | **GNOME Shell's built-in polkit agent** (always present in the GNOME session) | **Soteria** (already enabled in PC 2), shell-owned polkit agent (integrated, risk of duplicate), `lxqt-policykit` (standalone) | **Soteria pilot**, permanent **—** | Do not start two polkit authentication agents; prompt and lock state must be tested. The pinned Soteria unit is wanted by `graphical-session.target`, so on the pilot it also starts under GNOME beside the built-in agent: scope it to the niri session and check for one agent in each session. On the GNOME-free install there is no GNOME session, so Soteria is the only agent. [ADR-0013](0013-desktop-shell-bar-notifications-trial.md), [pilot system](../../../nix/hosts/linux-desktop-pilot/system.nix). |
 | **GNOME session autostart/service graph** | Native `niri-session` systemd user targets, XDG autostart, opt-in shell services; UWSM only for proven need | **niri-session** | Audit `xdg-desktop-autostart.target`, `graphical-session.target`, lingering, shell-specific process scope and dead locker recovery. [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md). |
-| **GNOME screenshot and screen sharing UI** | Niri native screenshots; Flameshot existing annotation workflow; `grim+slurp+satty` alternative; GNOME+PipeWire ScreenCast portal for sharing | **—** capture; **GNOME+GTK portals for trial** | Separate capture annotations from ScreenCast portals; never treat a screenshot application as a replacement for the ScreenCast backend. [ADR-0036](0036-screenshots-media-images-and-pdf.md). |
+| **GNOME screenshot and screen sharing UI** | Niri native screenshots; Flameshot existing annotation workflow; `grim+slurp+satty` alternative; GNOME+PipeWire ScreenCast portal for sharing | **—** capture; **GNOME+GTK portals for trial** | Separate capture annotations from ScreenCast portals; never treat a screenshot application as a replacement for the ScreenCast backend. [ADR-0057](0057-wayland-screenshots-and-image-editing.md). |
 
 ### P1 — actual desktop features and applications
 
@@ -94,7 +88,7 @@ The stage order, the safety conditions and the pass checks are in [ADR-0049](004
 |---|---|---|---|
 | **GNOME top bar, notifications and tray extension** | Dux / Noctalia / iNiR integrated bars (feature-rich, integrated process), Waybar + SwayNC (modular, higher glue cost) | **—**; Dux→Noctalia trials | P0 tray/history/DND, running-window buttons and single DBus notification owner. [ADR-0013](0013-desktop-shell-bar-notifications-trial.md). |
 | **GNOME lock screen / idle** | Shell-integrated locker (cohesive, shell crash dependence); swaylock+swayidle (independent and auditable); gtklock (GTK modular) | **swaylock + swayidle** throughout the baseline and shell trial | Verify **lock before suspend**, resume, failed shell, reconnect and emergency TTY. G03/G17/G21 in the register. |
-| **Nautilus / GNOME Files** general manager | **Double Commander** (existing dual-pane power features); **Dux Files** (integrated tab/split and chooser, newer); **Dolphin** (rich, KDE framework); **Thunar** (lean); **Nemo** (traditional) | **—** preferred browser | Exclude Nautilus from the first installation. `xdg-desktop-portal-gnome` defaults to Nautilus; set FileChooser to GTK portal before removing it. [ADR-0028](0028-files.md), [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md). |
+| **Nautilus / GNOME Files** general manager | **Double Commander** (existing dual-pane power features); **Dux Files** (integrated tab/split and chooser, newer); **Dolphin** (rich, KDE framework); **Thunar** (lean); **Nemo** (traditional) | **—** preferred browser | Exclude Nautilus from the first installation. `xdg-desktop-portal-gnome` defaults to Nautilus; set FileChooser to GTK portal before removing it. [ADR-0079](0079-file-managers-by-platform.md), [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md). |
 | **GNOME portal file chooser** | GTK portal (small cross-app fallback); Dux Files portal (newer; standalone, needs no Dux Shell, though its closure includes Quickshell); KDE portal (larger dependency) | **GTK portal** on the GNOME-free install (`programs.niri.useNautilus = false`); **—** as a permanent choice | Test file upload/save-as, dialogs, sandboxing and picker focus with browsers, editor, messenger; do not guess that Double Commander replaces a portal. |
 | **GNOME System Monitor / Baobab** | btop (existing TUI), QDirStat (existing disk usage), Mission Center (rich GPU graphs), bottom (TUI) | **btop/QDirStat inherited**; GUI **—** | Do not install a second GUI merely for parity; add only if a required diagnostic workflow is missing. [ADR-0037](0037-system-monitoring-diagnostics-device-software.md). |
 | **GNOME Settings: displays/network/Bluetooth** | Native Niri output KDL/IPC (one owner), **Kanshi** (dynamic profiles), Noctalia/Dux controls (shell-bound), `nm-applet` and `blueman` (separate proven GUIs) | Native Niri + shell UI; automation **—** | GUI convenience should not override native display owner; mobile display profiles conditional on real usage. |
@@ -116,31 +110,19 @@ The stage order, the safety conditions and the pass checks are in [ADR-0049](004
 
 ## New replacement candidates and safety corrections (2026-11-22)
 
-The research shortlist now includes **[niri-screenshare](https://github.com/pantarune/niri-screenshare)**, **[xdg-desktop-portal-generic](https://github.com/lamco-admin/xdg-desktop-portal-generic)** and **[oo7](https://github.com/linux-credentials/oo7)**. Treat each as a **candidate**, not a chosen dependency or approved deletion. Niri's [current screencasting documentation](https://niri-wm.github.io/niri/Screencasting.html) still specifies the GNOME portal as its baseline, so upstream project existence alone is not proof of feature parity.
+Each candidate is for comparison only. None is chosen, and none approves removing a GNOME service.
 
 ### ScreenCast portal (P0 functionality, P1 replacement experiment)
 
-| Candidate | Verified advertised capability | Open risk / comparison requirement | Disposition |
-|---|---|---|---|
-| `xdg-desktop-portal-gnome` | Niri-documented window/monitor ScreenCast and **Dynamic Cast Target** | GNOME runtime closure; test existing source picker, browser/Electron/OBS, hotplug and exact pinned portal version; the GNOME portal depends on niri's own implementation of the Mutter.ScreenCast D-Bus API | **Keep for current PC 2 pilot; reference** |
-| [`niri-screenshare`](https://github.com/pantarune/niri-screenshare) | Separate ScreenCast portal backend using **Niri's exposed Mutter.ScreenCast D-Bus API**, PipeWire and a GTK4 window/display picker; optional Niri dynamic-cast mode | **Runs a startup routine that edits portal preferences**; conflicts with declarative Nix/chezmoi unless explicitly suppressed/controlled; dynamic cast must be enabled and proven, and each app must be tested. GTK4/libadwaita is not GNOME Shell. Verify NixOS package/module provenance and no hidden auto-update | **First Niri-specific experiment once a reproducible package exists (it is absent from the pinned nixpkgs), NOT selected** |
-| [`xdg-desktop-portal-generic`](https://github.com/lamco-admin/xdg-desktop-portal-generic) | Advertises ScreenCast v6 through `ext-image-copy-capture-v1` (fallback `wlr-screencopy`), plus RemoteDesktop/clipboard/input interfaces on supporting compositors | Newer/smaller ecosystem and protocol-dependent feature reach; **does not establish Niri's synthetic Dynamic Cast Target or matching window-picker UX**. Compare permission prompt, monitor/window capture, multiple PipeWire sessions and security, not just protocol list | **In the pinned nixpkgs, so the first alternative that can actually be run ([ADR-0049](0049-niri-safest-staged-installation-order.md) after daily acceptance); NOT selected** |
-| `xdg-desktop-portal-wlr` / KDE | Useful for particular protocol/compositor environments or other portal interfaces | Not inherently equivalent to Niri's current per-window/dynamic-cast UX; KDE increases closure | **Conditional only** |
+The comparison of `xdg-desktop-portal-gnome`, `niri-screenshare` and `xdg-desktop-portal-generic` is in [ScreenCast portals on Niri](../../research/niri-screencast-portals.md), with the tests each one must pass. The rules that stay here:
 
-**Critical portal distinction:** choose each portal **interface**, not one blanket default; `org.freedesktop.impl.portal.ScreenCast`, `FileChooser`, `Secret`, `GlobalShortcuts`, `Settings`, `RemoteDesktop` can have different owners. Validate the evaluated `niri-portals.conf`, actual DBus activation, and Niri-only scope after setting any preference. The portal front-end itself, `xdg-desktop-portal`, remains needed.
-
-**Acceptance:** baseline and each candidate must be tested with Brave/Chromium, Firefox, Vesktop/Electron and OBS; monitor/window capture, cancel/deny, 2+ simultaneous streams, Niri Dynamic Cast Target, switching/blanking a stream, multi-output unplug/replug, privacy exclusions, source closing, and recovery after shell/portal restart. A missing feature does **not** mean replacing ScreenCast is P0: keeping the working GNOME portal is allowed without retaining GNOME Shell.
+- Choose each portal interface separately, never one blanket default. The front end `xdg-desktop-portal` stays.
+- No portal is replaced before it passes in the real applications.
+- Keeping the working GNOME portal is allowed and does not bring back GNOME Shell.
 
 ### Secret provider and keyring (P0 security, P1 replacement experiment)
 
-| Candidate | Strength | Risks / checks |
-|---|---|---|
-| **gnome-keyring** (pilot) | Existing Secret Service, Secret portal/PAM integration | GNOME-named component, but *not* the GNOME desktop; baseline to beat |
-| **`oo7-daemon` + `oo7-portal`** | Dedicated freedesktop Secret Service daemon and portal, PAM module, documented migration support | Separate Secret Service vs portal interfaces; test greetd **PAM auto-unlock** with exact Nix package paths, `HOME`/`XDG_RUNTIME_DIR`, session activation and encrypted keyring. [Reported greetd issue #516](https://github.com/linux-credentials/oo7/issues/516) is **closed**, not proof all versions/environments work. **Never allow it to silently migrate the real keyring on first test** |
-| **KeePassXC Secret Service** | Can reuse existing password manager | Interactive database unlocking and credential exposure/lifecycle may differ; not an automatic Secret portal replacement |
-| **KWallet** | Mature desktop keyring | KDE dependencies and PAM integration, no automatic migration compatibility |
-
-**Do not activate two `org.freedesktop.secrets` providers.** Use disposable test data before migrating credentials. A separate test user is not isolation: the pinned `services.oo7` module starts `oo7-daemon` for every user and adds PAM to `login`, and it leaves gnome-keyring enabled and the Secret portal routed to it. Trial oo7 only on a machine or VM that holds no real keyring. Test locking, reboot/login, suspend, browser/native applications, Secret portal access and rollback. Keep KeePassXC as the separate personal password-manager selection (ADR-0023) regardless of which Secret Service wins. Do not mix the keyring migration and greetd cutover into one unreviewable change.
+Moved to [ADR-0080](0080-linux-secret-service.md), with its tests. Never run two `org.freedesktop.secrets` providers, and trial `oo7` only on a machine or VM that holds no real keyring.
 
 ### Feature comparison evidence and provenance
 
@@ -148,13 +130,7 @@ For every GNOME replacement, record the pinned release/commit, the real module/p
 
 ## GNOME-specific retirement gates (non-negotiable)
 
-1. Inventory **actual dependency closure** and services of the selected Niri profile with `nix path-info -r`, `nix why-depends`, NixOS option evaluation and `systemctl --user`/journal. **No statement that GNOME is removed may be based only on a package-name grep**: GTK libs, GNOME portal and GNOME desktop are different.
-2. Confirm `xdg-desktop-portal-gnome` ScreenCast, `xdg-desktop-portal-gtk` FileChooser/fallback, Secret provider, GlobalShortcuts portal, `xdg-open`, notifications and session environment **per interface and app**. Niri documentation currently calls for GNOME Portal and `gnome-control-center` for some capabilities.
-3. Route FileChooser to the GTK backend in the first generation and test open/save dialogs on a system without Nautilus.
-4. Set `XDG_CURRENT_DESKTOP=niri` through the proper session, not globally spoofed for unrelated apps. Do not globally set `GDK_BACKEND`, which Niri upstream warns can break ScreenCast.
-5. Keep GDM/GNOME on the current live host until a separate approved cutover and recoverable login. A fresh niri install is not bound by this gate: it never had them. If GNOME session remains as fallback, some GNOME packages and its integration extension **necessarily remain on disk**; a "GNOME-minimal" Niri target does not require deleting the fallback prematurely.
-6. Ensure VS Code, Brave/Firefox, Vesktop, KeePassXC and file dialogs, notifications, screenshot editing, multiple outputs, clipboard history and secure session recovery pass real hardware tests before disabling anything.
-7. Compare substitutes on **feature coverage**, user workflow, Niri compatibility, rebuild/rollback, permissions and actual idle CPU/RSS; do not conflate package count with quality. Record which functionality is *better*, *equivalent*, *worse* or *untested* for each proposed deletion.
+The seven gates are in the [migration plan](../../plans/niri-migration.md#gates-before-gnome-is-removed). In short: no GNOME removal from the existing PC before the owner confirms the Niri laptop, a separate approval, and passed tests on real hardware.
 
 ## Interaction with other ADRs and gaps
 
@@ -176,5 +152,5 @@ For every GNOME replacement, record the pinned release/commit, the real module/p
 
 | Question | Recommended | Why |
 | --- | --- | --- |
-| Keep the GNOME ScreenCast portal and GNOME Keyring until a named problem appears? | Yes | Both passed in a guest and pull in no GNOME desktop. The alternatives are less proven. |
+| Keep the GNOME ScreenCast portal and GNOME Keyring until a named problem appears? | Yes | Neither pulls in the GNOME desktop. The keyring passed in a guest. The portal was only present there; no screen was shared yet. The alternatives are less proven. |
 | When may GNOME leave the existing PC? | After you confirm that the Niri laptop works for daily use | Until then it is the working fallback. |

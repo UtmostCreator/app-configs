@@ -5,8 +5,8 @@ status: trial
 date: 2026-11-16
 platforms: [linux, nixos, macos, wsl]
 domain: developer-tools
-areas: [shell]
-permits: [fish-trial, zsh-alternative, bash-fallback]
+areas: [shell, fish-trial, zsh-alternative, bash-fallback]
+permits: []
 forbids: []
 amends: []
 supersedes: []
@@ -49,14 +49,12 @@ Status: trial (owner decision 2026-11-16: fish was selected for testing purposes
 - Known zsh gap: zsh does not set `BROWSER=wsl-open` or define `open` on WSL2; fish does. Tracked as open ticket `docs/work/active/T-0036-wsl-open-zsh-bash/ticket.md`.
 
 ## Options and comparison
-Scores are estimates from an external AI-assisted review supplied by the owner. No benchmarks were run and they are not measurements.
+This comes from an external AI-assisted review supplied by the owner. No benchmarks were run.
 
-| Lens (0-100, estimate) | zsh | fish |
-|------------------------|-----|------|
-| General developer use (POSIX-compatible scripting, ecosystem, portability) | about 72 | about 53 |
-| Fit to this repository (fish already primary, built-in autosuggestions and highlighting, existing fish tests and config) | about 50 | about 82 |
+- **General developer use** (POSIX-compatible scripting, ecosystem, portability): zsh is stronger.
+- **Fit to this repository** (fish already primary, built-in autosuggestions and highlighting, existing fish tests and config): fish is stronger.
 
-The same review's 6-shell ranking put zsh 78, fish 67, bash 63, Nushell 46, Xonsh 39, Elvish 39 (estimates).
+The old estimates were zsh 72 and fish 53 for general use, and zsh 50 and fish 82 for fit here. The same review's overall ranking put zsh 78, fish 67, bash 63, Nushell 46, Xonsh 39 and Elvish 39.
 
 ## Why
 - It is already the primary shell, so the trial costs no migration and the repo's tests and docs already assume it.

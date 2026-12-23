@@ -17,9 +17,9 @@ documentation:
   id: ADR-0027
   kind: adr
   status: partly-decided
-  summary: "Raycast and PowerToys on Windows; macOS tools recorded as installed"
+  summary: "Raycast and PowerToys on Windows; the Linux and macOS tools are proposed"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions-2026-11-16"
     summary_by: agent
 ---
 
@@ -34,13 +34,15 @@ Status: partly-decided (the Windows launcher and the PowerToys exception are dec
 
 **Built so far:** Raycast and PowerToys are optional manual installs in [apps.md](../../platforms/windows/apps.md), in neither winget manifest. Vicinae on Linux and the macOS tools are declared ahead of the decision; the owner has not confirmed them.
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · medium complexity.** Vicinae service exercised. Clipboard command invoked in guest. Launch a known application via search, then retrieve a known clipboard item. A welcome window can satisfy the current window-title check. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). The desktop shell is ADR-0012 and ADR-0013's; Windows built-ins and startup are ADR-0020's.
 
-## Owner decisions (2026-11-16, quoted)
-- O1, Windows launcher on the work profile: "Raycast in both" (Raycast on Windows personal and work).
-- O2, native exceptions: all approved; for this ADR that is PowerToys (part (e) below).
+## Owner decisions (2026-11-16)
+- O1, quoted, Windows launcher on the work profile: "Raycast in both" (Raycast on Windows personal and work).
+- O2, summarised (the exact words were not recorded), native exceptions: all approved; for this ADR that is PowerToys (part (e) below).
+
+No owner answer covers the Linux and macOS rows.
 
 ## Decision
 One status per row.
@@ -51,7 +53,7 @@ One status per row.
 | Launcher, Linux and macOS | Vicinae / Raycast (ungrouped cask, `nix/modules/darwin/homebrew.nix`) / n/a | Vicinae macOS beta (unverified); Ueli | P+W | Pr | Record |
 | Raycast on W | allowed on every OS; AI and cloud sync off unless the employer allows (ADR-0021 P3b screening) | none | W | Pr | Record |
 | Clipboard | Vicinae for now; the permanent provider is ADR-0048's / Raycast / Win+V (P+W); Raycast | CopyQ; Ditto (discard) | P+W | Pr | Record |
-| Window management | GNOME (ADR-0012) / AeroSpace and AltTab (`nix/modules/darwin/homebrew.nix`) / Snap and FancyZones | Rectangle; yabai; GlazeWM (stays discarded) | P+W | Pr | Record |
+| Window management | GNOME on the existing PC, Niri on `linux-niri` (ADR-0012) / AeroSpace and AltTab (`nix/modules/darwin/homebrew.nix`) / Snap and FancyZones | Rectangle; yabai; GlazeWM (stays discarded) | P+W | Pr | Record |
 | Remap | keyd, on the existing desktop only: `/etc/nixos` imports a copy of `nix/modules/nixos/keyd-f1-remap.nix` by hand, and `linux-niri` does not import it / Karabiner and LinearMouse (macInput, kept as is on the W macOS host per ADR-0021 P4) / PowerToys Keyboard Manager if needed | Kanata; AutoHotkey and SharpKeys (discard) | P+W | Pr | Record |
 | PowerToys (Ex) | none / none / windowsUtilities | none | P+W | DU | Manual |
 | macOS UX (OS) | none / BetterDisplay, Ice, NoTunes (`nix/modules/darwin/homebrew.nix`) | Bartender; Rectangle Pro | P+W | Pr | Record |

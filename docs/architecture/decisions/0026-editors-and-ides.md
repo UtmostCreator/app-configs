@@ -17,9 +17,9 @@ documentation:
   id: ADR-0026
   kind: adr
   status: partly-decided
-  summary: "VS Code and Neovim, Android Studio on personal Linux, Notepad++ on Windows"
+  summary: "Notepad++ on Windows, Android Studio on personal Linux; VS Code and Neovim are proposed"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions"
     summary_by: agent
 ---
 
@@ -34,9 +34,14 @@ Status: partly-decided (owner-decided: Notepad++ on Windows, 2026-11-21, and And
 
 **Built so far:** Notepad++ is in both Windows manifests; no import is recorded. VS Code and Neovim are declared ahead of the decision. Android Studio is installed only with the `personal` profile. `linux-niri` has VS Code but not Neovim, and Android Studio only in its optional app bundle.
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · medium complexity.** VS Code in base profile. Android Studio in optional bundle. Open the intended workspace with multiple windows, then run a real project build and tests. Establish a PHP or JS work session before installing the mobile stack. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Laptop checks:** progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Establish a PHP or JS work session before installing the mobile stack.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). ADR-0011 rows are unchanged except the Notepad++ owner exception (2026-11-21), recorded in ADR-0011 and listed in ADR-0043. The git editor is ADR-0008's.
+
+## Owner decisions
+
+- Notepad++, 2026-11-21: "for windows i think it is also good to include notepad++ latest version as a second editor".
+- Android Studio, 2026-12-22, summarised: required for now, on personal Linux only ([T-0089](../../work/active/T-0089-discard-review/ticket.md#decided-on-2026-12-22)).
 
 ## Decision
 One status per row.
@@ -48,7 +53,7 @@ One status per row.
 | GNOME Text Editor | GNOME base on Linux, exempt from parity (tag OS, not Exempt); removal via environment.gnome.excludePackages is a T-0029 option. Not installed on the GNOME-free niri install (ADR-0012) | none | P+W | Pr | Record |
 | Android (P) | Android Studio on Linux (`nix/modules/home/gui.nix`); macOS and Windows not added | IntelliJ CE; VS Code plus Flutter | P | D | Record; Deferred on macOS (mobileDev, Q9) |
 | Android (W) | none (owner 2026-12-22: personal Linux only) | same | W | D | Not installed |
-| Second editor (Windows) | Notepad++, a Windows-only owner exception like HeidiSQL (owner 2026-11-21: "for windows i think it is also good to include notepad++ latest version as a second editor"); latest version, no pin | none | P+W | D | winget manifests (ADR-0043) |
+| Second editor (Windows) | Notepad++, a Windows-only owner exception like HeidiSQL (owner 2026-11-21); latest version, no pin | none | P+W | D | winget manifests (ADR-0043) |
 | Discard | PhpStorm (paid); BBEdit (catalog drift); Godot (P, by hand) | none | none | Pr | Manual |
 
 ## Consequences

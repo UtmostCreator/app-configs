@@ -146,13 +146,17 @@ Not changed, and still outside a scope of their own on Niri:
 
 All four scopes sit directly under `app.slice`. A second call focused the existing window in all four cases and opened no new one. One run; nothing here is asserted by a committed test except KeePassXC. On its first start in the guest Vicinae shows a welcome window with the app id `vicinae`, and Brave's first start opens a keyring prompt (`gcr-prompter`).
 
-**Owner decisions, 2026-12-04.** Asked once, as three questions. The owner answered in the field of the third question with a forwarded recommendation that names a choice for each; the fields of the first two were left empty, so those two choices rest on that text. The owner was told so in the report of 4 December and then asked for the branch to land; either choice can still be changed afterwards by a follow-up commit.
+### Owner decisions, 2026-12-04
+
+Asked once, as three questions. The owner answered in the field of the third question with a forwarded recommendation that names a choice for each; the fields of the first two were left empty, so those two choices rest on that text. The owner was told so in the report of 4 December and then asked for the branch to land; either choice can still be changed afterwards by a follow-up commit.
 
 1. Keys: mirror the GNOME keys for the applications the Niri host installs. Alt+Shift+T Ghostty, F1 Brave, Alt+Shift+E VS Code, Alt+1 KeePassXC. Mod+T keeps opening a new Ghostty window and Alt+Space stays Vicinae. An application gets a key only when the host installs it.
 2. Second press: go back to the previous window. No minimise emulation. The reply adds: "If the previous window no longer exists, safely do nothing." When the previous window was closed that line is not met; the owner then chose to keep niri's behaviour (see the second-press progress note below).
 3. Alt+E: the repository's `vscode-recent-projects`, once it starts VS Code through niri and no longer matches windows by a substring of the folder name with an arbitrary fallback.
 
 Constraints from the same reply: one shared implementation with compositor-specific backends; no additional background service, no polling, no custom minimisation.
+
+### Progress since the owner decisions
 
 **Progress, 2026-12-04: second press.** A new `focus_previous` capability (niri only) with `wb_focus_previous`, which is niri's own `focus-window-previous`. The toggle helper calls it when the application's window is already focused and the backend cannot hide; GNOME still minimises. Measured in the graphical guest before the change:
 

@@ -17,7 +17,7 @@ documentation:
   id: ADR-0025
   kind: adr
   status: proposed
-  summary: "Ghostty, Windows Terminal, tmux and Starship as installed"
+  summary: "Ghostty, Windows Terminal, tmux and Starship are installed but not confirmed"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -34,11 +34,11 @@ Status: proposed (no row is owner-decided) · Date: 2026-11-16 · Sources: tool-
 
 **Built ahead of the decision; the owner has not confirmed it.** The terminals, tmux and Starship are declared. The font is a macOS cask and is in both Windows manifests.
 
-**Laptop delivery · 23 November 2026 · 67% (2/3) · P1 · low complexity.** Ghostty packaged. Guest shortcut opened Ghostty. Verify terminal input and project commands on hardware. Use the installed ordinary account for the first real work session. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Laptop checks:** progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Use the installed ordinary account for the first real work session.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). No existing ADR-0011 row changes, so this ADR only relates to ADR-0011. The interactive shell is ADR-0017's.
 
-## Decision
+## Proposed decision
 One status per row.
 
 | Job | L / M / Win | Alternatives | P/W | Status | Now |

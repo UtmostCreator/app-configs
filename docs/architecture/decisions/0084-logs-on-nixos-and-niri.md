@@ -5,8 +5,8 @@ status: proposed
 date: 2026-12-22
 platforms: [linux, nixos]
 domain: operations
-areas: [logging, journald, diagnostics, crashes, monitoring]
-permits: [journal-viewers, read-only-log-command, resource-recorder-trial]
+areas: [logging, journald, diagnostics, crashes, monitoring, journal-viewers, read-only-log-command, resource-recorder-trial]
+permits: []
 forbids: [second-log-store, cloud-log-account, unreviewed-log-sharing]
 amends: []
 supersedes: []
@@ -17,7 +17,7 @@ documentation:
   id: ADR-0084
   kind: adr
   status: proposed
-  summary: "The system journal stays the only store; lazyjournal to browse, lnav to analyse"
+  summary: "Proposed: the system journal stays the only store; lazyjournal to browse, lnav to analyse"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -88,7 +88,7 @@ Versions are from the pinned nixpkgs (`898d20eb`). Memory is documented or measu
 | Vector; OpenTelemetry Collector | You must forward logs | Here: they have no viewer |
 | Cockpit 372 | You manage servers from a browser | One laptop: a web login for little gain |
 
-**Why not atop first?** It runs as root all day and records command lines, which ADR-0069 forbids in incident records. Its code creates history files that other users may be able to read (not tested here), and it samples every 10 minutes by default, too slow for a short freeze. ADR-0064 also rules out more monitoring services. The repo's monitor already records memory pressure and out-of-memory events, but no host enables it yet.
+**Why not atop first?** It runs as root all day and records command lines, which ADR-0069 forbids in incident records. Its code creates history files that other users may be able to read (not tested here), and it samples every 10 minutes by default, too slow for a short freeze. ADR-0064 also rules out more monitoring services. The repo's monitor already records memory pressure and out-of-memory events, and runs a seven-day trial on the GNOME desktop since 2026-12-23. Niri has it off. An atop trial would also need a change to ADR-0064.
 
 ## Which command do I use?
 
@@ -178,7 +178,7 @@ Nothing new runs in the background. To undo, remove the two packages and the one
 | Sync the journal every 30 seconds? | Yes | It keeps more evidence before a freeze |
 | Build `sys-logs`? | Yes, after the trial | You remember one name instead of ten commands |
 | Save a log for Niri updates? | Yes, in [T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md) | A failed update leaves nothing to read later |
-| Trial atop? | Not yet. Enable the ADR-0069 monitor first | It may answer the same question without root |
+| Trial atop? | Not yet. Finish the ADR-0069 monitor trial first | It may answer the same question without root |
 
 ## Sources
 

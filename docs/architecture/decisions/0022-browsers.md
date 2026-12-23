@@ -5,8 +5,8 @@ status: partly-decided
 date: 2026-11-16
 platforms: [cross, windows]
 domain: applications
-areas: [browsers, tool-selection]
-permits: [brave-stable-default, firefox-secondary]
+areas: [browsers, tool-selection, firefox-secondary]
+permits: [brave-stable-default]
 forbids: []
 amends: []
 supersedes: []
@@ -17,9 +17,9 @@ documentation:
   id: ADR-0022
   kind: adr
   status: partly-decided
-  summary: "Built-in browsers stay but are not the default"
+  summary: "Brave stable everywhere; Firefox and the rows for built-in browsers are proposed"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decision-2026-11-16-quoted"
     summary_by: agent
 ---
 
@@ -34,12 +34,14 @@ Status: partly-decided (Brave stable and the Beta discard are decided-unverified
 
 **Built so far:** Brave stable and Firefox are declared on Linux and macOS (commit 973fd1cb replaced the Beta cask) and are in both Windows manifests. `linux-niri` has Brave, with Firefox only in the optional app bundle. No run on a real Mac is recorded ([T-0046](../../work/active/T-0046-macos-first-run-readiness/ticket.md)), and no Windows import.
 
-**Laptop delivery · 24 November 2026 · 75% (3/4) · P1 · medium complexity.** Brave in base profile. Firefox in optional bundle. The shared home activation preserves independent MIME associations in fixture tests. Check browser, PDF and link handlers in the restored graphical session. The config and legacy data locations can each hold independent preferences. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Laptop checks:** progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). The config and legacy data locations can each hold independent preferences.
 
 Notation (D, DU, Pr, O<n>; P, W; Ex, CM, OS, Exempt), parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). L / M / Win = Linux / macOS / Windows.
 
 ## Owner decision (2026-11-16, quoted)
 - "Brave stable everywhere".
+
+These words cover Brave stable on every OS. That it is the default browser, and that Beta goes, is inferred from them.
 
 ## Decision
 One status per row.
@@ -55,9 +57,9 @@ One status per row.
 | duti (brew) | used by `nix/modules/home/scripts/set-default-browser-macos.sh` | SwiftDefaultApps; set by hand | P+W | Pr | Record |
 | Mozilla Maintenance Service | optional; removing it means Firefox updates ask for UAC | none | P+W | Pr | Manual |
 
-## Follow-up I-02 (landed)
+## Moving from Brave Beta on a Mac
 
-Commit 973fd1cb switched macOS to the stable cask and made Preview the PDF handler ([ADR-0036](0036-screenshots-media-images-and-pdf.md)). `set-default-browser-macos.sh` sets both with `duti` and checks them.
+`set-default-browser-macos.sh` sets Brave stable and the PDF handler ([ADR-0036](0036-screenshots-media-images-and-pdf.md)) with `duti` and checks them.
 
 One step remains on a Mac that had Beta: migrate the browser profile, then uninstall Beta, by hand. A generation rollback does not reverse the profile move.
 

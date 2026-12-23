@@ -5,8 +5,8 @@ status: proposed
 date: 2026-12-08
 platforms: [linux, nixos]
 domain: applications
-areas: [documents, pdf, productivity]
-permits: [pdf-annotation, pdf-page-manipulation]
+areas: [documents, pdf, productivity, pdf-annotation, pdf-page-manipulation]
+permits: []
 forbids: [automatic-document-upload, unapproved-macro-execution, duplicate-default-mime-ownership]
 amends: [36]
 supersedes: []
@@ -26,7 +26,7 @@ documentation:
 # ADR-0058: Linux PDF viewing, annotation and page tools
 Status: proposed · Date: 2026-12-08
 
-**Proposal:** Okular for reading and annotating PDFs, PDF Arranger for merging, splitting and reordering pages. Brave stays the default viewer until then.
+**Proposal:** Okular for reading and annotating PDFs, PDF Arranger for merging, splitting and reordering pages. Brave stays the default viewer until a trial passes and the owner approves a change.
 
 **Why:** reading, annotation and page changes are separate jobs, and Brave covers only the first well.
 
@@ -42,7 +42,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 
 ## Candidate comparison (paper assessment)
 
-### PDF viewer: Okular (91/100)
+### PDF viewer
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 | [Zathura](https://pwmt.org/projects/zathura/) | Lean keyboard-driven reader. | Different forms/annotation/accessibility UX. | Comparator. |
 | [Papers](https://apps.gnome.org/Papers/) | GTK document reader. | Verify feature parity/closure. | Comparator. |
 
-### PDF manipulation: PDF Arranger (89/100)
+### PDF manipulation
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 
 ## Scoring
 
-Scores in the tables above are earlier paper estimates, not measurements. Final scores use the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and are not done.
+Earlier paper estimates gave Okular 91/100 and PDF Arranger 89/100. They are not measurements, and rivals were not scored. Final scores use the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and are not done.
 
 ## Proposed decision
 

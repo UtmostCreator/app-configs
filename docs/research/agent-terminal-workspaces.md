@@ -50,6 +50,17 @@ boundary. Use **Ctrl+B, q** to detach, **Herdr Trial** to reattach, and
 stop ends its live pane processes. `herdr-trial check` validates the shipped
 config, and `herdr-trial status` shows the named server's status.
 
+## Tool versions and limits (reviewed 2026-12-03)
+
+Moved from ADR-0053 on 2026-12-23.
+
+- Herdr latest stable release endpoint returned [v0.9.5](https://github.com/herdrdev/herdr/releases/tag/v0.9.5), published 2026-10-14. Its [tagged flake](https://github.com/herdrdev/herdr/blob/v0.9.5/flake.nix) exposes apps/packages for x86_64-linux, aarch64-linux, x86_64-darwin and aarch64-darwin with a Rust overlay and pinned inputs. This proves a packaging route, not successful local build or low memory. Current docs/master may describe later features. Confirm capabilities against the exact binary tested.
+- [Herdr agents](https://herdr.dev/tui/docs/agents/) documents target providers, screen/process detection and optional integrations. v0.9.5 reverted Codex turn hooks to screen detection. The open [#5799](https://github.com/herdrdev/herdr/issues/5799) reports false idle for Copilot on Windows preview after a footer change; [#3291](https://github.com/herdrdev/herdr/issues/3291) is an older closed subagent-wait report. These establish a failure class, not measured Linux failure rates. Use agent explain where supported to diagnose discrepancies.
+- [Session state](https://herdr.dev/tui/docs/session-state/) distinguishes detach, layout replay, native agent resume and live handoff. Ordinary detach preserves live processes while the server remains alive; server stop/reboot does not. Handoff is best effort. Layout or conversation recovery is not process recovery. [Desktop FAQ](https://herdr.dev/) distinguishes the desktop and TUI servers; they do not share agents, and Desktop restores panes as shells after server restart.
+- **Zellij 0.46.0 (2026-11-11) is a material change**: [attention inbox and previews](https://zellij.dev/news/terminal-inbox-session-previews/) and [OSC 7501 integrations](https://zellij.dev/documentation/inbox-integrations.html) mean agent awareness is not unique to Herdr. Documented minimum native reporting versions: Claude Code 2.1.295, Codex CLI 0.163.0, Copilot CLI 1.0.106, OpenCode 2.1.0; supported states differ, and OpenCode 1.x does not report natively through this protocol. Verify installed versions. [Session resurrection](https://zellij.dev/documentation/session-resurrection.html) reconstructs layouts/commands and normally waits for confirmation to run commands.
+- [Orca worktree docs](https://orca.dev/docs/model/worktrees) confirm worktree/branch creation, removal, force-delete and optional automatic cleanup. A Git worktree is not a sandbox. Keep auto-cleanup off and never let the app own real branch lifecycle without explicit approval.
+- [T3 Code installation](https://github.com/pingdotgg/t3code/blob/main/docs/user/install.md) documents a nixpkgs package. Availability/buildability at app-configs' actual pin is unverified. Do not claim absence of Nix support. [Rex official installation](https://www.superlogical.com/rex/docs/installation) identifies Linux server-only public testing. Desktop/macOS impressions do not prove Linux usability.
+
 ## Controlled trial
 
 State on 2026-12-22: the launcher above is built. No step of this plan has a recorded result. The launcher is installed on the daily hosts, but Stage 1's isolated check has not been done. Provider integrations, model spend and adoption still need the owner's approval.

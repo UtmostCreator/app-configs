@@ -19,14 +19,14 @@ documentation:
   status: trial
   summary: "Trial Dux first, then Noctalia; nothing selected"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decision-2026-11-15-summarised"
     summary_by: agent
 ---
 
 # ADR-0013: Desktop shell for Niri: bar, notifications and tray
 Status: trial (user decision 2026-11-15 on the order only) · Date: 2026-11-15 · Sources: `docs/plans/niri-migration.md` (shell, ownership and decisions sections), `docs/research/desktop-migration-claim-audit.md`, `docs/research/nix-config-borrow-analysis.md`
 
-**Decision:** Trial Dux first, then Noctalia if Dux fails. No shell is selected.
+**Decision:** Trial Dux first and Noctalia second. No shell is selected, and whether to stop at the first one that passes is open.
 
 **Why:** The two scored too close to decide on paper, and Dux was already pinned in nixpkgs.
 
@@ -34,12 +34,19 @@ Status: trial (user decision 2026-11-15 on the order only) · Date: 2026-11-15 �
 
 **Built so far:** `nix run ./nix#niri-dux-trial` starts Dux by hand inside Niri (`nix/hosts/linux-niri/dux-trial.nix`). Nothing starts it at login. No Noctalia trial exists, and no physical trial run is recorded.
 
-**Laptop delivery · 23 November 2026 · 25% (1/4) · P1 · high complexity.** Trial order recorded. Run the ticket’s shell acceptance gates, then verify shell-stop recovery, then select a passing shell. Capture bare Niri measurements first. Trial Dux first and proceed to Noctalia if needed. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
+**Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Measure bare Niri first, before any shell starts.
 
 **Components, owners and open gaps:** [Niri desktop register](../../platforms/nixos/niri-desktop-register.md).
 
 ## Decision
-- After installation and recovery, trial Dux first and Noctalia second if needed. [Trial gates](../../work/active/T-0032-niri-trial-session/ticket.md#shell-trial-gates-run-on-whichever-shell-is-under-trial-dux-first-noctalia-second)
+
+### Owner decision (2026-11-15, summarised)
+
+The owner chose the order, Dux before Noctalia. The exact words were not recorded; T-0032 dates the trial scope to the same day. Everything else in this section is a rule for running the trial, not a recorded owner answer.
+
+### Trial rules
+
+- After installation and recovery, trial Dux first and Noctalia second. [Trial gates](../../work/active/T-0032-niri-trial-session/ticket.md#shell-trial-gates-run-on-whichever-shell-is-under-trial-dux-first-noctalia-second)
 - Fallback: Waybar + SwayNC + swaylock + swayidle.
 - **During the existing Dux → Noctalia pilot**, Vicinae stays the incumbent launcher and its VS Code project workflow stays available; shell launcher/clipboard keyboard binds remain disabled to avoid duplication. **Permanent launcher selection is reopened for a feature-first comparison** in ADR-0048 (Walker, Albert, Ulauncher, Rofi and the chosen shell), rather than assuming Vicinae is strongest.
 - Exactly one owner each for notifications, clipboard history, lock/idle and polkit. The selected shell will own notifications, the bar, tray and OSD.
@@ -85,20 +92,21 @@ live change (docs/plans/niri-migration.md, "Mandatory backup before any live cha
 
 ## Decision refinement 2026-11-22: GNOME-minimal desktop and feature comparisons
 
-- This ADR still selects **the trial order only: Dux first, Noctalia second**, with the Waybar stack as fallback. iNiR and COSMIC on Niri were researched in [ADR-0045](0045-niri-windows-like-desktop-shell-ux.md) and are not in the trial. No shell is selected.
+- This ADR still selects **the trial order only: Dux first, Noctalia second**, with the Waybar stack as fallback. iNiR and COSMIC on Niri were [researched](../../research/niri-shell-other-candidates.md) and are not in the trial. No shell is selected.
 - GNOME Shell/top bar is **not** the desired long-term interface. The component-by-component exit criteria and exceptions (portals/Secret/GlobalShortcuts, not full GNOME) are in [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md). The niri install carries no GNOME desktop (ADR-0012, owner direction 2026-11-22); the existing GNOME system is the fallback and is not changed.
 - **Do not automatically retain Vicinae** beyond the trial: [ADR-0048](0048-niri-launcher-vscode-project-workflows.md) compares app/window search, clipboard, command plugins and **exact VS Code recent project opening/focus**. Replacing Vicinae requires equal or stronger real-world workflow, but no single plugin is mandatory if a shared project reader and another frontend solve it.
 - Notifications, lock/idle, tray, OSD, clipboard and polkit are **single-owner slots**. Compare shell-provided functions to SwayNC, mako, swaylock+swayidle and the pilot's Soteria; enable standalone fallbacks **only for missing/failed shell capabilities**.
-- The live migration inventory, exact installed/declared split and gaps are in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md). Its G17–G22 checks (G17 is P0; G18, G21 and G22 are P0 only under their stated conditions; G19 and G20 are P1) add recovery, portal routing for GlobalShortcuts and Secret, MIME activation, input, power and GNOME-dependency validation.
+- The component list and the open gaps are in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md). G17 to G22 cover recovery, portal routing for GlobalShortcuts and Secret, MIME activation, input, power and GNOME dependencies.
 - The pinned Soteria unit starts on `graphical-session.target`, so on the pilot it also starts in the GNOME session beside GNOME Shell's own polkit agent. That concerned the committed GNOME pilot; on the GNOME-free niri install there is no GNOME session and Soteria is the only agent.
 - Selection gate: window close/focus/pin/hide/restore (hide/restore depends on an open question below), secure suspend/recovery, notifications, portals and the recovery routes must all be tested on real Niri hardware. The decision must compare *actual functionality and process ownership*, not use visually familiar defaults.
 
 ## Merged from ADR-0045 (2026-12-22)
 
-ADR-0045 covered the same choice: which shell Niri gets. It asked for a scored comparison of five approaches, while this ADR stops at the first candidate that passes. This ADR keeps its rule, so the 100-point scoring is not used. The merge approves no shell.
+ADR-0045 covered the same choice: which shell Niri gets. It asked for a scored comparison of five approaches. This ADR keeps the trial order the owner chose, so that scoring is not used. The merge approves no shell and no stop rule.
 
 - The P0 and P1 checks and the task scenarios are now gates in [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md#window-and-taskbar-gates-from-adr-0045).
-- The candidate research, the scoring table and the P2 list stay in [ADR-0045](0045-niri-windows-like-desktop-shell-ux.md) as history.
+- The research on iNiR, Waybar and COSMIC, the unused scoring and the P2 list are in [other shell candidates](../../research/niri-shell-other-candidates.md). The Dux and Noctalia parts are in [Dux and Noctalia](../../research/niri-shell-dux-vs-noctalia.md).
+- What each shell may not switch on or change is in the [integration rules](../../work/active/T-0032-niri-trial-session/ticket.md#shell-integration-rules-from-adr-0045) in T-0032.
 - Native COSMIC would be a compositor change and belongs to [ADR-0012](0012-desktop-compositor-gnome-niri-hyprland.md).
 
 ## Open decisions

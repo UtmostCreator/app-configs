@@ -337,7 +337,47 @@ These checks moved here on 2026-12-22, when ADR-0045 was merged into [ADR-0013](
 
 NixOS generations are not data backups; back up mutable `$HOME` data and secrets separately.
 
+### Shell integration rules from ADR-0045
+
+Moved here on 2026-12-23. They hold for any shell that is tried, also for one that is not in the approved order. They approve no trial. The COSMIC rules are in full under [integration gates](../../../research/niri-shell-other-candidates.md#proposed-integration-gates-research-only): never run its `sudo just install-niri`, fetch nightly builds at run time or enable the native COSMIC module or greeter on the Niri host. Do not weaken capture or authentication policy to get a shell working.
+
+**Common rules**
+- The backup, the Nix build and the live regression checks in this ticket come before any additional shell trial.
+- A shell's own launcher and menus may be compared, but their conflicting keyboard binds stay off unless [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) is changed.
+- Exactly one owner per session for notifications, polkit, idle and lock, and clipboard history.
+- Keep the greeter (greetd on the GNOME-free niri install, GDM on the existing system) and the Niri session wiring with the NixOS owner; no general upstream shell installer is permitted to change them.
+- Validate the host’s effective user KDL with its packaged Niri. Shells must leave Home Manager’s KDL and the session-scoped systemd services under their declared owners.
+- Prefer pinned packages and session-scoped services. Keep **Vicinae** as the incumbent keyboard launcher and clipboard-history baseline for the pilot. The final clipboard owner is open (ADR-0013, ADR-0046 G06) and the launcher is compared in ADR-0048. A *clickable* Start menu/dock launcher may coexist without taking global keyboard shortcuts.
+- Test systray/AppIndicator, notification DBus owner, portal/screenshot/screencast, file dialogs, polkit and lock independently. Do not mask service problems by enabling lingering.
+- Never grant new groups, automatic updates, broad file permissions or runtime execution of community plugins without review. Record exact package source, closure and permissions.
+
+**Dux:** Resolve current pinned nixpkgs NixOS-module vs Home Manager ownership before permanent install; compare upstream module options with the lockfile/plugin strategy and Niri-only service startup. Verify that a restart does not strand scratchpad windows. The Dux documentation cited here is for 2.2, while the pin is dux-shell 2.1.2: confirm the scratchpad and IPC commands exist in 2.1.2. The pinned `programs.dux-shell` module also turns on `hardware.i2c` and `services.accounts-daemon` by default; review or override both under the common rules.
+
+**Noctalia:** Pin the *native v5* version intended for the test; distinguish its live GUI overrides from declarative TOML. Check which features and commands exist in **that pinned version**, rather than relying on newer v5.6 documentation. Check how taskbar pins interact with workspace grouping and whether the dock avoids the conflict.
+
+**iNiR:** [NixOS guidance](https://inir.space/docs/nixos/) is experimental. Keep `programs.inir.desktop.enable = false` in the trial to avoid taking over desktop services/display manager; disable `programs.inir.niriConfig.seed` to protect the host-owned KDL. Inspect NixOS module-added groups (`video`, `input`, `i2c`, `ydotool`), service scope, mutable `~/.config/quickshell/inir` state and Hub-delivered families. Pin/vendor the actual Waffle/Material/iRiS and Hub assets or explicitly document an offline/reproducibility exception **before** cutover. Do not invoke the generic upstream `./setup install` over the managed system.
+
+**COSMIC on Niri:** See the dated evidence and integration gates in the research page. The adapter is not the official native COSMIC module; its unsupported session and privileged-client bridge need separate review. Preserve current greeter, Niri KDL and portal ownership; no installation or activation approved.
+
+**Waybar fallback:** Prefer Home Manager modules and repo-owned CSS/config; use a prebuilt compatible Niri taskbar extension where possible. For `niri_window_buttons`, verify source, CFFI ABI compatibility, Waybar version and reproducible native build instead of fetching an unmanaged shared library. A tiny alternative with only reliable task buttons can beat a large shell **if** P0 and service ownership pass.
+
 ## Verification record
+
+### GNOME-free evaluation, 2026-11-22
+
+Moved here from [ADR-0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md) on 2026-12-23. Evaluation only, on a changed copy of the GNOME pilot: GNOME and GDM off, greetd on, `programs.niri.useNautilus = false`. It does not describe `linux-niri` as built today.
+
+| Question | Result |
+|---|---|
+| Does it evaluate? | Yes; the only login session is `niri` |
+| System packages | 239 fall to 149 |
+| GNOME-named system packages | 45 fall to 2: `xdg-desktop-portal-gnome` and `gnome-keyring` |
+| Does the GNOME portal pull in the desktop? | No. Its runtime closure holds one other GNOME-named path, the `gnome-desktop` library |
+| Does gnome-keyring pull in the desktop? | No GNOME-named path besides itself |
+| File chooser | GTK portal; Nautilus is not installed |
+| Keyring unlock at login | Configured: greetd's PAM includes `login`, where the keyring hook is enabled |
+
+### Checks on the installation candidate
 
 The retained local verification bundle is in the Git-ignored directory **result-niri-verification** at the root of the prepared checkout. It contains the base revision, two independently reviewable source patches, the resulting Git tree ID, artifact identities and observed check exits. The general installer selector and its tests are a separate patch from the host and migration work. The evidence lives outside the candidate so recording outcomes cannot change the code under test.
 
@@ -493,7 +533,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | G09 | P0 | Shell plugins have no reproducible install or update path | Plugins are pinned, or an exception is recorded | [ADR-0021](../../../architecture/decisions/0021-cross-platform-parity-and-profiles.md) |
 | G10 | P0 | Monitor layout, GPU, scaling and hotplug | `niri msg outputs` is captured and reconnecting works on the laptop | None |
 | G11 | P0 | Screenshots and screen sharing | Both work on the laptop, including with two monitors | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
-| G12 | P0 | File manager and file chooser | The owner picks after a test of Nautilus and Double Commander | [ADR-0079](../../../architecture/decisions/0079-file-managers-by-platform.md) |
+| G12 | P0 | File manager and file chooser | The owner picks after a test of Double Commander and the GTK file chooser | [ADR-0079](../../../architecture/decisions/0079-file-managers-by-platform.md) |
 | G13 | P0 | Rollback and data restore on the laptop | A distinct older generation boots, a mount-only rescue is rehearsed and data is restored | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | G14 | P0 | Validation, pilot and shell regression checks | The checks pass on real graphics hardware, not only in a guest | None |
 | G15 | P0 | Login screen comparison | tuigreet is confirmed, or ReGreet or gtkgreet replaces it | [ADR-0041](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md) |

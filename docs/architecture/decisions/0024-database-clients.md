@@ -19,7 +19,7 @@ documentation:
   status: partly-decided
   summary: "Sequel Ace stays on macOS until confirmed"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions-2026-11-16-quoted"
     summary_by: agent
 ---
 

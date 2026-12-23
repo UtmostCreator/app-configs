@@ -17,26 +17,33 @@ documentation:
   id: ADR-0031
   kind: adr
   status: partly-decided
-  summary: "Runtimes from Nix; lazygit, gh and delta; Bruno for work only"
+  summary: "Bruno for work only; Nix runtimes, lazygit, gh and delta are proposed"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decision"
     summary_by: agent
 ---
 
 # ADR-0031: Dev runtimes, Git clients and API client
-Status: partly-decided (2026-12-22: the API client row is owner-decided; every other row is proposed) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the Git for Windows conflict) · Sources: tool-selection design round 3
+Status: partly-decided (Bruno for work only is owner-decided, 2026-12-22 and 2026-12-23; every other row is proposed) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the Git for Windows conflict) · Sources: tool-selection design round 3
 
 **Proposal:** language runtimes come from Nix. Git work uses lazygit, `gh` and VS Code, with delta and difftastic for diffs. Bruno is the API client.
 
 **Why:** each job has one main tool, and every pick is already in use.
 
-**Owner decision 2026-12-22:** keep Bruno, for work only for now.
+**Decided:** keep Bruno, for work only for now.
 
 **Still open:** the other picks and the discards.
 
 **Built ahead of the decision, except Bruno.** Hosts that import `nix/modules/home/dev.nix` have the runtimes and Git tools. Bruno is installed on the Linux desktop and macOS with the `work` profile. The Windows manifests (decided in [ADR-0043](0043-windows-winget-app-manifests.md)) list Git for Windows and GitHub CLI; the work one also lists Bruno.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). Tool owners are ADR-0014's.
+
+## Owner decision
+
+- 2026-12-22, summarised: keep Bruno, for work only for now ([T-0089](../../work/active/T-0089-discard-review/ticket.md#decided-on-2026-12-22)).
+- 2026-12-23, quoted from the chat: "bruno removal for now is ok on personal work it should stay for now."
+
+These words cover Bruno only, not the discard of Postman.
 
 ## Decision
 One status per row.
@@ -48,7 +55,8 @@ One status per row.
 | Git for Windows | keep: needed by bootstrap step C, the Windows hooks (T-0051), ADR-0016's Git Bash status line, and `docs/platforms/windows/setup.md` | git in WSL only | P+W | Pr | By hand, with the ADR-0043 manifests |
 | Git UI | lazygit, gh and VS Code Source Control. Discard GitHub Desktop and Git Extensions | gitui; Fork; GitKraken | P+W | Pr | Record |
 | Git diff tools | keep both: delta is the git pager, difft is used through aliases (roles, not a single pick) | none | P+W | Pr | Record |
-| API client | Bruno, work only for now. Discard Postman | Hoppscotch; Insomnia | W | D | Built for the `work` profile |
+| API client | Bruno, work only for now | Hoppscotch; Insomnia | W | D | Built for the `work` profile |
+| Postman | discard | none | P+W | Pr | Not declared |
 
 ## Consequences
 - A personal computer loses the Bruno program at its next `sys-update`. Collections and settings stay in the home folder. A Homebrew or winget copy stays until you uninstall it.

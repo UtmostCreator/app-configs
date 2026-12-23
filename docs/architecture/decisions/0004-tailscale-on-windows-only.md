@@ -7,7 +7,7 @@ platforms: [windows, wsl]
 domain: networking
 areas: [vpn]
 permits: [tailscale-on-windows]
-forbids: []
+forbids: [tailscale-inside-wsl]
 amends: []
 supersedes: []
 superseded_by: []
@@ -19,7 +19,7 @@ documentation:
   status: decided-unverified
   summary: "WSL reaches the tailnet through Windows; other hosts are in ADR-0029"
   review:
-    approval_ref: unknown
+    approval_ref: "../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user"
     summary_by: agent
 ---
 
@@ -32,13 +32,13 @@ Status: decided-unverified (installed on the Windows PC; reaching the tailnet fr
 
 **Still open:** Sign in on Windows and reach one tailnet host from WSL.
 
-This ADR covers WSL PCs only; the NixOS desktop runs its own Tailscale service. Amended by [ADR-0029](0029-networking-and-remote-access.md): no Tailscale on work hosts (owner 2026-11-16).
+This ADR covers WSL PCs only; ADR-0029 covers the NixOS desktop. Amended by [ADR-0029](0029-networking-and-remote-access.md): no Tailscale on work hosts (owner 2026-11-16).
 
 ## Decision
 On a WSL PC, Tailscale is installed on Windows only. `ops/system-setup.sh` leaves `ENABLE_TAILSCALE` at 0 on wsl, and WSL reaches the tailnet through Windows.
 
 ## Why
-- One VPN node on the machine (session decision 2026-11-15).
+- One VPN node on the machine (owner decision 2026-11-15, [T-0047](../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user): "Tailscale: Windows only.").
 - Fewer routing and DNS conflicts between Windows and WSL (session decision 2026-11-15).
 - WSL only needs outbound tailnet access today.
 

@@ -5,8 +5,8 @@ status: proposed
 date: 2026-12-08
 platforms: [linux, nixos]
 domain: applications
-areas: [wayland, niri, screenshots, images]
-permits: [native-screenshot-capture, local-image-annotation, lightweight-image-editing]
+areas: [wayland, niri, screenshots, images, native-screenshot-capture, local-image-annotation, lightweight-image-editing]
+permits: []
 forbids: [automatic-screenshot-upload, duplicate-screenshot-daemons, unapproved-portal-replacement]
 amends: [36]
 supersedes: []
@@ -40,7 +40,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 
 ## Candidate comparison (paper assessment)
 
-### Capture and annotation: Satty (92/100)
+### Capture and annotation
 
 Moved from [ADR-0036](0036-screenshots-media-images-and-pdf.md) and merged with this record's own table on 2026-12-22.
 
@@ -56,7 +56,7 @@ The existing **Flameshot** application is not automatically the best Niri screen
 
 **Separate P0 gates:** ScreenCast portal with PipeWire must work for Brave/Vesktop window and monitor sharing; file chooser/Secret/GlobalShortcuts also have independent portal routes. Upstream Niri currently documents `xdg-desktop-portal-gnome` for ScreenCast, which **does not require retaining GNOME Shell**. Test sensitive-window exclusion and multi-monitor privacy with an actual receiver; if no robust exclusion exists, do not claim a security guarantee. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) owns the portals. See also gaps G11, G18 and G26 in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) and [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md).
 
-### Image editing: Pinta (86/100)
+### Image editing
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ The existing **Flameshot** application is not automatically the best Niri screen
 
 ## Scoring
 
-Scores in the tables above are earlier paper estimates, not measurements. Final scores use the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and are not done.
+Earlier paper estimates gave Satty 92/100 and Pinta 86/100. They are not measurements, and rivals were not scored. Final scores use the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and are not done.
 
 ## Proposed decision
 
@@ -94,4 +94,4 @@ Unfinished comparison draft of 2026-12-08, not an approval to install or remove 
 
 | Question | Recommended | Why |
 |---|---|---|
-| After the trial, which annotation tool replaces or joins Flameshot on `linux-niri`? | Decide after the trial; keep Flameshot until pin and last region have an answer | The scores are paper estimates. |
+| After the trial, which annotation tool replaces or joins Flameshot on `linux-niri`? | Decide after the trial; keep Flameshot until pin and last region have an answer | Nothing has been tested yet. |

@@ -5,8 +5,8 @@ status: proposed
 date: 2026-12-22
 platforms: [linux, nixos, macos]
 domain: operations
-areas: [autostart, login, services, timers, launchd, systemd]
-permits: [declared-login-items, on-demand-activation]
+areas: [autostart, login, services, timers, launchd, systemd, declared-login-items, on-demand-activation]
+permits: []
 forbids: [duplicate-autostart-owners, undeclared-repo-autostart]
 amends: []
 supersedes: []
@@ -17,7 +17,7 @@ documentation:
   id: ADR-0081
   kind: adr
   status: proposed
-  summary: "Start input, session, protection and always-listening services; open the rest by hand"
+  summary: "Proposed: start input, session, protection and always-listening services; open the rest by hand"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -108,11 +108,11 @@ Ask in this order and stop at the first clear answer.
 | Codebase Memory health check | Every 2 minutes. `dev.nix` | Only while the page runs | Pointless when the page is closed |
 | Codebase Memory update | Weekly. `dev.nix` | Timer | Policy is in [ADR-0076](0076-dependency-update-ownership.md) |
 | Nix clean-up: user and system; store optimise | Weekly; daily, on D | Timer | Retention belongs to [ADR-0063](0063-nixos-recovery-retention.md) |
-| Memory pressure monitor | Off. `memory-pressure-monitor.nix` | Timer, if approved | [ADR-0069](0069-workstation-resource-health-and-rollout.md) decides |
+| Memory pressure monitor | Every minute on D since 2026-12-23, as a seven-day trial; off on N. `memory-pressure-monitor.nix` | Timer while the trial runs; afterwards only if approved | [ADR-0069](0069-workstation-resource-health-and-rollout.md) decides |
 | First-login setup | 30 seconds after the user manager starts, on N. `first-login.nix` | Timer | Safe to repeat |
 | Btrfs scrub; Snapper snapshots | Monthly; daily, on the Btrfs layout. `disk-btrfs.nix` | Timer | They protect data |
 | Disk trim, log rotation, temporary files | System timers | Timer | System defaults |
-| Kopia backup | No schedule | Timer, once a repository exists | A backup you must remember is not reliable ([ADR-0033](0033-communication-sync-notes-and-backup.md)) |
+| Kopia backup | No schedule | Timer, only after a proven restore and the owner's approval ([ADR-0086](0086-backup-scope-verification-and-recovery.md)) | A backup you must remember is not reliable ([ADR-0033](0033-communication-sync-notes-and-backup.md)) |
 
 ### Apps you open
 

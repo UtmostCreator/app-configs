@@ -5,28 +5,28 @@ status: trial
 date: 2026-12-03
 platforms: [linux, nixos, macos, wsl]
 domain: developer-tools
-areas: [terminal, multiplexer, ai-cli, workspace, orchestration, safety]
-permits: [optional-isolated-trial, native-agent-cli, read-only-status-observation]
-forbids: []
+areas: [terminal, multiplexer, ai-cli, workspace, orchestration, safety, optional-isolated-trial, native-agent-cli, read-only-status-observation]
+permits: [herdr-trial-launcher]
+forbids: [trial-provider-integrations, automatic-agent-delegation, unapproved-remote-exposure, agent-status-as-proof]
 amends: []
 supersedes: []
 superseded_by: []
-related: [9, 14, 19, 25, 32, 37, 49, 52, T-0028, T-0064, T-0065]
+related: [9, 14, 19, 25, 32, 37, 49, 52, T-0028, T-0064, T-0065, T-0085]
 documentation:
   schema_version: 1
   id: ADR-0053
   kind: adr
   status: trial
-  summary: "tmux stays the default; Herdr is on trial"
+  summary: "Herdr is on trial at the owner's request; tmux stays in use as the default"
   review:
-    approval_ref: unknown
+    approval_ref: "../../research/agent-terminal-workspaces.md#trial-launcher-2026-12-20"
     summary_by: agent
 ---
 
 # ADR-0053: Terminal workspaces for AI agents: tmux, Herdr or Zellij
 Status: trial (the Herdr launcher is on two hosts; nothing is selected) · Date: 2026-12-03
 
-**Decision so far:** keep tmux as the default. Trial Herdr first, then Zellij, as an optional workspace for supervising several AI agents.
+**Decision so far:** the owner asked for a Herdr trial launcher on 2026-12-20. That request covers only the launcher. Proposed, not approved: keep tmux as the default, and compare Zellij after Herdr.
 
 **Why:** tmux already keeps sessions alive and has tested scripts. A second tool must show that it reduces checking and switching.
 
@@ -64,31 +64,9 @@ The owner's pasted comparison rates Herdr differently depending on whether evalu
 | [Rex](https://www.superlogical.com/rex/docs/installation) | Persistent remote terminals and program status | Linux server in beta; Linux client not yet in public testing; defer |
 | Build own multiplexer | Full custom control | Duplicates PTY, terminal emulation, permissions, persistence and recovery; not justified |
 
-### Corrections, version boundaries and limitations
+Version limits, known faults and sources for each tool are in the [trial plan](../../research/agent-terminal-workspaces.md#tool-versions-and-limits-reviewed-2026-12-03).
 
-- Herdr latest stable release endpoint returned [v0.9.5](https://github.com/herdrdev/herdr/releases/tag/v0.9.5), published 2026-10-14. Its [tagged flake](https://github.com/herdrdev/herdr/blob/v0.9.5/flake.nix) exposes apps/packages for x86_64-linux, aarch64-linux, x86_64-darwin and aarch64-darwin with a Rust overlay and pinned inputs. This proves a packaging route, not successful local build or low memory. Current docs/master may describe later features. Confirm capabilities against the exact binary tested.
-- [Herdr agents](https://herdr.dev/tui/docs/agents/) documents target providers, screen/process detection and optional integrations. v0.9.5 reverted Codex turn hooks to screen detection. The open [#5799](https://github.com/herdrdev/herdr/issues/5799) reports false idle for Copilot on Windows preview after a footer change; [#3291](https://github.com/herdrdev/herdr/issues/3291) is an older closed subagent-wait report. These establish a failure class, not measured Linux failure rates. Use agent explain where supported to diagnose discrepancies.
-- [Session state](https://herdr.dev/tui/docs/session-state/) distinguishes detach, layout replay, native agent resume and live handoff. Ordinary detach preserves live processes while the server remains alive; server stop/reboot does not. Handoff is best effort. Layout or conversation recovery is not process recovery. [Desktop FAQ](https://herdr.dev/) distinguishes the desktop and TUI servers; they do not share agents, and Desktop restores panes as shells after server restart.
-- **Zellij 0.46.0 (2026-11-11) is a material change**: [attention inbox and previews](https://zellij.dev/news/terminal-inbox-session-previews/) and [OSC 7501 integrations](https://zellij.dev/documentation/inbox-integrations.html) mean agent awareness is not unique to Herdr. Documented minimum native reporting versions: Claude Code 2.1.295, Codex CLI 0.163.0, Copilot CLI 1.0.106, OpenCode 2.1.0; supported states differ, and OpenCode 1.x does not report natively through this protocol. Verify installed versions. [Session resurrection](https://zellij.dev/documentation/session-resurrection.html) reconstructs layouts/commands and normally waits for confirmation to run commands.
-- [Orca worktree docs](https://orca.dev/docs/model/worktrees) confirm worktree/branch creation, removal, force-delete and optional automatic cleanup. A Git worktree is not a sandbox. Keep auto-cleanup off and never let the app own real branch lifecycle without explicit approval.
-- [T3 Code installation](https://github.com/pingdotgg/t3code/blob/main/docs/user/install.md) documents a nixpkgs package. Availability/buildability at app-configs' actual pin is unverified. Do not claim absence of Nix support. [Rex official installation](https://www.superlogical.com/rex/docs/installation) identifies Linux server-only public testing. Desktop/macOS impressions do not prove Linux usability.
-
-### Weighted suitability
-
-0 = unusable, 50 = substantial gaps, 80 = good fit, 100 = strongest fit. Weights: compatibility/safety 40%, agent visibility 25%, simplicity/resource risk 20%, reproducibility/evidence 15%. Rounded weighted engineering estimates, not benchmark results. Trial order reflects expected information gain, not readiness to replace tmux. Safety gates override scores.
-
-| Option | Safety | Visibility | Simplicity | Evidence | Overall /100 | Verdict |
-|---|---:|---:|---:|---:|---:|---|
-| Existing tmux + scripts | 98 | 70 | 95 | 95 | 90 | Retain baseline |
-| Herdr TUI | 84 | 96 | 88 | 84 | 88 | First trial |
-| Zellij 0.46+ | 85 | 90 | 85 | 88 | 87 | Direct comparator |
-| Herdr Desktop | 74 | 90 | 68 | 70 | 76 | Defer |
-| Orca | 65 | 95 | 55 | 76 | 72 | Conditional worktree trial |
-| T3 Code | 70 | 82 | 60 | 76 | 72 | Defer |
-| Rex | 40 | 80 | 65 | 40 | 55 | Linux client not in public testing |
-| Custom multiplexer | 35 | 65 | 20 | 20 | 37 | Do not build |
-
-Herdr is the first trial because of its terminal-native agent overview. Zellij is a close and necessary comparator. tmux remains the strongest default given existing automation. Do not buy model runs merely to reach a target concurrency: simulated 5–10 panes are adequate for load testing.
+Herdr is the first trial because of its terminal-native agent overview. Zellij is a close and necessary comparator. tmux remains the strongest default given existing automation. Paper estimates of 2026-12-03 put tmux, Herdr and Zellij within three points (90, 88 and 87 of 100), so they decide nothing. Safety gates override any score. Do not buy model runs merely to reach a target concurrency: simulated 5–10 panes are adequate for load testing.
 
 ## Proposed decision
 
@@ -100,7 +78,7 @@ Herdr is the first trial because of its terminal-native agent overview. Zellij i
 
 ## Trial state
 
-The owner asked for a trial launcher on 2026-12-20. It is on the daily hosts, which differs from the first stage of the plan: that stage asks for an isolated guest with no real credentials or live projects. The memory limits in the launcher are built, but the isolated baseline, the comparison and gates AC-01 to AC-15 have no recorded results. See the [trial plan](../../research/agent-terminal-workspaces.md#controlled-trial).
+The owner asked for a trial launcher on 2026-12-20. It is on the daily hosts, which differs from the first stage of the plan: that stage asks for an isolated guest with no real credentials or live projects. The memory limits in the launcher are built, but the isolated baseline, the comparison and gates AC-01 to AC-15 have no recorded results. See the [trial plan](../../research/agent-terminal-workspaces.md#controlled-trial). [T-0085](../../work/active/T-0085-everyday-tool-choices/ticket.md) (D17) asks for five recorded sessions. The trial has no end date.
 
 ## Consequences
 
@@ -112,3 +90,4 @@ The proposal keeps tmux as the dependable foundation while assessing whether a s
 |---|---|---|
 | Is the trial on the daily hosts accepted in place of the isolated first stage? | Yes for ordinary use; no provider integrations until the isolated check is done | The launcher is limited in memory and turns off agent resume, saved screen history and update checks. |
 | Which tool stays after the trial? | tmux alone, unless Herdr or Zellij passes every P0 gate and saves measured time | A second tool adds upkeep. |
+| When does the trial end? | After five recorded sessions; keep tmux alone if they show no gain | Without an end, a trial becomes the choice |

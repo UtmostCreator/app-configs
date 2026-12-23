@@ -192,6 +192,22 @@ The ADR closed with this scope note: "This is a documentation-only proposal. No 
 
 This ADR stays proposed. The guest result covers the Niri row of the work table. The daily GNOME host items are unchanged: swap diagnosis, launch isolation through Vicinae, Gradle, containers, monitoring and the independent crashes.
 
+## Acceptance moved from ADR-0054 (2026-12-23)
+
+Proposed there, not approved. The numbers and gates are unchanged.
+
+| Priority / owner | Acceptance and negative proof |
+| --- | --- |
+| P0 admission gate / P1 swap diagnosis | Expected swap missing, unreadable or insufficiently known is reported accurately; an explicitly protected unattended heavy workload refuses admission without silently downgrading safety. An intentionally swap-free host is not misclassified. Recover caller from available sudo/journal/audit evidence or record unknown. Test fixtures, never swapoff the real host. |
+| P1 effective policy / existing audit and activation owners | Inspect actual cgroup v2 controller, ControlGroup, systemd declared/effective values and kernel files including ancestors. Cover absent swap, intentionally swap-free hosts, unlimited ceilings, no bus, unsupported controllers, inactive units, stale limits and permission failures. Test materially different RAM and swap capacities and account for kernel page-size rounding. Report the configured percentage, kernel-enforced bytes with ancestor ceilings, and separately the percentage of active swap where calculable. Report a mismatch without restarting/reparenting active units. Extend audit.bats and relevant activation/recovery tests; retain report-only behaviour. |
+| P1 T-0064 / Linux Home Manager and integrated Niri | Reproduce missing integrated policy; reuse existing module and narrowly factor shared terminal declarations only if necessary. Extend app-slice-memory-limit.bats and terminal-memory-limits.bats for actual integrated configuration, not merely the standalone output. Preserve existing GNOME behaviour and keep-old policy. Reuse T-0030/T-0032 gates and T-0064 acceptance. |
+| P1 launch isolation / existing launcher and terminal owners | Inspect membership of direct/Vicinae/IDE/terminal/AI launches and existing-instance reuse. In bounded VM, kill one disposable leaf and prove sentinel workloads, launcher, compositor and locker remain alive. Preserve focus, clipboard, single-instance and remote-control lifecycle. Report any unisolated path, not a blanket PASS. |
+| P1 build/container owners | Same representative Gradle build before/after: record duration, peak group memory, pressure, worker/daemon placement and test results. Do not treat reduced throughput as a free gain. Locate monitoring Compose owner; apply per-service budgets only after baseline, validate real cgroups, health and persistent data. Treat rootful/rootless and Nix daemon placement explicitly. No new host-wide policy on evidence from a single project. |
+
+The commands and staged procedure are in the [stability guide](../../../platforms/nixos/desktop-stability.md#staged-memory-policy-rollout).
+
+STOP WHEN: T-0064's existing gates pass, expected swap loss and effective-limit drift are visible, bounded VM proof shows the intended workload failure domain, representative host workloads remain usable and rollback is proven. Remaining uncovered launch paths and external owners must be explicit. No additional memory daemon, global tuning, or new monitoring subsystem without a measured need.
+
 ## Gaps from the ADR review (2026-12-22)
 
 The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.

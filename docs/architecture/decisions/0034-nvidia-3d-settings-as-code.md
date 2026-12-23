@@ -19,7 +19,7 @@ documentation:
   status: decided-unverified
   summary: "Import a captured NVIDIA profile on personal PCs only"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions-2026-11-16-quoted-and-summarised"
     summary_by: agent
 ---
 
@@ -28,14 +28,14 @@ Status: decided-unverified (owner decision 2026-11-16; not built; staged) · Dat
 
 **Decision:** Capture the NVIDIA global 3D settings from the live driver into the repo, then import them with an opt-in step. This applies only to personal PCs with an NVIDIA card.
 
-**Why:** Typed values are guesses that depend on the driver version. A capture is exact.
+**Why:** Typed values are guesses that depend on the driver version. A capture records the exact values. What an import then does with other settings is unknown until Slice 0.
 
 **Still open:** The owner updates the driver and runs the Slice 0 round trip. Nothing is built.
 
 Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (anything the repo writes on the Windows host needs an ADR and an owner decision; see below). Follows the snapshot-first rule of [ADR-0020](0020-windows-safe-settings-snapshot-first.md); related to [ADR-0035](0035-windows-telemetry-reduction.md) (same profile selector).
 
-## Owner decisions (2026-11-16, quoted)
-- The owner updates the driver by hand first (this PC has 457.49 from 2020), sets values in Control Panel, then captures. Staged: files first, step later.
+## Owner decisions (2026-11-16, quoted and summarised)
+- Summary: the owner updates the driver by hand first (this PC has 457.49 from 2020), sets values in Control Panel, then captures. Staged: files first, step later.
 - "ensure work profile won't have drivers as mandatory because video card could be AMD or Nvidia so we must be careful home profile Nvidia ok".
 - "first save defeault settings so we can easily rollback commit them as default and then apply new" (applies here as the snapshot-first rule).
 - 2026-11-16, asked "May -MachineWide and the NVIDIA profile step run before T-0047 closes?": "Yes, allow now".
@@ -57,7 +57,7 @@ Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (anything the re
 - Rollback: NVIDIA Control Panel "Restore", then import the snapshot. Whether import merges or replaces is unverified; settled in Slice 0.
 
 ## Why
-- Typed DRS setting ids and values are version-specific guesses; a capture is exact for the installed driver.
+- Typed DRS setting ids and values are version-specific guesses; a capture records exactly what the installed driver uses.
 - Profile Inspector is the established open-source tool for these settings (MIT) and supports silent import and export.
 - Hardware detection keeps the step off AMD, Intel and work machines.
 
@@ -81,3 +81,8 @@ The table is in the [T-0055 spec](../../work/active/T-0055-windows-safe-settings
 - ADR-0002 and ADR-0020 carry "Amended by ADR-0034" notes: a second, elevated opt-in step (`-NvidiaProfile`) joins the bootstrap surface in Slice 2; it is not part of step W.
 - Slice 2 is unbuilt; the import merge behaviour, the exact `.nip` content and the Profile Inspector pin (version, hash) are `unknown` until Slice 0.
 - Status stays decided-unverified until Slice 0 and a real-host check.
+
+## Open decisions
+| Question | Recommended | Why |
+|---|---|---|
+| Must `-NvidiaProfile` also refuse a managed or work-joined PC, with the detection of [ADR-0035](0035-windows-telemetry-reduction.md)? | Yes | Today only the typed `-SetupProfile personal` would keep it off an employer's PC. |

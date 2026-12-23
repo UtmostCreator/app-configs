@@ -7,7 +7,7 @@ platforms: [nixos]
 domain: desktop
 areas: [gpu, drivers, boot, cuda]
 permits: [nvidia-boot-entry]
-forbids: [nvidia-as-default-before-acceptance, unreviewed-nvidia-driver-upgrade]
+forbids: [nvidia-default-on-the-gnome-pc-before-acceptance, unreviewed-nvidia-driver-upgrade]
 amends: []
 supersedes: []
 superseded_by: []
@@ -17,9 +17,9 @@ documentation:
   id: ADR-0089
   kind: adr
   status: trial
-  summary: "NVIDIA runs from a second boot entry on 595; it becomes the default after the checks pass"
+  summary: "On trial: NVIDIA from a second boot entry on 595; default only after the checks"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions"
     summary_by: agent
 ---
 
@@ -37,7 +37,7 @@ Status: trial · Date: 2026-12-23
 The computer has an AMD chip and an NVIDIA card. Only one driver can control the card at a time, so changing it needs a restart.
 
 - Before 2026-12-23 the card used nouveau. It has no CUDA, and this computer logged timeouts from it ([desktop stability](../../platforms/nixos/desktop-stability.md)).
-- `linux-niri` already has the same second entry: [nvidia-open.nix](../../../nix/hosts/linux-niri/nvidia-open.nix).
+- `linux-niri` has a second entry with the same name, but not the same driver: [nvidia-open.nix](../../../nix/hosts/linux-niri/nvidia-open.nix) pins no version. With the lock of 2026-12-23 its default is 620.85.02; before that it was 595.112.07. The next build of that host would take 620.85.02. Whether the hold below covers it is an [open question](#open-decisions).
 - The GNOME system configuration is in `/etc/nixos`, outside this repository. `sys-update` does not change it, so it changes neither the driver nor the boot entries.
 
 Measured on 2026-12-23, in the NVIDIA entry:
@@ -59,7 +59,11 @@ Measured on 2026-12-23, in the NVIDIA entry:
 
 > document about nvidia live driver issue into ADR and explain if we should consider switching to nwer version why, why not?
 
+These words cover the switch to NVIDIA, automatic start later but not now, and this comparison. They do not cover the driver version, the acceptance numbers or anything on `linux-niri`.
+
 ## Proposed decision
+
+This applies to the GNOME desktop. It sets no rule for which entry `linux-niri` starts by default.
 
 1. The settings live in a NixOS specialisation named `nvidia-open`. The normal entry keeps nouveau and stays the default during the trial:
 
@@ -87,7 +91,7 @@ Measured on 2026-12-23, in the NVIDIA entry:
 - The driver has run for less than a day here.
 - A default that fails to start would fail at every start. With one-time selection, switching the computer off and on is enough.
 - Sleep and wake are not tested, and the warning below appears when the card changes its power state.
-- Only one older system version is kept as a further fallback.
+- Only one older system version is kept here as a further fallback. [ADR-0063](0063-nixos-recovery-retention.md) asks for at least three generations.
 
 ### Should we switch to a newer driver now?
 
@@ -135,7 +139,7 @@ journalctl -k -b --grep "Xid|kgspProcessRpcEvent"
 
 ## Acceptance criteria
 
-NVIDIA becomes the default when all of these hold in the NVIDIA entry:
+Proposed, not approved by the owner. NVIDIA becomes the default on the GNOME desktop when all of these hold in the NVIDIA entry:
 
 - Seven days of normal use without a freeze or an `Xid` line.
 - At least five sleep and wake cycles, some with an external screen. `nvidia-smi` works after each.
@@ -157,6 +161,7 @@ Roll back by starting the normal entry. To remove NVIDIA, delete the specialisat
 
 | Question | Recommended | Why |
 | --- | --- | --- |
+| Does the hold on 620.85.02 also cover the `linux-niri` laptop? | Yes; pin an accepted version there before its next build | The same reports of damaged files apply, and nothing pins the driver there |
 | When does NVIDIA start automatically? | After the acceptance criteria pass | A failed default is harder to leave than a failed trial |
 | When to move to a 620 driver? | When the file corruption report is explained or fixed in a newer version | Damaged files are worse than a log warning |
 | Update the packages in `/etc/nixos`, last updated in May 2026? | Yes, as a separate change with the driver version checked | Security fixes for the system come from there |

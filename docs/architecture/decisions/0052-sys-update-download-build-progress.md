@@ -5,19 +5,19 @@ status: proposed
 date: 2026-12-03
 platforms: [linux, nixos, macos, wsl]
 domain: operations
-areas: [sys-update, nix, progress, terminal, observability]
-permits: [observational-progress, native-nix-events, optional-progress-renderer]
-forbids: []
+areas: [sys-update, nix, progress, terminal, observability, observational-progress, native-nix-events, optional-progress-renderer]
+permits: []
+forbids: [progress-decides-result, automatic-kill-on-inactivity, extra-build-for-display, progress-daemon]
 amends: []
 supersedes: []
 superseded_by: []
-related: [9, 14, 18, 19, 25, 37, 38, 49, 51, 73]
+related: [9, 14, 18, 19, 25, 37, 38, 49, 51, 73, 87, 88, T-0010]
 documentation:
   schema_version: 1
   id: ADR-0052
   kind: adr
   status: proposed
-  summary: "Use Nix's own progress first; add stage counts and timings"
+  summary: "Proposed: step counts and timings first; download counts only where Nix reports them"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -63,20 +63,7 @@ This record follows ADR-0014 (one owner per concern), ADR-0018 (frontend does no
 
 Nix documents raw, internal-json, bar and bar-with-logs formats; structured messages are relatively stable, not a version-independent contract. nom documents piping Nix's JSON log (stderr included) into its renderer, and wrapper aliases for specific commands, not arbitrary `nom flake check`. Its human-readable mode cannot reliably know when downloads have ended. NH's [4.5.0 announcement](https://discourse.nixos.org/t/announcing-nh-4-5-0/81159) and [changelog](https://github.com/nix-community/nh/blob/master/CHANGELOG.md) confirm ROM integration and log replay support. Do not assume the installed NH has that release. Pinix documents `--pix-log-downloads` and `--pix-record`. PV measures bytes in streams it can observe. These are documentation/source findings, not local execution or resource benchmarks.
 
-### Weighted assessment
-
-Weights: preservation of current execution/recovery (35%), useful progress information (30%), simplicity / incremental dependency burden (25%), maturity and verifiability (10%). Each criterion is scored 0–100 (50 = substantial gaps, 80 = good fit, 100 = meets the criterion with negligible added burden). Scores are engineering estimates for this repo, not measured reliability, speed, or popularity. Hard safety gates override totals.
-
-| Option | Safety | Usefulness | Simplicity | Evidence | Weighted |
-|---|---:|---:|---:|---:|---:|
-| Staged native + existing nom, small adapter only for gaps | 98 | 93 | 92 | 90 | 94 |
-| Existing nom alone, detailed Nix steps | 94 | 87 | 91 | 90 | 91 |
-| Native Nix display alone | 96 | 72 | 98 | 95 | 89 |
-| Custom structured-event tracker from day one | 86 | 95 | 65 | 75 | 82 |
-| ROM standalone | 85 | 86 | 72 | 72 | 81 |
-| Pinix | 82 | 80 | 66 | 55 | 75 |
-| NH replaces updater | 45 | 88 | 68 | 88 | 68 |
-| Generic progress UI / stream meters for Nix | 85 | 30 | 75 | 85 | 66 |
+Hard safety gates override any ranking. A paper estimate of 2026-12-03, not a measurement, put native Nix output plus the existing nom first (94 of 100) and replacing the updater with NH near the end (68).
 
 ## Proposed decision
 
@@ -122,22 +109,7 @@ A compact observer reads incrementally, not the full log every tick; one observe
 
 Apply the same model to the separate linux-niri staging path only after the standalone flow passes. Preserve immutable revision, resource caps, storage checks, rollback EFI entry, profile comparison and staging order. Do not switch the running system, reboot, modify boot policy or pass sudo through a pipe to gain progress.
 
-## Implementation steps / acceptance gates (not implemented)
-
-| Step | TODO | Acceptance criteria |
-|---|---|---|
-| P0.1 — Evidence spike | Capture sanitised streams for flake update/check, selected host build, profile upgrade and nested Home Manager; compare native display and nom using the same traces; record installed Nix/nom/NH versions and capabilities | At least cold/warm cache, parallel transfers, changed plan, retry/failure and slow evaluation fixtures; map which totals/bytes/completions are trustworthy; unknown documented |
-| P0.2 — Minimal UI | Extend existing heartbeat with applicable stage count, activity, completed/known total, remaining and up to 3 names; log full discovered plan when available; use native/nom if sufficient | Correct 25/100 and 75 remaining; no percent for unknown total; growing 50→70 plan updates honestly; cached and failed paths not called completed; download 100% while builds still running is not overall success |
-| P0.3 — Integration | Add explicit provider per step; preserve normal/report/verbose modes, existing raw logs, selected target and recovery state; observe machine-output closure resolution without consuming its stdout | Original status, stdout, warning/error replay, rollback and lock behavior preserved; parser missing or crashing falls back; no second build/evaluation/download; dry-run/report adds no mutations |
-| P0.4 — Tests | Extend update-ui.bats; add provider/replay tests only if adapter exists; extend apply/recovery tests and PTY/non-TTY tests; audit direct/indirect callers | All existing tests pass unchanged or strengthened; SIGINT/SIGTERM/parent death clean owned processes; no ANSI in non-TTY; narrow/NO_COLOR/TERM=dumb tested; malicious or malformed log text is safe |
-| P1.1 — Detailed view | Trial a single optional detail mode (proposed `--progress=detail`), a plain/off fallback only if needed; use nom rather than writing a new full-screen UI | List planned/completed/active/remaining items when observable, show log path; no forced dependencies or new execution authority; --help documents limitations |
-| P1.2 — Bytes and inactivity | Add rate, ETA or inactivity hint only after P0 proves event semantics | Units match, retries do not inflate successful-work counters, no guessed ETA, no auto-abort; distinguish quiet evaluation from observed idle transfer |
-| P1.3 — Niri parity | Extend maintenance.sh observer in disposable VM; test boot staging and recovery | Staged generation never reported as running; exact revision, limits, safety checks and EFI rollback preserved; no new privileged action |
-| P1.4 — Resource gate | Compare baseline vs candidate on same captured traces and repeatable cached/disposable builds; measure wall time, CPU, RSS, disk/log growth and process counts | Proposed median overhead <= max(1s, 2% of baseline) in >=5 paired long-step runs; target incremental peak RSS <= 32 MiB for compact observer and <=1 redraw/s; no extra network requests solely for progress. If target missed, simplify or retain native/nom. Detailed renderer measured separately. |
-
-Tests also cover duplicate event IDs across nested commands, multi-output derivations, partial lines, unknown event types, remote/copy activity, Unicode/terminal control bytes, failed/cancelled transfer, no downloads, re-exec and temporary-file cleanup. Stop the spike if progress events do not support a claim; document the gap instead of inventing numbers.
-
-Validation: follow [AGENTS.md](../../../AGENTS.md), run full `bats tests/bash` after any shared shell implementation, shell lint, Nix flake check, selected host closure build, chezmoi diff, report mode and disposable real update. Test macOS/Bash compatibility and WSL where available; record untested hosts rather than declaring parity. No production apply merely to test rendering. ADR-only validation is separate (`bats tests/bash/adr-contract.bats`).
+The work steps, tests and resource limits are in [T-0010](../../work/active/T-0010-update-lifecycle/ticket.md#progress-and-timings-backlog-moved-from-adr-0052-2026-12-23). They are proposed and not built.
 
 ## Consequences and decision gates
 
@@ -149,13 +121,13 @@ Validation: follow [AGENTS.md](../../../AGENTS.md), run full `bats tests/bash` a
 
 ## Follow-up: persistent timings and clearer phases (2026-12-03)
 
-Partial update runs moved to [ADR-0073](0073-partial-sys-update-runs.md): locked, maintenance and selected-input modes, and the measurements they depend on. This record covers only what `sys-update` shows.
+Partial update runs moved to [ADR-0073](0073-partial-sys-update-runs.md): locked, maintenance and selected-input modes. This record covers only what `sys-update` shows. [ADR-0087](0087-interactive-nix-build-output.md) covers nom for builds that you start yourself, and [ADR-0088](0088-nix-build-and-update-performance.md) owns performance measurements.
 
 ### Observed usability defects
 
 Owner transcript: run `20261203T181112Z-3432417`, linux-desktop, generation 116 → 117, lock commit `ccfafaf8`. The same elapsed-only heartbeat appears under flake check, host build, mise and cleanup, resetting at each boundary. The final output erases completed durations. Confirmed lower bounds from the snapshots of the running terminal: flake check 117s, host build 85s, mise 7s and cleanup 9s; not final durations, and not evidence of download rates or a total runtime. The run upgraded 27 Home Manager packages, added 2, upgraded one mise tool and reported freeing 7.9 GiB during cleanup. Actual elapsed times, cache state and causes of latency remain unknown.
 
-Other defects: "Updating" combines input refresh, check, build and activation; "Verification" also contains lock commit and maintenance. The report's fixed-width version format (`ops/update-version-report.sh`, `%-24s%s`) lets long names touch version text (composer-require-checker, npm:@arizeai/phoenix-cli). A clean preflight is followed by a note saying a dirty worktree was used; reproduce the exact invocation and warning source, distinguish observed Git state from override policy, and do not suppress legitimate warnings. Failed git pull must retain its existing local-config continuation policy but distinguish unreachable upstream, authentication and divergence only when supported by evidence.
+Other defects: "Updating" combines input refresh, check, build and activation; "Verification" also contains lock commit and maintenance. Long names touched the version text in the report; commit `c3685c93` fixed that on 2026-12-22. A clean preflight is followed by a note saying a dirty worktree was used; reproduce the exact invocation and warning source, distinguish observed Git state from override policy, and do not suppress legitimate warnings. Failed git pull must retain its existing local-config continuation policy but distinguish unreachable upstream, authentication and divergence only when supported by evidence.
 
 ### Proposed phase and timing contract (P0)
 
@@ -191,18 +163,9 @@ Record timings independent of the renderer and independent of whether structured
 - Add timing fields to the existing per-run log or a small optional versioned TSV/JSONL sidecar named with the existing run ID; reuse run retention (20 by default), private permissions and cleanup ownership. No telemetry service, history database, external transmission, new required runtime or durable state that can affect rollback. Failed telemetry writes cannot invalidate a verified update. Record incomplete runs and do not invent completion after a crash.
 - Final report: total duration, top three wall-time stages and shares, completed/failed/skipped status, package deltas and existing rollback/verification evidence. Compact view remains default; optional timing detail may expose all child steps. Do not print giant duplicate logs. A proposed read-only `sys-update --timings` could show the latest run and, only if useful, compare like-for-like recent runs from retained logs. It must not pull, lock, upgrade or change rollback pointers.
 - Group package deltas by actual ownership (Home Manager, nix profile, mise, Homebrew where applicable) and optionally by explicit category (core, dev, GUI, AI/security, other/unknown) within that owner. Reuse a canonical package mapping if one exists; do not guess category from store-name substrings or create another package inventory. Count each item once, show category counts and unknown separately, keep removed and major/security-relevant changes visible, and preserve full version details in the run report. Category download attribution is optional and must account for shared dependencies without double counting. A category is a reporting facet, not a separate upgrade transaction.
-- Fix column spacing in `ops/update-version-report.sh`: always delimit package name and version; adapt name width or wrap long names without losing characters. Test long names, npm scopes, Unicode and narrow TTYs.
+- Keep a space between package name and version in the report (done in `c3685c93`). Wrapping long names, Unicode and narrow terminals are not tested.
 
-### Optimisation backlog and acceptance criteria
-
-| ID | TODO | AC / gate |
-|---|---|---|
-| UX-01 P0 | Phase plan, stable IDs, persistent completion duration and total/phase/step clocks | Replaying owner's transcript shape shows distinct flake check → host build → activation → maintenance → cleanup transitions; every completed long step retains duration; no timer reset mistaken for a new total |
-| UX-02 P0 | Append minimal timing records, including re-exec/failure/interrupt | Synthetic 120s then 85s steps display 2m00s and 1m25s, with total ≥205s before any other time; records append once; no double count; negative/unknown clock data handled; Ctrl+C does not mark completed |
-| UX-03 P0 | Timing summary with top bottlenecks | Shares use nonoverlapping wall intervals and reconcile with total including other/waiting; partially observed data labelled; unknown older logs not backfilled from modification times |
-| UX-04 P1 | Repair report spacing and warning semantics; category summary where source mapping exists | composer-require-checker and scoped npm names always separated from versions; counts reconcile 27 upgraded + 2 added in replay; clean/dirty/override cases tested independently; full warnings remain accessible |
-
-Extend `tests/bash/update-ui.bats`, `update-all-apply.bats`, `update-all-preflight.bats`, `update-all-recovery.bats`, `update-version-report.bats` and related re-exec/cleanup/argument-contract tests. Include report-only, --verbose, non-TTY, narrow terminal, zero-duration, skipped stages, warning-only maintenance, failed Git pull, partial timing record, aborted and re-exec runs. Run full Bash suite for shared changes, existing CI/check-level commands and disposable selected-host build; document unavailable hosts and tests.
+The backlog UX-01 to UX-04 is in [T-0010](../../work/active/T-0010-update-lifecycle/ticket.md#progress-and-timings-backlog-moved-from-adr-0052-2026-12-23).
 
 **Decision gate:** add timings/phase clarity first; optimise demonstrated duplicate work second; separate execution by existing owners third; introduce new pins/profiles only after a quantified benefit and explicit owner approval. No implementation, package or scheduled-job changes made by this follow-up. The user's actual step completion times and installed-machine performance are not available remotely.
 

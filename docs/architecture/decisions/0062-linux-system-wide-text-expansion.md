@@ -5,8 +5,8 @@ status: proposed
 date: 2026-12-08
 platforms: [linux, nixos]
 domain: applications
-areas: [productivity, keyboard, wayland, snippets]
-permits: [local-text-expansion, declarative-non-sensitive-snippets]
+areas: [productivity, keyboard, wayland, snippets, local-text-expansion, declarative-non-sensitive-snippets]
+permits: []
 forbids: [secret-expansion, unapproved-input-device-permissions, competing-keyboard-remapping]
 amends: []
 supersedes: []

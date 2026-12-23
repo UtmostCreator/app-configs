@@ -91,7 +91,7 @@ Only a short list of variables reaches the job. Name others with `--env` or
 
 ## Proposed follow-ups moved from ADR-0069 (2026-12-22)
 
-None of these is approved or built. [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) keeps the accepted design. The preflight check that must pass first is proposed in [ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md).
+None of these is approved. Only the memory check `--needs` is built. [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) keeps the accepted design. The preflight rule is proposed in [ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md), and its design is [below](#preflight-for-protected-jobs-moved-from-adr-0054-2026-12-23).
 
 ### Job history (P1)
 
@@ -133,6 +133,25 @@ queue. The rule and its values come from the Gradle guard of `advanced-gym`. The
 stall value is not calibrated on this host. Expected swap and missing hard limits,
 which [ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md)
 also proposes, are not checked.
+
+### Preflight for protected jobs, moved from ADR-0054 (2026-12-23)
+
+P0. Proposed. ADR-0069 held this text before 2026-12-22. `heavy-run --needs` covers a part, see [Admission under pressure](#admission-under-pressure-p1). The rest is not built.
+
+The current
+[wrapper](../../../../nix/modules/home/scripts/heavy-run.sh) checks the
+slice's `LoadState` and passes optional limits to systemd. It does not verify
+effective protection before dispatch, apart from what `--needs` checks. Validate the necessary cgroup controllers, slice and ancestor limits,
+requested per-service hard ceilings and the host's expected-swap policy.
+Detect unbounded or weaker effective protection and explain which guard
+failed. Check before queueing and recheck from the actual service cgroup
+before starting its payload. A loaded slice, inaccessible evidence, drift
+while queued or missing required swap must prevent a protected unattended
+launch. Respect a declared swap-free host and distinguish that policy from
+a job's `MemorySwapMax=0`. An explicit unbounded run is outside this
+protected launch path.
+
+Gate: Prove a loaded but unprotected slice cannot run the payload. Replay missing controllers, ineffective caps, missing expected swap, declared swap-free operation and protection lost during a queue wait in fixtures or a guest. Keep the existing queue and caps. Roll back a failed candidate to the known-good generation and treat unattended protected admission as unverified.
 
 ### Task counts (P1)
 
@@ -178,4 +197,4 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| H12 | P0 | Heavy-job limits for a real job | A baseline exists and one real job uses `heavy-run` | [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) |
+| H12 | P0 | Heavy-job limits for a real job. The full check (`ops/ci.sh`, `ops/ci-local.sh`) uses `heavy-run` since 2026-12-23; the baseline is missing | A baseline exists and one real job uses `heavy-run` | [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) |

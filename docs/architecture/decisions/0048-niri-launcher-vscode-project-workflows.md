@@ -5,8 +5,8 @@ status: partly-decided
 date: 2026-11-22
 platforms: [linux, nixos]
 domain: desktop
-areas: [desktop, launcher, vscode, clipboard, automation, window-management]
-permits: [conditional-vicinae-trial, launcher-comparison, project-opening-evaluation]
+areas: [desktop, launcher, vscode, clipboard, automation, window-management, conditional-vicinae-trial, launcher-comparison, project-opening-evaluation]
+permits: [alt-e-recent-vscode-projects]
 forbids: [assumed-vicinae-superiority, duplicate-launcher-bindings, project-history-data-loss, unapproved-live-launcher-replacement]
 amends: []
 supersedes: []
@@ -17,22 +17,24 @@ documentation:
   id: ADR-0048
   kind: adr
   status: partly-decided
-  summary: "Vicinae for now; exact VS Code project opening is required"
+  summary: "Alt+E opens the chosen VS Code project; Vicinae is in use, not confirmed"
   review:
-    approval_ref: unknown
+    approval_ref: "../../work/active/T-0031-compositor-neutral-window-actions/ticket.md#owner-decisions-2026-12-04"
     summary_by: agent
 ---
 
 # ADR-0048: App launcher and VS Code project opening on Niri
 Status: partly-decided (the existing Vicinae launcher stays for the current pilot to preserve workflows; permanent Niri launcher and clipboard-history provider are **not selected**) · Date: 2026-11-22 · Sources: ADR-0013/0027/0046/0047; `nix/modules/home/vicinae.nix`, `nix/modules/home/gui.nix`, [Vicinae features](https://github.com/vicinaehq/vicinae).
 
-**Decision:** Vicinae stays the launcher during the trial. Alt+E opens or focuses a recent VS Code project through the repo's own script (owner decision, 2026-12-04).
+**Decision:** Alt+E opens or focuses a recent VS Code project through the repo's own script ([owner answer, 2026-12-04](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md#owner-decisions-2026-12-04)).
+
+**In use, not confirmed by the owner:** Vicinae stays the launcher during the trial.
 
 **Why:** It keeps the current workflow working while alternatives are compared.
 
 **Still open:** The permanent launcher and clipboard-history provider, and the laptop check with several VS Code windows under both keyboard layouts.
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · high complexity.** VS Code recents command registered. Extension deeplink invoked. Select the correct folder among open windows, then verify repeat focus under both keyboard layouts. Test the resulting active workspace after the selection. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
+**Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 
 ## Requirement, not an endorsement
 
@@ -72,21 +74,20 @@ The repo already has **two different implementation surfaces**:
 - [ ] **P1 (G23/G06), not P0:** the main launcher must meet required app search, file/command search, calculator, search latency, clipboard text/image history (if it owns it), Niri window search and extension/automation parity. Explicitly document intentional missing functionality rather than silently dropping features.
 - [ ] **P1:** no launch/control shortcut clashes with the desktop shell, no uncontrolled user service in GNOME/Niri, and no duplicate clipboard-history provider.
 
-## Weighted decision rubric (100; verify before scoring)
+## Selection criteria (nothing has been scored)
 
-| Category | Weight | Criterion |
-|---|---:|---|
-| VS Code and developer-project workflow | 25 | Recent folder/workspace/remote handling, preview, focus, MRU, zero duplicate windows |
-| Feature completeness | 20 | Apps, files, snippets, calculator, search, clipboard, window switching, bookmarks/commands |
-| Niri and multi-window integration | 15 | Native focus, Wayland clipboard protocols, correct session scope, keyboard layouts |
-| Extension and automation ecosystem | 12 | Maintained plugins, TypeScript/Python scripts, extensibility and testability |
-| Reliability and recovery | 10 | No hangs after logout/restart; stable clipboard/usage history; clean failure handling |
-| Nix/chezmoi ownership, security | 10 | Pinned releases/plugins, predictable updates, minimal permissions, rollback |
-| Resource cost and responsiveness | 5 | Measured memory/CPU and cold/warm launch latency |
-| Community and documentation | 3 | Niri issues, relevant contributors, migration documentation |
-| **Total** | **100** | No candidate has been scored yet |
+In this order:
 
-**Decision rule:** all P0 tests must pass; score verified dimensions 0–100 with supporting source/trace, unverified = **unknown**, not 0. If a lean frontend requires a small **shared, repo-owned VS Code project picker** and preserves full parity, it is eligible to win; do not give Vicinae monopoly credit for its UI. Tie within 5 points: favour fewer overlapping services, better reproducibility and less workflow-specific custom code.
+1. VS Code and project workflow: recent folders, workspaces and remotes, preview, focus, MRU, no duplicate windows.
+2. Features: apps, files, snippets, calculator, search, clipboard, window switching, bookmarks and commands.
+3. Niri and several windows: native focus, Wayland clipboard protocols, session scope, keyboard layouts.
+4. Extensions and automation: maintained plugins, TypeScript or Python scripts, testability.
+5. Reliability: no hangs after logout or restart, stable clipboard and usage history, clean failures.
+6. Nix and chezmoi ownership, security: pinned releases and plugins, predictable updates, minimal permissions, rollback.
+7. Measured memory, CPU and launch latency.
+8. Community and documentation.
+
+**Decision rule:** all P0 tests must pass. Judge only what was verified, with its source or trace; unverified stays **unknown**, not zero. If a lean frontend requires a small **shared, repo-owned VS Code project picker** and preserves full parity, it is eligible to win; do not give Vicinae monopoly credit for its UI. If two are equal, favour fewer overlapping services, better reproducibility and less workflow-specific custom code.
 
 ## Decision
 

@@ -17,30 +17,30 @@ documentation:
   id: ADR-0028
   kind: adr
   status: partly-decided
-  summary: "GrandPerspective and WizTree for disk usage; duplicates and archives by platform"
+  summary: "GrandPerspective on macOS, WizTree on personal Windows; duplicate finders are proposed"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decision-2026-11-16-summarised"
     summary_by: agent
 ---
 
 # ADR-0028: Disk usage, duplicate finders and archives by platform
-Status: partly-decided (the two disk-usage exceptions are decided-unverified, owner 2026-11-16; the other rows are proposed) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the T-0042 Q8 7-Zip item) · Sources: tool-selection design round 3
+Status: partly-decided (the two disk-usage exceptions are decided-unverified, owner 2026-11-16; Linux disk usage is decided in ADR-0056 and Linux archives in ADR-0055, owner 2026-12-22; the other rows are proposed) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the T-0042 Q8 7-Zip item) · Sources: tool-selection design round 3
 
 **Decision:** GrandPerspective shows disk usage on macOS, and WizTree on personal Windows PCs.
 
 **Why:** each is a native app that fills a named gap. WizTree is free for personal use only, so it is not allowed on work PCs.
 
-**Still open:** the other rows are proposals. File managers are in [ADR-0079](0079-file-managers-by-platform.md).
+**Still open:** WinDirStat on work PCs, Czkawka, and p7zip where it is already installed. File managers are in [ADR-0079](0079-file-managers-by-platform.md).
 
-**Built so far:** GrandPerspective is a macOS cask, and WizTree is in the personal Windows manifest, run by hand. No run on either system is recorded. QDirStat, dust, Czkawka and p7zip are declared on Linux ahead of the decision; the owner has not confirmed them.
+**Built so far:** GrandPerspective is a macOS cask, and WizTree is in the personal Windows manifest, run by hand. No run on either system is recorded. QDirStat and dust are declared on Linux, as ADR-0056 decided. Czkawka and p7zip are declared there ahead of a decision; the owner has not confirmed them.
 
-Amended by ADR-0055, ADR-0056 and ADR-0079: ADR-0056 compares Linux disk usage tools, ADR-0055 compares Linux archive tools, and ADR-0079 holds file managers. ADR-0055 and ADR-0056 are proposals, so the rows below stand until they are decided.
+Amended by ADR-0055, ADR-0056 and ADR-0079: ADR-0056 decides Linux disk usage, ADR-0055 decides Linux archive tools, and ADR-0079 holds file managers. For the first two the owner answered on 2026-12-22: "Do not install additional disk or archive tools. Use them on demand when necessary." Those records win over the rows below.
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · medium complexity.** GTK chooser selected. Double Commander and disk tools staged. Exercise graphical open and save, then test required file operations on the laptop. Keep alternative file managers optional until the required workflows pass. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Laptop checks:** progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md).
 
-## Owner decision (2026-11-16, quoted)
+## Owner decision (2026-11-16, summarised)
 - O2: all native exceptions approved (here: GrandPerspective on macOS, WizTree on Windows personal).
 
 ## Decision
@@ -49,12 +49,12 @@ One status per row.
 | Job | L / M / Win | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
 | File managers | see [ADR-0079](0079-file-managers-by-platform.md) | see ADR-0079 | P+W | Pr | see ADR-0079 |
-| Disk usage, Linux | QDirStat and dust | compared in [ADR-0056](0056-linux-disk-usage-and-storage-investigation.md) | P+W | Pr | Record |
+| Disk usage, Linux | QDirStat and dust | compared in [ADR-0056](0056-linux-disk-usage-and-storage-investigation.md) | P+W | D, in ADR-0056 | Built |
 | Disk usage, macOS (Ex) | GrandPerspective and dust | DaisyDisk | P+W | DU | Record. Discard TreeSize |
 | Disk usage, Windows P (Ex) | WizTree | WinDirStat | P | DU | In `home.json` ([ADR-0043](0043-windows-winget-app-manifests.md)), run by hand |
 | Disk usage, Windows W | WinDirStat (GPL) | none | W | Pr | Manual |
 | Duplicates | Czkawka / not added (untested, Q9) / on demand | dupeGuru | P | Pr | Record |
-| Archives | p7zip on every host that imports `nix/modules/home/dev.nix`; `linux-niri` does not, so it has none / same / built-in extraction (unverified), NanaZip optional | PeaZip; 7-Zip; WinRAR (discard) | P+W | Pr | Record; Manual |
+| Archives | p7zip on every host that imports `nix/modules/home/dev.nix`; `linux-niri` does not, and gets no archive tool ([ADR-0055](0055-linux-file-search-navigation-and-archives.md)) / same / built-in extraction (unverified), NanaZip optional | PeaZip; 7-Zip; WinRAR (discard) | P+W | Pr | Record; Manual |
 
 ## R1 tests for the Ex rows
 | Part | GrandPerspective (macOS) | WizTree (Windows, personal only) |
@@ -79,13 +79,8 @@ Moved from ADR-0055 on 2026-12-22. A paper assessment, not a test. No tool here 
 | [Fclones](https://github.com/pkolaczk/fclones) | CLI duplicate reports. | Not equivalent GUI. | Report-only comparator. |
 | [rmlint](https://github.com/sahib/rmlint) | Scriptable redundancy detection. | Generated cleanup needs explicit approval. | Defer. |
 
-## Niri file manager and portal comparison
-
-Moved to [ADR-0079](0079-file-managers-by-platform.md).
-
 ## Open decisions
 
 | Question | Recommended | Why |
 |---|---|---|
-| Accept the proposed rows for WinDirStat on work PCs, Czkawka and p7zip? | Yes | Czkawka and p7zip are already installed. WinDirStat has no work-use limit. |
-| Does `linux-niri` need p7zip? | Yes, or `ouch` if ADR-0055 picks it | It has no 7z tool today. |
+| Accept WinDirStat by hand on work PCs, and keep Czkawka and p7zip where they are already installed? | Yes | Czkawka and p7zip are already installed. WinDirStat has no work-use limit. |

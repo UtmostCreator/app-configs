@@ -5,8 +5,8 @@ status: partly-decided
 date: 2026-11-16
 platforms: [linux, nixos, macos, wsl, windows]
 domain: networking
-areas: [networking, vpn, remote-access, tool-selection]
-permits: [winscp-exception, openssh]
+areas: [networking, vpn, remote-access, tool-selection, openssh]
+permits: [winscp-exception]
 forbids: [tailscale-on-work-hosts]
 amends: [4]
 supersedes: []
@@ -17,9 +17,9 @@ documentation:
   id: ADR-0029
   kind: adr
   status: partly-decided
-  summary: "No Tailscale on work hosts; OpenSSH; WinSCP on Windows"
+  summary: "No Tailscale on work hosts; WinSCP on Windows; OpenSSH everywhere is proposed"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions-2026-11-16"
     summary_by: agent
 ---
 
@@ -38,10 +38,9 @@ Status: partly-decided (no Tailscale on work hosts and the WinSCP exception are 
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). The NixOS system layer is T-0029's.
 
-## Owner decisions (2026-11-16, quoted)
-- Tailscale on work hosts: "no" (work hosts get no Tailscale; the employer VPN applies).
-- "remove deepseek harness for now": recorded in ADR-0032 (the repo part was removed in 385df077, T-0056).
-- O2: all native exceptions approved (here: WinSCP).
+## Owner decisions (2026-11-16)
+- Tailscale on work hosts, quoted: "no" (work hosts get no Tailscale; the employer VPN applies).
+- O2, summarised: all native exceptions approved (here: WinSCP).
 
 ## Decision
 One status per row.
@@ -66,7 +65,6 @@ One status per row.
 - (e) owner approval 2026-11-16 (O2).
 
 ## Today's behaviour
-- Before T-0057 (historical): `ops/system-setup.sh` defaulted `ENABLE_TAILSCALE` to 1 except on WSL, so a NixOS linux-cli work host got Tailscale, and `ops/readiness.sh` reported a pending rebuild when tailscaled was inactive on any non-WSL host.
 - Since T-0057 (commit fd6fb2c2): `ENABLE_TAILSCALE` defaults to 1 only when the recorded host is linux-desktop; with no recorded host the toggle is left unchanged; readiness asks for tailscaled only on linux-desktop. Owner checks are pending: record the desktop host (`sys-install --host linux-desktop`) and clean up any work host.
 - [T-0057](../../work/active/T-0057-tailscale-desktop-only/ticket.md) holds the changed files, tests and owner steps. `ops/tailscale-setup.sh` stays a manual opt-in. T-0029 owns the NixOS system layer, so coordinate with it.
 

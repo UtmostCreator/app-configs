@@ -5,8 +5,8 @@ status: proposed
 date: 2026-11-22
 platforms: [nixos]
 domain: storage
-areas: [home-layout, niri, xdg, backup]
-permits: [scratch-and-archive-roots, report-only-inventory, home-manager-folder-provisioning]
+areas: [home-layout, niri, xdg, backup, scratch-and-archive-roots, report-only-inventory, home-manager-folder-provisioning]
+permits: []
 forbids: [automatic-home-folder-deletion, symlink-following-provisioning, raw-inventory-in-repo]
 amends: []
 supersedes: []
@@ -17,7 +17,7 @@ documentation:
   id: ADR-0050
   kind: adr
   status: proposed
-  summary: "Projects, Scratch and Archive, shared with macOS"
+  summary: "Proposed: Projects, Scratch and Archive on the Niri host; in use"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -34,7 +34,7 @@ Status: proposed · Date: 2026-11-22
 
 Amended by ADR-0051 (2026-12-05): with the Btrfs layout `/home` becomes the `@home` subvolume and the snapshot boundary. The layout inside the home directory is unchanged; T-0066 defines the recovery boundaries.
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P0 · medium complexity.** Home Manager base directories declared. Folder, logger and checkout examples exercised in fixtures. Seed the exact checkout and persist the log on the Kingston, then verify permissions and screenshot destination at first login. The updated integrated Home Manager activation provisions Scratch, Archive and the SSH client directory. The login report records the result. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
+**Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 
 ## Proposed decision
 
@@ -72,7 +72,7 @@ Keep existing project metadata and reference directories, synced document trees,
 
 - Home Manager owns the Niri KDL and screenshot destination on `linux-niri`. Chezmoi owns the [older desktop pilot KDL](../../../home/dot_config/niri/config.kdl). Keep `Projects` capitalised for compatibility with the existing development tools.
 - The [integrated Niri user](../../../nix/hosts/linux-niri/home.nix) provisions its first-login directories. It includes Scratch and Archive, and exports the three named roots. Existing XDG mappings remain application-owned. Extract a shared module when a second host adopts it. Reuse on macOS follows ADR-0040.
-- On Linux, consider `xdg.userDirs` for the intended app-facing paths, with `createDirectories = false` so directory creation has one owner. The pinned module supports `xdg.userDirs.projects` as an extension. Applications may ignore `XDG_PROJECTS_DIR`, so repo scripts should use `DEV_ROOT` where they need a development root. Enabling the module manages a read-only `user-dirs.dirs` and disables the desktop updater. Null choices omit entries. Preserve existing mappings, keep `Desktop` where applications expect it, and leave optional media and sharing folders to actual use. Keep XDG application locations and `TMPDIR` independent of `Scratch`.
+- An option, not built and not part of this proposal: on Linux, consider `xdg.userDirs` for the intended app-facing paths, with `createDirectories = false` so directory creation has one owner. The pinned module supports `xdg.userDirs.projects` as an extension. Applications may ignore `XDG_PROJECTS_DIR`, so repo scripts should use `DEV_ROOT` where they need a development root. Enabling the module manages a read-only `user-dirs.dirs` and disables the desktop updater. Null choices omit entries. Preserve existing mappings, keep `Desktop` where applications expect it, and leave optional media and sharing folders to actual use. Keep XDG application locations and `TMPDIR` independent of `Scratch`.
 - Validate every destination before Home Manager's write boundary. Check each component beneath the home directory for symlinks and check that existing paths are directories. Checking `Pictures/Screenshots` alone misses a symlinked `Pictures`. Create missing directories through one activation step that honours dry-run. Give new `Scratch` and `Archive` roots mode `0700` and preserve all existing permissions and contents.
 
 ## Retention and rollout

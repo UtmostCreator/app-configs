@@ -6,7 +6,7 @@ date: 2026-12-08
 platforms: [linux, nixos]
 domain: operations
 areas: [monitoring, memory, gpu, networking, diagnostics]
-permits: [read-only-system-diagnostics, on-demand-process-monitoring]
+permits: []
 forbids: [automatic-process-termination, automatic-swap-cycling, unrestricted-privileged-monitoring]
 amends: [37]
 supersedes: []

@@ -616,8 +616,8 @@ journal. Desktop delivery requires an active local graphical session and a
 notification name owner on that user's bus. Verify the owner and delivery
 from the session during the trial.
 
-The timer is off by default. `linux-desktop` turns it on for the seven-day trial
-since 2026-12-23, from its next `sys-update --apply`. Niri leaves it off.
+The timer is off by default. The seven-day trial runs on `linux-desktop`
+from about 19:00 on 2026-12-23 (Home Manager 125). Review it about 2026-12-30. Niri leaves it off.
 
 Checked before the trial, on 2026-12-23:
 
@@ -629,7 +629,7 @@ Checked before the trial, on 2026-12-23:
 | Evidence folder 0700, files 0600, each at most 1 MiB | Niri guest | Passed |
 | One sample | Niri guest | 0.56 s, 0.25 s of CPU time, 16 MB |
 | A notification reaches GNOME Shell | This desktop, one test message | Accepted in 0.8 s |
-| Going back to the previous Home Manager generation | This desktop | Not run; needs the activation first |
+| Going back to the previous Home Manager generation | This desktop | Not run |
 
 The guest checks are part of `nix/tests/niri-workload-isolation.py`.
 

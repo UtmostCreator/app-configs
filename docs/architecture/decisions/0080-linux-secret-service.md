@@ -17,7 +17,7 @@ documentation:
   id: ADR-0080
   kind: adr
   status: proposed
-  summary: "GNOME Keyring stays; oo7 and KeePassXC compared"
+  summary: "Proposed: GNOME Keyring stays the only provider; oo7 and KeePassXC compared"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -38,7 +38,7 @@ ADR-0023 decides which password manager the owner uses. This record decides whic
 
 The **KeePassXC password-manager decision stays unchanged**. An operating-system **Secret Service daemon** (`org.freedesktop.secrets`) and an XDG **Secret portal backend** (`org.freedesktop.impl.portal.Secret`) are different interfaces from KeePassXC's main database and browser extension. Replacing GNOME Shell does **not** force removal of the GNOME Keyring daemon.
 
-**Tested in a guest.** The [T-0032 verification](../../work/active/T-0032-niri-trial-session/ticket.md#vm-verification-and-laptop-handoff-2026-12-08) found the login collection unlocked before and after a new greetd session, and read back a dummy item through a new keyring daemon.
+**Tested in a guest.** The [T-0032 verification](../../work/active/T-0032-niri-trial-session/ticket.md#vm-verification-and-laptop-handoff-2026-12-08) found the login collection unlocked before and after a new greetd session, and read back a dummy item through a new keyring daemon. That run used a test patch that is not in `main`, so no committed test repeats it yet (gap C04 in [T-0078](../../work/active/T-0078-adr-review/ticket.md)).
 
 ## Proposed decision
 
@@ -56,6 +56,13 @@ Keep GNOME Keyring as the only running Secret Service on Niri. Never run two pro
 ## Acceptance criteria
 
 **P0 security gate (before changing keyring provider):** use fake secrets on a machine or VM that holds no real keyring. A disposable test user is not isolation: the pinned `services.oo7` module starts `oo7-daemon` from `default.target` for every user and enables its PAM hook on `login` (which greetd also uses); check exact pinned packages and `org.freedesktop.secrets` ownership, startup in a Niri session, greetd/PAM unlock after reboot, Secret portal requests, browser/VS Code/native application secret persistence, lock/suspend state and full rollback. [oo7 greetd report #516](https://github.com/linux-credentials/oo7/issues/516) was **closed in July 2026**; this does **not** prove every pinned Nix package version and greetd environment is safe. Do not test on the real KeePassXC database or migrate real GNOME keyring data without a backup and explicit approval.
+
+Rules carried over from ADR-0047:
+
+- Never let `oo7` migrate the real keyring silently, least of all on a first test.
+- Do not put the keyring migration and a greeter change into one step.
+- Test greetd's automatic unlock with the exact Nix package paths, `HOME`, `XDG_RUNTIME_DIR`, session activation and an encrypted keyring.
+- KeePassXC needs its database opened by hand, so its exposure and lifetime differ. It is not an automatic Secret portal replacement.
 
 **Reproducibility gate:** no package is allowed to silently replace the Secret provider or rewrite portal preferences. The chosen daemon, portal, PAM module, files and environment owner must be declared by Nix and verified with the actual session manager; `gnome-keyring` and `oo7-daemon` must not both claim `org.freedesktop.secrets`. With the pinned modules that is the default outcome: `services.oo7` does not turn gnome-keyring off (the niri and GNOME modules both default it on), and the niri portal config keeps routing Secret to gnome-keyring. A trial must switch the keyring off and reroute the Secret portal in the same generation, which is incompatible with keeping the GNOME fallback's keyring on that machine. Keep the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) gaps G18/G22 and [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) as the installation/retirement gate owners.
 

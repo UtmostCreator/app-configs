@@ -5,8 +5,8 @@ status: decided-unverified
 date: 2026-12-13
 platforms: [linux, nixos, macos, wsl]
 domain: operations
-areas: [ci, nix, release]
-permits: [pinned-verification, reviewed-release-candidates, hosted-builders]
+areas: [ci, nix, release, pinned-verification, reviewed-release-candidates, hosted-builders]
+permits: []
 forbids: [verification-lock-updates, release-selection-overrides, personal-workstation-pr-runners, implicit-activation]
 amends: [5]
 supersedes: []

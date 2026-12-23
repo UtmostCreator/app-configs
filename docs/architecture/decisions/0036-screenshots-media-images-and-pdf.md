@@ -17,14 +17,14 @@ documentation:
   id: ADR-0036
   kind: adr
   status: partly-decided
-  summary: "Flameshot, Preview, IINA and Paint.NET, by platform"
+  summary: "Personal Windows: Flameshot, Paint.NET; PDF: Edge, Preview; IINA on macOS; Linux is proposed"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions-2026-11-16-summarised"
     summary_by: agent
 ---
 
 # ADR-0036: Screenshots, media players, image editors and PDF apps per OS
-Status: partly-decided (Windows personal screenshots, macOS PDF and four exceptions are decided-unverified, owner 2026-11-16; the other rows are proposed) · Date: 2026-11-16 · Amends: ADR-0011 (the ShareX rejection reason, "Flameshot runs everywhere", is no longer true: no macOS cask) · Sources: tool-selection design round 3
+Status: partly-decided (Windows personal screenshots, macOS PDF and three exceptions are decided-unverified, owner 2026-11-16; the other rows are proposed) · Date: 2026-11-16 · Amends: ADR-0011 (the ShareX rejection reason, "Flameshot runs everywhere", is no longer true: no macOS cask) · Sources: tool-selection design round 3
 
 **Decision:** Flameshot and Paint.NET on personal Windows, Preview for PDF on macOS, Edge for PDF on Windows and IINA on macOS.
 
@@ -34,11 +34,11 @@ Status: partly-decided (Windows personal screenshots, macOS PDF and four excepti
 
 **Built so far:** macOS sets Preview as the PDF default (`set-default-browser-macos.sh`). Flameshot and Paint.NET are in the personal Windows manifest, run by hand ([ADR-0043](0043-windows-winget-app-manifests.md)). IINA is not declared. No real run is recorded for these picks.
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P1 · high complexity.** Durable screenshot destination configured. Flameshot and OBS staged. Save and reopen a laptop screenshot, then check sensitive-window exclusion and receiver-visible capture. Use a dummy vault for privacy checks. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
+**Laptop checks:** progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Use a dummy vault for privacy checks.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). Windows built-ins (Media Player on both profiles) are ADR-0020's.
 
-## Owner decisions (2026-11-16, quoted)
+## Owner decisions (2026-11-16, summarised)
 - Screenshots on Windows personal: Flameshot.
 - PDF on macOS: Preview.
 - O2: all native exceptions approved (here: Edge PDF on Windows, IINA on macOS, Paint.NET on Windows personal).
@@ -49,7 +49,7 @@ One status per row.
 | Job | L / M / Win | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
 | Screenshot, Linux | Flameshot on `linux-desktop`. `linux-niri` uses Niri's own capture (`config.kdl`), and Flameshot is only in the optional app bundle | see [ADR-0057](0057-wayland-screenshots-and-image-editing.md) | P+W | Pr | Record |
-| Screenshot, macOS (CM) | built-in Cmd+Shift+5 (cask removed: `docs/reference/app-catalog.md:28`, commit fb1d74e; nixpkgs has darwin builds; the real reason is ADR-0014 ruling out Nix GUI apps on macOS plus the removed cask) | CleanShot X | P+W | Pr | Record |
+| Screenshot, macOS (CM) | built-in Cmd+Shift+5 (cask removed in commit 7b12d56c, see the Flameshot row in `docs/reference/app-catalog.md`; nixpkgs has darwin builds; the real reason is ADR-0014 ruling out Nix GUI apps on macOS plus the removed cask) | CleanShot X | P+W | Pr | Record |
 | Screenshot, Windows P | Flameshot | ShareX | P | DU | By hand, with ADR-0043's `home.json` |
 | Screenshot, Windows W (OS, built in) | Snipping Tool (ADR-0021 R3 keeps W installs to a minimum) | none | W | Pr | Manual |
 | PDF, Linux | Brave (`nix/modules/home/default-apps.nix`) | Okular | P+W | Pr | Record |

@@ -17,32 +17,32 @@ documentation:
   id: ADR-0030
   kind: adr
   status: proposed
-  summary: "One Docker CLI, one engine per host, no Docker Desktop"
+  summary: "Proposed: one Docker CLI, one engine per host, no Docker Desktop"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
 # ADR-0030: Docker and containers: command line and engine per host
-Status: proposed (no row is owner-decided) · Date: 2026-11-16 · Amends: ADR-0003 and ADR-0011 (ADR-0011's Docker Desktop deferral becomes a discard) · Sources: tool-selection design round 3
+Status: proposed (no row is owner-decided) · Date: 2026-11-16 · Would amend: ADR-0003 and ADR-0011 (ADR-0011's Docker Desktop deferral would become a discard) · Sources: tool-selection design round 3
 
-**Proposal:** Home Manager supplies the Docker command line. Each host has one engine: the NixOS module on NixOS, the distro engine on other Linux, Colima on macOS and none on Windows itself. Docker Desktop is discarded.
+**Proposal:** Home Manager supplies the Docker command line. Each host has one engine: the NixOS module on NixOS, the distro engine on other Linux, Colima on macOS and none on Windows itself. Docker Desktop would be discarded on every host.
 
 **Why:** two engines on one machine conflict, and Docker Desktop adds licence terms.
 
-**Still open:** the owner has not accepted the rows. `linux-niri` has no container tools.
+**Still open:** the owner has not accepted the rows. Until then ADR-0011 keeps Docker Desktop deferred, and only WSL rules it out ([ADR-0003](0003-docker-on-wsl-one-engine-in-nixos.md)). `linux-niri` has no container tools.
 
 **Built ahead of the decision; the owner has not confirmed it.** The command line, buildx, the NixOS engine module and Colima on macOS are in the repo. An engine on a real WSL host is untested, and `linux-niri` has neither client nor engine.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). The WSL engine is ADR-0003's; the distro choice is ADR-0015's.
 
-## Decision
+## Proposed decision
 One status per row.
 
 | Job | Pick | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
-| CLI | Home Manager docker plus buildx on every host that imports `nix/modules/home/dev.nix` (all Unix hosts except `linux-niri`). The HM `docker` is the full package (CLI plus moby daemon binaries; dockerd resolves to moby), not only the CLI. Which copy runs: on the desktop the login fish puts ~/.nix-profile/bin before /run/current-system/sw/bin (verified for docker and fish; other hosts unverified, check with `type -a docker`), so the HM CLI talks to the NixOS or distro daemon; API version negotiation absorbs the skew. An allowlisted duplicate ([ADR-0078](0078-one-owner-per-binary.md)) | Podman CLI | P+W | Pr | Record |
-| compose, Linux | HM composeSupport: on the desktop the HM docker sets DOCKER_CLI_PLUGIN_DIRS to docker-compose-5.7.0 and `docker compose version` exits 0 (verified). The `wsl` profile's docker package also reports Compose 5.7.0 and exits 0, tested on the desktop ([T-0038 evidence](../../work/active/T-0038-colima-darwin-only/evidence/drvpaths.md)). A real WSL host is untested | none | P+W | Pr | Record |
+| CLI | Home Manager docker plus buildx on every host that imports `nix/modules/home/dev.nix` (all Unix hosts except `linux-niri`). The package also ships daemon binaries. On the desktop its CLI comes first and talks to the system's daemon; other hosts are unverified ([evidence](../../work/active/T-0038-colima-darwin-only/evidence/drvpaths.md#docker-command-line-on-the-desktop)). An allowlisted duplicate ([ADR-0078](0078-one-owner-per-binary.md)) | Podman CLI | P+W | Pr | Record |
+| compose, Linux | HM composeSupport, checked on the desktop for the desktop and `wsl` packages ([evidence](../../work/active/T-0038-colima-darwin-only/evidence/drvpaths.md)). A real WSL host is untested | none | P+W | Pr | Record |
 | docker-client (optional) | replace the full HM `docker` package with docker-client, which exists in the pin, so no daemon binaries ship from Home Manager | keep the full package | P+W | Pr | Deferred |
 | compose, macOS | brew docker-compose (`nix/modules/darwin/homebrew.nix`, reason stated); a possible duplicate if the Nix darwin docker also ships compose (unverified) | none | P+W | Pr | Record; verify (I-08) |
 | Engine, NixOS and NixOS-WSL | the NixOS module (ADR-0003) | Podman; rootless Docker | P+W | Pr | Record |
@@ -54,7 +54,7 @@ One status per row.
 | Discard | Docker Desktop; XAMPP. Laravel Herd on macOS is undeclared, so inventory it first | none | none | Pr | none |
 
 ## Consequences
-- ADR-0003 and ADR-0011 are amended in notes only; no engine changes.
+- Accepting this changes ADR-0003 and ADR-0011 in notes only; no engine changes.
 
 ## Open decisions
 

@@ -19,27 +19,27 @@ documentation:
   status: decided-unverified
   summary: "Reduce telemetry on personal PCs; never touch work PCs"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions-2026-11-16-quoted"
     summary_by: agent
 ---
 
 # ADR-0035: Windows telemetry: reduced on personal PCs, untouched on work PCs
 Status: decided-unverified (owner decision 2026-11-16. Built: the catalogue entries and their allowlist. Not built: device detection and every command that applies them) · Date: 2026-11-16 · Amends: ADR-0002, ADR-0010, ADR-0011, ADR-0019, ADR-0020 · Sources: T-0055, Microsoft Learn "Configure Windows diagnostic data in your organization" (https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization)
 
-**Decision:** The personal profile turns off a closed list of telemetry settings. The work profile changes none, and a managed PC is refused.
+**Decision:** The personal profile turns off a closed list of telemetry settings. The work profile changes none, and a managed PC is refused. Only 14 listed entries may be written today: inking and typing (U4), tips (U6), the DiagTrack service (S1) and six tasks (T1 to T4). The others are only reported.
 
 **Why:** The owner wants less telemetry at home. Changing it on an employer's PC is unsafe.
 
 **Still open:** Device detection and the elevated `-MachineWide` mode (T-0055 task T8), then check H3 on a real PC.
 
-Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (owner decision below). Builds on [ADR-0020](0020-windows-safe-settings-snapshot-first.md), which owns the snapshot, undo record, profile selector and catalogue; this ADR adds telemetry entries and a separate elevated `-MachineWide` mode. Amended by none yet.
+Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (owner decision below). Builds on [ADR-0020](0020-windows-safe-settings-snapshot-first.md), which owns the snapshot, undo record, profile selector and catalogue; this ADR adds telemetry entries and a separate elevated `-MachineWide` mode.
 
 ## Owner decisions (2026-11-16, quoted)
 - "disable all telemetry for home windows work profile must not touch it for now".
 - "allow 2 script option for telemetry or for this setup and be able to select during install". The selection is a required switch: the owner chose "Required switch" over an interactive prompt (`-SetupProfile personal|work`, ADR-0020).
 - 2026-11-16, asked "May -MachineWide and the NVIDIA profile step run before T-0047 closes?": "Yes, allow now". So `-MachineWide` may apply before T-0047 completes (ADR-0010 amended).
-- 2026-11-17 owner: the snapshot readers below are approved (O2).
-- 2026-11-17 owner (T-0055 T3 review; quoted in ADR-0020 "Owner decisions (2026-11-17)"): OQ0 "Verified only", OQ3 to OQ9 "Adopt all", OQ2 "Skip with notice". For this ADR: only entries marked executable in "Key expansion" are written; AllowTelemetry, MaxTelemetryAllowed and both Limit* values are recorded read-only; real-host apply and rollback verification (H3) is required. The machine Tags are approved by inference, recorded in ADR-0020 for the owner.
+- 2026-11-17 owner: asked whether this ADR may list the read-only readers (O2): "Yes, add them (Recommended)". They are in the [T-0055 spec](../../work/active/T-0055-windows-safe-settings/spec.md#closed-seams).
+- 2026-11-17 owner (T-0055 T3 review; quoted in ADR-0020 "Owner decisions (2026-11-17)"): OQ0 "Verified only", OQ3 to OQ9 "Adopt all", OQ2 "Skip with notice". For this ADR: only entries marked executable in "Key expansion" are written; AllowTelemetry, MaxTelemetryAllowed and both Limit* values are recorded read-only; real-host apply and rollback verification (H3) is required. Not confirmed by the owner: the machine Tags. An agent read them as approved; the question is in [ADR-0020](0020-windows-safe-settings-snapshot-first.md#open-decisions).
 
 ## Honesty about what is possible
 - Windows Home's minimum diagnostic level is Required. `AllowTelemetry=0` is honoured only on Enterprise, Education and Server (Microsoft Learn, link above).

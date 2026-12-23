@@ -12,7 +12,7 @@ documentation:
 
 # niri shell: Dux Modular Shell vs Noctalia v5
 
-**Installation/selection status:** [ADR-0013](../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) owns the shell decision and the [Niri desktop register](../platforms/nixos/niri-desktop-register.md) lists the components. Research on iNiR, Waybar and COSMIC on Niri is in the superseded [ADR-0045](../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md). This issue assessment is evidence for the Dux → Noctalia trial, **not** a permanent shell selection or proof that a reported issue remains open in the pinned release.
+**Installation/selection status:** [ADR-0013](../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) owns the shell decision and the [Niri desktop register](../platforms/nixos/niri-desktop-register.md) lists the components. Research on iNiR, Waybar and COSMIC on Niri, and a feature table for all five, is in [other shell candidates](niri-shell-other-candidates.md). This issue assessment is evidence for the Dux → Noctalia trial, **not** a permanent shell selection or proof that a reported issue remains open in the pinned release.
 
 ## 1. Status and provenance
 
@@ -25,7 +25,7 @@ Nothing in this note changes a decision.
 
 ## 2. Decision context (unchanged)
 
-- Trial Dux first after baseline recovery; move to Noctalia if Dux fails the acceptance criteria. [Shell decision](../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md)
+- Trial Dux first after baseline recovery, Noctalia second. Whether to stop when Dux passes is open. [Shell decision](../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md)
 - Vicinae stays the launcher.
 - Exactly one owner each for notifications, clipboard history, lock/idle and
   polkit authentication.
@@ -106,3 +106,45 @@ of this repo.
   is ever enabled. Still run the render check, since the machine is hybrid.
 - Relevance of Dux #4259 and Noctalia #5349 depends on external monitors, so
   the trial needs an external display attached (the plan mentions external DP-3).
+
+## 7. Strengths and risks from upstream documents (2026-11-22)
+
+Moved here from ADR-0045 on 2026-12-23. Read from upstream documents and not tested on this machine. What the trial may not switch on is in the [integration rules](../work/active/T-0032-niri-trial-session/ticket.md#shell-integration-rules-from-adr-0045).
+
+### Dux Modular Shell
+[GitHub](https://github.com/duxlabs-dev/dux-shell) · [Niri scratchpad/IPC](https://duxlabs.dev/docs/2.2/dms/keybinds-ipc) · [OmegaDock](https://duxlabs.dev/blog/v2-0-release)
+
+**Pros**
+- Multi-instance **OmegaDock** can appear on any edge as an icon dock or full-width taskbar; can host tray, workspace, media and plugin widgets beside pinned/running apps. Better flexibility than copying either Windows or macOS.
+- **Niri-specific scratchpads** provide a documented hide/show approach, and clicking a parked window in the dock, taskbar or launcher brings it back to the current workspace.
+- Strong developer-oriented feature reach: searchable running windows/files/commands; configurable window rules, IPC/CLI, plugins, control centre, notifications, lock/idle and widgets. A plugin lockfile can improve repeatability when verified.
+- Supports several compositors: switching from Niri later may preserve more of the shell configuration. Dux Labs also maintains companion projects such as Dux Files and an official/community plugin registry.
+- Particularly promising for a **power-user environment** with scripts and integrations instead of a basic fixed dock.
+
+**Cons / risks**
+- Integrated Quickshell/QML + Go stack and plugins enlarge the runtime and update surface. Rich features can introduce overlapping launcher, clipboard, lock and notification services.
+- Scratchpad hiding is **not native minimisation**: Niri overview/Alt+Tab may still expose parked windows, so test whether it feels natural and whether it violates window isolation expectations.
+- The shell may lose a shown window's scratchpad origin across shell restart; check recovery. The existing T-0032 trial also tracks a potentially serious monitor-reconnect lock-screen memory issue; its **current** state/version must be rechecked, not assumed open or fixed.
+- The repo's pinned integration/ownership split (NixOS module available versus desired Home Manager ownership) needs resolution before a permanent declarative installation.
+- More features and cross-compositor breadth may add regression surface; verify **the pinned version**, not just new upstream documentation.
+
+**Prefer if** hide/show, window rules, multiple configurable docks, scripting, plugins and a broad developer workflow outperform the alternatives in the real session.
+
+### Noctalia v5
+[GitHub](https://github.com/noctalia-dev/noctalia) · [Taskbar](https://docs.noctalia.dev/noctalia/v5.6.0/bar/widgets/taskbar/) · [Dock](https://docs.noctalia.dev/noctalia/v5.6.0/dock/)
+
+**Pros**
+- **Both a taskbar and an optional dock**, with pinned favourites, running-window tracking, active indicators, grouping and per-monitor settings. The dock supports auto-hide; the bar can auto-hide independently.
+- Current v5 taskbar docs explicitly support **left-click focus/cycle** and **middle-click close one window**; pinned-app controls are built in. Exact window identity handling for Niri has received upstream work.
+- More integrated daily desktop controls than the fallback: notifications/DND, network/Bluetooth, sound, brightness, wallpaper, session actions, tray and plugins. A coherent UI avoids maintaining many separate look-and-feel layers.
+- Native C++/Wayland/OpenGL ES runtime (not the older Quickshell-based Noctalia v4); TOML settings, IPC and hot reload can be evaluated for fast everyday use.
+- Multi-compositor compatibility, public documentation and an active community make Noctalia attractive beyond one specific Niri installation.
+
+**Cons / risks**
+- **Do not infer native Niri minimisation**: its docs describe minimise/restore on supporting compositors; Niri must be tested separately for an equivalent hide/show result.
+- Taskbar **pins are ignored when grouping by workspace** in the documented v5 taskbar configuration. This can conflict with a design combining persistent favourites and workspace-grouped running windows; the dock may be the better pinned surface.
+- GUI-managed runtime TOML/override state can drift from Nix/Home Manager configuration; define the authoritative owner and state export strategy.
+- The v5 runtime is a distinct architecture from v4; fresh regressions, plugin compatibility and migration reliability need live verification. Existing T-0032 flags locked-resume/hotplug and hybrid-GPU risk; verify against the exact installed version.
+- A good-looking dock does not guarantee that **close, hide, restore, per-window menu and multiple instance focus** all work as expected.
+
+**Prefer if** an integrated, polished and configurable Niri desktop with excellent **focus/close** taskbar actions is more useful than scratchpad minimisation or a very large plugin ecosystem.

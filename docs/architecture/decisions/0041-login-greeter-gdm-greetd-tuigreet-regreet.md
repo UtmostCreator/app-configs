@@ -5,19 +5,19 @@ status: proposed
 date: 2026-11-22
 platforms: [linux, nixos]
 domain: desktop
-areas: [desktop, greeter, login, session]
-permits: [gdm-during-trial, greetd-tuigreet-evaluation, greetd-regreet-evaluation, greetd-gtkgreet-evaluation, greeter-vm-test-first]
+areas: [desktop, greeter, login, session, gdm-during-trial, greetd-tuigreet-evaluation, greetd-regreet-evaluation, greetd-gtkgreet-evaluation, greeter-vm-test-first]
+permits: []
 forbids: [two-display-managers, greeter-change-on-live-desktop-without-approval, greeter-change-during-gnome-safety-trial]
 amends: []
 supersedes: []
 superseded_by: []
-related: [12, 13, 23, 38, 46, 47, 49, T-0029, T-0032]
+related: [12, 13, 23, 38, 46, 47, 49, 80, T-0029, T-0032]
 documentation:
   schema_version: 1
   id: ADR-0041
   kind: adr
   status: proposed
-  summary: "A text login that works without graphics"
+  summary: "Proposed: a tuigreet text login on Niri; GDM stays on the GNOME PC"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -32,13 +32,15 @@ Status: proposed (greetd with **tuigreet** is the first greeter of the GNOME-fre
 
 **Still open:** Built ahead of the decision; the owner has not confirmed it. `linux-niri` already uses tuigreet, and guest tests cover a rejected password, a login and a logout. The laptop still needs its own login and TTY recovery check.
 
-**Laptop delivery · 23 November 2026 · 67% (2/3) · P0 · medium complexity.** tuigreet launches the selected Niri package. Guest rejected a wrong password and returned to the greeter on logout. Repeat authentication, then TTY recovery on the laptop. Keep graphical greeter alternatives behind the working baseline. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
+**Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 
 **Components, owners and open gaps:** [Niri desktop register](../../platforms/nixos/niri-desktop-register.md). **GNOME dependency policy:** [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md).
 
-## Decision
+## Proposed decision
 
-1. **The GNOME-free niri install uses greetd + tuigreet from its first boot.** GDM brings GNOME Shell with it, so it cannot be the greeter of an install without the GNOME desktop (ADR-0012, owner direction 2026-11-22). tuigreet is chosen because the login prompt works in a text console and need not start another graphical compositor. Nothing is switched: it is that install's first greeter. It was VM-tested first (`nix/tests/niri-login.py`). The laptop has since booted this system; its login and TTY recovery checks are open.
+The owner ruled out the GNOME desktop on this install (ADR-0012), and so GDM. No owner answer names tuigreet. On 2026-11-20 the owner asked for a comparison of greeters (commit `1c00f856`), which is not a choice.
+
+1. **The GNOME-free niri install uses greetd + tuigreet from its first boot.** GDM brings GNOME Shell with it, so it cannot be the greeter of an install without the GNOME desktop (ADR-0012, owner direction 2026-11-22). tuigreet is proposed because the login prompt works in a text console and need not start another graphical compositor. Nothing is switched: it is that install's first greeter. It was VM-tested first (`nix/tests/niri-login.py`). The laptop has since booted this system; its login and TTY recovery checks are open.
 2. **Graphical alternatives:** compare **greetd + ReGreet** as the better-documented feature-rich GTK4/NixOS option against **greetd + gtkgreet** as the user-requested lean graphical alternative. Both require a greeter-only compositor such as Cage or Sway. Neither is selected; choose by real login, session-selection, accessibility, startup and recovery tests.
 3. **GDM remains active on the existing GNOME system**: it preserves a working login, keyring, accessibility and session integration there. The committed pilot host also still enables GDM; the niri-only host that replaces it does not ([ADR-0049](0049-niri-safest-staged-installation-order.md)).
 4. On the existing GNOME system, do not switch greeters or remove GNOME until a separate owner-approved, recoverable change has passed actual login/TTY/PAM tests. A functioning Niri session is not evidence that the greeter works after reboot.
@@ -59,18 +61,19 @@ Status: proposed (greetd with **tuigreet** is the first greeter of the GNOME-fre
 
 ## Comparison and acceptance rubric
 
-| Criterion | Weight | Gate |
-|---|---:|---|
-| Login reliability and recovery under graphical driver failure | 25 | P0 |
-| PAM, session lock, keyring / Secret service lifecycle | 20 | P0 |
-| Recovery without a second graphical session on the niri install; on the existing system, its GDM/GNOME fallback requirements | 15 | P0 |
-| Niri session registration, default selection, persistence | 15 | P0 |
-| Keyboard layouts, TTY usability, accessibility | 10 | P1; P0 where user needs login method |
-| Nix declarativity, easy rollback, independently scoped greeter | 10 | P0 |
-| Community, docs, optional graphical theming | 5 | P2 |
-| **Total** | **100** | P0 failure disqualifies regardless of score |
+| Criterion | Gate |
+|---|---|
+| Login reliability and recovery under graphical driver failure | P0 |
+| PAM, session lock, keyring / Secret service lifecycle | P0 |
+| Recovery without a second graphical session on the niri install; on the existing system, its GDM/GNOME fallback requirements | P0 |
+| Niri session registration, default selection, persistence | P0 |
+| Keyboard layouts, TTY usability, accessibility | P1; P0 where user needs login method |
+| Nix declarativity, easy rollback, independently scoped greeter | P0 |
+| Community, docs, optional graphical theming | P2 |
 
-**Selection rule:** Never choose from paper scores. Record real GPU, TTY and keyboard measurements. A visually superior greeter cannot win if a crashed compositor prevents login or there is no reliable rescue path. Check `greetd` session wrappers, environment/PATH injection and start `niri-session` rather than a bare unsupervised Niri process.
+A P0 failure disqualifies a greeter, whatever else it offers. No candidate was scored.
+
+**Selection rule:** Never choose from paper estimates. Record real GPU, TTY and keyboard measurements. A visually superior greeter cannot win if a crashed compositor prevents login or there is no reliable rescue path. Check `greetd` session wrappers, environment/PATH injection and start `niri-session` rather than a bare unsupervised Niri process.
 
 ## Required trial checks
 
@@ -89,7 +92,7 @@ Status: proposed (greetd with **tuigreet** is the first greeter of the GNOME-fre
 - [Official NixOS greetd guidance](https://wiki.nixos.org/wiki/Greetd) has a declarative ReGreet module (`services.displayManager.regreet` in the pinned nixpkgs; `programs.regreet` is the old name), whereas `gtkgreet` typically requires a custom Cage/Sway wrapper and session list. This is a **configuration/feature advantage**, not proof of better security.
 - [ReGreet upstream](https://github.com/rharish101/ReGreet) documents session remembering, user/session choices, power actions, styling, NixOS support, greeter-only Cage/Sway and demo mode. GTK/DBus startup delays can also affect it; compare actual boot/login latency with `gtkgreet` rather than asserting that only gtkgreet is affected.
 - **`tuigreet` remains first** because console access under a broken graphics stack has greater value than a themed graphical interface for this migration.
-- A **greetd + oo7** Secret Service combination adds a *separate* PAM unlock gate. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) and [ADR-0023](0023-password-managers-and-secrets-cli.md) now track oo7 independently of the greeter choice. Do not combine both migrations into one live cutover.
+- A **greetd + oo7** Secret Service combination adds a *separate* PAM unlock gate. [ADR-0080](0080-linux-secret-service.md) tracks oo7 independently of the greeter choice. Do not combine both migrations into one live cutover.
 - Use a greeter-specific, minimal compositor configuration with a working VT escape; do not inherit the user's full `home/dot_config/niri/config.kdl` or desktop-shell startup into the greeter session.
 
 ## Consequences and open choices

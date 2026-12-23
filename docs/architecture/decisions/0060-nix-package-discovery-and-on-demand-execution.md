@@ -6,7 +6,7 @@ date: 2026-12-08
 platforms: [linux, nixos]
 domain: developer-tools
 areas: [nix, packages, cli, productivity]
-permits: [indexed-package-discovery, on-demand-package-execution, pinned-package-resolution]
+permits: []
 forbids: [duplicate-package-ownership, unmanaged-package-installation, implicit-system-generation-changes]
 amends: [14]
 supersedes: []

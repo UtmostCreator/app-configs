@@ -5,19 +5,19 @@ status: partly-decided
 date: 2026-11-22
 platforms: [linux, nixos]
 domain: desktop
-areas: [desktop, compositor, shell, installation, session, migration]
-permits: [documented-niri-pilot, decision-inventory, staged-migration]
+areas: [desktop, compositor, shell, installation, session, migration, documented-niri-pilot, decision-inventory, staged-migration]
+permits: []
 forbids: [unapproved-live-cutover, assumed-shell-selection, duplicate-service-ownership, destructive-pilot-install-without-approval]
 amends: []
 supersedes: []
 superseded_by: []
-related: [6, 9, 12, 13, 21, 22, 23, 25, 26, 27, 28, 33, 36, 38, 40, 41, 45, 47, 48, 49, 50, 54, 71, T-0029, T-0030, T-0031, T-0032, T-0033, T-0042, T-0064, T-0075]
+related: [6, 9, 12, 13, 21, 22, 23, 25, 26, 27, 28, 33, 36, 38, 40, 41, 45, 47, 48, 49, 50, 54, 57, 71, 79, 80, T-0029, T-0030, T-0031, T-0032, T-0033, T-0042, T-0064, T-0075]
 documentation:
   schema_version: 1
   id: ADR-0046
   kind: adr
   status: partly-decided
-  summary: "Each desktop job has one owning program and configuration"
+  summary: "Proposed: each desktop job has one owning program and configuration; in use"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -26,13 +26,15 @@ documentation:
 # ADR-0046: One owner per Niri desktop component
 Status: partly-decided (the ownership rules below are in use; most permanent desktop components are still open) · Date: 2026-11-22 · Sources: ADR-0012/0013/0038/0041/0045; T-0029–T-0033; `docs/plans/niri-migration.md`, `docs/plans/niri-two-pc-pilot.md`, and the pilot Nix configuration.
 
-**Decision:** Each desktop function on Niri has exactly one owner. The [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) lists the owners and the open gaps. Listing a component there never selects it.
+**Proposal (in use, not confirmed by the owner):** Each desktop function on Niri has exactly one owner. The [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) lists the owners and the open gaps. Listing a component there never selects it.
 
 **Why:** Two notification services, lockers or clipboard histories running together break each other. One list also shows what is still undecided.
 
 **Still open:** The permanent desktop shell, launcher and clipboard-history provider, and gaps G01 to G43. Each is decided in its own ADR or ticket, not here.
 
-## Decision
+## Proposed decision
+
+No owner answer was found for these four rules. They only prevent duplicates, so following them is safe.
 
 1. **One owner per slot.** Notifications, tray, clipboard history, lock and idle, polkit, portals and each configuration path have one owner at a time. If the chosen shell provides a function, record that shell as its owner and remove the standalone duplicate.
 2. **The register never promotes a proposal.** It does not replace the reasons or acceptance criteria of the linked ADRs and tickets. If a component's owner ADR says `proposed` or `trial`, the register cannot turn that into `decided`. An empty choice (`—`) is not permission to install a guessed default.
@@ -56,7 +58,9 @@ This ADR approves no installation, shell selection or cutover.
 | Home folders | [ADR-0050](0050-nixos-niri-home-layout.md) |
 | Disk layout | [ADR-0038](0038-disko-nixos-anywhere-fresh-hosts.md), amended by ADR-0051: Btrfs is the future default, and `linux-niri` stays ext4 until physical acceptance |
 | Keyboard, apps and window actions | [ADR-0027](0027-launcher-clipboard-windows-input-macos-ux.md), [T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md) |
-| Screenshots, files and backup | [ADR-0036](0036-screenshots-media-images-and-pdf.md), [ADR-0028](0028-files.md), [ADR-0033](0033-communication-sync-notes-and-backup.md) |
+| Screenshots, file managers and backup | [ADR-0057](0057-wayland-screenshots-and-image-editing.md), [ADR-0079](0079-file-managers-by-platform.md), [ADR-0033](0033-communication-sync-notes-and-backup.md) |
+| Media, disk and archive tools | [ADR-0036](0036-screenshots-media-images-and-pdf.md), [ADR-0028](0028-files.md) |
+| Password storage for applications (Secret Service) | [ADR-0080](0080-linux-secret-service.md) |
 | Acceptance evidence | [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) |
 
 ## Moved content

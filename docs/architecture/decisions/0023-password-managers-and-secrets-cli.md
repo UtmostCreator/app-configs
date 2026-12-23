@@ -19,7 +19,7 @@ documentation:
   status: partly-decided
   summary: "KeePassXC first, Bitwarden allowed, `op` for developer secrets"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decisions-2026-11-16-quoted"
     summary_by: agent
 ---
 
@@ -34,16 +34,16 @@ Status: partly-decided (personal vault, Bitwarden and the personal op decisions 
 
 **Built so far:** KeePassXC is declared on both Linux desktops and is in the personal Windows manifest. `op` is declared on macOS and on Linux hosts that import `dev.nix`, which excludes `linux-niri`.
 
-**Laptop delivery · 23 November 2026 · 67% (2/3) · P0 before data · high complexity.** KeePassXC in base. Restored disposable vault opened. Open a representative restored vault from independent storage. Keep recovery credentials out of the repo and installation logs. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Keep recovery credentials out of the repo and out of installation logs.
 
-Amended by ADR-0039 (2026-11-20): the Windows work profile may use KeePassXC, with Bitwarden allowed; install by hand.
+Amended by ADR-0039 (2026-11-20): the Windows work profile may use KeePassXC, with Bitwarden allowed; install by hand. The owner has not confirmed that this includes work PCs.
 
 Amended by ADR-0080 (2026-12-22): it holds the Linux Secret Service comparison that was here.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md).
 
 ## Owner decisions (2026-11-16, quoted)
-- Vault: KeePassXC primary; "keepass or Bitwarden Password manager must be allowed"; "op for dev secrets".
+- Vault: KeePassXC primary (a summary; the quoted words do not rank the two); "keepass or Bitwarden Password manager must be allowed"; "op for dev secrets".
 
 ## Decision
 One status per row.
@@ -54,9 +54,10 @@ One status per row.
 | Bitwarden allowed on every OS | installed by hand on any OS; declared nowhere | none | P | DU | Manual |
 | op (personal) | Nix on Linux and WSL hosts that import `nix/modules/home/dev.nix` (not `linux-niri`) / cask 1password-cli (state its reason, or move to Nix, unverified) / none | bw; keepassxc-cli | P | DU | Record |
 | op (work) | the CLI is installed; the account belongs to the employer | bw; keepassxc-cli | W | Pr | Record |
-| Work vault | Windows: KeePassXC, Bitwarden allowed, decided in [ADR-0039](0039-windows-work-password-manager.md). Other work hosts: none | 1Password Business; Bitwarden Enterprise | W | Windows: see ADR-0039. Others: Pr (unknown: employer policy) | Manual on Windows |
+| Work vault | Windows: KeePassXC, Bitwarden allowed, not confirmed by the owner for work PCs, see [ADR-0039](0039-windows-work-password-manager.md). Other work hosts: none | 1Password Business; Bitwarden Enterprise | W | Windows: see ADR-0039. Others: Pr (unknown: employer policy) | Manual on Windows |
 
 ## Consequences
+- The vault and its key file stay out of git. [ADR-0033](0033-communication-sync-notes-and-backup.md) requires backups that leak no secrets into the repo, and [ADR-0039](0039-windows-work-password-manager.md) says the same for Windows work PCs.
 - 1Password desktop stays deferred (ADR-0011).
 - The macOS vault row waits for a T-0042 group (ADR-0021 P5b).
 

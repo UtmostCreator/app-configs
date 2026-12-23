@@ -5,8 +5,8 @@ status: proposed
 date: 2026-12-23
 platforms: [linux, nixos, macos, wsl]
 domain: developer-tools
-areas: [nix, command-output, development]
-permits: [interactive-build-renderer, pinned-home-manager-package]
+areas: [nix, command-output, development, interactive-build-renderer, pinned-home-manager-package]
+permits: []
 forbids: [implicit-nix-command-wrapping, renderer-as-build-result]
 amends: []
 supersedes: []
@@ -17,7 +17,7 @@ documentation:
   id: ADR-0087
   kind: adr
   status: proposed
-  summary: "Use nix-output-monitor on demand and trial it on Niri"
+  summary: "Proposed: nix-output-monitor on demand, with a trial on Niri"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -76,4 +76,3 @@ An interactive user can switch to native Nix by changing the command prefix. Kee
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Add it permanently to Niri? | Decide after an on-demand trial | Integrated Niri can stay small until the build view proves useful there. |
-| Use it by default in `sys-update`? | Keep native progress as the default under ADR-0052 | The updater needs a dependable result even without an interactive terminal or a renderer. |

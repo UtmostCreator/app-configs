@@ -12,5 +12,7 @@ case " $* " in
       exit 1
     fi
     [ -z "${STUB_CHEZMOI_STATUS:-}" ] || cat "$STUB_CHEZMOI_STATUS" ;;
+  *" apply "* | *" init "*) ;;   # logged above; the tests read the log
+  *) echo "chezmoi stub: unexpected call: $*" >&2; exit 64 ;;
 esac
 exit 0

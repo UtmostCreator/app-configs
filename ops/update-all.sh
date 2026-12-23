@@ -158,6 +158,10 @@ DRY_RUN=0
 DIFF_INCOMPATIBLE=()   # the flags given that --selection-diff refuses
 [[ "${NO_CLEANUP:-0}" == 1 ]] && DO_CLEANUP=0
 
+# Started from a Git hook or `rebase --exec`, these would send every Git command
+# below, also the one that fills the private copy, to that other repository.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_PREFIX
+
 STATE_DIR="$(sys_update_state_dir)"
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 LOCK_OWNED=0   # 1 only once this process has taken the lock itself

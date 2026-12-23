@@ -2606,3 +2606,13 @@ STUB
   [ ! -e "$SYS_UPDATE_STATE_DIR/runs/20200101T000000Z-1.log" ]
   [ -e "$SYS_UPDATE_STATE_DIR/runs/20200102T000000Z-1.log" ]
 }
+
+@test "an inherited GIT_DIR (a hook, rebase --exec) does not send the update to another repository" {
+  local other="$BATS_TEST_TMPDIR/other"
+  git init -q "$other"; echo a >"$other/f"; git -C "$other" add f; git -C "$other" commit -q -m one
+  echo b >"$other/f"
+  GIT_DIR="$other/.git" GIT_INDEX_FILE="$other/.git/index" run_update
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(git -C "$other" status --porcelain)" = " M f" ]
+  [ "$(git -C "$other" rev-list --count HEAD)" = 1 ]
+}

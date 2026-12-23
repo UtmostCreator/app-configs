@@ -106,13 +106,12 @@ log "code CLI: $code_bin"
 
 installed="$("$code_bin" --list-extensions 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)"
 missing=()
-for extension in "${extensions[@]}"; do
-  # tr rather than a bash 4 case expansion: install.sh runs this with macOS's bash 3.2.
-  lower_extension="$(printf '%s' "$extension" | tr '[:upper:]' '[:lower:]')"
-  if ! grep -Fxq "$lower_extension" <<<"$installed"; then
-    missing+=("$extension")
-  fi
-done
+i=0
+# tr rather than a bash 4 case expansion: install.sh runs this with macOS's bash 3.2.
+while IFS= read -r lower_extension; do
+  [[ $'\n'"$installed"$'\n' == *$'\n'"$lower_extension"$'\n'* ]] || missing+=("${extensions[$i]}")
+  i=$((i + 1))
+done < <(printf '%s\n' "${extensions[@]}" | tr '[:upper:]' '[:lower:]')
 
 if (( ${#missing[@]} == 0 )); then
   log "all ${#extensions[@]} curated extensions already installed"

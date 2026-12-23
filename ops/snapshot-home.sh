@@ -91,6 +91,7 @@ missing_count=0
   printf '\n## Copied files\n'
 } > "$MANIFEST"
 
+last_dir=""
 while IFS= read -r rel; do
   [[ -z "$rel" ]] && continue
   managed_count=$((managed_count + 1))
@@ -101,7 +102,7 @@ while IFS= read -r rel; do
     continue
   fi
   dst="$SNAPSHOT_DIR/$rel"
-  mkdir -p "$(dirname "$dst")"
+  if [[ "${dst%/*}" != "$last_dir" ]]; then last_dir="${dst%/*}"; mkdir -p "$last_dir"; fi
   if cp -a "$src" "$dst"; then
     copied_count=$((copied_count + 1))
     printf -- '- %s\n' "$rel" >> "$MANIFEST"

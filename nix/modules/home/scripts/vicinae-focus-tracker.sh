@@ -15,16 +15,16 @@ mkdir -p "$state_dir" 2>/dev/null || true
 
 while :; do
   if json="$(wb_list)"; then
+    # One jq gives the file name (the window class) and the id: this loop runs
+    # four times a second.
     focused="$(printf '%s' "$json" | jq -r '
-      .[] | select(.has_focus == true) | [(.wm_class // ""), (.id | tostring)] | @tsv
-    ' 2>/dev/null | head -1)"
-    if [ -n "$focused" ]; then
-      wm_class="$(printf '%s' "$focused" | cut -f1)"
-      id="$(printf '%s' "$focused" | cut -f2)"
-      if [ -n "$wm_class" ] && [ -n "$id" ]; then
-        key="$(printf '%s' "$wm_class" | tr '[:upper:]' '[:lower:]' | sed 's#[^A-Za-z0-9._-]#_#g')"
-        printf '%s' "$id" > "$state_dir/$key" 2>/dev/null || true
-      fi
+      first(.[] | select(.has_focus == true))
+      | [((.wm_class // "") | ascii_downcase | gsub("[^a-z0-9._-]"; "_")), (.id | tostring)] | @tsv
+    ' 2>/dev/null)"
+    key="${focused%%$'\t'*}"
+    id="${focused#*$'\t'}"
+    if [ -n "$key" ] && [ -n "$id" ]; then
+      printf '%s' "$id" > "$state_dir/$key" 2>/dev/null || true
     fi
   fi
   sleep 0.25

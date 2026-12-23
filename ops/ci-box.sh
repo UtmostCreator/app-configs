@@ -14,7 +14,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 files="$(mktemp -d "${TMPDIR:-/tmp}/ci-box.XXXXXX")"
 trap 'rm -rf "$files"' EXIT
 printf 'ID=ubuntu\nID_LIKE=debian\nNAME="Ubuntu"\nVERSION_ID="24.04"\n' >"$files/os-release"
-: >"$files/utc"
+mkdir -p "$files/zoneinfo/Etc"
+: >"$files/zoneinfo/Etc/UTC"   # an empty zone file means UTC
 
 box=(bwrap --die-with-parent --dev-bind / / --tmpfs /etc)
 # Names, network and Nix need these few files. On NixOS they are links.
@@ -22,13 +23,7 @@ for name in passwd group hosts nsswitch.conf resolv.conf ssl nix; do
   [[ ! -e "/etc/$name" ]] || box+=(--ro-bind "$(readlink -f "/etc/$name")" "/etc/$name")
 done
 box+=(--ro-bind "$files/os-release" /etc/os-release
-  --symlink /usr/share/zoneinfo/Etc/UTC /etc/localtime
-  --tmpfs /run --tmpfs /home)
-# Outside NixOS, /usr holds the programs themselves and its own time zone files.
-if [[ ! -e /usr/share/zoneinfo/Etc/UTC ]]; then
-  box+=(--tmpfs /usr --ro-bind /usr/bin /usr/bin
-    --dir /usr/share/zoneinfo/Etc --ro-bind "$files/utc" /usr/share/zoneinfo/Etc/UTC)
-fi
+  --symlink "$files/zoneinfo/Etc/UTC" /etc/localtime --tmpfs /run --tmpfs /home)
 # A linked worktree keeps its Git data in the main repository.
 git_dir="$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd -P)"
 for dir in "$git_dir" "$ROOT" "$HOME" "$files"; do

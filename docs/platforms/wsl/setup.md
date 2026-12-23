@@ -24,6 +24,31 @@ Runbook for the path verified on a real PC (2026-11-16): NixOS-WSL on Windows 11
 
 Profile `wsl`: the shared CLI and dev modules (`nix/modules/common`, `nix/modules/home`); no GUI module, no Windows-side management. macOS and WSL share one `flake.lock` (same tool versions once both pull the same commit). Home Manager output: `wsl-nixos` on NixOS-WSL (`ops/detect-host.sh --hm-attr`), `wsl` on Ubuntu.
 
+## Daily use
+
+Run these in Windows PowerShell:
+
+| To | Command |
+| --- | --- |
+| Open NixOS | `wsl -d NixOS`, then `cd ~` |
+| See what is running | `wsl --list --verbose` |
+| Stop NixOS only | `wsl --terminate NixOS` |
+| Stop every distro and free the memory | `wsl --shutdown` |
+
+Save your work before you stop a distro: open programs in it end at once.
+
+Every `sudo`, `systemctl` and `sys-*` command in these guides runs **inside NixOS**. If the prompt starts with `PS C:\`, or you see "Sudo is disabled on this machine", you are still in Windows. Open NixOS first; leave the Windows `sudo` setting off. Inside NixOS, `sudo` asks for your NixOS password.
+
+To update, inside NixOS:
+
+1. `sys-update --dry-run` shows the steps. `sys-update --selection-diff` lists what would change with the current lock file. Neither changes anything.
+2. `sys-update` fetches newer versions, builds them, shows the changes and asks before it activates them.
+3. `sys-readiness` checks the result.
+
+> **Warning, after a long break.** Overdue weekly jobs run as soon as NixOS starts. On a system set up before 2026-12-23, one of them deletes rollback versions older than 14 days. To fix it, inside NixOS: update the repository, preview with `sudo bash ~/app-configs/ops/system-setup.sh`, then run it again with `--apply`. The next `sys-update` fixes the same timer for your user. Details: [T-0079](../../work/active/T-0079-safe-rollback-generations/ticket.md).
+
+Back up before a risky change: [restore points](windows-and-wsl.md#restore-points).
+
 ## Before you start
 
 - Windows 11, Git for Windows and winget. winget stays manual; the bootstrap installs chezmoi, gitleaks, and lefthook (user scope).
@@ -98,7 +123,7 @@ The WSL2 section of sys-readiness checks:
 
 | Check | Fix |
 | --- | --- |
-| systemd is PID 1 | `[boot] systemd=true`, then `wsl --shutdown` |
+| systemd is PID 1 | Set `systemd=true` under `[boot]` in `/etc/wsl.conf`, then `wsl --shutdown` (install refuses WSL2 without systemd) |
 | repo on the Linux filesystem | re-clone under `~` |
 | `node`/`npm`/`npx`/`pnpm` not resolving to Windows copies | run `sys-update`; or uninstall Windows Node |
 | WSL2, not WSL1 (`ops/detect-host.sh --wsl-version`) | `wsl --set-version <distro> 2` (install refuses WSL1) |
@@ -161,7 +186,7 @@ Shared: fish (default) and zsh configs, starship, atuin, fzf, zoxide, tmux, git 
 | SSH key passphrase | Keychain (`ssh-add --apple-use-keychain`) | one agent per boot via `keychain` (Nix), passphrase asked about once per 8 hours (`APP_CONFIGS_SSH_KEY_LIFETIME`) |
 | Docker daemon | Colima VM | One engine: NixOS `virtualisation.docker`, enabled with `sudo ENABLE_DOCKER=1 sys-setup --apply` (unverified on WSL; [`windows-and-wsl.md`](windows-and-wsl.md#docker)). Docker Desktop's WSL integration is a second daemon: not supported. |
 | Opening URLs and files (`gh auth login`, `open .`) | `open` | `wsl-open` (Windows `explorer.exe`); fish sets `BROWSER=wsl-open` and `open` on WSL2. Replaces `wslview`, which nixpkgs dropped |
-| VS Code | macOS app | Windows app + Remote WSL; `code .` from the WSL shell. User settings live on the Windows side (`%APPDATA%\Code\User`) and sync via Settings Sync; chezmoi does not write `~/.config/Code` on WSL because nothing reads it |
+| VS Code | macOS app | Windows app + Remote WSL; `code .` from the WSL shell. User settings live on the Windows side (`%APPDATA%\Code\User`) and sync via Settings Sync; the installer does not install extensions from WSL; chezmoi does not write `~/.config/Code` on WSL because nothing reads it |
 | PHP / Composer | Nix, but Laravel Herd may shadow them | Nix |
 | Laravel Herd (`.test` sites, Valet CA) | Herd app | no equivalent; `ws` launchers skip Herd. Use `php artisan serve` or Sail |
 | AI login-expiry alert | desktop notification | Windows toast via `powershell.exe`, and logged to the journal |

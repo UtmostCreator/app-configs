@@ -138,7 +138,7 @@ Earlier T-0047 commits (`git log --oneline --grep T-0047`; 846f7dc is T-0052/ADR
 
 Related commits that do not carry the id in the subject (found by subject, before 846f7dc): f9de009 (NixOS-WSL module and wsl-nixos home output), 6ceea7b (one fail-closed Home Manager output helper), bfa3272 (sys-setup wiring with dry-build and exact restore), 571f1b6 (system tools for install on NixOS-WSL), c87ac4d (ADR-0015, T-0051, T-0050 findings), e9549bf and 2e5511c (T-0051: personal-data guard script, installer in bootstrap step C).
 
-Findings (issues met during the setup, with status and owner): [findings.md](findings.md). Evidence: [evidence/final-run-2026-11-16.md](evidence/final-run-2026-11-16.md) (includes the final health check), with the H1 files it builds on. Commit-message audit of the published commits: [evidence/commit-traceability-audit-2026-11-16.md](evidence/commit-traceability-audit-2026-11-16.md).
+Findings (issues met during the setup, with status and owner): [findings.md](findings.md). Evidence: [evidence/final-run-2026-11-16.md](evidence/final-run-2026-11-16.md) (includes the final health check), with the H1 files it builds on. Commit-message audit of the published commits: [evidence/commit-traceability-audit-2026-11-16.md](evidence/commit-traceability-audit-2026-11-16.md). Restore test: [evidence/wsl-restore-test-2026-12-23.md](evidence/wsl-restore-test-2026-12-23.md).
 
 Open after the final run (details and owners: evidence file, same heading):
 

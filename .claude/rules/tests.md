@@ -13,7 +13,7 @@ Read its "Naming a test" section before you add a test.
 ## Run
 
 - Full suite: `mise run test:bash`. It gives the tests a scratch `HOME`, their own tmux sockets and guard wrappers.
-- Some tests only: `bash ops/run-bats.sh -f '<name regex>'`. A file path adds to the full suite; it does not narrow it.
+- Some tests only: `bash ops/run-bats.sh -f '<name regex>'`. Add `tests/bash/<name>.bats` to load only that file: about 1 second instead of 11.
 - Calling `bats` directly skips that isolation. Do it only for tests that make their own `HOME`.
 
 ## Write

@@ -91,6 +91,29 @@ roots=(tests/bash ops/projects/logging/test)
 args=()
 files=("${roots[@]}")
 
+# takes_value OPTION: true for a Bats option whose value is the next argument.
+takes_value() {
+    case "$1" in
+            -f | --filter | --negative-filter | --filter-status | --filter-tags | \
+            -F | --formatter | --report-formatter | -o | --output | -j | --jobs | \
+            --code-quote-style | --line-reference-format | --gather-test-outputs-in | \
+            --parallel-binary-name | --tempdir) return 0 ;;
+    esac
+    return 1
+}
+
+# Named .bats files replace the full list. Loading every suite takes about 10 s.
+named=() rest=() skip_value=0
+for arg in "$@"; do
+    if (( skip_value )); then skip_value=0; rest+=("$arg"); continue; fi
+    if takes_value "$arg"; then skip_value=1; fi
+    if [[ "$arg" == *.bats && "$arg" != -* ]]; then named+=("$arg"); else rest+=("$arg"); fi
+done
+if (( ${#named[@]} )); then
+    files=("${named[@]}")
+    set -- ${rest[@]+"${rest[@]}"}
+fi
+
 IN_FILE_MIN_JOBS=12
 jobs="${RUN_BATS_JOBS:-}"
 if [[ -z "$jobs" ]]; then
@@ -107,8 +130,9 @@ if [[ "$user_jobs" == 0 && "$jobs" =~ ^[0-9]+$ && "$jobs" -gt 1 ]] \
     # rest in the order bats would use. A name that no longer exists fails
     # loudly, so the list cannot rot unnoticed.
     SLOW_FIRST=(selection selection-diff update-all-apply install-selection)
-    files=()
+    (( ${#named[@]} )) || files=()
     for root in "${roots[@]}"; do
+        (( ! ${#named[@]} )) || break
         if [[ "$root" != tests/bash ]]; then
             files+=("$root")
             continue
@@ -219,10 +243,7 @@ for arg in "$@"; do
     fi
     case "$arg" in
         -c | --count | -h | --help | -v | --version) timings_dir=""; break ;;
-        -f | --filter | --negative-filter | --filter-status | --filter-tags | \
-        -F | --formatter | --report-formatter | -o | --output | -j | --jobs | \
-        --code-quote-style | --line-reference-format | --gather-test-outputs-in | \
-        --parallel-binary-name | --tempdir) skip_value=1 ;;
+        *) if takes_value "$arg"; then skip_value=1; fi ;;
     esac
 done
 timing_args=()

@@ -95,6 +95,17 @@ grep -q "email = bats@example.invalid" "$HOME/.gitconfig" || exit 8'
     [ "$status" -eq 4 ]
 }
 
+@test "run-bats: a named .bats file replaces the suite list, and an option value is not a file" {
+    stub bats 'echo "bats-stub $*"'
+    run env PATH="$STUB" bash "$SCRIPT" -f 'not a file.bats' tests/bash/doctor.bats --timing
+    [ "$status" -eq 0 ]
+    [ "$output" = "bats-stub tests/bash/doctor.bats -f not a file.bats --timing" ] || { echo "$output"; return 1; }
+
+    stub parallel 'echo "GNU parallel 20260822"'
+    run env PATH="$STUB" RUN_BATS_JOBS=16 bash "$SCRIPT" tests/bash/doctor.bats tests/bash/selection.bats
+    [ "$output" = "bats-stub --jobs 16 tests/bash/doctor.bats tests/bash/selection.bats" ] || { echo "$output"; return 1; }
+}
+
 @test "run-bats: parallel mode -> every suite listed once, SLOW_FIRST files first, job count from nproc or RUN_BATS_JOBS" {
     stub bats 'echo "bats-stub $*"'
     stub parallel 'echo "GNU parallel 20260822"'

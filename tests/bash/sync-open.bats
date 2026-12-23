@@ -20,7 +20,16 @@ setup() {
     export CALLS="$BATS_TEST_TMPDIR/calls"
     : >"$CALLS"
 
-    printf '#!/usr/bin/env bash\necho "systemctl $*" >>"$CALLS"\nexit 0\n' >"$STUBS/systemctl"
+    # The two calls the script may make; SERVICE_DOWN=1 is a stopped service.
+    cat >"$STUBS/systemctl" <<'EOF'
+#!/usr/bin/env bash
+echo "systemctl $*" >>"$CALLS"
+case "$*" in
+  "--user is-active --quiet syncthing.service") [ "${SERVICE_DOWN:-0}" = 0 ] || exit 3 ;;
+  "--user start syncthing.service") ;;
+  *) echo "systemctl stub: unexpected call: $*" >&2; exit 64 ;;
+esac
+EOF
     printf '#!/usr/bin/env bash\necho "xdg-open $*" >>"$CALLS"\n' >"$STUBS/xdg-open"
     # curl prints CURL_CODE (default 200) as %{http_code} when CURL_OK=1, else
     # "000" and exit 7 (connection failure), like the real tool.
@@ -46,6 +55,16 @@ setup() {
     [ $((SECONDS - start)) -le 6 ]
     [[ "$output" == *"not ready after 2s"* ]]
     ! grep -q xdg-open "$CALLS"
+}
+
+@test "a stopped service is started before the UI opens, a running one is left alone" {
+    SERVICE_DOWN=1 CURL_OK=1 run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ "$(sed -n '2p;$p' "$CALLS")" = $'systemctl --user start syncthing.service\nxdg-open http://127.0.0.1:8384/' ]
+    : >"$CALLS"
+    CURL_OK=1 run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    ! grep -q 'user start' "$CALLS"
 }
 
 @test "rejects a non-numeric timeout" {

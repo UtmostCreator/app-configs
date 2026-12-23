@@ -157,12 +157,16 @@ setup() {
   ! grep -q "got=typed" "$UI_LOG_FILE"
 }
 
+# A step that ends when TEXT is in FILE, or after 5 s: a fixed time is too short
+# on a busy computer. Used as: bash -c "$WAIT_FOR_TEXT" _ FILE TEXT
+WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.05; done; exit 1'
+
 @test "a long step shows it is still running and how to follow it" {
   run bash -c '
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"
     UI_PROGRESS=1 UI_TICK=0.05
-    ui_run "home-manager" sleep 0.3
-  ' _ "$REPO_ROOT" "$UI_LOG_FILE"
+    ui_run "home-manager" bash -c "$3" _ "$4" "tail -f " >"$4" 2>&1; rc=$?; cat "$4"; exit "$rc"
+  ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$WAIT_FOR_TEXT" "$BATS_TEST_TMPDIR/shown"
   [ "$status" -eq 0 ]
   [[ "$output" == *"home-manager"*"running"* ]]
   [[ "$output" == *"tail -f "*"sys-update-step."* ]]
@@ -273,7 +277,8 @@ setup() {
 
 @test "without a terminal a long step prints a plain line, and leaves nothing running" {
   run --separate-stderr bash -c 'source "$1/ops/lib/update-ui.sh"; ui_init ""; UI_TICK=0.05 UI_HEARTBEAT=0
-    ui_run "host build" sleep 0.2; ui_ok "host build" ready' _ "$REPO_ROOT"
+    exec 3>&2; ui_run "host build" bash -c "$2" _ "$3" "still running" 2>"$3"; cat "$3" >&3; ui_ok "host build" ready' \
+    _ "$REPO_ROOT" "$WAIT_FOR_TEXT" "$BATS_TEST_TMPDIR/shown"
   [ "$status" -eq 0 ]
   [[ "$stderr" == *"INFO  host build"*"still running, 0:0"* ]]
   [[ "$output" != *"still running"* && "$output$stderr" != *$'\033'* && "$output$stderr" != *$'\r'* ]]

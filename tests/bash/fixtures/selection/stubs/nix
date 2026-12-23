@@ -23,7 +23,8 @@ case "${1:-}" in
   --version) echo 'nix (stub) 0'; exit 0 ;;
   show-config) echo 'experimental-features = nix-command flakes'; exit 0 ;;
   eval) ;;
-  *) exit 0 ;;
+  build | flake | profile | run | store) exit 0 ;;   # logged above; the tests read the log
+  *) echo "nix stub: unexpected call: $*" >&2; exit 64 ;;
 esac
 attr="" override="" file=""
 shift

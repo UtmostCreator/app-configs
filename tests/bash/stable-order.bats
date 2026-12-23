@@ -13,6 +13,9 @@ setup() {
         i=$((i + 1))
         printf '{"timestamp":%s000000000,"duration":100000000,"exit":0,"command":"%s","session":"s"}\n' "$((1760000000 + i))" "$cmd"
     done >"$H"
+    # A failed, mistyped subcommand: the report names the closest real one, and
+    # several are equally close.
+    printf '{"timestamp":1760000100000000000,"duration":100000000,"exit":1,"command":"git ad","session":"s"}\n' >>"$H"
 }
 
 # same_for_every_seed <history-report.py>: 0 when three hash seeds give one report.
@@ -32,10 +35,9 @@ same_for_every_seed() {
     grep -q '"git status"' "$BATS_TEST_TMPDIR/1/report.json"
 }
 
-@test "seeded: a report that prints a set in its own order is caught" {
-    sed 's/"sources": \[\], /"sources": [], "bad": list({"a", "b", "c", "d", "e", "f"}), /' \
-        "$REPO_ROOT/ops/history-report.py" >"$BATS_TEST_TMPDIR/bad.py"
-    grep -q '"bad": list' "$BATS_TEST_TMPDIR/bad.py"
+@test "seeded: the fault fixed in 43b69c1b, a tie decided by set order, is caught" {
+    sed 's/return min(sorted(vocab), /return min(vocab, /' "$REPO_ROOT/ops/history-report.py" >"$BATS_TEST_TMPDIR/bad.py"
+    grep -q 'return min(vocab, ' "$BATS_TEST_TMPDIR/bad.py"
     run same_for_every_seed "$BATS_TEST_TMPDIR/bad.py"
     [ "$status" -eq 1 ]
 }

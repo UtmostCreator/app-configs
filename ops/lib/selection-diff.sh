@@ -361,7 +361,7 @@ selection_diff_collect() {
   fi
   # Strict: no lenient fallback; selection_facts prints its reasons to stdout
   # and the Nix error to stderr, and stdout here must stay clean.
-  selection_facts >"$w/facts.out" || rc=$?
+  selection_facts together >"$w/facts.out" || rc=$?
   if ((rc != 0)); then
     [[ -s "$w/facts.out" ]] && sed 's/^/selection-diff: /' "$w/facts.out" >&2
     _sd_err "the declared state could not be evaluated"

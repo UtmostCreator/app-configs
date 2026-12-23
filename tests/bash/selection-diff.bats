@@ -369,6 +369,25 @@ mac_personal() {
     [[ "$stderr" == *"unknown key 'bogus'"* ]]
 }
 
+@test "the preview evaluates the groups and the declared state at the same time" {
+    install_gen committed
+    mv "$STUBS/nix" "$STUBS/nix-real"
+    # An evaluation answers only after a second one has started.
+    cat >"$STUBS/nix" <<'SH'
+#!/usr/bin/env bash
+if [[ "$1" == eval ]]; then
+    d="$(dirname "$0")/evals"; mkdir -p "$d"; : >"$d/$$"
+    for ((i = 0; i < 50; i++)); do n=("$d"/*); ((${#n[@]} > 1)) && break; sleep 0.02; done
+    ((${#n[@]} > 1)) || { echo "only one evaluation ran" >&2; exit 1; }
+fi
+exec "$0-real" "$@"
+SH
+    chmod +x "$STUBS/nix"
+    sd --selection-diff
+    [[ "$stderr" != *"only one evaluation ran"* ]] || { echo "$stderr"; return 1; }
+    [ "$status" -eq 0 ]
+}
+
 @test "nix missing: exit 1 with a clear message" {
     install_gen committed
     rm "$STUBS/nix"

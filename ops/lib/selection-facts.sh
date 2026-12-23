@@ -282,6 +282,17 @@ _sel_read_installed() {
 # _sel_eval_facts: the evaluations of selection_facts (the slow part), run under
 # wait_run so the wait is announced and has a heartbeat. Needs $lenient from the caller.
 _sel_eval_facts() {
+  if [[ "$lenient" == together ]]; then
+    local state_pid state_rc=0 members_rc=0
+    SEL_C_INVALID=0
+    _sel_eval "$SELECTION_WORK/c.tsv" "$SELECTION_WORK/c.err" "$(_sel_attr_state)" "$(_sel_expr_state)" &
+    state_pid=$!
+    _sel_eval_for committed "$SELECTION_WORK/m.tsv" "$SELECTION_WORK/m.err" "$(_sel_attr_members)" "$(_sel_expr_members)" || members_rc=$?
+    wait "$state_pid" || state_rc=$?
+    ((members_rc == 0)) || { _sel_show_err "$SELECTION_WORK/m.err"; return 1; }
+    ((state_rc == 0)) || { _sel_show_err "$SELECTION_WORK/c.err"; return 1; }
+    return 0
+  fi
   _sel_eval_for committed "$SELECTION_WORK/m.tsv" "$SELECTION_WORK/m.err" "$(_sel_attr_members)" "$(_sel_expr_members)" \
     || { _sel_show_err "$SELECTION_WORK/m.err"; return 1; }
   SEL_C_INVALID=0
@@ -299,7 +310,10 @@ _sel_eval_facts() {
   fi
 }
 
-# selection_facts [lenient]
+# selection_facts [lenient|together]
+#
+# together: run both evaluations at the same time (strict). The installer does not:
+# on a first install both would download the same inputs.
 #
 # Evaluates, into files under SELECTION_WORK and before anything is printed:
 # the group members (committed default, whatever the local file says), the

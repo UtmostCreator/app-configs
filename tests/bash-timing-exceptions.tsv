@@ -54,12 +54,6 @@ claude-statusline.bats	width: no line exceeds the terminal from 60 to 200 column
 claude-subagent-statusline.bats	label is added only when the room left after the model padding is at least 8	Renders multiple widths to verify the exact column where a task label becomes visible.
 codex-remote-control-check.bats	nix: 10-minute calendar timer, --notify service, takeover, post-switch step	Evaluates the installed timer and takeover configuration with Nix.
 git-hooks.bats	pre-push blocks, and says so, when the secret scan exceeds its time budget	Executes the Git hook with real repository history or a scanner deadline.
-git-switch-pick.bats	gsw rows show last commit age, short hash, author, branch and subject	Creates multiple branches in an isolated Git repository to exercise the picker.
-git-switch-pick.bats	gsw starts fzf in the default layout, unsorted so the newest row stays next to the prompt	Creates multiple branches in an isolated Git repository to exercise the picker.
-git-switch-pick.bats	gsw with arguments skips fzf and passes them to git switch	Creates multiple branches in an isolated Git repository to exercise the picker.
-git-switch-pick.bats	gswr lists remote branches newest first, without HEAD, marking those with a local branch	Creates multiple branches in an isolated Git repository to exercise the picker.
-git-switch-pick.bats	gswr on a remote-only slashed branch creates a tracking branch named without the remote	Creates multiple branches in an isolated Git repository to exercise the picker.
-git-switch-pick.bats	with no other branch it prints no branches and does not start fzf	Creates multiple branches in an isolated Git repository to exercise the picker.
 gitconfig-template.bats	useGitDelta=false omits all delta configuration	Checks aliases with real Git repositories and refs.
 githooks.bats	--check fails after HEAD moved a dispatcher blob, and says to re-run the installer	Exercises real Git hooks and index operations in isolated repositories.
 githooks.bats	--check still fails for each dispatcher without +x, even when _lefthook.sh has it	Exercises real Git hooks and index operations in isolated repositories.

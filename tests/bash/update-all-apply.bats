@@ -102,6 +102,10 @@ JSON
 
   STUBS="$BATS_TEST_TMPDIR/bin"
   mkdir -p "$STUBS"
+  # Never ask this computer about its services or logins.
+  printf '#!/usr/bin/env bash\n[[ "$*" == "--user is-system-running" ]] && echo running\nexit 0\n' > "$STUBS/systemctl"
+  printf '#!/usr/bin/env bash\necho ok\n' > "$STUBS/ai-auth-status"
+  chmod +x "$STUBS/systemctl" "$STUBS/ai-auth-status"
   for tool in nix chezmoi home-manager mise lefthook; do
     cat > "$STUBS/$tool" <<STUB
 #!/usr/bin/env bash

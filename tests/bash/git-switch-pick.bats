@@ -29,6 +29,21 @@ SH
     chmod +x "$STUBS/fzf"
 
     NOW="$(date +%s)"
+    # A private copy of the repositories that setup_file made.
+    cp -a "$BATS_FILE_TMPDIR/repos/." "$BATS_TEST_TMPDIR/"
+    W="$BATS_TEST_TMPDIR/work"
+    cd "$W"
+    git remote set-url origin "$BATS_TEST_TMPDIR/origin.git"
+    git remote set-url up "$BATS_TEST_TMPDIR/up.git"
+    FIRST="$(git rev-parse feat/new~1)"
+}
+
+# The repositories are built once: about 0.2 s and 60 Git commands.
+setup_file() {
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+    local BATS_TEST_TMPDIR="$BATS_FILE_TMPDIR/repos" NOW W FIRST
+    mkdir "$BATS_TEST_TMPDIR"
+    NOW="$(date +%s)"
     git init -q --bare "$BATS_TEST_TMPDIR/origin.git"
     git init -q --bare "$BATS_TEST_TMPDIR/up.git"
     W="$BATS_TEST_TMPDIR/work"

@@ -67,7 +67,7 @@ Plan
   INFO  no longer on PATH    navi
   INFO  managed files        1 to write
   INFO  not listed           new versions from mise and nix profile; they come after this step
-Install this version? 2 package entries will be removed. [y/N]
+Install this version on linux-desktop? 2 package entries will be removed. [y/N]
 
 after a no
 Cancelled: nothing was installed. Your lock file, programs and dotfiles are as they were.

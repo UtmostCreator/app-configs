@@ -14,7 +14,7 @@ documentation:
 
 # State of the 95 outputs
 
-**What is done, and what is left?** 11 outputs are built, 16 partly, 68 are open. The 11 open P0 places are in rows U8, C1, M1, M6, O3, H1, H7, H9, H15, K-A5 and K-C8.
+**What is done, and what is left?** 10 outputs are built, 17 partly, 68 are open. The 11 open P0 places are in rows U8, C1, M1, M6, O3, H1, H7, H9, H15, K-A5 and K-C8.
 
 The three inventories describe the outputs as they were on 2026-12-22. This table says what happened since. Update a row in the same change as the output.
 
@@ -92,7 +92,7 @@ The three inventories describe the outputs as they were on 2026-12-22. This tabl
 | H27 | tmux bar, `log-workspace` titles | - | Open |  |  | See the inventory |
 | H28 | Updaters, `sync-*`, window helpers, browser and MIME setup, `flameshot-area` log | P1 | Open |  |  | See the inventory |
 | K-A1 | Hook dispatchers | P1 | Open |  |  | See the inventory |
-| K-A2 | Shared pre-commit | P1 | Built | `289e51aa` | `git-hooks.bats` | None known |
+| K-A2 | Shared pre-commit | P1 | Part | `289e51aa` | `git-hooks.bats` | Failures still go to standard output |
 | K-A3 | Commit message check | P1 | Built | `289e51aa` | `git-hooks.bats` | None known |
 | K-A4 | Private data guard | P1 | Open |  |  | See the inventory |
 | K-A5 | Pre-push | P0 | Open |  |  | Prints the variable that skips the scan (P0 place 18) |

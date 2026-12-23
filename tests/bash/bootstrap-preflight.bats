@@ -165,6 +165,19 @@ host_checks() {
     [ ! -s "$CALLS" ]
 }
 
+@test "WSL2 without systemd is refused with the wsl.conf fix, before anything else" {
+    printf '6.6.87.2-microsoft-standard-WSL2\n' >"$BATS_TEST_TMPDIR/osrelease"
+    printf 'Linux version 6.6.87.2-microsoft-standard-WSL2 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
+    printf 'init\n' >"$BATS_TEST_TMPDIR/proc1-comm"
+    run env PATH="$STUBS:$PATH" HOST_PROFILE=wsl DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" \
+        DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" PREFLIGHT_PROC1_COMM="$BATS_TEST_TMPDIR/proc1-comm" \
+        bash "$REPO_ROOT/ops/bootstrap.sh" --dry-run
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Systemd is disabled in this WSL distro"* ]]
+    [[ "$output" == *"/etc/wsl.conf"* ]]
+    [ ! -s "$CALLS" ]
+}
+
 @test "a login user that does not match the nix username is refused" {
     run env PATH="$STUBS:$PATH" USER=someone-else HOST_PROFILE=linux-desktop \
         bash "$REPO_ROOT/ops/bootstrap.sh" --dry-run

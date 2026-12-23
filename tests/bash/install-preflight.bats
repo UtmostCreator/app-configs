@@ -20,6 +20,8 @@ setup() {
     # Isolate from the host: no inherited WSL env or WSL filesystem markers.
     unset WSL_DISTRO_NAME
     export DETECT_HOST_WSL_RUN="$BATS_TEST_TMPDIR/no-wsl-run" DETECT_HOST_WSL_INTEROP="$BATS_TEST_TMPDIR/no-wsl-interop"
+    # The WSL preflight reads PID 1's name: systemd is on unless a test says so.
+    export PREFLIGHT_PROC1_COMM="$BATS_TEST_TMPDIR/proc1-comm"; printf 'systemd\n' >"$PREFLIGHT_PROC1_COMM"
     # install.sh asks Nix for the username; the test never runs the real nix.
     # A caller's NIX_CONFIG (ops/ci-local.sh exports one) would leak into the
     # stubs' feature handling and their logs.
@@ -73,6 +75,29 @@ setup() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"Mode:  dry-run"* ]]
     [[ "$output" != *"WSL1"* ]]
+}
+
+@test "WSL2 without systemd is refused with the wsl.conf fix, before Nix" {
+    printf 'Linux version 6.6.87.2-microsoft-standard-WSL2 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
+    printf 'init\n' >"$PREFLIGHT_PROC1_COMM"
+    expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
+    run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl \
+        DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" bash "$REPO_ROOT/ops/install.sh"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Systemd is disabled in this WSL distro"* ]]
+    [[ "$output" == *"/etc/wsl.conf"* ]]
+    [[ "$output" == *"wsl --shutdown"* ]]
+    [[ "$output" != *"── Nix ──"* ]]
+}
+
+@test "a host that is not WSL can preview the wsl profile without systemd" {
+    printf 'Linux version 6.12.0 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
+    printf 'init\n' >"$PREFLIGHT_PROC1_COMM"
+    expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
+    run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl \
+        DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" bash "$REPO_ROOT/ops/install.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Mode:  dry-run"* ]]
 }
 
 @test "--dry-run is honoured (sys-install passes its args through)" {

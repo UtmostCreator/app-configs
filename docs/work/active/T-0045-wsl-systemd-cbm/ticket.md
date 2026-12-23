@@ -14,7 +14,7 @@ Source: local
 
 # T-0045: WSL: systemd requirement and codebase-memory-mcp units (bug)
 
-Status: in progress ((a) update-all systemd check fixed 2026-11-21; open: (c) preflight warn-or-fail and (d) keep-or-gate, both owner decisions)
+Status: in progress ((a) update-all systemd check fixed 2026-11-21; (c) decided 2026-12-23: the install preflight fails without systemd, built, review pending; (d) decided 2026-12-23: keep the CBM units for now)
 Wave: 2
 Depends on: none to start. T-0035 (exit 3) is useful for the readiness verdict.
 Blocks: T-0039 (docs), T-0040 steps 7, 10 and 12 (by option, see Order)

@@ -54,7 +54,8 @@ run_setup() {
   [ "$status" -eq 0 ]
   [[ "$output" == *'nix.gc = { automatic = true; dates = "weekly"; };'* ]]
   # With the new setting there is nothing left to do.
-  printf '{ nix.gc = { automatic = true; dates = "weekly"; }; }\n' >"$FIX/app-configs-extra.nix"
+  # The time zone counts from our module, so this does not depend on the clock here.
+  printf '{ nix.gc = { automatic = true; dates = "weekly"; }; time.timeZone = "Europe/London"; }\n' >"$FIX/app-configs-extra.nix"
   run_setup "{ $keep }"
   [[ "$output" == *"Nothing to add"* ]]
 }

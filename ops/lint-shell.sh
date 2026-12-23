@@ -81,7 +81,9 @@ if ((${#tmpls[@]})); then
   echo "[lint:shell] bash -n (rendered): ${#tmpls[@]} templates, $tfailed failed"
 fi
 
+# The two largest scripts take half of the time, so they start first.
 curated=(
+  ops/update-all.sh ops/install.sh
   ops/snapshot-home.sh ops/validate-config.sh ops/update-version-report.sh
   ops/lib/update-facts.sh ops/lib/update-ui.sh ops/lib/profile-conflicts.sh
   ops/lib/selection.sh ops/lib/install-record.sh ops/lib/selection-facts.sh ops/lib/selection-diff.sh ops/lib/selection-preview.sh
@@ -89,7 +91,7 @@ curated=(
   ops/ci.sh ops/ci-local.sh ops/ci-release.sh ops/ci-security.sh
   ops/niri/deployment-state.sh
   ops/hooks/pre-push.sh ops/lib/committed-security.sh ops/lib/bootstrap-nix.sh
-  ops/install.sh ops/update-all.sh ops/cleanup.sh ops/readiness.sh
+  ops/cleanup.sh ops/readiness.sh
   ops/system-setup.sh ops/tailscale-setup.sh ops/vscode-extensions.sh
   ops/detect-os-disks.sh ops/syncthing-obsidian-stignore.sh ops/bootstrap.sh
   ops/detect-host.sh ops/lint-shell.sh ops/run-bats.sh ops/wsl-check.sh
@@ -101,7 +103,18 @@ curated=(
 present=()
 for f in "${curated[@]}"; do [[ -f "$f" ]] && present+=("$f"); done
 if ((${#present[@]})); then
-  shellcheck -x "${present[@]}" || failed=$((failed + 1))
+  # Four files at a time. Each result goes to its own file and is printed in list order.
+  sc="$(mktemp -d)"
+  trap 'rm -rf "$sc" ${work:+"$work"}' EXIT
+  # shellcheck disable=SC2016  # expanded by the inner shell
+  for i in "${!present[@]}"; do printf '%s\0%s\0' "$sc/$i" "${present[$i]}"; done \
+    | xargs -0 -n 2 -P 4 bash -c 'shellcheck -x "$2" >"$1" 2>&1 && : >"$1.ok"' _ || true
+  sc_failed=0
+  for i in "${!present[@]}"; do
+    [[ ! -s "$sc/$i" ]] || cat "$sc/$i"
+    [[ -e "$sc/$i.ok" ]] || sc_failed=1   # a check that never ran counts as failed
+  done
+  failed=$((failed + sc_failed))
   echo "[lint:shell] shellcheck: ${#present[@]} files"
 fi
 

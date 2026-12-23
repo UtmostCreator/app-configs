@@ -46,6 +46,30 @@ lint() { git -C "$R" add -A; PATH="$STUBS:$PATH" run bash "$R/ops/lint-shell.sh"
     [ "$status" -eq 0 ]
 }
 
+@test "ShellCheck checks files side by side: results in list order, and one bad file fails the run" {
+    printf 'true\n' >"$R/ops/update-all.sh"; printf 'true\n' >"$R/ops/install.sh"
+    # Every file waits until a second check has started; the first file then answers last.
+    cat >"$STUBS/shellcheck" <<'SH'
+#!/usr/bin/env bash
+d="$(dirname "$0")/runs"; mkdir -p "$d"; f="${*: -1}"; : >"$d/${f##*/}"
+for ((i = 0; i < 500; i++)); do n=("$d"/*); ((${#n[@]} > 1)) && break; sleep 0.02; done
+((${#n[@]} > 1)) || { echo "only one check ran"; exit 1; }
+[[ "$f" != ops/update-all.sh ]] || sleep 0.1
+echo "checked $*"
+[[ "$f" != ops/install.sh ]]
+SH
+    lint
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"checked -x ops/update-all.sh"*"checked -x ops/install.sh"*"checked -x ops/lint-shell.sh"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"shellcheck: 3 files"* ]]
+}
+
+@test "a ShellCheck that dies without output still fails the run" {
+    printf '#!/bin/sh\nkill -9 $$\n' >"$STUBS/shellcheck"
+    lint
+    [ "$status" -ne 0 ]
+}
+
 @test "missing shellcheck fails instead of reporting success" {
     git -C "$R" add -A
     # A PATH with only what the script needs, so no shellcheck can be found.

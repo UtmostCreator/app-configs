@@ -14,6 +14,9 @@ setup() {
     export DETECT_HOST_WSL_RUN="$BATS_TEST_TMPDIR/no-wsl-run" DETECT_HOST_WSL_INTEROP="$BATS_TEST_TMPDIR/no-wsl-interop"
     # The host is not NixOS unless a test says so (wsl maps to wsl-nixos there).
     export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-NIXOS" DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release"
+    # install.sh puts these folders first on PATH. With a real Nix in them, as on
+    # GitHub, the nix stub was skipped and one test took 55 seconds.
+    export INSTALL_NIX_DEFAULT_PROFILE="$BATS_TEST_TMPDIR/no-nix-profile" INSTALL_ETC_PROFILE_D="$BATS_TEST_TMPDIR/no-profile.d"
 }
 
 # ── chezmoi source resolution ───────────────────────────────────────────────

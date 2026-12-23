@@ -19,6 +19,7 @@ Read its "Naming a test" section before you add a test.
 ## Write
 
 - Give the test its own `HOME` under `$BATS_TEST_TMPDIR`. Put stubs first on `PATH`.
+- A test must not read this computer: not its time zone, services, `/etc` or real Nix. Set the script's test variable or use a stub. For `ops/install.sh`, set `INSTALL_NIX_DEFAULT_PROFILE` and `INSTALL_ETC_PROFILE_D`, or it finds the real Nix before your stub. `mise run ci:local` hides most of this computer, but not Nix.
 - `! cmd` and `[ a ] && [ b ]` cannot fail a test unless they are its last statement. Use one assertion per line, or `|| return 1`. `tests/bash/test-hygiene.bats` checks this.
 - In a contract test, plant the defect in a copy of the repo and prove the check finds it. Remove an allowlist entry once nothing needs it.
 - Keep each test under 1,000 ms. If it stays slower on an idle machine, add its file, exact title and reason to `tests/bash-timing-exceptions.tsv`. Update that row when you rename the test.

@@ -219,3 +219,76 @@ heavy() { timeout 20 bash "$SCRIPT" "$@"; }
     [ "$status" -eq 69 ]
     [ ! -e "$FIXTURE/run-args" ]
 }
+
+# -- memory check before the start (--needs) -----------------------------------
+
+# host_memory AVAILABLE_GIB [FULL_AVG60]: a fake /proc and cgroup tree. The parent
+# group has a 20 GiB limit and holds 4 GiB, of which 1 GiB is file cache.
+host_memory() {
+    export HEAVY_RUN_PROC_ROOT="$FIXTURE/proc" HEAVY_RUN_CGROUP_ROOT="$FIXTURE/cg"
+    mkdir -p "$FIXTURE/proc/pressure" "$FIXTURE/proc/self" "$FIXTURE/cg/app.slice/app-heavy.slice/job.service"
+    printf 'MemTotal: 32000000 kB\nMemAvailable: %s kB\n' "$(($1 * 1048576))" >"$FIXTURE/proc/meminfo"
+    printf 'some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=%s avg300=0.00 total=0\n' "${2:-0.00}" \
+        >"$FIXTURE/proc/pressure/memory"
+    echo '0::/app.slice/app-heavy.slice/job.service' >"$FIXTURE/proc/self/cgroup"
+    local dir
+    for dir in app.slice app.slice/app-heavy.slice app.slice/app-heavy.slice/job.service; do
+        echo max >"$FIXTURE/cg/$dir/memory.max"; echo 0 >"$FIXTURE/cg/$dir/memory.current"
+        echo 'inactive_file 0' >"$FIXTURE/cg/$dir/memory.stat"
+    done
+    echo $((20 << 30)) >"$FIXTURE/cg/app.slice/memory.max"
+    echo $((4 << 30)) >"$FIXTURE/cg/app.slice/memory.current"
+    printf 'anon 5\ninactive_file %s\nactive_file %s\n' $((1 << 29)) $((1 << 29)) >"$FIXTURE/cg/app.slice/memory.stat"
+}
+
+@test "--needs starts a small job where a large one has to wait" {
+    host_memory 6
+    run heavy --needs 5G echo small
+    [ "$status" -eq 0 ]
+    [ "$output" = small ]
+    run heavy --needs 8G --queue-timeout 1 echo large
+    [ "$status" -eq 75 ]
+    [[ "$output" == *"WAIT  heavy-run  6.0 GB memory free on this computer, this job needs 9.0 GB"* ]]
+    [[ "$output" == *"FAIL  heavy-run  "*"6.0 GB memory free"*"the job did not run"* ]]
+    [[ "$output" != *$'\nlarge'* ]]
+}
+
+@test "--needs counts the limit of a parent group, not only the free memory of the computer" {
+    host_memory 25
+    # 20 GiB limit, 4 GiB used, 1 GiB of that can be dropped: 17 GiB of room.
+    run heavy --needs 16G echo fits
+    [ "$output" = fits ]
+    run heavy --needs 17G --queue-timeout 1 echo large
+    [ "$status" -eq 75 ]
+    [[ "$output" == *"17.0 GB memory free in app.slice, this job needs 18.0 GB"* ]]
+}
+
+@test "--needs waits under heavy memory pressure, says so, and starts when it is over" {
+    host_memory 20 22.50
+    (until [[ -e "$FIXTURE/active" ]]; do sleep 0.05; done; sleep 0.3; host_memory 20) 3>&- &
+    run heavy --needs 2G --queue-timeout 15 echo started
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WAIT  heavy-run  the computer is short of memory (stalled 22.50% of the last minute)"* ]]
+    [ "${lines[-1]}" = started ]
+}
+
+@test "--needs refuses when memory cannot be read, and never runs unchecked" {
+    host_memory 20
+    rm "$FIXTURE/proc/meminfo"
+    run heavy --needs 2G echo unchecked
+    [ "$status" -eq 69 ]
+    [[ "$output" == *"FAIL  heavy-run  cannot read the free memory"* ]]
+    [[ "$output" != *$'\nunchecked'* ]]
+    echo not-found >"$FIXTURE/load-state"
+    run heavy --allow-unbounded --needs 2G echo unchecked
+    [ "$status" -eq 69 ]
+    run heavy --needs lots true
+    [ "$status" -eq 64 ]
+}
+
+@test "--needs passes the arguments and the exit code of the job through" {
+    host_memory 20
+    run heavy --needs 2G -- bash -c 'printf "%s|" "$@"; exit 7' _ 'a b' '$HOME' ''
+    [ "$status" -eq 7 ]
+    [ "$output" = 'a b|$HOME||' ]
+}

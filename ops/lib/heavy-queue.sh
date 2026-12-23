@@ -17,5 +17,11 @@ queue_heavy() {
     ((RUN_BATS_JOBS <= 8)) || RUN_BATS_JOBS=8   # leave the rest to the desktop
   fi
   export RUN_BATS_JOBS
-  exec heavy-run --env RUN_BATS_JOBS --env CI_BUILD_PROFILES -- "$@"
+  # Measured: up to 9.7 GB for one Nix evaluation, and the tests beside it.
+  local needs=(--needs 11G)
+  if [[ "$(heavy-run --help 2>/dev/null)" != *--needs* ]]; then
+    printf 'WARN  heavy-run  the installed version starts without checking the free memory\n      run: sys-update\n' >&2
+    needs=()
+  fi
+  exec heavy-run ${needs[@]+"${needs[@]}"} --env RUN_BATS_JOBS --env CI_BUILD_PROFILES -- "$@"
 }

@@ -15,6 +15,7 @@ DEFAULT_ENV=(PATH LANG LC_ALL TERM NO_COLOR CI TMPDIR JAVA_HOME)
 cpu_quota=
 cpu_quota_requested=0
 allow_unbounded=0
+needs=0
 names=()
 job_limits=()
 label=
@@ -26,6 +27,10 @@ Usage: heavy-run [options] [--] command [args...]
 Queue a heavy job so it yields CPU time to your other apps.
 
   --queue-timeout SEC  give up after waiting this long (default 1800)
+  --needs SIZE         start only when this much memory is free, for example 4G,
+                       plus 1G in reserve. Until then it waits and keeps its
+                       place, so jobs behind it wait too. The wait counts
+                       towards --runtime-max
   --runtime-max SEC    stop the job and its descendants after it starts
   --memory-max SIZE    cap the job's RAM, for example 2G or 512M
   --swap-max SIZE      cap the job's swap (0 disables it)
@@ -60,6 +65,12 @@ while (($#)); do
       [[ $2 =~ ^[1-9][0-9]{0,5}[MG]$ || ( $1 == --swap-max && $2 == 0 ) ]] ||
         die 64 "$1 needs a positive M or G size (swap also accepts 0)"
       job_limits+=("--property=$property=$2")
+      shift 2 ;;
+    --needs)
+      need_value $# "$1"
+      [[ $2 =~ ^([1-9][0-9]{0,5})([MG])$ ]] || die 64 "--needs needs a positive M or G size"
+      needs=$((BASH_REMATCH[1] << 20))
+      [[ $2 == *M ]] || needs=$((needs << 10))
       shift 2 ;;
     --label)
       need_value $# "$1"
@@ -100,6 +111,7 @@ fi
 
 load_state=$(systemctl --user show -p LoadState --value "$slice" 2>/dev/null) || load_state=
 if [[ $load_state != loaded ]]; then
+  ((needs == 0)) || die 69 "$slice is unavailable; cannot check the memory the job needs"
   ((${#job_limits[@]} == 0)) || die 69 "$slice is unavailable; cannot apply the requested job limits"
   ((allow_unbounded)) || die 69 "$slice is unavailable; use --allow-unbounded to run anyway"
   echo "heavy-run: $slice is unavailable, running without limits" >&2
@@ -120,6 +132,72 @@ for name in "${DEFAULT_ENV[@]}" "${names[@]}"; do
     run+=("--setenv=$name")
   fi
 done
+
+# The memory check runs inside the job's own service, after it left the queue:
+# only then are its limits and the free memory of that moment known. The free
+# room is the least of MemAvailable and what each parent group has left, not counting
+# file cache, which the kernel can drop: MemAvailable leaves it out too. One time
+# limit covers the queue and this wait. The rule and its values follow the Gradle
+# guard of advanced-gym, which has its own slice.
+# shellcheck disable=SC2016 # expanded by the bash that runs in the service
+memory_gate='
+proc=$1 root=$2 needs=$(($3 + (1 << 30))) deadline=$4; shift 4
+gb() { printf "%d.%d GB" $(($1 >> 30)) $((($1 % (1 << 30)) * 10 >> 30)); }
+measure() {
+  local key value path limit used cache
+  room= stall= where="on this computer"
+  while read -r key value _; do
+    if [[ $key == MemAvailable: ]]; then room=$((value << 10)); fi
+  done 2>/dev/null <"$proc/meminfo"
+  while read -r key _ value _; do
+    if [[ $key == full ]]; then stall=${value#avg60=}; fi
+  done 2>/dev/null <"$proc/pressure/memory"
+  read -r path 2>/dev/null <"$proc/self/cgroup"
+  path=${path#0::}
+  [[ $room =~ ^[0-9]+$ && $stall =~ ^[0-9]+[.][0-9]+$ && $path == /* ]] || return 1
+  while [[ -n $path ]]; do
+    if [[ -e $root$path/memory.max ]]; then
+      { read -r limit <"$root$path/memory.max" && read -r used <"$root$path/memory.current"; } 2>/dev/null || return 1
+      if [[ $limit != max ]]; then
+        cache=0
+        while read -r key value; do
+          if [[ $key == inactive_file || $key == active_file ]]; then cache=$((cache + value)); fi
+        done 2>/dev/null <"$root$path/memory.stat"
+        if ((limit - used + cache < room)); then
+          room=$((limit - used + cache)) where="in ${path##*/}"
+        fi
+      fi
+    fi
+    path=${path%/*}
+  done
+  ((room >= 0)) || room=0
+}
+told=
+while :; do
+  if ! measure; then
+    echo "FAIL  heavy-run  cannot read the free memory; the job did not run" >&2
+    exit 69
+  fi
+  if ((${stall%.*} >= 15)); then why="the computer is short of memory (stalled $stall% of the last minute)"
+  elif ((room < needs)); then why="$(gb "$room") memory free $where, this job needs $(gb "$needs")"
+  else break
+  fi
+  if ((EPOCHSECONDS >= deadline)); then
+    printf "FAIL  heavy-run  %s; the job did not run\n" "$why" >&2
+    exit 75
+  fi
+  if [[ -z $told ]]; then
+    printf "WAIT  heavy-run  %s\n      close something, or wait: it starts by itself\n" "$why" >&2
+    told=1
+  fi
+  sleep 1
+done
+exec "$@"
+'
+if ((needs)); then
+  set -- "$BASH" -c "$memory_gate" heavy-run-gate "${HEAVY_RUN_PROC_ROOT:-/proc}" \
+    "${HEAVY_RUN_CGROUP_ROOT:-/sys/fs/cgroup}" "$needs" "$((EPOCHSECONDS + queue_timeout))" "$@"
+fi
 
 client=
 stop_job() {

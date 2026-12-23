@@ -126,12 +126,15 @@ What this does and does not show:
 - `app-terminals.slice` also carried a runtime `CPUQuota=800%` that is in no
   configuration file. A session in another repository set it on 2026-12-19. It
   ends at the next reboot. `nproc` therefore reports 8 there and 16 in the heavy slice.
-- Gradle still ran inside a remote-control service, outside both build slices.
+- Gradle still ran inside a remote-control service. `advanced-gym` has a guard that
+  moves it to `dev-build.slice`, but that part was not committed and none of the
+  repository's worktrees had it.
 
 Follow-up here: `ops/ci.sh` runs one Nix step at a time, and the full check goes
 through `heavy-run` (`ops/lib/heavy-queue.sh`). It is the first caller of the
 queue in this repository. The shared `MemoryHigh` is still in place; removing it
-is an open owner decision under
+waits until terminal stalls persist with heavy work in its own slice, as
+the review forwarded by the owner on 2026-12-23 advises, under
 [ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md).
 
 ## Challenge to the first plan

@@ -42,7 +42,7 @@ Related work keeps its owner:
 | Vicinae index roots and rollout | [T-0067](../T-0067-vicinae-file-index/ticket.md) |
 | Pressure monitoring and alerts | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) under [ADR-0069](../../../architecture/decisions/0069-workstation-resource-health-and-rollout.md) |
 | Desktop launch isolation | [T-0068](../T-0068-desktop-memory-io/ticket.md), [T-0064](../T-0064-niri-workload-isolation/ticket.md) |
-| Gradle strict admission, worker count, daemon placement | `advanced-gym` repository |
+| Gradle strict admission, worker count, daemon placement | `advanced-gym` repository. Its own `dev-build.slice` guard is stricter than `heavy-run` and stays; do not route it through this queue |
 | Test fan-out, orphaned watchers, scratch clean-up | `restsift` repository |
 | Remote-control check reaching its 2-minute timeout | Separate diagnosis, not yet ticketed |
 
@@ -124,6 +124,15 @@ during sustained pressure. After calibration and approval, refuse new
 protected unattended jobs during critical pressure. Keep deadlines bounded,
 state why work was deferred and revalidate at dispatch. Stale or missing
 readings cannot qualify as healthy. This policy acts on new work.
+
+Built 2026-12-23 as `heavy-run --needs SIZE`, as the owner requested in a
+forwarded review: a need per workload, not one fixed share of RAM. A waiting job
+keeps its place, so jobs behind it wait too. It covers `MemAvailable`, the limits
+of all parent groups, a 1 GB reserve and memory stalls, and is checked after the
+queue. The rule and its values come from the Gradle guard of `advanced-gym`. The
+stall value is not calibrated on this host. Expected swap and missing hard limits,
+which [ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md)
+also proposes, are not checked.
 
 ### Task counts (P1)
 

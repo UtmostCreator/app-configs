@@ -332,6 +332,18 @@ cgroup and its ancestors to see which configured limits took effect.
 heavy-run --label certify --memory-max 2G --swap-max 256M --runtime-max 600 -- your-test-command
 ```
 
+`--needs 4G` starts the job only when that much memory is free, plus 1 GB in
+reserve, and no more than 15% of the last minute was lost to memory stalls. The
+check runs after the queue, right before the job, and counts the limits of all
+parent groups. Until then the job says why it waits and starts by itself. After
+`--queue-timeout` seconds it gives up with exit 75. Give each job its own measured
+need: a small test run must not wait for the memory of a full check. The full check
+(`ops/ci-local.sh`, `ops/ci.sh`) uses the queue and asks for 11 GB.
+
+`advanced-gym` has its own, stricter guard for Gradle with its own
+`dev-build.slice`. Do not wrap it in `heavy-run`: its jobs would leave the slice
+that carries their limits.
+
 The example values are trial budgets. The runtime limit starts after the queue.
 `--cpu-quota` optionally caps CPU time. Calls that request a per-job limit
 require a transient service, including calls made from within a running heavy

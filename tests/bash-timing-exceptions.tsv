@@ -321,3 +321,8 @@ wait-feedback.bats	the ticker stops by itself when its parent is killed	Exercise
 wait-feedback.bats	the ticker stops when a SUBSHELL caller is killed (the owner is the caller, not the top-level script)	Exercises real heartbeat intervals, process exit or ticker cleanup.
 cleanup.bats	measuring stops at the time limit and says so	Waits out a two-second limit on purpose; one second can run out at once, because the limit counts whole clock seconds.
 cleanup.bats	without timeout the limit still holds, through the hook's deadline runner	Waits out a one-second measuring limit on purpose.
+heavy-run.bats	--needs starts a small job where a large one has to wait	Waits for the shortest possible queue time limit, one second.
+heavy-run.bats	--needs counts the limit of a parent group, not only the free memory of the computer	Waits for the shortest possible queue time limit, one second.
+heavy-run.bats	--needs waits under heavy memory pressure, says so, and starts when it is over	Waits for the shortest possible queue time limit, one second.
+update-all-state.bats	an update succeeds after a failed one, without any clean-up by hand	Runs the updater twice with a writable repository and isolated tools.
+heavy-run.bats	a job that never leaves the queue is cancelled with exit 75	Waits for the shortest possible queue time limit, one second.

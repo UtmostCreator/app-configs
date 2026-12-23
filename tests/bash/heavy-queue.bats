@@ -16,8 +16,9 @@ setup() {
     printf '#!/bin/sh\necho 16\n' >"$STUBS/nproc"
     printf '#!/bin/sh\necho Linux\n' >"$STUBS/uname"
     printf '#!/bin/sh\necho "nix ran"\nexit 1\n' >"$STUBS/nix"
-    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "jobs=$RUN_BATS_JOBS" "$@" >"$CALLS"\nexit 7\n' >"$STUBS/heavy-run"
+    printf '#!/usr/bin/env bash\nif [[ $1 == --help ]]; then echo "$HEAVY_HELP"; exit; fi\nprintf "%%s\\n" "jobs=$RUN_BATS_JOBS" "$@" >"$CALLS"\nexit 7\n' >"$STUBS/heavy-run"
     chmod +x "$STUBS"/*
+    export HEAVY_HELP='  --needs SIZE'
     PATH="$STUBS:$PATH"
 }
 
@@ -36,6 +37,18 @@ $REPO_ROOT/ops/$script.sh" ]
         grep -qx 'RUN_BATS_JOBS' "$CALLS"
         grep -qx 'CI_BUILD_PROFILES' "$CALLS"
     done
+}
+
+@test "the full check asks for the memory it needs, and says when the queue is too old for that" {
+    configured
+    run bash "$REPO_ROOT/ops/ci-local.sh"
+    [ "$status" -eq 7 ]
+    [ "$(sed -n 2,3p "$CALLS")" = $'--needs\n11G' ]
+    [[ "$output" != *WARN* ]]
+    HEAVY_HELP='old' run bash "$REPO_ROOT/ops/ci-local.sh"
+    [ "$status" -eq 7 ]
+    [[ "$output" == *"WARN  heavy-run"*"sys-update"* ]]
+    run ! grep -q -e --needs "$CALLS"
 }
 
 @test "a job count set by hand and the arguments reach the queued check" {

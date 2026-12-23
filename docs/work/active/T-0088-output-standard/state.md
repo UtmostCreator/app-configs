@@ -2,7 +2,7 @@
 documentation:
   schema_version: 1
   id: DOC-0149
-  kind: record
+  kind: findings
   status: active
   summary: "State of all 95 outputs: open, partly built or built, with commit and evidence"
   relations:

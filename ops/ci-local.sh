@@ -2,6 +2,8 @@
 # Approximate CI with the flake-pinned packages in ops/ci-packages.txt, a
 # temporary HOME and a minimal environment. PATH keeps Nix store entries
 # from nix shell (including inherited store paths) and adds nix itself.
+# ops/ci-box.sh hides what only this computer has (time zone, services, your
+# files). GitHub's own computer needs no such box.
 # Extra arguments run instead of ops/ci.sh,
 # e.g. `bash ops/ci-local.sh bats tests/bash/clipcopy.bats`.
 set -euo pipefail
@@ -24,7 +26,13 @@ CI_HOME="$(mktemp -d)"
 trap 'rm -rf "$CI_HOME"' EXIT
 export NIXBIN CI_HOME
 
+# GitHub tests a commit; this tests the files as they are now.
+if [[ -n "$(git status --porcelain)" ]]; then
+    printf 'WARN  ci-local  some files are not committed; GitHub tests the commit without them\n' >&2
+fi
+
 if (($#)); then cmd=("$@"); else cmd=(bash ops/ci.sh); fi
+[[ "${GITHUB_ACTIONS:-}" == true ]] || cmd=(bash ops/ci-box.sh "${cmd[@]}")
 
 # shellcheck disable=SC2016 # expanded by the inner bash, on purpose
 nix shell --no-update-lock-file --no-write-lock-file --inputs-from ./nix "${installables[@]}" --command bash -c '

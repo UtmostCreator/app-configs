@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Update the QMD search indexes named in one list, and no others.
+set -uo pipefail
+
+list="${QMD_UPDATE_LIST:-$HOME/.config/qmd-update/indexes.txt}"
+log="${XDG_STATE_HOME:-$HOME/.local/state}/qmd-update/last.log"
+
+usage() {
+    cat <<EOF
+Usage: qmd-update [--list] [NAME...]
+
+Read changed files and prepare new text for search by meaning, for every index
+in $list
+or only for the given names.
+
+  --list  Show the indexes and their problems. Change nothing.
+
+An index is skipped when one of its folders is missing, because an update would
+remove those documents from it. Requires: qmd, yq.
+EOF
+}
+
+show_only=0
+wanted=()
+for argument in "$@"; do
+    case "$argument" in
+        --list) show_only=1 ;;
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        -*)
+            usage >&2
+            exit 2
+            ;;
+        *) wanted+=("$argument") ;;
+    esac
+done
+
+for tool in qmd yq; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "qmd-update: $tool is not installed or not on PATH." >&2
+        exit 1
+    fi
+done
+if [[ ! -r "$list" ]]; then
+    echo "qmd-update: no list at $list. Example: home/qmd-indexes.txt.example in app-configs." >&2
+    exit 1
+fi
+
+is_wanted() {
+    local name
+    (( ${#wanted[@]} == 0 )) && return 0
+    for name in "${wanted[@]}"; do
+        [[ "$name" == "$1" ]] && return 0
+    done
+    return 1
+}
+
+# Print why this index must not be updated, or nothing.
+problem() {
+    local config="$1" base="$2" paths path
+    if [[ ! -r "$config" ]]; then
+        echo "no index settings at $config"
+        return
+    fi
+    if ! paths="$(yq -r '.collections[].path' "$config" 2>/dev/null)" || [[ -z "$paths" ]]; then
+        echo "no folders found in $config"
+        return
+    fi
+    while IFS= read -r path; do
+        path="${path/#\~\//$HOME/}"
+        [[ "$path" == /* ]] || path="$base/$path"
+        if [[ ! -d "$path" ]]; then
+            echo "missing folder: $path"
+            return
+        fi
+    done <<<"$paths"
+}
+
+refresh() {
+    local pending
+    cd "$1" || return 1
+    shift
+    "$@" update </dev/null || return 1
+    "$@" embed </dev/null || return 1
+    # A long run can stop at QMD's time limit and still report success.
+    pending="$("$@" status </dev/null | sed -n 's/^ *Pending: *//p')"
+    [[ -z "$pending" ]] || { echo "Not finished: $pending" && return 1; }
+}
+
+names=()
+failed=0
+(( show_only )) || { mkdir -p "$(dirname "$log")" && : >"$log"; } || exit 1
+while read -r kind value; do
+    case "$kind" in
+        '' | '#'*) continue ;;
+        index)
+            name="$value"
+            folder="$HOME"
+            config="$HOME/.config/qmd/$value.yml"
+            command=(qmd --index "$value")
+            ;;
+        folder)
+            folder="${value/#\~\//$HOME/}"
+            name="$(basename "$folder")"
+            config="$folder/.qmd/index.yml"
+            command=(qmd)
+            ;;
+        *)
+            echo "FAIL  not understood in $list: $kind $value"
+            failed=1
+            continue
+            ;;
+    esac
+    is_wanted "$name" || continue
+    names+=("$name")
+    reason="$(problem "$config" "$folder")"
+    if [[ -n "$reason" ]]; then
+        printf 'SKIP  %-26s %s\n' "$name" "$reason"
+        failed=1
+    elif (( show_only )); then
+        printf '%-26s %s\n' "$name" "$config"
+    else
+        [[ ! -t 1 ]] || printf '...   %s\r' "$name"
+        started=$SECONDS
+        printf '\n== %s\n' "$name" >>"$log"
+        if (refresh "$folder" "${command[@]}") >>"$log" 2>&1; then
+            printf 'OK    %-26s %ss\n' "$name" "$((SECONDS - started))"
+        else
+            printf 'FAIL  %-26s see %s\n' "$name" "$log"
+            failed=1
+        fi
+    fi
+done <"$list"
+
+if (( ${#wanted[@]} > 0 )); then
+    for name in "${wanted[@]}"; do
+        if [[ " ${names[*]:-} " != *" $name "* ]]; then
+            echo "FAIL  not in $list: $name"
+            failed=1
+        fi
+    done
+fi
+exit "$failed"

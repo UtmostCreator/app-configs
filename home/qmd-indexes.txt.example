@@ -1,0 +1,11 @@
+# Search indexes that `qmd-update` keeps current. It touches no others.
+#
+# Copy this file to home/dot_config/qmd-update/indexes.txt and run chezmoi apply.
+# Git ignores the real file, because it can name private projects.
+#
+#   index NAME      a shared index, with settings in ~/.config/qmd/NAME.yml
+#   folder PATH     a project with its own .qmd/index.yml
+
+index index
+index library
+folder ~/Projects/example

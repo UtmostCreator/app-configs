@@ -108,6 +108,8 @@ __pycache__/
 # Private per-host project config (template: home/projects.yaml.example);
 # ops/validate-config.sh also rejects it if force-added.
 /home/.chezmoidata/projects.yaml
+# Private list for qmd-update (template: home/qmd-indexes.txt.example).
+/home/dot_config/qmd-update/indexes.txt
 
 # glyphbrace:managed:begin guidance-claude:v1
 .glyphbrace/local/

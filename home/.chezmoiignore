@@ -11,6 +11,9 @@ personal.yaml.example
 # from that into ~/.config/projects/config.yaml.
 projects.yaml.example
 
+# qmd-indexes.txt.example same.
+qmd-indexes.txt.example
+
 # Keep OpenCode runtime files out of chezmoi while managing opencode.jsonc
 # and the tracing plugin.
 .config/opencode/node_modules

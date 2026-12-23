@@ -38,6 +38,24 @@ On the existing setup, `pm` holds project management books. The local
 `~/.local/share/qmd-library/manifest.json` maps source files to indexed copies.
 Recreate the adjacent `ebooks/` folder on a new machine before indexing it.
 
+## Use the GPU
+
+`qmd` uses the GPU by default. On NixOS, [the qmd script](../../home/dot_local/bin/executable_qmd)
+chooses NVIDIA when its driver is running, then the AMD or Intel chip, then the CPU.
+Other systems use QMD's own detection. `qmd doctor` names the device in use.
+Set `QMD_FORCE_CPU=1` for one command to use the CPU.
+
+Measured on 2026-12-23 with an RTX 4070 Laptop GPU:
+
+| Command | GPU | CPU |
+| --- | --- | --- |
+| `embed`, 116 chunks | 4 s | 27 s |
+| `query` with plain words (expands and reranks) | 10 s | 70 s |
+| `query` with `vec:` and `--no-rerank` | 3 s | 2 s |
+
+Loading the model takes most of a short search. For many searches, run
+`qmd --index library mcp --http`: later searches took under 0.5 s.
+
 ## Refresh and check coverage
 
 ```bash
@@ -47,6 +65,11 @@ qmd --index library embed --max-docs-per-batch 1 --max-batch-mb 4 --timeout 30
 qmd --index library status
 ```
 
+`qmd-update` does the update and embed steps for every index in
+`~/.config/qmd-update/indexes.txt` and touches no others; `qmd-update --list` shows them.
+Copy [the example list](../../home/qmd-indexes.txt.example) to `home/dot_config/qmd-update/indexes.txt` to start.
+Git ignores that copy, because it can name private projects.
+
 Repeat `ls` for each collection. Compare paths with the expected titles,
 including a deeply nested file. Check roots, masks and ignores in `~/.config/qmd/library.yml`
 if anything is missing. QMD skips hidden paths, symlinks and files over
@@ -55,6 +78,9 @@ if anything is missing. QMD skips hidden paths, symlinks and files over
 `update` refreshes keyword search. Run `embed` again after changes or a timeout
 until `status` shows no pending embeddings. The timeout is in minutes.
 Model downloads and CPU embedding can take time.
+
+QMD returns one result per file. Split a long book by chapter: in a test with one
+book and 14 questions, the first result was right 11 times instead of 4.
 
 ```bash
 qmd --index library search 'NixOS flakes'

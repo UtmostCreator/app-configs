@@ -5,10 +5,13 @@ paths:
   - "home/dot_local/bin/**"
   - "home/dot_config/fish/**"
   - "home/dot_*zsh*"
-  - "nix/hosts/linux-niri/**"
+  - "home/dot_gitconfig.tmpl"
+  - "nix/hosts/**"
+  - "nix/modules/home/**"
+  - ".github/workflows/**"
 ---
 
-# Output: show the least that still guides
+# Output: show the least that supports a correct decision
 
 For Claude, Codex and people. Use it for every new tool, and for every change to
 what a command, hook or notification shows. The words and the format are in
@@ -28,25 +31,28 @@ what a command, hook or notification shows. The words and the format are in
 | Result | Always | Last line: what happened, and what changed |
 | Progress | It takes more than about two seconds | The current step; after 30 seconds, also how long it has run |
 | Problem | It stops the job, risks data or needs a person | What failed and what it affects |
-| Action | After every problem | See step 3 |
-| Question | Only when the answer changes what happens next | One question, the safe default, and the flag that answers it |
+| Action | After every problem that has one | See step 3 |
+| Question | Only when the answer changes what happens next | One question and the safe default. The flag that answers it is in `--help` |
 | Next step | There is a useful one | One command; numbered steps only when one command cannot do it |
 
 Everything else goes to the log or behind `--verbose`. Small warnings become one
-count. Never hide a failed or skipped check to make the output shorter.
+count, unless a person must act on one. Never hide a failed or skipped check, or
+what a safe decision needs, to make the output shorter. A saved report starts
+with its conclusion.
 
 Most commands need no question. Ask only in a terminal, never in a hook, timer or
-pipe. Always ask before something that cannot be undone.
+pipe. Something that cannot be undone needs a clear yes: an answer, or `--yes`.
 
 ## 3. Every problem says what to do
 
 - **Cause known:** give the exact command, and say `required` or `optional`.
+- **Files may be lost:** first say what to inspect and keep. Never suggest to delete, move, stage or overwrite files that can belong to someone else without `if these are yours`. Quote paths.
 - **Cause not known:** say so. Give the log path and the first command to investigate. Never guess a cause.
 
 ```text
 FAIL  home-manager  a file is in the way: ~/.config/mise/config.toml
-      required: move that file, then run: sys-update --apply
-Nothing was changed.
+      required: look at that file and keep what you need; move it away, then run: sys-update
+Nothing was activated.
 ```
 
 ```text
@@ -87,19 +93,28 @@ rule, is in [rules for writing command output](../../docs/reference/output-writi
 
 - Check and list what is needed before you ask or change anything.
 - A question names the action, the exact items and what is lost for good. Not `Continue?`, but `Delete 4 versions (12 to 15) for good? [y/N]`.
-- Everything needed to answer comes before the question. If a removal becomes known only later, ask again then. No answer can mean two things.
+- Everything needed to answer comes before the question. Ask when the plan is known, once. No answer can mean two things.
+- Before applying, check that the target and the plan are still the ones that were approved. If not, stop.
+- `--yes` answers the question. It never skips a check, a limit or a conflict.
 - Say whether this is a preview, and which computer or profile it is for.
-- Stop when a number is far outside the normal range.
+- Stop when a defined limit is passed, or when a number needed for safety is unknown.
 
 **After it**
 
-- Print the undo command. If there is none, the question must have said so.
+- Print the undo command and what it does not bring back. If there is none, the question must have said so.
+- The words, the counts, the record and the exit code agree. A step that passed never shows `FAIL`.
+- Say what exactly did not change: "nothing was activated", when a log, a lock file or a download did.
 - Confirm an action whose effect cannot be seen.
 - Put a limit, a skipped part or a fallback in the result line, not only in the log.
 - Claim only what was checked. "Nothing found" is not "safe", and it never stands for "not checked" or "check failed".
 - A preview never says that something was done.
 - After a failure: what was done, what was not, and how to continue.
 - If the reader cannot fix it, say so, and say what will change it.
+
+**In the code**
+
+- Decide the result first, then write text, JSON, log and notification from it. Never read a result back from displayed words.
+- No secrets and no private contents on screen, in a log or in a notification, also not with `--verbose`. A local log is private, and not safe to publish as it is.
 
 **In instructions**
 

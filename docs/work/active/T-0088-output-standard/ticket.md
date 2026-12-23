@@ -16,6 +16,10 @@ Source: local
 
 Status: in progress, P0 (the misleading outputs and the first small fixes are done)
 
+## Goal
+
+Make every output for people correct, useful, consistent and safe, and keep the outputs that programs read as they are. One format is the means, not the goal.
+
 ## Problem
 
 The repository has 95 outputs and ten different sets of status words. [ADR-0083](../../../architecture/decisions/0083-command-output-standard.md) sets one format and says why each output exists.
@@ -26,7 +30,7 @@ The repository has 95 outputs and ten different sets of status words. [ADR-0083]
 | --- | --- | --- | --- | --- |
 | C19 | P0 | Commands print results in ten different ways, and some hide the one line that matters | Every row in the three inventories is changed, kept on purpose, or removed with the owner's yes; the shared rules are tested | [ADR-0083](../../../architecture/decisions/0083-command-output-standard.md) |
 
-Inventories: [system commands](system.md), [daily helpers](helpers.md), [checks and installers](checks.md). Comparison with the rules from six books: [findings](books.md).
+Inventories: [system commands](system.md), [daily helpers](helpers.md), [checks and installers](checks.md). Comparison with the rules from six books: [findings](books.md). What is done for each of the 95 outputs: [state table](state.md).
 
 ## Done on 2026-12-22
 
@@ -52,9 +56,29 @@ Inventories: [system commands](system.md), [daily helpers](helpers.md), [checks 
 | Niri readiness | `FAIL` next to "Required checks passed" | The failure is marked `(optional)` |
 | Niri first login | Several silent stops | Each stop gives its cause |
 
+## Done on 2026-12-23
+
+Before and after: [samples](books.md#samples-for-the-owner).
+
+| Output | Was | Now |
+| --- | --- | --- |
+| `sys-update --apply` | Asked before it knew the removals; wrote the new lock file first | Prepares in a private copy, shows the changes, asks once. A no changes nothing |
+| `sys-update`, after a pull that restarts it | Went on as if the owner had said yes | Asks |
+| `sys-update --selection-diff` | Reported a conflict that the update does not have | One shared rule for preview, update and audit |
+| `sys-update`, a managed file deleted by hand | "no local edits", then a stop during activation | Stops before anything changes |
+| `sys-update` preview with uncommitted work | "updated from a dirty worktree" | "would build with uncommitted changes" |
+| `sys-update` warnings | `FAIL` in the list next to "0 error(s)", for a step that passed | `WARN`, and the counts agree |
+| `sys-update`, `chezmoi status` fails | "already in sync" | "how many files changed is unknown" |
+| `sys-update` run log | Readable by other users, with full dotfile changes; silent when it could not be written | Private, file names only; a warning |
+| `sys-update` in a pipe or timer | Nothing during a long build | A line every 30 seconds |
+| `git undohard` | Listed files it keeps, hid the commits; could overwrite an untracked file | Lists what goes, keeps changes and commits under one reference, shows the way back; refuses to overwrite |
+| `git cleanf` | Did not say that Git has no copy | Says it, counts the files, deletes only what was listed |
+| `nreset` | Deleted first, then found out that `npm ci` cannot run | Checks first; leaves `node_modules` to `npm ci` |
+| Uninstall | A question without content; about 130 snapshot names | Names what goes and what stays; a count of snapshots |
+
 ## Waiting for the owner
 
-- **The 15 P0 places** in the [comparison with the writing rules](books.md#p0-fix-these-first), with [samples](books.md#samples-for-the-owner) for the five risky ones.
+- **The eight open P0 places** in the [comparison with the writing rules](books.md#p0-fix-these-first).
 - The open questions in [ADR-0083](../../../architecture/decisions/0083-command-output-standard.md#open-decisions).
 
 The nine proposals O1 to O9 are answered and built; see [T-0089](../T-0089-discard-review/ticket.md#output).
@@ -63,7 +87,7 @@ The nine proposals O1 to O9 are answered and built; see [T-0089](../T-0089-disca
 
 From now on each group below is shown to the owner, before and after, and built only after a yes ([output rule](../../../../.claude/rules/output.md)).
 
-Before group 1 come the [15 P0 places](books.md#p0-fix-these-first), because they can lose files or give a wrong picture. Start with the question of `sys-update --apply`, then the prompts of `git undohard`, `git cleanf`, `nreset` and uninstall. The P1 findings are fixed together with their group.
+Before group 1 come the eight open [P0 places](books.md#p0-fix-these-first), because they can lose files or give a wrong picture. The P1 findings are fixed together with their group.
 
 1. `sys-readiness`: show problems and a count, with `--verbose` for the rest.
 2. `sys-update` report and final summary: effects instead of raw commands; result last.
@@ -77,9 +101,13 @@ Before group 1 come the [15 P0 places](books.md#p0-fix-these-first), because the
 
 Small gaps found on the way:
 
-- `sys-update --allow-dirty` says "updated from a dirty worktree" without naming the files, and says it in a preview too. This is P0 place 15.
+- `sys-update --allow-dirty` counts the uncommitted files without naming them.
+- `sys-update` on the Niri host is another script. It shows no package changes before it stages a system, and it asks nothing. Decide with group 7.
 - Nine scripts in `ops/` have no `--help`. Only scripts that people start themselves need it: `ci-local.sh`, `ci-release.sh`, `ci-security.sh` and `wsl-check.sh`.
 
+- `sys-update` without a terminal and without `--yes` builds first and then stops, because nobody answers. Before, it stopped at once.
+- Command arguments and command output still go to the private run log as they are. There is no filter for secrets.
+- The text of `ws-verify` and the audit notification is still read back as state. Do this with P0 place 8.
 - Codex does not find the output rule yet, because `AGENTS.md` does not name it. The line to add is B05 in [T-0083](../T-0083-documentation-checks/ticket.md); another session has that file open.
 
 ## Not included
@@ -89,10 +117,10 @@ Step counts and download progress for `sys-update` ([ADR-0052](../../../architec
 ## Checks
 
 - `tests/bash/output-standard.bats` tests the shared rules; each command's own suite tests its text.
-- **Not run:** the Niri guest tests, macOS and Windows. The Niri readiness and first-login text changed, so run the guest tests before the next release.
+- **Not run:** the Niri guest tests, macOS and Windows. On macOS check the private copy of `sys-update`, `git undohard` and `git cleanf` too. No real update was applied with the new question. The Niri readiness and first-login text changed, so run the guest tests before the next release.
 
 ## Next step
 
-**Owner:** approve or change the five [samples](books.md#samples-for-the-owner). **Agent:** build them test first, then show the other 10 P0 places, then `sys-readiness` before and after. The tests of `sys-readiness` match many lines, so change them together.
+**Agent:** show samples for the eight open P0 places, then `sys-readiness` before and after. **Owner:** approve or change them. The tests of `sys-readiness` match many lines, so change them together.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

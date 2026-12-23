@@ -58,6 +58,9 @@ Six books, each read from start to end on 2026-12-23, apart from indexes and ref
 | P0-13 | Stop when a number is far outside the normal range, and show the normal one | `Pruning…` | `This would delete 412 snapshots (usual: under 10). Nothing was deleted.` | N 5 |
 | P0-14 | Confirm every action whose effect cannot be seen | no output | `OK  snapshot saved to <path>` | P 4 |
 | P0-15 | "Nothing found", "not checked", "check failed" and "check not finished" look different | `Nothing found` | `FAIL  scan stopped: 3 of 12 projects checked` | Y 9, and our own |
+| P0-16 | Never offer "skip the check" as the way out of a failed safety check. Say how to pass it | `set SKIP=1 to push` | `required: install the scanner, then push again` | Our own |
+
+"Nothing was activated" is not "nothing was changed": a failed update may already have downloaded packages or made a snapshot. Say the one you know (P0-6).
 
 ## P1: save time and prevent wrong guesses
 
@@ -87,6 +90,34 @@ Six books, each read from start to end on 2026-12-23, apart from indexes and ref
 | P1-22 | A saved report starts with its conclusion, then its date and the command that made it. Its headings state findings | `Disk: 2 GB free, 10 GB needed` | R 7, R 9 |
 | P1-23 | Show the settings that decide safety, and where a value comes from when it is not the default. Never print a secret | `Overwrite: off`, `Parallelism: 4 (private file)` | N 5 on modes, and our own |
 | P1-24 | Tests check the meaning: the status word, the item, the next step, what is not claimed. Only a few check the full layout | | Our own |
+
+## Start with the reader's decision
+
+Write this down for each command, not for each message. Then keep only what helps with it (S 4).
+
+| Command | When | The reader must be able to decide |
+| --- | --- | --- |
+| `sys-update` | It failed | Has my system changed, and can I go on working? |
+| `sys-update` | Before a yes | Do I lose a program I use? |
+| `sys-cleanup` | Before a yes | Which versions can I no longer go back to? |
+| `sys-backup` | It finished | Was a restore proven, or only a copy made? |
+| `sys-readiness` | After an install | Am I finished, and if not, what is left? |
+
+## What each kind of message needs
+
+| Kind | Must say |
+| --- | --- |
+| Success | What happened, what changed, what is still open |
+| Failure | What failed, the cause or "not known", the effect, the next step |
+| Partly done | What is done, what is not, how to continue |
+| Question | Target, effect, what is lost, the safe default |
+| Preview | What would change, what is not known yet, the command that does it |
+| Nothing found | Where it looked, and what it did not check |
+| Wrong value | The value, what is allowed |
+| Progress | The current step and the time so far |
+| Notification | What happened, and the command to run |
+
+Details go behind `--verbose`, and technical evidence goes to the log. A risk, unfinished work or a required step always stays on screen (R 7).
 
 ## Shape of a command that changes something
 

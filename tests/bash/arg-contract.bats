@@ -40,6 +40,7 @@ declare -gA WAIVE_HELP=(
     [home/dot_local/bin/executable_rgc]="justified: positional pattern only"
     [home/dot_local/bin/executable_clipcopy]="justified: reads stdin, no options"
     [home/dot_local/bin/executable_wsl-open]="justified: positional path/URL only"
+    [home/dot_local/bin/executable_qmd]="justified: passes every argument to QMD, which is not in the sandbox; tests/bash/qmd-gpu.bats covers it"
     [ops/ci-local.sh]="justified: arguments are the command to run inside the clean env"
     # --- finding: no help handling
     [ops/projects/github/sync-main.sh]="finding: --help exits 1"
@@ -50,6 +51,7 @@ declare -gA WAIVE_HELP=(
     [ops/projects/workspace/stack/start.sh]="finding: --help exits 1"
 )
 declare -gA WAIVE_FLAG=(
+    [home/dot_local/bin/executable_qmd]="justified: passes every argument to QMD, which is not in the sandbox; tests/bash/qmd-gpu.bats covers it"
     [home/dot_local/bin/executable_conns]="justified: positional N only; pipes into the sibling topn helper, which is not on the sandbox PATH"
     [ops/ci-local.sh]="justified: arguments are the command to run inside the clean env"
     [ops/projects/health/dashboard.sh]="finding: unknown flag starts the dashboard loop"

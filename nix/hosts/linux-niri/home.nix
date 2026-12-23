@@ -44,6 +44,7 @@ in
     ../../modules/home/profile.nix
     ../../modules/home/cli.nix
     ../../modules/home/default-apps.nix
+    ../../modules/home/qmd-gpu.nix
     # Workload memory ceilings (T-0064): app.slice and the terminal budget.
     ../../modules/home/memory-limit.nix
     ../../modules/home/terminal-memory-limits.nix

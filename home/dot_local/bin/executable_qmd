@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Start QMD on this computer's GPU, from any shell, script or agent.
+#
+# QMD finds the GPU by itself on macOS and on most Linux systems. NixOS keeps the
+# Vulkan loader and drivers where QMD does not look, so without this it runs on
+# the CPU. The driver is chosen at each start, because the NVIDIA card has its
+# own driver only in one boot entry (ADR-0089). Without a GPU, QMD uses the CPU.
+#
+# Set QMD_FORCE_CPU=1 to use the CPU. A driver or GPU mode that is already set
+# in the environment is kept.
+set -euo pipefail
+
+self="${BASH_SOURCE[0]}"
+root="${QMD_TEST_ROOT:-}"
+
+real_qmd() {
+    local dir candidate
+    local -a dirs
+    IFS=: read -r -a dirs <<<"$PATH:$HOME/.npm-global/bin"
+    for dir in "${dirs[@]}"; do
+        candidate="$dir/qmd"
+        if [[ -f "$candidate" && -x "$candidate" && ! "$candidate" -ef "$self" ]]; then
+            printf '%s\n' "$candidate"
+            return
+        fi
+    done
+    return 1
+}
+
+if ! qmd="$(real_qmd)"; then
+    echo "qmd: QMD is not installed. Install it with: npm install -g @tobilu/qmd" >&2
+    exit 127
+fi
+
+drivers="$root/run/opengl-driver/share/vulkan/icd.d"
+if [[ ! -d "$drivers" || -n "${VK_DRIVER_FILES:-}${QMD_FORCE_CPU:-}${QMD_LLAMA_GPU:-}" ]]; then
+    exec "$qmd" "$@"
+fi
+
+# Home Manager owns the first path (nix/modules/home/qmd-gpu.nix). The second is
+# the older link made by hand.
+loader=""
+for dir in "$HOME/.local/share/qmd/vulkan-loader/lib" "$HOME/.local/state/app-configs/vulkan-loader/lib"; do
+    if [[ -e "$dir/libvulkan.so.1" ]]; then
+        loader="$dir"
+        break
+    fi
+done
+
+# Other drivers are left out: nouveau logged GPU timeouts on this computer, and
+# lavapipe is the CPU under another name.
+icd=""
+libraries="$loader"
+if [[ -e "$root/proc/driver/nvidia/version" && -e "$drivers/nvidia_icd.json" ]]; then
+    icd="$drivers/nvidia_icd.json"
+    libraries="$root/run/opengl-driver/lib:$loader"
+else
+    for name in radeon intel; do
+        for file in "$drivers/${name}_icd."*json; do
+            [[ -e "$file" ]] && icd="${icd:+$icd:}$file"
+        done
+    done
+fi
+
+if [[ -n "$loader" && -n "$icd" ]]; then
+    export VK_DRIVER_FILES="$icd"
+    export LD_LIBRARY_PATH="$libraries${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+exec "$qmd" "$@"

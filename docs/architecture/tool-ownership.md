@@ -19,7 +19,7 @@ Companion to `docs/plans/migration/implementation.md`. Companion audit docs:
 
 ## Targets
 
-- **macOS** — primary, full coverage (Home Manager + nix-darwin + Homebrew)
+- **macOS** — full configuration (Home Manager + nix-darwin + Homebrew), never run on a real Mac yet: [T-0046](../work/active/T-0046-macos-first-run-readiness/ticket.md)
 - **NixOS Niri laptop** — NixOS and its integrated user share a deployment; Disko owns the encrypted disk layout. [Installation and recovery](../platforms/nixos/niri-install.md)
 - **Linux desktop** — primary, full coverage (Home Manager standalone + GUI module)
 - **Linux CLI / headless** — CLI-only coverage (Home Manager standalone, no GUI)

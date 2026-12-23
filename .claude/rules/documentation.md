@@ -29,6 +29,22 @@ an example when it shows something the rule does not.
 | Mermaid | How parts connect, when text is not enough |
 | Code block | A command someone can copy, with its effect stated |
 
+## Write a README
+
+A README is the front door: what this is, whether it fits, how to start, where to go next.
+
+1. First line: what kind of thing it is, in words a stranger knows. Then its biggest limit.
+2. Say why with what the reader would otherwise do. Three or four points; claim only what a file or a run proves.
+3. Put everything that can stop the setup before step 1: login name, tools, rights, download size, time.
+4. One numbered action per step, with its effect before the command. The last step checks the result.
+5. Say per platform what was really run. "Automated checks only" is a useful answer.
+6. Give someone with a broken computer a link near the top.
+7. Show one real output, and say where it came from.
+8. Details go to the page that owns them. State the licence, or that there is none.
+
+Before you commit: follow the steps in the code, and check that no page is left without a link.
+Sources, read on 2026-12-23 (management and tooling chapters only skimmed): Bhatti and others, *Docs for Developers*; Baker, *Every Page is Page One*; Dunford, *Obviously Awesome*; Fogel, *Producing Open Source Software*, chapter 2.
+
 ## Keep one source
 
 - Each fact has one owner page. Other pages link to it.

@@ -4,7 +4,7 @@ documentation:
   id: DOC-0150
   kind: reference
   status: active
-  summary: "Every maintenance command and whether it changes something"
+  summary: "The main maintenance commands and whether they change something"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -12,7 +12,7 @@ documentation:
 
 # Maintenance commands
 
-**Which command do I need, and does it change anything?** The daily ones are in the [README](../../README.md#daily-use). This page lists all of them.
+**Which command do I need, and does it change anything?** The daily ones are in the [README](../../README.md#daily-use). This page lists the main ones; `mise tasks` lists every repository task.
 
 "After a yes" means that it asks first. `--yes` answers the question where a command accepts it.
 
@@ -46,10 +46,10 @@ The `sys-*` commands exist after the first install. Before that, run the script:
 | --- | --- | --- |
 | `bash ops/update-all.sh` | Shows the full update plan | No |
 | `mise run sync` | Previews dotfiles, programs, tools and hooks | No |
-| `mise run sync:apply` | Copies the current dotfiles, then applies all of that | **Yes** |
-| `mise run apply` | Applies dotfiles only | **Yes** |
+| `mise run sync:apply` | Copies the current dotfiles, then applies all of that. Refused on the Niri laptop | After a yes |
+| `mise run apply` | Applies dotfiles only | After a yes |
 | `mise run doctor` | Health check | No |
-| `mise run repo:check` | Health check, configuration rules and an optional flake check | No |
+| `mise run repo:check` | Health check, configuration rules and a flake check; needs Nix | No |
 | `mise run ci` | All checks: rules, shell lint, tests, flake check, host evaluation | No |
 | `mise run ci:local` | The same in a clean environment, like GitHub | No |
 | `mise run test:bash` | All test suites. [Time limit and debugging](bug-detection.md#test-time-limit) | No |

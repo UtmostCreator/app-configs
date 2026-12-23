@@ -12,15 +12,16 @@ documentation:
 
 # Repo Docs
 
-Repository-owned setup guides for the chezmoi + mise + Nix / Home Manager +
-nix-darwin + Lefthook stack. Start with the bootstrap runbook, then read only
-the topic you need.
+Guides for setting up, updating and repairing the computers managed by
+app-configs: NixOS, Linux, macOS and WSL2. Setting up or repairing one? Start
+with [Install and maintain](getting-started/install.md). Otherwise pick a topic.
 
 ## Where to start
 
 | When | Read |
 |------|------|
-| Setting up a clean machine | [`bootstrap.md`](getting-started/bootstrap.md) |
+| Install, update, clean up or remove | [Install and maintain](getting-started/install.md) |
+| Run the lower-level setup by hand | [`bootstrap.md`](getting-started/bootstrap.md) |
 | Undoing an update, or looking up a word | [Which undo do I need?](reference/glossary.md#which-undo-do-i-need) and the [glossary](reference/glossary.md) |
 | Why something was chosen, and what is still open | [Decision records](architecture/decisions/index.md) and the [gap index](work/active/T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) |
 | Understanding who owns what tool | [`architecture/tool-ownership.md`](architecture/tool-ownership.md) |
@@ -44,7 +45,7 @@ the topic you need.
 | Clock or time zone is wrong | [System time zone](guides/system-timezone.md) |
 | Windows clean-up with WinUtil | [WinUtil](platforms/windows/winutil.md) |
 | VS Code extensions | [`vscode-extensions.md`](../repo-docs/vscode-extensions.md) |
-| Every maintenance command, and whether it changes something | [Maintenance commands](reference/commands.md) |
+| The main maintenance commands, and whether they change something | [Maintenance commands](reference/commands.md) |
 | CLI shortcuts: abbreviations, git aliases, ports/logs/process helpers | [`cli-shortcuts.md`](reference/cli-shortcuts.md) |
 | How to write what a command prints: rules by priority, with examples and sources | [Rules for writing command output](reference/output-writing-rules.md) |
 | How bugs are found: every check, the bug types it catches, where it runs (`mise run audit`) | [`bug-detection.md`](reference/bug-detection.md) |
@@ -59,9 +60,8 @@ the topic you need.
 
 ## Convention
 
-Setup docs assume you ran `bash ops/bootstrap.sh --yes` once on the
-host. Day-to-day, use `mise run sync` (preview) and `mise run sync:apply`
-(apply). See [`bootstrap.md`](getting-started/bootstrap.md) for the full runbook.
+Setup docs assume `bash ops/install.sh` has finished on the computer. Day to
+day, use `sys-update`; see [maintenance commands](reference/commands.md).
 
 ## Rules for every script and agent
 

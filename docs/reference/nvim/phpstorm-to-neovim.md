@@ -44,6 +44,7 @@ In a `yes` row, "Planned" names a shorter key that may come later. "Today" in an
 - Type a command that starts with `:` in full, then press `Enter`.
 - Two keys with a space between them are pressed one after the other: `Ctrl+W d` is `Ctrl+W`, then `d`.
 - Capital letters matter: `P` is `Shift+P`.
+- **Indenting writes tabs.** This set-up has no indent settings yet, so `>>`, `==`, `gg=G` and new lines put tabs into PHP files. Run `:set expandtab shiftwidth=4` first, each time you start Neovim.
 
 These PhpStorm habits do something else in Neovim:
 
@@ -60,7 +61,7 @@ These PhpStorm habits do something else in Neovim:
 
 ## Coming from this repository's VS Code keys
 
-The [VS Code key file](../../../home/.chezmoitemplates/vscode/keybindings.json) follows PhpStorm for most keys. 127 of its 174 different shortcuts are in the tables below. The other 47 exist only in VS Code; find them in the [VS Code comparison](keymap.md).
+The [VS Code key file](../../../home/.chezmoitemplates/vscode/keybindings.json) follows PhpStorm for most keys. 127 of its 174 shortcuts (different spellings of one key counted once) are in the tables below. The other 47 exist only in VS Code; find them in the [VS Code comparison](keymap.md).
 
 Some keys do something else there than in PhpStorm. The tables below follow PhpStorm. The main differences:
 
@@ -422,8 +423,8 @@ Start with `:vert diffsplit other.php`, or `nvim -d one.php two.php` in a termin
 ## Limits and sources
 
 - PhpStorm side: the default "Windows" keymap of PhpStorm 2026.3, which JetBrains' card calls "Windows & Linux". Read on 2026-12-23: the [keymap page](https://www.jetbrains.com/help/phpstorm/reference-keymap-win-default.html) (206 different shortcuts here), the [reference card](https://resources.jetbrains.com/storage/products/phpstorm/docs/PhpStorm_ReferenceCard.pdf) and 31 topic pages (41 more).
-- JetBrains publishes no complete list of every action. Left out: macOS keys, database keys, keys inside the terminal window, and keys you added yourself.
+- This is not every action. PhpStorm's own settings (Keymap) list more than these pages. Also left out: macOS keys, database keys, keys inside the terminal window, and keys you added yourself.
 - On GNOME, the desktop may use some `Ctrl+Alt` and `Alt+F` keys before PhpStorm sees them.
-- Neovim side: version 0.13.0 on Linux. About 90 keys and commands from the `yes` rows were run on a sample PHP file. The `server`, `planned` and `outside` rows were not run.
+- Neovim side: version 0.13.0 on Linux. About 90 keys and commands from the `yes` rows were run on a sample PHP file, with this repository's set-up; Copilot was off. The `server`, `planned` and `outside` rows were not run.
 - Neovim's own PHP completion (`Ctrl+X Ctrl+O` without a server) stops with error `E565` in this version.
 - To learn the basics, use the [cheat sheet](cheatsheet.md).

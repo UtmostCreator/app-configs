@@ -5,19 +5,19 @@ status: proposed
 date: 2026-12-08
 platforms: [linux, nixos]
 domain: applications
-areas: [storage, cloud, file-transfer, synchronisation]
-permits: [explicit-cloud-transfer]
+areas: [storage, cloud, file-transfer, synchronisation, explicit-cloud-transfer]
+permits: []
 forbids: [automatic-remote-deletion, unapproved-cloud-synchronisation, plaintext-repository-credentials]
-amends: [33]
+amends: []
 supersedes: []
 superseded_by: []
-related: [23, 28, 29, 38, 49, 50, 51]
+related: [23, 28, 29, 33, 38, 49, 50, 51, 86]
 documentation:
   schema_version: 1
   id: ADR-0061
   kind: adr
   status: proposed
-  summary: "Test Rclone for cloud copies; backup stays in ADR-0033"
+  summary: "Proposed: copy files to a cloud by hand with Rclone, once a provider is needed; not a backup"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -30,7 +30,7 @@ Status: proposed · Date: 2026-12-08
 
 **Why:** one tool covers many providers, and an explicit copy is easier to check than background sync.
 
-**Still open:** nothing is installed or tested, and the owner has not named a provider. Backup is a different job, owned by [ADR-0033](0033-communication-sync-notes-and-backup.md).
+**Still open:** nothing is installed or tested, and the owner has not named a provider. Backup is a different job: [ADR-0033](0033-communication-sync-notes-and-backup.md) owns the tool, and [ADR-0086](0086-backup-scope-verification-and-recovery.md) owns how it is used and where its copies live, cloud storage included.
 
 ## Context and evidence
 
@@ -40,7 +40,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 
 ## Candidate comparison (paper assessment)
 
-### Cloud transfer: Rclone (88/100)
+### Cloud transfer: Rclone
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
@@ -49,21 +49,15 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 | [rsync](https://rsync.samba.org/) | Local/SSH transfer. | Not general cloud API. | Retain. |
 | [Syncthing](https://syncthing.net/) / [LocalSend](https://localsend.org/) | Device sync/LAN transfer. | Not cloud abstraction or independent backup. | Retain separately. |
 
-## Backup: see ADR-0033
+## Backup is not covered here
 
-[ADR-0033](0033-communication-sync-notes-and-backup.md) owns the backup choice (Kopia plus Time Machine) and the comparison with restic, BorgBackup and snapshots. This record held a second comparison until 2026-12-22. These points were only here:
+[ADR-0033](0033-communication-sync-notes-and-backup.md) owns the backup choice and its comparison with restic, BorgBackup and snapshots. [ADR-0086](0086-backup-scope-verification-and-recovery.md) owns the restore proof, passwords and history. The backup notes that were here until 2026-12-23 are in those two records.
 
-- Kopia's paper score was 90/100. Independent restore, retention and credentials were unresolved.
-- Moving to restic has a migration and recovery cost without a proven advantage.
-- Syncthing, like local snapshots, shares the original's failures: loss and deletions propagate. It complements a backup and does not replace one.
-- Restore gate (P0): restore an encrypted, representative backup onto independent media. Verify hashes, permissions and recovery credentials independently, and keep a private recovery plan.
-- The owner chooses retention and schedule after that restore evidence exists (P2).
-
-A rehearsal with dummy data has restored from separate media ([record](../../work/active/T-0032-niri-trial-session/physical-install-2026-11-24.md)). Real data has not been restored yet.
+Sync, like local snapshots, shares the failures of the original: loss and deletions propagate. It complements a backup and does not replace one.
 
 ## Scoring
 
-Scores in the tables above are earlier paper estimates, not measurements. Final scores use the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and are not done.
+An early paper estimate gave Rclone 88 of 100 for transfers, and Kopia 90 of 100 for backup. Nothing was measured. A final comparison uses the [shared rubric](index.md#shared-rubric-for-tool-comparisons) and is not done.
 
 ## Proposed decision
 
@@ -75,7 +69,7 @@ Existing accepted owner decisions remain in force; this is a proposed refinement
 
 - [ ] P0: Approved providers only, no repository credentials. Dummy remote/path and explicit overwrite/delete approval.
 - [ ] P1: Test copy/check/list, interrupted transfer, hash semantics, rate limits, resource use and preservation of existing destination files.
-- [ ] P2: Owner chooses mount requirements after the restore evidence in ADR-0033.
+- [ ] P2: The owner decides whether a cloud mount is needed at all. No mount before that.
 
 ## Consequences and rollback
 

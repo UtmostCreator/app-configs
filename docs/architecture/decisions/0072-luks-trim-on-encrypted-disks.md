@@ -5,8 +5,8 @@ status: proposed
 date: 2026-12-22
 platforms: [nixos]
 domain: storage
-areas: [disks, encryption, trim, privacy]
-permits: [discard-trial-in-guest]
+areas: [disks, encryption, trim, privacy, discard-trial-in-guest]
+permits: []
 forbids: [luks-discards-without-owner-approval]
 amends: []
 supersedes: []
@@ -17,7 +17,7 @@ documentation:
   id: ADR-0072
   kind: adr
   status: proposed
-  summary: "Allow TRIM through LUKS after a trial; off until the owner accepts the privacy cost"
+  summary: "Proposed: allow TRIM through LUKS after a trial; off until the owner accepts the privacy cost"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -38,9 +38,7 @@ This question was part of [ADR-0051](0051-nixos-ext4-vs-btrfs.md) and moved here
 
 Neither layout enables discards today: [layout.nix](../../../nix/hosts/linux-niri/layout.nix) sets no `allowDiscards`, and [layout-btrfs.nix](../../../nix/hosts/linux-niri/layout-btrfs.nix) reuses its LUKS settings.
 
-TRIM needs its own decision, for ext4 as much as for Btrfs. The host already enables the weekly `fstrim.timer` (the NixOS default), and its LUKS mapping does not pass discards: [layout.nix](../../../nix/hosts/linux-niri/layout.nix) sets no `allowDiscards`. In the rehearsal guest, which uses the same LUKS settings, `fstrim /` answered "the discard operation is not supported", so the timer trims nothing and Btrfs's own asynchronous discard stays off. Passing discards through LUKS lets an observer of the raw disk see which blocks are free: cryptsetup-open(8) warns that it "can make filesystem-level operations visible on the physical device" and ends "If in doubt, do not use it." btrfs(5) gives asynchronous discard as the default "when devices support it since 6.2" and names `fstrim` as the batch alternative when blocks need not be discarded at once. Whether asynchronous discard switches itself on once LUKS passes discards was not tested here. Choose deliberately, and settle on one trim mechanism instead of running two.
-
-Passing discards through the mapping would reveal which encrypted blocks have been freed on the raw device.
+TRIM needs its own decision, for ext4 as much as for Btrfs. The host already enables the weekly `fstrim.timer` (the NixOS default), and its LUKS mapping does not pass discards. In the rehearsal guest, which uses the same LUKS settings, `fstrim /` answered "the discard operation is not supported", so the timer trims nothing and Btrfs's own asynchronous discard stays off. Passing discards through LUKS lets an observer of the raw disk see which blocks are free: cryptsetup-open(8) warns that it "can make filesystem-level operations visible on the physical device" and ends "If in doubt, do not use it." btrfs(5) gives asynchronous discard as the default "when devices support it since 6.2" and names `fstrim` as the batch alternative when blocks need not be discarded at once. Whether asynchronous discard switches itself on once LUKS passes discards was not tested here. Choose deliberately, and settle on one trim mechanism instead of running two.
 
 ## Proposed decision
 

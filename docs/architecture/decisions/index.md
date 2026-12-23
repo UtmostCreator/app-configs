@@ -94,7 +94,7 @@ How is a machine installed, set up and configured?
 | [0043](0043-windows-winget-app-manifests.md) | **Windows apps: one winget import manifest per profile, run by hand.** One winget file for home and one for work, run by hand | decided-unverified | Built, checks open | 2026-11-21 | windows |
 | [0049](0049-niri-safest-staged-installation-order.md) | **Staged installation and recovery of linux-niri.** Build, blank disk, recovery, then real use, in that order | decided-unverified | Built, checks open | 2026-11-22 | linux, nixos |
 | [0067](0067-reproducible-nix-bootstrap.md) | **Pinned Nix installer and first-run tools.** Installer and first tools are pinned by checksum | decided-unverified | Built, checks open | 2026-12-13 | linux, macos, wsl |
-| [0077](0077-published-install-images.md) | **Publishing ready-made WSL and ISO images.** Do not publish images yet | proposed | Needs owner | 2026-12-22 | nixos, wsl |
+| [0077](0077-published-install-images.md) | **Publishing ready-made WSL and ISO images.** Proposed: do not publish install images yet | proposed | Needs owner | 2026-12-22 | nixos, wsl |
 
 ### Desktop
 
@@ -151,7 +151,7 @@ Which app do I use for this job?
 | [0055](0055-linux-file-search-navigation-and-archives.md) | **Linux file-name search and archive tools.** No archive tool is installed; test the launcher search first | partly-decided | Policy | 2026-12-08 | linux, nixos |
 | [0057](0057-wayland-screenshots-and-image-editing.md) | **Linux screenshots and image editing.** Keep Flameshot; test Satty and Swappy | proposed | Needs evidence | 2026-12-08 | linux, nixos |
 | [0058](0058-linux-document-and-pdf-productivity.md) | **Linux PDF viewing, annotation and page tools.** Keep Brave for reading; test Okular and PDF Arranger | proposed | Needs evidence | 2026-12-08 | linux, nixos |
-| [0061](0061-linux-cloud-storage-transfer-and-recovery.md) | **Linux cloud file transfer.** Test Rclone for cloud copies; backup stays in ADR-0033 | proposed | Needs evidence | 2026-12-08 | linux, nixos |
+| [0061](0061-linux-cloud-storage-transfer-and-recovery.md) | **Linux cloud file transfer.** Proposed: copy files to a cloud by hand with Rclone, once a provider is needed; not a backup | proposed | Needs evidence | 2026-12-08 | linux, nixos |
 | [0062](0062-linux-system-wide-text-expansion.md) | **Linux text expansion and snippets.** No tool chosen; needs a yes or no first | proposed | Needs owner | 2026-12-08 | linux, nixos |
 | [0071](0071-office-suites-by-profile.md) | **Office suites by profile and document preview.** Microsoft Office at work; LibreOffice or ONLYOFFICE at home after a trial | proposed | Needs owner | 2026-12-22 | cross, windows |
 | [0079](0079-file-managers-by-platform.md) | **File managers by platform.** Double Commander is optional and stays until something stronger replaces it | partly-decided | Built, checks open | 2026-12-22 | cross, windows |
@@ -176,11 +176,11 @@ How are disks and home folders laid out, encrypted and cleaned?
 | ID | Decision in one line | Status | State | Date | Platforms |
 |----|----------------------|--------|-------|------|-----------|
 | [0038](0038-disko-nixos-anywhere-fresh-hosts.md) | **Disk layout for new NixOS installs (Disko, LUKS2).** Pinned Disko with a separate boot partition, LUKS2 and ext4 | decided-unverified | Partly built | 2026-11-22 | nixos |
-| [0040](0040-macos-home-layout-and-cleanup-policy.md) | **macOS home folders and report-only cleanup.** Add Scratch and Archive; nothing is deleted automatically | proposed | Needs owner | 2026-11-20 | macos |
+| [0040](0040-macos-home-layout-and-cleanup-policy.md) | **macOS home folders and report-only cleanup.** Proposed: add Scratch and Archive, and only report what could be cleaned; nothing is deleted automatically | proposed | Needs owner | 2026-11-20 | macos |
 | [0050](0050-nixos-niri-home-layout.md) | **NixOS and Niri home directory layout.** Projects, Scratch and Archive, shared with macOS | proposed | Built, needs owner | 2026-11-22 | nixos |
-| [0051](0051-nixos-ext4-vs-btrfs.md) | **Filesystem for new NixOS installs: Btrfs over ext4.** ext4 stays the default until a real disk passes | decided-unverified | Built, checks open | 2026-12-03 | nixos |
+| [0051](0051-nixos-ext4-vs-btrfs.md) | **Filesystem for new NixOS installs: Btrfs over ext4.** Btrfs is chosen for new Niri installs; ext4 stays the default until a real disk passes | decided-unverified | Built, checks open | 2026-12-03 | nixos |
 | [0056](0056-linux-disk-usage-and-storage-investigation.md) | **Linux disk usage tools.** Install nothing new; run gdu on demand | decided | Policy | 2026-12-08 | linux, nixos |
-| [0072](0072-luks-trim-on-encrypted-disks.md) | **TRIM on encrypted SSDs (LUKS discards).** Allow TRIM through LUKS after a trial; off until the owner accepts the privacy cost | proposed | Needs owner | 2026-12-22 | nixos |
+| [0072](0072-luks-trim-on-encrypted-disks.md) | **TRIM on encrypted SSDs (LUKS discards).** Proposed: allow TRIM through LUKS after a trial; off until the owner accepts the privacy cost | proposed | Needs owner | 2026-12-22 | nixos |
 
 ### Recovery
 
@@ -189,8 +189,8 @@ How do I get back to a working state? ADR-0033 chose the backup tools; ADR-0086 
 | ID | Decision in one line | Status | State | Date | Platforms |
 |----|----------------------|--------|-------|------|-----------|
 | [0007](0007-safety-net-restore-points-and-pinned-downloads.md) | **WSL setup recovery: restore points, exports and pinned downloads.** Restore point, exports and a pinned image give three separate ways back | decided | Built, checks open | 2026-11-15 | windows, wsl |
-| [0063](0063-nixos-recovery-retention.md) | **Which NixOS generations to keep for rollback.** Never delete by age alone; keep at least three. Home Manager versions are pruned by count; system versions are only shown | decided-unverified | Partly built | 2026-12-13 | nixos |
-| [0086](0086-backup-scope-verification-and-recovery.md) | **Backups: what to save, how to prove it and how to recover.** Two encrypted Kopia copies; a backup counts only after a compared restore | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
+| [0063](0063-nixos-recovery-retention.md) | **Which NixOS generations to keep for rollback.** Never delete by age alone; always keep at least three. No real version is pruned until a guest test passes | decided-unverified | Partly built | 2026-12-13 | nixos |
+| [0086](0086-backup-scope-verification-and-recovery.md) | **Backups: what to save, how to prove it and how to recover.** Proposed: two encrypted Kopia copies; a backup counts only after a compared restore; no real backup yet | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
 
 ### Operations
 

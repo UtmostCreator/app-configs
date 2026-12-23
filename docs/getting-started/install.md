@@ -673,7 +673,7 @@ Snapshots are in `~/.local/state/dotfiles-snapshots/<UTC time>/`. Each has a
 ```bash
 sys-cleanup --dry-run      # preview (shows the plan + generation count)
 sys-cleanup                # SAFE tier: store optimise + cache prune; keeps ALL generations
-sys-cleanup --gc           # SAFE + remove old Home Manager versions, by count
+sys-cleanup --gc --dry-run # look only. Do not run it without --dry-run until T-0079 S01 closes
 ```
 
 - **SAFE tier** (`--apply`): `nix store optimise` (hard-links identical files —
@@ -862,7 +862,7 @@ Routine maintenance (the usual loop):
 
 ```
 sys-update                  # update + apply everything in the user layer, then safe cleanup
-sys-cleanup --gc            # occasional deeper reclaim (removes old versions by count)
+sys-cleanup --gc --dry-run  # look only. Do not run it without --dry-run until T-0079 S01 closes
 ```
 
 Notes:

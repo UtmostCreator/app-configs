@@ -5,19 +5,19 @@ status: proposed
 date: 2026-11-20
 platforms: [macos]
 domain: storage
-areas: [home-layout, cleanup, retention, ai-agent-data, privacy, safety]
-permits: [scratch-and-archive-roots, report-only-cleanup, report-only-inventory, native-cache-commands]
+areas: [home-layout, cleanup, retention, ai-agent-data, privacy, safety, scratch-and-archive-roots, report-only-cleanup, report-only-inventory, native-cache-commands]
+permits: []
 forbids: [automatic-delete-outside-scratch, symlink-following-cleanup, raw-inventory-in-repo, repo-run-homebrew-cleanup, automatic-agent-session-pruning, automatic-cache-cleaning, purge-without-separate-approval]
 amends: []
 supersedes: []
 superseded_by: []
-related: [28, 32, 33, 21, T-0046, T-0048]
+related: [28, 32, 33, 21, 50, 63, T-0046, T-0048]
 documentation:
   schema_version: 1
   id: ADR-0040
   kind: adr
   status: proposed
-  summary: "Add Scratch and Archive; nothing is deleted automatically"
+  summary: "Proposed: add Scratch and Archive, and only report what could be cleaned; nothing is deleted automatically"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -34,7 +34,7 @@ Status: proposed (a read-only inspection of one work Mac and outside reviews rec
 
 **Built so far:** nothing on macOS. `linux-niri` already creates the same folders under [ADR-0050](0050-nixos-niri-home-layout.md).
 
-**Laptop delivery · 23 November 2026 · 50% (2/4) · P2 macOS · medium complexity.** Shared naming and retention proposal documented. Niri handoff exercised on fixtures. Obtain macOS owner decision, then verify on a work Mac. Keep report-only thresholds separate from any future cleanup implementation. [Decision progress and evidence](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision)
+Progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Keep report-only thresholds separate from any future cleanup implementation.
 
 Backup and restore are ADR-0033. File managers and disk-usage tools are ADR-0028. AI CLI tools are ADR-0032. This ADR covers where files live on a macOS work host and what a cleanup may ever touch. Names are generic on purpose (see Privacy).
 
@@ -91,7 +91,7 @@ Implementation is in two stages. Stage 1 is a small Bash script for the read-onl
 
 1. Discover: allowlisted roots only.
 2. Validate: type, age, owner, path, hard links, exclusions.
-3. Report: no change to any scanned file. A strictly read-only audit writes to standard output only, takes no lock and writes no log. This is the only step approved by this ADR.
+3. Report: no change to any scanned file. A strictly read-only audit writes to standard output only, takes no lock and writes no log. This is the only step this ADR proposes to start with; nothing is approved yet.
 4. Quarantine (separately authorised): move eligible files on the same filesystem into a dedicated quarantine directory (`Scratch/.quarantine`) that is outside every cleanup allowlist, so discovery can never select quarantined files. Keep their relative paths and a manifest of size, modification time and a content hash, owner-only, written so an interrupted run can be recovered. Races between scan and move matter here: a shell `find | mv` pipeline is not enough, so this stage needs file-safe operations (acting on the opened file, no path re-resolution).
 5. Restore or purge (separately authorised): restore puts the original name back at the original location and refuses to overwrite anything that exists. Purge removes only files listed in a manifest, after the hold period (initial default 14 days), and is not scheduled until a restore from quarantine has been tested successfully.
 
@@ -103,7 +103,7 @@ Quarantine is not a backup. Before quarantine or purge is enabled, a representat
 
 ## Other rules
 - Developer caches are cleaned only by the tool's own command, by hand and only under real disk pressure (proposed trigger: free space below 15% of the volume; the owner sets it), never just because a cache exists. `go clean -cache` removes the build cache; the module download cache is removed by `go clean -modcache`, which forces re-downloads and is used only on purpose. `pnpm store prune` removes unreferenced packages. Run `brew cleanup -n` and read it before `brew cleanup`. No repo script, hook or test runs `brew cleanup`. `sys-update` does run `brew update` and `brew upgrade` on macOS when the user applies an update; that is an update, not cleanup. Tests must never run Homebrew (a full test run once ran `brew update` and `brew upgrade` on a real Mac; tests are now isolated).
-- `sys-cleanup` is outside this policy. The user starts it, directly or as a step of a `sys-update` apply run. It uses each tool's own command (`nix store optimise`, `mise cache prune`, `npm cache verify`) on that tool's cache or store. It never scans the folders in this policy. The ban on automatic cache cleaning means that no timer or report from this policy may clean a cache.
+- `sys-cleanup` is outside this policy. The user starts it, directly or as a step of a `sys-update` apply run. It uses each tool's own command (`nix store optimise`, `mise cache prune`, `npm cache verify`) on that tool's cache or store. With `--gc` it also removes old Home Manager versions and unused store files, by the rules and limits of [ADR-0063](0063-nixos-recovery-retention.md). Its preview measures the largest caches and prints a clean-up command for some of them; it runs none of these. It never scans the folders in this policy. The ban on automatic cache cleaning means that no timer or report from this policy may clean a cache.
 - AI agent data: each provider owns its session store. Use the provider's housekeeping commands after reading what they do, by hand. Automatic pruning of agent sessions and checkpoints is not approved. Disposable agent-written reports go to `Scratch/reports`.
 - Duplicates and worktrees: audit with read-only Git (`worktree list --porcelain`, `worktree prune --dry-run`, `status --porcelain --no-optional-locks`). Remove a finished worktree only with `git worktree remove` without `--force`; Git refuses an unclean worktree, which is the safety net. Compare a repository copy with its original first.
 - Shared configuration and symlink creation use `$HOME` and named roots (`DEV_ROOT`, `SCRIPTS_ROOT`, `SCRATCH_ROOT`) or relative targets, never an absolute home path.

@@ -59,6 +59,39 @@ Tested with Git 2.56.1 on made-up projects. "Ran" means a program named by the p
 - **Remote check: off, not built.** Before it can be turned on, these need an answer: programs that supply passwords, `insteadOf` addresses, SSH settings that start programs (`ProxyCommand`), password questions, and commits that exist only on the server (reported as "not known").
 - Not tested yet: Git on macOS.
 
+### Commands the check is based on
+
+Never run these plain in a project you do not trust: use the protections above.
+
+| Check | Command |
+| --- | --- |
+| Changed, staged or new files | `git --no-optional-locks status --porcelain=v2 --branch` |
+| Commits not on the server (remote check, not built) | `git ls-remote --heads REMOTE`, compared with `git for-each-ref refs/heads` |
+| Stashed work | `git stash list` |
+| Commits on no branch | `git log --oneline HEAD --not --branches --remotes` |
+| Other worktrees and submodules | `git worktree list`, `git submodule status --recursive` |
+| Local-only tags (remote check, not built) | `git ls-remote --tags REMOTE` |
+| Private ignored files | `git --no-optional-locks status --ignored --porcelain` |
+
+## Kopia commands
+
+Moved from ADR-0086 on 2026-12-23. **For throw-away repositories only**, until the owner approves a real one. Before any of them, K4 applies. In the environment, `KOPIA_CACHE_DIRECTORY` must not be set.
+
+| Job | Command |
+| --- | --- |
+| Create the encrypted repository | `kopia repository create filesystem --path=DISK/kopia` |
+| Preview size and skipped files | `kopia snapshot estimate FOLDER` |
+| Back up a folder, or one file | `kopia snapshot create FOLDER` or `kopia snapshot create FILE` |
+| List backups | `kopia snapshot list --all` |
+| Connect for checks and restores, **without a cache** | `kopia repository connect filesystem --readonly --config-file=CHECK.config --path=DISK/kopia --content-cache-size-mb=0 --metadata-cache-size-mb=0` |
+| Check every file, with that connection | `kopia --config-file=CHECK.config snapshot verify --verify-files-percent=100 SNAPSHOT_ID` |
+| Restore into a **new, empty** folder, with that connection | `kopia --config-file=CHECK.config snapshot restore --no-overwrite-files ROOT_ID NEW_FOLDER` |
+| Restore one folder or file, with that connection | `kopia --config-file=CHECK.config snapshot restore --no-overwrite-files ROOT_ID/sub/file NEW_PATH` |
+| Mark a stage | `kopia snapshot pin SNAPSHOT_ID --add restored-DATE` |
+| Make copy 2 | `kopia repository sync-to filesystem --path=DISK2/kopia --must-exist` |
+
+Creating a backup also deletes older ones that have no pin and that Kopia's history settings no longer keep. That history is **not approved**; see section 6 of ADR-0086.
+
 ## Facts about a backup
 
 Each copy has its own first four facts. One never implies another.

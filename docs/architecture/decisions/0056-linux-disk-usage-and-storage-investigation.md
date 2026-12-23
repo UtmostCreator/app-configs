@@ -19,7 +19,7 @@ documentation:
   status: decided
   summary: "Install nothing new; run gdu on demand"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decision"
     summary_by: agent
 ---
 
@@ -38,7 +38,7 @@ Amends ADR-0028 (Linux disk usage) and ADR-0037. This record owns the Linux comp
 
 Dust is declared in cli.nix; QDirStat is the GUI baseline: installed on `linux-desktop`, and only in the optional app bundle for `linux-niri`; Niri includes SMART/NVMe diagnostics. Capacity incidents motivate investigation rather than automatic cleanup or filesystem changes.
 
-Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profile](../../../nix/modules/home/cli.nix), [staged apps](../../../nix/hosts/linux-niri/workflow-apps.nix), [tool ownership](../tool-ownership.md), [ADR-0028](0028-files.md), [ADR-0037](0037-system-monitoring-diagnostics-device-software.md). These are configuration sources, not live host evidence. Upstream links are starting evidence; exact release and runtime verification remain open.
+Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profile](../../../nix/modules/home/cli.nix), [staged apps](../../../nix/hosts/linux-niri/workflow-apps.nix), [tool ownership](../tool-ownership.md), [ADR-0028](0028-files.md), [ADR-0037](0037-system-monitoring-diagnostics-device-software.md). These are configuration sources, not live host evidence. Upstream links are starting evidence; the graphical tools were not measured.
 
 ## Candidate comparison (paper assessment)
 
@@ -85,7 +85,7 @@ Not measured: a cold cache, other mounts inside the folder, Btrfs shared extents
 
 ## Owner decision
 
-On 2026-12-22 the owner was asked, and sent this answer: "Do not install additional disk or archive tools. Use them on demand when necessary."
+On 2026-12-22 the owner was asked, and sent this answer: "Do not install additional disk or archive tools. Use them on demand when necessary." These words cover installing nothing new and use on demand. Choosing gdu for that, and the conditions for SquirrelDisk, are the agent's advice.
 
 ## Decision
 

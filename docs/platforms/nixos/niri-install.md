@@ -466,7 +466,7 @@ The full rollback and write-capable USB recovery procedure belongs to the dispos
 
 - Check laptop outputs, Wi-Fi, speakers, microphone, brightness, lid and suspend/resume. Lock, reject a wrong password, hotplug an external display while locked and unlock. Check that no unlocked frame appears on resume.
 - In the actual browser/call application, share a window and a monitor to another client. Open/save through the GTK chooser. Retrieve a dummy credential after a cold login. Use dummy vault data to verify sensitive-window capture behaviour.
-- Trial Dux then Noctalia after baseline recovery passes. Stop at the first candidate that passes the documented workflow, one-owner, pinned/offline configuration and crash tests. Stop its shell process and verify windows, locking and polkit still work. Select the right project with several Code windows open. [Shell trial criteria](../../work/active/T-0032-niri-trial-session/ticket.md)
+- Trial Dux then Noctalia after baseline recovery passes. A candidate must pass the documented workflow, one-owner, pinned/offline configuration and crash tests. Whether to stop at the first one that passes is [open](../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md#open-decisions). Stop its shell process and verify windows, locking and polkit still work. Select the right project with several Code windows open. [Shell trial criteria](../../work/active/T-0032-niri-trial-session/ticket.md)
 - Before migrating personal data, restore a project, KeePassXC database, required application state and recovery material from Kopia to an independent destination. Open the restored copies and verify content and access locally. Enable account-bound services individually after enrolment.
 - Keep the configuration commit, lock, ISO and checksum, Disko tools, system closure and this recovery procedure offline. Archive flake sources with `nix flake archive` and copy the built system and installer closures with `nix copy`; verify the cache can supply both on independent media. Fresh LUKS metadata, host keys and account state are machine-specific. [Flake sources](https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-flake-archive.html) · [Built closures](https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-copy.html)
 
@@ -503,12 +503,28 @@ nix copy --to "$cache" "$system" "$installer" "$flake#disko" "$flake#install-cla
 
 On the machine that generated the verified target preview, copy its store output with `nix copy --to "$cache" "${prepare%/bin/*}"`. Repeat for each target-specific script in the kit. Retain a Git clone or bundle containing the selected commit, the ISO itself, its checksum and the runbook. Record how to access and verify the cache independently of the laptop. Before relying on it, boot the installer without network, import the recorded paths and confirm the exact host and storage tools are available. The running Claude service requires connectivity; the rescue instructions and tools must work offline.
 
-For Kopia, connect to the intended backup repository from a separate account or recovery environment. Select a snapshot by its recorded ID and a **new, empty** restore destination on independent storage:
+For Kopia, work from a separate account or recovery environment. No real repository exists yet, and creating one needs the owner's approval ([ADR-0086](../../architecture/decisions/0086-backup-scope-verification-and-recovery.md)).
+
+First compare the disk's ID and mount point with your private notes. Opening the wrong folder can leave a file in it. Then connect read-only and without a cache, because the usual connection can report success from its cache when the disk is damaged:
 
 ```bash
-kopia repository status
-kopia snapshot list
-kopia snapshot restore "${snapshot_object:?choose the recorded snapshot object}" "${restore_dir:?choose a new restore destination}"
+unset KOPIA_CACHE_DIRECTORY
+check="${XDG_RUNTIME_DIR:?}/kopia-check.config"
+kopia repository connect filesystem --readonly --config-file="$check" \
+  --path="${repository:?folder of the backup repository}" \
+  --content-cache-size-mb=0 --metadata-cache-size-mb=0
+kopia --config-file="$check" repository status
 ```
+
+Stop if the repository ID differs from your notes. Otherwise select a snapshot by its recorded ID, check it fully, and restore it to a **new, empty** folder on independent storage:
+
+```bash
+kopia --config-file="$check" snapshot list --all --json   # "id" is the snapshot, "rootEntry.obj" the object to restore
+kopia --config-file="$check" snapshot verify --verify-files-percent=100 "${snapshot:?choose the recorded snapshot ID}"
+kopia --config-file="$check" snapshot restore --no-overwrite-files \
+  "${snapshot_object:?choose the recorded snapshot object}" "${restore_dir:?choose a new restore destination}"
+```
+
+Stop if the check reports an error, and do not repair or delete anything.
 
 Compare representative project and application files locally, open the restored KeePassXC database, and exercise the recovery instructions without the original machine. Retain the snapshot identifier and outcome with the deployment record. Keep backup passwords, recovery identities and vault contents out of the record.

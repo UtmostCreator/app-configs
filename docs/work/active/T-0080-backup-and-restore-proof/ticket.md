@@ -26,13 +26,13 @@ Status: proposed, P0 (written down only; no work has started)
 | --- | --- | --- | --- | --- |
 | S02 | P0 | There is no Kopia repository location or schedule, and no real project has been restored | The owner restores project files, settings and essential credential data to independent storage with the original disk unavailable, and checks contents, permissions and access privately. A backup that merely succeeded, a fixture or a same-disk snapshot does not count | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
 | S03 | P0 | Time Machine recovery has never been checked | One restore from Time Machine is recorded separately from the Kopia one | None |
-| S08 | P0 | The disk encryption header has no backup. If it is damaged, the right passphrase no longer opens the disk | Restoring a damaged header is rehearsed in an encrypted guest. The owner then saves the real one encrypted, outside the laptop and never in Git, and repeats it after a passphrase change | [ADR-0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md) |
+| S08 | P0 | The disk encryption header has no backup. If it is damaged, the right passphrase no longer opens the disk | Restoring a damaged header is rehearsed in an encrypted guest. The owner then saves the real one encrypted, outside the laptop and never in Git, and repeats it after a passphrase change | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S09 | P0 | Nobody has shown that a backup opens without the password vault | The owner opens the repository on another computer with only the paper password, and restores the vault from it | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
-| B02 | P0 | ADR-0033 does not point to ADR-0086 yet. Another session holds that file | ADR-0033 keeps the tool choice and links to ADR-0086 for how to use it. The backup notes still kept in ADR-0061 move to one of the two | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
+| B02 | P0 | **Done 2026-12-23:** ADR-0033 links to ADR-0086, and the backup notes of ADR-0061 moved there. Was: no link | ADR-0033 keeps the tool choice and links to ADR-0086 for how to use it. The backup notes still kept in ADR-0061 move to one of the two | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
 
 ## Order of work
 
-1. The owner names the external disk for copy 1 and allows the first real repository on it.
+1. The owner names the external disk for copy 1 and allows the first real repository on it. Before that, the owner settles Kopia's history: its default deletes older backups and is not approved.
 2. Back up one real project, its settings and the credential data needed to use it.
 3. Restore them to separate storage without using the original disk. Check contents, permissions and access in private.
 4. Do one separate restore from Time Machine on the Mac.
@@ -40,7 +40,7 @@ Status: proposed, P0 (written down only; no work has started)
 6. Make the second copy, and restore from it.
 7. Use `sys-backup` from [T-0090](../T-0090-sys-backup/ticket.md) once it passes its tests.
 8. Add a schedule only after a restore works and the owner approves it.
-9. Link ADR-0033 to ADR-0086 when that file is free.
+9. Done 2026-12-23: ADR-0033 links to ADR-0086.
 
 ## Not included
 

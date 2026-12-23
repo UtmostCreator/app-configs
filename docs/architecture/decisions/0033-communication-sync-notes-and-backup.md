@@ -19,7 +19,7 @@ documentation:
   status: partly-decided
   summary: "Kopia plus Time Machine for backup; chat, sync and notes as recorded"
   review:
-    approval_ref: unknown
+    approval_ref: "#owner-decision-2026-11-16-quoted"
     summary_by: agent
 ---
 

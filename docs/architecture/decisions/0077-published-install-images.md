@@ -5,8 +5,8 @@ status: proposed
 date: 2026-12-22
 platforms: [nixos, wsl]
 domain: provisioning
-areas: [release, installer, wsl, checksums]
-permits: [local-image-builds, image-digest-in-release-evidence]
+areas: [release, installer, wsl, checksums, local-image-builds, image-digest-in-release-evidence]
+permits: []
 forbids: [public-image-without-privacy-check, images-containing-secrets]
 amends: []
 supersedes: []
@@ -17,7 +17,7 @@ documentation:
   id: ADR-0077
   kind: adr
   status: proposed
-  summary: "Do not publish images yet"
+  summary: "Proposed: do not publish install images yet"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -42,7 +42,7 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0066](0066-immutable-nix-ver
 
 1. Do not publish an image now.
 2. Keep the pinned upstream WSL image and the locally built ISO.
-3. Reconsider when one of these happens: a third machine needs the same setup, a clean install takes longer than an hour, or someone else needs the image.
+3. Reconsider when one of these happens: a third machine would use this same image, a clean install takes longer than an hour, or someone else needs the image.
 
 If images are published later, all of these apply:
 

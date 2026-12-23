@@ -5,8 +5,8 @@ status: decided-unverified
 date: 2026-12-13
 platforms: [linux, macos, wsl]
 domain: provisioning
-areas: [bootstrap, nix, reproducibility]
-permits: [verified-installer-assets, locked-bootstrap-tools]
+areas: [bootstrap, nix, reproducibility, verified-installer-assets, locked-bootstrap-tools]
+permits: []
 forbids: [rolling-installer-downloads, mutable-bootstrap-package-resolution]
 amends: []
 supersedes: []
@@ -30,13 +30,15 @@ Status: decided-unverified · Date: 2026-12-13
 
 **Why:** two machines set up on different days then get the same versions.
 
+**Not confirmed by the owner:** this is built and in use, but no owner words approving it were found.
+
 **Still open:** both install scripts do this and tests cover it. No cold install on Linux, macOS or WSL is recorded yet ([T-0071](../../work/active/T-0071-reproducible-bootstrap/ticket.md)).
 
 ## Decision
 
 When Nix is absent on supported non-NixOS hosts, require a platform-specific
 Determinate installer release, checked against the reviewed SHA-256 before
-execution. Keep the current installer distribution. Check the installed
+execution. Keep the current installer distribution (Determinate). It was kept, not compared with the upstream Nix installer. Check the installed
 Determinate client version and its daemon before proceeding. Existing Nix
 installations continue through the existing preflight.
 
@@ -55,3 +57,9 @@ cold installation on each supported OS before accepting a new installer.
 - A new installer release needs a reviewed change of its version and checksum.
 - An outdated pin stops the first install instead of running unknown code.
 - Undo: `git revert` the pin. Machines that already have Nix are not affected.
+
+## Open decisions
+
+| Question | Recommended | Why |
+|---|---|---|
+| Do you approve the pinned, checksum-verified Determinate installer that a first install already uses? | Yes | A changed or replaced download then stops the install instead of running. |

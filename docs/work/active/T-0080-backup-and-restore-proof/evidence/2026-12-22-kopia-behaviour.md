@@ -39,6 +39,7 @@ Run on Linux on 2026-12-22, in a scratch folder with its own home and settings. 
 | Does `sync-to` stop when the folder is missing? | Yes, exit 1, also without `--must-exist`. With it, an empty folder is refused too, so the first copy must leave it out |
 | Does `sync-to` copy damaged data? | **Yes, exit 0.** Only a full check of the new copy finds it. An earlier good copy stays good |
 | Does the old snapshot ID work after a pin? | No |
+| Does making a backup delete older ones? (run on 2026-12-23) | **Yes.** With the history set to keep only the latest, three backups in a row left one, without any clean-up command |
 | Do three pinned snapshots survive clean-up? | Yes, with the policy set to keep only the latest one |
 | Does a restore overwrite existing files? | **Yes, by default.** With `--no-overwrite-files` it stops at the first existing file |
 | Does it notice a file that changes while it is read? | No warning, exit 0, no error count. Comparing size, times and inode before and after finds it, even when the old date is put back |

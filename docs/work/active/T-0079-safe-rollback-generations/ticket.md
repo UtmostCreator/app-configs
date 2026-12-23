@@ -28,6 +28,14 @@ Status: in progress, P0 (the weekly timers and `sys-cleanup --gc` are fixed in t
 
 An age limit can remove the only system known to work.
 
+## Owner decision (2026-12-23)
+
+The owner said: "no pruning gc must still be running but at least 3 version i think must stay always in th elist for safety reasons".
+
+This covers garbage collection without pruning, and a minimum of three versions. It does not allow pruning real versions.
+
+**Do not run `sys-cleanup --gc` or `ops/cleanup.sh --gc --apply` on a real profile until S01 below is closed.** The installed `sys-cleanup` adds `--apply` by itself. `sys-cleanup --gc --dry-run` only shows the plan.
+
 ## Done when
 
 | ID | Priority | Gap | Closed when | Decision |
@@ -39,7 +47,7 @@ An age limit can remove the only system known to work.
 
 1. Done: the owner confirmed the rule, both weekly timers lost their age limit, and the guides are corrected.
 2. Apply the fix to each installed timer. This needs the owner's password: `sudo sys-setup --apply`. Until then, do not rely on stopping the timer: it returns after a restart and runs what it missed. `systemctl mask --runtime` has no effect here, because the installed timer file ranks higher. A link to `/dev/null` in `/etc/systemd/system.control/` or `~/.config/systemd/user.control/` ranks above it and survives a restart. This is a temporary workaround, not the fix. After the fixed timer is installed and checked, remove only that link.
-   Your own timer on `linux-desktop` was masked by hand until 2026-12-23. The mask stopped a Home Manager switch halfway (`Unit nix-gc.timer is masked`). The owner said that day: "no pruning gc must still be running but at least 3 version i think must stay always in th elist for safety reasons". The mask was removed, because the new timer deletes no version. The system timer there stays masked: its installed script still has the 14-day limit.
+   Your own timer on `linux-desktop` was masked by hand until 2026-12-23. The mask stopped a Home Manager switch halfway (`Unit nix-gc.timer is masked`). The mask was removed after the [owner decision](#owner-decision-2026-12-23) of that day, because the new timer deletes no version. The system timer there stays masked: its installed script still has the 14-day limit.
 3. Done: `generation-retention.bats` has the owner's test cases, with made-up versions.
 4. Done: prune by count. The rule is in `ops/lib/generations.sh`.
 5. **Owner:** confirm the record file and its format. Then record the verified versions on each computer. The format is in the [install guide](../../../getting-started/install.md#3-clean-up-safely-non-destructive-by-default).
@@ -51,7 +59,7 @@ Deleting any generation now, changing boot entries, and macOS system clean-up, w
 
 ## Next step
 
-**Owner:** run step 2 on the desktop. Avoid `sys-cleanup --gc` on a computer until this version of the command is installed there.
+**Owner:** run step 2 on the desktop. Do not use `sys-cleanup --gc` on any computer until S01 is closed. An older installed copy still deletes by age.
 
 **Agent:** step 6.
 

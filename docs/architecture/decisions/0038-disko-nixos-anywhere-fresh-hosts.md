@@ -5,13 +5,13 @@ status: decided-unverified
 date: 2026-11-22
 platforms: [nixos]
 domain: storage
-areas: [install, disks, nixos-system, recovery]
-permits: [disko-fresh-host, attached-ssd-preparation, vm-test-first]
-forbids: [format-source-desktop-disks, disk-path-not-by-id, disko-in-sys-update, implicit-target-host, copied-host-secrets]
+areas: [install, disks, nixos-system, recovery, attached-ssd-preparation, disko-fresh-host, vm-test-first]
+permits: []
+forbids: [format-source-desktop-disks, disk-path-not-by-id, disko-in-sys-update, implicit-target-host, copied-host-secrets, attached-ssd-formatting-without-tested-guards]
 amends: []
 supersedes: []
 superseded_by: []
-related: [12, 33, 46, 47, 49, T-0029]
+related: [12, 33, 46, 47, 49, 51, 63, 72, T-0029, T-0032]
 documentation:
   schema_version: 1
   id: ADR-0038
@@ -30,11 +30,13 @@ Status: decided-unverified · Date: 2026-11-22
 
 **Why:** one declaration serves the installer, the installed system and the VM tests.
 
-**Still open:** physical acceptance on the laptop, and whether to keep the attached-SSD route, which has no installer. See [Open decisions](#open-decisions).
+**Not confirmed by the owner:** the layout is in use, but no owner words approve Disko, LUKS2 with a passphrase, the 1 GiB boot partition, zram or disabled hibernation. The first version of 2026-11-20 listed encryption, filesystem and swap as open owner questions.
 
-Amended by ADR-0051 (2026-12-05): Btrfs on LUKS2 is selected as the filesystem of new Niri installations. The LUKS2 and ext4 layout below stays the `linux-niri` default; the Btrfs layout is built as the experimental output `linux-niri-btrfs` with VM evidence only until T-0066 completes.
+**Still open:** that confirmation, physical acceptance on the laptop, and whether to keep the attached-SSD route, which has no installer. See [Open decisions](#open-decisions).
 
-**Laptop delivery · 24 November 2026 · 75% (3/4) · P0 · high complexity.** Pinned Disko layout. Encrypted VM install. The physical Kingston cold-booted. Finish recording the destination storage and firmware review. Use the isolated target route. Formatting on the daily PC depends separately on tested disk guards. [Decision progress and evidence](0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+Amended by [ADR-0051](0051-nixos-ext4-vs-btrfs.md#decision-2026-12-05) (2026-12-05): Btrfs on LUKS2 is selected as the filesystem of new Niri installations. The LUKS2 and ext4 layout below stays the `linux-niri` default; the Btrfs layout is built as the experimental output `linux-niri-btrfs` with VM evidence only until T-0066 completes.
+
+Progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Formatting on the daily PC depends separately on tested disk guards.
 
 ## Decision
 
@@ -50,13 +52,21 @@ Use Disko pinned through the project lockfile for the first `linux-niri` install
 
 Disko formatting is an installation operation. Rescue opens and mounts existing filesystems. Ordinary builds and updates use the already installed layout. Keep formatting out of `sys-update`, activation hooks, bootstrap and normal rebuilds. Additional filesystems, hardware-bound unlock, Secure Boot and remote provisioning with nixos-anywhere can be considered after recovery is proven.
 
+## Alternatives
+
+| Option | Advantage | Why not now |
+|---|---|---|
+| Partition by hand | No extra tool | Hides manual steps, so the install does not prove that the repository can rebuild a machine |
+| **Disko from an installer USB** | One reviewed declaration for the installer, the system and the VM tests | In use |
+| Disko with nixos-anywhere, over SSH | Installs a remote machine with one command | It erases the target from another machine. Considered only after recovery is proven |
+
 ## Two installation routes
 
 **Installer USB on the laptop.** Boot a checksum-verified x86-64 UEFI installer. Identify the laptop disk and installer media separately. Use hardware discovery on the laptop and review the hardware module for duplicate filesystem or LUKS declarations.
 
 **Kingston SSD attached to the running PC. Not built.** The installer accepts only the target disk and its own USB medium, so it refuses to run beside the PC's disks. The [runbook](../../platforms/nixos/niri-install.md) blocks formatting on this route until an installer implements and tests the checks below.
 
-The decided checks are: use Disko's explicit disk mapping to prepare the Kingston and its own ESP. Resolve the stable by-id path locally and confirm model, serial and capacity against the physical target. Walk parent devices for the source root and ESP, mounted filesystems and active swap. Reject ambiguous identities, the source disks, any mounted descendant, active swap and active device-mapper, RAID or other storage holders. A missing check blocks formatting. Verify the target ESP contains the fallback EFI executable and the source PC keeps its boot entries. Build for the laptop, write only to the SSD and leave the PC running its existing generation. [Disko installation on another workstation](https://github.com/nix-community/disko/blob/master/docs/disko-install.md)
+If this route is ever built, every check below is required: use Disko's explicit disk mapping to prepare the Kingston and its own ESP. Resolve the stable by-id path locally and confirm model, serial and capacity against the physical target. Walk parent devices for the source root and ESP, mounted filesystems and active swap. Reject ambiguous identities, the source disks, any mounted descendant, active swap and active device-mapper, RAID or other storage holders. A missing check blocks formatting. Verify the target ESP contains the fallback EFI executable and the source PC keeps its boot entries. Build for the laptop, write only to the SSD and leave the PC running its existing generation. [Disko installation on another workstation](https://github.com/nix-community/disko/blob/master/docs/disko-install.md)
 
 A USB adapter can report a different identity from the internal controller. Keep the installation-time by-id mapping separate from the stable partition identifiers used at boot. Compare identifiers on the destination and test a cold firmware boot, LUKS unlock and authenticated login. Use the destination hardware module for either route.
 
@@ -74,4 +84,5 @@ Rehearse on an empty disposable UEFI disk, detach the installer and boot the ins
 
 | Question | Recommended | Why |
 |---|---|---|
+| Do you confirm the layout already in use: Disko, a 1 GiB boot partition, LUKS2 with a passphrase, zram and no hibernation? | Yes | It installed in a VM and the physical Kingston cold-booted with it. |
 | Is preparing an SSD while it is attached to the running daily PC still wanted? | No, drop this route. | The live USB route works. The installer refuses extra disks on purpose, which protects the daily PC. |

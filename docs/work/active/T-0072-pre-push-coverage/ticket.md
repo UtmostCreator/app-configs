@@ -75,7 +75,7 @@ scratch.
 - [ ] Reproduce in the pinned toolchain with subprocess output shown.
   Record Git and Lefthook versions, the selected executable, and the
   first failing assertion.
-- [ ] Include real Lefthook in the pinned CI tools and resolve it from the
+- [x] Include real Lefthook in the pinned CI tools and resolve it from the
   original PATH before looking at the fixture stub. Keep the compatibility
   assertions and verify the required CI case actually runs. A local
   environment without the optional binary should report an explicit skip.
@@ -83,3 +83,18 @@ scratch.
   Record a successful hosted run for the repaired SHA, retaining Windows
   bootstrap checks and the security backstop under
   [T-0058](../T-0058-push-secret-scan-and-workflow-lint-in-ci/ticket.md).
+
+### Follow-up on 2026-12-23
+
+Lefthook is in `ops/ci-packages.txt` since `813ec4d8`, and its test passed in
+[run 51224179134](https://github.com/UtmostCreator/app-configs/actions/runs/51224179134).
+Two more causes kept the Linux job red:
+
+| Cause | Fix |
+| --- | --- |
+| The weekly gc test read the computer's time zone: London here, UTC on GitHub | `20bc4bb2` |
+| The limit of 1,000 ms per test, added in `1a28ebf6`, starts to count once every test passes. On GitHub 52 tests without an exception were slower | `ops/ci.sh` leaves the limit out; `mise run test:bash` keeps it |
+
+`mise run ci:local` now hides this computer's time zone, services and home
+folders (`ops/ci-box.sh`), so a test that depends on them fails before the push.
+It cannot copy the Windows job, GitHub's processor and kernel, or a network fault.

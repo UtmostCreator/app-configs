@@ -78,7 +78,7 @@ Before and after: [samples](books.md#samples-for-the-owner).
 
 ## Waiting for the owner
 
-- **The eight open P0 places** in the [comparison with the writing rules](books.md#p0-fix-these-first).
+- **The 11 open P0 places** in the [comparison with the writing rules](books.md#p0-fix-these-first).
 - The open questions in [ADR-0083](../../../architecture/decisions/0083-command-output-standard.md#open-decisions).
 
 The nine proposals O1 to O9 are answered and built; see [T-0089](../T-0089-discard-review/ticket.md#output).
@@ -87,7 +87,7 @@ The nine proposals O1 to O9 are answered and built; see [T-0089](../T-0089-disca
 
 From now on each group below is shown to the owner, before and after, and built only after a yes ([output rule](../../../../.claude/rules/output.md)).
 
-Before group 1 come the eight open [P0 places](books.md#p0-fix-these-first), because they can lose files or give a wrong picture. The P1 findings are fixed together with their group.
+Before group 1 come the 11 open [P0 places](books.md#p0-fix-these-first), because they can lose files or give a wrong picture. The P1 findings are fixed together with their group.
 
 1. `sys-readiness`: show problems and a count, with `--verbose` for the rest.
 2. `sys-update` report and final summary: effects instead of raw commands; result last.
@@ -121,6 +121,6 @@ Step counts and download progress for `sys-update` ([ADR-0052](../../../architec
 
 ## Next step
 
-**Agent:** show samples for the eight open P0 places, then `sys-readiness` before and after. **Owner:** approve or change them. The tests of `sys-readiness` match many lines, so change them together.
+**Agent:** show samples for the 11 open P0 places, then `sys-readiness` before and after. **Owner:** approve or change them. The tests of `sys-readiness` match many lines, so change them together.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

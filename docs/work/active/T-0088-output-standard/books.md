@@ -14,7 +14,7 @@ documentation:
 
 # The 95 outputs compared with the writing rules
 
-**Where do our outputs break the rules, and what comes first?** 16 of the 95 outputs break a P0 rule, in 18 places. Another 49 break only P1 rules. For 30 the books add nothing new. Seven of the 15 P0 places are done: `sys-update` (13 to 15), `git undohard`, `git cleanf`, `nreset` and uninstall. Eight are open.
+**Where do our outputs break the rules, and what comes first?** 16 of the 95 outputs break a P0 rule, in 18 places. Another 49 break only P1 rules. For 30 the books add nothing new. Seven of the 18 P0 places are done: `sys-update` (13 to 15), `git undohard`, `git cleanf`, `nreset` and uninstall. Eleven are open.
 
 The rules and their IDs are in [rules for writing command output](../../../reference/output-writing-rules.md). Rows without "Done" wait for the owner's yes. The column "What is wrong today" keeps the old behaviour.
 

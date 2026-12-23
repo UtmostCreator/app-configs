@@ -109,6 +109,18 @@ EOF
     [ "$(cat "$XDG_RUNTIME_DIR/vicinae-toggle-app/brave-browser")" = 21 ]
 }
 
+@test "focus tracker and toggle use the same file name, also for an unusual window class" {
+    printf '#!/usr/bin/env bash\nkill -TERM "$PPID"\n' >"$BATS_TEST_TMPDIR/bin/sleep"; chmod +x "$BATS_TEST_TMPDIR/bin/sleep"
+    local class key
+    for class in "Org Some App" "ünï.Code" 'x\y' "a/B"; do
+        jq -n --arg c "$class" '[{id: 7, wm_class: $c, title: "t", has_focus: true}]' >"$WINDOWS"
+        run bash "$REPO_ROOT/nix/modules/home/scripts/vicinae-focus-tracker.sh"
+        key="$(wm_class="$class"; eval "$(grep '^mru_key=' "$SCRIPT")"; printf %s "$mru_key")"
+        [ "$(cat "$XDG_RUNTIME_DIR/vicinae-toggle-app/$key")" = 7 ] || { echo "class $class, key $key"; return 1; }
+        rm -r "$XDG_RUNTIME_DIR/vicinae-toggle-app"
+    done
+}
+
 # --- Characterization tests (T-0031): behaviour that had no test. ------------
 
 # Make `vicinae app launch` fail and record the direct executable fallbacks.

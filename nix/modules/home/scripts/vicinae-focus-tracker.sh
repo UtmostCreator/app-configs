@@ -13,17 +13,21 @@ fi
 state_dir="${XDG_RUNTIME_DIR:-/tmp}/vicinae-toggle-app"
 mkdir -p "$state_dir" 2>/dev/null || true
 
+last_class=""
 while :; do
   if json="$(wb_list)"; then
-    # One jq gives the file name (the window class) and the id: this loop runs
-    # four times a second.
     focused="$(printf '%s' "$json" | jq -r '
-      first(.[] | select(.has_focus == true))
-      | [((.wm_class // "") | ascii_downcase | gsub("[^a-z0-9._-]"; "_")), (.id | tostring)] | @tsv
+      first(.[] | select(.has_focus == true)) | (.id | tostring), (.wm_class // "")
     ' 2>/dev/null)"
-    key="${focused%%$'\t'*}"
-    id="${focused#*$'\t'}"
-    if [ -n "$key" ] && [ -n "$id" ]; then
+    id="${focused%%$'\n'*}"
+    wm_class="${focused#*$'\n'}"
+    if [ -n "$id" ] && [ -n "$wm_class" ] && [ "$wm_class" != "$focused" ]; then
+      # Same rule as mru_key in vicinae-toggle-app.sh, which reads the file. Only
+      # for another window class than last time: this loop runs four times a second.
+      if [ "$wm_class" != "$last_class" ]; then
+        last_class="$wm_class"
+        key="$(printf '%s' "$wm_class" | tr '[:upper:]' '[:lower:]' | sed 's#[^A-Za-z0-9._-]#_#g')"
+      fi
       printf '%s' "$id" > "$state_dir/$key" 2>/dev/null || true
     fi
   fi

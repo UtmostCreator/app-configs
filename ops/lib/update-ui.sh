@@ -121,7 +121,9 @@ ui_run() {
     "$@" > "$tmp" 2>&1 < /dev/null
     status=$?
     if [[ -n "$ticker" ]]; then
-      kill "$ticker" 2>/dev/null || true
+      # KILL, not TERM, for the reason in wait_run (wait-feedback.sh): a ticker
+      # that has just forked would run the caller's EXIT trap on TERM.
+      kill -KILL "$ticker" 2>/dev/null || true
       wait "$ticker" 2>/dev/null || true
       if [[ "$UI_PROGRESS" == 1 ]]; then printf '\r\033[K'; fi
     fi

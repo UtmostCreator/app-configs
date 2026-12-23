@@ -283,3 +283,26 @@ WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.
   [[ "$stderr" == *"INFO  host build"*"still running, 0:0"* ]]
   [[ "$output" != *"still running"* && "$output$stderr" != *$'\033'* && "$output$stderr" != *$'\r'* ]]
 }
+
+# A step that ends at once stops its ticker before the ticker has dropped the
+# caller's traps. ops/update-all.sh restores the old lock file in that trap.
+# Many quick steps, on one CPU where possible, make the race likely.
+@test "the caller's exit trap never runs inside a ticker, with or without a terminal" {
+  local ran="$BATS_TEST_TMPDIR/exit-trap-runs" cpu progress
+  local -a pin=()
+  if command -v taskset >/dev/null 2>&1; then
+    cpu="$(taskset -cp $$ | sed 's/.*: *//; s/[,-].*//')"
+    pin=(taskset -c "$cpu")
+  fi
+  for progress in 0 1; do
+    : > "$ran"
+    run "${pin[@]}" bash -c '
+      source "$1/ops/lib/update-ui.sh"; ui_init "$2"; UI_PROGRESS=$4
+      trap "echo ran >>\"$3\"; ui_cleanup" EXIT
+      trap "exit 143" TERM
+      for i in $(seq 1 100); do ui_run step true; done
+    ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$ran" "$progress"
+    [ "$status" -eq 0 ]
+    [ "$(wc -l < "$ran")" -eq 1 ] || { echo "progress=$progress: the trap ran $(wc -l < "$ran") times"; return 1; }
+  done
+}

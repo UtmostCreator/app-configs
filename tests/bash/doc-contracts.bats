@@ -54,3 +54,47 @@ named_tasks() {
     grep -q 'bash ops/hooks/no-personal-yaml.sh' .lefthook.yml || { echo ".lefthook.yml does not run the guard script"; return 1; }
     grep -q 'projects' ops/hooks/no-personal-yaml.sh || { echo "guard script does not cover projects.yaml"; return 1; }
 }
+
+# work_index_problems <root>: active tickets that the work index leaves out,
+# lists twice, or lists under a heading that does not fit their status.
+work_index_problems() {
+    (cd "$1/docs/work" && awk '
+        FILENAME == "index.md" {
+            if (/^## /) heading = substr($0, 4)
+            if (/^\|/ && match($0, /\]\(active\/[^\/]+\/ticket\.md\)/)) {
+                id = substr($0, RSTART + 9, RLENGTH - 20)
+                found[id] = found[id] (found[id] == "" ? "" : ", ") heading
+            }
+            next
+        }
+        /^  status: / && !(FILENAME in seen) {
+            seen[FILENAME] = 1
+            split(FILENAME, part, "/"); id = part[2]; want = "Finished, not archived yet"
+            if ($2 == "in_progress") want = "In progress"
+            if ($2 == "pending_review") want = "Waiting for a review, the owner or another computer"
+            if ($2 == "blocked") want = "Blocked"
+            if ($2 ~ /^(open|proposed|partly_superseded)$/) want = "Not being worked on"
+            if (found[id] != want)
+                printf "%s (%s): expected under \047%s\047, found under \047%s\047\n", id, $2, want, (found[id] == "" ? "nothing" : found[id])
+        }' index.md active/*/ticket.md)
+}
+
+@test "the work index lists every active ticket once, under its status" {
+    problems="$(work_index_problems "$REPO_ROOT")"
+    [ -z "$problems" ] || { echo "$problems"; return 1; }
+}
+
+@test "seeded: a missing, repeated or misplaced ticket in the work index is caught" {
+    copy="$BATS_TEST_TMPDIR/repo"
+    mkdir -p "$copy/docs/work/active"/{T-1-gone,T-2-twice,T-3-moved,T-4-good}
+    for t in T-1-gone T-2-twice T-3-moved T-4-good; do
+        printf 'documentation:\n  status: in_progress\n' >"$copy/docs/work/active/$t/ticket.md"
+    done
+    printf '%s\n' '## In progress' '| [b](active/T-2-twice/ticket.md) |' '| [b](active/T-2-twice/ticket.md) |' \
+        '| [d](active/T-4-good/ticket.md) |' '## Blocked' '| [c](active/T-3-moved/ticket.md) |' >"$copy/docs/work/index.md"
+    run work_index_problems "$copy"
+    [[ "$output" == *"T-1-gone"*"found under 'nothing'"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"T-2-twice"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"T-3-moved"*"found under 'Blocked'"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"T-4-good"* ]] || { echo "$output"; return 1; }
+}

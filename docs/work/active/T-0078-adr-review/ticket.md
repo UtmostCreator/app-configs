@@ -235,7 +235,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | B01 | P0 | ADR-0014: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | B02 | P0 | ADR-0033 does not point to ADR-0086 yet | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | B03 | P0 | ADR-0066: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| B04 | P0 | `docs/work/index.md`: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| B04 | Done | `docs/work/index.md` left out the newest tickets | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | B05 | P0 | `AGENTS.md`: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | B06 | P0 | The session re-entry guide in the managed agent docs: deleted, but still linked | [T-0083](../T-0083-documentation-checks/ticket.md) |
 

@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0090
   kind: ticket
-  status: proposed
+  status: in_progress
   summary: "Build sys-backup: back up, check, restore and copy safely"
   review:
     approval_ref: unknown

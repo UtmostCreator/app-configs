@@ -71,3 +71,6 @@ A small fix that fits in one commit needs no ticket.
 5. **Next step:** who acts first: agent, owner or hardware?
 
 If the ticket adds a tool, include the tool answers above.
+
+Add its row to the [work index](../../docs/work/index.md), under the heading for its
+status. Move the row when the status changes. `tests/bash/doc-contracts.bats` checks this.

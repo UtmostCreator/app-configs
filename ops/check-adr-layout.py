@@ -140,6 +140,13 @@ def shared_problems(record, by_number):
     for reference in (record.value("ref", "  "), record.value("approval_ref", "    "), record.value("retirement_ref")):
         if reference not in {"", "unknown"} and (problem := reference_problem(record, reference)):
             yield f"approval reference {problem}"
+    # Old `decided` records may lack a link to the words; every other permission needs one.
+    if record.version == 2:
+        approved = record.value("status") not in {"proposed", "rejected"}
+    else:
+        approved = record.value("status") == "decided" or record.value("approval_ref", "    ") not in {"", "unknown"}
+    if record.items("permits") and not approved:
+        yield "`permits` is only for what the owner approved; move the words to `tags` (version 1: `areas`)"
     # The older record changes only once the newer one is approved, and then both say so.
     for item in record.items("supersedes"):
         older = by_number.get(item)

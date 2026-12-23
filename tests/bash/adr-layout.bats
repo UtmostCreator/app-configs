@@ -153,6 +153,23 @@ CASES
     [[ "$output" == *"FAIL  adr-layout  0 of 27 records are complete"* ]] || { echo "$output"; return 1; }
 }
 
+@test "permits lists only what the owner approved, in both versions" {
+    local message='`permits` is only for what the owner approved; move the words to `tags` (version 1: `areas`)'
+    one_record
+    sed -i 's/^permits: .*/permits: [example]/' "$RECORD"
+    version_2 0101 's/^status: .*/status: proposed/; /^decided_on/d; /^approval:/d; /^  (by|ref): /d; s/^We will/Proposed: we will/; s/^(tags: .*)/\1\npermits: [example]/'
+    version_2 0102 's/^(tags: .*)/\1\npermits: [example]/'
+    run layout "$ROOT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"0089-example.md  $message"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"0101-example.md  $message"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"0102-example.md"* ]] || { echo "$output"; return 1; }
+    sed -i 's/^    approval_ref: .*/    approval_ref: "#owner-decisions"/' "$RECORD"
+    rm "$ROOT/docs/architecture/decisions/0101-example.md"
+    run layout "$ROOT"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
 @test "an accepted replacement must be linked in both records, and a proposed one in neither" {
     version_2 0101 's/^(tags: .*)/\1\nsupersedes: [102]/'
     version_2 0102

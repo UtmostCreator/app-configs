@@ -39,6 +39,7 @@ already answers the question, use it. Two live records must never answer the sam
 - `accepted` needs the owner's own words: the day, and a link to where they stand. Code that runs, a passed test, a pasted review or your own advice is not approval.
 - Approval covers only what the words cover. A yes to a goal is not a yes to numbers, dates or rules that you added. Mark those "Proposed, not approved", or put them in the ticket as a question.
 - No link in the metadata does not mean no approval. Search the record, its tickets and `git log` for the words, and link them. Never invent them, and do not ask the owner again for what they already said.
+- `permits` lists only approved things. Put search words for a proposal in `tags`.
 - An accepted ADR does not permit you to build, activate or touch a real machine.
 
 ## Change a record

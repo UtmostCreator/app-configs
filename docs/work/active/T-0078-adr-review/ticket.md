@@ -44,7 +44,7 @@ Next step belongs to: Owner 47, Agent 19, Hardware 14, None 6.
 
 ## Gap index: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 139 gaps; 12 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
+The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 139 gaps; 14 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
 
 With one priority for everything, this is the suggested order:
 
@@ -233,7 +233,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
 | B01 | P0 | ADR-0014: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| B02 | P0 | ADR-0033 does not point to ADR-0086 yet | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| B02 | Done | ADR-0033 did not point to ADR-0086 | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | B03 | P0 | ADR-0066: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | B04 | Done | `docs/work/index.md` left out the newest tickets | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | B05 | P0 | `AGENTS.md`: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
@@ -251,38 +251,53 @@ Most of these describe what is already installed or done by hand. **A yes change
 | --- | --- |
 | 0021, 0078 | The remaining app-parity rules, `linux-niri` as a personal host, and the rule that each command has one installer (the check that would warn is not written) |
 | 0022, 0025, 0026, 0027 | Browsers, terminal set, editors, and the Linux and macOS desktop tools (except the Niri launcher and clipboard) |
-| 0024, 0028, 0079 | Sequel Ace and the `mysql` command, disk and archive tools (including WinDirStat, installed by hand on work PCs), and the current file managers |
+| 0024, 0028, 0079 | Sequel Ace and the `mysql` command, WinDirStat by hand on work PCs, Czkawka and p7zip where they are installed today, and the current file managers |
 | 0029, 0030, 0031, 0032 | Tailscale on personal machines only, OpenSSH everywhere, one Docker engine per host, and the developer and AI tools installed today |
 | 0036, 0037, 0064 | The screenshot, media and PDF apps in use, the monitoring tools in use, and btop without a graphical monitor |
 | 0041, 0049, 0050 | tuigreet, the staged install order, and the home folders on Niri |
+| 0038, 0067 | The disk layout in use (Disko, 1 GiB boot partition, LUKS2 with a passphrase, zram, no hibernation) and the pinned Determinate installer |
+| 0046, 0047, 0048, 0080 | The four ownership rules on Niri, GNOME Keyring and the GNOME portal, and Vicinae as launcher |
+| 0006 | Claude Code and Codex on Niri from the locked Nix packages |
+| 0068 | The limits per heavy job of 2026-12-20 and the memory check `--needs` of 2026-12-23 |
+| 0063 | The file `keep-generations`, in which you record verified and protected versions |
 | 0054 | Keep the current memory limits, never empty swap automatically, and add no new process killer (items 1, 4 and 7) |
 | 0001, 0011 | Mark both `decided` |
 | 0077 | Publish no install images for now |
+
+Without a yes, 0038, 0046, 0049, 0064 and 0067 should become `proposed`, because no approval is on record. The agent has not changed them.
 
 ### Batch 2: real choices, most important first
 
 | Priority | ADR | Question | Recommended |
 | --- | --- | --- | --- |
+| P0 | 0089 | Does the hold on NVIDIA 620.85.02 also cover the laptop (`linux-niri`)? Its next build would take that driver | Yes; pin an accepted version there **before the next build** |
 | P0 | 0063 | Never delete system generations by age alone? | **Answered yes on 2026-12-22.** The weekly timers are fixed |
 | P0 | 0033, 0086 | Where do the two Kopia copies live, and when is one real project restored from them? | An encrypted external disk now, a second one in another building next. Restore before personal data moves to the laptop |
+| P0 | 0086 | Keep Kopia's default history? It deletes older backups. May the next part of `sys-backup` be built with throw-away repositories? Can you add the exact words of your approval note of 2026-12-22? | History: only after the first proven restore. Next part: yes |
 | P0 | 0075 | Stop `sys-setup --apply` adding your user to `trusted-users`? It gives that user root-level power | Yes, after checking that updates still work |
-| P0 | 0082 | Use the eight questions and the risk signs for every new tool as written? | Yes |
+| P0 | 0039, 0015 | On work PCs: may KeePassXC or Bitwarden be used, and is Ubuntu a manual alternative where an employer requires it? | Yes to both, where the employer allows it |
+| P0 | 0006, 0032 | May the AI installer run on work computers, and may opencode and Copilot stay there? | Only after you check the employer's policy |
+| P0 | 0020, 0034, 0035 | May the machine-wide telemetry entries run through `-MachineWide` only, and must `-NvidiaProfile` refuse managed PCs? | Yes to both |
+| P0 | 0082, 0083, 0085 | Use the numbers and rules an agent added: two levels of check and the eight questions; output rules 1 to 11; weekly use, a 14-day trial and a review every three months; a pinned version only where the installer can pin? | Yes to all. They are in use and can change later |
+| P0 | 0021 | Do WSL and `linux-cli` count as work, and should graphics drivers stay out of every profile? | Decide per record; the reasons are in 0021 |
 | P0 | 0081 | Accept the start rules, and open the Codebase Memory page by hand? | Yes. Start OpenClaw by hand too, unless you message it daily |
 | P0 | 0051 | Accept the slower Btrfs results for a blank-SSD trial only? | Yes; ext4 stays the default |
 | P0 | 0072 | Allow TRIM on encrypted disks after a trial, although it shows which blocks are free? | Yes |
 | P0 | 0071 | Microsoft Office for work on Windows and macOS, LibreOffice at home unless the trial favours ONLYOFFICE? | Yes |
 | P0 | 0013 | Stop at the first Niri shell that passes, skip iNiR and COSMIC unless both candidates fail, and accept the listed trial limits? Had you already chosen Noctalia? | Yes |
 | P0 | 0042 | Allow NixOS-WSL at work when IT approves, and fold the rule into ADR-0015? | Yes |
-| P0 | 0009 | Keep fast-forward only for `main`, and correct `pull.rebase = true`? | Yes |
-| P0 | 0069 | Run the warn-only monitor on one Linux host for seven days? | Yes, after the guest checks |
-| P0 | 0074 | Adopt the command naming rules and remove `cleanup:gc`? | Yes |
-| P0 | 0052, 0073 | Add step counts and timings, then measure before any partial update? | Yes |
+| P0 | 0009 | Keep fast-forward only for `main`, correct `pull.rebase = true`, and allow a force-push only when you ask for it? | Yes |
+| P0 | 0069 | After the seven-day trial (review about 2026-12-30), keep the monitor and its alert values, and then try it on Niri? | Decide at the review |
+| P0 | 0074 | Confirm the new name `vscode:extensions:install`, keep the old one until 2027-03-22, and leave `just` out? The naming rules are answered | Yes |
+| P0 | 0052, 0073, 0088 | Add step counts and timings, then measure before any partial update? | Yes |
+| P0 | 0051 | Accept seven daily and four weekly snapshots, warnings at 80% and 90%, and a monthly scrub for the Btrfs trial? | Yes, for the trial |
+| P0 | 0017, 0053 | When do the fish and the Herdr trials end? | Name a day for each |
 | P0 | 0029 | Run `sys-install --host linux-desktop` once? This runs the full installer, and a later `sys-setup --apply` then turns Tailscale on by default | Yes, when you have time to watch it |
 | P0 | 0032 | Move Copilot on macOS from Homebrew to Nix? | Yes, after a build test on a Mac |
 | P0 | 0005 | Install the Git hooks right after the base tools, so a stopped install still has them? | Yes |
-| P0 | 0010 | Mark it `partly-decided`, because where overrides live is still open? | Yes |
-| P0 | 0075 | Measure the two extra Nix caches on the pilot host and keep only what helps? | Yes |
-| P0 | 0076 | Review Actions, installer and WSL image pins monthly? | Yes |
+| P0 | 0010 | Mark it `partly-decided`, because where overrides live is still open? What lifts its gate is asked in the record | Yes |
+| P0 | 0075 | Measure the two extra Nix caches on the pilot host, keep only what helps, and then choose: used by default or only on request? | Yes |
+| P0 | 0076 | Review Actions, installer and WSL image pins monthly, and stay on `nixos-unstable`? | Yes |
 | P0 | 0040 | Create Scratch and Archive on the Mac, with report-only cleanup? | Yes |
 | P0 | 0038 | Drop the route that prepares an SSD attached to the running PC? | Yes |
 | P0 | 0018, 0062 | Build a setup wizard, or automatic text expansion? | No to both for now |
@@ -302,8 +317,8 @@ These follow the label definitions, but the choice was the agent's. Say so if yo
 | ADR | Tool | Recommended |
 | --- | --- | --- |
 | 0025 | JetBrainsMono Nerd Font | Yes; the terminal is configured for it |
-| 0037 | Firmware and drive-health services | Yes; firmware updates stay manual |
-| 0028, 0036 | An archive tool, an image viewer and `mpv` | Yes, after a short test |
+| 0037 | Firmware and drive-health services, on the GNOME desktop too | Yes; firmware updates stay manual |
+| 0036 | An image viewer and `mpv` | Yes, after a short test. No archive tool: you answered that on 2026-12-22 |
 | 0026, 0031 | Neovim, lazygit, delta and difftastic | Yes |
 | 0008 | `code --wait` as the Git editor | Yes |
 | 0023 | The `op` CLI | Only once the laptop does development work |

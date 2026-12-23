@@ -248,7 +248,7 @@ How do machines reach each other?
 For a new tool, follow [choosing, keeping and dropping tools](../../../.claude/rules/tools.md), then answer the [intake questions](../../../.claude/rules/intake.md).
 
 1. Decide whether you need one. Write a record for a choice that is costly to undo, sets a lasting rule, moves a boundary or owner, touches security, privacy, recovery or data, or changes an accepted record. For anything else a ticket, a catalogue row or the setting itself is enough.
-2. Search the front matter for overlap: `grep -l "windows" docs/architecture/decisions/0*.md`, or grep the `platforms:`, `permits:` and `forbids:` lines for your keywords.
+2. Search the front matter for overlap: `grep -l "windows" docs/architecture/decisions/0*.md`, or grep the `platforms:`, `permits:`, `forbids:` and `areas:`/`tags:` lines for your keywords. What is only proposed is in `areas` or `tags`, never in `permits`.
 3. Read every related ADR found, and check whether yours amends or supersedes one.
 4. Copy the [template](adr-template.md). Add one line to [delivery-state.tsv](delivery-state.tsv), then run `python3 ops/adr-index.py --write`. Never edit the lists above by hand.
 5. Run `python3 ops/check-adr-layout.py`. It checks the parts, the approval link and the links between records.
@@ -271,7 +271,7 @@ Every ADR starts with a YAML block. Version 1 records also carry the [common doc
 | `amends`, `supersedes`, `superseded_by` | when they apply | Lists of ADR numbers (no leading zeros); each must exist. Version 1 needs them, even as `[]` |
 | `retired_on`, `retirement_ref` | when retired | The day, and a link to that decision |
 | `tags` | optional | Search words. Reuse existing ones. Version 1 calls them `areas` |
-| `permits` | optional | Keywords for what the ADR allows |
+| `permits` | optional | Keywords for what the owner approved; the check refuses them without a linked approval. Proposed things go in `tags` |
 | `forbids` | optional | Keywords for what the ADR rules out (ruled out, not merely deferred) |
 | `related` | optional | Ticket ids or related ADR numbers (e.g. T-0047, 19) |
 

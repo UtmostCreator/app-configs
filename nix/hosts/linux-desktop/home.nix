@@ -51,6 +51,11 @@
   # See nix/modules/home/profile.nix for the option.
   myConfig.profile = "personal";
 
+  # The owner stopped automatic clean-up on this computer on 2026-12-22, until pruning
+  # and recovery are verified (T-0079, ADR-0063). The unit is masked by hand as well, and
+  # a masked unit that Home Manager wants to start makes the switch fail.
+  nix.gc.automatic = lib.mkForce false;
+
   # Warn-only trial for seven days (T-0069, ADR-0069): one sample a minute, private
   # evidence, a notification under memory pressure. It never stops or changes anything.
   myConfig.memoryPressureMonitor = {

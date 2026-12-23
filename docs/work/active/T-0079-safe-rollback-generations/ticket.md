@@ -39,6 +39,7 @@ An age limit can remove the only system known to work.
 
 1. Done: the owner confirmed the rule, both weekly timers lost their age limit, and the guides are corrected.
 2. Apply the fix to each installed timer. This needs the owner's password: `sudo sys-setup --apply`. Until then, do not rely on stopping the timer: it returns after a restart and runs what it missed. `systemctl mask --runtime` has no effect here, because the installed timer file ranks higher. A link to `/dev/null` in `/etc/systemd/system.control/` or `~/.config/systemd/user.control/` ranks above it and survives a restart. This is a temporary workaround, not the fix. After the fixed timer is installed and checked, remove only that link.
+   On 2026-12-23 the hand-made mask stopped a Home Manager switch halfway (`Unit nix-gc.timer is masked`). `linux-desktop` now sets `nix.gc.automatic = false`. To turn clean-up on again, remove that line and `~/.config/systemd/user.control/nix-gc.timer`; a missed weekly run then starts at once.
 3. Done: `generation-retention.bats` has the owner's test cases, with made-up versions.
 4. Done: prune by count. The rule is in `ops/lib/generations.sh`.
 5. **Owner:** confirm the record file and its format. Then record the verified versions on each computer. The format is in the [install guide](../../../getting-started/install.md#3-clean-up-safely-non-destructive-by-default).

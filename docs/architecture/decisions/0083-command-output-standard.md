@@ -136,6 +136,8 @@ The [output rule](../../../.claude/rules/output.md) holds the wording rules take
 | CLI Guidelines: print something within 100 ms | Show progress after about two seconds | Short commands stay quiet |
 | Google: include an error code or identifier | Use the exit codes in rule 7 and a clear text | There is no error catalogue or support desk to look a code up in |
 
+On 2026-12-23 the owner also asked to "document 0%p0-p2 rules from each book how to write cli output etc for this repository". Those rules, their chapters and the advice we do not follow are in [rules for writing command output](../../reference/output-writing-rules.md). The [comparison with all 95 outputs](../../work/active/T-0088-output-standard/books.md) lists what to improve.
+
 ## Options compared
 
 | Option | Use when | Avoid when |
@@ -158,6 +160,7 @@ Scripts in `ops/` still share code: `ops/lib/update-ui.sh` for steps and `ops/li
 | --- | --- | --- |
 | Use these six words? | Yes | They cover all ten word lists in use today |
 | Replace `PASS` with `OK` everywhere? | No | Tests and guest checks match it, and readers understand both |
+| Put the conclusion first in saved reports, such as `Summary.txt` on the Niri laptop? | Yes; keep the result last in a terminal | A terminal ends at the last line. A file opens at the first |
 | Remove the text view of `ws-health-raw`? | Yes | `ws-health` answers the same question; `--json` stays |
 
 ## Sources
@@ -165,4 +168,5 @@ Scripts in `ops/` still share code: `ops/lib/update-ui.sh` for steps and `ops/li
 - The three inventories above, read from the code and partly run on 2026-12-22.
 - [Command Line Interface Guidelines](https://clig.dev/), free, read 2026-12-22 and 2026-12-23: suggest the next command, show progress, "Never require a prompt", confirm before danger, lead help with examples, rewrite errors for people, group similar errors, and put the most important information last.
 - Google, [Writing Helpful Error Messages](https://developers.google.com/tech-writing/error-messages), free, read 2026-12-23 (pages last updated 2025-03-31): name the cause and the wrong value, state the limit, explain the fix, give an example, and keep the wording short, positive and consistent.
+- Six books on writing and design, read on 2026-12-23. The [rules page](../../reference/output-writing-rules.md#sources) lists them with their chapters. None is about terminals, so applying them here is our own step.
 - `tests/bash/output-standard.bats` checks the shared rules.

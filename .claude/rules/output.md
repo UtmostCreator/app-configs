@@ -30,7 +30,7 @@ what a command, hook or notification shows. The words and the format are in
 | Problem | It stops the job, risks data or needs a person | What failed and what it affects |
 | Action | After every problem | See step 3 |
 | Question | Only when the answer changes what happens next | One question, the safe default, and the flag that answers it |
-| Next step | There is a useful one | One command |
+| Next step | There is a useful one | One command; numbered steps only when one command cannot do it |
 
 Everything else goes to the log or behind `--verbose`. Small warnings become one
 count. Never hide a failed or skipped check to make the output shorter.
@@ -77,7 +77,35 @@ than two lines, print the short form and say where the rest is [G].
 
 The examples show wording only; they are not output of real commands.
 
-## 5. Easy to find
+## 5. Never mislead or strand the reader
+
+These are the P0 rules. Breaking one can lose data, so fix it before any
+wording. The full list, with examples and the book and chapter behind each
+rule, is in [rules for writing command output](../../docs/reference/output-writing-rules.md).
+
+**Before a change**
+
+- Check and list what is needed before you ask or change anything.
+- A question names the action, the exact items and what is lost for good. Not `Continue?`, but `Delete 4 versions (12 to 15) for good? [y/N]`.
+- Everything needed to answer comes before the question. No answer can mean two things.
+- Say whether this is a preview, and which computer or profile it is for.
+- Stop when a number is far outside the normal range.
+
+**After it**
+
+- Print the undo command. If there is none, the question must have said so.
+- Confirm an action whose effect cannot be seen.
+- Put a limit, a skipped part or a fallback in the result line, not only in the log.
+- Claim only what was checked. "Nothing found" is not "safe".
+- After a failure: what was done, what was not, and how to continue.
+- If the reader cannot fix it, say so, and say what will change it.
+
+**In instructions**
+
+- The condition comes first: `if the files are yours, run: …`
+- Number steps that must all be done. Mark choices with "do one of".
+
+## 6. Easy to find
 
 - `--help` starts with one line of purpose and one example. It names the default mode and how to undo.
 - Every task has a description, so `mise tasks` lists it. Use words people would search for.
@@ -90,10 +118,13 @@ The examples show wording only; they are not output of real commands.
 - Can someone who has never seen the command tell what happened and what to do?
 - Does it still make sense without colour, in a narrow window and in a log?
 - Does a test check the failure text and its next step?
+- For a risky command: did someone who did not write it say what happened and what they would do next? See [the short test](../../docs/reference/output-writing-rules.md#test-it-with-a-reader).
 
 ## Sources
 
-Both are free to read. The rules above are in our own words. Where a source and
+Section 4 uses two free guides, G and C. Section 5 comes from six books, listed
+with their chapters on the [full rules page](../../docs/reference/output-writing-rules.md#sources).
+The rules are in our own words. Where a source and
 [ADR-0083](../../docs/architecture/decisions/0083-command-output-standard.md)
 differ, the ADR wins; it lists the differences.
 

@@ -44,6 +44,7 @@ the topic you need.
 | Windows clean-up with WinUtil | [WinUtil](platforms/windows/winutil.md) |
 | VS Code extensions | [`vscode-extensions.md`](../repo-docs/vscode-extensions.md) |
 | CLI shortcuts: abbreviations, git aliases, ports/logs/process helpers | [`cli-shortcuts.md`](reference/cli-shortcuts.md) |
+| How to write what a command prints: rules by priority, with examples and sources | [Rules for writing command output](reference/output-writing-rules.md) |
 | How bugs are found: every check, the bug types it catches, where it runs (`mise run audit`) | [`bug-detection.md`](reference/bug-detection.md) |
 | Setup index: base requirements, then your platform | [`platforms/index.md`](platforms/index.md) |
 | Investigate Niri memory pressure, workload limits, OOM or GPU usage | [Niri resource diagnostics](platforms/nixos/niri-resource-diagnostics.md) |

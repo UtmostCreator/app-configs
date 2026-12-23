@@ -175,3 +175,37 @@ stub_gh() {
     [[ "$output" != *"[REVIEW]"* && "$output" != *"[CI FAIL]"* ]]
     [[ "$output" != *"parse error"* ]]
 }
+
+@test "pr-watch: the number of started jq programs does not grow with the number of PRs" {
+    pr_watch_setup
+    local n prs before="" jq_bin; jq_bin="$(type -P jq)"
+    stub jq 'echo x >>"'"$BATS_TEST_TMPDIR"'/jq.calls"; exec "'"$jq_bin"'" "$@"'
+    for n in 3 30; do
+        prs="$("$jq_bin" -nc --argjson n "$n" '[range($n) | {number: (. + 100), title: "t \(.) \\ \"q\"", author: null, reviewDecision: "", mergeable: "UNKNOWN", updatedAt: "y", statusCheckRollup: [{conclusion: "SUCCESS"}]}]')"
+        printf '%s' "$prs" >"$BATS_TEST_TMPDIR/prs"
+        stub gh 'case "$2" in list) cat "'"$BATS_TEST_TMPDIR"'/prs" ;; view) echo OPEN ;; esac'
+        echo '{}' >"$STATE_FILE"; : >"$BATS_TEST_TMPDIR/jq.calls"
+        run env PATH="$STUBS:$PATH" bash "$P/github/pr-watch.sh" --once
+        [ "$(grep -c '\[NEW\]' <<<"$output")" -eq "$n" ] || { echo "$output"; return 1; }
+        [[ "$output" == *'org/repo#100 "t 0 \ "q"" by @unknown'* ]] || { echo "$output"; return 1; }
+        [ "$("$jq_bin" -c '."org/repo#100"' "$STATE_FILE")" = '{"review":"","ci":"SUCCESS","mergeable":"UNKNOWN","updatedAt":"y"}' ]
+        [ -z "$before" ] || [ "$(wc -l <"$BATS_TEST_TMPDIR/jq.calls")" -eq "$before" ]
+        before="$(wc -l <"$BATS_TEST_TMPDIR/jq.calls")"
+    done
+}
+
+@test "frontend restart finds its pane although tmux prints a written \\t literally" {
+    stub tmux 'f="${*: -1}"; f="${f/"#{session_name}"/ws}"; f="${f/"#{pane_title}"/web}"; printf "%s\n" "${f/"#{pane_id}"/%5}"'
+    eval "$(sed -n '/^find_tmux_pane()/,/^}/p' "$P/workspace/frontend/restart.sh")"
+    SESSION=ws PANE_TITLE=web PATH="$STUBS:$PATH" run find_tmux_pane
+    [ "$output" = "%5" ]
+}
+
+@test "the lockfile backup answers only 1, so a rollback restores the file" {
+    eval "$(sed -n '/^backup_lockfile()/,/^}/p' "$P/workspace/components-local.sh")"
+    ensure_state_dir() { :; }
+    FRONTEND_DIR="$BATS_TEST_TMPDIR/fe" LOCKFILE_BACKUP="$BATS_TEST_TMPDIR/lock.bak"
+    mkdir "$FRONTEND_DIR"; echo lock >"$FRONTEND_DIR/package-lock.json"
+    [ "$(backup_lockfile 2>/dev/null)" = 1 ]
+    [ "$(cat "$LOCKFILE_BACKUP")" = lock ]
+}

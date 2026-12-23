@@ -188,7 +188,7 @@ backup_lockfile() {
 
   if [[ -f "$FRONTEND_DIR/package-lock.json" ]]; then
     cp "$FRONTEND_DIR/package-lock.json" "$LOCKFILE_BACKUP"
-    echo "Saved web-frontend lockfile backup to $LOCKFILE_BACKUP"
+    echo "Saved web-frontend lockfile backup to $LOCKFILE_BACKUP" >&2   # stdout is the answer
     printf '1\n'
     return 0
   fi

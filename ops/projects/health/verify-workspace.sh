@@ -370,14 +370,6 @@ _dnsmasq_running() { pgrep -q dnsmasq 2>/dev/null; }
 _redis_container_running() {
     [[ "$(docker inspect -f '{{.State.Status}}' "$WS_REDIS_CONTAINER_NAME" 2>/dev/null || echo missing)" == "running" ]]
 }
-_http_responds_within() {
-    local url="$1"
-    local timeout_secs="$2"
-    local code
-    code="$(curl -ksSo /dev/null -w '%{http_code}' --max-time "$timeout_secs" "$url" 2>/dev/null || true)"
-    [[ -n "$code" && "$code" != "000" ]]
-}
-
 _frontend_process_pid() {
     pgrep -f "netlify dev.*--port ${WS_FRONTEND_PORT}|ws-frontend-debug\\.sh run|web-frontend/node_modules/.bin/nuxt dev|web-frontend/node_modules/.bin/nuxi dev|node .*web-frontend.*nuxi.* dev|npm run dev -- --host ${_FE_HOST_REGEX} --port ${WS_FRONTEND_TARGET_PORT}" | head -1 || true
 }
@@ -815,8 +807,8 @@ else
     _fail "Integration endpoint" "${_EP_INTEGRATION_URL} → HTTP ${_EP_CODE:-000} (expected 200)" "ws-verify"
 fi
 
-if _http_responds_within "$_EP_BACKEND_LOGIN_URL" "$_EP_TIMEOUT"; then
-    _EP_CODE="$(curl -ksSo /dev/null -w '%{http_code}' --max-time "$_EP_TIMEOUT" "$_EP_BACKEND_LOGIN_URL" 2>/dev/null || true)"
+_EP_CODE="$(curl -ksSo /dev/null -w '%{http_code}' --max-time "$_EP_TIMEOUT" "$_EP_BACKEND_LOGIN_URL" 2>/dev/null || true)"
+if [[ -n "$_EP_CODE" && "$_EP_CODE" != "000" ]]; then
     _ok "backend login endpoint" "${_EP_BACKEND_LOGIN_URL} → HTTP ${_EP_CODE}"
 else
     _fail "backend login endpoint" "no response within ${_EP_TIMEOUT}s" "ws-verify"

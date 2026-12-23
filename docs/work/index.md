@@ -27,7 +27,7 @@ closes, move its directory from [`active/`](active/README.md) to
 | [T-0001: Audit remediation program (umbrella)](active/T-0001-audit-remediation/ticket.md) | open (umbrella; open children T-0009, T-0010, T-0020, T-0025, T-0026; T-0011 archived 2026-11-21) | 2026-11 |
 | [T-0009: install.sh safety and preflight](active/T-0009-install-safety/ticket.md) | in progress (most findings fixed on main; remaining: #7 hm-bak message naming the file, trusted-users audit, review) | 2026-11 |
 | [T-0010: update-all lifecycle, locking and rollback](active/T-0010-update-lifecycle/ticket.md) | done, pending human (pre-deploy audit PASS 8cd1c92; owner: supervised live --apply + rollback on Linux; notes R4-02/03/05, R5-01..03 open) | 2026-11 |
-| [T-0020: mise.toml task safety](active/T-0020-mise-tasks/ticket.md) | in progress (4 findings fixed 2026-11-21, 1 false positive; 8 open, see Progress) | 2026-11 |
+| [T-0020: mise.toml task safety](active/T-0020-mise-tasks/ticket.md) | in progress (P0 safety and P1/P2 command discovery, tests and recovery follow-ups) | 2026-11 |
 | [T-0025: failure-prevention registry (feature)](active/T-0025-failure-prevention-registry/ticket.md) | not started (no registry, validator or skill on main) | 2026-11 |
 | [T-0026: repo-guardian agent draft (inactive)](active/T-0026-repo-guardian-agent-draft/ticket.md) | blocked on T-0025 (draft only; never activated without owner approval) | 2026-11 |
 | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | in progress (PC 2 pilot host linux-desktop-pilot on main 450e78e, 4c57049; PC 1 linux-desktop takeover not started, live gate needs owner) | 2026-11 |
@@ -67,7 +67,7 @@ closes, move its directory from [`active/`](active/README.md) to
 | [T-0069: Warn-only desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | implemented for owner review; activation and seven-day trial pending | 2026-12-07 |
 | [T-0070: Immutable Nix release verification](active/T-0070-nix-verification/ticket.md) | implementation and candidate verification in progress | 2026-12 |
 | [T-0071: Reproducible Nix bootstrap inputs](active/T-0071-reproducible-bootstrap/ticket.md) | implementation and cold-install validation in progress | 2026-12 |
-| [T-0072: Fix pre-push scan coverage and reporting](active/T-0072-pre-push-coverage/ticket.md) | implemented locally; macOS verification pending | 2026-12 |
+| [T-0072: Fix pre-push scan coverage and reporting](active/T-0072-pre-push-coverage/ticket.md) | P0 hosted Linux CI regression reproduced without Lefthook; macOS verification pending | 2026-12 |
 | [T-0073: Diagnose OpenClaw gateway configuration exits](active/T-0073-openclaw-gateway-stability/ticket.md) | investigation pending | 2026-12 |
 | [T-0074: Stabilise the Codebase Memory MCP dashboard](active/T-0074-codebase-memory-dashboard-stability/ticket.md) | health guard fixture-tested; live activation and diagnosis pending | 2026-12 |
 | [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | proposed, P1 (design documented; implementation and live safety/history gates pending) | 2026-12-16 |

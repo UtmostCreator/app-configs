@@ -70,3 +70,21 @@ One status per row.
 ### Proposed follow-up: ADR-0061 (2026-12-08)
 
 [ADR-0061](0061-linux-cloud-storage-transfer-and-recovery.md) records an unfinished comparison draft. Existing owner decisions and validation requirements stay in force; complete that ADR before implementation.
+
+### Proposed backup command follow-up (2026-12-22)
+
+- **P0** Keep the independent restore gate in
+  [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md#7-recovery-and-failure-containment-p0)
+  before relying on the destination for personal data. Record recovery of
+  representative data from the intended Kopia repository onto independent
+  media.
+- **P1** In [T-0020](../../work/active/T-0020-mise-tasks/ticket.md#prioritised-command-improvements),
+  make the managed-dotfile snapshot, the update rollback, and the
+  independent backup/restore procedure findable from the command guide.
+  Start with the existing tools and a disposable restore example. A copy
+  into an explicit unused destination is the first restore path. Give
+  each operation a clear source, scope and destination.
+- **P2** Consider a thin snapshot entry point only if the walkthrough
+  shows repeated friction. Reuse `ops/snapshot-home.sh`, its manifest and
+  `DOTFILES_SNAPSHOT_ROOT`. Use the backend's own controls for off-device
+  backup and restoration.

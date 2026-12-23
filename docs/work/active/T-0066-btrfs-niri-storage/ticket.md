@@ -204,3 +204,13 @@ Btrfs is the single maintained Niri installation layout, the compression and sna
 ## Out of scope
 
 RAID, impermanence, automatic rollback of root snapshots, blanket NOCOW, another backup engine, and a filesystem abstraction for cases that do not exist.
+
+## Independent restore evidence follow-up (2026-12-22)
+
+For item 7 AC4, record the intended Kopia repository, chosen snapshot,
+independent restore destination, operator access, representative content
+and relevant metadata checks, and elapsed time. Exercise the procedure
+first with disposable data. Keep real file names, credentials and
+recovery material out of committed evidence. The command discovery
+work in [T-0020](../T-0020-mise-tasks/ticket.md#prioritised-command-improvements)
+links to this owner gate.

@@ -41,3 +41,26 @@ Run the security backstop defined by T-0058 independently of cancelable fast
 CI. Check the introduced push or PR history, and check a PR merge candidate
 separately. Use GitHub-hosted runners for untrusted contributions. Keep
 dependency preparation, review, deployment and rollback as separate actions.
+
+### Proposed verification follow-up (2026-12-22)
+
+- **P0** Confirm the failing CI job and step, reproduce the first failing
+  assertion with the pinned environment, and restore the full gate.
+  [T-0072](../../work/active/T-0072-pre-push-coverage/ticket.md#p0-hosted-linux-ci-regression-2026-12-22)
+  owns the hosted Linux regression.
+- **P1** Offer one focused Bash entry point for existing suites. Keep
+  `ci:local` as the full Linux reproduction path and report which suites
+  ran. For macOS, verify `darwinConfigurations.macos.system` on native
+  Apple Silicon when shared or Darwin inputs warrant it. Try one manual
+  or candidate run using the reviewed revision and lock before proposing
+  a recurring job.
+- **P2** Label evaluation, native build, VM boot or integration, and
+  real-host runtime as distinct evidence. Record the exact command,
+  revision, platform, output, result, and any outstanding checks using
+  the existing evidence format. Add a few narrow Nix assertions only when
+  a pure helper has a demonstrated regression risk and existing flake
+  checks do not cover it. Use the existing Nix check mechanism first.
+
+[T-0070](../../work/active/T-0070-nix-verification/ticket.md#p1p2-follow-up-from-the-peer-review-2026-12-22)
+owns native builds and evidence. Hosted build evidence and physical
+activation are separate acceptance steps.

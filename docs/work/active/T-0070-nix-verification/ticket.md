@@ -62,3 +62,28 @@ the reviewed base and this plan's working changes. It completed 2,329 Bash
 cases, native and all-system Nix verification, Linux activation builds and the
 immutable lock check. This clears the earlier local cross-system timeout.
 The mixed main checkout still contains the separate Vicinae edit.
+
+## P1/P2 follow-up from the peer review (2026-12-22)
+
+- [ ] **P1 native build.** From a clean reviewed revision on Apple Silicon,
+  run `nix build --no-link --no-update-lock-file ./nix#darwinConfigurations.macos.system`.
+  Record runner architecture, revision, lock digest, exact invocation,
+  result, and output path (resolve it from the successful build). Check
+  the lock is unchanged. Start with one manual or candidate run. Decide
+  whether recurring CI is justified by the observed time and failure modes.
+  Link the result to [T-0046](../T-0046-macos-first-run-readiness/ticket.md)
+  for the real-Mac acceptance sequence.
+- [ ] **P2 evidence.** Use the
+  [existing verification template](../../../shared/templates/verification-evidence.template.md)
+  for one candidate. Label each result as evaluation, native build, VM
+  boot/integration or real-host runtime. Record exact command, revision,
+  host/platform and outcome. Use the project result vocabulary for
+  blocked, deferred or inapplicable checks.
+- [ ] **P2 targeted Nix assertions.** Identify one pure helper with a
+  reproduced regression or a specific gap in boundary coverage. Add a
+  minimal case to existing flake checks only where it catches that gap.
+  Revisit external test harnesses when the existing mechanism is inadequate.
+
+The [P0 hosted gate investigation](../T-0072-pre-push-coverage/ticket.md#p0-hosted-linux-ci-regression-2026-12-22)
+and [focused developer tests](../T-0020-mise-tasks/ticket.md#prioritised-command-improvements)
+have their own acceptance criteria.

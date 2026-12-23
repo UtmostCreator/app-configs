@@ -281,3 +281,11 @@ and 4 (they change ops/update-all.sh), the install and bootstrap suites for fix
 - AC-E, rollback scope: say which of these a rollback covers and which stay manual: Nix generations, dotfiles, Homebrew applications, LaunchAgents and macOS settings. A Nix rollback does not undo all of them.
 - AC-F, LaunchAgents: before an agent is loaded, its executable exists and is executable, its working directory is valid, its environment is explicit (not an interactive shell), `KeepAlive` is set only for a real long-lived service, its log directories exist with bounded retention, its real service state is checked (not only the plist), and it can be unloaded and restored. An agent with an unresolved executable is not activated. A live read-only check on 2026-11-20 found six user agents: every one that declares a program exists, none has a missing working directory, one has `KeepAlive` on.
 - The default-browser script now checks the http and https handlers and warns (not fails) when they are not Brave yet, because macOS may ask for confirmation; the HTML and PDF checks stay fatal. This answers open question 2 for the scheme check only.
+
+## Native build evidence prerequisite (2026-12-22)
+
+[T-0070](../T-0070-nix-verification/ticket.md#p1p2-follow-up-from-the-peer-review-2026-12-22)
+tracks the Apple Silicon build of the reviewed Darwin closure with the
+committed lock. Link its exact revision and result here before the
+supervised Mac activation. Keep the existing real-host acceptance for
+Bash 3.2, activation, Homebrew, GUI permissions and service checks.

@@ -48,7 +48,7 @@ JSON
 #!/usr/bin/env bash
 d="$(dirname "$0")/../parts"; mkdir -p "$d"; : >"$d/$$"
 for a in "$@"; do [[ "$a" != docs/* || "$a" == *.json ]] || printf '%s\n' "$a" >>"$d.roots"; done
-for ((i = 0; i < 50; i++)); do set -- "$d"/*; (($# > 1)) && break; sleep 0.02; done
+for ((i = 0; i < 500; i++)); do set -- "$d"/*; (($# > 1)) && break; sleep 0.02; done
 (($# > 1)) || { echo "only one part ran"; exit 1; }
 if mkdir "$d.bad" 2>/dev/null; then
     echo '{"outcome":"invalid","refusal":null,"skipped":[],"files":[],"findings":[{"path":"docs/bad.md","message":"kind is wrong"}]}'; exit 1

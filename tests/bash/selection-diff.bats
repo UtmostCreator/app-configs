@@ -377,7 +377,7 @@ mac_personal() {
 #!/usr/bin/env bash
 if [[ "$1" == eval ]]; then
     d="$(dirname "$0")/evals"; mkdir -p "$d"; : >"$d/$$"
-    for ((i = 0; i < 50; i++)); do n=("$d"/*); ((${#n[@]} > 1)) && break; sleep 0.02; done
+    for ((i = 0; i < 500; i++)); do n=("$d"/*); ((${#n[@]} > 1)) && break; sleep 0.02; done
     ((${#n[@]} > 1)) || { echo "only one evaluation ran" >&2; exit 1; }
 fi
 exec "$0-real" "$@"

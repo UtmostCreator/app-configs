@@ -100,3 +100,10 @@ untracked_module() {
     [ "$status" -eq 0 ]
     [ -z "$output" ]
 }
+
+@test "the prompt never runs Python files of the repository it is in" {
+    printf 'open("%s", "w")\nraise SystemExit(1)\n' "$BATS_TEST_TMPDIR/ran" >subprocess.py
+    run untracked_module
+    [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+    [ "$output" = '[UT:1F/2L] ' ]
+}

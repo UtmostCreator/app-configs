@@ -73,7 +73,8 @@ up_to_date = "[✓](fg:green)"
 description = "Untracked files and text lines"
 require_repo = true
 when = true
-shell = ["python3"]
+# -I: without it, Python runs a subprocess.py that lies in the current repository.
+shell = ["python3", "-I"]
 use_stdin = true
 style = "fg:cyan"
 format = '([\[$output\]]($style) )'

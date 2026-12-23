@@ -48,16 +48,27 @@ echo "== dotfiles uninstall / handoff helper =="
 echo "Mode: $MODE"
 echo
 
-# Snapshot inventory
+# Snapshot inventory: a count with the oldest and the newest, not every name.
 if [[ -d "$SNAPSHOT_ROOT" ]]; then
-  log "Existing snapshots ($SNAPSHOT_ROOT):"
-  # A glob loop, not `find -printf`: BSD find (macOS) has no -printf.
+  SNAP_COUNT=0 SNAP_OLDEST="" SNAP_NEWEST=""
+  # A glob loop, not `find -printf`: BSD find (macOS) has no -printf. The glob
+  # is sorted, and snapshot names are timestamps.
   for snap in "$SNAPSHOT_ROOT"/*/; do
     [[ -d "$snap" ]] || continue
-    snap="${snap%/}"
-    printf '   %s\n' "${snap##*/}"
-  done | LC_ALL=C sort
+    snap="${snap%/}"; snap="${snap##*/}"
+    SNAP_COUNT=$((SNAP_COUNT + 1))
+    [[ -n "$SNAP_OLDEST" ]] || SNAP_OLDEST="$snap"
+    SNAP_NEWEST="$snap"
+  done
+  log "Existing snapshots in $SNAPSHOT_ROOT: $SNAP_COUNT"
+  if [[ "$SNAP_COUNT" -eq 1 ]]; then
+    note "only: $SNAP_OLDEST"
+  elif [[ "$SNAP_COUNT" -gt 1 ]]; then
+    note "oldest: $SNAP_OLDEST"
+    note "newest: $SNAP_NEWEST"
+  fi
 else
+  SNAP_COUNT=0
   log "No snapshots directory at $SNAPSHOT_ROOT — nothing to restore from."
 fi
 echo
@@ -141,12 +152,31 @@ if [[ "$MODE" == "report" ]]; then
   exit 0
 fi
 
+# What an apply would remove, from the state now. Programs, configuration and
+# application data are different things: only the first two are touched.
+HOOKS_PRESENT=0
+if [[ -n "$HOOKS_COMMON" ]]; then
+  [[ "$(git -C "$REPO_ROOT" config --local --get core.hooksPath 2>/dev/null || true)" == "$HOOKS_COMMON/app-configs-hooks" \
+    || -d "$HOOKS_COMMON/app-configs-hooks" ]] && HOOKS_PRESENT=1
+  for h in pre-commit commit-msg pre-push post-merge; do
+    [[ -f "$HOOKS_COMMON/hooks/$h" ]] && grep -q call_lefthook "$HOOKS_COMMON/hooks/$h" 2>/dev/null && HOOKS_PRESENT=1
+  done
+fi
+if [[ "$HM_FOUND" == 0 && "$HOOKS_PRESENT" == 0 ]]; then
+  echo "OK    uninstall  nothing to remove: home-manager is not on PATH and this repository has no Git hooks installed"
+  exit 0
+fi
+echo "This will remove:"
+[[ "$HM_FOUND" == 0 ]] || note "programs:       the packages Home Manager installed (home-manager uninstall)"
+[[ "$HOOKS_PRESENT" == 0 ]] || note "configuration:  this repository's Git hooks"
+echo "These stay: application data and settings, the files chezmoi wrote, snapshots ($SNAP_COUNT, not touched), this repository."
+
 if [[ "$ASSUME_YES" -ne 1 ]]; then
   if [[ ! -t 0 ]]; then
     echo "[uninstall:apply][error] non-interactive shell; pass --yes to confirm" >&2
     exit 1
   fi
-  printf 'Proceed with uninstall? [y/N] '
+  printf 'Remove the items above? [y/N] '
   read -r ans
   [[ "$ans" = "y" || "$ans" = "Y" ]] || { echo "Aborted: nothing was changed."; exit 1; }
 fi

@@ -182,3 +182,82 @@ repo_with_hooks() {
     [ "$status" -eq 0 ]
     [[ "${output#*Stays on this computer:}" == *"core.hooksPath = /somewhere/else"* ]]
 }
+
+# no_hm_path: a PATH with the tools the script needs and no home-manager (the
+# developer's machine may have the real one).
+no_hm_path() {
+    NOHM="$BATS_TEST_TMPDIR/nohm"; mkdir -p "$NOHM"
+    local t p
+    for t in bash git grep rm dirname cat sed sort printf date head tr wc mkdir env timeout python3 uname; do
+        p="$(command -v "$t")" && ln -sf "$p" "$NOHM/$t"
+    done
+    for t in "$STUBS"/*; do ln -sf "$t" "$NOHM/${t##*/}"; done
+    rm -f "$NOHM/home-manager" "$NOHM/darwin-rebuild"
+}
+
+@test "many snapshots: a count with the oldest and the newest, not every name" {
+    local i
+    for i in $(seq 100 229); do mkdir "$DOTFILES_SNAPSHOT_ROOT/2026$i"; done
+    run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/uninstall.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Existing snapshots in $DOTFILES_SNAPSHOT_ROOT: 132"* ]]
+    [[ "$output" == *"oldest: 20260101T000000Z"* ]]
+    [[ "$output" == *"newest: 2026229"* ]]
+    [[ "$output" != *"2026150"* ]]
+    [ "${#lines[@]}" -lt 40 ]
+}
+
+@test "apply: the question names programs and configuration that exist, and what stays" {
+    apply_copy; real_like_hm; repo_with_hooks
+    apply_on_tty n
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"This will remove:"* ]]
+    [[ "$output" == *"programs:"*"Home Manager"* ]]
+    [[ "$output" == *"configuration:"*"Git hooks"* ]]
+    [[ "$output" == *"These stay: application data and settings"*"snapshots (2, not touched)"* ]]
+    [[ "$output" == *"Remove the items above? [y/N]"* ]]
+}
+
+@test "apply: parts that are not there are left out of the question" {
+    apply_copy; repo_with_hooks; rm "$STUBS/home-manager"; no_hm_path
+    local keep_path="$PATH"; PATH="$NOHM"
+    apply_on_tty n
+    PATH="$keep_path"
+    [[ "$output" == *"configuration:"* ]]
+    [[ "$output" != *"programs:"* ]]
+    rm -rf "$HOOKS"; git -C "$R" config --local --unset core.hooksPath
+    real_like_hm
+    apply_on_tty n
+    [[ "$output" == *"programs:"* ]]
+    [[ "$output" != *"configuration:"* ]]
+}
+
+@test "apply: with nothing to remove it says so and does not ask" {
+    apply_copy; no_hm_path
+    run env PATH="$NOHM" bash "$R/ops/uninstall.sh" --apply </dev/null
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"nothing to remove"* ]]
+    [[ "$output" != *"[y/N]"* ]]
+}
+
+@test "apply --yes skips only the question: the plan is still printed and the removal runs" {
+    apply_copy; real_like_hm; repo_with_hooks
+    run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes </dev/null
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"This will remove:"* ]]
+    [[ "$output" != *"[y/N]"* ]]
+    [ ! -d "$HOOKS" ]
+}
+
+@test "apply: question and plan, exactly" {
+    apply_copy; real_like_hm; repo_with_hooks
+    apply_on_tty n
+    want="This will remove:
+   programs:       the packages Home Manager installed (home-manager uninstall)
+   configuration:  this repository's Git hooks
+These stay: application data and settings, the files chezmoi wrote, snapshots (2, not touched), this repository.
+Remove the items above? [y/N] n
+Aborted: nothing was changed."
+    got="This will remove:${output#*This will remove:}"
+    [ "$got" = "$want" ] || { printf '%s\n' "$got"; return 1; }
+}

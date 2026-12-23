@@ -174,7 +174,7 @@ from the source before switching again.
 | Restart storms (thousands of restarts per service) | `Restart=always` with no back-off on a persistent error | Exponential back-off to 10 min | Fixed |
 | openclaw down after upgrade | New build needs a DB migration; Nix mode blocks `doctor` repairs | Rehearsed migration (see below) | Open, gateway stopped |
 | Launcher apps share one cgroup | Apps opened from Vicinae can inherit `vicinae.service` | Use a launch prefix to scope supported desktop launches under `app.slice` | Niri guest verified, GNOME change pending |
-| dGPU (nouveau) RPC timeouts, hung tasks | Driver/firmware; seen after the OOM, not before | Driver decision (see below) | Open |
+| dGPU (nouveau) RPC timeouts, hung tasks | Driver/firmware; seen after the OOM, not before | NVIDIA driver from a second boot entry ([ADR-0089](../../architecture/decisions/0089-nvidia-driver-on-the-gnome-desktop.md)) | On trial |
 | GNOME "Settings stopped" notice | Upstream crash in the global-shortcuts dialog | None; upstream | Documented |
 | "Device nearly full" notice | Unknown; no filesystem was near full when checked | Detect scratch growth first | Monitoring |
 | Vicinae file index grew to 9.58 GB plus a 294 MB WAL | Whole-home scans covered high-churn directories | Index user documents, media and project source with exclusions, then rebuild the file index once | Configuration review and live verification pending |
@@ -411,7 +411,7 @@ openclaw (the gateway is stopped; a state backup was taken while it was stopped)
 - `vm.swappiness`: low values suit disk-only swap; with zram they work against compression.
 - `systemd.oomd.enableUserSlices` / `ManagedOOMSwap`: oomd kills whole cgroups, and launcher apps still share one. Fix isolation first, then test with `sudo nixos-rebuild test`.
 - journald size: the default cap kept the history this audit needed.
-- GPU driver: needs a choice. Options: `nouveau.config=NvGspRm=0`, the iGPU only (blacklist nouveau), or the proprietary driver with PRIME offload. Test with a fallback boot entry.
+- GPU driver: NVIDIA's driver is on trial from a second boot entry since 2026-12-23; the normal entry keeps nouveau. Versions, the known warning and the checks are in [ADR-0089](../../architecture/decisions/0089-nvidia-driver-on-the-gnome-desktop.md).
 - Disk encryption: changing it means reinstalling. Not a stability fix.
 - Secure Boot: not needed for stability.
 - XMP/ECC: not applicable to soldered laptop memory.

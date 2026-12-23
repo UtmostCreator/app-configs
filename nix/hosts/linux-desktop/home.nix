@@ -50,4 +50,11 @@
   # syncthing) declared in gui.nix behind `config.myConfig.profile == "personal"`.
   # See nix/modules/home/profile.nix for the option.
   myConfig.profile = "personal";
+
+  # Warn-only trial for seven days (T-0069, ADR-0069): one sample a minute, private
+  # evidence, a notification under memory pressure. It never stops or changes anything.
+  myConfig.memoryPressureMonitor = {
+    enable = true;
+    expectedSwap = "present"; # the swap partition of this computer
+  };
 }

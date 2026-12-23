@@ -487,8 +487,21 @@ last() { tail -n 1 "$STATE/evidence.jsonl" | jq -e "$@"; }
     [ ! -e "$FIXTURE/forbidden" ]
     run grep -Eq 'GetAll|Environment|ExecStart|ListUnits|ghostty-surface' "$FIXTURE/bus-calls"
     [ "$status" -eq 1 ]
-    [ "$(grep -c ' GetUnit ' "$FIXTURE/bus-calls")" -eq 30 ]
+    [ "$(grep -c ' GetUnit ' "$FIXTURE/bus-calls")" -eq 34 ]
     [ "$(grep -c ' get-property ' "$FIXTURE/bus-calls")" -eq 22 ]
+}
+
+@test "heavy jobs and builds with their own slice are watched and can warn" {
+    cgroup app.slice "$APP"
+    cgroup app-heavy.slice "$APP/app-heavy.slice"
+    cgroup heavy-run-1.service "$APP/app-heavy.slice/heavy-run-1.service"
+    cgroup dev-build.slice "$MANAGER/dev.slice/dev-build.slice"
+    psi 6.00 100 "$FIXTURE/cgroup$APP/app-heavy.slice/memory.pressure"
+    sample 0.00
+    jq -e --arg app "$APP" --arg manager "$MANAGER" '.groups | has($app + "/app-heavy.slice/heavy-run-1.service")
+        and has($app + "/app-heavy.slice") and has($manager + "/dev.slice/dev-build.slice")' "$STATE/baseline.json"
+    sample 0.00
+    [[ $output == *"app-heavy.slice: WARN, full avg60 6.00%"* ]]
 }
 
 @test "48-cgroup ceiling preserves fixed units and ancestors ahead of leaf discovery" {
@@ -522,7 +535,7 @@ last() { tail -n 1 "$STATE/evidence.jsonl" | jq -e "$@"; }
         and ([.[] | select(.unit | endswith(".scope"))] | length == 30)
     ' "$STATE/baseline.json"
     [ ! -e "$FIXTURE/forbidden" ]
-    [ "$(grep -c ' GetUnit ' "$FIXTURE/bus-calls")" -eq 15 ]
+    [ "$(grep -c ' GetUnit ' "$FIXTURE/bus-calls")" -eq 17 ]
     [ "$(grep -c ' get-property ' "$FIXTURE/bus-calls")" -eq 24 ]
 }
 
@@ -623,7 +636,7 @@ PYTEST
 }
 
 # bats test_tags=nix
-@test "Nix evaluation: both desktops default off and explicit opt-in installs only Linux timers" {
+@test "Nix evaluation: only the GNOME desktop opts in, and opting in installs only Linux timers" {
     run timeout 900 nix eval --max-jobs 1 --cores 2 --offline --no-write-lock-file --json --impure --expr "
       let
         f = builtins.getFlake \"path:$REPO/nix\";
@@ -659,7 +672,7 @@ PYTEST
       }"
     [ "$status" -eq 0 ]
     jq -e '
-      [.desktop,.niri,.cli] | all((.enable | not) and .service == null and .timer == null and .wantedBy == [])
+      [.niri,.cli] | all((.enable | not) and .service == null and .timer == null and .wantedBy == [])
     ' <<<"$output"
     jq -e '
       [.desktopTrial,.niriTrial] | all(.enable and .service.Type == "oneshot"
@@ -667,7 +680,7 @@ PYTEST
         and .timer.OnStartupSec == "1min" and .timer.OnUnitActiveSec == "1min"
         and .wantedBy == ["timers.target"] and (.timer | has("OnCalendar") | not))
     ' <<<"$output"
-    jq -e '.desktopTrial.swap == "unknown" and .desktopTrial.devices == []
+    jq -e '.desktop == .desktopTrial and .desktop.swap == "present" and .desktop.devices == []
            and .niriTrial.swap == "present" and .niriTrial.devices == ["/dev/zram0"]
            and (.niriNoSwap.swap == "absent" and .niriNoSwap.devices == ["/dev/zram0"])
            and ([.desktopTrial, .niriTrial] | all(.service.ExecStart |

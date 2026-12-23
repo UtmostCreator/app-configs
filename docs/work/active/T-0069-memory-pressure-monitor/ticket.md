@@ -20,7 +20,8 @@ which owns the monitor and its alert rules.
 [ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md)
 owns the limits, and
 [ADR-0064](../../../architecture/decisions/0064-niri-resource-monitoring.md)
-owns the interactive tools. The monitor is built. No host enables it.
+owns the interactive tools. The monitor is built. `linux-desktop` enables it for the
+seven-day trial; it starts with the next `sys-update --apply`.
 Take a week of representative measurements before adopting the trial thresholds.
 
 ## Gap check on a381fcd4
@@ -51,11 +52,19 @@ terminal slice has such a limit while this monitor is not active. That raises th
 value of the trial. Include `app-heavy.slice` in the sampled groups; it is active since
 [T-0076](../T-0076-heavy-job-isolation/ticket.md).
 
+## Trial on the GNOME desktop (2026-12-23)
+
+The review the owner forwarded that day asks for a seven-day warn-only trial after
+the guest checks. The checks and their results are in the
+[runbook](../../../platforms/nixos/desktop-stability.md#warn-only-memory-pressure-trial).
+ADR-0069 stays proposed. The trial starts at the first activation, not at this commit.
+
 ## Open sampler gaps (2026-12-22)
 
-ADR-0069 proposes these changes. None is built.
+ADR-0069 proposes these changes.
 
-- Sample `app-heavy.slice` and `heavy-run-*.service`.
+- ~~Sample `app-heavy.slice` and `heavy-run-*.service`.~~ Built 2026-12-23, with
+  `dev-build.slice`, before the trial starts so that all seven days are comparable.
 - Read CPU pressure.
 - Keep a disk-counter baseline on quiet samples, so the first anomaly has I/O deltas.
 

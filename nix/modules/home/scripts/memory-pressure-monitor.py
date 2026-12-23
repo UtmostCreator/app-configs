@@ -30,12 +30,13 @@ USER_UNITS = (
     "app.slice", "app-terminals.slice", "session.slice", "niri.service",
     "vicinae.service", "swayidle.service", "polkit-soteria.service",
     "codex-remote-control.service", "app-gradle.slice", "app-terminals-gradle.slice",
+    "app-heavy.slice", "dev-build.slice",
 )
 LEAF_PATTERNS = (
     "claude-remote-control@*.service", "org.gnome.Shell*.service", "app-gnome-gnome-shell*.scope",
     "app-niri-swaylock-*.scope", "app-ghostty-surface-transient-*.scope", "vte-spawn-*.scope",
     "app-niri-ghostty-*.scope", "app-niri-code-*.scope", "app-*-gradle*.scope", "app-gradle*.scope",
-    "app-com.mitchellh.ghostty.service", "app-code*.scope",
+    "app-com.mitchellh.ghostty.service", "app-code*.scope", "heavy-run-*.service",
 )
 SYSTEM_UNITS = ("system.slice", "machine.slice", "nix-daemon.service", "docker.service", "containerd.service")
 CONTAINERS = ("docker-*.scope", "libpod-*.scope", "nix-build-*.scope")
@@ -267,7 +268,7 @@ def groups(cgroup, expand, deadline):
     user, user_ok = unit_groups("--user", USER_UNITS, deadline)
     system, system_ok = unit_groups("--system", SYSTEM_UNITS, deadline)
     user_roots = [path for name in ("app-terminals.slice", "app.slice", "session.slice",
-                                    "app-terminals-gradle.slice", "app-gradle.slice")
+                                    "app-heavy.slice", "app-terminals-gradle.slice", "app-gradle.slice")
                   for path, (unit, _) in user.items() if name == unit]
     user_roots.extend(ancestors(path)[1] for path in user_roots[:]
                       if Path(path).name in ("app.slice", "session.slice") and len(ancestors(path)) > 1)

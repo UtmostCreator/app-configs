@@ -152,8 +152,8 @@ flowchart TB
   ops --> nixos["sys-setup<br/>NixOS system"]
 ```
 
-The programs from the Nix flake are locked to exact versions. Homebrew apps, and
-the base tools the installer adds with `nix profile`, are not, so two computers
+The programs from the Nix flake are locked to exact versions. Homebrew apps,
+and tools you add yourself with `mise` or `nix profile`, are not, so two computers
 can differ there.
 [Who owns what](docs/architecture/tool-ownership.md)
 

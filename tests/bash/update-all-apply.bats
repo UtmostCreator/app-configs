@@ -2376,15 +2376,15 @@ nothing_applied() { ! grep -qE '^(chezmoi apply|home-manager switch|activate|mis
   ask_update y
   [ "$status" -eq 0 ]
   [ "$(grep -o '\[y/N\]' <<< "$output" | wc -l)" -eq 1 ]
-  [[ "$output" == *"will remove"*"docker-buildx, navi"*"Install this version? 2 package entries will be removed. [y/N]"* ]]
+  [[ "$output" == *"will remove"*"docker-buildx, navi"*"Install this version on linux-desktop? 2 package entries will be removed. [y/N]"* ]]
   grep -q '^home-manager switch' "$STUB_LOG"
 }
 
 @test "a no leaves lock, profile, worktree and the last rollback pointer as they were" {
-  run_update
-  [ "$status" -eq 0 ]
-  pointer="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
-  reset_repo; : > "$STUB_LOG"
+  mkdir -p "$SYS_UPDATE_STATE_DIR/runs"
+  pointer="$SYS_UPDATE_STATE_DIR/runs/20260101T000000Z-1.meta"
+  printf 'status=done\nexit_code=0\n' > "$pointer"
+  printf '%s\n' "$pointer" > "$SYS_UPDATE_STATE_DIR/last-run"
   before="$(git hash-object "$FAKE/nix/flake.lock")"
   profile="$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")"
   ask_update n
@@ -2413,12 +2413,19 @@ nothing_applied() { ! grep -qE '^(chezmoi apply|home-manager switch|activate|mis
   nothing_applied
 }
 
-@test "the private copy is removed after success, a no and a failure" {
-  export TMPDIR="$BATS_TEST_TMPDIR/scratch-stage"; mkdir -p "$TMPDIR"
-  run_update; [ "$status" -eq 0 ]
-  reset_repo; ask_update n; [ "$status" -eq 1 ]
-  reset_repo; FAIL_HOST_BUILD=1 run_update; [ "$status" -eq 1 ]
-  [ -z "$(ls "$TMPDIR" | grep sys-update-stage || true)" ]
+private_tmp() { export TMPDIR="$BATS_TEST_TMPDIR/scratch-stage"; mkdir -p "$TMPDIR"; }
+no_private_copy() { [ -z "$(ls "$TMPDIR" | grep sys-update-stage || true)" ]; }
+
+@test "the private copy is removed after success" {
+  private_tmp; run_update; [ "$status" -eq 0 ]; no_private_copy
+}
+
+@test "the private copy is removed after a no" {
+  private_tmp; ask_update n; [ "$status" -eq 1 ]; no_private_copy
+}
+
+@test "the private copy is removed after a failure" {
+  private_tmp; FAIL_HOST_BUILD=1 run_update; [ "$status" -eq 1 ]; no_private_copy
 }
 
 @test "after a pull that restarts the updater, the question is still asked" {
@@ -2547,4 +2554,13 @@ STUB
   [ "$status" -eq 1 ]
   grep -q '"rev":"foreign"' "$FAKE/nix/flake.lock"
   [[ "$output" == *"left in place"* ]]
+}
+
+@test "logs of cancelled runs are removed once there are more than the limit" {
+  mkdir -p "$SYS_UPDATE_STATE_DIR/runs"
+  touch "$SYS_UPDATE_STATE_DIR/runs/"{20200101T000000Z-1,20200102T000000Z-1}.log
+  SYS_UPDATE_KEEP_RUNS=2 run_update
+  [ "$status" -eq 0 ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/runs/20200101T000000Z-1.log" ]
+  [ -e "$SYS_UPDATE_STATE_DIR/runs/20200102T000000Z-1.log" ]
 }

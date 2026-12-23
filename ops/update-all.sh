@@ -1148,6 +1148,11 @@ prune_old_runs() {
     rm -rf -- "${STATE_DIR:?}/gcroots/$old_id"
   done < <(find "$RUN_DIR" -maxdepth 1 -name '*.meta' -type f 2>/dev/null \
     | LC_ALL=C sort -r | tail -n "+$((KEEP_RUNS + 1))")
+  # A cancelled run leaves only its log.
+  while IFS= read -r old_file; do
+    [[ -e "${old_file%.log}.meta" || "$old_file" == "$RUN_LOG" ]] || rm -f -- "$old_file"
+  done < <(find "$RUN_DIR" -maxdepth 1 -name '*.log' -type f 2>/dev/null \
+    | LC_ALL=C sort -r | tail -n "+$((KEEP_RUNS + 1))")
   # GC roots also expire with age (KEEP_DAYS, default 14; the generations themselves stay), except
   # the one of the run last-run now points at.
   GCROOT_KEEP_DAYS="${KEEP_DAYS:-14}"
@@ -1346,7 +1351,7 @@ fi
 # ── 4b. CONFIRM ─────────────────────────────────────────────────────────────
 
 confirm_plan() {
-  local ask="Install this version?" ans=""
+  local ask="Install this version on $HOST_PROFILE?" ans=""
   [[ "$ASSUME_YES" == 1 ]] && return 0
   case "$PLAN_REMOVED" in
     0) ;;

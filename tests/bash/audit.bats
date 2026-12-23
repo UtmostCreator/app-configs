@@ -764,9 +764,9 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     grep -qF "res $cmd" "$REPO_ROOT/ops/audit.sh"
 }
 
-@test "the audit and updater use the same managed-file conflict check" {
+@test "the audit, the updater and its selection diff use the same managed-file conflict check" {
     local file
-    for file in ops/audit.sh ops/update-all.sh; do
+    for file in ops/audit.sh ops/update-all.sh ops/lib/selection-diff.sh; do
         grep -qE '^[[:space:]]+chezmoi_collect_conflicts ' "$REPO_ROOT/$file"
         if grep -q '== modify_\*' "$REPO_ROOT/$file"; then return 1; fi
     done

@@ -3,6 +3,8 @@
 # Presentation layer for ops/update-all.sh: every step reports a severity and a
 # one-line summary, while raw command output goes to the run log.
 
+bats_require_minimum_version 1.5.0
+
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   UI_LOG_FILE="$BATS_TEST_TMPDIR/run.log"

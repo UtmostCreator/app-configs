@@ -118,3 +118,35 @@ overview_placeholders() {
     [ "$status" -eq 0 ]
     [ "${#lines[@]}" -eq 2 ] || { echo "$output"; return 1; }
 }
+
+# phpstorm_map_problems <page> <plan>: rows without a known status, rows listed
+# twice, a wrong total, and 'Space x y' keys that the plan does not have.
+phpstorm_map_problems() {
+    awk -F ' \\| ' '
+        FNR == NR { while (match($0, /<leader>[^` ]+/)) { plan[substr($0, RSTART + 8, RLENGTH - 8)] = 1; $0 = substr($0, RSTART + RLENGTH) } next }
+        /^\| \| \*\*Total\*\*/ { gsub(/[^0-9]/, ""); total = $0; next }
+        /^\| `(yes|server|planned|outside|no)` \|/ { n = $NF; gsub(/[^0-9]/, "", n); want[$1] = n; next }
+        /^### / { table = 1 } /^## / { table = 0 }
+        !table || !/^\|/ || /^\| (---|PhpStorm)/ { next }
+        { rows++; s = $NF; sub(/ \|$/, "", s); have["| `" s "`"]++
+          if (s !~ /^(yes|server|planned|outside|no)$/) print "unknown status: " $0
+          if (seen[$1 FS $2]++) print "listed twice: " $1 " " $2
+          line = $0
+          while (match(line, /`Space [^`]+`/)) {
+              k = substr(line, RSTART + 7, RLENGTH - 8); line = substr(line, RSTART + RLENGTH)
+              gsub(/ /, "", k); if (k == "Space") k = "<leader>"
+              if (!(k in plan)) print "not in the plan: Space " k } }
+        END { if (!rows || rows != total) print "rows " rows ", page says " total
+              for (s in have) if (have[s] != want[s]) print s " has " have[s] " rows, page says " want[s] }
+    ' "$2" "$1"
+}
+
+@test "the PhpStorm to Neovim page has correct counts, statuses and planned keys" {
+    page=docs/reference/nvim/phpstorm-to-neovim.md plan=docs/plans/nvim-defaults.md
+    run phpstorm_map_problems "$page" "$plan"
+    [ -z "$output" ] || { echo "$output"; return 1; }
+    bad="$BATS_TEST_TMPDIR/page.md"
+    { cat "$page"; printf '### X\n| `F1` | Help | `Space z z` | maybe |\n'; } >"$bad"
+    run phpstorm_map_problems "$bad" "$plan"
+    [[ "$output" == *"unknown status"* && "$output" == *"not in the plan: Space zz"* && "$output" == *"page says"* ]]
+}

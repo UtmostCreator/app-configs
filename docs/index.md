@@ -32,7 +32,7 @@ with [Install and maintain](getting-started/install.md). Otherwise pick a topic.
 | Find code symbols and callers or refresh the repository graph | [Codebase Memory MCP](guides/codebase-memory-mcp.md) |
 | Shell prompt / zsh / starship | [`shell-setup.md`](guides/shell-setup.md) |
 | 1Password vault secrets: `op` references and the composer wrapper | [`1password-vault-secrets.md`](guides/1password-vault-secrets.md) |
-| Neovim | [`nvim-setup.md`](reference/nvim/setup.md), [key bindings](reference/nvim/keymap.md) and [cheat sheet](reference/nvim/cheatsheet.md) |
+| Neovim | [`nvim-setup.md`](reference/nvim/setup.md), [PhpStorm shortcuts in Neovim](reference/nvim/phpstorm-to-neovim.md), [VS Code comparison](reference/nvim/keymap.md) and [cheat sheet](reference/nvim/cheatsheet.md) |
 | Karabiner / keyboard remapping (macOS) | [`keyboard.md`](reference/keyboard.md) |
 | Terminal scrollback: Ghostty, tmux, VS Code, Windows Terminal limits | [`terminal-scrollback.md`](reference/terminal-scrollback.md) |
 | Microsoft Teams not sending or reactions reverting (macOS) | [`teams-troubleshooting.md`](guides/teams-troubleshooting.md) |

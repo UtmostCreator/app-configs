@@ -12,12 +12,14 @@ documentation:
 
 # Neovim Cheatsheet — Week 1-2 Daily Driver
 
-Leader is `Space`. CapsLock is remapped to `Esc`. Print this; do not memorise it.
+> **Not set up yet:** every `<leader>` key, `jk` or CapsLock for `Esc`, and a PHP language server for section 7. They are [planned](../../plans/nvim-defaults.md). The other keys are built into Neovim. Looking for a PhpStorm shortcut? [Search the PhpStorm page](phpstorm-to-neovim.md).
+
+Leader will be `Space`. Print this; do not memorise it.
 
 ## 1. Survival
 | Key | Does |
 |---|---|
-| `Esc` or `jk` | back to Normal mode (CapsLock is `Esc`) |
+| `Esc` or `jk` | back to Normal mode (`jk` is planned) |
 | `i` | enter Insert mode before cursor |
 | `:w` `:wq` `:q` `:q!` | save, save+quit, quit, quit discarding changes |
 | `u` / `Ctrl+R` | undo / redo |
@@ -123,7 +125,7 @@ Three ways to append `;` to 40 lines. Counts are off-by-one traps: `39j` selects
 ## 12. Do NOT press
 | Key | Why not |
 |---|---|
-| `Ctrl+S` | freezes the terminal (XOFF). Use `:w`. Press `Ctrl+Q` to unfreeze. |
+| `Ctrl+S` | does not save. Use `:w`. In a plain shell it can freeze the output; `Ctrl+Q` continues. |
 | `Ctrl+Z` | suspends Neovim to the shell. Type `fg` to return. |
 | `Ctrl+C` | does not copy. Use `y` to yank. |
 | `Ctrl+V` | does not paste in Normal mode; it is Visual Block. Use `p`. |

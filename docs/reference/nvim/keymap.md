@@ -12,6 +12,9 @@ documentation:
 
 # Neovim Keymap Reference — VS Code (PhpStorm-style) to Neovim
 
+> **Looking for a PhpStorm shortcut?** Use [PhpStorm shortcuts in Neovim](phpstorm-to-neovim.md). This page starts from
+> this repository's VS Code keys. No `<leader>` key named here is set up yet.
+
 > **Reference document.** Generated against **Neovim 0.12 defaults** under **Strategy E:
 > defaults-first + leader-only additions**. The governing rule is: *never remap a Neovim
 > default*. Only add mappings on `<leader>`, or extend the `g`, `[`, and `]` families.

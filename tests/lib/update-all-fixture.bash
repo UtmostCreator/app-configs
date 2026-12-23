@@ -23,6 +23,8 @@ setup_file() {
   git -C "$FAKE" init -q
   git -C "$FAKE" add -A
   git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -m init
+  # One pack instead of hundreds of loose objects: every test copies this folder.
+  git -C "$FAKE" repack -adq
 
   # One update with the default fixture, for the tests tagged default-run: they
   # only read its output, log, record and repository.

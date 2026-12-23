@@ -57,10 +57,11 @@ setup_file() {
     command -v nix >/dev/null || return 0
     # One drvPath per (selection, host) pair, evaluated once per file; the
     # tests compare the recorded values. The evaluations are independent, so
-    # they run concurrently: at most min(8, nproc) at once, or
+    # they run concurrently: at most min(8, nproc) at once and one for each
+    # 2,000 MB of free memory (one eval was seen at almost 1 GB, still growing), or
     # SELECTION_EVAL_JOBS when set.
-    local h k f
-    SEL_EVAL_JOBS="$(bg_cap 8 "${SELECTION_EVAL_JOBS:-}")"
+    local h k f began=$SECONDS
+    SEL_EVAL_JOBS="$(bg_cap 8 "${SELECTION_EVAL_JOBS:-}" 2000)"
     for h in linux-cli linux-desktop; do
         record_bg "drv-default-$h" "err-drv-default-$h" drv "$h" default
     done
@@ -113,6 +114,10 @@ setup_file() {
         printf '%s' "$failed" >&2
         return 1
     fi
+    # Bats times tests only, so this preparation needs its own limit.
+    began=$((SECONDS - began))
+    echo "# selection.bats: evaluations ready in $began s, $SEL_EVAL_JOBS at once" >&3
+    [ "$began" -le 600 ] || { echo "the evaluations took $began s; 600 s is the limit" >&2; return 1; }
 }
 
 setup() {

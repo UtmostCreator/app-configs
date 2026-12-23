@@ -36,7 +36,8 @@ stage_create() {
         if [[ -e "$f" || -L "$f" ]]; then printf '%s\0' "$f"; fi
       done | tar --null -T - -cf - | tar -C "$STAGE_DIR" -xf -
   ) || return 1
-  git -C "$STAGE_DIR" init -q && git -C "$STAGE_DIR" add -A -f
+  # The copy is thrown away: do not spend time compressing it.
+  git -C "$STAGE_DIR" init -q && git -C "$STAGE_DIR" -c core.looseCompression=0 add -A -f
 }
 
 stage_remove() {

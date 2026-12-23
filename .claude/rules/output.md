@@ -55,7 +55,29 @@ FAIL  flake check  stopped with exit code 1
 Nothing was changed.
 ```
 
-## 4. Easy to find
+## 4. Write the message
+
+A good message answers two questions: what went wrong, and how do I fix it? [G]
+
+| Rule | Not this | This | From |
+| --- | --- | --- | --- |
+| Name the exact cause and the item | `Bad directory.` | `~/.config/mise is not writable` | G |
+| Show the wrong value and the limit or allowed values | `disk space too low` | `2 GB free; 10 GB needed` | G |
+| Add a correct example when the form is not obvious | `invalid date` | `date "3/1/26" is not valid; example: 2026-03-01` | G |
+| Say what to do, without blame | `You entered a wrong profile.` | `profile "wrk" does not exist; use personal or work` | G |
+| No double negatives or exceptions to exceptions | `cannot run without --apply unless not a preview` | `add --apply to make the change` | G |
+| Short and active, but never cryptic | `Unsupported.` | `macOS does not support sys-setup timers` | G |
+| One word for one thing in every message | `folder`, then `directory` | `folder` both times | G |
+| Words this reader knows. Rewrite a raw tool error; keep the original in the log | `EACCES: open` | `cannot read <path>: permission denied` | G, C |
+| Group repeated errors under one line | 12 similar lines | `FAIL  12 files are not formatted` and the command | C |
+
+No "sorry", "please" or jokes [G]. Never fail silently [G]. Put the most
+important line last, where people look first [C]. If the explanation needs more
+than two lines, print the short form and say where the rest is [G].
+
+The examples show wording only; they are not output of real commands.
+
+## 5. Easy to find
 
 - `--help` starts with one line of purpose and one example. It names the default mode and how to undo.
 - Every task has a description, so `mise tasks` lists it. Use words people would search for.
@@ -68,3 +90,12 @@ Nothing was changed.
 - Can someone who has never seen the command tell what happened and what to do?
 - Does it still make sense without colour, in a narrow window and in a log?
 - Does a test check the failure text and its next step?
+
+## Sources
+
+Both are free to read. The rules above are in our own words. Where a source and
+[ADR-0083](../../docs/architecture/decisions/0083-command-output-standard.md)
+differ, the ADR wins; it lists the differences.
+
+- **G:** Google, [Writing Helpful Error Messages](https://developers.google.com/tech-writing/error-messages). Read it before writing a new failure message.
+- **C:** [Command Line Interface Guidelines](https://clig.dev/), the parts [Help](https://clig.dev/#help), [Output](https://clig.dev/#output), [Errors](https://clig.dev/#errors) and [Interactivity](https://clig.dev/#interactivity). Read it before designing a new command.

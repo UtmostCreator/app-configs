@@ -126,6 +126,16 @@ The three inventories hold each output with its reader, reason, sample, readers 
 
 No output was found without a reason. Two parts have no reader: the exit-code triples in the live installer and a storage list that Niri prints twice. The text view of `ws-health-raw` repeats `ws-health`; the owner decides whether it goes.
 
+## Where we differ from the guides
+
+The [output rule](../../../.claude/rules/output.md) holds the wording rules taken from two free guides. The owner asked for this on 2026-12-23: "document these sources into writing output rules using free sources". We differ on purpose in three places:
+
+| The guide says | We do | Why |
+| --- | --- | --- |
+| CLI Guidelines: do not print log level labels such as `ERR` and `WARN` by default | Start each status line with a word such as `WARN` or `FAIL` | The word is the state of one item, not a log level. It still works without colour and in a log. The six words are an open decision below |
+| CLI Guidelines: print something within 100 ms | Show progress after about two seconds | Short commands stay quiet |
+| Google: include an error code or identifier | Use the exit codes in rule 7 and a clear text | There is no error catalogue or support desk to look a code up in |
+
 ## Options compared
 
 | Option | Use when | Avoid when |
@@ -153,5 +163,6 @@ Scripts in `ops/` still share code: `ops/lib/update-ui.sh` for steps and `ops/li
 ## Sources
 
 - The three inventories above, read from the code and partly run on 2026-12-22.
-- [Command Line Interface Guidelines](https://clig.dev/), read 2026-12-22: suggest the next command, show progress, "Never require a prompt", confirm before danger, and lead help with examples.
+- [Command Line Interface Guidelines](https://clig.dev/), free, read 2026-12-22 and 2026-12-23: suggest the next command, show progress, "Never require a prompt", confirm before danger, lead help with examples, rewrite errors for people, group similar errors, and put the most important information last.
+- Google, [Writing Helpful Error Messages](https://developers.google.com/tech-writing/error-messages), free, read 2026-12-23 (pages last updated 2025-03-31): name the cause and the wrong value, state the limit, explain the fix, give an example, and keep the wording short, positive and consistent.
 - `tests/bash/output-standard.bats` checks the shared rules.

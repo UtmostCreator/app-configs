@@ -44,7 +44,7 @@ Six books, each read from start to end on 2026-12-23, apart from indexes and ref
 | ID | Rule | Not this | This | From |
 | --- | --- | --- | --- | --- |
 | P0-1 | A question names the action, the exact items and what is lost for good. Do not soften it | `Continue? [y/N]` | `Delete 4 versions (12 to 15) for good? [y/N]` | N 5, Y 15, P 6, S 9 |
-| P0-2 | Everything needed to answer comes before the question | `Disk?`, then a warning | `All data on the disk is erased.`, then `Disk?` | Y 18 |
+| P0-2 | Everything needed to answer comes before the question | `Disk?`, then a warning | `All data on the disk is erased.`, then `Disk?` If a fact is known only later, ask again when it matters | Y 18 |
 | P0-3 | No answer can mean two things, and different effects are asked differently | `Cancel the rollback? [c]ancel/[o]k` | `Stop the rollback and keep version 42? [y/N]` | Y 11, N 5 |
 | P0-4 | Make a step reversible when you can, and print the undo command. A question alone does not prevent mistakes | `Removed profile.` | `Removed profile work. Undo: <command>` | N 5 |
 | P0-5 | Say which mode and which target: preview or applied, which computer, which profile. In a long or risky run, say it at the start too | `12 files to change` | `PREVIEW on laptop: 12 files would change` | N 5, K 12 |
@@ -57,6 +57,7 @@ Six books, each read from start to end on 2026-12-23, apart from indexes and ref
 | P0-12 | Number steps that must all be done. Mark choices with "do one of" | `1. keep` `2. overwrite` | `do one of:` and a list | R 11 |
 | P0-13 | Stop when a number is far outside the normal range, and show the normal one | `Pruning…` | `This would delete 412 snapshots (usual: under 10). Nothing was deleted.` | N 5 |
 | P0-14 | Confirm every action whose effect cannot be seen | no output | `OK  snapshot saved to <path>` | P 4 |
+| P0-15 | "Nothing found", "not checked", "check failed" and "check not finished" look different | `Nothing found` | `FAIL  scan stopped: 3 of 12 projects checked` | Y 9, and our own |
 
 ## P1: save time and prevent wrong guesses
 
@@ -84,6 +85,19 @@ Six books, each read from start to end on 2026-12-23, apart from indexes and ref
 | P1-20 | Say how old saved or outside data is | `12 updates (list is 6 days old)` | S 6 |
 | P1-21 | Offer one safe command after a failure, not a list with a risky one in it | | K, extract from *Don't Make Me Think* |
 | P1-22 | A saved report starts with its conclusion, then its date and the command that made it. Its headings state findings | `Disk: 2 GB free, 10 GB needed` | R 7, R 9 |
+| P1-23 | Show the settings that decide safety, and where a value comes from when it is not the default. Never print a secret | `Overwrite: off`, `Parallelism: 4 (private file)` | N 5 on modes, and our own |
+| P1-24 | Tests check the meaning: the status word, the item, the next step, what is not claimed. Only a few check the full layout | | Our own |
+
+## Shape of a command that changes something
+
+Short commands leave steps out. The order stays:
+
+1. **Where:** computer, profile, preview or real.
+2. **Ready?** What is needed, and what is missing.
+3. **Plan:** what stays, what changes, what goes.
+4. **Question:** one, after the plan.
+5. **Work:** the current step.
+6. **Result:** what happened, what was not checked, what to do now.
 
 ## P2: polish
 
@@ -110,6 +124,15 @@ Do this before you trust an output that guides a risky step (K 1, K 4, K 8). The
 4. Do not explain. Every question they ask is a finding.
 5. Write down the three worst problems. Fix the one that could lose data or mislead first, with the smallest change in wording.
 
+Good first tasks here, using saved output from a made-up computer:
+
+| Task | Shown | They pass when they |
+| --- | --- | --- |
+| "Would tonight's update remove a program you use?" | `sys-update` preview | name the programs, and say nothing has changed yet |
+| "Which system versions would go, and which are safe?" | `sys-cleanup --gc --dry-run` | name both groups |
+| "The update stopped. Can you go on working?" | a failed `sys-update` | say what is active, and the next command |
+| "Can you delete the originals now?" | `sys-backup` with a restore check still open | say no, and why |
+
 A new agent session without tools can be one more reader. It does not replace a person. Three readers find problems; they do not prove that a dangerous command is safe.
 
 ## Quick score
@@ -131,4 +154,5 @@ Based on the scorecard in P 6. Answer yes or no for a success, a failure and a l
 | Apologise, joke, praise (Y 7, Y 8, P 4) | None of these | They add reading and no help |
 | Vary repeated messages (Y 2, Y 8) | Fixed wording | It can be searched and tested |
 | Show progress stages that are not real (Y 13) | Only the real step | A false step hides where it is stuck |
+| Give a number score for quality (P 6) | Yes or no questions | One false claim fails an output, however good the rest is |
 | Respond within a tenth of a second (N 2) | Progress after about two seconds; a slow job says at once that it started | Short commands stay quiet |

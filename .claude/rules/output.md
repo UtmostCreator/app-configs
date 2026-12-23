@@ -87,7 +87,7 @@ rule, is in [rules for writing command output](../../docs/reference/output-writi
 
 - Check and list what is needed before you ask or change anything.
 - A question names the action, the exact items and what is lost for good. Not `Continue?`, but `Delete 4 versions (12 to 15) for good? [y/N]`.
-- Everything needed to answer comes before the question. No answer can mean two things.
+- Everything needed to answer comes before the question. If a removal becomes known only later, ask again then. No answer can mean two things.
 - Say whether this is a preview, and which computer or profile it is for.
 - Stop when a number is far outside the normal range.
 
@@ -96,7 +96,8 @@ rule, is in [rules for writing command output](../../docs/reference/output-writi
 - Print the undo command. If there is none, the question must have said so.
 - Confirm an action whose effect cannot be seen.
 - Put a limit, a skipped part or a fallback in the result line, not only in the log.
-- Claim only what was checked. "Nothing found" is not "safe".
+- Claim only what was checked. "Nothing found" is not "safe", and it never stands for "not checked" or "check failed".
+- A preview never says that something was done.
 - After a failure: what was done, what was not, and how to continue.
 - If the reader cannot fix it, say so, and say what will change it.
 

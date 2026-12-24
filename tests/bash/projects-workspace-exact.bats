@@ -286,3 +286,43 @@ offer_fix() {
         grep -qE "^[[:space:]]+$name\(\) \{" "$REPO_ROOT/ops/projects/workspace/config.sh" || { echo "unknown: $name"; return 1; }
     done
 }
+
+# ── ws-verify off macOS ─────────────────────────────────────────────────────
+
+# verify_on <uname>: everything the workspace needs answers "up", except Herd.
+verify_on() {
+    export WS_HERD_ROOT_DIR="$BATS_TEST_TMPDIR/Herd"
+    mkdir -p "$WS_HERD_ROOT_DIR/backend" "$WS_HERD_ROOT_DIR/web-frontend"
+    echo NUXT_CACHE_TOKEN=t >"$WS_HERD_ROOT_DIR/backend/.env"
+    echo CACHE_INVALIDATION_TOKEN=t >"$WS_HERD_ROOT_DIR/web-frontend/.env"
+    stub uname "echo $1"
+    stub tmux 'case "$1" in list-panes) for r in app-logs ws-backend ws-frontend; do echo "0|$r||"; done ;; esac'
+    stub pgrep 'case "$*" in *-q*) echo "pgrep: invalid option" >&2; exit 2 ;; esac
+case "$*" in *Herd.app*|*nginx*|*php-fpm*|*dnsmasq*) exit 1 ;; esac
+echo 4242'
+    stub lsof 'case "$*" in *UDP*|*:80\ *|*:443\ *) exit 1 ;; *) echo "node 4242 u 1 IPv4 0 0 TCP *:3000" ;; esac'
+    stub docker 'case "$1" in inspect) echo running ;; esac'
+    stub dscacheutil 'exit 0'
+    stub curl 'case "$*" in *.test*) printf 000; exit 6 ;; *) printf 200 ;; esac'
+    stub sleep 'exit 0'
+    run env PATH="$STUBS:$PATH" WS_VERIFY_FAST=1 bash "$REPO_ROOT/ops/projects/health/verify-workspace.sh" "${@:2}"
+}
+
+@test "ws-verify on Linux skips what needs Herd and still passes" {
+    verify_on Linux
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"SKIP"*"Herd, nginx, PHP-FPM, dnsmasq, .test DNS"*"only on macOS"* ]]
+    [[ "$output" == *"SKIPPED: 5, see SKIP above"* ]]
+    [[ "$output" != *"not running"* && "$output" != *"does not resolve"* && "$output" != *"open -a Herd"* ]]
+    [[ "$output" == *"backend node process"*"found under"* ]]
+    verify_on Linux --json
+    [ "$(jq -r '.overall.status, .overall.fail_count, .overall.skip_count' <<<"$output" | xargs)" = "ok 0 5" ]
+    [ "$(jq -r '.endpoints[0].status' <<<"$output")" = skip ]
+}
+
+@test "ws-verify on macOS still fails when Herd is down" {
+    verify_on Darwin --json
+    [ "$status" -eq 1 ]
+    [ "$(jq -r '.overall.skip_count' <<<"$output")" = 0 ]
+    [ "$(jq -r '[.checks[] | select(.status == "fail") | .name] | index("nginx") != null and index("dnsmasq") != null' <<<"$output")" = true ]
+}

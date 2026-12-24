@@ -71,11 +71,13 @@ fi
 # ── State ────────────────────────────────────────────────────────────────────
 PASS_COUNT=0
 FAIL_COUNT=0
+SKIP_COUNT=0
 FAIL_MESSAGES=()
 CURRENT_SECTION=""
 SECTION_NAMES=()
 SECTION_PASS_COUNTS=()
 SECTION_FAIL_COUNTS=()
+SECTION_SKIP_COUNTS=()
 ROOT_ISSUES=()
 FIX_PLAN=()
 ENDPOINT_NAMES=("Integration endpoint" "backend login endpoint" "Frontend endpoint")
@@ -143,6 +145,18 @@ _fail() {
     [[ -n "$fix" ]] && _add_unique FIX_PLAN "$fix"
     _classify_root_issue "$label" "$detail"
     _record_check "fail" "$(_infer_severity "$label" "$detail")" "$label" "$detail" "$fix" "$CURRENT_SECTION" "$(_infer_kind "$label" "$detail")" "$(_infer_blocked_by "$label" "$detail")"
+}
+
+# A check that does not apply here. It counts neither as passed nor as failed.
+_skip() {
+    local label="$1" detail="$2"
+    if [[ "$RENDER_TEXT" == "1" ]]; then
+        printf "  ${DIM}- SKIP${RESET}     %-40s ${DIM}%s${RESET}\n" "$label" "$detail"
+    fi
+    (( SKIP_COUNT++ )) || true
+    _incr_section_count "skip"
+    _set_endpoint_state "$label" "skip" "$detail"
+    _record_check "skip" "info" "$label" "$detail" "" "$CURRENT_SECTION" "skipped" ""
 }
 
 _section() {
@@ -242,6 +256,7 @@ _ensure_section_entry() {
         SECTION_NAMES+=("$name")
         SECTION_PASS_COUNTS+=("0")
         SECTION_FAIL_COUNTS+=("0")
+        SECTION_SKIP_COUNTS+=("0")
     fi
 }
 
@@ -253,6 +268,8 @@ _incr_section_count() {
     [[ "$idx" == "-1" ]] && return 0
     if [[ "$kind" == "pass" ]]; then
         SECTION_PASS_COUNTS[$idx]=$(( SECTION_PASS_COUNTS[$idx] + 1 ))
+    elif [[ "$kind" == "skip" ]]; then
+        SECTION_SKIP_COUNTS[$idx]=$(( SECTION_SKIP_COUNTS[$idx] + 1 ))
     else
         SECTION_FAIL_COUNTS[$idx]=$(( SECTION_FAIL_COUNTS[$idx] + 1 ))
     fi
@@ -365,12 +382,12 @@ _retry() {
 }
 
 _herd_app_running() {
-    pgrep -qf '/Applications/Herd.app/Contents/MacOS/Herd|Herd\.app/Contents/MacOS/Herd' 2>/dev/null
+    pgrep -f '/Applications/Herd.app/Contents/MacOS/Herd|Herd\.app/Contents/MacOS/Herd' >/dev/null 2>&1
 }
 
 # Pipe-friendly helpers used with _retry (can't pipe inside "$@")
 _nginx_on_port() { lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | grep -q "nginx"; }
-_dnsmasq_running() { pgrep -q dnsmasq 2>/dev/null; }
+_dnsmasq_running() { pgrep dnsmasq >/dev/null 2>&1; }
 _redis_container_running() {
     [[ "$(docker inspect -f '{{.State.Status}}' "$WS_REDIS_CONTAINER_NAME" 2>/dev/null || echo missing)" == "running" ]]
 }
@@ -408,6 +425,10 @@ _frontend_ready_signal() {
 
 # ── Config ────────────────────────────────────────────────────────────────────
 SESSION="$WS_TMUX_SESSION"
+# Laravel Herd serves the .test sites and exists only on macOS.
+HERD_HOST=1
+[[ "$(uname -s)" == Darwin ]] || HERD_HOST=0
+NOT_HERD="these checks work only on macOS (Laravel Herd)"
 WS_APP_URL="https://backend.test"
 INTEGRATION_ENV_FILE="$HOME/Herd/integration/.env"
 INTEGRATION_APP_URL="https://integration.test"
@@ -480,84 +501,88 @@ fi
 
 _section "Herd — nginx · PHP-FPM · DNS"
 
-# Herd desktop process (explicitly report app state so closing Herd is visible
-# even when managed services are still running for a short period).
-if _herd_app_running; then
-    _ok "Herd app" "running"
+if (( ! HERD_HOST )); then
+    _skip "Herd, nginx, PHP-FPM, dnsmasq, .test DNS" "$NOT_HERD"
 else
-    _fail "Herd app" "not running" "open -a Herd"
-fi
-
-# nginx process (retry: herd start spawns nginx asynchronously)
-if _retry 8 2 pgrep -qf "nginx: master"; then
-    _ok "nginx" "master process running"
-else
-    _fail "nginx" "no master process" "ws-stop-stack && ws-stack"
-fi
-
-# nginx port 80
-if _retry 8 2 _nginx_on_port 80; then
-    _ok "nginx port 80" "127.0.0.1:80 listening"
-else
-    _fail "nginx port 80" "nothing on port 80" "ws-stop-stack && ws-stack"
-fi
-
-# nginx port 443
-if _retry 8 2 _nginx_on_port 443; then
-    _ok "nginx port 443" "127.0.0.1:443 listening"
-else
-    _fail "nginx port 443" "nothing on port 443" "ws-stop-stack && ws-stack"
-fi
-
-# PHP-FPM
-if pgrep -qf "php-fpm: master"; then
-    _ok "PHP-FPM" "master process running"
-else
-    _fail "PHP-FPM" "no master process" "ws-stop-stack && ws-stack"
-fi
-
-_CONF_PORT="$(_dnsmasq_conf_port)"
-# Herd starts dnsmasq asynchronously. Fast mode caps retries.
-_retry 8 2 _dnsmasq_running || true
-_DNSMASQ_RUNNING="$(pgrep -q dnsmasq 2>/dev/null && echo yes || echo no)"
-
-if [[ "$_DNSMASQ_RUNNING" == "no" ]]; then
-    _fail "dnsmasq" "not running" "open -a Herd && herd start && ws-verify"
-else
-    _ok "dnsmasq" "running · port ${_CONF_PORT}"
-fi
-
-# DNS — check both direct site resolution and wildcard .test DNS health.
-if _RESOLVED="$(_resolve_host_ip backend.test 2>/dev/null)"; then
-    _ok "backend.test DNS" "backend.test → ${_RESOLVED}"
-else
-    _PORT53_OWNER="$(_port53_owner 2>/dev/null || true)"
-    if [[ -n "$_PORT53_OWNER" ]]; then
-        _fail "backend.test DNS" \
-            "hostname unresolved — port 53 held by ${_PORT53_OWNER}" \
-            "$(_dns_fix_hint backend.test)"
+    # Herd desktop process (explicitly report app state so closing Herd is visible
+    # even when managed services are still running for a short period).
+    if _herd_app_running; then
+        _ok "Herd app" "running"
     else
-        _fail "backend.test DNS" "backend.test does not resolve — dnsmasq not running" \
-            "$(_dns_fix_hint backend.test)"
+        _fail "Herd app" "not running" "open -a Herd"
     fi
-fi
 
-if _INTEGRATION_DNS_TEST="$(_resolve_host_ip "$INTEGRATION_HOST" 2>/dev/null)"; then
-    _ok "Wildcard .test DNS" "${INTEGRATION_HOST} → ${_INTEGRATION_DNS_TEST}"
-else
-    _PORT53_OWNER="$(_port53_owner 2>/dev/null || true)"
-    if [[ -n "$_PORT53_OWNER" ]]; then
-        _fail "Wildcard .test DNS" \
-            "parked .test domains unavailable — port 53 held by ${_PORT53_OWNER}" \
-            "$(_dns_fix_hint "$INTEGRATION_HOST")"
-    elif _host_is_pinned backend.test; then
-        _fail "Wildcard .test DNS" \
-            "backend.test resolves via /etc/hosts, but parked .test domains like ${INTEGRATION_HOST} do not" \
-            "$(_dns_fix_hint "$INTEGRATION_HOST")"
+    # nginx process (retry: herd start spawns nginx asynchronously)
+    if _retry 8 2 pgrep -f "nginx: master"; then
+        _ok "nginx" "master process running"
     else
-        _fail "Wildcard .test DNS" \
-            "parked .test domains do not resolve" \
-            "$(_dns_fix_hint "$INTEGRATION_HOST")"
+        _fail "nginx" "no master process" "ws-stop-stack && ws-stack"
+    fi
+
+    # nginx port 80
+    if _retry 8 2 _nginx_on_port 80; then
+        _ok "nginx port 80" "127.0.0.1:80 listening"
+    else
+        _fail "nginx port 80" "nothing on port 80" "ws-stop-stack && ws-stack"
+    fi
+
+    # nginx port 443
+    if _retry 8 2 _nginx_on_port 443; then
+        _ok "nginx port 443" "127.0.0.1:443 listening"
+    else
+        _fail "nginx port 443" "nothing on port 443" "ws-stop-stack && ws-stack"
+    fi
+
+    # PHP-FPM
+    if pgrep -f "php-fpm: master" >/dev/null 2>&1; then
+        _ok "PHP-FPM" "master process running"
+    else
+        _fail "PHP-FPM" "no master process" "ws-stop-stack && ws-stack"
+    fi
+
+    _CONF_PORT="$(_dnsmasq_conf_port)"
+    # Herd starts dnsmasq asynchronously. Fast mode caps retries.
+    _retry 8 2 _dnsmasq_running || true
+    _DNSMASQ_RUNNING="$(_dnsmasq_running && echo yes || echo no)"
+
+    if [[ "$_DNSMASQ_RUNNING" == "no" ]]; then
+        _fail "dnsmasq" "not running" "open -a Herd && herd start && ws-verify"
+    else
+        _ok "dnsmasq" "running · port ${_CONF_PORT}"
+    fi
+
+    # DNS — check both direct site resolution and wildcard .test DNS health.
+    if _RESOLVED="$(_resolve_host_ip backend.test 2>/dev/null)"; then
+        _ok "backend.test DNS" "backend.test → ${_RESOLVED}"
+    else
+        _PORT53_OWNER="$(_port53_owner 2>/dev/null || true)"
+        if [[ -n "$_PORT53_OWNER" ]]; then
+            _fail "backend.test DNS" \
+                "hostname unresolved — port 53 held by ${_PORT53_OWNER}" \
+                "$(_dns_fix_hint backend.test)"
+        else
+            _fail "backend.test DNS" "backend.test does not resolve — dnsmasq not running" \
+                "$(_dns_fix_hint backend.test)"
+        fi
+    fi
+
+    if _INTEGRATION_DNS_TEST="$(_resolve_host_ip "$INTEGRATION_HOST" 2>/dev/null)"; then
+        _ok "Wildcard .test DNS" "${INTEGRATION_HOST} → ${_INTEGRATION_DNS_TEST}"
+    else
+        _PORT53_OWNER="$(_port53_owner 2>/dev/null || true)"
+        if [[ -n "$_PORT53_OWNER" ]]; then
+            _fail "Wildcard .test DNS" \
+                "parked .test domains unavailable — port 53 held by ${_PORT53_OWNER}" \
+                "$(_dns_fix_hint "$INTEGRATION_HOST")"
+        elif _host_is_pinned backend.test; then
+            _fail "Wildcard .test DNS" \
+                "backend.test resolves via /etc/hosts, but parked .test domains like ${INTEGRATION_HOST} do not" \
+                "$(_dns_fix_hint "$INTEGRATION_HOST")"
+        else
+            _fail "Wildcard .test DNS" \
+                "parked .test domains do not resolve" \
+                "$(_dns_fix_hint "$INTEGRATION_HOST")"
+        fi
     fi
 fi
 
@@ -599,7 +624,7 @@ fi
 _section "backend dev server (Vite · backend)"
 
 # Node process inside backend working directory (retried — npm spawns node after a moment)
-if _retry 10 2 pgrep -qf "Herd/backend/node_modules"; then
+if _retry 10 2 pgrep -f "Herd/backend/node_modules"; then
     _ok "backend node process" "found under backend/node_modules"
 else
     _fail "backend node process" "no node process in backend" "ws-stop-stack && ws-stack"
@@ -615,63 +640,71 @@ else
     _fail "Vite dev server" "nothing on port 5173" "ws-stop-stack && ws-stack"
 fi
 
-# Probe HTTP reachability during startup. Even a 404 counts because some
-# branches have no root page. This cannot establish application readiness.
-if [[ "$RENDER_TEXT" == "1" ]]; then
-    printf "  ${DIM}Waiting for ${WS_APP_URL} …${RESET}\n"
-fi
-_BACKEND_HTTP=""
-for (( _ws_i=1; _ws_i<=WS_HTTP_TRIES; _ws_i++ )); do
-    _BACKEND_HTTP="$(curl -ksSo /dev/null -w '%{http_code}' --max-time 5 "${WS_APP_URL}" 2>/dev/null || true)"
-    [[ -n "$_BACKEND_HTTP" && "$_BACKEND_HTTP" != "000" ]] && break
-    (( _ws_i < WS_HTTP_TRIES )) && sleep "$WS_HTTP_SLEEP"
-done
-if [[ -n "$_BACKEND_HTTP" && "$_BACKEND_HTTP" != "000" ]]; then
-    _ok "backend app HTTP" "${WS_APP_URL} → HTTP ${_BACKEND_HTTP}"
+if (( ! HERD_HOST )); then
+    _skip "backend app HTTP" "$NOT_HERD"
 else
-    _fail "backend app HTTP" "${WS_APP_URL} not responding" "ws-stop-stack && ws-stack"
+    # Probe HTTP reachability during startup. Even a 404 counts because some
+    # branches have no root page. This cannot establish application readiness.
+    if [[ "$RENDER_TEXT" == "1" ]]; then
+        printf "  ${DIM}Waiting for ${WS_APP_URL} …${RESET}\n"
+    fi
+    _BACKEND_HTTP=""
+    for (( _ws_i=1; _ws_i<=WS_HTTP_TRIES; _ws_i++ )); do
+        _BACKEND_HTTP="$(curl -ksSo /dev/null -w '%{http_code}' --max-time 5 "${WS_APP_URL}" 2>/dev/null || true)"
+        [[ -n "$_BACKEND_HTTP" && "$_BACKEND_HTTP" != "000" ]] && break
+        (( _ws_i < WS_HTTP_TRIES )) && sleep "$WS_HTTP_SLEEP"
+    done
+    if [[ -n "$_BACKEND_HTTP" && "$_BACKEND_HTTP" != "000" ]]; then
+        _ok "backend app HTTP" "${WS_APP_URL} → HTTP ${_BACKEND_HTTP}"
+    else
+        _fail "backend app HTTP" "${WS_APP_URL} not responding" "ws-stop-stack && ws-stack"
+    fi
 fi
 
 _section "Integration"
 
-if _INTEGRATION_RESOLVED="$(_resolve_host_ip "$INTEGRATION_HOST" 2>/dev/null)"; then
-    _ok "Integration DNS" "${INTEGRATION_HOST} → ${_INTEGRATION_RESOLVED}"
+if (( ! HERD_HOST )); then
+    _skip "Integration DNS and HTTP" "$NOT_HERD"
 else
-    _INTEGRATION_PORT53_OWNER="$(_port53_owner 2>/dev/null || true)"
-    if [[ -n "$_INTEGRATION_PORT53_OWNER" ]]; then
-        _fail "Integration DNS" \
-            "${INTEGRATION_HOST} does not resolve — wildcard .test DNS blocked by ${_INTEGRATION_PORT53_OWNER}" \
-            "$(_dns_fix_hint "$INTEGRATION_HOST")"
+    if _INTEGRATION_RESOLVED="$(_resolve_host_ip "$INTEGRATION_HOST" 2>/dev/null)"; then
+        _ok "Integration DNS" "${INTEGRATION_HOST} → ${_INTEGRATION_RESOLVED}"
     else
-        _fail "Integration DNS" "${INTEGRATION_HOST} does not resolve" "$(_dns_fix_hint "$INTEGRATION_HOST")"
+        _INTEGRATION_PORT53_OWNER="$(_port53_owner 2>/dev/null || true)"
+        if [[ -n "$_INTEGRATION_PORT53_OWNER" ]]; then
+            _fail "Integration DNS" \
+                "${INTEGRATION_HOST} does not resolve — wildcard .test DNS blocked by ${_INTEGRATION_PORT53_OWNER}" \
+                "$(_dns_fix_hint "$INTEGRATION_HOST")"
+        else
+            _fail "Integration DNS" "${INTEGRATION_HOST} does not resolve" "$(_dns_fix_hint "$INTEGRATION_HOST")"
+        fi
     fi
-fi
 
-# Accept 200, 301 or 302 from /login/system. This probe checks neither
-# the page content nor the redirect destination.
-_INTEGRATION_CHECK_URL="${INTEGRATION_APP_URL}/login/system"
-if [[ "$RENDER_TEXT" == "1" ]]; then
-    printf "  ${DIM}Waiting for ${_INTEGRATION_CHECK_URL} …${RESET}\n"
-fi
-_INTEGRATION_HTTP=""
-for (( _integration_i=1; _integration_i<=INTEGRATION_HTTP_TRIES; _integration_i++ )); do
-    _INTEGRATION_HTTP="$(curl -kso /dev/null -w '%{http_code}' --max-time 5 "${_INTEGRATION_CHECK_URL}" 2>/dev/null || true)"
+    # Accept 200, 301 or 302 from /login/system. This probe checks neither
+    # the page content nor the redirect destination.
+    _INTEGRATION_CHECK_URL="${INTEGRATION_APP_URL}/login/system"
+    if [[ "$RENDER_TEXT" == "1" ]]; then
+        printf "  ${DIM}Waiting for ${_INTEGRATION_CHECK_URL} …${RESET}\n"
+    fi
+    _INTEGRATION_HTTP=""
+    for (( _integration_i=1; _integration_i<=INTEGRATION_HTTP_TRIES; _integration_i++ )); do
+        _INTEGRATION_HTTP="$(curl -kso /dev/null -w '%{http_code}' --max-time 5 "${_INTEGRATION_CHECK_URL}" 2>/dev/null || true)"
+        case "$_INTEGRATION_HTTP" in
+            200|301|302)
+                break
+                ;;
+        esac
+        (( _integration_i < INTEGRATION_HTTP_TRIES )) && sleep "$INTEGRATION_HTTP_SLEEP"
+    done
+
     case "$_INTEGRATION_HTTP" in
         200|301|302)
-            break
+            _ok "Integration HTTP" "${_INTEGRATION_CHECK_URL} → HTTP ${_INTEGRATION_HTTP}"
+            ;;
+        *)
+        _fail "Integration HTTP" "${_INTEGRATION_CHECK_URL} not responding" "$(_dns_fix_hint "$INTEGRATION_HOST")"
             ;;
     esac
-    (( _integration_i < INTEGRATION_HTTP_TRIES )) && sleep "$INTEGRATION_HTTP_SLEEP"
-done
-
-case "$_INTEGRATION_HTTP" in
-    200|301|302)
-        _ok "Integration HTTP" "${_INTEGRATION_CHECK_URL} → HTTP ${_INTEGRATION_HTTP}"
-        ;;
-    *)
-    _fail "Integration HTTP" "${_INTEGRATION_CHECK_URL} not responding" "$(_dns_fix_hint "$INTEGRATION_HOST")"
-        ;;
-esac
+fi
 
 _section "Frontend (Frontend)"
 
@@ -804,18 +837,23 @@ _EP_INTEGRATION_URL="https://integration.test/login/system"
 _EP_BACKEND_LOGIN_URL="https://backend.test/cp/auth/login"
 _EP_FRONTEND_URL="http://localhost:${WS_FRONTEND_PORT}/"
 
-_EP_CODE="$(curl -ksSo /dev/null -w '%{http_code}' --max-time "$_EP_TIMEOUT" "$_EP_INTEGRATION_URL" 2>/dev/null || true)"
-if [[ "$_EP_CODE" == "200" ]]; then
-    _ok "Integration endpoint" "${_EP_INTEGRATION_URL} → HTTP 200"
+if (( ! HERD_HOST )); then
+    _skip "Integration endpoint" "$NOT_HERD"
+    _skip "backend login endpoint" "$NOT_HERD"
 else
-    _fail "Integration endpoint" "${_EP_INTEGRATION_URL} → HTTP ${_EP_CODE:-000} (expected 200)" "ws-verify"
-fi
+    _EP_CODE="$(curl -ksSo /dev/null -w '%{http_code}' --max-time "$_EP_TIMEOUT" "$_EP_INTEGRATION_URL" 2>/dev/null || true)"
+    if [[ "$_EP_CODE" == "200" ]]; then
+        _ok "Integration endpoint" "${_EP_INTEGRATION_URL} → HTTP 200"
+    else
+        _fail "Integration endpoint" "${_EP_INTEGRATION_URL} → HTTP ${_EP_CODE:-000} (expected 200)" "ws-verify"
+    fi
 
-_EP_CODE="$(curl -ksSo /dev/null -w '%{http_code}' --max-time "$_EP_TIMEOUT" "$_EP_BACKEND_LOGIN_URL" 2>/dev/null || true)"
-if [[ -n "$_EP_CODE" && "$_EP_CODE" != "000" ]]; then
-    _ok "backend login endpoint" "${_EP_BACKEND_LOGIN_URL} → HTTP ${_EP_CODE}"
-else
-    _fail "backend login endpoint" "no response within ${_EP_TIMEOUT}s" "ws-verify"
+    _EP_CODE="$(curl -ksSo /dev/null -w '%{http_code}' --max-time "$_EP_TIMEOUT" "$_EP_BACKEND_LOGIN_URL" 2>/dev/null || true)"
+    if [[ -n "$_EP_CODE" && "$_EP_CODE" != "000" ]]; then
+        _ok "backend login endpoint" "${_EP_BACKEND_LOGIN_URL} → HTTP ${_EP_CODE}"
+    else
+        _fail "backend login endpoint" "no response within ${_EP_TIMEOUT}s" "ws-verify"
+    fi
 fi
 
 _FE_HTTP="$(_frontend_http_code "$_EP_FRONTEND_URL" "$_EP_TIMEOUT")"
@@ -909,7 +947,8 @@ _SECTIONS_JSON="$({
             --arg name "${SECTION_NAMES[$_i]}" \
             --argjson pass "${SECTION_PASS_COUNTS[$_i]}" \
             --argjson fail "${SECTION_FAIL_COUNTS[$_i]}" \
-            '{name:$name,pass:$pass,fail:$fail,status:(if $fail > 0 then "fail" else "ok" end)}'
+            --argjson skip "${SECTION_SKIP_COUNTS[$_i]}" \
+            '{name:$name,pass:$pass,fail:$fail,skip:$skip,status:(if $fail > 0 then "fail" elif $pass == 0 and $skip > 0 then "skip" else "ok" end)}'
     done
 } | jq -s '.')"
 _ENDPOINTS_JSON="$({
@@ -931,6 +970,7 @@ if [[ "$JSON_MODE" == "1" ]]; then
         --arg cause "$_CAUSE" \
         --argjson pass_count "$PASS_COUNT" \
         --argjson fail_count "$FAIL_COUNT" \
+        --argjson skip_count "$SKIP_COUNT" \
         --argjson root_issues "$_ROOT_ISSUES_JSON" \
         --argjson fix_plan "$_FIX_PLAN_JSON" \
         --argjson affected "$_AFFECTED_JSON" \
@@ -939,7 +979,7 @@ if [[ "$JSON_MODE" == "1" ]]; then
         --argjson checks "$_CHECKS_JSON" \
         '{
             generated_at:$generated_at,
-            overall:{status:(if $overall_status == "UP AND RUNNING" then "ok" else "fail" end),label:$overall_status,icon:$overall_icon,cause:$cause,pass_count:$pass_count,fail_count:$fail_count,affected:$affected},
+            overall:{status:(if $overall_status == "UP AND RUNNING" then "ok" else "fail" end),label:$overall_status,icon:$overall_icon,cause:$cause,pass_count:$pass_count,fail_count:$fail_count,skip_count:$skip_count,affected:$affected},
             root_issues:$root_issues,
             fix_plan:$fix_plan,
             sections:$sections,
@@ -950,6 +990,7 @@ if [[ "$JSON_MODE" == "1" ]]; then
 fi
 
 printf "\n${BOLD}STATUS:${RESET} ${_OVERALL_COLOR}${_OVERALL_ICON} ${_OVERALL_STATUS}${RESET}\n"
+(( SKIP_COUNT == 0 )) || printf "${BOLD}SKIPPED:${RESET} %s, see SKIP above\n" "$SKIP_COUNT"
 printf "${BOLD}CAUSE:${RESET} %s\n" "$_CAUSE"
 printf "${BOLD}AFFECTED:${RESET} %s\n" "$_AFFECTED"
 
@@ -982,7 +1023,9 @@ for (( _i=0; _i<${#SECTION_NAMES[@]}; _i++ )); do
     _PASS="${SECTION_PASS_COUNTS[$_i]}"
     _FAIL="${SECTION_FAIL_COUNTS[$_i]}"
     _TOTAL=$(( _PASS + _FAIL ))
-    if [[ "$_FAIL" -eq 0 ]]; then
+    if [[ "$_TOTAL" -eq 0 && "${SECTION_SKIP_COUNTS[$_i]}" -gt 0 ]]; then
+        printf "%-22s SKIP\n" "${SECTION_NAMES[$_i]}"
+    elif [[ "$_FAIL" -eq 0 ]]; then
         printf "%-22s ✅ OK   (%s checks)\n" "${SECTION_NAMES[$_i]}" "$_TOTAL"
     else
         printf "%-22s ❌ FAIL (%s fail, %s pass)\n" "${SECTION_NAMES[$_i]}" "$_FAIL" "$_PASS"
@@ -1006,6 +1049,9 @@ for (( _i=0; _i<${#ENDPOINT_NAMES[@]}; _i++ )); do
             ;;
         fail)
             printf "%-12s %-7s %s\n" "${_NAME%% endpoint}" "❌ FAIL" "${_NOTE:-n/a}"
+            ;;
+        skip)
+            printf "%-12s %-7s %s\n" "${_NAME%% endpoint}" "SKIP" "${_NOTE:-n/a}"
             ;;
         *)
             printf "%-12s %-7s %s\n" "${_NAME%% endpoint}" "⏳ WAIT" "not evaluated"

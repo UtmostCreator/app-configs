@@ -58,8 +58,8 @@ echo "## Checks (non-OK)"
 echo
 printf '| Group | Check | Status | Message | Fix |\n'
 printf '|---|---|---|---|---|\n'
-if jq -e '[(.checks // [])[] | select((.status // "") != "ok")] | length > 0' >/dev/null <<<"$input"; then
-  jq -r '.checks[]? | select((.status // "") != "ok") | "| " + (.group // "-") + " | " + (.name // "-") + " | " + ((.status // "-") | ascii_upcase) + " | " + ((.message // "-") | gsub("\\|"; "\\\\|")) + " | " + ((.fix // "-") | gsub("\\|"; "\\\\|")) + " |"' <<<"$input"
+if jq -e '[(.checks // [])[] | select((.status // "") | . != "ok" and . != "skip")] | length > 0' >/dev/null <<<"$input"; then
+  jq -r '.checks[]? | select((.status // "") | . != "ok" and . != "skip") | "| " + (.group // "-") + " | " + (.name // "-") + " | " + ((.status // "-") | ascii_upcase) + " | " + ((.message // "-") | gsub("\\|"; "\\\\|")) + " | " + ((.fix // "-") | gsub("\\|"; "\\\\|")) + " |"' <<<"$input"
 else
   echo '| - | - | OK | all checks passing | - |'
 fi

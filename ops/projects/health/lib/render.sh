@@ -160,7 +160,7 @@ render_dashboard() {
       [[ -z "$line" ]] && continue
       printf "%-12s %-7s %s\n" \
         "$(jq -r '.name | sub(" endpoint$"; "")' <<<"$line")" \
-        "$(case "$(jq -r '.status' <<<"$line")" in ok|success) printf '✅ OK' ;; warn) printf '⚠️ WARN' ;; fail) printf '❌ FAIL' ;; *) printf '⏳ WAIT' ;; esac)" \
+        "$(case "$(jq -r '.status' <<<"$line")" in ok|success) printf '✅ OK' ;; warn) printf '⚠️ WARN' ;; fail) printf '❌ FAIL' ;; skip) printf 'SKIP' ;; *) printf '⏳ WAIT' ;; esac)" \
         "$(jq -r '.notes' <<<"$line")"
     done <<<"$endpoints"
 

@@ -311,9 +311,24 @@ if have home-manager; then
 fi
 
 if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then
-  msg="Run SAFE cleanup"
-  (( ${#HM_REMOVE[@]} )) && msg="$msg and remove ${#HM_REMOVE[@]} old Home Manager versions: ${HM_REMOVE[*]}"
-  printf '%s? [y/N] ' "$msg"
+  # Name what will run, and nothing else.
+  todo=()
+  if have mise || have npm; then todo+=("prune tool caches"); fi
+  have nix && todo+=("link duplicate store files")
+  if (( DO_GC )); then
+    have nix-collect-garbage && todo+=("delete unused store files")
+    case ${#HM_REMOVE[@]} in
+      0) ;;
+      1) todo+=("remove 1 old Home Manager version for good: ${HM_REMOVE[0]}") ;;
+      *) versions="${HM_REMOVE[*]}"
+         todo+=("remove ${#HM_REMOVE[@]} old Home Manager versions for good: ${versions// /, }") ;;
+    esac
+  fi
+  msg="${todo[0]:-run the checks only}"
+  for ((i = 1; i < ${#todo[@]}; i++)); do
+    if ((i == ${#todo[@]} - 1)); then msg+=" and ${todo[i]}"; else msg+=", ${todo[i]}"; fi
+  done
+  printf 'This will %s. Continue? [y/N] ' "$msg"
   read -r ans
   [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted: nothing was changed."; exit 1; }
 fi

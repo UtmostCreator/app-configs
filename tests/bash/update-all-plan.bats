@@ -332,6 +332,16 @@ nothing_applied() { ! grep -qE '^(chezmoi apply|home-manager switch|activate|mis
   grep -q '^home-manager switch' "$STUB_LOG"
 }
 
+@test "the question says that --gc deletes old versions, only when the clean-up runs" {
+  planned_changes
+  ask_update n --gc
+  [[ "$output" != *"deleted for good"* ]]
+  run env PATH="$STUBS:$PATH" bash -c 'echo n | bash "$1" --apply --skip-verify --gc' _ "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Install this version on linux-desktop?"*"old Home Manager versions that are not protected and unused store files are deleted for good (--gc). [y/N]"* ]]
+  nothing_applied
+}
+
 @test "a no leaves lock, profile, worktree and the last rollback pointer as they were" {
   mkdir -p "$SYS_UPDATE_STATE_DIR/runs"
   pointer="$SYS_UPDATE_STATE_DIR/runs/20260101T000000Z-1.meta"

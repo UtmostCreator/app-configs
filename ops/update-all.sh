@@ -1381,6 +1381,8 @@ confirm_plan() {
     unknown) ask+=" The package changes are unknown." ;;
     *) ask+=" $PLAN_REMOVED package entries will be removed." ;;
   esac
+  [[ "$DO_GC" != 1 || "$DO_CLEANUP" != 1 ]] \
+    || ask+=" Afterwards, old Home Manager versions that are not protected and unused store files are deleted for good (--gc)."
   # Keep the build while the question waits: a garbage collection may run.
   run_step "gc root" nix-store --realise "$BUILD_OUT" --add-root "$GCROOT_DIR/next" \
     || ui_warn "gc root" "cannot pin the new version; a garbage collection now could remove it"

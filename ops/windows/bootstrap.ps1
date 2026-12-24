@@ -1511,8 +1511,7 @@ function Invoke-DistroExport {
     }
     Move-Item -LiteralPath $part -Destination $file
     Say "exported: $file ($size bytes)"
-    Say "test restore: wsl --import NixOS-restore <dir> $file"
-    Say "real restore (your decision, never scripted): wsl --unregister NixOS, then wsl --import NixOS <dir> $file"
+    Write-RestoreHelp -Prefix '' -File $file
     return 0
 }
 
@@ -1734,10 +1733,19 @@ nix-shell -p git --run 'git -c safe.directory="`$SRC" -c safe.directory="`$DST" 
     return 0
 }
 
+# How to restore an export by hand; never scripted. The test comes first, because
+# wsl --unregister deletes the distro with every file in it.
+function Write-RestoreHelp {
+    param([string]$Prefix, [string]$file)
+    Say "$($Prefix)the export was not tested; test it first: wsl --import NixOS-restore <dir> $file"
+    Say "$($Prefix)WARNING: the next command deletes the current NixOS and every file in it for good; run it only after the test copy works"
+    Say "$($Prefix)replace NixOS: wsl --unregister NixOS, then wsl --import NixOS <dir> $file"
+}
+
 # Printed when step 9 leaves the distro in an unexpected state.
 function Write-Step9Recovery {
     Say "step 9: recovery: restore from the before-setup export $StateRoot\wsl-exports\NixOS-before-setup-<UTC>.tar"
-    Say 'step 9: to test it: wsl --import NixOS-restore <dir> <tar>; to replace NixOS: wsl --unregister NixOS, then wsl --import NixOS <dir> <tar> (a human decision, never scripted)'
+    Write-RestoreHelp -Prefix 'step 9: ' -File '<tar>'
     Say 'step 9: or roll the system back: wsl -d NixOS -u root -- bash -lc ''nixos-rebuild --rollback boot'', then wsl --terminate NixOS and start it again'
 }
 

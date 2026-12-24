@@ -359,7 +359,7 @@ changes() {
   six
   gc --apply
   [ "$status" -eq 1 ]
-  says "remove 2 old Home Manager versions: 119 118? [y/N]"
+  says "remove 2 old Home Manager versions for good: 119, 118. Continue? [y/N]"
   says "Aborted: nothing was changed."
   nothing_removed
 }

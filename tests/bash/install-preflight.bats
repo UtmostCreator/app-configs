@@ -293,6 +293,49 @@ make_repo() {
     ! grep -q 'args=.* apply' "$STUB_LOG"
 }
 
+# real_chezmoi <n>: the real chezmoi and snapshot; n dotfiles of the user differ
+# from the repository.
+real_chezmoi() {
+    local real i; real="$(command -v chezmoi)" || skip "chezmoi not installed"
+    export HOME="$BATS_TEST_TMPDIR/user"
+    mkdir -p "$HOME"
+    make_repo repo
+    printf 'home\n' >"$FAKE/.chezmoiroot"
+    cp "$REPO_ROOT/ops/snapshot-home.sh" "$FAKE/ops/"
+    stub "$STUBS/chezmoi" "printf 'chezmoi args=%s\\n' \"\$*\" >>\"\$STUB_LOG\"; exec '$real' \"\$@\""
+    for ((i = 1; i <= $1; i++)); do
+        echo repo >"$FAKE/home/dot_file$i"
+        echo mine >"$HOME/.file$i"
+    done
+}
+
+@test "install names the edited files, with the copies, before it replaces them" {
+    real_chezmoi 12
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"these files of yours will be replaced (12); copies are in $HOME/.local/state/dotfiles-snapshots/"*"~/.file1"*"and 2 more"*" apply --force"* ]]
+    [ "$(grep -c '^    ~/\.file' <<<"$output")" -eq 10 ]
+    [ "$(cat "$HOME/.file1")" = repo ]
+    [ "$(cat "$HOME"/.local/state/dotfiles-snapshots/*/.file1)" = mine ]
+    # Again: one edit is named, a file that only the repository changed is not.
+    echo edited >"$HOME/.file3"
+    echo newer >"$FAKE/home/dot_file3"
+    echo newer >"$FAKE/home/dot_file4"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"will be replaced (1)"*"~/.file3"* ]]
+    [[ "$output" != *"~/.file4"* ]]
+}
+
+@test "install replaces nothing when an edited file has no copy" {
+    real_chezmoi 1
+    stub "$FAKE/ops/snapshot-home.sh" "mkdir -p '$BATS_TEST_TMPDIR/snap'; echo '$BATS_TEST_TMPDIR/snap'"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"no copy of ~/.file1 was made; no dotfile was replaced"* ]]
+    [ "$(cat "$HOME/.file1")" = mine ]
+}
+
 @test "a missing snapshot helper stops the install before chezmoi apply" {
     make_repo repo
     rm "$FAKE/ops/snapshot-home.sh"
@@ -310,7 +353,7 @@ make_repo() {
     run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     echo "$output"
     [ "$status" -eq 0 ]
-    [ "$(grep -c '^chezmoi ' "$STUB_LOG")" -eq 3 ]   # init, managed (snapshot), apply
+    [ "$(grep -c '^chezmoi ' "$STUB_LOG")" -eq 4 ]   # init, managed (snapshot), status, apply
     grep -q "args=init --source=$FAKE\$" "$STUB_LOG"
     grep -q "args=--source=$FAKE managed" "$STUB_LOG"
     grep -q "args=--source=$FAKE apply --force" "$STUB_LOG"

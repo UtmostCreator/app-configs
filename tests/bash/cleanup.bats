@@ -264,7 +264,7 @@ STUB
     --file "$REPO_ROOT/home/dot_local/bin/executable_sys-cleanup.tmpl" >"$BATS_TEST_TMPDIR/sys-cleanup"
   run env PATH="$STUBS:$PATH" bash "$BATS_TEST_TMPDIR/sys-cleanup" --gc </dev/null
   [ "$status" -eq 1 ]
-  [[ "$output" == *"Run SAFE cleanup? [y/N]"* ]]
+  [[ "$output" == *"This will prune tool caches, link duplicate store files and delete unused store files. Continue? [y/N]"* ]]
   [[ "$output" == *"Aborted: nothing was changed."* ]]
   if command -v fish >/dev/null; then
     chezmoi --config "$BATS_TEST_TMPDIR/chezmoi.toml" --source "$REPO_ROOT/home" execute-template \

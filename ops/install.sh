@@ -195,6 +195,37 @@ source "$REPO_ROOT/ops/lib/install-record.sh"
 source "$REPO_ROOT/ops/lib/selection-facts.sh"
 # shellcheck source=ops/lib/selection-preview.sh
 source "$REPO_ROOT/ops/lib/selection-preview.sh"
+
+# show_replaced_files <snapshot dir>: name the files with your own content that
+# the forced apply replaces: edited since chezmoi wrote them, or never written
+# by chezmoi. Stops when one of them has no copy.
+show_replaced_files() {
+  local snapshot="$1" status line target pending="" files=() i
+  # shellcheck disable=SC2034 # read by chezmoi_collect_conflicts
+  local CHEZMOI_SOURCE_ARGS=(--source="$REPO_ROOT")
+  status="$(chezmoi --source="$REPO_ROOT" status)" \
+    || fail "chezmoi status failed, so the files to replace are unknown; none was replaced"
+  while IFS= read -r line; do
+    target="${line:3}"
+    if [[ "$line" == " M "* ]] \
+      && [[ -z "$(chezmoi --source="$REPO_ROOT" state get --bucket=entryState --key="$HOME/$target" </dev/null 2>/dev/null)" ]]; then
+      line="MM $target"
+    fi
+    pending+="$line"$'\n'
+  done <<<"$status"
+  chezmoi_collect_conflicts "$pending"
+  for target in ${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"}; do
+    [[ -f "$HOME/$target" || -L "$HOME/$target" ]] || continue
+    [[ -n "$snapshot" && ( -e "$snapshot/$target" || -L "$snapshot/$target" ) ]] \
+      || fail "no copy of ~/$target was made; no dotfile was replaced"
+    files+=("$target")
+  done
+  (( ${#files[@]} )) || return 0
+  warn "these files of yours will be replaced (${#files[@]}); copies are in $snapshot"
+  for ((i = 0; i < ${#files[@]} && i < 10; i++)); do printf '    ~/%s\n' "${files[i]}" >&2; done
+  ((${#files[@]} <= 10)) || printf '    and %d more\n' "$((${#files[@]} - 10))" >&2
+}
+
 SELECTION_REPO_ROOT="$REPO_ROOT"
 SELECTION_HOST=""   # set from HOST_PROFILE once it is known (Preflight)
 
@@ -613,8 +644,11 @@ else
   # shellcheck disable=SC2016  # the shim must expand these when it runs
   printf '%s\n' '#!/bin/sh' 'exec "$INSTALL_REAL_CHEZMOI" --source="$INSTALL_REPO_ROOT" "$@"' >"$chezmoi_shim/chezmoi"
   chmod +x "$chezmoi_shim/chezmoi"
-  INSTALL_REAL_CHEZMOI="$(command -v chezmoi)" INSTALL_REPO_ROOT="$REPO_ROOT" PATH="$chezmoi_shim:$PATH" \
-    run bash "$REPO_ROOT/ops/snapshot-home.sh"
+  log "+ bash $REPO_ROOT/ops/snapshot-home.sh --print-dir"
+  snapshot_dir="$(INSTALL_REAL_CHEZMOI="$(command -v chezmoi)" INSTALL_REPO_ROOT="$REPO_ROOT" PATH="$chezmoi_shim:$PATH" \
+    bash "$REPO_ROOT/ops/snapshot-home.sh" --print-dir)" \
+    || fail "ops/snapshot-home.sh failed, so there is no copy of your dotfiles; none was replaced"
+  show_replaced_files "$snapshot_dir"
   # --force: unattended. The snapshot above is the rollback safety net.
   run chezmoi --source="$REPO_ROOT" apply --force
 fi

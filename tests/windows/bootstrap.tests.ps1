@@ -807,7 +807,7 @@ Test-Case '8b export once: terminate then export; second run skips' {
     $f = @(Get-ChildItem -LiteralPath (Join-Path $script:State 'wsl-exports') -Filter 'NixOS-before-setup-*.tar')
     Assert-Eq $f.Count 1 'export file'
     Assert-Log 'wsl --import NixOS-restore'
-    Assert-Log 'wsl --unregister NixOS, then wsl --import NixOS'
+    Assert-Log '(?s)test it first: wsl --import NixOS-restore.*WARNING: the next command deletes the current NixOS and every file in it.*replace NixOS: wsl --unregister NixOS, then wsl --import NixOS'
     Assert-Eq @(Get-ChildItem -LiteralPath (Join-Path $script:State 'wsl-exports') -Filter '*.partial').Count 0 'no partial left'
     Assert-Eq @(Find-Raw '^--export NixOS .*\.tar\.partial$').Count 1 'exported to a .partial name first'
     $script:Raw.Clear()
@@ -950,7 +950,7 @@ Test-Case '10d system-setup failing -> 1; no effect after setup -> 1' {
     Assert-Eq (Run-Boot @{}) 1 'exit no effect'
     Assert-Log "default user is 'nixos'"
     Assert-Log 'step 9: recovery: restore from the before-setup export .*NixOS-before-setup-<UTC>\.tar'
-    Assert-Log 'wsl --import NixOS-restore <dir> <tar>; to replace NixOS: wsl --unregister NixOS, then wsl --import NixOS <dir> <tar> \(a human decision, never scripted\)'
+    Assert-Log '(?s)step 9: the export was not tested; test it first: wsl --import NixOS-restore <dir> <tar>.*step 9: WARNING: the next command deletes the current NixOS.*step 9: replace NixOS: wsl --unregister NixOS, then wsl --import NixOS <dir> <tar>'
     Assert-Log 'wsl -d NixOS -u root -- bash -lc ''nixos-rebuild --rollback boot'', then wsl --terminate NixOS'
 }
 

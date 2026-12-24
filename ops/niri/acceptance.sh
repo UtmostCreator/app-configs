@@ -92,6 +92,6 @@ done
 if ((required_status == 0)); then
   printf 'RESULT  Automated checks passed for the probes run. Physical acceptance is separate.\n'
 else
-  printf 'RESULT  Required automated checks failed or were unavailable.\n'
+  printf 'RESULT  Not passed: see the FAIL and UNKNOWN lines above.\n'
 fi
 exit "$required_status"

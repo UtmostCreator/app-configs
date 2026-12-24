@@ -40,7 +40,7 @@ hook() { # hook <session>
     [ -z "$output" ]
     usage_line 0 205000 0 >>"$T"
     run hook s3; [ "$status" -eq 1 ]
-    [[ "$output" == *"CRITICAL"* ]]
+    [[ "$output" == *"CRITICAL"*"If your model's limit is 200k"*"/clear drops the whole conversation"* ]]
 }
 
 @test "a call without readable usage keeps the warning level, so the same warning does not return" {

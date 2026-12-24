@@ -191,8 +191,8 @@ if [[ "$err" -gt 0 ]]; then
   echo "  -> NOT READY. Fix [MISS] items above (start: sys-install)."
   exit 1
 elif [[ "$rebuild_needed" == 1 ]]; then
-  echo "  -> User environment READY. Optional system rebuild pending:"
-  echo "     run 'sys-setup' (or see docs/platforms/nixos/rebuild.md), then open a new terminal."
+  echo "  -> User environment READY. System settings are not applied yet; see [TODO] lines above."
+  echo "     Preview: sys-setup   Apply: sudo sys-setup --apply   Then open a new terminal."
   exit 2
 elif [[ "$warn" -gt 0 ]]; then
   echo "  -> User environment READY, $warn TODO item(s) left; see [TODO] lines above."

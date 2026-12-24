@@ -254,12 +254,12 @@ verify() {
     export MOCK_RECEIPT_DEVICE=/dev/other
     verify
     [ "$status" -eq 1 ]
-    [[ $output == *'FAIL  Boot disk identity changed or unavailable'* ]]
+    [[ $output == *'FAIL  Boot disk is not the disk in the installation receipt'*"RESULT  Required checks: "*" failed, 0 could not run"* ]]
     unset MOCK_RECEIPT_DEVICE
     unlink "$dir/ids/virtio-fixture"
     verify --storage-only
     [ "$status" -eq 1 ]
-    [[ $output == *'FAIL  Boot disk identity changed or unavailable'* ]]
+    [[ $output == *'FAIL  Boot disk identity could not be read'* ]]
 }
 
 @test 'malformed disk identity receipts, partition IDs and unsafe receipt permissions fail closed' {

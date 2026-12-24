@@ -271,6 +271,8 @@ verdict_env() {
     verdict_env
     HOST_PROFILE=linux-desktop READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
     [ "$status" -eq 2 ]
+    [[ "$output" == *"System settings are not applied yet"*"Preview: sys-setup   Apply: sudo sys-setup --apply"* ]]
+    [[ "$output" != *"Optional"* ]]
 }
 
 @test "readiness: a failed validate-config names the command to run next" {

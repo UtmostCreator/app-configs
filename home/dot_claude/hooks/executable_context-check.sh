@@ -60,7 +60,7 @@ if (( tier > last_tier )); then
     case "$tier" in
         1) echo "[CONTEXT] ${used} tokens used (>=140k). Getting long — keep an eye on it." >&2 ;;
         2) echo "[CONTEXT WARNING] ${used} tokens used (>=160k). Consider wrapping up soon." >&2 ;;
-        3) echo "[CONTEXT CRITICAL] ${used} tokens used (>=200k, approaching the window limit). Run /compact or /clear before continuing." >&2 ;;
+        3) echo "[CONTEXT CRITICAL] ${used} tokens used (>=200k). If your model's limit is 200k, run /compact now: it keeps a summary. /clear drops the whole conversation." >&2 ;;
     esac
     exit 1
 fi

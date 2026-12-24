@@ -36,11 +36,13 @@ if $json && ! command -v jq >/dev/null; then
 fi
 
 failures=0
+unknown=0
 records=()
 record() {
   local status=$1 required=$2 label=$3
   if [[ $required == true && ( $status == FAIL || $status == UNKNOWN ) ]]; then
     failures=$((failures + 1))
+    [[ $status != UNKNOWN ]] || unknown=$((unknown + 1))
   fi
   if $json; then
     records+=( "$status"$'\t'"$required"$'\t'"$label" )
@@ -300,14 +302,16 @@ check_disk_receipt() {
   link=/dev/disk/by-id/${ids[0]}
   if [[ -L $link && -n $root_disk && $(readlink -e "$link" 2>/dev/null) == "$root_disk" ]]; then
     record PASS true 'Boot disk matches the recorded persistent identity'
+  elif [[ ! -L $link || -z $root_disk ]]; then
+    record FAIL true 'Boot disk identity could not be read, so it was not compared with the installation receipt'
   else
-    record FAIL true 'Boot disk identity changed or unavailable; review the installation receipt'
+    record FAIL true 'Boot disk is not the disk in the installation receipt'
   fi
 }
 
 finish() {
   if (( failures )); then
-    result='Required checks failed or unavailable'
+    result="Required checks: $((failures - unknown)) failed, $unknown could not run"
   else
     result='Required checks passed'
   fi

@@ -85,7 +85,7 @@ refresh() {
     "$@" update </dev/null || return 1
     "$@" embed </dev/null || return 1
     # A long run can stop at QMD's time limit and still report success.
-    pending="$("$@" status </dev/null | sed -n 's/^ *Pending: *//p')"
+    pending="$("$@" status </dev/null | sed -n 's/^ *Pending: *//p')" || return 1
     [[ -z "$pending" ]] || { echo "Not finished: $pending" && return 1; }
 }
 

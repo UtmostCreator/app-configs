@@ -4,7 +4,7 @@
 setup() {
     SCRIPT="$BATS_TEST_DIRNAME/../../home/dot_local/bin/executable_qmd-update"
     export HOME="$BATS_TEST_TMPDIR/home" CALLS="$BATS_TEST_TMPDIR/calls"
-    unset QMD_UPDATE_LIST XDG_STATE_HOME
+    unset STUB_FAIL STUB_STATUS QMD_UPDATE_LIST XDG_STATE_HOME
     mkdir -p "$HOME/bin" "$HOME/books" "$HOME/work/app/.qmd" "$HOME/work/app/docs" "$HOME/.config/qmd" "$HOME/.config/qmd-update"
     printf 'collections:\n  b:\n    path: "%s/books"\n' "$HOME" >"$HOME/.config/qmd/library.yml"
     printf 'collections:\n  d:\n    path: ./docs\n' >"$HOME/work/app/.qmd/index.yml"
@@ -14,7 +14,11 @@ setup() {
 #!/usr/bin/env bash
 printf '%s: %s\n' "$PWD" "$*" >>"$CALLS"
 [[ "$*" != *"${STUB_FAIL:-none}"* ]] || exit 1
-[[ "$*" != *status ]] || printf '%s' "${STUB_STATUS:-}"
+case "${*: -1}" in
+    update | embed) ;;
+    status) printf '%s' "${STUB_STATUS:-}" ;;
+    *) echo "qmd stub: unexpected call: $*" >&2; exit 64 ;;
+esac
 STUB
     chmod +x "$HOME/bin/qmd"
     export PATH="$HOME/bin:$PATH"
@@ -50,7 +54,9 @@ $HOME/work/app: status" ]
 @test "qmd-update with a name updates only that index" {
     run bash "$SCRIPT" app
     [ "$status" -eq 0 ]
-    ! grep -q library "$CALLS"
+    [ "$(cat "$CALLS")" = "$HOME/work/app: update
+$HOME/work/app: embed
+$HOME/work/app: status" ]
 }
 
 @test "qmd-update reports a name that is not in the list" {
@@ -69,6 +75,12 @@ $HOME/work/app: status" ]
 
 @test "qmd-update fails when text is still waiting to be embedded" {
     STUB_STATUS="  Pending:  12 need embedding" run bash "$SCRIPT" app
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  app"* ]]
+}
+
+@test "qmd-update: the status of an index cannot be read -> FAIL, not OK" {
+    STUB_FAIL=status run bash "$SCRIPT" app
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL  app"* ]]
 }

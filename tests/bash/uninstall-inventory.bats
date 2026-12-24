@@ -188,7 +188,7 @@ repo_with_hooks() {
 no_hm_path() {
     NOHM="$BATS_TEST_TMPDIR/nohm"; mkdir -p "$NOHM"
     local t p
-    for t in bash git grep rm dirname cat sed sort printf date head tr wc mkdir env timeout python3 uname; do
+    for t in bash git grep rm dirname cat sed sort printf date head tr wc mkdir env timeout python3 uname id; do
         p="$(command -v "$t")" && ln -sf "$p" "$NOHM/$t"
     done
     for t in "$STUBS"/*; do ln -sf "$t" "$NOHM/${t##*/}"; done
@@ -232,9 +232,19 @@ no_hm_path() {
     [[ "$output" != *"configuration:"* ]]
 }
 
+@test "apply: an installed Home Manager that is not on PATH is not \"nothing to remove\"" {
+    apply_copy; no_hm_path
+    mkdir -p "$HOME/.local/state/nix/profiles"
+    ln -s /nowhere "$HOME/.local/state/nix/profiles/home-manager"
+    run env -u XDG_STATE_HOME PATH="$NOHM" bash "$R/ops/uninstall.sh" --apply --yes </dev/null
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"WARN  uninstall  Home Manager is installed ($HOME/.local/state/nix/profiles/home-manager), but home-manager is not on PATH; its packages and files stay"* ]]
+    [[ "$output" != *"nothing to remove"* && "$output" != *"nothing to roll back"* ]]
+}
+
 @test "apply: with nothing to remove it says so and does not ask" {
     apply_copy; no_hm_path
-    run env PATH="$NOHM" bash "$R/ops/uninstall.sh" --apply </dev/null
+    run env -u XDG_STATE_HOME NIX_STATE_DIR="$BATS_TEST_TMPDIR/nix" PATH="$NOHM" bash "$R/ops/uninstall.sh" --apply </dev/null
     [ "$status" -eq 0 ]
     [[ "$output" == *"nothing to remove"* ]]
     [[ "$output" != *"[y/N]"* ]]

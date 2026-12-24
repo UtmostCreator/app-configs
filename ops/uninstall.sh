@@ -89,7 +89,7 @@ if command -v home-manager >/dev/null 2>&1; then
 elif command -v darwin-rebuild >/dev/null 2>&1; then
   log "nix-darwin: not removed by this script; go back one generation with: sudo darwin-rebuild --rollback"
 else
-  log "Neither home-manager nor darwin-rebuild on PATH; nothing to roll back."
+  log "Neither home-manager nor darwin-rebuild is on PATH, so their packages were not checked."
 fi
 
 # Git hooks (T-0051). Never `lefthook uninstall`: with core.hooksPath set it
@@ -162,8 +162,18 @@ if [[ -n "$HOOKS_COMMON" ]]; then
     [[ -f "$HOOKS_COMMON/hooks/$h" ]] && grep -q call_lefthook "$HOOKS_COMMON/hooks/$h" 2>/dev/null && HOOKS_PRESENT=1
   done
 fi
+if [[ "$HM_FOUND" == 0 ]]; then
+  for hm_profile in "${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles/home-manager" \
+    "${NIX_STATE_DIR:-/nix/var/nix}/profiles/per-user/$(id -un)/home-manager"; do
+    [[ -L "$hm_profile" ]] || continue
+    echo "WARN  uninstall  Home Manager is installed ($hm_profile), but home-manager is not on PATH; its packages and files stay" >&2
+    echo "      Open a new terminal and run this again." >&2
+    [[ "$HOOKS_PRESENT" == 1 ]] || exit 1
+    break
+  done
+fi
 if [[ "$HM_FOUND" == 0 && "$HOOKS_PRESENT" == 0 ]]; then
-  echo "OK    uninstall  nothing to remove: home-manager is not on PATH and this repository has no Git hooks installed"
+  echo "OK    uninstall  nothing to remove: no Home Manager profile and no Git hooks of this repository were found"
   exit 0
 fi
 echo "This will remove:"

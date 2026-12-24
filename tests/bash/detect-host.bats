@@ -14,7 +14,7 @@ setup() {
     WSLRUN="$BATS_TEST_TMPDIR/run-WSL"
     export DETECT_HOST_PROC_VERSION="$PROC" DETECT_HOST_OSRELEASE="$OSREL"
     export DETECT_HOST_WSL_INTEROP="$INTEROP" DETECT_HOST_WSL_RUN="$WSLRUN"
-    unset HOST_PROFILE HOST_PROFILE_DEFAULT WSL_DISTRO_NAME
+    unset HOST_PROFILE HOST_PROFILE_DEFAULT WSL_DISTRO_NAME APP_CONFIGS_HOST_FILE
     printf '#!/bin/sh\necho Linux\n' >"$STUBS/uname"
     chmod +x "$STUBS/uname"
 }
@@ -89,9 +89,9 @@ kernel() { # kernel <release>
 @test "missing /proc/version and osrelease fail with a diagnostic" {
     rm -f "$PROC" "$OSREL"
     detect
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [ -n "$stderr" ]
+    [[ "$stderr" == *"cannot read kernel release"* ]]
 }
 
 @test "osrelease alone is enough when /proc/version is missing" {
@@ -190,15 +190,18 @@ kernel() { # kernel <release>
 @test "unsupported OS fails with a diagnostic" {
     printf '#!/bin/sh\necho FreeBSD\n' >"$STUBS/uname"
     detect
-    [ "$status" -ne 0 ]
-    [ -n "$stderr" ]
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"unsupported OS: FreeBSD"* ]]
 }
 
 @test "HOST_PROFILE override is validated" {
     HOST_PROFILE=wsl detect
     [ "$output" = wsl ]
     HOST_PROFILE=windows detect
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"unsupported HOST_PROFILE: windows"* ]]
 }
 
 # -- remembered linux host (T-0044) ------------------------------------------
@@ -466,8 +469,9 @@ nixos_no() { export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-NIXOS" DETECT
 @test "--hm-attr: a failed detection prints nothing on stdout and exits non-zero" {
     kernel 6.18.33
     HOST_PROFILE=bogus detect --hm-attr
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [ -z "$output" ]
+    [[ "$stderr" == *"unsupported HOST_PROFILE: bogus"* ]]
 }
 
 @test "plain output stays wsl on NixOS-WSL (only --hm-attr maps)" {

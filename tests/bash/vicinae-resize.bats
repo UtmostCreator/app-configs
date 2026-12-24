@@ -60,7 +60,7 @@ echo "DP-1 connected primary 3440x1440+0+0 (normal left inverted right x axis y 
 EOF
     chmod +x "$STUBS"/*
     export PATH="$STUBS:$PATH"
-    unset VICINAE_RESIZE_TOP_MARGIN
+    unset VICINAE_RESIZE_TOP_MARGIN WINDOW_BACKEND
 }
 
 # window <x> <y> <w> <h>: the focused window, as the Vicinae extension reports it.

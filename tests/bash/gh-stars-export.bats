@@ -13,6 +13,7 @@ case "$1" in
   auth) [ -n "${GH_STUB_NOAUTH:-}" ] && exit 1; exit 0 ;;
   api) [ -n "${GH_STUB_FAIL:-}" ] && exit 1
        echo '[[{"starred_at":"2026-01-01T00:00:00Z","repo":{"full_name":"a/one","html_url":"u1","stargazers_count":5}}],[{"starred_at":"2026-01-02T00:00:00Z","repo":{"full_name":"b/two","html_url":"u2","stargazers_count":7}}]]' ;;
+  *) echo "gh stub: unexpected call: $*" >&2; exit 64 ;;
 esac
 SH
     chmod +x "$TOOLS/gh"
@@ -36,10 +37,16 @@ ghs() { PATH="$TOOLS:$PATH" run gh-stars-export "$@"; }
     [ -z "$(ls backups | grep -v '^github-stars\(\.full\)\?\.json$')" ]   # no temp files left
 }
 
-@test "a failed fetch leaves no partial or temp files" {
+@test "gh-stars-export: a failed fetch -> exit 1, the earlier backup is kept and no temp file is left" {
+    mkdir backups; echo earlier >backups/github-stars.json; echo earlier >github-stars.json
     GH_STUB_FAIL=1 ghs --format both --out-dir backups
-    [ "$status" -ne 0 ]
-    [ -z "$(ls -A backups)" ]
+    [ "$status" -eq 1 ]
+    [ "$(ls -A backups)" = github-stars.json ]
+    [ "$(cat backups/github-stars.json)" = earlier ]
+    GH_STUB_FAIL=1 ghs
+    [ "$status" -eq 1 ]
+    [ "$(cat github-stars.json)" = earlier ]
+    [ "$(ls -A)" = "$(printf 'backups\ngithub-stars.json')" ]
 }
 
 @test "unauthenticated gh stops with the login hint" {

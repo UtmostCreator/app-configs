@@ -11,13 +11,14 @@ export BATS_TEST_TIMEOUT=30
 # `! cmd` mid-test cannot fail a test (set -e ignores it): assert absence explicitly.
 no() { if "$@"; then echo "unexpected success: $*" >&2; return 1; fi; }
 
-# The two 3-second runs that several tests only read: one succeeds, one exits 7.
+# The 3-second runs that several tests only read: one succeeds, one exits 7, one
+# has a bad interval.
 setup_file() {
     local name rc
-    for name in ok:0 fail:7; do
+    for name in ok:0:1 fail:7:1 bad:0:abc; do
         (
-            rc=0; d="$BATS_FILE_TMPDIR/${name%:*}"; mkdir "$d"
-            export WAIT_HEARTBEAT_SECS=1 WAIT_TICKER_PIDFILE="$d/ticker.pid"
+            rc=0; d="$BATS_FILE_TMPDIR/${name%%:*}"; mkdir "$d"
+            export WAIT_HEARTBEAT_SECS="${name##*:}" WAIT_TICKER_PIDFILE="$d/ticker.pid"; name="${name%:*}"
             source "$BATS_TEST_DIRNAME/../../ops/lib/wait-feedback.sh"
             wait_run "checking things" "a few seconds" slow "${name#*:}" >"$d/out" 2>"$d/err" || rc=$?
             printf '%s' "$rc" >"$d/rc"
@@ -26,7 +27,7 @@ setup_file() {
     wait
 }
 
-# shared ok|fail: the result of that run, as `run --separate-stderr` would set it.
+# shared ok|fail|bad: the result of that run, as `run --separate-stderr` would set it.
 shared() {
     local d="$BATS_FILE_TMPDIR/$1"
     status="$(<"$d/rc")" output="$(<"$d/out")" stderr="$(<"$d/err")"
@@ -51,7 +52,7 @@ slow() { sleep 3; echo "payload"; return "${1:-0}"; }
     [ "$output" = payload ]
     [[ "${stderr_lines[0]}" == *"checking things"*"a few seconds"* ]]
     local hb
-    hb="$(printf '%s\n' "$stderr" | grep -c 'still running')"
+    hb="$(printf '%s\n' "$stderr" | grep -c 'still running, [0-9]')"
     [ "$hb" -ge 2 ]
     [[ "${stderr_lines[-1]}" == *"done"*"exit 0"* ]]
 }
@@ -76,22 +77,31 @@ slow() { sleep 3; echo "payload"; return "${1:-0}"; }
 
 @test "no escape sequences or carriage returns (non-TTY and CI logs stay plain)" {
     shared ok
-    [[ "$stderr" == *"still running"* ]]
+    [[ "$stderr" == *"still running, "[0-9]* ]]
     [[ "$stderr" != *$'\r'* ]]
     [[ "$stderr" != *$'\033'* ]]
 }
 
-@test "inside command substitution it does not hang on the ticker's stdout" {
-    local out
-    out="$(wait_run "x" "y" slow 2>/dev/null)"
+@test "wait_run: inside command substitution -> returns with the command, not with the ticker's sleep" {
+    # The ticker's sleep outlives the killed ticker. If it held the stdout of the
+    # substitution, the caller would wait for it: here 10 seconds.
+    local out bin="$BATS_TEST_TMPDIR/bin" started=$SECONDS
+    mkdir "$bin"
+    printf '#!/bin/sh\n: >"%s/sleeping"\nexec "%s" 10 3>&-\n' "$BATS_TEST_TMPDIR" "$(command -v sleep)" >"$bin/sleep"
+    chmod +x "$bin/sleep"
+    once_asleep() { until [ -e "$BATS_TEST_TMPDIR/sleeping" ]; do :; done; echo payload; }
+    out="$(PATH="$bin:$PATH" wait_run "x" "y" once_asleep 2>/dev/null)"
     [ "$out" = payload ]
+    [ $((SECONDS - started)) -lt 8 ]
 }
 
 @test "a bad interval falls back to 30 seconds (no heartbeat within a 3 second wait)" {
-    WAIT_HEARTBEAT_SECS=abc run --separate-stderr wait_run "x" "y" slow
+    shared bad
     [ "$status" -eq 0 ]
     [[ "$stderr" == *"every 30s"* ]]
-    [[ "$stderr" != *"still running"* ]]
+    # The whole start of the line: under Bats, Bash can print the source of the
+    # stopped ticker, which has these words too.
+    [[ "$stderr" != *"[wait] checking things: still running"* ]]
 }
 
 # A fast command can stop the ticker before it drops inherited traps. Repeat

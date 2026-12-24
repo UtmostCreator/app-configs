@@ -430,14 +430,22 @@ pid_is_gone() {
   health_has_state failed integration 'FAILED 42'
 }
 
-@test "focused source manifest declares all viewer metadata" {
-  run bash -c 'source "$1"; log_workspace_manifest' bash "$LOGGING_DIR/watch/config.sh"
-
-  [ "$status" -eq 0 ]
-  [ "$(printf '%s\n' "$output" | wc -l)" -eq 4 ]
-  [[ "$output" == *$'integration_laravel\tIntegration Laravel\t'*$'\tintegration\toptional\tbackend_laravel_log'* ]]
-  [[ "$output" == *$'backend_npm\tbackend npm\t'*$'\tws\toptional\tbackend_npm_log'* ]]
-  [[ "$output" == *$'frontend_npm\tFrontend npm\t'*$'\tfrontend\toptional\tbackend_npm_log'* ]]
+@test "log-workspace: each role -> follows only the logs of its own programs, an unknown role is refused" {
+  export LOG_WORKSPACE_HERD_ROOT=/herd LOG_WORKSPACE_LOG_DIR=/logs
+  local role want
+  while read -r role want; do
+    run bash -c 'source "$1"; log_workspace_role_patterns "$2" && printf "%s " "${LOG_WORKSPACE_PATTERNS[@]}"' bash "$LOGGING_DIR/watch/config.sh" "$role"
+    [ "$status" -eq 0 ]
+    [ "$output" = "$want " ] || { echo "$role: $output"; return 1; }
+  done <<'ROLES'
+integration /herd/integration/storage/logs/laravel-*.log
+ws /herd/backend/storage/logs/laravel*.log /logs/backend-npm*.log
+frontend /logs/web-frontend-npm*.log
+all /herd/integration/storage/logs/laravel-*.log /herd/backend/storage/logs/laravel*.log /logs/backend-npm*.log /logs/web-frontend-npm*.log
+ROLES
+  run bash -c 'source "$1"; log_workspace_role_patterns nope' bash "$LOGGING_DIR/watch/config.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Unknown log workspace role: nope"* ]]
 }
 
 @test "npm capture adds UTC millisecond labels strips persisted ANSI and avoids double prefixes" {

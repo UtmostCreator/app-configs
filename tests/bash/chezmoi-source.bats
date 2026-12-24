@@ -163,6 +163,3 @@ lib_state() {
     [ "$status" -eq 1 ]
 }
 
-@test "T-0009: the library uses no bash 4 feature (it runs from install.sh on a fresh Mac)" {
-    if grep -nE '\$\{[A-Za-z_]+(,,|\^\^)|(declare|local|typeset) +-[A-Za-z]*[An]|(^|[^[:alnum:]_])(mapfile|readarray)([^[:alnum:]_]|$)|&>>|\|&' "$REPO_ROOT/ops/lib/chezmoi-source.sh"; then return 1; fi
-}

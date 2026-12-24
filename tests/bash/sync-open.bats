@@ -79,13 +79,7 @@ EOF
     grep -q '^xdg-open ' "$CALLS"
 }
 
-@test "a leading-zero timeout is decimal, not an octal error" {
-    SYNC_OPEN_TIMEOUT=01 CURL_OK=0 run bash "$SCRIPT"
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"not ready after 1s"* ]]
-}
-
-@test "08 is accepted as decimal" {
+@test "sync-open: SYNC_OPEN_TIMEOUT=08 -> read as decimal, the UI opens" {
     CURL_OK=1 SYNC_OPEN_TIMEOUT=08 run bash "$SCRIPT"
     # Octal parsing would abort with "value too great for base".
     [[ "$output" != *"value too great"* ]]

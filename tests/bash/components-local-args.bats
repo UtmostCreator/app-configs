@@ -51,24 +51,11 @@ run_script() { run env PATH="$STUBS:$PATH" bash "$SCRIPT" "$@"; }
     done
 }
 
-@test "a real operation on a non-22 Node still re-execs through mise exec node@22" {
-    run_script status
-    [ "$status" -eq 0 ]
-    [[ "$(cat "$CALLS")" == "mise exec node@22 -- bash $SCRIPT status" ]] \
-        || { echo "calls: $(cat "$CALLS")"; return 1; }
-}
-
-@test "apply with valid options still re-execs through mise exec node@22" {
-    run_script apply --skip-test --keep-tarball
-    [ "$status" -eq 0 ]
-    [[ "$(cat "$CALLS")" == "mise exec node@22 -- bash $SCRIPT apply --skip-test --keep-tarball" ]] \
-        || { echo "calls: $(cat "$CALLS")"; return 1; }
-}
-
-@test "every apply/refresh option still reaches the re-exec (guards the precheck option list)" {
+@test "components-local: a valid command on another Node than 22 -> re-exec through mise with the same arguments" {
+    # Also guards the option list of the precheck: every apply and refresh option is here.
     local args want
     for args in "apply --component-test x --skip-test --start-dev --keep-tarball" \
-        "refresh --skip-test --start-dev" "refresh --component-test x" "rollback" "watch"; do
+        "refresh --skip-test --start-dev" "refresh --component-test x" "apply --skip-test --keep-tarball" "rollback" "status" "watch"; do
         : >"$CALLS"
         run_script $args
         [ "$status" -eq 0 ] || { echo "$args: status $status: $output"; return 1; }
@@ -98,17 +85,6 @@ run_script() { run env PATH="$STUBS:$PATH" bash "$SCRIPT" "$@"; }
             [ ! -s "$CALLS" ] || { echo "$c $a called: $(cat "$CALLS")"; return 1; }
         done
       done
-    done
-}
-
-@test "plain rollback and status still re-exec" {
-    local c
-    for c in status rollback; do
-        : >"$CALLS"
-        run_script "$c"
-        [ "$status" -eq 0 ] || { echo "$c: status $status"; return 1; }
-        [[ "$(cat "$CALLS")" == "mise exec node@22 -- bash $SCRIPT $c" ]] \
-            || { echo "$c: calls: $(cat "$CALLS")"; return 1; }
     done
 }
 

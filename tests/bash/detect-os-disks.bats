@@ -10,6 +10,7 @@ setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     SCRIPT="$REPO_ROOT/ops/detect-os-disks.sh"
     export DETECT_OS_DISKS_ESP_MOUNT="$BATS_TEST_TMPDIR/linux-esp"
+    unset AI_OUTPUT
     [ -f "$SCRIPT" ]
 }
 
@@ -155,7 +156,7 @@ run_plain() { # $1 = fixture json, $2 = current disk
 
 # --- Safety / contract ----------------------------------------------------
 
-@test "script is read-only: no mutating boot commands are executed" {
+@test "detect-os-disks: source text -> names no mount, mkfs, efibootmgr, bootctl install or nixos-rebuild call" {
     # Look for selected boot commands after excluding comment, printf, cat <<
     # and echo lines. This heuristic does not inspect execution.
     code="$(grep -vE '^[[:space:]]*#' "$SCRIPT" \
@@ -163,6 +164,16 @@ run_plain() { # $1 = fixture json, $2 = current disk
     if echo "$code" | grep -Eq '(^|[;&|[:space:]])(efibootmgr|mkfs|nixos-rebuild)([[:space:]]|$)'; then echo 'assertion failed: expected no match' >&2; return 1; fi
     if echo "$code" | grep -Eq 'bootctl[[:space:]]+(install|update)'; then echo 'assertion failed: expected no match' >&2; return 1; fi
     ! echo "$code" | grep -Eq '(^|[;&|[:space:]])mount[[:space:]]'
+}
+
+@test "detect-os-disks: lsblk fails -> exit 1 and no report, not an empty disk list" {
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    printf '#!/bin/sh\necho "lsblk: failed to access sysfs directory" >&2\nexit 1\n' >"$BATS_TEST_TMPDIR/bin/lsblk"
+    chmod +x "$BATS_TEST_TMPDIR/bin/lsblk"
+    unset DETECT_OS_DISKS_LSBLK_JSON
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [ "$output" = "lsblk: failed to access sysfs directory" ]
 }
 
 @test "missing jq dependency fails cleanly" {

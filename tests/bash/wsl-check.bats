@@ -75,6 +75,7 @@ check() { PATH="$1" run "$STUBS/bash" "$SCRIPT"; }
     printf '#!/bin/sh\n' >"$WIN/npm"; chmod +x "$WIN/npm"
     printf '#!/bin/sh\n' >"$STUBS/npm"; chmod +x "$STUBS/npm"
     check "$STUBS:$WIN"
+    grep -q '^OK repo is on the Linux filesystem' <<<"$output"
     ! grep -q '^TODO npm' <<<"$output"
 }
 

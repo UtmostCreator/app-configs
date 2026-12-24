@@ -146,11 +146,13 @@ STUB
 
 @test "readiness cbm ui unit: no systemctl, or no running user manager, is skipped" {
     PATH="$S" run bash "$SCRIPT"
+    [[ "$output" == *"== Summary =="* ]]
     [[ "$output" != *"codebase-memory-mcp-ui"* ]]
     # the real `show` prints nothing and exits 1 without a user manager
     printf '#!/bin/sh\nexit 1\n' >"$S/systemctl"
     chmod +x "$S/systemctl"
     PATH="$S" run bash "$SCRIPT"
+    [[ "$output" == *"== Summary =="* ]]
     [[ "$output" != *"codebase-memory-mcp-ui"* ]]
 }
 
@@ -158,6 +160,7 @@ STUB
     cbm_stub activating 9
     rm "$S/uname"; printf '#!/bin/sh\necho Darwin\n' >"$S/uname"; chmod +x "$S/uname"
     HOST_PROFILE=macos PATH="$S" run bash "$SCRIPT"
+    [[ "$output" == *"== Summary =="* ]]
     [[ "$output" != *"codebase-memory-mcp-ui"* ]]
 }
 
@@ -275,12 +278,20 @@ verdict_env() {
     [[ "$output" != *"Optional"* ]]
 }
 
-@test "readiness: a failed validate-config names the command to run next" {
+@test "readiness: doctor, validate-config or the hooks check fails -> exit 1 and the command to run next" {
     verdict_env
-    printf '#!/usr/bin/env bash\nexit 1\n' >"$W/ops/validate-config.sh"
-    HOST_PROFILE=linux-cli READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"validate-config failed (run: bash ops/validate-config.sh)"* ]]
+    local script line
+    while IFS='|' read -r script line; do
+        printf '#!/usr/bin/env bash\nexit 1\n' >"$W/ops/$script.sh"
+        HOST_PROFILE=linux-cli READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
+        [ "$status" -eq 1 ] || { echo "$script: status $status"; return 1; }
+        [[ "$output" == *"[MISS] $line"* ]] || { echo "$script: $output"; return 1; }
+        printf '#!/usr/bin/env bash\nexit 0\n' >"$W/ops/$script.sh"
+    done <<'CASES'
+doctor|doctor failed (run: bash ops/doctor.sh)
+validate-config|validate-config failed (run: bash ops/validate-config.sh)
+install-git-hooks|git hooks not intact (run: bash ops/install-git-hooks.sh from the main worktree)
+CASES
 }
 
 # timer_stub <active timer>...: systemctl knows only these timers as active.

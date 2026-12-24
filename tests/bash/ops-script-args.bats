@@ -53,21 +53,22 @@ SCRIPTS=(readiness doctor ci detect-host)
     done
 }
 
-@test "detect-host still accepts --wsl-version" {
-    run bash "$COPY/ops/detect-host.sh" --wsl-version
-    [ "$status" -eq 0 ]
-    [[ "$output" =~ ^(1|2|none)$ ]]
-}
-
-@test "readiness: an unset USER does not produce 'unbound variable'" {
-    [ -f /etc/NIXOS ] || skip "NixOS-only section"
-    printf '#!/bin/sh\necho "x:x:1000:1000::/home/x:/run/current-system/sw/bin/fish"\n' >"$STUBS/getent"
+@test "readiness: an unset USER on NixOS -> the login shell is still looked up, no 'unbound variable'" {
+    mkdir "$COPY/ops/lib"; cp "$REPO_ROOT/ops/lib/chezmoi-source.sh" "$COPY/ops/lib/"
+    printf '#!/bin/sh\n[ "$*" = "passwd %s" ] && echo "x:x:1000:1000::/home/x:/run/current-system/sw/bin/fish"\n' "$(id -un)" >"$STUBS/getent"
     chmod +x "$STUBS/getent"
-    run env -u USER PATH="$STUBS:$PATH" bash "$COPY/ops/readiness.sh"
+    run env -u USER HOST_PROFILE=linux-cli READINESS_ASSUME_NIXOS=1 PATH="$STUBS:$PATH" bash "$COPY/ops/readiness.sh"
+    [[ "$output" == *"[OK]   login shell is fish (/run/current-system/sw/bin/fish)"* ]]
+    [[ "$output" == *"== Summary =="* ]]
     [[ "$output" != *"unbound variable"* ]]
 }
 
-@test "detect-host --host-file and --source run in a copied fixture (self-contained, no lib)" {
+@test "detect-host: a copy without ops/lib -> --wsl-version, --host-file and --source still work" {
+    printf '6.6.87.2-microsoft-standard-WSL2\n' >"$BATS_TEST_TMPDIR/osrelease"
+    run env DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/none" \
+        OSTYPE=linux-gnu bash "$COPY/ops/detect-host.sh" --wsl-version
+    [ "$status" -eq 0 ]
+    [ "$output" = 2 ]
     run env APP_CONFIGS_HOST_FILE="$BATS_TEST_TMPDIR/hf" bash "$COPY/ops/detect-host.sh" --host-file
     [ "$status" -eq 0 ]
     [ "$output" = "$BATS_TEST_TMPDIR/hf" ]

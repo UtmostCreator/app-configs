@@ -24,7 +24,7 @@ echo "launch $*" >>"$CALLS"
 EOF
     chmod +x "$BATS_TEST_TMPDIR/bin/"*
     export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
-    unset BUS_FAIL ACTIVATE_FAIL
+    unset BUS_FAIL ACTIVATE_FAIL WINDOW_BACKEND
     # Exercise quotes, backslashes and newlines in the window list wrapped by
     # busctl. The gdbus stub only records actions.
     jq -n --arg title $'Creator\047s "terminal" \\ path\nnext line' '[
@@ -41,6 +41,8 @@ EOF
     [ "$(wc -l <"$CALLS")" -eq 1 ]
 }
 
+# GNOME's List order comes from the extension and has no recency guarantee, so
+# the focus tracker's state file stays the source of "last used" there (T-0031).
 @test "F1 returns to the most recently used browser window" {
     echo 21 >"$XDG_RUNTIME_DIR/vicinae-toggle-app/brave-browser"
     run bash "$SCRIPT" brave-browser
@@ -111,13 +113,17 @@ EOF
 
 @test "focus tracker and toggle use the same file name, also for an unusual window class" {
     printf '#!/usr/bin/env bash\nkill -TERM "$PPID"\n' >"$BATS_TEST_TMPDIR/bin/sleep"; chmod +x "$BATS_TEST_TMPDIR/bin/sleep"
-    local class key
+    local class dir="$XDG_RUNTIME_DIR/vicinae-toggle-app" tracked
     for class in "Org Some App" "ünï.Code" 'x\y' "a/B"; do
         jq -n --arg c "$class" '[{id: 7, wm_class: $c, title: "t", has_focus: true}]' >"$WINDOWS"
         run bash "$REPO_ROOT/nix/modules/home/scripts/vicinae-focus-tracker.sh"
-        key="$(wm_class="$class"; eval "$(grep '^mru_key=' "$SCRIPT")"; printf %s "$mru_key")"
-        [ "$(cat "$XDG_RUNTIME_DIR/vicinae-toggle-app/$key")" = 7 ] || { echo "class $class, key $key"; return 1; }
-        rm -r "$XDG_RUNTIME_DIR/vicinae-toggle-app"
+        tracked="$(ls "$dir")"
+        [ "$(cat "$dir/$tracked")" = 7 ] || { echo "class $class: tracker wrote '$tracked'"; return 1; }
+        rm -r "$dir"
+        run bash "$SCRIPT" some-app "$class"
+        [ "$status" -eq 0 ]
+        [ "$(ls "$dir")" = "$tracked" ] || { echo "class $class: tracker '$tracked', toggle '$(ls "$dir")'"; return 1; }
+        rm -r "$dir"
     done
 }
 
@@ -234,17 +240,6 @@ brave " ]
     [ "$(cat "$CALLS")" = "sleep 0.25" ]
     [ "$(ls "$XDG_RUNTIME_DIR/vicinae-toggle-app")" = "my_app_odd_class" ]
     [ "$(cat "$XDG_RUNTIME_DIR/vicinae-toggle-app/my_app_odd_class")" = 77 ]
-}
-
-# --- T-0031: the state file keeps winning on GNOME. --------------------------
-# GNOME's List order comes from the extension and has no recency guarantee, so
-# the focus tracker's state file stays the source of "last used" there.
-
-@test "GNOME: a remembered window beats the list order" {
-    echo 21 >"$XDG_RUNTIME_DIR/vicinae-toggle-app/brave-browser"
-    WINDOW_BACKEND=gnome run bash "$SCRIPT" brave-browser
-    [ "$status" -eq 0 ]
-    [[ "$(cat "$CALLS")" = *".Activate 21" ]]
 }
 
 @test "GNOME: an unreachable extension asks whether the GNOME extension is enabled" {

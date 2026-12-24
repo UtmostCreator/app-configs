@@ -13,6 +13,13 @@ setup() {
 
 migrate() { python3 "$script" "$state" "$cfg" "$legacy" "$declared"; }
 
+# refused: the script itself said no; a crash of Python does not count.
+refused() {
+    run migrate
+    [ "$status" -eq 1 ]
+    [[ "$output" == "MIME migration failed. "* ]]
+}
+
 activate_twice() {
     migrate
     rm -f "$cfg" "$legacy"
@@ -63,15 +70,13 @@ activate_twice() {
 
 @test "an unreadable format or a dangling independent symlink aborts before any replacement" {
     printf 'invalid\n' > "$legacy"
-    run migrate
-    [ "$status" -ne 0 ]
+    refused
     [ ! -e "$state" ]
     [ -f "$legacy" ]
     [ ! -e "${state%/*}/mimeapps-backups" ]
     rm "$legacy"
     ln -s "$BATS_TEST_TMPDIR/missing" "$cfg"
-    run migrate
-    [ "$status" -ne 0 ]
+    refused
     [ ! -e "$state" ]
     [ -L "$cfg" ]
 }
@@ -82,8 +87,7 @@ activate_twice() {
     backup="${state%/*}/mimeapps-backups/config-${digest%% *}.list"
     mkdir -m 700 "${backup%/*}"
     printf 'sentinel\n' > "$backup"
-    run migrate
-    [ "$status" -ne 0 ]
+    refused
     [ "$(cat "$backup")" = sentinel ]
     cmp "$cfg" "$declared"
     [ ! -e "$state" ]
@@ -93,8 +97,7 @@ activate_twice() {
     other="$BATS_TEST_TMPDIR/other.ini"
     printf '[Added Associations]\na/b=unrelated.desktop;\n' > "$other"
     ln -s "$other" "$legacy"
-    run migrate
-    [ "$status" -ne 0 ]
+    refused
     [ ! -e "$state" ]
     [ ! -e "${state%/*}/mimeapps-backups" ]
     [ "$(readlink "$legacy")" = "$other" ]

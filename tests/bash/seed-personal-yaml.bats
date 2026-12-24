@@ -50,6 +50,7 @@ value() { yq -r ".$1" "$DEST"; }
 
 @test "unknown profile fails without writing" {
     run bash "$SCRIPT" "$EXAMPLE" "$DEST" windows
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"unsupported host profile: windows"* ]]
     [ ! -e "$DEST" ]
 }

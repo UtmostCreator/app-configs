@@ -41,7 +41,8 @@ open_() { PATH="$STUBS" run "$STUBS/bash" "$SCRIPT" "$@"; }
 
 @test "missing path fails without calling explorer" {
     open_ "$BATS_TEST_TMPDIR/nope"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"no such file, folder or URL: $BATS_TEST_TMPDIR/nope"* ]]
     [ ! -e "$LOG" ]
 }
 

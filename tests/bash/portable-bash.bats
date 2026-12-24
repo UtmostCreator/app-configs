@@ -10,26 +10,45 @@ setup() {
     unset TMUX
 }
 
-@test "macOS-run scripts use no bash 4 features" {
-    local f
-    for f in ops/vscode-extensions.sh ops/syncthing-obsidian-stignore.sh; do
-        if grep -nE '\$\{[A-Za-z_]+(,,|\^\^)' "$REPO_ROOT/$f"; then echo "$f: case-modifying expansion"; return 1; fi
-        if grep -nE '(declare|local|typeset) -A|mapfile|readarray' "$REPO_ROOT/$f"; then echo "$f: bash 4 builtin"; return 1; fi
+# bash4_features FILE...: print each use of a feature that bash 3.2 lacks, comments left out.
+bash4_features() {
+    local f found=0
+    for f in "$@"; do
+        if sed 's/^[[:space:]]*#.*//' "$f" | grep -nE '\$\{[A-Za-z_]+(,,|\^\^)|(declare|local|typeset) +-[A-Za-z]*[An]|(^|[^[:alnum:]_])(mapfile|readarray)([^[:alnum:]_]|$)|&>>|\|&|printf -v [A-Za-z_]+\['; then
+            echo "^ $f"; found=1
+        fi
     done
+    [ "$found" -eq 0 ]
 }
 
-# ops/install.sh and the selection libraries it sources run on a fresh Mac under
-# /bin/bash 3.2 (the review of T5 found mapfile there).
-@test "install.sh, install-record.sh, selection.sh, selection-facts.sh and selection-preview.sh use no bash 4 features" {
-    local f
-    for f in ops/install.sh ops/lib/install-record.sh ops/lib/selection.sh ops/lib/selection-facts.sh ops/lib/selection-preview.sh ops/lib/wait-feedback.sh; do
-        if grep -nE '\$\{[A-Za-z_]+(,,|\^\^)' "$REPO_ROOT/$f"; then echo "$f: case-modifying expansion"; return 1; fi
-        if grep -nE '(declare|local|typeset) +-[A-Za-z]*[An]|(^|[^[:alnum:]_])(mapfile|readarray)([^[:alnum:]_]|$)' "$REPO_ROOT/$f"; then echo "$f: bash 4 builtin"; return 1; fi
-        if grep -nE '&>>|\|&' "$REPO_ROOT/$f"; then echo "$f: bash 4 redirection"; return 1; fi
-        # $'..' inside ${..} is not expanded under double quotes before bash 4.4
-        if grep -nE "\\$\{[^}]*\\$'" "$REPO_ROOT/$f"; then echo "$f: ANSI-C quote inside a parameter expansion"; return 1; fi
-        if grep -nE 'printf -v [A-Za-z_]+\[' "$REPO_ROOT/$f"; then echo "$f: printf -v into an array element"; return 1; fi
+# ops/install.sh, what it sources and what it runs. The review of T5 found mapfile there.
+@test "portable-bash: every script of a first install on a Mac -> no bash 4 feature" {
+    cd "$REPO_ROOT"
+    run bash4_features ops/install.sh ops/lib/{preflight,bootstrap-nix,wait-feedback,hm-switch,profile-conflicts,chezmoi-source}.sh \
+        ops/lib/{selection,selection-facts,selection-preview,install-record}.sh \
+        ops/{detect-host,flake-check,snapshot-home,install-git-hooks,doctor,detect-timezone,seed-personal-yaml}.sh \
+        ops/{vscode-extensions,syncthing-obsidian-stignore}.sh ops/unix/ssh-agent-setup.sh
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "seeded: each bash 4 feature is reported, a comment about one is not" {
+    local line f="$BATS_TEST_TMPDIR/script.sh"
+    for line in 'x="${name,,}"' 'x="${name^^}"' 'declare -A map' 'local -n ref=x' 'mapfile -t rows' \
+        'cmd | readarray rows' 'cmd &>>log' 'cmd |& tee log' 'printf -v rows[0] x'; do
+        printf '%s\n' "$line" >"$f"
+        run bash4_features "$f"
+        [ "$status" -eq 1 ] || { echo "not reported: $line"; return 1; }
     done
+    printf '# no mapfile here\nx="${name%%%%,*}"\n' >"$f"
+    run bash4_features "$f"
+    [ "$status" -eq 0 ]
+}
+
+# $'..' inside ${..} is not expanded under double quotes before bash 4.4
+@test "portable-bash: install, selection and wait libraries -> no ANSI-C quote inside a parameter expansion" {
+    cd "$REPO_ROOT"
+    run grep -nE "\\$\{[^}]*\\$'" ops/install.sh ops/lib/{install-record,selection,selection-facts,selection-preview,wait-feedback}.sh
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
 }
 
 @test "the selection libraries work with mapfile and readarray disabled" {

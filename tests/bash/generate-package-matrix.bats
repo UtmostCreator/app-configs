@@ -21,32 +21,25 @@ EOF
 # Tools
 - **[fzf](https://github.com/junegunn/fzf)** - fuzzy finder
 - **[bat](https://github.com/sharkdp/bat)** - cat with wings
-- **[Zellij](https://github.com/zellij-org/zellij)** - terminal multiplexer
+- **[Zellij](https://zellij.dev)** - terminal multiplexer
 - **[GitHub Copilot CLI](https://github.com/github/copilot-cli)** - copilot
 Prose mentions `mkcert` too.
 EOF
   OUT="$BATS_TEST_TMPDIR/matrix.md"
 }
 
-gen() { run bash "$T/ops/generate-package-matrix.sh" --no-probe --output "$OUT"; }
+# only_in_docs TOOL: the section of tools that the install script lacks names TOOL.
+only_in_docs() { grep -qxF "| \`$1\` | TBD | TBD | mentioned only in docs |" "$OUT"; }
 
-@test "documented tool outside the old fixed list is reported as missing" {
-  gen
+@test "package-matrix: documented tools the install script lacks -> each one is listed, the others are not" {
+  run bash "$T/ops/generate-package-matrix.sh" --no-probe --output "$OUT"
   [ "$status" -eq 0 ]
-  grep -q '`zellij`' "$OUT"
-}
-
-@test "multi-word documented tool is reported by its repository name" {
-  gen
-  grep -q '`copilot-cli`' "$OUT"
-}
-
-@test "tools already in the install script are not reported as missing" {
-  gen
-  ! grep -q 'mentioned only in docs' <(grep -E '`(fzf|bat)`' "$OUT")
-}
-
-@test "previously detected prose-mentioned tools are still reported" {
-  gen
-  grep -q '`mkcert`' "$OUT"
+  only_in_docs zellij        # a list entry outside the old fixed list
+  only_in_docs copilot-cli   # several words: the name of its repository
+  only_in_docs mkcert        # named only in prose
+  grep -qxF '| `fzf` | TBD | TBD | (probe skipped) | |' "$OUT"
+  run only_in_docs fzf
+  [ "$status" -eq 1 ]
+  run only_in_docs bat
+  [ "$status" -eq 1 ]
 }

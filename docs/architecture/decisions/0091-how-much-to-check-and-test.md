@@ -1,0 +1,66 @@
+---
+adr: 91
+format: 2
+status: proposed
+date: 2026-12-24
+platforms: [cross]
+domain: governance
+tags: [testing, verification, bats, agents, process]
+related: [54, 66, 83, 88, T-0020, T-0070]
+documentation:
+  schema_version: 1
+  id: ADR-0091
+  kind: adr
+  summary: "Proposed: run the cheapest check that can catch the mistake, and keep only tests that guard behaviour"
+---
+
+# ADR-0091: How much to check, and when a test may exist
+
+## Decision
+
+Proposed: we will match each check to the kind of change, and give every test a reason to exist, because a full run is the same large effort for a one-line change as for a new updater.
+
+**1. Stop at the first level that can catch the mistake.**
+
+| Change | Check |
+| --- | --- |
+| Text in a page | The document checks |
+| One script | Its lint, its own tests and the tests of its callers |
+| A Nix option or module | Evaluate the affected output; build only that part |
+| A package or overlay | Build that package |
+| `ops/update-all.sh`, `ops/lib/*`, disks, recovery, secrets | The full suite, as today |
+
+**2. A test may exist only when** it catches a mistake that lint, evaluation and a build do not catch, and it names what runs it. It checks behaviour, not a value or a wording that somebody chose. It goes when the thing it guards goes.
+
+This does not allow removing or weakening any test now. Each removal needs the owner's yes and a note of what still covers the risk. The commit and push hooks, and the levels in [ADR-0066](0066-immutable-nix-verification.md), stay as they are.
+
+## Context and decision drivers
+
+- **Problem:** the repository had 2,640 Bash tests on 2026-12-24. One full run passed and took about 1,700 seconds of test time, added up over parallel jobs on a busy computer. The [project rules](../../../.claude/rules/project.md) ask for every applicable check, whatever the size of the change.
+- **Few tests look removable.** In a first search, only 79 tests read text without running anything, and many of those are safety checks. The tests of records, pages and output wording take 23 of the 1,700 seconds. The slowest groups guard installation, updates and rollback. So the gain is in running fewer tests per change and in faster tests, not in deleting many.
+- **Must hold:** tests for updates, rollback, disks, backup and secrets keep their full strength.
+- **Seen elsewhere:** wimpysworld orders its checks by cost and limits which tests may be added; addg0 states that a changed personal choice never fails a test. Sources are in the [ideas page](../../research/ideas-from-public-configs.md). That shows the rule can be written down. It does not measure what it saves.
+
+## Options and rationale
+
+| Option | Benefit | Cost or risk | Result |
+| --- | --- | --- | --- |
+| Keep "run everything that applies" | Hard to miss a check | Slow for small changes; tests only grow | Fallback |
+| Levels plus a rule for tests | Effort follows risk | A wrong level can miss a fault in another script | Recommended |
+| Only run checks in CI | Fast locally | A fault is found after the push; CI does not cover every platform | Rejected |
+
+## Consequences
+
+- **Better:** small changes finish sooner, and new tests need a reason.
+- **Cost:** someone must review the present tests file by file. Choosing a level needs judgement.
+- **Risk:** this repository already had a fault that a script's own tests missed, so level 2 always includes the callers.
+
+## Confirmation
+
+- Before acceptance: replay ten past fixes, and check that the chosen level would have caught each fault.
+- Record how long the checks take before and after.
+
+## Open questions and revisit triggers
+
+- The owner decides whether the table replaces "Validate first" in the project rules.
+- Go back to the full suite for a group of files as soon as one fault gets past its level.

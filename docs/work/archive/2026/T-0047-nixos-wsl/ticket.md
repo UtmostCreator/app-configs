@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0047
   kind: ticket
-  status: pending_review
+  status: closed
   summary: "WSL2 on NixOS-WSL, desktop-first (feature)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0047: WSL2 on NixOS-WSL, desktop-first (feature)
 
-Status: done, pending human (WSL live and accepted at df66cec1, 2026-12-24; owner: Claude/Codex login, tailscale up, SKIP_HOOKS (d); (e) open). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026
+Status: closed (2026-12-24: WSL2 live and accepted on this PC at df66cec1; what is left moved to [T-0093](../../../active/T-0093-wsl-follow-ups/ticket.md)). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026
 Depends on: none to start. Slice 3 items: T-0038, T-0035, T-0045(a).
 Blocks: T-0040 (acceptance = Slice 4 here)
 Supersedes: T-0034 (reports live in bootstrap.ps1 -Report), T-0039 (folded in)
@@ -107,7 +107,7 @@ Order: baseline, tests (D2b, D8 bats), backup + restorability check, dry-activat
 
 (b) is the last user action for the WSL2 setup: the user fills the Git name and email in personal.yaml and runs `chezmoi --source="$HOME/app-configs" apply`. The unticked ACs below stay open as follow-ups; T-0047 closes only when they are met or explicitly deferred. (a) commit test, (c), (d), (e) are follow-ups.
 
-Final design = [ADR-0015](../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md), which supersedes the first D0 design where they differ:
+Final design = [ADR-0015](../../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md), which supersedes the first D0 design where they differ:
 - One host profile `wsl` for both distros. NixOS-WSL is the default path (personal PC); Ubuntu is supported by short manual steps (setup.md, "Alternative: Ubuntu") and is untested on a real distro.
 - One extra Home Manager output, `wsl-nixos` (the wsl home with `targets.genericLinux` forced off). `ops/detect-host.sh --hm-attr` is the only place that chooses it. On the verified host: detect-host prints `wsl`, `--hm-attr` prints `wsl-nixos`.
 - `genericLinux` is NOT dropped from the wsl home, and preflight does NOT refuse a non-NixOS wsl host (the two D0 points ADR-0015 supersedes).
@@ -232,7 +232,7 @@ Validation split, recorded separately in the evidence
 
 ### Laptop delivery progress (moved from ADR-0009)
 
-**Laptop delivery · 23 November 2026 · 33% (1/3) · P0 · medium complexity.** One repository identified. Freeze the clean deployment revision, then verify the offline checkout on the installed laptop. Carry the matching Git bundle and digest with the installation kit. [Decision progress and evidence](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Laptop delivery · 23 November 2026 · 33% (1/3) · P0 · medium complexity.** One repository identified. Freeze the clean deployment revision, then verify the offline checkout on the installed laptop. Carry the matching Git bundle and digest with the installation kit. [Decision progress and evidence](../../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
 ## Reboot points
 - R1: the edition upgrade or a pending update. The bootstrap refuses while pending.
@@ -253,7 +253,7 @@ Validation split, recorded separately in the evidence
 
 ## NixOS-WSL and Ubuntu on a work PC: estimates
 
-Moved from [ADR-0042](../../../architecture/decisions/0042-wsl-ubuntu-on-corporate-machines.md). Session estimates of 2026-11-21, not measurements.
+Moved from [ADR-0042](../../../../architecture/decisions/0042-wsl-ubuntu-on-corporate-machines.md). Session estimates of 2026-11-21, not measurements.
 
 | | NixOS-WSL | Ubuntu |
 |---|---|---|
@@ -272,9 +272,13 @@ Time to IT approval is outside these numbers (days to weeks).
 
 ## Gaps from the ADR review (2026-12-22)
 
-The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../../../active/T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| U06 | P0 | The Git editor is not set per host | A failing template test exists first, then the setting | [ADR-0008](../../../architecture/decisions/0008-git-editor-per-host-profile.md) |
-| U07 | P0 | AI command-line tools have no install-only-when-missing script | The script passes and changes nothing on a second run | [ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md) |
+| U06 | P0 | The Git editor is not set per host | A failing template test exists first, then the setting | [ADR-0008](../../../../architecture/decisions/0008-git-editor-per-host-profile.md) |
+| U07 | P0 | AI command-line tools have no install-only-when-missing script | The script passes and changes nothing on a second run | [ADR-0006](../../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md) |
+
+## Closure (2026-12-24)
+
+Closed by the owner. Unticked boxes above stay as they were: they are either historical steps or moved, by name, to [T-0093](../../../active/T-0093-wsl-follow-ups/ticket.md) (AC-B2, AC-T1, AC-D, AC-NEG, the sign-ins of AC-WSL, S3-4, S3-5, (d), (e), WSL-OWN-01, WSL-01, U06, U07). S3-6 is done: the code graph service creates `~/Projects`. Item (b) is done: a Git name and email are set.

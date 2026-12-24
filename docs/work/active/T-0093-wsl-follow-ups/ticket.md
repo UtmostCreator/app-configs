@@ -1,0 +1,59 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0093
+  kind: ticket
+  status: open
+  summary: "Small follow-ups after the NixOS-WSL setup"
+  relations:
+    related: [T-0047, T-0079, ADR-0006, ADR-0008]
+  review:
+    approval_ref: "#owner-decision-2026-12-24"
+    summary_by: agent
+---
+
+Source: local
+
+# T-0093: Small follow-ups after the NixOS-WSL setup
+
+Status: open (nothing here blocks daily use of WSL2)
+
+## Owner decision (2026-12-24)
+
+The setup is live and accepted ([evidence](../../archive/2026/T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md)). The owner chose to close [T-0047](../../archive/2026/T-0047-nixos-wsl/ticket.md) and move what is left here: "yes create a small folow up and close this one."
+
+## For the owner
+
+| ID | Step | Done when |
+| --- | --- | --- |
+| O1 | Sign in to Claude and Codex in NixOS, at first use | `ai-auth-status` shows both; one session starts a subagent |
+| O2 | Optional: sign in to Tailscale on Windows (`tailscale up`) | WSL reaches a tailnet address |
+| O3 | Decide whether `ops/hooks/pre-push.sh` keeps `SKIP_HOOKS=1`. The installed hooks already refuse it. Recommended: remove it | The decision is recorded here |
+
+## To build
+
+| ID | Priority | Gap | Done when |
+| --- | --- | --- | --- |
+| U06 | P0 | The Git editor is not set per host ([ADR-0008](../../../architecture/decisions/0008-git-editor-per-host-profile.md)). On WSL without `code`, `git commit` without `-m` has no editor, and readiness does not say so | A failing template test exists first, then the setting |
+| U07 | P0 | No script installs the AI command-line tools only when they are missing ([ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md)) | The script passes and changes nothing on a second run |
+| B1 | P1 | The bootstrap repairs file ownership with a plain `chown -R`, which can cross into mounted folders | It changes only the paths it found |
+| B2 | P2 | Git over SSH in WSL needs a setting per clone (`core.sshCommand`, the Windows `ssh.exe`) | A fresh install sets it |
+| B3 | P2 | On WSL with systemd on but no user manager, `sys-update` advises `systemd=true`, which is already set | The advice fits that state |
+| B4 | P2 | The Docker reminder in `ops/wsl-check.sh` still suggests Docker Desktop, against [ADR-0003](../../../architecture/decisions/0003-docker-on-wsl-one-engine-in-nixos.md) | It names `sys-setup` |
+| B5 | P2 | `.gitattributes` sets no line endings for `*.ps1`; the username rule in the bootstrap and in `ops/lib/preflight.sh` is a copy without a test | Both are covered |
+
+The gap index of the ADR review ([T-0078](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0)) shows the order of U06 and U07.
+
+## To check on other computers
+
+| ID | Check | Where |
+| --- | --- | --- |
+| C1 | T-0047 AC-D: D1 to D6 and D8, with evidence | `linux-desktop` |
+| C2 | T-0047 AC-NEG: macOS and the other Linux hosts are unchanged, with builds. The Bash suite and the flake check pass on the WSL PC | A Mac, `linux-desktop`, `linux-cli` |
+| C3 | T-0047 AC-B2: a failed validation leaves `/etc/nixos` as it was | Any NixOS host |
+| C4 | T-0047 AC-T1: the bootstrap dry run stops at step 0 while Windows waits for a restart | A Windows PC in that state |
+
+## Not included
+
+- The backup format of the bootstrap (`.tar` to `.vhdx`): [ADR-0007](../../../architecture/decisions/0007-safety-net-restore-points-and-pinned-downloads.md) and T-0040.
+- Links from zsh and bash: T-0036. Ubuntu: T-0040. Clean-up on `linux-desktop`: T-0079.

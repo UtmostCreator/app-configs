@@ -42,7 +42,7 @@ Status: proposed 2026-11-21 (awaiting owner decision; the Ubuntu path has never 
 ## Why
 - NixOS-WSL uses `sys-update` like the other hosts. Ubuntu needs apt for the base and Nix for the tools.
 - NixOS-WSL carries the higher approval risk: it is an imported distro, often unknown to EDR and compliance tools.
-- The full comparison and time estimates are in [T-0047](../../work/active/T-0047-nixos-wsl/ticket.md#nixos-wsl-and-ubuntu-on-a-work-pc-estimates).
+- The full comparison and time estimates are in [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#nixos-wsl-and-ubuntu-on-a-work-pc-estimates).
 
 ## Strong alternatives
 | Option | Why it lost |

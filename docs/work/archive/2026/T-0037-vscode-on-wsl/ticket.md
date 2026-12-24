@@ -82,8 +82,8 @@ unknown.
 - Only the files listed above. Unrelated findings are reported, not fixed.
 
 ## Closure (2026-12-24)
-- AC1: dropped by T-0047 (its plan, "T-0037 part 1"). The editor on a WSL host without `code` moved to T-0047 S3-4.
+- AC1: dropped by T-0047 (its plan, "T-0037 part 1"). The editor on a WSL host without `code` moved to T-0093 U06.
 - AC2, AC3, AC4: met. AC3b: `mise.toml` needs no change, because the skip runs before any `code` call.
 - Review found that the script missed WSL when started by its bare name from `ops/`. Fixed in `1fd3de77`; its test fails on the old script.
 - Independent review: PASS WITH NOTES. A WSL kernel that detection cannot name is still treated as unknown (low).
-- Real install: skipped on WSL2, no `code` call. [Evidence](../../../active/T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md).
+- Real install: skipped on WSL2, no `code` call. [Evidence](../T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md).

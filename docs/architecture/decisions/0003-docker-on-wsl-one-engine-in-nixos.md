@@ -19,7 +19,7 @@ documentation:
   status: decided-unverified
   summary: "One Docker engine inside NixOS-WSL; no automatic `docker` group"
   review:
-    approval_ref: "../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user"
+    approval_ref: "../../work/archive/2026/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user"
     summary_by: agent
 ---
 
@@ -37,7 +37,7 @@ This ADR owns the WSL engine. [ADR-0030](0030-containers-and-local-services.md) 
 ## Decision
 - NixOS `virtualisation.docker` through the existing docker module, enabled by sys-setup on request (off by default on wsl).
 - On WSL, never added to the docker group automatically: the group is root-equivalent. (The desktop module does add the repo user by default.) Access is explicit (`DOCKER_GROUP=1`) or rootless (`DOCKER_ROOTLESS=1`, to be measured).
-- A Windows `docker` command is not part of this decision. The idea is an open item in [T-0047](../../work/active/T-0047-nixos-wsl/ticket.md#open).
+- A Windows `docker` command is not part of this decision. The idea is an open item in [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#open).
 
 ## Why
 - One engine, one owner: the module already exists for the desktop.

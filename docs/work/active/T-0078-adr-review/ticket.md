@@ -168,8 +168,8 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | U03 | P0 | The NVIDIA profile is not captured | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
 | U04 | P0 | Beekeeper Studio, and the Mac and Windows database entries, are missing | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | U05 | P0 | IINA is not declared on macOS | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| U06 | P0 | The Git editor is not set per host | [T-0047](../T-0047-nixos-wsl/ticket.md) |
-| U07 | P0 | AI command-line tools have no install-only-when-missing script | [T-0047](../T-0047-nixos-wsl/ticket.md) |
+| U06 | P0 | The Git editor is not set per host | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
+| U07 | P0 | AI command-line tools have no install-only-when-missing script | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
 | U08 | P0 | zsh does not match the main shell yet | [T-0036](../T-0036-wsl-open-zsh-bash/ticket.md) |
 | U09 | P0 | Nobody owns the audit before two context packers are removed | [T-0042](../T-0042-install-selection/ticket.md) |
 | U10 | P0 | Settings are not compared across systems | [T-0048](../T-0048-cross-os-settings/ticket.md) |

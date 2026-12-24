@@ -19,7 +19,7 @@ documentation:
   status: decided
   summary: "One committed script; no Chocolatey or Scoop"
   review:
-    approval_ref: "../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user"
+    approval_ref: "../../work/archive/2026/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user"
     summary_by: agent
 ---
 
@@ -35,7 +35,7 @@ Status: decided (built; full run exit 0 on a real PC 2026-11-16) · Date: 2026-1
 ## Decision
 - One re-runnable script, ops/windows/bootstrap.ps1 (dry-run, stops for human steps; only the WSL install step is elevated).
 - winget is the only Windows package manager. The script uses it automatically only for commit tooling (chezmoi, gitleaks, lefthook); the owner installs apps by hand, from the list in T-0041 or the import files of [ADR-0043](0043-windows-winget-app-manifests.md).
-- Approval: the owner chose one script on 2026-11-15 ([T-0047](../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user)). That answer also said "winget stays manual". Automatic winget for commit tooling is covered later, by the owner decision in [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md), which lists it as part of the allowed Windows surface.
+- Approval: the owner chose one script on 2026-11-15 ([T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user)). That answer also said "winget stays manual". Automatic winget for commit tooling is covered later, by the owner decision in [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md), which lists it as part of the allowed Windows surface.
 - Reverses "Windows provisioning stays manual" (2026-05; Appendix A excludes PowerShell automation and Windows package managers).
 
 ## Why
@@ -61,4 +61,4 @@ Homebrew on Linux/WSL (a second manager next to Nix), a new app-selection menu o
 - Amended by ADR-0034: a further elevated opt-in step `-NvidiaProfile` (personal profile, NVIDIA hardware only; staged, not built).
 - Amended by ADR-0035: an elevated opt-in `-MachineWide` mode (personal telemetry, machine scope) may join the single elevated WSL step. Not built.
 - Settled: ADR-0043 commits `winget import` files that the owner runs by hand. ADR-0019 rules out `winget configure` (DSC), which was deferred here "if the plain list proves insufficient".
-- Commit-tooling step (step C) ran on a real PC on 2026-11-15 and 2026-11-16 ([expected results](../../platforms/wsl/expected-results.md), row 2; [final run evidence](../../work/active/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md)).
+- Commit-tooling step (step C) ran on a real PC on 2026-11-15 and 2026-11-16 ([expected results](../../platforms/wsl/expected-results.md), row 2; [final run evidence](../../work/archive/2026/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md)).

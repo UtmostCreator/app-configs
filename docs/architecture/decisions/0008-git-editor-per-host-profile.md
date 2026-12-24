@@ -19,7 +19,7 @@ documentation:
   status: decided-unverified
   summary: "Neovim on WSL and Linux CLI hosts, `code --wait` elsewhere"
   review:
-    approval_ref: "../../work/active/T-0047-nixos-wsl/plan.md#decision"
+    approval_ref: "../../work/archive/2026/T-0047-nixos-wsl/plan.md#decision"
     summary_by: agent
 ---
 

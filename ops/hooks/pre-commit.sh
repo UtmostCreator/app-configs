@@ -14,8 +14,9 @@ cr=$'\r' # CRLF files end markers with \r
 trap 'rm -f "$blob" "$staged_list" "$tmp_file"; [[ -z "$snap" ]] || rm -rf "$snap"' EXIT
 
 # NUL-separated so non-ASCII or odd names are not C-quoted by git.
+# --no-renames lists a renamed file as added; as a rename it would be skipped.
 staged_list="$(mktemp "${TMPDIR:-/tmp}/app-configs-staged-names.XXXXXX")"
-git diff --cached --name-only -z --diff-filter=ACM >"$staged_list"
+git diff --cached --no-renames --name-only -z --diff-filter=ACM >"$staged_list"
 
 if [[ -s "$staged_list" ]]; then
     # Real env files hold secrets; examples/templates are fine.

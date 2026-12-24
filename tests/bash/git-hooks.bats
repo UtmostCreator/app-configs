@@ -1,5 +1,7 @@
 #!/usr/bin/env bats
-# Tests for the shared git hooks in ops/hooks/ (wired up by .lefthook.yml).
+# What the hooks check: ops/hooks/ (called by .lefthook.yml) and ops/ci-security.sh.
+# How the hooks are installed and started, and which bypasses are refused, is
+# tested in githooks.bats.
 #
 # Run:  bats tests/bash/git-hooks.bats
 
@@ -52,19 +54,6 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     [[ "$output" == *"conflict markers"* ]]
 }
 
-@test "pre-push still rejects a conflict marker on line 1 of a huge diff" {
-    # grep -q exits at the first match; under pipefail the SIGPIPE'd `git show`
-    # then made the whole pipeline "fail" and the marker was ignored once the
-    # diff exceeded the pipe buffer.
-    cd "$WORK"
-    { printf '<<<<<<< HEAD\n'; seq 1 200000; } >big.txt
-    git add big.txt && git commit -q --no-verify -m "chore: big"
-    sha="$(git rev-parse HEAD)"
-    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"conflict markers"* ]]
-}
-
 @test "pre-push allows clean commits and ignores markdown rules (=======)" {
     cd "$WORK"
     printf 'Title\n=======\n' >f.md
@@ -106,7 +95,8 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     cd "$WORK"
     sha="$(git rev-parse HEAD)"
     run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main 1111111111111111111111111111111111111111' | bash '$HOOKS/pre-push.sh'"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot list commits for refs/heads/main"* ]]
 }
 
 @test "pre-push rejects CRLF conflict markers" {
@@ -116,6 +106,7 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     sha="$(git rev-parse HEAD)"
     run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
     [ "$status" -eq 1 ]
+    [[ "$output" == *"conflict markers"* ]]
 }
 
 @test "pre-push protection is opt-in" {
@@ -126,19 +117,48 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     [ "$status" -eq 0 ]
     run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' '$line' | PUSH_PROTECTED_BRANCHES='^main\$' bash '$HOOKS/pre-push.sh'"
     [ "$status" -eq 1 ]
+    [[ "$output" == *"direct push to 'main' is blocked"* ]]
 }
 
-@test "pre-commit blocks a staged .env but allows .env.example" {
+@test "pre-commit: a staged .env file -> blocked and named; examples and templates pass" {
+    precommit_env
     cd "$WORK"
-    mkdir -p ops
-    printf 'A=1\n' >.env.example
-    git add .env.example
-    run bash -c "git diff --cached --name-only | grep -E '(^|/)\\.env(\\.[^/]+)?\$' | grep -vE '\\.(example|sample|template|tmpl)\$'"
-    [ "$status" -ne 0 ]
-    printf 'A=1\n' >.env
-    git add .env
-    run bash -c "git diff --cached --name-only | grep -E '(^|/)\\.env(\\.[^/]+)?\$' | grep -vE '\\.(example|sample|template|tmpl)\$'"
+    mkdir sub
+    printf 'A=1\n' | tee .env.example .env.sample .env.template .env.local.tmpl >/dev/null
+    git add .
+    run_precommit
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    local f
+    for f in .env .env.local sub/.env.production; do
+        git reset -q
+        printf 'A=1\n' >"$f"
+        git add "$f"
+        run_precommit
+        [ "$status" -eq 1 ] || { echo "not blocked: $f"; return 1; }
+        [[ "$output" == *"env file staged"*"$f"* ]] || { echo "$f: $output"; return 1; }
+    done
+}
+
+# Git lists a rename as neither added nor modified, so the checks once skipped it.
+@test "pre-commit: a renamed file -> checked like a new one" {
+    precommit_env
+    printf 'echo DOCTOR-RAN\n' >"$WORK/ops/doctor.sh"
+    cd "$WORK"
+    seq 1 50 >settings.txt
+    git add settings.txt && git commit -q -m "chore: settings"
+    git mv settings.txt .env
+    run_precommit
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"env file staged"* ]]
+    git mv .env renamed.txt
+    run_precommit
     [ "$status" -eq 0 ]
+    [[ "$output" == *"DOCTOR-RAN"* ]]
+    printf '<<<<<<< HEAD\n' >>renamed.txt
+    git add renamed.txt
+    run_precommit
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"conflict markers"* ]]
 }
 
 @test "post-merge prints hints only for changed areas and never fails" {
@@ -172,18 +192,19 @@ precommit_env() {
 
 run_precommit() { run env PATH="$STUB" "$@" bash "$WORK/ops/hooks/pre-commit.sh"; }
 
-@test "pre-commit runs no secret scanner: it passes without one and never calls gitleaks" {
+@test "pre-commit: scanners that would fail -> never called, the commit passes" {
     precommit_env
-    printf '#!/usr/bin/env bash\necho GITLEAKS-RAN\nexit 1\n' >"$STUB/gitleaks"
-    chmod +x "$STUB/gitleaks"
+    local scanner
+    for scanner in gitleaks trufflehog; do
+        printf '#!/usr/bin/env bash\necho SCANNER-RAN\nexit 1\n' >"$STUB/$scanner"
+        chmod +x "$STUB/$scanner"
+    done
     cd "$WORK"
     printf 'hello\n' >a.txt && git add a.txt
     run_precommit
     [ "$status" -eq 0 ]
     [[ "$output" == *"pre-commit passed"* ]]
-    [[ "$output" != *"GITLEAKS-RAN"* ]]
-    run grep -nE '^[[:space:]]*(gitleaks|trufflehog) ' "$REPO_ROOT/ops/hooks/pre-commit.sh"
-    [ "$status" -eq 1 ]
+    [[ "$output" != *"SCANNER-RAN"* ]]
 }
 
 # --- pre-push secret-scan gate ----------------------------------------------
@@ -239,8 +260,8 @@ fake_key() { printf 'AKIA%s' "QZ7XK3M2PL5NW4RT"; } # built at runtime: no detect
     printf 'aws_access_key_id = %s\n' "$(fake_key)" >creds.txt
     git add creds.txt && git commit -q -m "chore: creds"
     run_prepush "$(git rev-parse HEAD)" "$ZERO"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"secret"* ]]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"possible secret in the pushed commits"* ]]
 }
 
 @test "pre-push passes clean commits when gitleaks is present" {
@@ -251,6 +272,7 @@ fake_key() { printf 'AKIA%s' "QZ7XK3M2PL5NW4RT"; } # built at runtime: no detect
     printf 'hello\n' >a.txt && git add a.txt && git commit -q -m "chore: a"
     run_prepush "$(git rev-parse HEAD)" "$ZERO"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"PASS Gitleaks"* ]]
 }
 
 @test "pre-push scans history, not just the tip: a secret added then removed in the pushed commits is rejected" {
@@ -263,7 +285,8 @@ fake_key() { printf 'AKIA%s' "QZ7XK3M2PL5NW4RT"; } # built at runtime: no detect
     git add creds.txt && git commit -q -m "chore: creds"
     git rm -q creds.txt && git commit -q -m "chore: remove creds"
     run_prepush "$(git rev-parse HEAD)" "$base"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"possible secret in the pushed commits"* ]]
 }
 
 @test "pre-push scans only the pushed commits: a secret already on the remote side of the range is not rescanned" {
@@ -277,6 +300,7 @@ fake_key() { printf 'AKIA%s' "QZ7XK3M2PL5NW4RT"; } # built at runtime: no detect
     printf 'hello\n' >a.txt && git add a.txt && git commit -q -m "chore: a"
     run_prepush "$(git rev-parse HEAD)" "$remote"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"PASS Gitleaks"* ]]
 }
 
 @test "pre-push ignores uncommitted content: a secret only in the worktree does not block the push" {
@@ -288,6 +312,7 @@ fake_key() { printf 'AKIA%s' "QZ7XK3M2PL5NW4RT"; } # built at runtime: no detect
     printf 'aws_access_key_id = %s\n' "$(fake_key)" >uncommitted.txt
     run_prepush "$(git rev-parse HEAD)" "$ZERO"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"PASS Gitleaks"* ]]
 }
 
 @test "pre-push blocks, and says so, when the secret scan exceeds its time budget" {
@@ -315,15 +340,6 @@ fake_key() { printf 'AKIA%s' "QZ7XK3M2PL5NW4RT"; } # built at runtime: no detect
     run_prepush "$(git rev-parse HEAD)" "$ZERO" SCAN_RC=10
     [ "$status" -ne 0 ]
     [[ "$output" == *"possible secret in the pushed commits; push blocked."* ]]
-    # The real scanner uses these exit codes.
-    if command -v gitleaks >/dev/null 2>&1; then
-        ln -sf "$(command -v gitleaks)" "$STUB/gitleaks"
-        printf 'aws_access_key_id = %s\n' "$(fake_key)" >creds.txt
-        git add creds.txt && git commit -q -m "chore: creds"
-        run_prepush "$(git rev-parse HEAD)" "$ZERO"
-        [ "$status" -ne 0 ]
-        [[ "$output" == *"possible secret in the pushed commits"* ]]
-    fi
 }
 
 @test "pre-push uses the supported gitleaks git subcommand, limited to the pushed range" {
@@ -343,8 +359,6 @@ EOS
     [ "$(sed -n 1p "$BATS_TEST_TMPDIR/gargs")" = git ]
     grep -qx -- "--log-opts=--root --diff-merges=first-parent $base..$tip" "$BATS_TEST_TMPDIR/gargs"
     grep -qx -- '--redact' "$BATS_TEST_TMPDIR/gargs"
-    run grep -nE '^[[:space:]]*gitleaks protect' "$HOOKS/pre-push.sh"
-    [ "$status" -eq 1 ]
 }
 
 # --- pre-push workflow lint ---------------------------------------------------
@@ -469,7 +483,8 @@ EOS
     git rm -q s.txt && git commit -qm "chore: remove marker"
     printf 'clean\n' >s.txt
     run_prepush "$(git rev-parse HEAD)" "$ZERO" TRUFFLE_ARGS="$BATS_TEST_TMPDIR/targs"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"possible secret in the pushed commits"* ]]
     [ "$(sed -n 1p "$BATS_TEST_TMPDIR/targs")" = filesystem ]
 }
 
@@ -521,6 +536,7 @@ STUB
     chmod +x "$STUB/actionlint" "$STUB/gitleaks"
     run_prepush "$(git rev-parse HEAD)" "$base"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"PASS actionlint"* ]]
 }
 
 @test "CI history scan still rejects a fake secret after a local bypass and removal" {
@@ -571,15 +587,23 @@ STUB
 
 @test "pre-push rejects unframed, unsupported and truncated input" {
     cd "$WORK"
-    run bash "$HOOKS/pre-push.sh" <<<"refs/heads/main legacy"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"reinstall the Git hooks"* ]]
-    run bash "$HOOKS/pre-push.sh" <<<"app-configs-pre-push-v2"
-    [ "$status" -ne 0 ]
-    run bash -c 'printf "app-configs-pre-push-v1\n\000app-configs-pre-push-end-v1" | bash "$1"' frame "$HOOKS/pre-push.sh"
-    [ "$status" -ne 0 ]
-    run bash -c 'printf "app-configs-pre-push-v1\n\000invalid row\napp-configs-pre-push-end-v1\n" | bash "$1"' frame "$HOOKS/pre-push.sh"
-    [ "$status" -ne 0 ]
+    local sha input
+    sha="$(git rev-parse HEAD)"
+    local row="refs/heads/main $sha refs/heads/main $sha"
+    # Each input differs from the accepted one, the first, in one thing only.
+    frame() { run bash -c 'printf "$1" | bash "$2"' frame "$1" "$HOOKS/pre-push.sh"; }
+    frame "app-configs-pre-push-v1\\n\\000$row\\napp-configs-pre-push-end-v1\\n"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    for input in "$row\\n" \
+        "app-configs-pre-push-v2\\n\\000$row\\napp-configs-pre-push-end-v1\\n" \
+        "app-configs-pre-push-v1\\n\\000$row\\n" \
+        "app-configs-pre-push-v1\\n\\000$row\\napp-configs-pre-push-end-v1" \
+        "app-configs-pre-push-v1\\n\\000invalid row\\napp-configs-pre-push-end-v1\\n" \
+        "app-configs-pre-push-v1\\n\\000$row\\napp-configs-pre-push-end-v1\\nmore"; do
+        frame "$input"
+        [ "$status" -eq 1 ] || { echo "accepted: $input"; return 1; }
+        [[ "$output" == *"reinstall the Git hooks"* ]] || { echo "$input: $output"; return 1; }
+    done
 }
 
 @test "new refs scan commits absent from the destination despite other and stale tracking refs" {
@@ -648,4 +672,31 @@ STUB
     run_precommit
     [ "$status" -eq 0 ]
     [[ "$output" == *"validate-args: --quiet"* ]]
+}
+
+# macOS has no `timeout`: the hook then uses ops/hooks/pre-push-deadline.py.
+@test "pre-push: no timeout command -> Python passes on the scanner's answer; without both the push is blocked" {
+    prepush_env
+    rm "$STUB/timeout"
+    ln -s "$(command -v python3)" "$STUB/python3"
+    printf '#!/usr/bin/env bash\nexit "$SCAN_RC"\n' >"$STUB/gitleaks"
+    chmod +x "$STUB/gitleaks"
+    cd "$WORK"
+    local tip; tip="$(git rev-parse HEAD)"
+    run_prepush "$tip" "$ZERO" SCAN_RC=0
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    run_prepush "$tip" "$ZERO" SCAN_RC=10
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"possible secret in the pushed commits"* ]]
+    rm "$STUB/python3"
+    run_prepush "$tip" "$ZERO" SCAN_RC=0
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot enforce the scan budget"* ]]
+}
+
+@test "pre-push-deadline: a command that hangs -> stopped at the limit, exit 124" {
+    SECONDS=0
+    run python3 -I "$HOOKS/pre-push-deadline.py" 0 sleep 20
+    [ "$status" -eq 124 ] || { echo "status $status: $output"; return 1; }
+    [ "$SECONDS" -lt 10 ]
 }

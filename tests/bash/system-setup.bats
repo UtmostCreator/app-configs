@@ -50,7 +50,7 @@ run_setup() {
   [[ "$output" == *'nix.gc = { automatic = true; dates = "weekly"; };'* ]]
   [[ "$output" != *"delete-older-than"* ]]
   # A PC set up before: everything is present, but our module has the age limit.
-  local keep='nix.settings.trusted-users = [ "alice" ]; programs.fish.enable = true; time.timeZone = "Europe/London"; users.users."alice".linger = true;'
+  local keep='imports = [ ./app-configs-extra.nix ]; nix.settings.trusted-users = [ "alice" ]; programs.fish.enable = true; time.timeZone = "Europe/London"; users.users."alice".linger = true;'
   printf '{ nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; }; }\n' >"$FIX/app-configs-extra.nix"
   run_setup "{ $keep }"
   [ "$status" -eq 0 ]
@@ -58,7 +58,7 @@ run_setup() {
   # With the new setting there is nothing left to do.
   # The time zone counts from our module, so this does not depend on the clock here.
   # run_setup gives these three, and a module of this script has them on record.
-  printf '# Your choices: ENABLE_DOCKER=0 ENABLE_DESKTOP_STABILITY=0 ENABLE_TAILSCALE=0\n{ nix.gc = { automatic = true; dates = "weekly"; }; time.timeZone = "Europe/London"; }\n' >"$FIX/app-configs-extra.nix"
+  printf '# Your choices: ENABLE_DOCKER=0 ENABLE_DESKTOP_STABILITY=0 ENABLE_TAILSCALE=0\n{ nix.gc = { automatic = true; dates = "weekly"; }; nix.optimise.automatic = true; time.timeZone = "Europe/London"; }\n' >"$FIX/app-configs-extra.nix"
   run_setup "{ $keep }"
   [[ "$output" == *"Nothing to add"* ]]
 }
@@ -291,7 +291,7 @@ sudo_report() {
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [[ "$output" != *"services.tailscale.enable"* ]]
   [[ "$output" != *"desktopStability"* ]]
-  [[ "$output" == *"host profile not recorded"* ]]
+  [[ "$output" == *"host profile not recorded"* ]] || { echo "$output"; return 1; }
   sudo_report ENABLE_TAILSCALE=1
   [[ "$output" == *"services.tailscale.enable = true;"* ]]
 }
@@ -884,7 +884,7 @@ prepare_existing() {
   grep -q 'services.tailscale.enable = true;' "$BATS_TEST_TMPDIR/before.nix"
   run_apply USER_NAME=alice
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [[ "$output" == *"host profile not recorded"* ]]
+  [[ "$output" == *"host profile not recorded"* ]] || { echo "$output"; return 1; }
   diff "$BATS_TEST_TMPDIR/before.nix" "$FIX/app-configs-extra.nix"
   [ -f "$FIX/app-configs-stability.nix" ]
 }
@@ -1222,4 +1222,570 @@ ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
   [[ "$output" == *"unknown arg: --bogus"* ]]
   [ "$(state "$FIX")" = "$before" ]
   [ ! -s "$REBUILD_LOG" ]
+}
+
+# -- stopped by a person at a terminal ----------------------------------------------
+
+@test "apply: Ctrl-C at the terminal while the switch runs -> the switch still ends, and the files match the new system" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  # A terminal sends INT to the script and to the program it runs.
+  cat > "$BATS_TEST_TMPDIR/stubs/nixos-rebuild" <<'STUB'
+#!/bin/sh
+echo "$1" >> "$REBUILD_LOG"
+[ "$1" = switch ] || exit 0
+kill -INT "$PPID"; kill -INT $$
+echo activated >> "$REBUILD_LOG"
+STUB
+  wsl_run
+  [ "$(paste -sd, "$REBUILD_LOG")" = dry-build,switch,activated ] || { cat "$REBUILD_LOG"; echo "$output"; return 1; }
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  grep -q 'app-configs-extra.nix' "$FIX/configuration.nix"
+}
+
+@test "apply: Ctrl-C while the files are put back after a failed build -> every file is still put back" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  before="$(state "$FIX")"
+  # The first copy of the restore: INT comes before it, like Ctrl-C at that moment.
+  printf '#!/bin/sh\ncase "$*" in *"/files/configuration.nix $FIX"*) kill -INT "$PPID" ;; esac\nexec %s "$@"\n' "$(command -v cp)" > "$BATS_TEST_TMPDIR/stubs/cp"
+  chmod +x "$BATS_TEST_TMPDIR/stubs/cp"
+  desk_run FIX="$FIX" STUB_FAIL_DRY=1
+  [ "$(state "$FIX")" = "$before" ] || { echo "$output"; state "$FIX"; return 1; }
+  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+}
+
+@test "apply: the output goes to a program that ends during the test build -> every file is back, no switch" {
+  local stub line
+  for stub in 'exit 0' 'kill -INT "$PPID"'; do
+    rm -rf "$FIX" "$BATS_TEST_TMPDIR/reader-gone"; mkdir "$FIX"
+    apply_setup
+    printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+    before="$(state "$FIX")"
+    printf '#!/bin/sh\necho "$1" >> "$REBUILD_LOG"\nn=0; while [ ! -e "%s" ] && [ $n -lt 100 ]; do n=$((n+1)); sleep 0.02; done\n%s\n' \
+      "$BATS_TEST_TMPDIR/reader-gone" "$stub" > "$BATS_TEST_TMPDIR/stubs/nixos-rebuild"
+    # The reader ends when the test build starts, as `tee` does on Ctrl-C.
+    env --default-signal=INT,PIPE HOME="$BATS_TEST_TMPDIR/home" PATH="$BATS_TEST_TMPDIR/stubs:$PATH" \
+      SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" HOST_PROFILE=linux-desktop USER_NAME=alice \
+      bash "$R/ops/system-setup.sh" --apply 2>&1 \
+      | { while read -r line; do [[ "$line" != *"Validating with"* ]] || break; done; exec < /dev/null; : > "$BATS_TEST_TMPDIR/reader-gone"; }
+    [ "$(cat "$REBUILD_LOG")" = dry-build ] || { echo "$stub:"; cat "$REBUILD_LOG"; return 1; }
+    [ "$(state "$FIX")" = "$before" ] || { echo "$stub:"; state "$FIX"; return 1; }
+  done
+}
+
+# -- a re-run after something changed ------------------------------------------------
+
+@test "apply: the host profile cannot be read or is misspelled -> stop, no setting is dropped" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  before="$(state "$FIX")"
+  printf 'linux-dekstop\n' > "$BATS_TEST_TMPDIR/host"
+  desk_run HOST_PROFILE= APP_CONFIGS_HOST_FILE="$BATS_TEST_TMPDIR/host"
+  [ "$(state "$FIX")" = "$before" ] || { echo "host file: $output"; return 1; }
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"invalid host file"* ]]
+  desk_run HOST_PROFILE=linux_desktop
+  [ "$(state "$FIX")" = "$before" ] || { echo "HOST_PROFILE: $output"; return 1; }
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"unsupported HOST_PROFILE: linux_desktop"* ]]
+}
+
+@test "apply: configuration.nix put back without the import -> a re-run wires the module again" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -qF './app-configs-extra.nix' "$FIX/configuration.nix" || { echo "$output"; return 1; }
+}
+
+@test "wiring: flake.nix with another modules list first -> the list of the system that is built is wired" {
+  local first
+  for first in 'homeConfigurations.alice = hm { modules = [ ./home.nix ]; };' 'nixosConfigurations.laptop = nixpkgs.lib.nixosSystem { modules = [ ./laptop.nix ]; };'; do
+    rm -rf "$FIX"; mkdir "$FIX"
+    apply_setup
+    printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+    printf '{\n  outputs = { nixpkgs, ... }: {\n    %s\n    nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {\n      modules = [ ./configuration.nix ];\n    };\n  };\n}\n' "$first" > "$FIX/flake.nix"
+    ok_run desk_run
+    [ "$(cat "$REBUILD_LOG")" = "dry-build --flake $FIX#nixos"$'\n'"switch --flake $FIX#nixos" ]
+    grep -qF 'modules = [ ./app-configs-extra.nix ./configuration.nix ];' "$FIX/flake.nix" || { cat "$FIX/flake.nix"; return 1; }
+  done
+}
+
+@test "apply: a setting of our module now set in configuration.nix -> our module no longer defines it" {
+  local line opt
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  cp "$FIX/configuration.nix" "$BATS_TEST_TMPDIR/wired.nix"
+  # The report shows the module that an apply would write.
+  while IFS='|' read -r line opt; do
+    grep -q "^  $opt" "$FIX/app-configs-extra.nix" || { echo "not there before: $opt"; return 1; }
+    sed "s|^}\$|  $line\n}|" "$BATS_TEST_TMPDIR/wired.nix" > "$FIX/configuration.nix"
+    run env HOST_PROFILE=linux-desktop SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" USER_NAME=alice \
+      bash "$R/ops/system-setup.sh"
+    [[ "$output" == *"Report only"* ]] || { echo "kept, two definitions of: $line"; return 1; }
+    [[ "$output" != *"    $opt"* ]] || { echo "written again: $line"; return 1; }
+  done <<'CASES'
+programs.fish.enable = false;|programs.fish.enable
+nix.gc.automatic = false;|nix.gc
+nix.optimise.automatic = false;|nix.optimise.automatic
+virtualisation.docker.enable = false;|myConfig.docker.enable
+services.tailscale.enable = false;|services.tailscale.enable
+myConfig.desktopStability.enable = false;|myConfig.desktopStability.enable
+users.users.alice.linger = false;|users.users."alice".linger
+CASES
+}
+
+@test "apply: another USER_NAME while @wheel is trusted -> shell, docker group and linger go to that user" {
+  apply_setup
+  printf '{ pkgs, ... }:\n{\n  imports = [ ./hardware-configuration.nix ];\n  nix.settings.trusted-users = [ "@wheel" ];\n}\n' > "$FIX/configuration.nix"
+  ok_run desk_run
+  ok_run desk_run USER_NAME=bob
+  grep -qF 'users.users."bob".shell = pkgs.fish;' "$FIX/app-configs-extra.nix" || { echo "$output"; return 1; }
+  grep -qF 'users.users."bob".linger = true;' "$FIX/app-configs-extra.nix"
+  grep -qF 'myConfig.docker.user = "bob";' "$FIX/app-configs-extra.nix"
+}
+
+@test "wsl apply: nix-ld removed from configuration.nix -> a re-run adds it to our module" {
+  apply_setup
+  printf '%s\n' "${WSL_STOCK%\}}  programs.nix-ld.enable = true;
+}" > "$FIX/configuration.nix"
+  ok_run wsl_run
+  sed -i '/nix-ld/d' "$FIX/configuration.nix"
+  ok_run wsl_run
+  grep -qF 'programs.nix-ld.enable = true;' "$FIX/app-configs-extra.nix" || { echo "$output"; return 1; }
+}
+
+@test "apply: ENABLE_DOCKER=0 when nothing else is missing -> a later plain run does not add Docker" {
+  apply_setup
+  printf '{ ... }:\n{\n  imports = [ ];\n  programs.fish.enable = true;\n  nix.settings.trusted-users = [ "alice" ];\n  nix.gc.automatic = true;\n  users.users.alice.linger = true;\n}\n' > "$FIX/configuration.nix"
+  printf '#!/bin/sh\necho Europe/London\n' > "$R/ops/detect-timezone.sh"
+  ok_run desk_run HOST_PROFILE=linux-cli ENABLE_DOCKER=0
+  ok_run desk_run HOST_PROFILE=linux-cli
+  [ ! -e "$FIX/app-configs-docker.nix" ] || { echo "$output"; return 1; }
+}
+
+@test "apply: configuration.nix now sets one part of a setting -> the parts that only our module has stay" {
+  local line want
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  cp "$FIX/configuration.nix" "$BATS_TEST_TMPDIR/wired.nix"
+  # The report shows the module that an apply would write; the new zone makes it write one.
+  while IFS='|' read -r line want; do
+    sed "s|^}\$|  $line\n}|" "$BATS_TEST_TMPDIR/wired.nix" > "$FIX/configuration.nix"
+    run env HOST_PROFILE=linux-desktop SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" USER_NAME=alice \
+      SYSTEM_TIMEZONE=Asia/Tokyo bash "$R/ops/system-setup.sh"
+    [[ "$output" == *"Report only"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"$want"* ]] || { echo "lost after '$line': $want"; return 1; }
+  done <<'CASES'
+programs.fish.enable = true;|users.users."alice".shell = pkgs.fish;
+virtualisation.docker.enable = true;|myConfig.docker.user = "alice";
+nix.gc.automatic = true;|nix.optimise.automatic = true;
+nix.gc.automatic = false;|nix.optimise.automatic = true;
+nix.gc.options = "--max-freed 1G";|nix.gc = { automatic = true; dates = "weekly"; };
+nix.gc.dates = "daily";|nix.gc.automatic = true;
+myConfig.desktopStability.enable = true;|./app-configs-stability.nix ];
+myConfig.desktopStability.enable = false;|./app-configs-stability.nix ];
+CASES
+}
+
+@test "apply: fish and the login shell now both set in configuration.nix -> our module defines neither" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  sed -i 's|^}$|  programs.fish.enable = true;\n  users.users.alice.shell = pkgs.fish;\n}|' "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -q 'linger = true;' "$FIX/app-configs-extra.nix"
+  run grep -E 'pkgs\.fish|programs\.fish' "$FIX/app-configs-extra.nix"
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+}
+
+@test "apply: only nix.gc.dates set in configuration.nix -> a second run changes nothing" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  sed -i 's|^}$|  nix.gc.dates = "daily";\n}|' "$FIX/configuration.nix"
+  ok_run desk_run
+  run grep 'dates' "$FIX/app-configs-extra.nix"
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  before="$(state "$FIX")"
+  ok_run desk_run
+  [[ "$output" == *"All recommended system settings already present."* ]]
+  [ "$(state "$FIX")" = "$before" ]
+}
+
+@test "apply: nix.gc.automatic set in configuration.nix next to an old age limit in our module -> the limit goes" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  sed -i 's|dates = "weekly";|& options = "--delete-older-than 14d";|' "$FIX/app-configs-extra.nix"
+  sed -i 's|^}$|  nix.gc.automatic = true;\n}|' "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -qF 'nix.gc = { automatic = true; dates = "weekly"; };' "$FIX/app-configs-extra.nix" || { cat "$FIX/app-configs-extra.nix"; return 1; }
+}
+
+@test "wsl apply: rootless Docker, and configuration.nix now turns the normal one on -> our module gives Docker up" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  ok_run wsl_run ENABLE_DOCKER=1 DOCKER_ROOTLESS=1
+  grep -q 'myConfig.docker.rootless = true;' "$FIX/app-configs-extra.nix"
+  sed -i 's|^}$|  virtualisation.docker.enable = true;\n}|' "$FIX/configuration.nix"
+  ok_run wsl_run
+  run grep -E '^[^#]*docker' "$FIX/app-configs-extra.nix"
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+}
+
+@test "apply: a setting removed from configuration.nix while it still runs -> our module sets it" {
+  local line want
+  apply_setup
+  # The old system is still running: its services are active and its zone is set.
+  printf '#!/bin/sh\n[ "$1" = is-active ]\n' > "$BATS_TEST_TMPDIR/stubs/systemctl"
+  printf '#!/bin/sh\necho Europe/London\n' > "$R/ops/detect-timezone.sh"
+  while IFS='|' read -r line want; do
+    printf '%s\n' "$DESK_CFG" | sed "s|^}\$|  $line\n}|" > "$FIX/configuration.nix"
+    rm -f "$FIX/app-configs-extra.nix"
+    ok_run desk_run
+    run grep -F "$want" "$FIX/app-configs-extra.nix"
+    [ "$status" -eq 1 ] || { echo "ours already: $want"; return 1; }
+    sed -i "\\|^  $line\$|d" "$FIX/configuration.nix"
+    ok_run desk_run
+    grep -qF "$want" "$FIX/app-configs-extra.nix" || { echo "nothing sets it: $want"; return 1; }
+  done <<'CASES'
+services.tailscale.enable = true;|services.tailscale.enable = true;
+virtualisation.docker.enable = true;|myConfig.docker.enable = true;
+time.timeZone = "Europe/London";|time.timeZone = lib.mkForce "Europe/London";
+nix.optimise.automatic = true;|nix.optimise.automatic = true;
+CASES
+}
+
+@test "report: flake.nix or a copied module that cannot be read is named, never reported as missing settings" {
+  [ "$(id -u)" -ne 0 ] || skip "root can read every file"
+  local f
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  printf '{ outputs = { nixpkgs, ... }: { nixosConfigurations.nixos = nixpkgs.lib.nixosSystem { modules = [ ./configuration.nix ]; }; }; }\n' > "$FIX/flake.nix"
+  ok_run desk_run
+  for f in flake.nix app-configs-docker.nix app-configs-stability.nix; do
+    chmod 000 "$FIX/$f"
+    run env HOST_PROFILE=linux-desktop SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" USER_NAME=alice \
+      bash "$R/ops/system-setup.sh"
+    chmod 644 "$FIX/$f"
+    [[ "$output" == *"cannot read $FIX/$f"* ]] || { echo "$f: $output"; return 1; }
+    [ "$status" -eq 1 ]
+  done
+}
+
+@test "apply: with a private umask -> the copied modules are readable without root too" {
+  local f
+  apply_setup
+  umask 077
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  for f in extra docker stability; do
+    [ "$(stat -c %a "$FIX/app-configs-$f.nix")" = 644 ] || { ls -l "$FIX"; return 1; }
+  done
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  ok_run wsl_run
+  [ "$(stat -c %a "$FIX/app-configs-wsl.nix")" = 644 ]
+}
+
+@test "wsl apply: started by the stock user while the WSL default user does not exist yet -> boot, not switch" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  # Only the stock user exists; wsl.nix makes another one the default user.
+  printf '#!/bin/sh\n[ "$*" = "passwd nixos" ] && echo "nixos:x:1000:100::/home/nixos:/bin/sh"\n' > "$BATS_TEST_TMPDIR/stubs/getent"
+  chmod +x "$BATS_TEST_TMPDIR/stubs/getent"
+  ok_run wsl_run USER_NAME=nixos SYSTEM_SETUP_USER_EXISTS=
+  [ "$(paste -sd, "$REBUILD_LOG")" = dry-build,boot ] || { cat "$REBUILD_LOG"; return 1; }
+}
+
+@test "wiring: flake.nix where the built system has no one-line modules list -> another system's list stays as it is" {
+  local own before after nl=$'nixpkgs.lib.nixosSystem {\n      modules =\n        [ ./configuration.nix ];\n    };'
+  local home=$'homeConfigurations.alice = hm {\n      modules = [ ./home.nix ];\n    };'
+  apply_setup
+  while IFS='|' read -r before own after; do
+    printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+    printf '{\n  outputs = { nixpkgs, mkHost, hm, ... }: {\n    %s\n    nixosConfigurations.nixos = %s\n    %s\n  };\n}\n' \
+      "${before/HOME/$home}" "${own/LIST/$nl}" "${after/HOME/$home}" > "$FIX/flake.nix"
+    ok_run desk_run
+    grep -qF 'modules = [ ./home.nix ];' "$FIX/flake.nix" || { cat "$FIX/flake.nix"; return 1; }
+    grep -qF './app-configs-extra.nix' "$FIX/configuration.nix"
+  done <<'CASES'
+|LIST|HOME
+|mkHost ./configuration.nix;|HOME
+HOME|LIST|
+HOME|mkHost ./configuration.nix;|
+CASES
+}
+
+@test "wiring: flake.nix with one helper that builds the hosts -> the list in the helper is wired" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  printf '{\n  outputs = { nixpkgs, ... }: let\n    mkHost = f: nixpkgs.lib.nixosSystem { modules = [ f ]; };\n  in {\n    nixosConfigurations = { nixos = mkHost ./host.nix; };\n  };\n}\n' > "$FIX/flake.nix"
+  ok_run desk_run
+  grep -qF 'modules = [ ./app-configs-extra.nix f ];' "$FIX/flake.nix" || { cat "$FIX/flake.nix"; return 1; }
+}
+
+@test "docker apply: Docker also turned on in configuration.nix -> a newer module in the repository is still copied" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  sed -i 's|^}$|  virtualisation.docker.enable = true;\n}|' "$FIX/configuration.nix"
+  echo '# newer' >> "$R/nix/modules/nixos/docker.nix"
+  ok_run desk_run
+  cmp "$R/nix/modules/nixos/docker.nix" "$FIX/app-configs-docker.nix"
+}
+
+@test "apply: DOCKER_ROOTLESS on a desktop, where it has no effect -> the docker group stays" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run DOCKER_ROOTLESS=1
+  sed -i 's|^}$|  virtualisation.docker.enable = true;\n}|' "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -qF 'myConfig.docker.user = "alice";' "$FIX/app-configs-extra.nix"
+}
+
+@test "no host file: an empty ENABLE_TAILSCALE or ENABLE_DESKTOP_STABILITY counts as not given -> both stay" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  ok_run desk_run HOST_PROFILE= ENABLE_TAILSCALE= ENABLE_DESKTOP_STABILITY= APP_CONFIGS_HOST_FILE="$BATS_TEST_TMPDIR/no-host-file"
+  [[ "$output" == *"host profile not recorded"* ]] || { echo "$output"; return 1; }
+  grep -qF 'services.tailscale.enable = true;' "$FIX/app-configs-extra.nix"
+  grep -qF './app-configs-stability.nix' "$FIX/app-configs-extra.nix"
+}
+
+@test "report: a setting that configuration.nix turns off or sets in block form -> not defined a second time" {
+  local line opt
+  while IFS='|' read -r line opt; do
+    SS_DOCKER=1 SS_TAILSCALE=1 run_setup "{ $line }"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"trusted-users"* ]]
+    [[ "$output" != *"    $opt"* ]] || { echo "two definitions: $line"; return 1; }
+  done <<'CASES'
+nix = { gc = { automatic = true; dates = "daily"; }; };|nix.gc
+nix = { settings.max-jobs = 2; gc.automatic = true; gc.dates = "daily"; };|nix.gc
+nix = { optimise.automatic = false; };|nix.optimise.automatic
+nix.optimise = { automatic = false; };|nix.optimise.automatic
+programs.fish = { enable = false; };|programs.fish.enable
+services.tailscale = { openFirewall = true; enable = false; };|services.tailscale.enable
+virtualisation.docker = { enable = false; };|myConfig.docker.enable
+users.users.alice = { isNormalUser = true; linger = false; };|users.users."alice".linger
+CASES
+  # Only rootless is off here: Docker and its group stay.
+  SS_DOCKER=1 run_setup '{ virtualisation.docker = { enable = true; rootless = { enable = false; }; }; }'
+  [[ "$output" == *'myConfig.docker.user = "alice";'* ]]
+}
+
+@test "wiring: a list without a space after its bracket -> our module and the first entry stay two paths" {
+  apply_setup
+  printf '{ pkgs, ... }:\n{\n  imports = [./hardware-configuration.nix];\n}\n' > "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -qxF '  imports = [ ./app-configs-extra.nix ./hardware-configuration.nix];' "$FIX/configuration.nix" || { cat "$FIX/configuration.nix"; return 1; }
+  printf '{ pkgs, ... }:\n{\n  imports =\n    [./hardware-configuration.nix];\n}\n' > "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -qxF '    [ ./app-configs-extra.nix ./hardware-configuration.nix];' "$FIX/configuration.nix" || { cat "$FIX/configuration.nix"; return 1; }
+  printf '{ pkgs, ... }:\n{\n  imports = [./hardware-configuration.nix];\n}\n' > "$FIX/configuration.nix"
+  printf '{\n  outputs = { nixpkgs, ... }: {\n    nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {\n      modules = [./configuration.nix];\n    };\n  };\n}\n' > "$FIX/flake.nix"
+  ok_run desk_run
+  grep -qxF '      modules = [ ./app-configs-extra.nix ./configuration.nix];' "$FIX/flake.nix" || { cat "$FIX/flake.nix"; return 1; }
+}
+
+@test "wiring: flake.nix with a home configuration first -> the list that builds the system is wired, not the home one" {
+  local before system after
+  apply_setup
+  while IFS='|' read -r before system after; do
+    printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+    printf '{\n  outputs = { nixpkgs, hm, ... }: let\n    host = "nixos";\n    mkHome = f: hm {\n      modules = [ f ./home.nix ];\n    };\n    %s\n  in {\n    homeConfigurations.alice = mkHome ./alice.nix;\n    %s\n    %s\n  };\n}\n' \
+      "$before" "$system" "$after" > "$FIX/flake.nix"
+    ok_run desk_run
+    grep -qF 'modules = [ f ./home.nix ];' "$FIX/flake.nix" || { cat "$FIX/flake.nix"; return 1; }
+    grep -qF 'modules = [ ./app-configs-extra.nix ./system.nix ];' "$FIX/flake.nix" || { cat "$FIX/flake.nix"; return 1; }
+  done <<'CASES'
+mkHost = f: nixpkgs.lib.nixosSystem { modules = [ ./system.nix ]; };|nixosConfigurations.nixos = mkHost ./host.nix;|
+mkHost = f: let x = 1; in nixpkgs.lib.nixosSystem { modules = [ ./system.nix ]; };|nixosConfigurations = { nixos = mkHost ./host.nix; };|
+|nixosConfigurations.nixos = let x = 1; in nixpkgs.lib.nixosSystem {|modules = [ ./system.nix ]; };
+|nixosConfigurations.nixos = with nixpkgs.lib; nixosSystem {|modules = [ ./system.nix ]; };
+|nixosConfigurations.${host} = nixpkgs.lib.nixosSystem {|modules = [ ./system.nix ]; };
+CASES
+}
+
+@test "apply: an option of a copied module now set in configuration.nix -> our module no longer defines it, and a second run changes nothing" {
+  local line opt
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run DESKTOP_STABILITY_ZRAM=1
+  while IFS='|' read -r line opt; do
+    grep -q "^  $opt = " "$FIX/app-configs-extra.nix" || { echo "not there before: $opt"; return 1; }
+    sed -i "s|^}\$|  $line\n}|" "$FIX/configuration.nix"
+    ok_run desk_run
+    run grep "^  $opt = " "$FIX/app-configs-extra.nix"
+    [ "$status" -eq 1 ] || { echo "two definitions: $line"; return 1; }
+    # The import declares the option, so it must stay.
+    grep -qF 'imports = [ ./app-configs-docker.nix ./app-configs-stability.nix ];' "$FIX/app-configs-extra.nix"
+    ok_run desk_run
+    [[ "$output" == *"All recommended system settings already present."* ]] || { echo "never done: $line"; return 1; }
+  done <<'CASES'
+myConfig.docker.user = null;|myConfig.docker.user
+myConfig.docker.enable = false;|myConfig.docker.enable
+myConfig.desktopStability.zram.enable = false;|myConfig.desktopStability.zram.enable
+CASES
+  # Docker turned on without our option: configuration.nix still names it.
+  sed -i 's|^}$|  virtualisation.docker.enable = true;\n}|' "$FIX/configuration.nix"
+  ok_run desk_run SYSTEM_TIMEZONE=Asia/Tokyo
+  grep -qF 'imports = [ ./app-configs-docker.nix ./app-configs-stability.nix ];' "$FIX/app-configs-extra.nix" || { cat "$FIX/app-configs-extra.nix"; return 1; }
+}
+
+@test "apply: myConfig.docker.user removed from configuration.nix again -> our module adds the user to the docker group again" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  sed -i 's|^}$|  myConfig.docker.user = null;\n}|' "$FIX/configuration.nix"
+  ok_run desk_run
+  sed -i '/myConfig\.docker\.user/d' "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -qF 'myConfig.docker.user = "alice";' "$FIX/app-configs-extra.nix" || { echo "$output"; return 1; }
+}
+
+@test "wsl apply: myConfig.docker.rootless = false now in configuration.nix -> our module gives rootless up, and sets it again without that line" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  ok_run wsl_run ENABLE_DOCKER=1 DOCKER_ROOTLESS=1
+  grep -qF 'myConfig.docker.rootless = true;' "$FIX/app-configs-extra.nix"
+  sed -i 's|^}$|  myConfig.docker.rootless = false;\n}|' "$FIX/configuration.nix"
+  ok_run wsl_run
+  run grep 'myConfig.docker.rootless' "$FIX/app-configs-extra.nix"
+  [ "$status" -eq 1 ] || { echo "two definitions: $output"; return 1; }
+  ok_run wsl_run
+  [[ "$output" == *"All recommended system settings already present."* ]] || { echo "never done"; return 1; }
+  sed -i '/myConfig\.docker\.rootless/d' "$FIX/configuration.nix"
+  ok_run wsl_run
+  grep -qF 'myConfig.docker.rootless = true;' "$FIX/app-configs-extra.nix" || { echo "$output"; return 1; }
+}
+
+@test "apply: nix.gc = { ... } without automatic now in configuration.nix -> the weekly clean-up stays on" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  sed -i 's|^}$|  nix.gc = { dates = "daily"; };\n}|' "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -qxF '  nix.gc.automatic = true;' "$FIX/app-configs-extra.nix" || { echo "no clean-up timer any more"; return 1; }
+  run grep 'weekly' "$FIX/app-configs-extra.nix"
+  [ "$status" -eq 1 ]
+  ok_run desk_run
+  [[ "$output" == *"All recommended system settings already present."* ]]
+  # Only an option that our module does not set: nothing clashes.
+  sed -i 's|dates = "daily"|options = "--max-freed 1G"|' "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -qxF '  nix.gc = { automatic = true; dates = "weekly"; };' "$FIX/app-configs-extra.nix"
+}
+
+@test "apply: an option of a copied module now set in block form in configuration.nix -> our module no longer defines it" {
+  local line opt
+  apply_setup
+  while IFS='|' read -r line opt; do
+    printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"; rm -f "$FIX/app-configs-extra.nix"
+    ok_run wsl_run ENABLE_DOCKER=1 DOCKER_ROOTLESS=1 ENABLE_DESKTOP_STABILITY=1 DESKTOP_STABILITY_ZRAM=1
+    grep -q "^  $opt = true;" "$FIX/app-configs-extra.nix" || { echo "not there before: $opt"; return 1; }
+    sed -i "s|^}\$|  $line\n}|" "$FIX/configuration.nix"
+    ok_run wsl_run ENABLE_DESKTOP_STABILITY=
+    run grep "^  $opt = " "$FIX/app-configs-extra.nix"
+    [ "$status" -eq 1 ] || { echo "two definitions: $line"; return 1; }
+    ok_run wsl_run ENABLE_DESKTOP_STABILITY=
+    [[ "$output" == *"All recommended system settings already present."* ]] || { echo "never done: $line"; return 1; }
+  done <<'CASES'
+myConfig.docker = { rootless = false; };|myConfig.docker.rootless
+virtualisation.docker = { enable = true; };|myConfig.docker.rootless
+myConfig.desktopStability = { zram.enable = false; };|myConfig.desktopStability.zram.enable
+CASES
+}
+
+@test "wiring: imports without a list in configuration.nix -> stop, another list never gets our module" {
+  apply_setup
+  printf '{ pkgs, ... }:\n{\n  imports = import ./modules.nix;\n  environment.systemPackages = with pkgs; [ vim ];\n}\n' > "$FIX/configuration.nix"
+  before="$(state "$FIX")"
+  desk_run
+  [ "$status" -eq 1 ] || { cat "$FIX/configuration.nix"; return 1; }
+  [[ "$output" == *"could not wire app-configs-extra.nix"* ]]
+  [ "$(state "$FIX")" = "$before" ]
+  # A list before imports on the same line, and a list behind `with`.
+  printf '{ boot.kernelModules = [ ]; imports = with builtins; [ ./a.nix ]; }\n' > "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -qF '{ boot.kernelModules = [ ]; imports = with builtins; [ ./app-configs-extra.nix ./a.nix ]; }' "$FIX/configuration.nix" || { cat "$FIX/configuration.nix"; return 1; }
+}
+
+@test "wiring: a Home Manager imports list before the system one -> stop and restore, never reported as wired" {
+  apply_setup
+  printf '{ pkgs, ... }:\n{\n  home-manager.users.alice = {\n    imports = [ ./home.nix ];\n  };\n  imports = [ ./hardware-configuration.nix ];\n}\n' > "$FIX/configuration.nix"
+  before="$(state "$FIX")"
+  desk_run
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"could not wire app-configs-extra.nix"* ]]
+  [ "$(state "$FIX")" = "$before" ]
+  [ ! -s "$REBUILD_LOG" ]
+}
+
+@test "wiring: a list inside a /* */ comment above the real one -> the real list is wired" {
+  apply_setup
+  printf '{ ... }:\n{\n  /* before:\n  imports = [ ./old.nix ];\n  */\n  imports = [ ./hw.nix ];\n}\n' > "$FIX/configuration.nix"
+  ok_run desk_run
+  grep -qF '  imports = [ ./app-configs-extra.nix ./hw.nix ];' "$FIX/configuration.nix"
+  grep -qF '  imports = [ ./old.nix ];' "$FIX/configuration.nix"
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  printf '{\n  outputs = { nixpkgs, ... }: {\n    nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {\n      /* before:\n      modules = [ ./old.nix ];\n      */\n      modules = [ ./system.nix ];\n    };\n  };\n}\n' > "$FIX/flake.nix"
+  ok_run desk_run
+  grep -qF '      modules = [ ./app-configs-extra.nix ./system.nix ];' "$FIX/flake.nix" || { cat "$FIX/flake.nix"; return 1; }
+  grep -qF '      modules = [ ./old.nix ];' "$FIX/flake.nix"
+}
+
+@test "apply: an older module without a record, and configuration.nix now sets its zone -> later runs keep that zone" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run SYSTEM_TIMEZONE=America/New_York
+  sed -i '/^# A later run keeps/d; /^# Your choices/d' "$FIX/app-configs-extra.nix"
+  sed -i 's|^}$|  time.timeZone = "America/New_York";\n}|' "$FIX/configuration.nix"
+  # Something else is outdated, so our module is written again.
+  echo '# newer' >> "$R/nix/modules/nixos/docker.nix"
+  ok_run desk_run
+  ok_run desk_run
+  run grep 'time.timeZone = ' "$FIX/app-configs-extra.nix"
+  [ "$status" -eq 1 ] || { echo "zone changed: $output"; return 1; }
+}
+
+@test "report: fish set for Home Manager in configuration.nix -> the system still gets fish and the login shell" {
+  run_setup '{ home-manager.users.alice.programs.fish.enable = true; }'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"  programs.fish.enable = true;"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *'users.users."alice".shell = pkgs.fish;'* ]]
+  # The long form of a system option still counts.
+  run_setup '{ config.programs.fish.enable = false; }'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"programs.fish disabled in configuration.nix"* ]]
+  [[ "$output" != *"  programs.fish.enable = true;"* ]]
+}
+
+@test "report: a home-manager.users part of configuration.nix -> its fish and clean-up settings do not count for the system" {
+  # What follows that part still counts.
+  run_setup '{ home-manager.users.${user}.nix.gc.automatic = true; programs.fish.enable = false; }'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'nix.gc = { automatic = true; dates = "weekly"; };'* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"programs.fish disabled in configuration.nix"* ]]
+  run_setup '{ home-manager.users.alice = { pkgs, ... }: { home.packages = [ pkgs.atool ]; programs.fish.enable = true; }; }'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'users.users."alice".shell = pkgs.fish;'* ]] || { echo "$output"; return 1; }
+  # Also when a string in that part has an open brace.
+  run_setup '{ home-manager.users.alice = { programs.bash.initExtra = "f() {"; }; programs.fish.enable = false; }'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"programs.fish disabled in configuration.nix"* ]] || { echo "$output"; return 1; }
+}
+
+@test "report: no temporary file can be made -> exit 1, not an empty list of missing settings" {
+  TMPDIR="$BATS_TEST_TMPDIR/gone" run_setup '{ }'
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"mktemp"* ]]
+  [[ "$output" != *"Report only"* ]]
 }

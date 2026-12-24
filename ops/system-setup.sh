@@ -88,6 +88,8 @@ restore_state() {
 }
 
 fail() {
+  # A second signal, or a closed output, must not end the restore halfway.
+  trap '' HUP INT TERM PIPE
   printf '[system-setup:error] %s\n' "$*" >&2
   [[ -z "$SNIPPET" ]] || rm -f -- "$SNIPPET"
   restore_state
@@ -103,8 +105,12 @@ fail() {
 # A signal ends the run like a failure: files back, then the exit code of the
 # signal. Bash handles it when the running command has ended. rebuild_system
 # lets a started switch end first, so that the files match the system.
-stopped() { trap '' HUP INT TERM; EXIT_CODE="$1"; fail "stopped before it finished"; }
-stop_on_signal() { trap 'stopped 129' HUP; trap 'stopped 130' INT; trap 'stopped 143' TERM; }
+stopped() { EXIT_CODE="$1"; fail "stopped before it finished"; }
+# PIPE: `--apply | tee log` or a pager that ends before the run does.
+stop_on_signal() {
+  trap 'stopped 129' HUP; trap 'stopped 130' INT; trap 'stopped 143' TERM
+  [[ "$MODE" != apply ]] || trap 'stopped 141' PIPE
+}
 stop_on_signal
 
 # The test seams below point the script at fixtures. Report mode honours them
@@ -145,15 +151,22 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # added nor dropped, whatever the managed module has stays (see below). An
 # explicit ENABLE_TAILSCALE / ENABLE_DESKTOP_STABILITY always wins.
 PROFILE_UNCONFIRMED=0
-TS_EXPLICIT="${ENABLE_TAILSCALE+x}"
-STAB_EXPLICIT="${ENABLE_DESKTOP_STABILITY+x}"
-if [[ -z "${HOST_PROFILE:-}" ]]; then
+TS_EXPLICIT="${ENABLE_TAILSCALE:+x}"
+STAB_EXPLICIT="${ENABLE_DESKTOP_STABILITY:+x}"
+# detect-host.sh also checks a given HOST_PROFILE. When it fails, stop: a guessed
+# profile would drop settings, or the NixOS-WSL module.
+if [[ -n "${HOST_PROFILE:-}" ]]; then
+  HOST_PROFILE="$HOST_PROFILE" bash "$SCRIPT_DIR/detect-host.sh" >/dev/null \
+    || fail "ops/detect-host.sh failed; set HOST_PROFILE explicitly"
+else
+  unset HOST_PROFILE   # exported but empty: the value found below would look like a given one
   detect_env=()
   if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root && -z "${APP_CONFIGS_HOST_FILE:-}" ]]; then
     sudo_home="$(getent passwd "$SUDO_USER" 2>/dev/null | cut -d: -f6)"
     [[ -n "$sudo_home" ]] && detect_env=(HOME="$sudo_home" XDG_CONFIG_HOME="$sudo_home/.config")
   fi
-  HOST_PROFILE="$(env "${detect_env[@]}" bash "$SCRIPT_DIR/detect-host.sh" 2>/dev/null || echo unknown)"
+  HOST_PROFILE="$(env "${detect_env[@]}" bash "$SCRIPT_DIR/detect-host.sh")" \
+    || fail "ops/detect-host.sh failed; set HOST_PROFILE explicitly"
   [[ "$(env "${detect_env[@]}" bash "$SCRIPT_DIR/detect-host.sh" --source 2>/dev/null)" == default ]] \
     && PROFILE_UNCONFIRMED=1
 fi
@@ -168,9 +181,10 @@ FLAKE="$NIXOS_DIR/flake.nix"
 [[ -f "$SYS" ]] || fail "$SYS not found"
 # An unreadable file would look like "nothing is configured" and produce a wrong
 # list of missing settings. Older runs wrote $MODULE readable by root only.
-for _f in "$SYS" "$MODULE"; do
+for _f in "$SYS" "$MODULE" "$FLAKE" "$NIXOS_DIR"/app-configs-{docker,wsl,stability}.nix; do
   [[ ! -e "$_f" || -r "$_f" ]] || fail "cannot read $_f, so the settings were not checked; run: sudo bash $REPO_ROOT/ops/system-setup.sh"
 done
+USER_GIVEN="${USER_NAME:-}"
 USER_NAME="${USER_NAME:-${SUDO_USER:-$USER}}"
 FLAKE_ARG=""
 [[ -f "$NIXOS_DIR/flake.nix" ]] && FLAKE_ARG="--flake $NIXOS_DIR#nixos"
@@ -188,7 +202,11 @@ user_exists() {
     [[ "$SYSTEM_SETUP_USER_EXISTS" == 1 ]]
     return
   fi
-  getent passwd "$USER_NAME" >/dev/null 2>&1
+  # wsl.nix makes its own user the default one, whoever starts this run.
+  local u
+  for u in "$USER_NAME" "$(sed -n 's/^ *wsl\.defaultUser = lib\.mkForce "\(.*\)";$/\1/p' "$SCRIPT_DIR/../nix/modules/nixos/wsl.nix")"; do
+    [[ -z "$u" ]] || getent passwd "$u" >/dev/null 2>&1 || return 1
+  done
 }
 REBUILD_VERB=switch
 if (( IS_WSL == 1 )) && ! user_exists; then
@@ -220,8 +238,40 @@ active_nix() {
   ' "$1" | tr '\n' ' '
 }
 in_text()   { local t; t="$(active_nix "$1")"; grep -Eq "$2" <<<"$t"; }
-in_sys()    { in_text "$SYS" "$1"; }
-in_module() { [[ -f "$MODULE" ]] && in_text "$MODULE" "$1"; }
+# Drops `home-manager... = ...;`: those settings are the user's, not the system's. Without
+# a clear end (an open brace in a string) the text stays as it is.
+without_home_manager() {
+  awk '{
+    out = ""; rest = $0
+    while (match(rest, /(^|[^A-Za-z0-9_.-])home-manager(\.[A-Za-z0-9_."${}-]+)?[[:space:]]*=/)) {
+      depth = end = 0
+      for (i = RSTART + RLENGTH; i <= length(rest) && !end; i++) {
+        c = substr(rest, i, 1)
+        if (c ~ /[[({]/) depth++
+        else if (c ~ /[])}]/) depth--
+        else if (c == ";" && depth == 0) end = i
+      }
+      if (!end) break
+      out = out substr(rest, 1, RSTART); rest = substr(rest, end + 1)
+    }
+    print out rest
+  }'
+}
+# In `nix = { gc... = ...; }` the options count as nix.gc and nix.optimise.
+sys_text() {
+  local t; t="$(active_nix "$SYS")"
+  [[ "$t" != *home-manager* ]] || t="$(without_home_manager <<<"$t")"
+  if [[ "$t" =~ [[:space:]{\;]nix[[:space:]]*=[[:space:]]*\{ ]]; then
+    t="$(sed -E 's/([{;[:space:]])((gc|optimise)(\.[A-Za-z]+)?[[:space:]]*=)/\1nix.\2/g' <<<"$t")"
+  fi
+  printf '%s\n' "$t"
+}
+# Read once: the plan checks these files dozens of times. Emptied before the first
+# write, and from then on every check reads the file again.
+SYS_TEXT="$(sys_text)"
+MODULE_TEXT="$(active_nix "$MODULE")"
+in_sys()    { grep -Eq "$1" <<<"${SYS_TEXT:-$(sys_text)}"; }
+in_module() { [[ -f "$MODULE" ]] && grep -Eq "$1" <<<"${MODULE_TEXT:-$(active_nix "$MODULE")}"; }
 
 # Settings the caller gives are recorded in $MODULE as `# Your choices: NAME=value ...`.
 # choose NAME DEFAULT [IN_MODULE]: the value given now, or the recorded one, or
@@ -323,11 +373,18 @@ if (( PROFILE_UNCONFIRMED == 1 )); then
   fi
 fi
 # Regexes for "<dotted.option> = true" / "= false" / either (dots escaped).
-opt_enabled()  { local o="${1//./\\.}"; printf '%s\\s*=\\s*true' "$o"; }
-opt_disabled() { local o="${1//./\\.}"; printf '%s\\s*=\\s*false' "$o"; }
+# opt_start: `programs.fish.enable` is not `home-manager.users.x.programs.fish.enable`.
+opt_start='(^|[^A-Za-z0-9_.-])(config\.)?'
+opt_enabled()  { local o="$opt_start${1//./\\.}"; printf '%s\\s*=\\s*true' "$o"; }
+# Off also as `services.tailscale = { enable = false; }`.
+opt_disabled() {
+  local o="$opt_start${1//./\\.}"
+  printf '%s\\s*=\\s*false|%s\\s*=\\s*\\{([^{}]*[;[:space:]])?%s\\s*=\\s*false' "$o" "${o%\\.*}" "${1##*.}"
+}
 # opt_set: ANY assignment (true, false, lib.mkForce false, config.x ...) is
 # user-owned; emitting our own definition next to it would conflict at eval time.
-opt_set()      { local o="${1//./\\.}"; printf '%s\\s*=' "$o"; }
+# `true` in block form merges with ours, so it does not count.
+opt_set()      { local o="$opt_start${1//./\\.}"; printf '%s\\s*=|%s' "$o" "$(opt_disabled "$1")"; }
 # nix.gc: any definition is user-owned; "off" via the dotted or the block form.
 gc_disabled_re='nix\.gc\.automatic\s*=\s*false|nix\.gc\s*=\s*\{[^}]*automatic\s*=\s*false'
 # trusted-users must list the target user (or the wheel group); [^;]* stays
@@ -371,6 +428,10 @@ if (( ENABLE_DESKTOP_STABILITY == 1 )); then
 fi
 
 need_fish=1; need_trusted=1; need_gc=1; need_timezone=1
+# owned_by_sys OPTION MODULE_RE: configuration.nix sets the option, and our module
+# gives it up. Exception: a literal `true` agrees with a module that has it already,
+# and the parts that only our module sets (login shell, docker group) must stay.
+owned_by_sys() { in_sys "$(opt_set "$1")" && ! { in_sys "$(opt_enabled "$1")" && in_module "$2"; }; }
 # nix-ld (NixOS-WSL only): user-owned when configuration.nix assigns it at all.
 need_nixld=0
 need_flakes=0
@@ -382,9 +443,28 @@ if (( IS_WSL == 1 )); then
   need_flakes=1
   in_sys 'nix\.settings\.experimental-features|experimental-features\s*=' && need_flakes=0
 fi
-in_sys "$(opt_set programs.fish.enable)" && need_fish=0
+owned_by_sys programs.fish.enable "$(opt_enabled programs.fish.enable)" && need_fish=0
+# Both set in configuration.nix: a second login shell would conflict.
+in_sys "$(opt_set programs.fish.enable)" \
+  && in_sys 'users\.users\."?'"${USER_NAME//./\\.}"'"?(\.shell|\s*=\s*\{[^}]*\sshell)\s*=' && need_fish=0
 in_sys "$(trusted_re)" && need_trusted=0
-in_sys 'nix\.gc' && need_gc=0
+# nix.gc in configuration.nix is user-owned, but what our module has stays when
+# nothing clashes: all of it, or (gc_on) only `automatic` next to a user's dates.
+gc_on=0
+if in_sys 'nix\.gc'; then
+  if ! in_module 'nix\.gc' || in_sys 'nix\.gc\s*=\s*([^{[:space:]]|\{[^}]*automatic\s*=)' \
+    || owned_by_sys nix.gc.automatic 'nix\.gc'; then
+    need_gc=0
+  elif in_sys 'nix\.gc(\.dates|\s*=\s*\{[^}]*\sdates\s*=)'; then
+    need_gc=0
+    in_sys "$(opt_set nix.gc.automatic)" || gc_on=1
+  fi
+fi
+need_optimise=0
+if (( need_gc == 1 )) || in_module "$(opt_set nix.optimise.automatic)"; then
+  need_optimise=1
+  in_sys "$(opt_set nix.optimise.automatic)" && need_optimise=0
+fi
 # Timezone: only let configuration.nix own it if it ALREADY pins our target zone;
 # a stale `time.timeZone = "America/New_York"` must NOT suppress our module entry.
 if in_sys "time\\.timeZone\\s*=\\s*\"${SYSTEM_TIMEZONE}\""; then
@@ -394,16 +474,40 @@ fi
 # configuration.nix already provides docker itself (its own docker import or a
 # direct virtualisation.docker.enable).
 need_docker=0
+docker_on_re="$(opt_set virtualisation.docker.enable)|virtualisation\\.docker\\s*=\\s*\\{([^{}]*[;[:space:]])?enable\\s*="
 if (( ENABLE_DOCKER == 1 )); then
   need_docker=1
-  { in_sys "$(opt_set virtualisation.docker.enable)" || in_sys "${DOCKER_MODULE_NAME//./\\.}"; } && need_docker=0
+  # Rootless: our module turns the normal daemon off, so a literal `true` conflicts.
+  { { [[ "$IS_WSL$DOCKER_ROOTLESS" == 11 ]] && in_sys "$docker_on_re"; } \
+    || owned_by_sys virtualisation.docker.enable "$(opt_enabled myConfig.docker.enable)" \
+    || in_sys "${DOCKER_MODULE_NAME//./\\.}"; } && need_docker=0
 fi
+# Options of the copied modules that configuration.nix sets are its own. The import
+# stays: it declares them.
+docker_toggle=1; docker_user=1
+in_sys "$(opt_set myConfig.docker.enable)" && ! in_sys "$(opt_enabled myConfig.docker.enable)" && docker_toggle=0
+docker_user_re='myConfig\.docker(\.user|\s*=\s*\{[^}]*\suser)\s*='
+in_sys "$docker_user_re" && docker_user=0
+rootless_line="$DOCKER_ROOTLESS"
+in_sys 'myConfig\.docker(\.rootless|\s*=\s*\{[^}]*\srootless)\s*=' && rootless_line=0
+if (( ENABLE_DOCKER == 1 && need_docker == 0 )) && in_sys 'myConfig\.docker[.[:space:]=]' \
+  && ! in_sys "${DOCKER_MODULE_NAME//./\\.}"; then
+  need_docker=1; docker_toggle=0
+fi
+zram_line="$DESKTOP_STABILITY_ZRAM"
+in_sys 'myConfig\.desktopStability(\.zram|\s*=\s*\{[^}]*\szram)(\.enable)?\s*=' && zram_line=0
 # Stability: skipped when configuration.nix already imports the copy or turns the
-# toggle on itself.
-need_stability=0
+# toggle on itself. When our module has the import, it stays: without it the
+# toggle in configuration.nix is an option that does not exist.
+need_stability=0; stability_toggle=1
 if (( ENABLE_DESKTOP_STABILITY == 1 )); then
   need_stability=1
-  { in_sys "${STABILITY_MODULE_NAME//./\\.}" || in_sys "$(opt_set myConfig.desktopStability.enable)"; } && need_stability=0
+  if in_sys "${STABILITY_MODULE_NAME//./\\.}"; then
+    need_stability=0
+  elif owned_by_sys myConfig.desktopStability.enable "$(opt_enabled myConfig.desktopStability.enable)"; then
+    stability_toggle=0
+    in_module "${STABILITY_MODULE_NAME//./\\.}" || need_stability=0
+  fi
 fi
 need_tailscale=0
 if (( ENABLE_TAILSCALE == 1 )); then
@@ -417,7 +521,7 @@ fi
 need_linger=0
 if (( IS_WSL == 0 || ENABLE_TAILSCALE == 1 )); then
   need_linger=1
-  in_sys 'users\.users\."?'"${USER_NAME//./\\.}"'"?\.linger\s*=' && need_linger=0
+  in_sys 'users\.users\."?'"${USER_NAME//./\\.}"'"?(\.linger|\s*=\s*\{[^}]*\slinger)\s*=' && need_linger=0
 fi
 
 # Already fully applied? (live state or already in the module we manage)
@@ -425,29 +529,35 @@ have_fish=0; have_trusted=0; have_gc=0; have_timezone=0; have_docker=1; have_tai
 { in_sys "$(opt_set programs.fish.enable)" || in_module "$(opt_enabled programs.fish.enable)"; } && have_fish=1
 { in_sys "$(trusted_re)" || in_module "$(trusted_re)"; } && have_trusted=1
 # An older run wrote an age limit into $MODULE; that one must be rewritten.
-{ in_sys 'nix\.gc' || { in_module 'nix\.gc' && ! in_module 'delete-older-than'; }; } && have_gc=1
+{ (( need_gc == 0 )) || { in_module 'nix\.gc\s*=' && ! in_module 'delete-older-than'; }; } && have_gc=1
+(( need_gc == 0 )) || in_sys "$(opt_set nix.optimise.automatic)" \
+  || in_module "$(opt_set nix.optimise.automatic)" || have_gc=0
+# What runs now counts only while we have no module. Next to one that lacks the
+# setting, it comes from a configuration.nix line that is gone: the rebuild drops it.
+live() { [[ ! -f "$MODULE" ]] && "$@" >/dev/null 2>&1; }
 # A zone in our module wins over everything else, so it must be the wanted one.
 if in_module 'time\.timeZone'; then
   in_module "time\\.timeZone[^;]*\"${SYSTEM_TIMEZONE//+/\\+}\"" && have_timezone=1
-elif [[ "$cur_timezone" == "$SYSTEM_TIMEZONE" ]]; then
+elif (( need_timezone == 0 )) || live test "$cur_timezone" = "$SYSTEM_TIMEZONE"; then
   have_timezone=1
 fi
 # A new choice must be recorded, also when it changes nothing else today.
 have_choices=1
-[[ ! -f "$MODULE" || "$(recorded_choices)" == "$CHOICES" ]] || have_choices=0
+[[ "$(recorded_choices)" == "$CHOICES" ]] || have_choices=0
 # Docker is satisfied when configuration.nix declares it, or our module imports a
 # current copy with the wanted options, or (without either) the daemon is live.
 if (( ENABLE_DOCKER == 1 )); then
   have_docker=0
-  if in_sys "$(opt_set virtualisation.docker.enable)" || in_sys "${DOCKER_MODULE_NAME//./\\.}"; then
+  if (( need_docker == 0 )); then
     have_docker=1
   elif in_module "${DOCKER_MODULE_NAME//./\\.}"; then
-    in_module "$(opt_enabled myConfig.docker.enable)" && cmp -s "$DOCKER_MODULE_SRC" "$DOCKER_MODULE_DST" \
+    { (( docker_toggle == 0 )) || in_module "$(opt_enabled myConfig.docker.enable)"; } && cmp -s "$DOCKER_MODULE_SRC" "$DOCKER_MODULE_DST" \
+      && { (( docker_user == 0 )) || in_module 'myConfig\.docker\.user\s*='; } \
       && { (( IS_WSL == 0 )) \
-           || { [[ "$(module_has 'myConfig\.docker\.user\s*=\s*"')" == "${DOCKER_GROUP/#0/}" ]] \
-                && [[ "$(module_has 'myConfig\.docker\.rootless\s*=\s*true')" == "${DOCKER_ROOTLESS/#0/}" ]]; }; } \
+           || { { (( docker_user == 0 )) || [[ "$(module_has 'myConfig\.docker\.user\s*=\s*"')" == "${DOCKER_GROUP/#0/}" ]]; } \
+                && [[ "$(module_has 'myConfig\.docker\.rootless\s*=\s*true')" == "${rootless_line/#0/}" ]]; }; } \
       && have_docker=1
-  elif systemctl is-active docker >/dev/null 2>&1; then
+  elif live systemctl is-active docker; then
     have_docker=1
   fi
 elif in_module "${DOCKER_MODULE_NAME//./\\.}"; then
@@ -456,7 +566,7 @@ elif in_module "${DOCKER_MODULE_NAME//./\\.}"; then
 fi
 if (( ENABLE_TAILSCALE == 1 )); then
   have_tailscale=0
-  { systemctl is-active tailscaled >/dev/null 2>&1 \
+  { live systemctl is-active tailscaled \
     || in_sys "$(opt_set services.tailscale.enable)" \
     || in_module "$(opt_enabled services.tailscale.enable)"; } && have_tailscale=1
 elif in_module "$(opt_enabled services.tailscale.enable)"; then
@@ -473,9 +583,10 @@ fi
 if (( ENABLE_DESKTOP_STABILITY == 1 )); then
   have_stability=0
   { (( need_stability == 0 )) \
-    || { in_module "${STABILITY_MODULE_NAME//./\\.}" && in_module "$(opt_enabled myConfig.desktopStability.enable)" \
+    || { in_module "${STABILITY_MODULE_NAME//./\\.}" \
+         && { (( stability_toggle == 0 )) || in_module "$(opt_enabled myConfig.desktopStability.enable)"; } \
          && [[ -f "$STABILITY_MODULE_DST" ]] && cmp -s "$STABILITY_MODULE_SRC" "$STABILITY_MODULE_DST" \
-         && { in_module "$(opt_enabled myConfig.desktopStability.zram.enable)" && zram_on=1 || zram_on=0; (( zram_on == DESKTOP_STABILITY_ZRAM )); }; }; } && have_stability=1
+         && { in_module "$(opt_enabled myConfig.desktopStability.zram.enable)" && zram_on=1 || zram_on=0; (( zram_on == zram_line )); }; }; } && have_stability=1
 elif in_module "${STABILITY_MODULE_NAME//./\\.}"; then
   # Disabled now, but our module still imports it: regenerate to drop it.
   have_stability=0
@@ -487,7 +598,43 @@ if (( IS_WSL == 1 )); then
   { in_module "${WSL_MODULE_NAME//./\\.}" && [[ -f "$WSL_MODULE_DST" ]] \
     && cmp -s "$WSL_MODULE_SRC" "$WSL_MODULE_DST" \
     && in_module 'environment\.systemPackages[^[]*\[[^]]*\bgit\b[^]]*\bcurl\b' \
+    && { (( need_nixld == 0 )) || in_module "$(opt_enabled programs.nix-ld.enable)"; } \
     && { (( need_flakes == 0 )) || in_module 'experimental-features'; }; } && have_wsl=1
+fi
+
+# A module that nothing imports has no effect: configuration.nix was replaced, or
+# an older run took a commented-out line for the import.
+have_import=1
+if [[ -f "$MODULE" ]] && ! in_sys 'app-configs-extra\.nix' \
+  && ! { [[ -n "$FLAKE_ARG" ]] && in_text "$FLAKE" 'app-configs-extra\.nix'; }; then
+  have_import=0
+fi
+
+# configuration.nix now sets an option that our module still defines: rewrite the
+# module without it, or the two definitions conflict in every build.
+have_owner=1
+given_up() { if in_sys "$1" && in_module "$2"; then have_owner=0; fi; }
+(( need_fish == 1 )) || given_up "$(opt_set programs.fish.enable)" "$(opt_set programs.fish.enable)"
+(( need_gc == 1 )) || given_up 'nix\.gc\.(automatic|dates)|nix\.gc\s*=' 'nix\.gc\s*='
+(( need_gc == 1 || gc_on == 1 )) || given_up 'nix\.gc\.automatic|nix\.gc\s*=' 'nix\.gc\.automatic'
+given_up "$(opt_set nix.optimise.automatic)" "$(opt_set nix.optimise.automatic)"
+given_up "$(opt_set programs.nix-ld.enable)" "$(opt_set programs.nix-ld.enable)"
+(( need_docker == 1 )) || given_up "$docker_on_re" "$(opt_set myConfig.docker.enable)"
+(( docker_toggle == 1 )) || given_up 'myConfig\.docker[.[:space:]=]' "$(opt_set myConfig.docker.enable)"
+given_up "$docker_user_re" 'myConfig\.docker\.user\s*='
+(( need_stability == 1 && stability_toggle == 1 )) \
+  || given_up "$(opt_set myConfig.desktopStability.enable)" "$(opt_set myConfig.desktopStability.enable)"
+given_up "$(opt_set services.tailscale.enable)" "$(opt_set services.tailscale.enable)"
+(( need_linger == 1 )) || given_up 'linger\s*=' 'linger\s*='
+
+# A user who is given must be the one that our module sets up.
+have_user=1
+if [[ -n "$USER_GIVEN" && -f "$MODULE" ]]; then
+  user_re="users\\.users\\.\"${USER_NAME//./\\.}\"\\."
+  (( need_fish == 0 )) || in_module "${user_re}shell" || have_user=0
+  (( need_linger == 0 )) || in_module "${user_re}linger" || have_user=0
+  ! in_module 'myConfig\.docker\.user\s*=\s*"' \
+    || in_module "myConfig\\.docker\\.user\\s*=\\s*\"${USER_NAME//./\\.}\"" || have_user=0
 fi
 
 # Apply-mode environment. A real run needs root. The bats fixture run (APPLY_SEAM)
@@ -515,7 +662,8 @@ rebuild_system() {
   [[ "$REBUILD_VERB" == switch ]] && SWITCH_STARTED=1
   [[ "$REBUILD_VERB" == boot ]] && BOOT_STARTED=1
   local rc=0
-  trap : HUP INT TERM
+  # Ignored, not only caught: Ctrl-C reaches nixos-rebuild too, and it inherits this.
+  trap '' HUP INT TERM PIPE
   # shellcheck disable=SC2086
   nixos-rebuild "$REBUILD_VERB" $FLAKE_ARG || rc=$?
   if (( rc == 4 || rc == 2 )) && [[ "$REBUILD_VERB" == switch ]]; then
@@ -536,7 +684,7 @@ rebuild_system() {
   SWITCH_STARTED=0; BOOT_STARTED=0
 }
 
-if (( have_fish == 1 && have_trusted == 1 && have_gc == 1 && have_timezone == 1 && have_docker == 1 && have_tailscale == 1 && have_linger == 1 && have_wsl == 1 && have_stability == 1 && have_choices == 1 )); then
+if (( have_fish == 1 && have_trusted == 1 && have_gc == 1 && have_timezone == 1 && have_docker == 1 && have_tailscale == 1 && have_linger == 1 && have_wsl == 1 && have_stability == 1 && have_choices == 1 && have_import == 1 && have_owner == 1 && have_user == 1 )); then
   log "All recommended system settings already present."
   if [[ "$MODE" == "apply" ]]; then
     require_apply_env
@@ -549,14 +697,19 @@ fi
 
 # Build the snippet. Every setting not owned by configuration.nix is (re)emitted
 # so the regenerated $MODULE is always complete and never drops a prior setting.
-SNIPPET="$(mktemp)"
+# The zone that an older $MODULE shows is recorded too: configuration.nix may set the
+# same one, and then the new module does not show it any more.
+record="$CHOICES"
+[[ "$SYSTEM_TIMEZONE" == Europe/London || "$CHOICES" == *SYSTEM_TIMEZONE=* ]] \
+  || record="SYSTEM_TIMEZONE=$SYSTEM_TIMEZONE${CHOICES:+ $CHOICES}"
+SNIPPET="$(mktemp)" || exit 1
 {
   echo ""
   echo "# ─── Added by app-configs ops/system-setup.sh ───"
   echo "# Module form: merges with your existing configuration."
-  [[ -z "$CHOICES" ]] || {
+  [[ -z "$record" ]] || {
     echo "# A later run keeps these. To change one, give it again."
-    echo "# Your choices: $CHOICES"
+    echo "# Your choices: $record"
   }
   echo "{ config, pkgs, lib, ... }:"
   echo "{"
@@ -588,17 +741,19 @@ SNIPPET="$(mktemp)"
   }
   [[ -z "$imports_list" ]] || echo "  imports = [ $imports_list ];"
   (( need_stability == 1 )) && {
-    echo "  myConfig.desktopStability.enable = true;"
-    [[ "$DESKTOP_STABILITY_ZRAM" == 1 ]] && echo "  myConfig.desktopStability.zram.enable = true;"
+    (( stability_toggle == 1 )) && echo "  myConfig.desktopStability.enable = true;"
+    [[ "$zram_line" == 1 ]] && echo "  myConfig.desktopStability.zram.enable = true;"
   }
   (( need_docker == 1 )) && {
-    echo "  myConfig.docker.enable = true;"
-    if (( IS_WSL == 1 )) && [[ "$DOCKER_GROUP" != 1 ]]; then
+    (( docker_toggle == 0 )) || echo "  myConfig.docker.enable = true;"
+    if (( docker_user == 0 )); then
+      :
+    elif (( IS_WSL == 1 )) && [[ "$DOCKER_GROUP" != 1 ]]; then
       echo "  myConfig.docker.user = null;"
     else
       echo "  myConfig.docker.user = \"${USER_NAME}\";"
     fi
-    (( IS_WSL == 1 )) && [[ "$DOCKER_ROOTLESS" == 1 ]] && echo "  myConfig.docker.rootless = true;"
+    (( IS_WSL == 1 )) && [[ "$rootless_line" == 1 ]] && echo "  myConfig.docker.rootless = true;"
   }
   (( need_nixld == 1 )) && {
     echo "  # Lets prebuilt binaries (the claude and codex CLIs) run on NixOS-WSL."
@@ -622,9 +777,10 @@ SNIPPET="$(mktemp)"
     echo "  # Removes only store files nothing refers to. No age limit: that would"
     echo "  # delete rollback generations (ADR-0063)."
     echo "  nix.gc = { automatic = true; dates = \"weekly\"; };"
-    # A user-defined nix.optimise.automatic must not get a second definition.
-    in_sys 'nix\.optimise\.automatic\s*=' || echo "  nix.optimise.automatic = true;"
   }
+  (( gc_on == 1 )) && echo "  nix.gc.automatic = true;"
+  # A user-defined nix.optimise.automatic must not get a second definition.
+  (( need_optimise == 1 )) && echo "  nix.optimise.automatic = true;"
   (( need_timezone == 1 )) && {
     echo "  # Europe/London is the shipped default. mkForce makes this win over"
     echo "  # the stock installer line in /etc/nixos/configuration.nix (often"
@@ -653,6 +809,7 @@ if [[ "$MODE" != "apply" ]]; then
 fi
 
 require_apply_env
+SYS_TEXT="" MODULE_TEXT=""
 
 # Record managed configuration paths for restore_state before editing them.
 # Keep the stamped backup beside the nixos directory (outside the flake, as a
@@ -705,11 +862,14 @@ chmod 0644 "$MODULE" || fail "could not set the mode of $MODULE"
 rm -f "$SNIPPET"; SNIPPET=""
 log "Wrote $MODULE"
 
+# Readable without root under every umask, as $MODULE.
+copy_module() { cp --remove-destination "$1" "$2" && chmod 0644 "$2"; }
+
 # Docker module: keep the copied ./app-configs-docker.nix in sync with the repo
 # so the relative import in $MODULE always resolves under pure evaluation.
 if (( ENABLE_DOCKER == 1 )); then
   [[ -f "$DOCKER_MODULE_SRC" ]] || fail "docker module not found at $DOCKER_MODULE_SRC"
-  cp --remove-destination "$DOCKER_MODULE_SRC" "$DOCKER_MODULE_DST" || fail "could not write $DOCKER_MODULE_DST"
+  copy_module "$DOCKER_MODULE_SRC" "$DOCKER_MODULE_DST" || fail "could not write $DOCKER_MODULE_DST"
   log "Copied docker module -> $DOCKER_MODULE_DST"
 elif ! in_sys "${DOCKER_MODULE_NAME//./\\.}" && [[ -e "$DOCKER_MODULE_DST" || -L "$DOCKER_MODULE_DST" ]]; then
   # Docker disabled this run and $MODULE no longer imports it: drop the stale
@@ -722,7 +882,7 @@ fi
 # longer imports it, so no orphaned file lingers in /etc/nixos.
 if (( need_stability == 1 )); then
   [[ -f "$STABILITY_MODULE_SRC" ]] || fail "stability module not found at $STABILITY_MODULE_SRC"
-  cp --remove-destination "$STABILITY_MODULE_SRC" "$STABILITY_MODULE_DST" || fail "could not write $STABILITY_MODULE_DST"
+  copy_module "$STABILITY_MODULE_SRC" "$STABILITY_MODULE_DST" || fail "could not write $STABILITY_MODULE_DST"
   log "Copied stability module -> $STABILITY_MODULE_DST"
 elif (( ENABLE_DESKTOP_STABILITY == 0 )) && ! in_sys "${STABILITY_MODULE_NAME//./\\.}" \
   && [[ -e "$STABILITY_MODULE_DST" || -L "$STABILITY_MODULE_DST" ]]; then
@@ -733,7 +893,7 @@ fi
 # NixOS-WSL module, same reason as the Docker copy.
 if (( IS_WSL == 1 )); then
   [[ -f "$WSL_MODULE_SRC" ]] || fail "wsl module not found at $WSL_MODULE_SRC"
-  cp --remove-destination "$WSL_MODULE_SRC" "$WSL_MODULE_DST" || fail "could not write $WSL_MODULE_DST"
+  copy_module "$WSL_MODULE_SRC" "$WSL_MODULE_DST" || fail "could not write $WSL_MODULE_DST"
   log "Copied wsl module -> $WSL_MODULE_DST"
 fi
 
@@ -751,11 +911,65 @@ if [[ -n "$FLAKE_ARG" && -f "$FLAKE" ]]; then
   elif grep -qE '^[^#]*modules\s*=\s*\[' "$FLAKE"; then
     cp -a "$FLAKE" "${FLAKE}.bak-${STAMP}"
     CREATED_FILES+=("${FLAKE}.bak-${STAMP}")
-    # Insert right after the `[` of the first active `modules = [`, which may
-    # close on the same line. cp -p first: the new file keeps the mode and owner.
-    cp -p "$FLAKE" "${FLAKE}.tmp" && awk '
-      /^[[:space:]]*#/ { print; next }
-      done==0 && sub(/modules[[:space:]]*=[[:space:]]*\[/, "& ./app-configs-extra.nix") { done=1 }
+    # Insert right after the `[` of an active `modules = [`, which may close on the
+    # same line: the one inside `nixos = ...;` (the system that is built, not
+    # another host or a home configuration), or else the one in the helper that
+    # `nixos` calls. Neither, or `nixos` has a list that opens on a later line, or
+    # names ./configuration.nix: that file is wired below. A flake that does not
+    # name `nixos` (`nixosConfigurations.${host}`): the first list after a
+    # `nixosSystem {`, or else the first list.
+    # cp -p first: the new file keeps the mode and owner.
+    cp -p "$FLAKE" "${FLAKE}.tmp" && awk -v line="$(awk '
+      # The line of the first list inside `name = ...;`, or 0. Sets seen, has (a
+      # list, or configuration.nix) and head (the first word of the value).
+      function list_of(name,    n, i, c, rest, word, open, depth, lets, own) {
+        seen = has = open = own = 0; head = ""
+        for (n = 1; n <= NR; n++) {
+          rest = text[n]
+          if (!open && match(rest, "(^|[^A-Za-z0-9_-])\"?" name "\"?[[:space:]]*=")) {
+            seen = open = 1; depth = lets = 0; rest = substr(rest, RSTART + RLENGTH)
+          }
+          if (!open) continue
+          if (head == "" && match(rest, /[A-Za-z0-9_.-]+/)) head = substr(rest, RSTART, RLENGTH)
+          word = ""
+          for (i = 1; i <= length(rest) + 1 && open; i++) {
+            c = substr(rest, i, 1)
+            if (c ~ /[A-Za-z0-9_.-]/) { word = word c; continue }
+            # The `;` of `let x = 1; in` and `with lib;` does not end the value.
+            if (depth <= 0 && word ~ /^(let|with|assert)$/) { lets++; if (word != "let") semi = 1 }
+            if (depth <= 0 && word == "in") lets--
+            word = ""
+            if (c != "" && index("([{", c)) depth++
+            else if (c != "" && index(")]}", c)) depth--
+            else if (c == ";" && depth <= 0) {
+              if (semi) { semi = 0; lets-- }
+              else if (lets <= 0) open = 0
+            }
+          }
+          if (substr(rest, 1, i) ~ /modules[[:space:]]*=|[[:space:]]\.\/configuration\.nix/) has = 1
+          if (!own && substr(rest, 1, i) ~ /modules[[:space:]]*=[[:space:]]*\[/) own = n
+        }
+        return own
+      }
+      # Comment lines are skipped as in active_nix.
+      !inblock && /^[[:space:]]*\/\*/ { inblock = 1 }
+      { text[NR] = inblock || /^[[:space:]]*#/ ? "" : $0 }
+      inblock && index($0, "*/") { inblock = 0 }
+      text[NR] ~ /nixosSystem([[:space:]]+rec)?[[:space:]]*(\{|$)/ { builds = 1 }
+      text[NR] ~ /modules[[:space:]]*=[[:space:]]*\[/ {
+        if (!first) first = NR
+        if (builds && !system_list) system_list = NR
+        builds = 0
+      }
+      END {
+        at = list_of("nixos")
+        if (!seen) at = system_list ? system_list : first + 0
+        else if (!at && !has) { sub(/.*\./, "", head); at = head == "" ? 0 : list_of(head) }
+        print at
+      }
+    ' "$FLAKE")" '
+      # The space keeps our path and the next entry apart in `[./a.nix]`.
+      NR==line { sub(/modules[[:space:]]*=[[:space:]]*\[/, /modules[[:space:]]*=[[:space:]]*\[[^[:space:]]/ ? "& ./app-configs-extra.nix " : "& ./app-configs-extra.nix") }
       { print }
     ' "$FLAKE" > "${FLAKE}.tmp" && mv "${FLAKE}.tmp" "$FLAKE"
     in_text "$FLAKE" 'app-configs-extra\.nix' && { wired=1; log "Added ./app-configs-extra.nix to flake modules in $FLAKE (backup ${FLAKE}.bak-${STAMP})"; }
@@ -766,20 +980,34 @@ if [[ "$wired" -eq 0 ]]; then
   if in_sys 'app-configs-extra\.nix'; then
     wired=1; log "configuration.nix already imports the module"
   else
-    # Multi-line-safe: insert after the first '[' that opens the imports list.
-    # The same-line form (`imports = [`, the stock NixOS-WSL one) is handled on
-    # its own line; without that rule the awk skipped it and picked a later `[`.
+    # Insert after the first '[' behind `imports =`, on the same or a later line.
+    # A `;` before it ends an `imports` without a list: a later '[' is another
+    # option's. The `;` of `let ... in` and `with ...;` does not end it.
+    # Comment lines are skipped as in active_nix.
     # cp -p first: the new file keeps the mode and owner.
+    # The space keeps our path and the next entry apart in `[./a.nix]`.
     cp -p "$SYS" "${SYS}.tmp" && awk '
-      /^[[:space:]]*#/ { print; next }
-      done==0 && /imports[[:space:]]*=/ && /\[/ {
-        sub(/\[/, "[ ./app-configs-extra.nix"); done=1; print; next
+      !inblock && /^[[:space:]]*\/\*/ { inblock = 1 }
+      inblock { if (index($0, "*/")) inblock = 0; print; next }
+      done || /^[[:space:]]*#/ { print; next }
+      {
+        before = ""; rest = $0
+        if (!open && match(rest, /imports[[:space:]]*=/)) {
+          before = substr(rest, 1, RSTART + RLENGTH - 1); rest = substr(rest, RSTART + RLENGTH)
+          open = 1; value = ""
+        }
+        if (open) {
+          at = index(rest, "[")
+          code = at ? substr(rest, 1, at - 1) : rest
+          sub(/#.*/, "", code); value = value " " code
+          if (index(value, ";") && value !~ /^[[:space:]]*(let|with|assert)[[:space:]]/) open = 0
+          else if (at) {
+            sub(/\[/, rest ~ /^[^[]*\[[^[:space:]]/ ? "[ ./app-configs-extra.nix " : "[ ./app-configs-extra.nix", rest)
+            done = 1
+          }
+        }
+        print before rest
       }
-      done==0 && seen_imports==1 && /\[/ {
-        sub(/\[/, "[ ./app-configs-extra.nix"); done=1; seen_imports=0; print; next
-      }
-      /imports[[:space:]]*=/ { seen_imports=1 }
-      { print }
     ' "$SYS" > "${SYS}.tmp" && mv "${SYS}.tmp" "$SYS"
     in_sys 'app-configs-extra\.nix' && { wired=1; log "Added ./app-configs-extra.nix to imports in $SYS"; }
   fi

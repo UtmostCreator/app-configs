@@ -3382,9 +3382,9 @@ $BoundaryTypeAllow = @('string', 'char', 'bool', 'boolean', 'byte', 'int', 'int3
     'text.utf8encoding', 'collections.generic.list')
 $BoundaryEntries = @('Invoke-WindowsSnapshot', 'Invoke-WindowsSettings', 'Invoke-WindowsRollback')
 $BoundaryEntrySwitch = @{ 'Invoke-WindowsSnapshot' = 'WindowsSnapshot'; 'Invoke-WindowsSettings' = 'WindowsSettings'; 'Invoke-WindowsRollback' = 'WindowsRollback' }
-$BoundaryEntryParams = @('Label', 'SetupProfile', 'DryRun', 'MachineWide', 'RemoveApps', 'DisableTeamsStartup')
+$BoundaryEntryParams = @('Label', 'SetupProfile', 'DryRun', 'MachineWide', 'RemoveApps')
 $BoundaryDispatcher = 'Invoke-BootstrapRun'
-$BoundarySwitchNames = @('WindowsSnapshot', 'WindowsSettings', 'WindowsRollback', 'MachineWide', 'RemoveApps', 'DisableTeamsStartup')
+$BoundarySwitchNames = @('WindowsSnapshot', 'WindowsSettings', 'WindowsRollback', 'MachineWide', 'RemoveApps')
 $BoundaryScriptReads = @('RepoRoot')
 $BoundaryTrusted = @('Say', 'Get-UtcStamp', 'Test-IsAdmin', 'Write-NewFile', 'Get-RestorePoints', 'New-RestorePoint', 'Invoke-Native', 'Resolve-Program')
 $BoundaryWriters = @('Set-UserRegistryValue', 'Remove-UserAppxPackage', 'Register-UserAppxPackage', 'Set-MachinePolicyValue', 'Set-ServiceStart', 'Set-TaskEnabled')
@@ -4464,7 +4464,7 @@ function Invoke-WindowsSnapshot {
 }
 
 function Invoke-WindowsSettings {
-    param([string]$Label, [string]$SetupProfile, [switch]$DryRun, [switch]$MachineWide, [switch]$RemoveApps, [switch]$DisableTeamsStartup)
+    param([string]$Label, [string]$SetupProfile, [switch]$DryRun, [switch]$MachineWide, [switch]$RemoveApps)
     if ($SetupProfile -cne 'personal' -and $SetupProfile -cne 'work') { return 2 }
     if ($MachineWide -and -not (Test-IsAdmin)) {
         Say 'step W: run elevated: .\ops\windows\bootstrap.ps1 -WindowsSettings x -SetupProfile personal -MachineWide'
@@ -4527,13 +4527,12 @@ function Other-Fixture {
 }
 
 function Invoke-BootstrapRun {
-    param([string]$WindowsSnapshot, [string]$WindowsSettings, [string]$WindowsRollback, [string]$SetupProfile, [switch]$DryRun, [switch]$MachineWide, [switch]$RemoveApps, [switch]$DisableTeamsStartup)
+    param([string]$WindowsSnapshot, [string]$WindowsSettings, [string]$WindowsRollback, [string]$SetupProfile, [switch]$DryRun, [switch]$MachineWide, [switch]$RemoveApps)
     if ($WindowsSnapshot) { return Invoke-WindowsSnapshot -Label $WindowsSnapshot -DryRun:$DryRun }
-    if ($WindowsSettings) { return Invoke-WindowsSettings -Label $WindowsSettings -SetupProfile $SetupProfile -DryRun:$DryRun -MachineWide:$MachineWide -RemoveApps:$RemoveApps -DisableTeamsStartup:$DisableTeamsStartup }
+    if ($WindowsSettings) { return Invoke-WindowsSettings -Label $WindowsSettings -SetupProfile $SetupProfile -DryRun:$DryRun -MachineWide:$MachineWide -RemoveApps:$RemoveApps }
     if ($WindowsRollback) { return Invoke-WindowsRollback -Label $WindowsRollback -MachineWide:$MachineWide }
     if ($MachineWide) { Say 'step W: -MachineWide needs -WindowsSettings or -WindowsRollback'; return 2 }
     if ($RemoveApps) { Say 'step W: -RemoveApps needs -WindowsSettings'; return 2 }
-    if ($DisableTeamsStartup) { Say 'step W: -DisableTeamsStartup needs -WindowsSettings -SetupProfile work'; return 2 }
     return 0
 }
 '@
@@ -4707,7 +4706,6 @@ Test-Case 'BR0 fixture: the clean fixture has no violations and no map problems;
 Test-Case 'BR1 closed command map: owners, precedence, entry branches, snapshot reachability, pins, meta-tests (seeded)' {
     # a seam called by a function that is not an owner, even inside scope (precedence over "scope function")
     Assert-BEdit 'R1' '    if ($RemoveApps) { Say ''step W: -RemoveApps needs -WindowsSettings''; return 2 }' ''
-    Assert-BEdit 'R1' '    if ($DisableTeamsStartup) { Say ''step W: -DisableTeamsStartup needs -WindowsSettings -SetupProfile work''; return 2 }' ''
     Assert-BEdit 'R1' 'if ($RemoveApps) { Say ''step W: -RemoveApps needs -WindowsSettings''; return 2 }' 'if ($RemoveApps) { return Invoke-WindowsSettings -Label ''x'' -SetupProfile ''work'' }'
     Assert-BInject 'R1' 'Remove-UserAppxPackage -Package $Probe'
     Assert-BInject 'R1' 'Get-UserRegistryValue -Key $Probe -Name $Probe'
@@ -5001,7 +4999,7 @@ Test-Case 'BR5 session state: locals only, no automatic or preference locals, no
     Assert-BInjectLike 'R5' 'BoundaryScriptReads' '$null = $script:L.Add(1)'
     Assert-BInjectLike 'R5' 'SCRIPT-STATE' '$null = $( $script:RepoRoot ).Clear()'
     Assert-BInjectLike 'R5' 'SCRIPT-STATE' '$null = @($script:RepoRoot)[0].Clear()'
-    Assert-BEdit 'R5' '[switch]$RemoveApps, [switch]$DisableTeamsStartup)' '[switch]$RemoveAppx, [switch]$DisableTeamsStartup)'
+    Assert-BEdit 'R5' '[switch]$MachineWide, [switch]$RemoveApps)' '[switch]$MachineWide, [switch]$RemoveAppx)'
     # negative seeds
     Assert-BClean 'R5' ('$h = @{}' + "`n" + '$h[''k''] = 1')
     Assert-BClean 'R5' ('$z = $script:RepoRoot')
@@ -5273,7 +5271,7 @@ Test-Case 'BR-real the real script: dispatcher anchored, switches have branches,
     $a2 = [Management.Automation.Language.Parser]::ParseInput($text.Replace('function Invoke-BootstrapRun', 'function Invoke-BootstrapRunX'), [ref]$tokens, [ref]$errs)
     Assert-True (@(Get-BoundaryViolations $a2 $maps | Where-Object -FilterScript { $_ -like 'R1 *dispatcher*' }).Count -ge 1) 'a missing dispatcher fails closed'
     Add-BSeedCount 'R1' $false
-    foreach ($sw in @('WindowsSnapshot', 'WindowsSettings', 'WindowsRollback', 'MachineWide', 'RemoveApps', 'DisableTeamsStartup')) {
+    foreach ($sw in @('WindowsSnapshot', 'WindowsSettings', 'WindowsRollback', 'MachineWide', 'RemoveApps')) {
         $a3 = [Management.Automation.Language.Parser]::ParseInput($text.Replace('[switch]$ClaudeStatusLine,', "[switch]`$ClaudeStatusLine, [switch]`$$sw,"), [ref]$tokens, [ref]$errs)
         Assert-True (@(Get-BoundaryViolations $a3 $maps | Where-Object -FilterScript { $_ -like 'R1 *declared but has no branch*' }).Count -ge 1) "a declared -$sw without a branch fails"
         Add-BSeedCount 'R1' $false
@@ -5430,7 +5428,7 @@ $WYamlPath = Join-Path $OrigRepoRoot 'docs\platforms\windows\visual-effects.yaml
 # Oracle constants, copied mechanically from spec.md ("entries", "N12 allowlist", "notices", "Key expansion")
 # and from the lists (b), (d) and (e) in ADR-0020 "Catalogue content". When a table changes, change these in the same commit; W1 pins the catalogue and the two bootstrap.ps1 functions to them.
 $W1Ids = @(
-    'startup-edge', 'startup-onedrive', 'startup-teams', 'appx-microsoft-bingnews',
+    'startup-edge', 'startup-onedrive', 'startup-keepassxc', 'startup-teams', 'startup-officehub', 'appx-microsoft-bingnews',
     'appx-microsoft-bingweather', 'appx-microsoft-bingsearch', 'appx-microsoft-microsoftsolitairecollection', 'appx-clipchamp-clipchamp',
     'appx-microsoft-powerautomatedesktop', 'appx-microsoft-windowsfeedbackhub', 'appx-microsoft-windows-devhome', 'appx-microsoft-todos',
     'appx-microsoft-yourphone', 'appx-microsoftwindows-crossdevice', 'appx-microsoftcorporationii-microsoftfamily', 'appx-microsoft-gamingapp',
@@ -5452,8 +5450,9 @@ $W1Ids = @(
 $W1TagKeys = @{
     'startup' = @{
         Registry = @(
-            @{ Key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'; Names = @('OneDrive', 'MicrosoftEdgeAutoLaunch_*') }
+            @{ Key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'; Names = @('OneDrive', 'MicrosoftEdgeAutoLaunch_*', 'KeePassXC') }
             @{ Key = 'Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\MSTeams_8wekyb3d8bbwe\TeamsTfwStartupTask'; Names = @('State') }
+            @{ Key = 'Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe\WebViewHostStartupId'; Names = @('State') }
         )
         Services = @()
         Tasks = @()
@@ -5554,7 +5553,9 @@ $W1Telemetry = @(
 $W1Labels = @{
     'startup-edge' = @{ Source = 'adr'; Host = 'HC'; Exec = $true }
     'startup-onedrive' = @{ Source = 'adr'; Host = 'HC'; Exec = $true }
+    'startup-keepassxc' = @{ Source = 'adr'; Host = 'HC'; Exec = $true }
     'startup-teams' = @{ Source = 'adr'; Host = 'HC'; Exec = $true }
+    'startup-officehub' = @{ Source = 'adr'; Host = 'HC'; Exec = $true }
     'appx-microsoft-bingnews' = @{ Source = 'adr'; Host = 'HC'; Exec = $true }
     'appx-microsoft-bingweather' = @{ Source = 'adr'; Host = 'HC'; Exec = $true }
     'appx-microsoft-bingsearch' = @{ Source = 'adr'; Host = 'HC'; Exec = $true }
@@ -5625,7 +5626,7 @@ $W1Labels = @{
 }
 $W1NoticeText = @{
     'notice-work-folders' = @{ personal = 'NOTICE step W: Work Folders sync tasks are not changed by step W; they need elevation. Change them by hand only if you do not use Work Folders.'; work = 'NOTICE step W: Work Folders sync tasks are not changed in the work profile; they stay as configured.' }
-    'notice-onedrive-task' = @{ personal = 'NOTICE step W: the OneDrive scheduled startup task is not changed by step W; the OneDrive sign-in entry is handled by the startup entries.'; work = 'NOTICE step W: OneDrive startup is not changed in the work profile.' }
+    'notice-onedrive-task' = @{ personal = 'NOTICE step W: the OneDrive scheduled startup task is not changed by step W; the OneDrive sign-in entry is handled by the startup entries.'; work = 'NOTICE step W: the OneDrive scheduled startup task is not changed by step W; the OneDrive sign-in entry is handled by the startup entries.' }
 }
 $W1Matrix = @{
     'startup' = @{ Kinds = @('StartupApproved', 'DWord'); Scope = 'user'; Profiles = $null }
@@ -5646,7 +5647,7 @@ $W1Tags = @('startup', 'consumer', 'support', 'work-app', 'report-only', 'visual
 $W1Kinds = @('DWord', 'String', 'BinaryBit', 'StartupApproved', 'AppxRemove', 'Notice', 'Service', 'Task', 'Record')
 $W1Sources = @('public', 'adr', 'chosen', 'none')
 $W1Hosts = @('HC', 'HK', 'UC', 'HP')
-$W1OptIns = @('RemoveApps', 'DisableTeamsStartup')
+$W1OptIns = @('RemoveApps')
 $W1GpuRegex = '(?i)(^|[^a-z0-9])(nvidia|nvcpl|radeon|amd|gpu|drs)([^a-z0-9]|$)|\.nip$'
 $W1RunKey = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 $W1SysAppRegex = '^Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData\\([A-Za-z0-9.]+)_([a-z0-9]{13})\\[A-Za-z0-9]+$'
@@ -6133,26 +6134,26 @@ function Test-WEntryTier2 {
     # W1-optin
     if ($kind -ceq 'AppxRemove') {
         if ($E['OptIn'] -cne 'RemoveApps') { Add-WProblem $P 'W1-optin' $id 'an AppxRemove entry needs OptIn RemoveApps' }
-    } elseif ($E.ContainsKey('OptIn') -and $E['OptIn'] -cne 'DisableTeamsStartup') {
-        Add-WProblem $P 'W1-optin' $id 'only OptIn DisableTeamsStartup is allowed on a non-Appx entry'
+    } elseif ($E.ContainsKey('OptIn')) {
+        Add-WProblem $P 'W1-optin' $id 'OptIn is allowed on an AppxRemove entry only'
     }
     # W1-gate
     if ($kind -cne 'AppxRemove' -and $kind -cne 'Notice' -and $kind -cne 'Record') {
-        $isTeams = ($tag -ceq 'startup' -and $kind -ceq 'DWord')
+        $isAppStartup = ($tag -ceq 'startup' -and $kind -ceq 'DWord')
         $gateOk = $true
-        if ($isTeams) {
-            # the Teams SystemAppData startup entry carries the full gate; OptIn's value is checked by W1-optin, NoOpValues' value by W1-noop
-            foreach ($gf in @('NoOpValues', 'OptIn', 'PolicyValues', 'RequiresUnmanaged')) { if (-not $E.ContainsKey($gf)) { $gateOk = $false } }
+        if ($isAppStartup) {
+            # the SystemAppData startup entries (Teams, OfficeHub) carry the full gate; OptIn is checked by W1-optin, NoOpValues' value by W1-noop
+            foreach ($gf in @('NoOpValues', 'PolicyValues', 'RequiresUnmanaged')) { if (-not $E.ContainsKey($gf)) { $gateOk = $false } }
             if ($E['Target'] -isnot [int] -or $E['Target'] -ne 1) { $gateOk = $false }
         } else {
-            foreach ($gf in @('OptIn', 'PolicyValues', 'RequiresUnmanaged')) { if ($E.ContainsKey($gf)) { $gateOk = $false } }
+            foreach ($gf in @('PolicyValues', 'RequiresUnmanaged')) { if ($E.ContainsKey($gf)) { $gateOk = $false } }
         }
         if ($E.ContainsKey('PolicyValues')) {
             $pv = @($E['PolicyValues'])
             if ($pv.Count -ne 2 -or $pv[0] -isnot [int] -or $pv[1] -isnot [int] -or $pv[0] -ne 3 -or $pv[1] -ne 4) { $gateOk = $false }
         }
         if ($E.ContainsKey('RequiresUnmanaged') -and $E['RequiresUnmanaged'] -ne $true) { $gateOk = $false }
-        if (-not $gateOk) { Add-WProblem $P 'W1-gate' $id 'only the Teams SystemAppData startup entry carries the gate: Target 1, NoOpValues, OptIn, PolicyValues @(3,4), RequiresUnmanaged $true' }
+        if (-not $gateOk) { Add-WProblem $P 'W1-gate' $id 'only the SystemAppData startup entries carry the gate: Target 1, NoOpValues, PolicyValues @(3,4), RequiresUnmanaged $true' }
     }
     if ($E.ContainsKey('Executable')) {
         $want = (($E['Source'] -ceq 'public' -or $E['Source'] -ceq 'adr') -and $E['Host'] -ceq 'HC')
@@ -6186,22 +6187,12 @@ function Test-WCatalogueGlobal {
         foreach ($a in $appx) { if ($a['Tag'] -ceq 'consumer' -and @($order | Where-Object -FilterScript { $_ -ieq $a['Name'] }).Count -eq 0) { $order.Add($a['Name']) } }
         if (-not (Test-WDeepEqual ([object[]]$order.ToArray()) ([object[]]@($W1Consumer)))) { Add-WProblem $P 'W1-order' '-' 'the consumer names are not in ADR-0020 (b) order' }
     }
-    # W1-n8 and W1-work-startup
-    foreach ($e in $Entries) {
-        if ($e['Tag'] -ceq 'startup' -and $e.ContainsKey('Key')) {
-            $m = [regex]::Match($e['Key'], $W1SysAppRegex)
-            if ($m.Success) {
-                $pkg = $m.Groups[1].Value
-                foreach ($prof in @($e['Profiles'])) {
-                    foreach ($a in $appx) {
-                        if ($a['Name'] -ieq $pkg -and @($a['Profiles']) -ccontains $prof) { Add-WProblem $P 'W1-n8' $e['Id'] "package $pkg is removed in profile $prof by $($a['Id'])" }
-                    }
-                }
-            }
-        }
+    # W1-personal-startup and W1-work-startup: both sets are pinned (owner 2026-12-24: the same startup items are off in both profiles)
+    $startupWant = @('startup-edge', 'startup-onedrive', 'startup-keepassxc', 'startup-teams', 'startup-officehub')
+    foreach ($prof in @('personal', 'work')) {
+        $ws = @($Entries | Where-Object -FilterScript { $_['Tag'] -ceq 'startup' -and @($_['Profiles']) -ccontains $prof } | ForEach-Object -Process { $_['Id'] })
+        if (-not (Test-WDeepEqual ([object[]]$ws) ([object[]]$startupWant))) { Add-WProblem $P "W1-$prof-startup" '-' "the $prof startup set must be exactly: $($startupWant -join ', ')" }
     }
-    $ws = @($Entries | Where-Object -FilterScript { $_['Tag'] -ceq 'startup' -and @($_['Profiles']) -ccontains 'work' } | ForEach-Object -Process { $_['Id'] })
-    if (-not (Test-WDeepEqual ([object[]]$ws) ([object[]]@('startup-teams')))) { Add-WProblem $P 'W1-work-startup' '-' 'the work startup set must be exactly startup-teams' }
     # W1-dup-target
     $whole = New-Object 'System.Collections.Generic.List[object]'
     $wholeKeys = @{}
@@ -6321,7 +6312,7 @@ function Get-WCatalogueProblems {
     if ($p.Count -gt 0) { return $p }
     # tier 4
     $ids = @($entries | ForEach-Object -Process { $_['Id'] })
-    if (-not (Test-WDeepEqual ([object[]]$ids) ([object[]]@($W1Ids)))) { Add-WProblem $p 'W1-oracle-ids' '-' 'the entry Ids differ from the 72 Ids of ADR-0020 and ADR-0035, or are in another order' }
+    if (-not (Test-WDeepEqual ([object[]]$ids) ([object[]]@($W1Ids)))) { Add-WProblem $p 'W1-oracle-ids' '-' 'the entry Ids differ from the 74 Ids of ADR-0020 and ADR-0035, or are in another order' }
     return $p
 }
 
@@ -6428,8 +6419,8 @@ Test-Case 'W1a the real catalogue, the real functions and the oracles are clean;
     Assert-Eq $fp.Count 0 "function body problems: $($fp -join ' | ')"
     foreach ($n in @('Get-WindowsSettingsTagKeys', 'Get-WindowsSettingsProtectedAppx')) { Assert-True ($SeamNames -cnotcontains $n) "$n is not a seam" }
     # oracle meta-checks
-    Assert-Eq $W1Ids.Count 72 'the oracle has 72 Ids'
-    Assert-Eq @($W1Ids | Select-Object -Unique).Count 72 'the oracle Ids are unique'
+    Assert-Eq $W1Ids.Count 74 'the oracle has 74 Ids'
+    Assert-Eq @($W1Ids | Select-Object -Unique).Count 74 'the oracle Ids are unique'
     $telIds = @($W1Telemetry | ForEach-Object -Process { $_.Id })
     Assert-Eq $telIds.Count 37 'the ADR-0035 table has 37 rows'
     $tail = @($W1Ids | Select-Object -Last 37)
@@ -6444,12 +6435,14 @@ Test-Case 'W1a the real catalogue, the real functions and the oracles are clean;
     # counts
     $ex = @($real.Entries | Where-Object -FilterScript { $_['Executable'] -eq $true })
     $nx = @($real.Entries | Where-Object -FilterScript { $_.ContainsKey('Executable') -and $_['Executable'] -eq $false })
-    Assert-Eq $ex.Count 41 'executable entries'
+    Assert-Eq $ex.Count 43 'executable entries'
     Assert-Eq $nx.Count 22 'report-only writer entries'
-    $run = @($real.Entries | Where-Object -FilterScript { $_['Executable'] -eq $true -and @($_['Profiles']) -ccontains 'personal' -and $_['Scope'] -ceq 'user' -and -not $_.ContainsKey('OptIn') -and $_['Tag'] -cne 'telemetry-user' } | ForEach-Object -Process { $_['Id'] })
-    Assert-True (Test-WDeepEqual ([object[]]$run) ([object[]]@('startup-edge', 'startup-onedrive', 'animate-windows', 'taskbar-animations'))) "the default personal run set: $($run -join ',')"
+    $run = @($real.Entries | Where-Object -FilterScript { $_['Executable'] -eq $true -and @($_['Profiles']) -ccontains 'personal' -and $_['Scope'] -ceq 'user' -and -not $_.ContainsKey('OptIn') -and -not $_.ContainsKey('RequiresUnmanaged') -and $_['Tag'] -cne 'telemetry-user' } | ForEach-Object -Process { $_['Id'] })
+    Assert-True (Test-WDeepEqual ([object[]]$run) ([object[]]@('startup-edge', 'startup-onedrive', 'startup-keepassxc', 'animate-windows', 'taskbar-animations'))) "the default personal run set: $($run -join ',')"
+    $gated = @($real.Entries | Where-Object -FilterScript { $_.ContainsKey('RequiresUnmanaged') } | ForEach-Object -Process { $_['Id'] })
+    Assert-True (Test-WDeepEqual ([object[]]$gated) ([object[]]@('startup-teams', 'startup-officehub'))) "the entries that need a verified unmanaged device: $($gated -join ',')"
     # negatives that need nothing but the clean real data
-    foreach ($c in @('W1-top', 'W1-tag', 'W1-kind', 'W1-scope', 'W1-record-of', 'W1-record-field', 'W1-field', 'W1-type', 'W1-gpu', 'W1-profile', 'W1-key', 'W1-key-canon', 'W1-policies', 'W1-startup-shape', 'W1-allow', 'W1-triple', 'W1-bit', 'W1-protected', 'W1-noop', 'W1-effect', 'W1-default', 'W1-verified', 'W1-notice', 'W1-notice-profiles', 'W1-optin', 'W1-gate', 'W1-exec', 'W1-oracle-label', 'W1-list', 'W1-order', 'W1-n8', 'W1-work-startup', 'W1-dup-target', 'W1-record-overlap', 'W1-dead-allow', 'W1-oracle-telemetry', 'W1-oracle-notice', 'W1-oracle-ids', 'W1-appx-id')) {
+    foreach ($c in @('W1-top', 'W1-tag', 'W1-kind', 'W1-scope', 'W1-record-of', 'W1-record-field', 'W1-field', 'W1-type', 'W1-gpu', 'W1-profile', 'W1-key', 'W1-key-canon', 'W1-policies', 'W1-startup-shape', 'W1-allow', 'W1-triple', 'W1-bit', 'W1-protected', 'W1-noop', 'W1-effect', 'W1-default', 'W1-verified', 'W1-notice', 'W1-notice-profiles', 'W1-optin', 'W1-gate', 'W1-exec', 'W1-oracle-label', 'W1-list', 'W1-order', 'W1-personal-startup', 'W1-work-startup', 'W1-dup-target', 'W1-record-overlap', 'W1-dead-allow', 'W1-oracle-telemetry', 'W1-oracle-notice', 'W1-oracle-ids', 'W1-appx-id')) {
         Assert-WAbsent $cp $c 'real catalogue'
     }
     Assert-WAbsent @(Get-WAstProblems -Path $WCatPath) 'W1-ast' 'real file'
@@ -6466,7 +6459,7 @@ Test-Case 'W1a the real catalogue, the real functions and the oracles are clean;
 Test-Case 'W1b catalogue tiers 0 and 1 (seeded)' {
     $wt = [IO.File]::ReadAllText($WCatPath)
     Invoke-WAstSeed 'preset Target = [int]''3''' (Edit-WLine $wt 'preset' 'Target = 3;' 'Target = [int]''3'';')
-    Invoke-WAstSeed 'double-quoted notice with a variable' ($wt.Replace('work = ''NOTICE step W: OneDrive startup is not changed in the work profile.''', 'work = "NOTICE step W: OneDrive startup is not changed in the work profile. $true"'))
+    Invoke-WAstSeed 'double-quoted notice with a variable' ($wt.Replace('work = ''NOTICE step W: the OneDrive scheduled startup task is not changed by step W; the OneDrive sign-in entry is handled by the startup entries.''', 'work = "NOTICE step W: the OneDrive scheduled startup task is not changed by step W; the OneDrive sign-in entry is handled by the startup entries. $true"'))
     $i = $wt.IndexOf('Source = ''adr''')
     Invoke-WAstSeed 'first Source double-quoted' ($wt.Substring(0, $i) + 'Source = "adr"' + $wt.Substring($i + 'Source = ''adr'''.Length))
     Invoke-WAstSeed 'Executable = $null' (Edit-WLine $wt 'taskbar-animations' 'Executable = $true' 'Executable = $null')
@@ -6600,17 +6593,18 @@ Test-Case 'W1c catalogue tier 2 (seeded)' {
     Invoke-WSeed 'W1-notice-profiles' 'extra home key' { param($d) $e = Get-WEntry $d 'notice-work-folders'; $e['Notice']['home'] = 'NOTICE step W: x' }
 
     Invoke-WSeed 'W1-optin' 'RemoveApps entry opts into Teams' { param($d) Edit-WEntry $d 'appx-microsoft-todos' -Set @{ OptIn = 'DisableTeamsStartup' } }
-    Invoke-WSeed 'W1-gate' 'the whole Teams gate removed' { param($d) Edit-WEntry $d 'startup-teams' -Remove @('OptIn', 'PolicyValues', 'RequiresUnmanaged') }
-    Invoke-WSeed 'W1-gate' 'the whole Teams gate and NoOpValues removed' { param($d) Edit-WEntry $d 'startup-teams' -Remove @('NoOpValues', 'OptIn', 'PolicyValues', 'RequiresUnmanaged') }
+    Invoke-WSeed 'W1-gate' 'the whole Teams gate removed' { param($d) Edit-WEntry $d 'startup-teams' -Remove @('PolicyValues', 'RequiresUnmanaged') }
+    Invoke-WSeed 'W1-gate' 'the whole Teams gate and NoOpValues removed' { param($d) Edit-WEntry $d 'startup-teams' -Remove @('NoOpValues', 'PolicyValues', 'RequiresUnmanaged') }
     Invoke-WSeed 'W1-gate' 'Teams Target 2' { param($d) Edit-WEntry $d 'startup-teams' -Set @{ Target = 2 } }
-    Invoke-WSeed 'W1-gate' 'the full gate on taskbar-animations' { param($d) Edit-WEntry $d 'taskbar-animations' -Set @{ OptIn = 'DisableTeamsStartup'; PolicyValues = @(3, 4); RequiresUnmanaged = $true } }
+    Invoke-WSeed 'W1-gate' 'the full gate on taskbar-animations' { param($d) Edit-WEntry $d 'taskbar-animations' -Set @{ PolicyValues = @(3, 4); RequiresUnmanaged = $true } }
     Invoke-WSeed 'W1-optin' 'Teams entry opts into RemoveApps' { param($d) Edit-WEntry $d 'startup-teams' -Set @{ OptIn = 'RemoveApps' } }
     Invoke-WSeed 'W1-optin' 'unknown OptIn' { param($d) Edit-WEntry $d 'appx-microsoft-todos' -Set @{ OptIn = 'Other' } }
 
-    Invoke-WSeed 'W1-gate' 'PolicyValues without OptIn' { param($d) Edit-WEntry $d 'taskbar-animations' -Set @{ PolicyValues = @(3, 4) } }
+    Invoke-WSeed 'W1-gate' 'PolicyValues on a visual entry' { param($d) Edit-WEntry $d 'taskbar-animations' -Set @{ PolicyValues = @(3, 4) } }
     Invoke-WSeed 'W1-gate' 'RequiresUnmanaged false' { param($d) Edit-WEntry $d 'startup-teams' -Set @{ RequiresUnmanaged = $false } }
     Invoke-WSeed 'W1-gate' 'PolicyValues @(3)' { param($d) Edit-WEntry $d 'startup-teams' -Set @{ PolicyValues = @(3) } }
-    Invoke-WSeed 'W1-gate' 'OptIn removed' { param($d) Edit-WEntry $d 'startup-teams' -Remove @('OptIn') }
+    Invoke-WSeed 'W1-gate' 'OfficeHub without RequiresUnmanaged' { param($d) Edit-WEntry $d 'startup-officehub' -Remove @('RequiresUnmanaged') }
+    Invoke-WSeed 'W1-optin' 'an opt-in on Teams startup' { param($d) Edit-WEntry $d 'startup-teams' -Set @{ OptIn = 'DisableTeamsStartup' } }
 
     Invoke-WSeed 'W1-exec' 'chosen and HC marked executable' { param($d) Edit-WEntry $d 'tel-advertising-id' -Set @{ Executable = $true } }
     Invoke-WSeed 'W1-exec' 'public and HK marked executable' { param($d) Edit-WEntry $d 'tel-accept-language-optout' -Set @{ Executable = $true } }
@@ -6623,8 +6617,8 @@ Test-Case 'W1d catalogue tiers 3 and 4 (seeded)' {
     Invoke-WSeed 'W1-list' 'a consumer app is missing' { param($d) Remove-WEntry $d 'appx-microsoft-bingnews' }
     Invoke-WSeed 'W1-list' 'an extra app' { param($d) Copy-WEntryAs $d 'appx-microsoft-todos' 'appx-microsoft-extra' @{ Name = 'Microsoft.Extra' } }
     Invoke-WSeed 'W1-order' 'two consumer entries swapped' { param($d) Swap-WEntries $d 'appx-microsoft-gamingapp' 'appx-microsoft-xbox-tcui' }
-    Invoke-WSeed 'W1-n8' 'Teams startup in the personal profile' { param($d) Edit-WEntry $d 'startup-teams' -Set @{ Profiles = @('personal', 'work') } }
-    Invoke-WSeed 'W1-work-startup' 'Edge startup in the work profile' { param($d) Edit-WEntry $d 'startup-edge' -Set @{ Profiles = @('personal', 'work') } }
+    Invoke-WSeed 'W1-personal-startup' 'Teams startup missing from the personal profile' { param($d) Edit-WEntry $d 'startup-teams' -Set @{ Profiles = @('work') } }
+    Invoke-WSeed 'W1-work-startup' 'Edge startup missing from the work profile' { param($d) Edit-WEntry $d 'startup-edge' -Set @{ Profiles = @('personal') } }
 
     Invoke-WSeed 'W1-dup-target' 'whole-value target in another case' { param($d) Copy-WEntryAs $d 'taskbar-animations' 'taskbar-animations-2' @{ Key = 'software\microsoft\windows\currentversion\explorer\advanced' } }
     Invoke-WSeed 'W1-dup-target' 'the same bit twice' { param($d) Copy-WEntryAs $d 'fade-slide-menus' 'fade-slide-menus-2' }
@@ -6632,7 +6626,13 @@ Test-Case 'W1d catalogue tiers 3 and 4 (seeded)' {
         param($d)
         Add-WEntry $d @{ Id = 'upm-whole'; Tag = 'visual'; Kind = 'DWord'; Scope = 'user'; Profiles = @('personal', 'work'); Key = 'Control Panel\Desktop'; ValueName = 'UserPreferencesMask'; Target = 0; WindowsDefaultState = 'unknown'; Verified = $false; Effect = 'sign-out'; Source = 'adr'; Host = 'HC'; Executable = $true }
     }
-    Invoke-WSeed 'W1-dup-target' 'a name the Pattern matches' { param($d) Copy-WEntryAs $d 'startup-onedrive' 'startup-edge-x' @{ ValueName = 'MicrosoftEdgeAutoLaunch_0123' } }
+    # the startup sets are pinned, so this seed renames the OneDrive entry's value and its allowlist row together
+    $d = Get-WReal
+    $tkc = Copy-WData (Get-WindowsSettingsTagKeys)
+    $row = @($tkc['startup'].Registry | Where-Object -FilterScript { $_.Key -ceq $W1RunKey })[0]
+    $row.Names = [object[]]@($row.Names | Where-Object -FilterScript { $_ -cne 'OneDrive' })
+    Edit-WEntry $d 'startup-onedrive' -Set @{ ValueName = 'MicrosoftEdgeAutoLaunch_0123' }
+    Assert-WOnly @(Get-WCatalogueProblems -Data $d -TagKeys $tkc) 'W1-dup-target' 'a name the Pattern matches'
     Invoke-WSeed 'W1-dup-target' 'a service twice' { param($d) Copy-WEntryAs $d 'tel-m-diagtrack' 'tel-m-diagtrack-2' }
 
     # W1-record-overlap, second seed of the spec: a Service record that shares the DiagTrack writer's name
@@ -6702,7 +6702,7 @@ Test-Case 'W1f every W1 code has a seed and a negative' {
     $codes = @('W1-ast', 'W1-top', 'W1-id', 'W1-tag', 'W1-kind', 'W1-scope', 'W1-record-of', 'W1-record-field', 'W1-field', 'W1-type', 'W1-range', 'W1-gpu',
         'W1-profile', 'W1-key', 'W1-key-canon', 'W1-policies', 'W1-startup-shape', 'W1-allow', 'W1-triple', 'W1-bit', 'W1-protected', 'W1-noop', 'W1-effect',
         'W1-default', 'W1-verified', 'W1-notice', 'W1-notice-profiles', 'W1-optin', 'W1-gate', 'W1-exec', 'W1-oracle-label', 'W1-appx-id',
-        'W1-list', 'W1-order', 'W1-n8', 'W1-work-startup', 'W1-dup-target', 'W1-record-overlap', 'W1-dead-allow', 'W1-oracle-telemetry', 'W1-oracle-notice', 'W1-oracle-ids',
+        'W1-list', 'W1-order', 'W1-personal-startup', 'W1-work-startup', 'W1-dup-target', 'W1-record-overlap', 'W1-dead-allow', 'W1-oracle-telemetry', 'W1-oracle-notice', 'W1-oracle-ids',
         'W1-oracle-allow', 'W1-oracle-protected', 'W1-oracle-sync', 'W1-fn-body')
     foreach ($c in $codes) {
         Assert-True ($script:WSeeds.ContainsKey($c)) "$c has seed counts"

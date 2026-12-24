@@ -221,6 +221,12 @@ is needed only where an employer requires a standard distro.
   optional startup entries you recognize and use each desktop app's own settings
   for tray or background behavior. On Work, follow IT policy for security,
   management, and sync tools.
+- Default on both Personal and Work: turn off **Microsoft Edge**, **OneDrive**,
+  **KeePassXC**, **Microsoft Teams** and **Microsoft 365 Copilot** in that list,
+  unless IT policy requires one. Open them when you need them. OneDrive does not
+  sync while it is closed. If OneDrive still starts, also disable its
+  **OneDrive Startup Task** in Task Scheduler. The bootstrap does not do this yet
+  ([ADR-0020](../../architecture/decisions/0020-windows-safe-settings-snapshot-first.md)).
 
 ## Final check for garbled text
 

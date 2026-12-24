@@ -83,7 +83,8 @@ echo "sleep $*" >>"$CALLS"
 EOF
     chmod +x "$STUBS"/*
     export PATH="$STUBS:$PATH"
-    unset BUS_FAIL ACTIVATE_FAIL CODE_FAIL WINDOWS_AFTER RECENTS WINDOW_BACKEND NIRI_ACTION_FAIL VRP_CODE
+    unset BUS_FAIL ACTIVATE_FAIL CODE_FAIL WINDOWS_AFTER RECENTS WINDOW_BACKEND NIRI_ACTION_FAIL
+    unset VRP_PYTHON3 VRP_CODE VRP_BASENAME VRP_BUSCTL VRP_JQ VRP_GDBUS
 
     # Order matters: the first `code` window is neither focused nor a title
     # match, and the focused one is another project.
@@ -95,6 +96,8 @@ EOF
     ]' >"$WINDOWS"
 }
 
+# opened: the chosen project was handed to `code`, so the helper got that far.
+opened() { grep -qxF "code $SELECTED" "$CALLS"; }
 activations() { grep -c '^gdbus ' "$CALLS" || true; }
 sleeps() { grep -c '^sleep ' "$CALLS" || true; }
 
@@ -110,6 +113,7 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     export SELECTED=""
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
+    grep -q '^vicinae dmenu' "$CALLS"
     [ -z "$output" ]
     run grep -q '^code ' "$CALLS"
     [ "$status" -eq 1 ]
@@ -153,6 +157,7 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     export SELECTED="/work/app"
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
+    opened
     [ "$(activations)" -eq 0 ]
 }
 
@@ -172,6 +177,7 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     mv "$WINDOWS.tmp" "$WINDOWS"
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
+    opened
     [ "$(activations)" -eq 0 ]
 }
 
@@ -180,6 +186,7 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     mv "$WINDOWS.tmp" "$WINDOWS"
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
+    opened
     [ "$(activations)" -eq 0 ]
 }
 
@@ -270,6 +277,7 @@ one_code_window() { # title
     export WINDOWS_AFTER=3
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
+    opened
     [ "$(activations)" -eq 0 ]
 }
 
@@ -298,6 +306,7 @@ jq -Rs '{type: "s", data: [.]}' "$WINDOWS"
 STUB
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
+    opened
     [ "$(activations)" -eq 0 ]
 }
 
@@ -443,6 +452,7 @@ niri|msg|action|spawn|--|code|/work/app-configs' ]
     use_niri
     CODE_FAIL=1 run bash "$SCRIPT"
     [ "$status" -eq 0 ]
+    niri_calls | grep -qxF 'niri|msg|action|spawn|--|code|/work/app-configs'
     [ -z "$output" ]
 }
 

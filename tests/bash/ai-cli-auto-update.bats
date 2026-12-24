@@ -39,6 +39,7 @@ case "\$1" in
     [ "\${FAIL_UPDATE:-0}" = 1 ] && exit 1
     [ -f "\$NEXT_VERSION_FILE" ] && cp "\$NEXT_VERSION_FILE" "\$VERSION_FILE"
     exit 0 ;;
+  *) echo "$cli stub: unexpected call: \$*" >&2; exit 64 ;;
 esac
 EOF
     done
@@ -56,6 +57,7 @@ if [[ " $* " == *" try-restart "* && " $* " == *" claude-background-sessions.ser
       && "${BACKGROUND_LOAD_STATE:-loaded}" == not-found ]]; then
   exit 5
 fi
+[[ " $* " == *" try-restart "* ]] || { echo "systemctl stub: unexpected call: $*" >&2; exit 64; }
 exit "${FAIL_RESTART:-0}"
 EOF
     chmod +x "$STUBS"/*
@@ -131,6 +133,11 @@ codex_state() { cat "$XDG_STATE_HOME/codex-auto-update/installed-version"; }
     run bash "$CLAUDE_SCRIPT"
     [ "$status" -ne 0 ]
     [ ! -e "$XDG_STATE_HOME/claude-auto-update/applied-version" ]
+    : >"$CALLS"
+    FAIL_RESTART=0 run bash "$CLAUDE_SCRIPT"
+    [ "$status" -eq 0 ]
+    grep -q 'try-restart' "$CALLS"
+    [ "$(claude_state)" = 2.1.320 ]
 }
 
 # ── Codex ───────────────────────────────────────────────────────────────────

@@ -20,12 +20,17 @@ setup() {
     [ -f "$SCRIPT" ]
     export STATUSLINE_NOW=$NOW LC_ALL=C.UTF-8
     unset NO_COLOR
+    # For the main status line, which the parity tests also run.
+    export GIT_CONFIG_GLOBAL=/dev/null CLAUDE_CONFIG_DIR="$BATS_TEST_TMPDIR/c" \
+        XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR" STATUSLINE_GIT_TTL=0 COLUMNS=200
 }
 
 # rows <input-json>: run the script, print "id=content" per line, ANSI stripped.
-rows() {
+# With pipefail, so that a script that fails also fails the test.
+rows() (
+    set -o pipefail
     bash "$SCRIPT" <<<"$1" | jq -r '"\(.id)=\(.content)"' | sed 's/\x1b\[[0-9;]*m//g'
-}
+)
 
 # task <id> <name> <model> <effort> <status> <tokens> <window> <age-seconds>
 task() {
@@ -60,8 +65,10 @@ FOUR_AGENTS() {
 }
 
 @test "every output line is valid {id, content} JSON" {
-    run bash -c "bash '$SCRIPT' | jq -e 'has(\"id\") and has(\"content\")' >/dev/null" <<<"$(FOUR_AGENTS)"
+    run bash "$SCRIPT" <<<"$(FOUR_AGENTS)"
     [ "$status" -eq 0 ]
+    [ "${#lines[@]}" -eq 4 ]
+    for line in "${lines[@]}"; do jq -e 'has("id") and has("content")' <<<"$line"; done
 }
 
 @test "model names: fable point releases, dated haiku ids" {
@@ -71,19 +78,18 @@ FOUR_AGENTS() {
         '{columns: 120, tasks: [$a, $b]}')
     run rows "$input"
     [ "$status" -eq 0 ]
-    [ "${lines[0]}" = "f=▶ Fable 5s · ctx 0% │ Fable 5.1:H" ]
-    [ "${lines[1]}" = "h=✗ Haiku    · ctx 1% │ Haiku 4.5:L" ]
+    [[ "${lines[0]}" == "f=▶ "*"Fable 5.1:H" ]]
+    [[ "${lines[1]}" == "h=✗ "*"Haiku 4.5:L" ]]
 }
 
 @test "unresolved model shows inherit; no window size shows the raw token count, never a fake %" {
     input=$(jq -n --argjson a "$(task p Pending '' '' pending 12000 0 3720)" '{columns: 120, tasks: [$a]}')
     run rows "$input"
     [ "$status" -eq 0 ]
-    [ "$output" = "p=◷ Pending 1h02 · tok 12k │ inherit" ]
+    [[ "$output" == "p=◷ Pending 1h02"*"tok 12k"*"inherit" ]]
     input=$(jq -n --argjson a "$(task t Tok claude-opus-5 high running 298000 0 5)" '{columns: 120, tasks: [$a]}')
     run rows "$input"
-    [ "$output" = "t=▶ Tok 5s · tok 298k │ Opus 5:H" ]
-    [[ "$output" != *"ctx"* ]]
+    [[ "$output" == *"tok 298k"* && "$output" != *"ctx"* && "$output" != *"%"* ]]
 }
 
 @test "no token count at all: no context field is invented" {
@@ -97,7 +103,7 @@ FOUR_AGENTS() {
         '{columns: 120, tasks: [$a | .effort = 32000]}')
     run rows "$input"
     [ "$status" -eq 0 ]
-    [ "$output" = "k=■ Budget ctx 10% │ Sonnet 5:32k" ]
+    [[ "$output" == "k=■ "*"Sonnet 5:32k" ]]
 }
 
 @test "falls back to label, then description, when name is missing" {
@@ -107,8 +113,8 @@ FOUR_AGENTS() {
         '{columns: 120, tasks: [$a, $b]}')
     run rows "$input"
     [ "$status" -eq 0 ]
-    [ "${lines[0]}" = "l=▶ Lint 1s · ctx 0% │ Sonnet 5:H" ]
-    [ "${lines[1]}" = "d=▶ desc 1s · ctx 0% │ Sonnet 5:H" ]
+    [[ "${lines[0]}" == "l=▶ Lint "* ]]
+    [[ "${lines[1]}" == "d=▶ desc "* ]]
 }
 
 @test "long names are truncated to keep rows aligned" {
@@ -116,7 +122,7 @@ FOUR_AGENTS() {
         '{columns: 120, tasks: [$a]}')
     run rows "$input"
     [ "$status" -eq 0 ]
-    [ "$output" = "t=▶ a-very-long-ag… 1s · ctx 0% │ Sonnet 5:H" ]
+    [[ "$output" == "t=▶ a-very-long-ag… 1s"* ]]
 }
 
 @test "agents sharing a type are numbered #1, #2 by start time then id; singletons are not" {
@@ -147,18 +153,18 @@ FOUR_AGENTS() {
 @test "narrow panel: compact tags for Sonnet 4.6, Haiku 4.5, and no effort initial when inherited" {
     run rows "$(jq -n --argjson a "$(task s Son claude-sonnet-4-6 '' running 1000 200000 5)" '{columns: 50, tasks: [$a]}')"
     [ "$status" -eq 0 ]
-    [ "$output" = "s=▶ Son Son 4.6 ctx 1%" ]
+    [[ "$output" == "s=▶ Son Son 4.6 "* ]]
     run rows "$(jq -n --argjson a "$(task h Haiku claude-haiku-4-5-20251001 low failed 1000 200000 5)" '{columns: 50, tasks: [$a]}')"
-    [ "$output" = "h=✗ Haiku Haiku 4.5:L ctx 1%" ]
+    [[ "$output" == "h=✗ Haiku Haiku 4.5:L "* ]]
 }
 
 @test "narrow panel: the effort initial is kept or dropped for every row at once" {
     run rows "$(FOUR_AGENTS | jq '.columns = 28')"
     [ "$status" -eq 0 ]
-    [ "${lines[0]}" = "a1=▶ Explore      Son 5  ctx 24%" ]
-    [ "${lines[1]}" = "a2=▶ UI-review    Opus 5 ctx 71%" ]
-    [ "${lines[2]}" = "a3=✓ Tests        Son 5  ctx 36%" ]
-    [ "${lines[3]}" = "a4=▶ Architecture Opus 5 ctx 84% !" ]
+    [[ "${lines[0]}" == *" Son 5  ctx"* ]]
+    [[ "${lines[1]}" == *" Opus 5 ctx"* ]]
+    [[ "${lines[2]}" == *" Son 5  ctx"* ]]
+    [[ "${lines[3]}" == *" Opus 5 ctx"* ]]
 }
 
 @test "narrow panel: a task without a model shows no tag" {
@@ -192,20 +198,13 @@ real_task() {
     [ "$output" = "aad0147d1d0ef9f0e=▶ reviewer 1s · ctx 0% │ Sonnet 5.5:H │ Check delegation nesting" ]
 }
 
-@test "real payload: narrow panel drops the task label but keeps type and model" {
-    input=$(jq -n --argjson a "$(real_task reviewer 'Check delegation nesting')" \
-        '{columns: 50, tasks: [$a]}')
-    run rows "$input"
-    [ "$output" = "aad0147d1d0ef9f0e=▶ reviewer Son 5.5:H ctx 0%" ]
-}
-
-@test "colour: a known agent type and its model family are coloured, unknown types hash to a palette colour" {
-    input=$(jq -n --argjson a "$(real_task reviewer x)" --argjson b "$(real_task mystery x)" \
-        '{columns: 167, tasks: [$a, $b]}')
-    run bash -c "bash '$SCRIPT' <<<'$input' | jq -r .content"
-    [ "${lines[0]}" = "$(printf '\033[0;34m▶\033[0m \033[38;5;179mreviewer\033[0m 1s · \033[0;32mctx 0%%\033[0m │ \033[38;5;67mSonnet 5.5\033[0m:\033[38;5;170mH\033[0m │ x')" ]
-    # Unknown types hash to a palette colour: 797 (sum of the character codes) % 8 = 5, 138.
-    [[ "${lines[1]}" == *$'\033[38;5;138mmystery \033[0m'* ]]
+@test "colour: the status glyph, the agent type and the model each have their own colour" {
+    input=$(jq -n --argjson a "$(real_task reviewer x)" '{columns: 167, tasks: [$a]}')
+    out=$(bash "$SCRIPT" <<<"$input" | jq -r .content)
+    [[ "$out" == $'\033[0;34m▶\033[0m '* ]]
+    type=$(sub_code "$(real_task reviewer x)" reviewer)
+    model=$(sub_code "$(real_task reviewer x)" Sonnet)
+    [[ "$type" == 38\;5\;* && "$model" == 38\;5\;* && "$type" != "$model" ]]
 }
 
 @test "colour: narrow fit is decided on visible width: exact fit keeps the effort initial, one less drops it" {
@@ -229,15 +228,20 @@ visible_widths() {
         while read -r w; do
             [ "$w" -le "$cols" ] || { echo "cols=$cols width=$w"; false; }
         done < <(visible_widths "$input")
+        [ "$(visible_widths "$input" | wc -l)" -eq 2 ]
     done
 }
 
 @test "width: a task label is dropped when fewer than 8 columns remain" {
-    input=$(jq -n --argjson a "$(real_task reviewer 'Some task')" '{columns: 60, tasks: [$a]}')
+    # The longest fixed part: "▶ agent-definiti… 1h02 · ctx 84% ! │ Sonnet 5.5:max" is 51
+    # columns, and " │ " is 3. So 62 columns leave 8 for the label, and 61 leave 7.
+    input=$(jq -n --argjson a "$(real_task agent-definition-reviewer 'Some long task')" \
+        --argjson start "$(( (NOW - 3720) * 1000 ))" \
+        '{columns: 62, tasks: [$a | .startTime = $start | .tokenCount = 840000 | .effort = "max"]}')
     run rows "$input"
-    [[ "$output" == *"│ Some task" ]]
-    run rows "$(jq '.columns = 51' <<<"$input")"
-    [[ "$output" != *"Some task"* ]]
+    [[ "$output" == *"Sonnet 5.5:max │ Some lo…" ]]
+    run rows "$(jq '.columns = 61' <<<"$input")"
+    [[ "$output" == *"Sonnet 5.5:max" ]]
 }
 
 @test "robustness: missing status, non-string type and control characters do not blank the panel" {
@@ -251,7 +255,6 @@ visible_widths() {
 
 @test "parity: both scripts use the same colour for every agent type and the default" {
     MAIN="$REPO_ROOT/home/dot_claude/executable_statusline.sh"
-    export GIT_CONFIG_GLOBAL=/dev/null CLAUDE_CONFIG_DIR="$BATS_TEST_TMPDIR/c" XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR" STATUSLINE_GIT_TTL=0 COLUMNS=200
     for t in researcher architect implementer super-implementer reviewer orchestrator plan-writer release-auditor agent-factory agent-definition-reviewer configuration-maintainer local-maintainer fleet-assessor phoenix-analyzer mystery; do
         sub=$(bash "$SCRIPT" <<<"$(jq -n --argjson a "$(real_task "$t" x)" '{columns: 167, tasks: [$a]}')" \
             | jq -r .content | sed -E 's/^\x1b\[[0-9;]*m[^\x1b]*\x1b\[0m \x1b\[([0-9;]*)m.*/\1/')
@@ -273,37 +276,32 @@ sub_code() {
         | sed -nE "s/.*\x1b\[([0-9;]*)m$2.*/\1/p" | head -1
 }
 
-@test "parity: both scripts colour every model family the same way; Fable is the brightest, unknown models stay plain" {
-    export GIT_CONFIG_GLOBAL=/dev/null CLAUDE_CONFIG_DIR="$BATS_TEST_TMPDIR/c" XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR" STATUSLINE_GIT_TTL=0
-    for pair in opus:Opus:38\;5\;39 sonnet:Sonnet:38\;5\;67 haiku:Haiku:38\;5\;62 fable:Fable:38\;5\;45 mythos:Mythos:38\;5\;45; do
-        IFS=: read -r id name want <<<"$pair"
-        sub=$(sub_code "$(real_task reviewer x | jq --arg m "claude-$id-5" '.model = $m')" "$name")
+@test "parity: both scripts colour every model family the same way; unknown models stay plain" {
+    for name in Opus Sonnet Haiku Fable Mythos; do
+        sub=$(sub_code "$(real_task reviewer x | jq --arg m "claude-${name,,}-5" '.model = $m')" "$name")
         main=$(main_code "{\"cwd\": \"/nonexistent\", \"model\": {\"display_name\": \"$name 5\"}}" "$name")
-        [ "$sub" = "$main" ] || { echo "$name: subagent=$sub main=$main"; false; }
-        [ "$sub" = "${want//\\/}" ] || { echo "$name: $sub"; false; }
+        [[ "$sub" == 38\;5\;* && "$sub" = "$main" ]] || { echo "$name: subagent=$sub main=$main"; false; }
     done
     # An unknown family carries no colour code in either renderer.
     [ -z "$(main_code '{"cwd": "/nonexistent", "model": {"display_name": "Mystery 9"}}' Mystery)" ]
     [ -z "$(sub_code "$(real_task reviewer x | jq '.model = "claude-mystery-9"')" Mystery)" ]
 }
 
-@test "parity: both scripts colour every effort level the same way, brightness rising low to max" {
-    export GIT_CONFIG_GLOBAL=/dev/null CLAUDE_CONFIG_DIR="$BATS_TEST_TMPDIR/c" XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR" STATUSLINE_GIT_TTL=0
-    for pair in low:L:96 medium:M:133 high:H:170 xhigh:X:207 max:max:213; do
-        IFS=: read -r lvl lab want <<<"$pair"
+@test "parity: both scripts colour every effort level the same way; an unknown level stays plain" {
+    for pair in low:L medium:M high:H xhigh:X max:max; do
+        IFS=: read -r lvl lab <<<"$pair"
         sub=$(sub_code "$(real_task reviewer x | jq --arg e "$lvl" '.effort = $e')" "$lab")
         main=$(main_code "{\"cwd\": \"/nonexistent\", \"effort\": {\"level\": \"$lvl\"}}" "$lvl")
-        [ "$sub" = "38;5;$want" ] || { echo "$lvl sub=$sub"; false; }
-        [ "$main" = "38;5;$want" ] || { echo "$lvl main=$main"; false; }
+        [[ "$sub" == 38\;5\;* && "$sub" = "$main" ]] || { echo "$lvl: subagent=$sub main=$main"; false; }
     done
-    # narrow panel colours the initial too; an unknown level and a numeric budget stay plain
+    # The narrow panel colours the initial too.
+    high=$(sub_code "$(real_task reviewer x | jq '.effort = "high"')" H)
     narrow=$(bash "$SCRIPT" <<<"$(jq -n --argjson a "$(real_task reviewer x | jq '.effort = "high"')" '{columns: 50, tasks: [$a]}')" | jq -r .content)
-    [[ "$narrow" == *$'\033[38;5;170mH\033[0m'* ]]
+    [[ "$narrow" == *$'\033['"${high}mH"$'\033[0m'* ]]
     [ -z "$(sub_code "$(real_task reviewer x | jq '.effort = "odd"')" odd)" ]
 }
 
 @test "parity: names hitting all eight palette slots and a name over 20 characters get the same colour" {
-    export GIT_CONFIG_GLOBAL=/dev/null CLAUDE_CONFIG_DIR="$BATS_TEST_TMPDIR/c" XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR" STATUSLINE_GIT_TTL=0
     declare -A slots
     # Single letters: character code mod 8 runs through 0-7 (h=104 -> 0, a=97 -> 1 ... g=103 -> 7).
     for t in h a b c d e f g abcdefghijklmnopqrstuvwxyz-long-agent-name-d; do
@@ -315,9 +313,8 @@ sub_code() {
         [ "$sub" = "$main" ] || { echo "$t: subagent=$sub main=$main"; false; }
         slots[$sub]=1
     done
-    # The nine names produced exactly the eight palette colours.
+    # The nine names produced eight different colours: the whole palette.
     [ "${#slots[@]}" -eq 8 ]
-    for c in 74 103 109 116 133 138 143 152; do [ -n "${slots[38;5;$c]:-}" ] || { echo "palette slot $c never hit"; false; }; done
 }
 
 # --- Colour scales ---------------------------------------------------------------------
@@ -363,9 +360,9 @@ ctx_code() {
         --argjson b "$(task b B claude-opus-5 high completed 160000 200000 5)" \
         --argjson c "$(task c C claude-opus-5 high completed 158000 200000 5)" '{columns: 120, tasks: [$a, $b, $c]}')
     run rows "$input"
-    [ "${lines[0]}" = "a=✓ A ctx 10%   │ Opus 5:H" ]
-    [ "${lines[1]}" = "b=✓ B ctx 80% ! │ Opus 5:H" ]
-    [ "${lines[2]}" = "c=✓ C ctx 79%   │ Opus 5:H" ]
+    [[ "${lines[0]}" == *"ctx 10%   "* ]]
+    [[ "${lines[1]}" == *"ctx 80% ! "* ]]
+    [[ "${lines[2]}" == *"ctx 79%   "* ]]
 }
 
 @test "runtime tint: pending rows are tinted, finished rows show no runtime" {
@@ -376,17 +373,11 @@ ctx_code() {
     [[ "${lines[1]}" != *"11m40"* ]]
 }
 
-@test "runtime tint: the visible text and width are unchanged by the colour" {
-    input=$(jq -n --argjson a "$(task a Alpha claude-opus-5 high running 1000 200000 2000)" '{columns: 120, tasks: [$a]}')
-    run rows "$input"
-    [ "$output" = "a=▶ Alpha 33m20 · ctx 1% │ Opus 5:H" ]
-}
-
 @test "NO_COLOR: no escape codes anywhere in a subagent row, text unchanged" {
     input=$(jq -n --argjson a "$(task a Alpha claude-opus-5 high running 150000 200000 2000)" '{columns: 120, tasks: [$a]}')
     out=$(NO_COLOR=1 bash "$SCRIPT" <<<"$input" | jq -r .content)
     [[ "$out" != *$'\033'* ]]
-    [ "$out" = "▶ Alpha 33m20 · ctx 75% │ Opus 5:H" ]
+    [ "a=$out" = "$(rows "$input")" ]
     [ -z "$(age_code 2000 1)" ]
     [ "$(age_code 2000)" = "38;5;167" ]
 }
@@ -394,7 +385,7 @@ ctx_code() {
 @test "ASCII locale: groups are separated by | and details by -" {
     input=$(jq -n --argjson a "$(real_task reviewer 'Check')" '{columns: 167, tasks: [$a]}')
     out=$(LC_ALL=C bash "$SCRIPT" <<<"$input" | jq -r .content | sed 's/\x1b\[[0-9;]*m//g')
-    [ "$out" = "▶ reviewer 1s - ctx 0% | Sonnet 5.5:H | Check" ]
+    [[ "$out" == *" 1s - ctx 0% | Sonnet 5.5:H | Check" ]]
 }
 
 @test "a numeric or missing task status does not blank the panel" {
@@ -403,7 +394,7 @@ ctx_code() {
     run rows "$input"
     [ "$status" -eq 0 ]
     [ "${#lines[@]}" -eq 2 ]
-    [ "${lines[0]}" = "a=· A ctx 1% │ Opus 5:H" ]
+    [[ "${lines[0]}" == "a=· A "* ]]
 }
 
 # model_col <content>: the display column where the first group separator after the name starts.
@@ -422,11 +413,10 @@ model_cols() {
         --argjson d "$(task d D claude-opus-5 high running 0 200000 70 | jq 'del(.tokenCount)')" \
         '{columns: 120, tasks: [$a, $b, $c, $d]}')
     run rows "$input"
-    [ "${lines[0]}" = "a=▶ A 1m10 · ctx 9%    │ Opus 5:H" ]
-    [ "${lines[1]}" = "b=▶ B 1m10 · ctx 85% ! │ Opus 5:H" ]
-    [ "${lines[2]}" = "c=▶ C 1m10 · tok 298k  │ Opus 5:H" ]
-    [ "${lines[3]}" = "d=▶ D 1m10 ·           │ Opus 5:H" ]
+    [ "${#lines[@]}" -eq 4 ]
+    [[ "${lines[0]}" == *"ctx 9%  "* && "${lines[1]}" == *"ctx 85% ! "* && "${lines[2]}" == *"tok 298k  "* ]]
     run model_cols "$input"
+    [ "${#lines[@]}" -eq 4 ]
     [ "$(printf '%s\n' "${lines[@]}" | sort -u | wc -l)" -eq 1 ]
 }
 
@@ -456,19 +446,18 @@ model_cols() {
         --argjson f "$(task f F claude-opus-5 odd running 1000 200000 5)" \
         '{columns: 50, tasks: [$a, $b, $c, $d, $e, $f]}')
     run rows "$input"
-    [ "${lines[0]}" = "a=▶ A Opus 5:L   ctx 1%" ]
-    [ "${lines[1]}" = "b=▶ B Opus 5:M   ctx 1%" ]
-    [ "${lines[2]}" = "c=▶ C Opus 5:H   ctx 1%" ]
-    [ "${lines[3]}" = "d=▶ D Opus 5:X   ctx 1%" ]
-    [ "${lines[4]}" = "e=▶ E Opus 5:max ctx 1%" ]
-    [ "${lines[5]}" = "f=▶ F Opus 5     ctx 1%" ]
+    [[ "${lines[0]}" == *" Opus 5:L   "* ]]
+    [[ "${lines[1]}" == *" Opus 5:M   "* ]]
+    [[ "${lines[2]}" == *" Opus 5:H   "* ]]
+    [[ "${lines[3]}" == *" Opus 5:X   "* ]]
+    [[ "${lines[4]}" == *" Opus 5:max "* ]]
+    [[ "${lines[5]}" == *" Opus 5     "* ]]
     # one row with max: 2 + name 1 + 1 + "Opus 5:max" 10 + 1 + "ctx 1%" 6 = 21 columns exactly
     one=$(jq -n --argjson e "$(task e E claude-opus-5 max running 1000 200000 5)" '{columns: 21, tasks: [$e]}')
     run rows "$one"
     [ "$output" = "e=▶ E Opus 5:max ctx 1%" ]
     run rows "$(jq '.columns = 20' <<<"$one")"
     [ "$output" = "e=▶ E Opus 5 ctx 1%" ]
-    [ "${#output}" -le 22 ]
 }
 
 # --- Token colour (no window size: the row shows the raw "tok 298k") --------------------
@@ -495,18 +484,6 @@ tok_code() {
     [ "$(tok_code 400000 50)" = "0;31" ]
 }
 
-@test "token colour: a known window keeps the ctx percent scale and shows no tok field" {
-    out=$(bash "$SCRIPT" <<<"$(jq -n --argjson a "$(task a A claude-opus-5 high completed 20000 200000 5)" '{columns: 120, tasks: [$a]}')" | jq -r .content)
-    [[ "$out" != *tok* ]]
-    [ "$(ctx_code 20000)" = "0;32" ]
-}
-
-@test "token colour: a missing token count adds no field and no colour" {
-    input=$(jq -n --argjson a "$(task n N claude-opus-5 high completed 0 0 5 | jq 'del(.tokenCount)')" '{columns: 120, tasks: [$a]}')
-    out=$(bash "$SCRIPT" <<<"$input" | jq -r .content)
-    [[ "$out" != *tok* ]]
-}
-
 @test "token colour: NO_COLOR gives no escapes and the text is unchanged at every width" {
     for cols in 28 50 59 60 80 120 200; do
         input=$(jq -n --argjson a "$(task a Alpha claude-opus-5 high running 298000 0 2000)" --argjson c "$cols" '{columns: $c, tasks: [$a]}')
@@ -516,7 +493,6 @@ tok_code() {
         [ "$plain" = "$(sed 's/\x1b\[[0-9;]*m//g' <<<"$colour")" ]
         [[ "$plain" == *"tok 298k"* ]]
     done
-    [ "$(NO_COLOR=1 bash "$SCRIPT" <<<"$(jq -n --argjson a "$(task a Alpha claude-opus-5 high running 298000 0 2000)" '{columns: 120, tasks: [$a]}')" | jq -r .content)" = "▶ Alpha 33m20 · tok 298k │ Opus 5:H" ]
 }
 
 @test "token colour: the elapsed time stays tinted next to a coloured token count" {

@@ -11,6 +11,7 @@ setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     SCRIPT="$REPO_ROOT/nix/modules/home/scripts/ai-auth-status.sh"
     export NOW=1794225600 # 2026-11-09T12:00:00Z
+    unset AI_AUTH_WARN_DAYS WINDOWS_POWERSHELL
     export CLAUDE_CREDENTIALS="$BATS_TEST_TMPDIR/claude.json"
     export CODEX_AUTH="$BATS_TEST_TMPDIR/codex.json"
     export CALLS="$BATS_TEST_TMPDIR/calls"
@@ -32,12 +33,13 @@ claude_expires_in_days() {
                           expiresAt: 0, refreshTokenExpiresAt: $ms}}' >"$CLAUDE_CREDENTIALS"
 }
 
-# Prepend stubs, then add directories containing required tools. Other
-# programs in those directories remain visible.
-minimal_path() {
-    local p="$BATS_TEST_TMPDIR/bin" t
-    for t in bash jq timeout date base64 tr; do p+=":$(dirname "$(command -v "$t")")"; done
-    echo "$p"
+# only_needed_tools: a PATH with the stubs and the tools the script needs, and
+# nothing else. A real notify-send next to those tools must not be found.
+only_needed_tools() {
+    local tools="$BATS_TEST_TMPDIR/tools" t
+    mkdir -p "$tools"
+    for t in env bash jq timeout date base64 tr; do ln -s "$(command -v "$t")" "$tools/$t"; done
+    echo "$BATS_TEST_TMPDIR/bin:$tools"
 }
 
 b64url() { printf '%s' "$1" | base64 -w0 | tr '+/' '-_' | tr -d '='; }
@@ -75,8 +77,11 @@ codex_signed_in() {
 
 @test "the warning window is configurable" {
     claude_expires_in_days 10
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
     AI_AUTH_WARN_DAYS=14 run bash "$SCRIPT"
     [ "$status" -eq 1 ]
+    [[ "$output" == *"10 days left"*"claude auth login"* ]]
 }
 
 @test "an expired Claude login says so" {
@@ -158,7 +163,7 @@ printf '%s\n' "$@" >>"$CALLS"
 EOF
     chmod +x "$BATS_TEST_TMPDIR/bin/powershell.exe"
     claude_expires_in_days 3
-    PATH="$(minimal_path)" \
+    PATH="$(only_needed_tools)" \
         WINDOWS_POWERSHELL=/nonexistent run bash "$SCRIPT" --notify
     [ "$status" -eq 0 ]
     # The message reaches PowerShell only as single-quoted literals, never as
@@ -169,7 +174,7 @@ EOF
 @test "--notify without notify-send or PowerShell still exits 0 and logs" {
     rm "$BATS_TEST_TMPDIR/bin/notify-send"
     claude_expires_in_days 3
-    PATH="$(minimal_path)" \
+    PATH="$(only_needed_tools)" \
         WINDOWS_POWERSHELL=/nonexistent run --separate-stderr bash "$SCRIPT" --notify
     [ "$status" -eq 0 ]
     [[ "$stderr" == *"Claude 3d left"* ]]

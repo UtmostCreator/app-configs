@@ -37,6 +37,7 @@ case "$cmd" in
     echo "start $unit" >>"$CALLS"
     case " ${FAIL_START:-} " in *" $unit "*) exit 1 ;; esac
     echo active >"$STATE_DIR/$unit" ;;
+  *) echo "systemctl stub: unexpected call: $*" >&2; exit 64 ;;
 esac
 EOF
     cat >"$BATS_TEST_TMPDIR/bin/notify-send" <<'EOF'
@@ -120,9 +121,11 @@ enable_project() {
     [ -z "$output" ]
 }
 
-@test "rejects unknown arguments" {
+@test "watchdog: an unknown argument -> exit 2, nothing is started" {
+    enable_project app-configs
     run bash "$SCRIPT" --bogus
     [ "$status" -eq 2 ]
+    [ ! -s "$CALLS" ]
 }
 
 @test "nix: timer every 5 minutes, --notify service, post-switch activation step" {

@@ -1,13 +1,21 @@
 #!/usr/bin/env bats
 
+bats_require_minimum_version 1.5.0
+
 setup() {
     SCRIPT="$BATS_TEST_DIRNAME/../../home/dot_local/bin/executable_reindex-cbm"
     export PICKER_ROWS="$BATS_TEST_TMPDIR/rows" PICKER_ARGS="$BATS_TEST_TMPDIR/args"
-    export PROJECTS="$BATS_TEST_TMPDIR/projects"
+    export PROJECTS="$BATS_TEST_TMPDIR/projects" INDEXED="$BATS_TEST_TMPDIR/indexed"
+    : >"$INDEXED"
     mkdir -p "$BATS_TEST_TMPDIR/bin" "$PROJECTS/aaa" "$PROJECTS/parent/child project/src" "$PROJECTS/parent-other"
     cat >"$BATS_TEST_TMPDIR/bin/codebase-memory-mcp" <<'STUB'
 #!/usr/bin/env bash
-[[ "$*" == *list_projects* ]] || exit 9
+if [[ "$*" == *index_repository* ]]; then
+    printf '%s\n' "${*: -1}" >>"$INDEXED"
+    [[ "${*: -1}" != "${FAIL_INDEX:-}" ]]
+    exit
+fi
+[[ "$*" == *list_projects* ]] || { echo "codebase-memory-mcp stub: unexpected call: $*" >&2; exit 64; }
 jq -n --arg dir "$PROJECTS" '{
     content: [{text: ({has_more: false, returned: 3,
     projects: (["parent", "aaa", "parent/child project"] | map({root_path: ($dir + "/" + .)}))} | tojson)}]
@@ -46,6 +54,22 @@ STUB
     run bash "$SCRIPT" --dry-run
     [ "$status" -eq 0 ]
     [ "$(head -n 1 "$PICKER_ROWS")" = "$PROJECTS/parent/child project" ]
+}
+
+@test "reindex-cbm: one repository fails -> the others are still indexed, exit 1, and the failed one is named" {
+    FAIL_INDEX="$PROJECTS/aaa" run --separate-stderr bash "$SCRIPT" --all
+    [ "$status" -eq 1 ]
+    [ "$(cat "$INDEXED")" = "$PROJECTS/aaa
+$PROJECTS/parent
+$PROJECTS/parent/child project" ]
+    [[ "$stderr" == *"Failed updates (1):"*"$PROJECTS/aaa"* ]]
+}
+
+@test "reindex-cbm: the picker is closed without a choice -> nothing is indexed" {
+    printf '#!/usr/bin/env bash\ncat >/dev/null\nexit 130\n' >"$BATS_TEST_TMPDIR/bin/fzf"
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ ! -s "$INDEXED" ]
 }
 
 @test "an index without projects is not a parse error" {

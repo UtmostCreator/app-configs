@@ -18,7 +18,8 @@ render() {
     local data
     data=$(printf '{"name":"Test","email":"test@example.com","signingKey":"","hostProfile":"%s","gui":%s,"chezmoi":{"os":"%s"}}' \
         "$2" "$3" "$1")
-    chezmoi execute-template --config "$CONFIG" --source "$BATS_TEST_TMPDIR/source" \
+    env -u APP_CONFIGS_SELECTION_DIR HOME="$BATS_TEST_TMPDIR" XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" \
+        chezmoi execute-template --config "$CONFIG" --source "$BATS_TEST_TMPDIR/source" \
         --override-data "$data" <"$IGNORE"
 }
 
@@ -37,6 +38,7 @@ has() { grep -qxF -- "$1" <<<"$output"; }
 @test "colima ignore: macOS deploys ~/.colima" {
     run render darwin macos true
     [ "$status" -eq 0 ]
+    has "README.md"    # the list was rendered
     rendered="$output"
     run grep -cxF -e ".colima" -e ".colima/**" <<<"$rendered"
     [ "$output" = 0 ]

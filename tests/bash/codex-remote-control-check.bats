@@ -27,6 +27,7 @@ setup() {
     export CALLS="$BASE/calls"
     export STATUS_JSON="$BASE/status.json"
     export NOW=1000000
+    unset CODEX_RC_FULL_CHECK_HOURS CODEX_RC_NO_PAIR
     STATE="$XDG_STATE_HOME/codex-remote-control"
     mkdir -p "$CODEX_HOME/app-server-daemon" "$CODEX_HOME/app-server-control" \
         "$CODEX_RC_PROC/4242" "$CODEX_RC_PROC/sys/kernel/random" "$BASE/bin" "$BASE/sock"
@@ -50,6 +51,7 @@ echo "codex $*" >>"$CALLS"
 case "$2" in
   start) cat "$STATUS_JSON"; exit "${START_RC:-0}" ;;
   pair) echo "PAIR-1234" ;;
+  *) echo "codex stub: unexpected call: $*" >&2; exit 64 ;;
 esac
 EOF
     cat >"$BASE/bin/systemctl" <<'EOF'
@@ -204,9 +206,11 @@ recent_full_check() {
     [ "$(calls 'remote-control pair')" -eq 0 ]
 }
 
-@test "rejects unknown arguments" {
+@test "codex check: an unknown argument -> exit 2, nothing is started" {
+    rm "$CODEX_RC_PROC/4242/stat"
     run bash "$SCRIPT" --bogus
     [ "$status" -eq 2 ]
+    [ ! -s "$CALLS" ]
 }
 
 @test "nix: 10-minute calendar timer, --notify service, takeover, post-switch step" {

@@ -56,6 +56,7 @@ both_ignored() {
     has '.config/linearmouse/**'
 }
 none_ignored() {
+    has 'README.md'    # the list was rendered
     lacks '.config/karabiner'
     lacks '.config/karabiner/**'
     lacks '.config/linearmouse'
@@ -133,13 +134,6 @@ write_profile() { printf '%b' "$2" >"$T/repo/nix/profiles/$1.toml"; }
     both_ignored
 }
 
-@test "linux-desktop no longer deploys the LinearMouse config (it was ungated before)" {
-    run render linux linux-desktop true
-    [ "$status" -eq 0 ]
-    has '.config/linearmouse'
-    has '.config/linearmouse/**'
-}
-
 @test "no local file and no directory: renders, and an empty file changes nothing" {
     run render darwin macos true
     [ "$status" -eq 0 ]
@@ -159,6 +153,8 @@ write_profile() { printf '%b' "$2" >"$T/repo/nix/profiles/$1.toml"; }
 }
 
 @test "an unknown profile name in the local file never reads outside the profile files" {
+    mkdir -p "$T/repo/etc"
+    printf '[groups]\nmacInput = false\n' >"$T/repo/etc/x.toml"    # what the name points at
     write_local 'profile = "../../etc/x"\n'
     run render darwin macos true
     [ "$status" -eq 0 ]

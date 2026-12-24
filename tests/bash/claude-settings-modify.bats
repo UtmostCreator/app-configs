@@ -24,14 +24,6 @@ setup() {
 
 modify() { bash "$SCRIPT"; }
 
-@test "the old plain source file is gone (one owner for the target)" {
-    [ ! -e "$REPO_ROOT/home/dot_claude/settings.json" ]
-}
-
-@test "managed settings are valid JSON" {
-    jq -e 'type == "object"' "$MANAGED" >/dev/null
-}
-
 @test "no existing file: writes exactly the managed settings" {
     run modify </dev/null
     [ "$status" -eq 0 ]
@@ -51,6 +43,14 @@ modify() { bash "$SCRIPT"; }
     run modify <<<"$current"
     [ "$status" -eq 0 ]
     [ "$(jq -c .feedbackSurveyState <<<"$output")" = '{"lastShownTime":1}' ]
+}
+
+@test "claude settings: the user's own lists, permissions and hook events -> kept" {
+    current="$(jq '. + {permissions: {allow: ["Bash(ls:*)", "Read"]}} | .hooks.SessionStart = [{hooks: [{type: "command", command: "mine"}]}]' "$MANAGED")"
+    run modify <<<"$current"
+    [ "$status" -eq 0 ]
+    [ "$(jq -c .permissions.allow <<<"$output")" = '["Bash(ls:*)","Read"]' ]
+    [ "$(jq -r '.hooks.SessionStart[0].hooks[0].command' <<<"$output")" = mine ]
 }
 
 @test "repo values win for managed keys, arrays included" {

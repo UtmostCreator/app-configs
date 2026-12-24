@@ -11,6 +11,8 @@
 #
 # Run:  bats tests/bash/vscode-settings-modify.bats
 
+bats_require_minimum_version 1.5.0
+
 setup() {
     command -v chezmoi >/dev/null || skip "chezmoi not installed"
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -20,20 +22,30 @@ setup() {
     MINIMAL="$REPO_ROOT/home/.chezmoitemplates/vscode/settings.minimal.json"
     [ -f "$LINUX_TMPL" ]
     [ -f "$MAC_TMPL" ]
-    printf '{}\n' >"$BATS_TEST_TMPDIR/chezmoi.json"
-    render full >"$BATS_TEST_TMPDIR/full.sh"
-    render minimal >"$BATS_TEST_TMPDIR/minimal.sh"
-    SCRIPT="$BATS_TEST_TMPDIR/full.sh"
+    SCRIPT="$BATS_FILE_TMPDIR/full.sh"
+    MINIMAL_SCRIPT="$BATS_FILE_TMPDIR/minimal.sh"
+    FULL_JSON="$(<"$BATS_FILE_TMPDIR/full.json")"
+    [ -n "$FULL_JSON" ]
+}
+
+# Rendered once: no test changes these files.
+setup_file() {
+    command -v chezmoi >/dev/null || return 0
+    REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+    LINUX_TMPL="$REPO_ROOT/home/dot_config/Code/User/modify_settings.json.tmpl"
+    printf '{}\n' >"$BATS_FILE_TMPDIR/chezmoi.json"
+    render full >"$BATS_FILE_TMPDIR/full.sh"
+    render minimal >"$BATS_FILE_TMPDIR/minimal.sh"
     # The repo's full settings as strict JSON: an empty object merged with them.
-    FULL_JSON="$(bash "$SCRIPT" <<<'{}')"
+    bash "$BATS_FILE_TMPDIR/full.sh" <<<'{}' >"$BATS_FILE_TMPDIR/full.json"
 }
 
 # render full|minimal [template]: the rendered modify script.
 render() {
     local minimal=false tmpl="${2:-$LINUX_TMPL}"
     [ "$1" = minimal ] && minimal=true
-    chezmoi --config "$BATS_TEST_TMPDIR/chezmoi.json" \
-        --persistent-state "$BATS_TEST_TMPDIR/state.boltdb" \
+    chezmoi --config "$BATS_FILE_TMPDIR/chezmoi.json" \
+        --persistent-state "$BATS_FILE_TMPDIR/state.boltdb" \
         --source "$REPO_ROOT/home" \
         --override-data "{\"minimal\":$minimal}" \
         execute-template <"$tmpl"
@@ -47,19 +59,19 @@ modify() { bash "$SCRIPT"; }
 }
 
 @test "Linux and macOS render the same script" {
-    [ "$(render full "$MAC_TMPL")" = "$(cat "$BATS_TEST_TMPDIR/full.sh")" ]
-    [ "$(render minimal "$MAC_TMPL")" = "$(cat "$BATS_TEST_TMPDIR/minimal.sh")" ]
+    [ "$(render full "$MAC_TMPL")" = "$(cat "$SCRIPT")" ]
+    [ "$(render minimal "$MAC_TMPL")" = "$(cat "$MINIMAL_SCRIPT")" ]
 }
 
 @test "rendered script passes bash -n" {
-    bash -n "$BATS_TEST_TMPDIR/full.sh"
-    bash -n "$BATS_TEST_TMPDIR/minimal.sh"
+    bash -n "$SCRIPT"
+    bash -n "$MINIMAL_SCRIPT"
 }
 
 @test "both repo templates parse as JSONC into a full object" {
     [ "$(jq length <<<"$FULL_JSON")" -gt 50 ]
     [ "$(jq -r '."editor.minimap.enabled"' <<<"$FULL_JSON")" = true ]
-    [ "$(bash "$BATS_TEST_TMPDIR/minimal.sh" <<<'{}' | jq -c '."files.eol"')" = '"\n"' ]
+    [ "$(bash "$MINIMAL_SCRIPT" <<<'{}' | jq -c '."files.eol"')" = '"\n"' ]
 }
 
 @test "no existing file: writes the repo template, comments and all" {
@@ -69,7 +81,7 @@ modify() { bash "$SCRIPT"; }
 }
 
 @test "minimal vs full: the minimal data key picks the minimal template" {
-    run bash "$BATS_TEST_TMPDIR/minimal.sh" </dev/null
+    run bash "$MINIMAL_SCRIPT" </dev/null
     [ "$status" -eq 0 ]
     [ "$output" = "$(cat "$MINIMAL")" ]
     [ "$output" != "$(cat "$FULL")" ]
@@ -81,6 +93,13 @@ modify() { bash "$SCRIPT"; }
     [ "$status" -eq 0 ]
     [ "$(jq -r '."zz.user.theme"' <<<"$output")" = Solarized ]
     [ "$(jq -r '."zz.user.flag"' <<<"$output")" = true ]
+}
+
+@test "vscode settings: the user's own list and an entry inside a repo object -> kept" {
+    run modify <<<'{"zz.user.list": ["a", "b"], "search.exclude": {"**/mine": true}}'
+    [ "$status" -eq 0 ]
+    [ "$(jq -c '."zz.user.list"' <<<"$output")" = '["a","b"]' ]
+    [ "$(jq '."search.exclude" | ."**/mine" and length > 1' <<<"$output")" = true ]
 }
 
 @test "repo values win for managed keys" {
@@ -159,9 +178,10 @@ modify() { bash "$SCRIPT"; }
 @test "without jq an existing file is left unchanged" {
     mkdir -p "$BATS_TEST_TMPDIR/bin"
     for t in bash cat mktemp rm awk grep; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/bin/$t"; done
-    run env PATH="$BATS_TEST_TMPDIR/bin" bash "$SCRIPT" <<<'{"extra": 1}'
+    run --separate-stderr env PATH="$BATS_TEST_TMPDIR/bin" bash "$SCRIPT" <<<'{"extra": 1}'
     [ "$status" -eq 0 ]
-    [[ "$output" == *'{"extra": 1}'* ]]
+    [ "$output" = '{"extra": 1}' ]
+    [[ "$stderr" == *"jq not found; left unchanged"* ]]
 }
 
 @test "without jq and no file yet the repo template is written" {

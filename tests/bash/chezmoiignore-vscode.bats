@@ -21,7 +21,8 @@ render() {
     local data
     data=$(printf '{"name":"Test","email":"test@example.com","signingKey":"","hostProfile":"%s","gui":%s,"chezmoi":{"os":"%s"}}' \
         "$2" "$3" "$1")
-    chezmoi execute-template \
+    env -u APP_CONFIGS_SELECTION_DIR HOME="$BATS_TEST_TMPDIR" XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" \
+        chezmoi execute-template \
         --config "$CONFIG" \
         --source "$BATS_TEST_TMPDIR/source" \
         --override-data "$data" <"$IGNORE"
@@ -47,6 +48,7 @@ lacks() {
 @test "linux-desktop keeps ~/.config/Code (native Linux VS Code)" {
     run render linux linux-desktop true
     [ "$status" -eq 0 ]
+    has 'README.md'    # the list was rendered
     lacks '.config/Code'
     lacks '.config/Code/**'
 }

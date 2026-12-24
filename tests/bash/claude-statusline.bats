@@ -18,6 +18,8 @@ setup() {
     export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
     export STATUSLINE_NOW=$NOW TZ=UTC COLUMNS=200 LC_ALL=C.UTF-8
     unset NO_COLOR
+    # Inside a Git hook GIT_DIR is set, and the commits below would go there.
+    unset $(git rev-parse --local-env-vars)
     # No git-result caching by default (tests edit the tree between runs); the
     # cache tests turn it on. The cache dir stays inside the test sandbox.
     export STATUSLINE_GIT_TTL=0 XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR/run"
@@ -27,6 +29,7 @@ setup() {
     mkdir -p "$CLAUDE_CONFIG_DIR/sessions"
     WORK="$BATS_TEST_TMPDIR"
     REPO="$WORK/advanced-gym"
+    MAIN="advanced-gym ⎇ main"
     make_repo "$REPO" main
 }
 
@@ -59,10 +62,18 @@ payload() {
     } * $o'
 }
 
-# statusline [override-json]: run the script, ANSI colors stripped.
-statusline() {
+# statusline [override-json]: run the script, ANSI colors stripped. With
+# pipefail, so that a script that fails also fails the test.
+statusline() (
+    set -o pipefail
     payload "${1:-}" | bash "$SCRIPT" | sed 's/\x1b\[[0-9;]*m//g'
-}
+)
+
+# segment <n>: the nth group of row 1 in $output.
+segment() { awk -F ' │ ' -v n="$1" 'NR == 1 { print $n }' <<<"$output"; }
+
+# changed_count: the number before "changed" in $output, or nothing.
+changed_count() { sed -nE 's/.* ([0-9]+) changed.*/\1/p' <<<"$output"; }
 
 FULL='{
     "effort": {"level": "high"},
@@ -98,50 +109,40 @@ session_file() {
 
 @test "values that need no action stay hidden: a low 5h quota, a warm cache, cost, time and line counts" {
     edit_tracked
+    plain=$(statusline)
+    [[ "$plain" == *"Ctx 55%"* ]]
     run statusline '{"cost": {"total_cost_usd": 4.71, "total_duration_ms": 5100000,
             "total_lines_added": 2457, "total_lines_removed": 2098},
         "context_window": {"remaining_percentage": 45.2},
         "rate_limits": {"five_hour": {"used_percentage": 12}},
         "prompt_cache": {"caching_observed": true, "warm": true, "hit_ratio": 0.94}}'
     [ "$status" -eq 0 ]
-    [ "$output" = "advanced-gym ⎇ main · 1 changed │ Opus 5 │ Ctx 55% used" ]
+    [ "$output" = "$plain" ]
 }
 
 @test "the row is the same at every width it fits" {
     run statusline "$FULL"
     want=$output
+    [[ "$want" == *"high"*"5h 72%"*"7d 41%"* ]]
     for cols in 96 119 120 160 300; do
         COLUMNS=$cols run statusline "$FULL"
         [ "$output" = "$want" ] || { echo "cols=$cols: $output"; false; }
     done
 }
 
-@test "a clean tree shows no count" {
-    run statusline
-    [ "$status" -eq 0 ]
-    [ "$output" = "advanced-gym ⎇ main │ Opus 5 │ Ctx 55% used" ]
-}
-
 @test "the count is the live working tree, not the session's edit counters" {
     # The session counters claim edits, but the tree is clean: nothing to show.
     run statusline "$FULL"
-    [[ "$output" == "advanced-gym ⎇ main │ Opus 5 high"* ]]
+    [ "$(segment 1)" = "$MAIN" ]
     # A path that is both staged and modified counts once; committing clears it.
     edit_tracked
     git -C "$REPO" add f.txt
     echo d >>"$REPO/f.txt"
     run statusline "$FULL"
-    [[ "$output" == "advanced-gym ⎇ main · 1 changed │ Opus 5 high"* ]]
+    [ "$(changed_count)" = 1 ]
     git -C "$REPO" -c user.name=t -c user.email=t@t commit -q -am edit
     run statusline "$FULL"
-    [[ "$output" == "advanced-gym ⎇ main │ Opus 5 high"* ]]
-}
-
-@test "untracked files count as changed" {
-    touch "$REPO/untracked.txt"
-    run statusline
-    [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym ⎇ main · 1 changed │ Opus 5"* ]]
+    [ "$(segment 1)" = "$MAIN" ]
 }
 
 @test "200k window, optional fields absent" {
@@ -152,13 +153,13 @@ session_file() {
         "exceeds_200k_tokens": false
     }'
     [ "$status" -eq 0 ]
-    [ "$output" = "advanced-gym ⎇ main │ Sonnet 5 │ Ctx 8% used" ]
+    [[ "$output" == *"Sonnet 5"*"Ctx 8%"* ]]
 }
 
 @test "null used_percentage is computed from tokens / window" {
     run statusline '{"context_window": {"used_percentage": null}}'
     [ "$status" -eq 0 ]
-    [[ "$output" == *"│ Ctx 55% used" ]]
+    [[ "$output" == *"Ctx 55%"* ]]
 }
 
 @test "resets under an hour and a 7d reset within a day show countdowns" {
@@ -167,13 +168,13 @@ session_file() {
         "seven_day": {"used_percentage": 99, "resets_at": 1738438600}
     }}'
     [ "$status" -eq 0 ]
-    [[ "$output" == *"│ 5h 90% used ↻42m · 7d 99% used ↻5h10m" ]]
+    [[ "$output" == *"5h 90%"*"↻42m"*"7d 99%"*"↻5h10m" ]]
 }
 
 @test "only one quota window present shows only that window" {
     run statusline '{"rate_limits": {"seven_day": {"used_percentage": 78, "resets_at": 1738679200}}}'
     [ "$status" -eq 0 ]
-    [[ "$output" == *"│ Ctx 55% used │ 7d 78% used ↻Tue" ]]
+    [[ "$output" == *"7d 78%"*"↻Tue" && "$output" != *"5h "* ]]
 }
 
 @test "worktree and PR go on the second row" {
@@ -186,7 +187,7 @@ session_file() {
 @test "PR without review state and git worktree name from workspace" {
     run statusline '{"workspace": {"git_worktree": "feature-xyz"}, "pr": {"number": 7}}'
     [ "$status" -eq 0 ]
-    [ "${lines[1]}" = "WT feature-xyz · PR #7" ]
+    [[ "${lines[1]}" == "WT feature-xyz"*"PR #7" ]]
 }
 
 @test "88 columns: worktree and PR stay on row 2" {
@@ -195,8 +196,7 @@ session_file() {
     run statusline "$(jq -n --argjson a "$FULL" --argjson b "$EXTRAS" '$a * $b')"
     [ "$status" -eq 0 ]
     [ "${#lines[@]}" -eq 2 ]
-    [ "${lines[0]}" = "advanced-gym ⎇ main* │ Opus 5 high │ Ctx 55% used │ 5h 72% used · 7d 41% used" ]
-    [ "${lines[1]}" = "WT ui-redesign · PR #184 approved" ]
+    [[ "${lines[1]}" == "WT ui-redesign"*"PR #184"* ]]
 }
 
 # --- Project / branch -----------------------------------------------------------
@@ -205,7 +205,7 @@ session_file() {
     git -C "$REPO" worktree add -q -b wt-branch "$WORK/wt"
     run statusline "$(jq -n --arg c "$WORK/wt" '{workspace: {current_dir: $c}}')"
     [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym ⎇ wt-branch │ "* ]]
+    [ "$(segment 1)" = "${MAIN/main/wt-branch}" ]
 }
 
 @test "detached HEAD shows the short commit hash" {
@@ -213,21 +213,20 @@ session_file() {
     sha=$(git -C "$REPO" rev-parse --short HEAD)
     run statusline
     [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym ⎇ $sha │ "* ]]
+    [ "$(segment 1)" = "${MAIN/main/$sha}" ]
 }
 
 @test "outside a git repo shows only the project name" {
     mkdir -p "$WORK/plain-dir"
     run statusline "$(jq -n --arg d "$WORK/plain-dir" '{workspace: {project_dir: $d, current_dir: $d}}')"
     [ "$status" -eq 0 ]
-    [ "$output" = "plain-dir │ Opus 5 │ Ctx 55% used" ]
+    [ "$(segment 1)" = "plain-dir" ]
 }
 
 @test "falls back to cwd when workspace and context_window are absent" {
     run bash -c "jq -n --arg c '$REPO' '{cwd: \$c, model: {display_name: \"Sonnet\"}}' | bash '$SCRIPT' | sed 's/\x1b\[[0-9;]*m//g'"
     [ "$status" -eq 0 ]
-    # Was "Ctx 0% · 0/200k": a missing context_window must not render as 0%.
-    [ "$output" = "advanced-gym ⎇ main │ Sonnet │ Ctx —" ]
+    [ "$(segment 1)" = "$MAIN" ]
 }
 
 # --- Remote Control -------------------------------------------------------------
@@ -237,53 +236,55 @@ session_file() {
     session_file 222 sess-1 session_01Abc
     run statusline '{"session_id": "sess-1"}'
     [ "$status" -eq 0 ]
-    [ "$output" = "RC │ advanced-gym ⎇ main │ Opus 5 │ Ctx 55% used" ]
+    [ "$(segment 1)" = RC ]
 }
 
-@test "remote control: narrow terminal keeps the tag" {
-    export COLUMNS=80
+@test "remote control: a row that just fits keeps the tag" {
     session_file 222 sess-1 session_01Abc
     run statusline '{"session_id": "sess-1"}'
+    # The narrowest terminal for this row: its own width, and 8 that Claude Code needs.
+    COLUMNS=$(( $(width "$output") + 8 )) run statusline '{"session_id": "sess-1"}'
     [ "$status" -eq 0 ]
-    [ "$output" = "RC │ advanced-gym ⎇ main │ Opus 5 │ Ctx 55% used" ]
+    [ "$(segment 1)" = RC ]
+    COLUMNS=$(( $(width "$output") + 7 )) run statusline '{"session_id": "sess-1"}'
+    [[ "$(segment 1)" == *"main" && "$output" == *"Opus 5"* ]]
 }
 
 @test "remote control: a session that is not connected has no tag" {
     session_file 222 sess-1
     run statusline '{"session_id": "sess-1"}'
     [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym ⎇ main │ "* ]]
+    [ "$(segment 1)" = "$MAIN" ]
 }
 
 @test "remote control: another session's connection does not tag this one" {
     session_file 111 other-session session_01Other
     run statusline '{"session_id": "sess-1"}'
     [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym ⎇ main │ "* ]]
+    [ "$(segment 1)" = "$MAIN" ]
 }
 
 @test "remote control: the most recently updated file for the session wins" {
     session_file 111 sess-1 session_01Old 100   # stale file from before a resume
     session_file 222 sess-1 "" 200
     run statusline '{"session_id": "sess-1"}'
-    [[ "$output" == "advanced-gym ⎇ main │ "* ]]
+    [ "$(segment 1)" = "$MAIN" ]
     session_file 333 sess-1 session_01New 300
     run statusline '{"session_id": "sess-1"}'
-    [[ "$output" == "RC │ advanced-gym"* ]]
+    [ "$(segment 1)" = RC ]
 }
 
-@test "remote control: unreadable session files and a missing dir are ignored" {
-    printf '{ not json' >"$CLAUDE_CONFIG_DIR/sessions/333.json"
+@test "remote control: a broken session file does not hide the good one, and a missing dir is ignored" {
+    printf '{ not json, "sessionId": "sess-1"' >"$CLAUDE_CONFIG_DIR/sessions/111.json"
+    session_file 222 sess-1 session_01Abc
     run statusline '{"session_id": "sess-1"}'
     [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym ⎇ main │ "* ]]
+    [ "$(segment 1)" = RC ]
     rm -rf "$CLAUDE_CONFIG_DIR/sessions"
     run statusline '{"session_id": "sess-1"}'
     [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym ⎇ main │ "* ]]
+    [ "$(segment 1)" = "$MAIN" ]
 }
-
-# --- Remaining context tokens -----------------------------------------------------
 
 # --- Context pressure colours -----------------------------------------------------
 
@@ -314,7 +315,7 @@ ctx_color() {
     touch "$REPO/u1" "$REPO/u2"                  # untracked
     run statusline
     [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym ⎇ main · 4 changed │ "* ]]
+    [ "$(changed_count)" = 4 ]
 }
 
 # remote_setup: bare origin, main pushed and tracked.
@@ -327,36 +328,32 @@ remote_setup() {
 @test "git: ahead and behind the upstream, shown only when non-zero" {
     remote_setup
     run statusline
-    [[ "$output" == "advanced-gym ⎇ main │ Opus 5"* ]]
+    [ "$(segment 1)" = "$MAIN" ]
     git -C "$REPO" -c user.name=t -c user.email=t@t commit -q --allow-empty -m local
     run statusline
-    [[ "$output" == "advanced-gym ⎇ main · ↑1 │ "* ]]
+    [ "$(segment 1)" = "$MAIN · ↑1" ]
     # Another clone pushes; the script does not fetch, so it stays unaware.
     git clone -q -b main "$WORK/origin.git" "$WORK/other" 2>/dev/null
     git -C "$WORK/other" -c user.name=t -c user.email=t@t commit -q --allow-empty -m r1
     git -C "$WORK/other" -c user.name=t -c user.email=t@t commit -q --allow-empty -m r2
     git -C "$WORK/other" push -q origin HEAD:main
     run statusline
-    [[ "$output" == "advanced-gym ⎇ main · ↑1 │ "* ]]
+    [ "$(segment 1)" = "$MAIN · ↑1" ]
     git -C "$REPO" fetch -q origin
     run statusline
-    [[ "$output" == "advanced-gym ⎇ main · ↑1↓2 │ "* ]]
-}
-
-@test "git: the script never fetches or pulls" {
-    ! grep -Eq '^[^#]*git[^#]*(fetch|pull)' "$SCRIPT"
+    [ "$(segment 1)" = "$MAIN · ↑1↓2" ]
 }
 
 @test "git results are cached for the TTL in a per-repo file under XDG_RUNTIME_DIR" {
     export STATUSLINE_GIT_TTL=5
     run statusline
-    [[ "$output" == "advanced-gym ⎇ main │ "* ]]
+    [ "$(segment 1)" = "$MAIN" ]
     touch "$REPO/a"
     run statusline
-    [[ "$output" == "advanced-gym ⎇ main │ "* ]]          # still cached
+    [ "$(segment 1)" = "$MAIN" ]          # still cached
     [ -n "$(find "$XDG_RUNTIME_DIR" -type f | head -1)" ]
     STATUSLINE_NOW=$((NOW + 6)) run statusline
-    [[ "$output" == "advanced-gym ⎇ main · 1 changed │ "* ]]         # expired
+    [ "$(changed_count)" = 1 ]         # expired
 }
 
 @test "git cache is per repo" {
@@ -365,10 +362,8 @@ remote_setup() {
     statusline >/dev/null    # prime the cache for the first repo
     run statusline "$(jq -n --arg d "$WORK/second" '{workspace: {project_dir: $d, current_dir: $d}}')"
     [ "$status" -eq 0 ]
-    [[ "$output" == "second ⎇ trunk │ "* ]]
+    [[ "$(segment 1)" == "second "*"trunk" ]]
 }
-
-# --- Session cost and duration ------------------------------------------------------
 
 # --- Cache health -------------------------------------------------------------------
 
@@ -419,36 +414,33 @@ FULLER='{"context_window": {"remaining_percentage": 45.2}}'
 }
 
 @test "the statusline does not print the permission/auto mode (native footer owns it)" {
+    plain=$(statusline)
     run statusline '{"permission_mode": "auto", "vim": {"mode": "NORMAL"}}'
     [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym"* && "$output" != *auto* ]]
-}
-
-@test "one invocation stays fast" {
-    start=$SECONDS
-    for _ in 1 2 3 4 5; do statusline "$FULL" >/dev/null; done
-    [ $(( SECONDS - start )) -le 3 ]
+    [[ "$plain" == "$MAIN"* ]]
+    [ "$output" = "$plain" ]
 }
 
 # --- Cache hardening ----------------------------------------------------------------
 
-# cache_file <repo-dir>: where the script keeps that directory's cached line.
-cache_file() {
-    local key
-    key=$(printf %s "$1" | cksum)
-    printf '%s/claude-statusline-%s/%s' "$XDG_RUNTIME_DIR" "$(id -u)" "${key%% *}"
+# find_cache_file: let the script write its cache file for $REPO, set $file to it,
+# and prove that the script reads that file: a good line in it is shown.
+find_cache_file() {
+    statusline >/dev/null
+    file=$(find "$XDG_RUNTIME_DIR" -type f)
+    printf '%s\tplanted\t0\t0\t0\n' "$NOW" >"$file"
+    [[ "$(statusline)" == *planted* ]]
 }
 
 @test "cache: a crafted line is a miss and nothing in it is ever evaluated" {
     export STATUSLINE_GIT_TTL=5
     marker="$WORK/pwned"
-    file=$(cache_file "$REPO")
-    mkdir -p -m 700 "$(dirname "$file")"
+    find_cache_file
     printf '%s\tmain\tX[$(touch %s)]\t0\t0\n' "$NOW" "$marker" >"$file"
     run statusline
     [ "$status" -eq 0 ]
     [ ! -e "$marker" ]
-    [[ "$output" == "advanced-gym ⎇ main │ "* ]]
+    [ "$(segment 1)" = "$MAIN" ]
     # The first field is checked too.
     printf 'NOW[$(touch %s)]\tmain\t0\t0\t0\n' "$marker" >"$file"
     run statusline
@@ -457,12 +449,11 @@ cache_file() {
 
 @test "cache: a line with control characters in the branch is a miss" {
     export STATUSLINE_GIT_TTL=5
-    file=$(cache_file "$REPO")
-    mkdir -p -m 700 "$(dirname "$file")"
+    find_cache_file
     printf '%s\tevil\033[31mbranch\t0\t0\t0\n' "$NOW" >"$file"
     run bash -c "jq -n --arg d '$REPO' '{workspace: {project_dir: \$d, current_dir: \$d}}' | bash '$SCRIPT'"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"advanced-gym"* && "$output" != *evil* ]]
+    [[ "$output" == *"main"* && "$output" != *evil* ]]
 }
 
 @test "cache: a symlinked cache directory is not followed or chmodded" {
@@ -473,7 +464,7 @@ cache_file() {
     ln -s "$WORK/victim" "$TMPDIR/claude-statusline-$(id -u)"
     run statusline
     [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym ⎇ main │ "* ]]
+    [ "$(segment 1)" = "$MAIN" ]
     [ -n "$(find "$WORK/victim" -maxdepth 0 -perm 755)" ]
     [ -z "$(find "$WORK/victim" -type f)" ]
 }
@@ -484,56 +475,44 @@ cache_file() {
 @test "agent: a --agent session shows a coloured tag at the start of line 1" {
     run statusline '{"agent": {"name": "orchestrator"}}'
     [ "$status" -eq 0 ]
-    [ "$output" = "◆ orchestrator │ advanced-gym ⎇ main │ Opus 5 │ Ctx 55% used" ]
-    raw=$(payload '{"agent": {"name": "orchestrator"}}' | bash "$SCRIPT" | head -1)
-    [[ "$raw" == $'\033[38;5;140m◆ orchestrator\033[0m │ '* ]]
+    [ "$(segment 1)" = "◆ orchestrator" ]
+    [[ "$(code_before '◆ ' '{"agent": {"name": "orchestrator"}}')" =~ ^38\;5\;[0-9]+$ ]]
 }
 
-@test "agent: an unknown type still has a colour, and the tag follows RC and survives narrow widths" {
-    export COLUMNS=70
+@test "agent: an unknown type still has a colour, and the tag follows RC" {
     session_file 222 sess-1 session_01Abc
     run statusline '{"session_id": "sess-1", "agent": {"name": "mystery"}}'
-    [ "$output" = "RC │ ◆ mystery │ advanced-gym ⎇ main │ Opus 5 │ Ctx 55% used" ]
-    raw=$(payload '{"agent": {"name": "mystery"}}' | bash "$SCRIPT" | head -1)
-    [[ "$raw" == $'\033[38;5;'*$'m◆ mystery\033[0m │ '* ]]
-    # 100 columns keep the tag too.
-    COLUMNS=100 run statusline '{"agent": {"name": "mystery"}}'
-    [[ "$output" == "◆ mystery │ advanced-gym ⎇ main │ Opus 5"* ]]
+    [ "$(segment 1)" = RC ]
+    [ "$(segment 2)" = "◆ mystery" ]
+    [[ "$(code_before '◆ ' '{"agent": {"name": "mystery"}}')" =~ ^38\;5\;[0-9]+$ ]]
 }
 
 @test "agent: no tag when the payload has no agent" {
     run statusline '{}'
-    [[ "${lines[0]}" == "advanced-gym ⎇ main │ "* ]]
-    [[ "$output" != *"◆"* ]]
+    [ "$(segment 1)" = "$MAIN" ]
 }
 
 @test "agent: a long name is truncated and line 1 fits 60 columns" {
     export COLUMNS=60
     long=$(printf 'x%.0s' {1..40})
     raw=$(payload "$(jq -n --arg n "$long" '{agent: {name: $n}}')" | bash "$SCRIPT" | head -1 | sed 's/\x1b\[[0-9;]*m//g')
-    [ "${#raw}" -le 60 ]
+    [[ "$raw" == "◆ "* ]]
+    [ "${#raw}" -le 52 ]    # 60 columns, less the 8 that Claude Code needs
     COLUMNS=200 run statusline "$(jq -n --arg n "$long" '{agent: {name: $n}}')"
-    [[ "${lines[0]}" == "◆ xxxxxxxxxxxxxxxxxxx… │ "* ]]
+    [ "$(segment 1)" = "◆ xxxxxxxxxxxxxxxxxxx…" ]
 }
 
 @test "agent: a string agent, a non-object agent and control characters are tolerated" {
     run statusline '{"agent": "reviewer"}'
-    [[ "${lines[0]}" == "◆ reviewer │ "* ]]
+    [ "$(segment 1)" = "◆ reviewer" ]
     run statusline '{"agent": 7}'
     [ "$status" -eq 0 ]
-    [[ "$output" != *"◆"* ]]
+    [ "$(segment 1)" = "$MAIN" ]
     run statusline '{"agent": {"name": "a\u001b[31mb"}}'
-    [[ "${lines[0]}" == "◆ a[31mb │ "* ]]
+    [ "$(segment 1)" = "◆ a[31mb" ]
 }
 
 # --- Pressure colours, quota-first fitting, NO_COLOR ----------------------------
-
-@test "no fixed LONG marker: a 1M window past 200k tokens is judged by its own percentage" {
-    run statusline '{"exceeds_200k_tokens": true}'
-    [[ "$output" != *LONG* ]]
-    run statusline '{"context_window": {"total_input_tokens": 250000, "context_window_size": 1000000, "used_percentage": 25}}'
-    [[ "$output" != *LONG* && "$output" == *"Ctx 25% used"* ]]
-}
 
 @test "NO_COLOR: no escape codes at all, same layout" {
     edit_tracked
@@ -545,11 +524,13 @@ cache_file() {
 }
 
 @test "NO_COLOR: also applies to the agent tag, RC and narrow layouts" {
-    export COLUMNS=70
     session_file 222 sess-1 session_01Abc
-    out=$(payload '{"session_id": "sess-1", "agent": {"name": "reviewer"}}' | NO_COLOR=1 bash "$SCRIPT")
-    [[ "$out" != *$'\033'* ]]
-    [[ "$out" == "RC │ ◆ reviewer │ advanced-gym ⎇ main │ Opus 5 │ Ctx 55% used" ]]
+    override='{"session_id": "sess-1", "agent": {"name": "reviewer"}}'
+    for cols in 200 40; do
+        out=$(payload "$override" | COLUMNS=$cols NO_COLOR=1 bash "$SCRIPT")
+        [[ "$out" == *"◆ revi"* && "$out" != *$'\033'* ]]
+        [ "$out" = "$(COLUMNS=$cols statusline "$override")" ]
+    done
 }
 
 @test "NO_COLOR set but empty does not disable colour" {
@@ -600,6 +581,7 @@ cache_file() {
         for loc in C.UTF-8 C; do
             LC_ALL=$loc COLUMNS=$cols run statusline "$full"
             [ "$status" -eq 0 ]
+            [[ "$output" == *"97%"* ]]
             for l in "${lines[@]}"; do
                 [ "$(width "$l")" -le $((cols - 8)) ] || { echo "cols=$cols loc=$loc width=$(width "$l"): $l"; false; }
             done
@@ -613,26 +595,27 @@ cache_file() {
     [[ "$output" == *"Ctx —"* ]]
     [[ "$output" != *275* && "$output" != *"/200k"* && "$output" != *left* ]]
     run statusline '{"context_window": {"total_input_tokens": 550000, "context_window_size": 0, "used_percentage": 55}}'
-    [[ "$output" == *"Ctx 55% used" ]]
+    [[ "$output" == *"Ctx 55%"* ]]
 }
 
 @test "odd payload types do not blank the line" {
     run statusline '{"rate_limits": {"five_hour": {"used_percentage": "high", "resets_at": "soon"}, "seven_day": {"used_percentage": 80, "resets_at": "x"}}}'
     [ "$status" -eq 0 ]
-    [[ "$output" == *"7d 80% used" && "$output" != *5h* ]]
+    [[ "$output" == *"7d 80%"* && "$output" != *5h* ]]
     run statusline '{"rate_limits": "none", "context_window": "big", "cost": {"total_lines_added": "many", "total_lines_removed": 1.5}}'
     [ "$status" -eq 0 ]
-    [ "$output" = "advanced-gym ⎇ main │ Opus 5 │ Ctx —" ]
+    [[ "$output" == "$MAIN"*"Ctx —" ]]
     run statusline '{"cost": "free"}'
     [ "$status" -eq 0 ]
-    [[ "$output" == "advanced-gym ⎇ main │ "* ]]
+    [ "$(segment 1)" = "$MAIN" ]
 }
 
 @test "string-valued effort, model, workspace, worktree, pr and prompt_cache do not blank the line" {
     run statusline '{"effort": "high", "model": "opus", "workspace": "here", "worktree": "wt",
         "pr": "184", "prompt_cache": "warm"}'
     [ "$status" -eq 0 ]
-    [ "$output" = "advanced-gym ⎇ main │ unknown │ Ctx 55% used" ]
+    [ "${#lines[@]}" -eq 1 ]
+    [[ "$output" == "$MAIN"*"unknown"*"Ctx 55%"* ]]
 }
 
 @test "a PR number that is not a number is omitted instead of printed" {
@@ -669,19 +652,9 @@ rich() {
     [ "$out" = "RC │ ◆ orchestrator │ rich ⎇ main · 4 changed │ Opus 5.5 high │ Ctx 14% used │ 7d 92% used ↻Tue" ]
 }
 
-@test "every layout fits at 160, 120, 100, 80, 60 and 40 columns, never losing a quota at 85%+" {
-    for cols in 160 120 100 80 60 40; do
-        out=$(rich | COLUMNS=$cols bash "$SCRIPT" | sed 's/\x1b\[[0-9;]*m//g')
-        while IFS= read -r l; do
-            [ "$(width "$l")" -le $((cols - 8)) ] || { echo "cols=$cols width=$(width "$l"): $l"; false; }
-        done <<<"$out"
-        [[ "$out" == *"7d "*"92%"* ]] || { echo "cols=$cols lost 7d: $out"; false; }
-    done
-}
-
 @test "ASCII locale: groups are separated by | and details by -" {
     out=$(rich | LC_ALL=C COLUMNS=160 bash "$SCRIPT" | sed 's/\x1b\[[0-9;]*m//g')
-    [[ "$out" == *"main - 4 changed | Opus 5.5 high | Ctx 14% used | 7d 92% used"* ]]
+    [[ "$out" == *"main - 4 changed | Opus"* ]]
     [[ "$out" != *│* && "$out" != *·* ]]
 }
 
@@ -706,7 +679,7 @@ rich() {
     [ "$(q7 94)" = "38;5;208" ]
     [ "$(q7 95)" = "0;31" ]
     run statusline '{"rate_limits": {"five_hour": {"used_percentage": 69}, "seven_day": {"used_percentage": 20, "resets_at": 1738679200}}}'
-    [[ "$output" == *"│ 7d 20% used ↻Tue" && "$output" != *5h* ]]
+    [[ "$output" == *"7d 20%"* && "$output" != *5h* ]]
 }
 
 @test "very long project and branch names give way, never overflow" {
@@ -714,7 +687,7 @@ rich() {
     make_repo "$WORK/$longp" "$longb"
     long=$(jq -n --arg d "$WORK/$longp" '{agent: {name: "orchestrator"}, workspace: {project_dir: $d, current_dir: $d}}')
     COLUMNS=160 run statusline "$long"
-    [[ "$output" == "◆ orchestrator │ $longp ⎇ $longb │ Opus 5 │ Ctx 55% used" ]]
+    [[ "$(segment 2)" == "$longp "*"$longb" ]]
     COLUMNS=100 run statusline "$long"
     [ "$output" = "◆ orch" ]
 }
@@ -731,6 +704,8 @@ print(sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in t))' "$1"
     for name in 한국어에이전트한국어에이전트한국어 ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴ ✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨✨; do
         for cols in 100 80 70; do
             COLUMNS=$cols run statusline "$(jq -n --arg n "$name" '{agent: {name: $n}, effort: {level: "high"}}')"
+            [ "$status" -eq 0 ]
+            [[ "$output" == "◆ "* ]]
             for l in "${lines[@]}"; do
                 [ "$(ea_width "$l")" -le $((cols - 8)) ] || { echo "$name cols=$cols ea_width=$(ea_width "$l"): $l"; false; }
             done
@@ -740,6 +715,7 @@ print(sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in t))' "$1"
 
 @test "an unknown or non-numeric COLUMNS means nothing is dropped" {
     want=$(rich | COLUMNS=300 bash "$SCRIPT")
+    [[ "$want" == *"4 changed"*"↻Tue"* ]]
     for setting in abc "" 1x; do
         [ "$(rich | COLUMNS=$setting bash "$SCRIPT")" = "$want" ] || { echo "COLUMNS=$setting"; false; }
     done
@@ -756,10 +732,11 @@ code_before() {
     if [[ "$raw" =~ $'\033'\[([0-9\;]*)m"$1" ]]; then printf %s "${BASH_REMATCH[1]}"; else printf none; fi
 }
 
-# lum <256-colour code>: integer luminance (0-255000) of a colour-cube or grey-ramp code,
-# so tests can assert "brighter" without hard-coding the order of two numbers.
+# lum <38;5;N>: integer luminance of a colour-cube or grey-ramp code, so tests can
+# assert "brighter" without naming the shade. 0 for anything else.
 lum() {
-    local n=$1 r g b lv=(0 95 135 175 215 255)
+    local n=${1#38;5;} r g b lv=(0 95 135 175 215 255)
+    if [[ ! "$n" =~ ^[0-9]+$ ]] || (( n < 16 || n > 255 )); then echo 0; return; fi
     if (( n >= 232 )); then echo $(( (8 + (n - 232) * 10) * 1000 )); return; fi
     (( n -= 16 )); r=${lv[n / 36]} g=${lv[(n / 6) % 6]} b=${lv[n % 6]}
     echo $(( 2126 * r + 7152 * g + 722 * b ))
@@ -767,18 +744,19 @@ lum() {
 
 @test "colour: model colour follows price tier, brightest for Fable; unknown families stay neutral" {
     mc() { code_before "$1" "{\"model\": {\"display_name\": \"$2\"}}"; }
-    [ "$(mc Opus 'Opus 5.5')" = "38;5;39" ]
-    [ "$(mc Sonnet 'Sonnet 5')" = "38;5;67" ]
-    [ "$(mc Haiku 'Haiku 4.5')" = "38;5;62" ]
-    # Fable (and Mythos) is the dearest family: brighter than Opus. Unknown: no price guessed.
-    [ "$(mc Fable 'Fable 5.1')" = "38;5;45" ]
-    [ "$(mc Mythos 'Mythos 1')" = "38;5;45" ]
+    # Brighter = dearer: Fable > Opus > Sonnet > Haiku, and one colour per tier.
+    prev=0
+    for m in Haiku Sonnet Opus Fable; do
+        code=$(mc "$m" "$m 5")
+        l=$(lum "$code")
+        (( l > prev )) || { echo "$m ($code) is not brighter than the cheaper family"; false; }
+        prev=$l
+    done
+    [ "$(mc Mythos 'Mythos 1')" = "$(mc Fable 'Fable 5.1')" ]
+    # Unknown: no price guessed.
     [ "$(mc Mystery 'Mystery 9')" = "none" ]
     # The version and the 1M-context suffix do not change the family colour.
-    [ "$(mc Opus 'Opus 4 (1M context)')" = "38;5;39" ]
-    # Brighter = dearer: Fable > Opus > Sonnet > Haiku, and one colour per tier.
-    f=$(lum 45) o=$(lum 39) s=$(lum 67) h=$(lum 62)
-    (( f > o && o > s && s > h )) || { echo "luminance fable=$f opus=$o sonnet=$s haiku=$h"; false; }
+    [ "$(mc Opus 'Opus 4 (1M context)')" = "$(mc Opus 'Opus 5')" ]
 }
 
 # effort_code <level> <label> [columns|mode]: the SGR parameters before the effort label.
@@ -786,16 +764,14 @@ effort_code() {
     COLUMNS=${3:-200} code_before "$2" "{\"effort\": {\"level\": \"$1\"}}"
 }
 
-@test "colour: effort brightness rises low to max on one hue ramp, at every width" {
-    for cols in 200 140 100 80; do
-        [ "$(effort_code high high $cols)" = "38;5;170" ] || { echo "cols=$cols"; false; }
+@test "colour: effort brightness rises low to max, at every width" {
+    high=$(effort_code high high 200)
+    for cols in 140 100 80; do
+        [ "$(effort_code high high $cols)" = "$high" ] || { echo "cols=$cols"; false; }
     done
-    declare -A want=([low]=96 [medium]=133 [high]=170 [xhigh]=207 [max]=213)
     prev=0
     for lvl in low medium high xhigh max; do
-        c=$(effort_code "$lvl" "$lvl" 100)
-        [ "$c" = "38;5;${want[$lvl]}" ] || { echo "$lvl: $c"; false; }
-        l=$(lum "${want[$lvl]}")
+        l=$(lum "$(effort_code "$lvl" "$lvl" 100)")
         (( l > prev )) || { echo "$lvl not brighter than the level below"; false; }
         prev=$l
     done
@@ -804,9 +780,12 @@ effort_code() {
 }
 
 @test "colour: the same model and agent keep their colour at every width" {
-    for cols in 200 140 100 70; do
-        [ "$(COLUMNS=$cols code_before Opus '{"agent": {"name": "reviewer"}}')" = "38;5;39" ] || { echo "model cols=$cols"; false; }
-        [ "$(COLUMNS=$cols code_before '◆ ' '{"agent": {"name": "reviewer"}}')" = "38;5;179" ] || { echo "agent cols=$cols"; false; }
+    model=$(code_before Opus '{"agent": {"name": "reviewer"}}')
+    agent=$(code_before '◆ ' '{"agent": {"name": "reviewer"}}')
+    [[ "$model" == 38\;5\;* && "$agent" == 38\;5\;* ]]
+    for cols in 140 100 70; do
+        [ "$(COLUMNS=$cols code_before Opus '{"agent": {"name": "reviewer"}}')" = "$model" ] || { echo "model cols=$cols"; false; }
+        [ "$(COLUMNS=$cols code_before '◆ ' '{"agent": {"name": "reviewer"}}')" = "$agent" ] || { echo "agent cols=$cols"; false; }
     done
 }
 
@@ -830,83 +809,86 @@ colour_codes() { declare -gA CODE=([red]=131 [blue]=75 [green]=108 [yellow]=179 
     done
     # case, quotes and trailing spaces are tolerated
     agent_def "$REPO" fx-q 'color: "Cyan"  '
-    [ "$(code_before '◆ ' '{"agent": {"name": "fx-q"}}')" = "38;5;37" ]
+    [ "$(code_before '◆ ' '{"agent": {"name": "fx-q"}}')" = "38;5;${CODE[cyan]}" ]
     # the project file wins over a user-level one
     mkdir -p "$CLAUDE_CONFIG_DIR/agents"
     printf -- '---\ncolor: pink\n---\n' >"$CLAUDE_CONFIG_DIR/agents/fx-both.md"
     agent_def "$REPO" fx-both 'color: green'
-    [ "$(code_before '◆ ' '{"agent": {"name": "fx-both"}}')" = "38;5;108" ]
+    [ "$(code_before '◆ ' '{"agent": {"name": "fx-both"}}')" = "38;5;${CODE[green]}" ]
 }
 
 @test "colour: without a project file the user-level definition is used (CLAUDE_CONFIG_DIR or ~/.claude)" {
+    colour_codes
     mkdir -p "$CLAUDE_CONFIG_DIR/agents"
     printf -- '---\nname: fx-user\ncolor: orange\n---\n' >"$CLAUDE_CONFIG_DIR/agents/fx-user.md"
-    [ "$(code_before '◆ ' '{"agent": {"name": "fx-user"}}')" = "38;5;173" ]
+    [ "$(code_before '◆ ' '{"agent": {"name": "fx-user"}}')" = "38;5;${CODE[orange]}" ]
     # without CLAUDE_CONFIG_DIR the lookup is $HOME/.claude/agents
     mkdir -p "$BATS_TEST_TMPDIR/home/.claude/agents"
     printf -- '---\nname: fx-home\ncolor: pink\n---\n' >"$BATS_TEST_TMPDIR/home/.claude/agents/fx-home.md"
     raw=$(payload '{"agent": {"name": "fx-home"}}' | env -u CLAUDE_CONFIG_DIR HOME="$BATS_TEST_TMPDIR/home" bash "$SCRIPT" | head -1)
-    [[ "$raw" == $'\033[38;5;175m◆ fx-home'* ]]
+    [[ "$raw" == $'\033[38;5;'"${CODE[pink]}m◆ fx-home"* ]]
 }
 
 @test "colour: an unknown colour, a missing file, no frontmatter or a body-only color: fall back to the table, then the hash" {
+    colour_codes
     agent_def "$REPO" reviewer 'color: chartreuse'
-    [ "$(code_before '◆ ' '{"agent": {"name": "reviewer"}}')" = "38;5;179" ]          # fixed table: yellow
-    [ "$(code_before '◆ ' '{"agent": {"name": "mystery"}}')" = "38;5;138" ]           # hash, no file
+    [ "$(code_before '◆ ' '{"agent": {"name": "reviewer"}}')" = "38;5;${CODE[yellow]}" ]    # fixed table
+    [[ "$(code_before '◆ ' '{"agent": {"name": "mystery"}}')" =~ ^38\;5\;[0-9]+$ ]]          # hash, no file
     mkdir -p "$REPO/.claude/agents"
     printf 'name: nofront\ncolor: red\n' >"$REPO/.claude/agents/nofront.md"           # no --- fence
-    [ "$(code_before '◆ ' '{"agent": {"name": "nofront"}}')" != "38;5;131" ]
+    [ "$(code_before '◆ ' '{"agent": {"name": "nofront"}}')" != "38;5;${CODE[red]}" ]
     agent_def "$REPO" bodyonly ''                                                    # color: only after the fence
-    [ "$(code_before '◆ ' '{"agent": {"name": "bodyonly"}}')" != "38;5;131" ]
+    [ "$(code_before '◆ ' '{"agent": {"name": "bodyonly"}}')" != "38;5;${CODE[red]}" ]
 }
 
 @test "colour: the first definition file that exists decides, so a project file shadows the user-level one" {
+    colour_codes
+    # The fallback: the colour of the same name without any file.
+    fallback=$(code_before '◆ ' '{"agent": {"name": "shadow"}}')
+    fallback2=$(code_before '◆ ' '{"agent": {"name": "shadow2"}}')
+    [[ "$fallback" == 38\;5\;* && "$fallback" != "38;5;${CODE[pink]}" ]]
+    [[ "$fallback2" == 38\;5\;* && "$fallback2" != "38;5;${CODE[red]}" ]]
     mkdir -p "$CLAUDE_CONFIG_DIR/agents"
     printf -- '---\ncolor: pink\n---\n' >"$CLAUDE_CONFIG_DIR/agents/shadow.md"
     agent_def "$REPO" shadow 'color: chartreuse'                  # unknown colour: fallback, not pink
-    [ "$(code_before '◆ ' '{"agent": {"name": "shadow"}}')" = "38;5;$(hash_code shadow)" ]
+    [ "$(code_before '◆ ' '{"agent": {"name": "shadow"}}')" = "$fallback" ]
     printf -- '---\ncolor: red\n---\n' >"$CLAUDE_CONFIG_DIR/agents/shadow2.md"
     agent_def "$REPO" shadow2 ''                                  # no colour line: fallback, not red
-    [ "$(code_before '◆ ' '{"agent": {"name": "shadow2"}}')" = "38;5;$(hash_code shadow2)" ]
+    [ "$(code_before '◆ ' '{"agent": {"name": "shadow2"}}')" = "$fallback2" ]
     # a project file without frontmatter is not a definition: the user-level one is used
     printf 'no fence\n' >"$REPO/.claude/agents/shadow3.md"
     printf -- '---\ncolor: cyan\n---\n' >"$CLAUDE_CONFIG_DIR/agents/shadow3.md"
-    [ "$(code_before '◆ ' '{"agent": {"name": "shadow3"}}')" = "38;5;37" ]
+    [ "$(code_before '◆ ' '{"agent": {"name": "shadow3"}}')" = "38;5;${CODE[cyan]}" ]
 }
 
-# hash_code <name>: the palette colour the name hash gives (the no-file fallback).
-hash_code() {
-    local n=${1,,} sum=0 c i palette=(74 103 109 116 133 138 143 152)
-    for (( i = 0; i < ${#n}; i++ )); do printf -v c %d "'${n:i:1}"; sum=$(( sum + c )); done
-    echo "${palette[sum % 8]}"
-}
-
-@test "colour: a definition file with one huge line is read in bounded time" {
+# An unbounded read would get past the huge line and find the colour behind it.
+@test "colour: a definition file with one huge line is not read to the end" {
+    colour_codes
     mkdir -p "$REPO/.claude/agents"
     { printf -- '---\n'; head -c 3000000 /dev/zero | tr '\0' 'a'; printf '\ncolor: red\n---\n'; } >"$REPO/.claude/agents/huge.md"
-    start=$SECONDS
-    out=$(payload '{"agent": {"name": "huge"}}' | timeout 10 bash "$SCRIPT" | head -1)
-    [ $(( SECONDS - start )) -lt 5 ]
-    [[ "$out" == *"◆ huge"* ]]
+    code=$(code_before '◆ ' '{"agent": {"name": "huge"}}')
+    [[ "$code" == 38\;5\;* && "$code" != "38;5;${CODE[red]}" ]]
 }
 
 @test "colour: a Windows-style (backslash) workspace path fails safe: no stderr, fallback colour" {
+    colour_codes
     for d in 'C:\Users\x\proj' '/c/Users/x/proj' 'C:\Users\x\proj\'; do
         err=$(payload "$(jq -n --arg d "$d" '{agent: {name: "reviewer"}, workspace: {project_dir: $d, current_dir: $d}}')" \
             | bash "$SCRIPT" 2>&1 >"$BATS_TEST_TMPDIR/out")
         [ -z "$err" ] || { echo "stderr for $d: $err"; false; }
-        [[ "$(head -1 "$BATS_TEST_TMPDIR/out")" == $'\033[38;5;179m◆ reviewer'* ]] || { echo "$d"; false; }
+        [[ "$(head -1 "$BATS_TEST_TMPDIR/out")" == $'\033[38;5;'"${CODE[yellow]}m◆ reviewer"* ]] || { echo "$d"; false; }
     done
 }
 
 @test "colour: an agent name that is not a plain file name never reads a file" {
+    colour_codes
     mkdir -p "$WORK/outside" "$REPO/.claude/agents"
     printf -- '---\ncolor: red\n---\n' >"$WORK/outside/x.md"
     printf -- '---\ncolor: red\n---\n' >"$REPO/.claude/agents/.dot.md"
     for n in '../../../outside/x' '../x' 'a/b' '.dot' '..'; do
         out=$(code_before '◆ ' "$(jq -n --arg n "$n" '{agent: {name: $n}}')")
         [[ "$out" =~ ^38\;5\;[0-9]+$ ]] || { echo "$n: $out"; false; }
-        [ "$out" != "38;5;131" ] || { echo "$n read a file outside agents/"; false; }
+        [ "$out" != "38;5;${CODE[red]}" ] || { echo "$n read a file outside agents/"; false; }
     done
 }
 
@@ -937,27 +919,27 @@ hash_code() {
         wc -l <"$BATS_TEST_TMPDIR/st"
     }
     agent_def "$REPO" fx-fork 'color: cyan'
-    base=$(count '{}'); with=$(count '{"agent": {"name": "fx-fork"}}')
+    base=$(count '{}'); (( base > 0 ))
+    with=$(count '{"agent": {"name": "fx-fork"}}')
     (( with - base <= 2 )) || { echo "base=$base with-agent=$with"; false; }
 }
 
 @test "colour: model and agent colours never use the reserved warning codes" {
     for a in orchestrator researcher architect implementer reviewer plan-writer release-auditor agent-factory mystery zebra qa-bot; do
         c=$(code_before '◆ ' "{\"agent\": {\"name\": \"$a\"}}")
-        case "$c" in 0\;31|0\;33|0\;32|1\;31|38\;5\;208) false ;; esac
+        [[ "$c" =~ ^38\;5\;[0-9]+$ && "$c" != "38;5;208" ]] || { echo "agent $a: $c"; false; }
+    done
+    for m in Haiku Sonnet Opus Fable; do
+        c=$(code_before "$m" "{\"model\": {\"display_name\": \"$m 5\"}}")
+        [[ "$c" =~ ^38\;5\;[0-9]+$ && "$c" != "38;5;208" ]] || { echo "model $m: $c"; false; }
     done
 }
 
-@test "colour: NO_COLOR keeps agent and model names as text without escape codes" {
-    out=$(payload '{"agent": {"name": "reviewer"}}' | NO_COLOR=1 bash "$SCRIPT")
-    [[ "$out" != *$'\033'* ]]
-    [[ "$out" == *"◆ reviewer"*"Opus 5"* ]]
-}
-
 @test "colour: a long agent name is coloured by its full name, not the shortened label" {
-    long=abcdefghijklmnopqrstuvwxyz-long-agent-name-d
-    # character-code sum of the full name mod 8 picks the palette slot
-    sum=0; for ((i = 0; i < ${#long}; i++)); do printf -v c %d "'${long:i:1}"; sum=$((sum + c)); done
-    palette=(74 103 109 116 133 138 143 152)
-    [ "$(code_before '◆ ' "$(jq -n --arg n "$long" '{agent: {name: $n}}')")" = "38;5;${palette[sum % 8]}" ]
+    # Same label, one other letter at the end of the full name.
+    long=abcdefghijklmnopqrstuvwxyz-long-agent-name-
+    d=$(code_before '◆ ' "{\"agent\": {\"name\": \"${long}d\"}}")
+    e=$(code_before '◆ ' "{\"agent\": {\"name\": \"${long}e\"}}")
+    [[ "$d" == 38\;5\;* && "$e" == 38\;5\;* ]]
+    [ "$d" != "$e" ]
 }

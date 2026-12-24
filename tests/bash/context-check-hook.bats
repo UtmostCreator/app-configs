@@ -3,6 +3,8 @@
 # input has transcript_path but no context_window, so usage must come from
 # the transcript's last assistant message.
 
+bats_require_minimum_version 1.5.0
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     HOOK="$REPO_ROOT/home/dot_claude/hooks/executable_context-check.sh"
@@ -30,6 +32,19 @@ hook() { # hook <session>
     [ "$status" -eq 1 ]
     [[ "$output" == *"156000 tokens"* ]]
     [[ "$output" == *">=140k"* ]]
+}
+
+@test "context hook: the warning goes to stderr, which is where Claude Code reads a notice" {
+    usage_line 0 150000 0 >"$T"
+    run --separate-stderr hook s8
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    [[ "$stderr" == *"150000 tokens"* ]]
+}
+
+@test "context hook: input that is not JSON -> never exit 2, which would block the tool call" {
+    run bash "$HOOK" <<<'{ not json'
+    [ "$status" -ne 2 ]
 }
 
 @test "warns once per tier, then again when the next tier is reached" {

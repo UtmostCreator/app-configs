@@ -1,5 +1,7 @@
 #!/usr/bin/env bats
 
+bats_require_minimum_version 1.5.0
+
 setup() {
     command -v chezmoi >/dev/null || skip "chezmoi not installed"
     command -v jq >/dev/null || skip "jq not installed"
@@ -35,6 +37,8 @@ qmd() { bash "$BATS_TEST_TMPDIR/qmd.sh"; }
 
 @test "mcp: the template carries no env block, token or secret" {
     run mcp </dev/null
+    [ "$status" -eq 0 ]
+    [ "$(jq '.servers | length' <<<"$output")" -eq 2 ]
     ! grep -q -i -E '"env"|token|secret|password|apikey' <<<"$output"
 }
 
@@ -60,22 +64,33 @@ qmd() { bash "$BATS_TEST_TMPDIR/qmd.sh"; }
 }
 
 @test "mcp: user servers are kept" {
-    run mcp <<<'{"servers":{"mine":{"command":"x"}}}'
-    [ "$(jq -r '.servers.mine.command' <<<"$output")" = x ]
+    run mcp <<<'{"servers":{"mine":{"command":"x","args":["-a","-b"]}},"inputs":[{"id":"key"}]}'
+    [ "$(jq -c '.servers.mine' <<<"$output")" = '{"command":"x","args":["-a","-b"]}' ]
+    [ "$(jq -c '.inputs' <<<"$output")" = '[{"id":"key"}]' ]
 }
 
 @test "mcp: nothing to add is byte-for-byte the input, and a rerun is stable" {
     mcp </dev/null >"$BATS_TEST_TMPDIR/full.json"
     jq --indent 4 '.servers.mine = {"command":"x"}' "$BATS_TEST_TMPDIR/full.json" | tr -d '\n' >"$BATS_TEST_TMPDIR/in.json"
+    grep -q '"mine"' "$BATS_TEST_TMPDIR/in.json"
     mcp <"$BATS_TEST_TMPDIR/in.json" >"$BATS_TEST_TMPDIR/out.json"
     cmp "$BATS_TEST_TMPDIR/in.json" "$BATS_TEST_TMPDIR/out.json"
 }
 
 @test "mcp: invalid input is returned unchanged with a warning" {
-    run mcp <<<'not json'
+    run --separate-stderr mcp <<<'not json'
     [ "$status" -eq 0 ]
-    [[ "$output" == *"left unchanged"* ]]
-    [[ "$output" == *"not json"* ]]
+    [ "$output" = 'not json' ]    # stdout becomes the file
+    [[ "$stderr" == *"left unchanged"* ]]
+}
+
+@test "vscode mcp: jq is missing -> the user's file comes back unchanged, with a warning" {
+    mkdir -p "$BATS_TEST_TMPDIR/nojq"
+    for t in bash cat mktemp rm grep; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/nojq/$t"; done
+    PATH="$BATS_TEST_TMPDIR/nojq" run --separate-stderr mcp <<<'{"servers":{"mine":{"command":"x"}}}'
+    [ "$status" -eq 0 ]
+    [ "$output" = '{"servers":{"mine":{"command":"x"}}}' ]
+    [[ "$stderr" == *"jq not found; left unchanged"* ]]
 }
 
 @test "qmd: no file writes only the models block" {
@@ -92,6 +107,9 @@ qmd() { bash "$BATS_TEST_TMPDIR/qmd.sh"; }
     qmd <<<'collections: {}' >"$BATS_TEST_TMPDIR/one.yml"
     qmd <"$BATS_TEST_TMPDIR/one.yml" >"$BATS_TEST_TMPDIR/two.yml"
     cmp "$BATS_TEST_TMPDIR/one.yml" "$BATS_TEST_TMPDIR/two.yml"
+    # A last line without a line end stays a line of its own.
+    printf 'collections: {}' | qmd >"$BATS_TEST_TMPDIR/three.yml"
+    cmp "$BATS_TEST_TMPDIR/one.yml" "$BATS_TEST_TMPDIR/three.yml"
 }
 
 @test "qmd: a file with its own models block is returned byte-for-byte" {

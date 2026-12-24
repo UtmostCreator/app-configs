@@ -292,7 +292,7 @@ sub_code() {
     for pair in low:L:96 medium:M:133 high:H:170 xhigh:X:207 max:max:213; do
         IFS=: read -r lvl lab want <<<"$pair"
         sub=$(sub_code "$(real_task reviewer x | jq --arg e "$lvl" '.effort = $e')" "$lab")
-        main=$(main_code "{\"cwd\": \"/nonexistent\", \"effort\": {\"level\": \"$lvl\"}}" "$lab")
+        main=$(main_code "{\"cwd\": \"/nonexistent\", \"effort\": {\"level\": \"$lvl\"}}" "$lvl")
         [ "$sub" = "38;5;$want" ] || { echo "$lvl sub=$sub"; false; }
         [ "$main" = "38;5;$want" ] || { echo "$lvl main=$main"; false; }
     done

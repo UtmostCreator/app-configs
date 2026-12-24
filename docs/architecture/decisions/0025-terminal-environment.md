@@ -45,10 +45,10 @@ One status per row.
 |---|---|---|---|---|---|
 | Terminal | Ghostty / Ghostty / Windows Terminal (CM: no Ghostty Windows build, unverified) | WezTerm; Kitty; Alacritty | P+W | Pr | Record |
 | GNOME Console | GNOME base on Linux, exempt from parity (tag OS, not Exempt); removal via environment.gnome.excludePackages is a T-0029 option. Not installed on the GNOME-free niri install (ADR-0012) | none | P+W | Pr | Record |
-| Multiplexer and prompt | tmux, starship (the Windows prompt is not configured, per ADR-0019) | zellij; oh-my-posh; tide | P+W | Pr | Record |
+| Multiplexer and prompt | tmux, starship (the Windows prompt is not configured, per ADR-0019; since 2026-12-24 it is on the personal PC, per [ADR-0091](0091-windows-fish-terminal-script.md)) | zellij; oh-my-posh; tide | P+W | Pr | Record |
 | Font: JetBrainsMono NF | no owner today (see the note in `nix/modules/home/gui.nix`). Proposed owner on hosts with standalone Home Manager: Home Manager (nerd-fonts.jetbrains-mono plus fonts.fontconfig.enable), plus a row in `docs/architecture/tool-ownership.md` and the `ops/validate-config.sh` allowlist if needed. On `linux-niri`: the NixOS system, because its `home.nix` turns Home Manager fontconfig off / cask (`nix/modules/darwin/homebrew.nix`) / `DEVCOM.JetBrainsMonoNerdFont` in both manifests ([ADR-0043](0043-windows-winget-app-manifests.md)) | Meslo; Iosevka; Fira Code | P+W | Pr | Deferred |
 | Meslo | cask in `nix/modules/darwin/homebrew.nix`; drop it only in the same change that repoints `terminal.integrated.fontFamily` in `home/.chezmoitemplates/vscode/settings.full.json` | keep both | P+W | Pr | Deferred |
-| PowerShell 7 | optional on Windows; the bootstrap stays on 5.1 | 5.1 only | P+W | Pr | Manual (windowsUtilities; T-0042 Q8 open) |
+| PowerShell 7 | optional on Windows, and the fallback next to fish on the personal PC ([ADR-0091](0091-windows-fish-terminal-script.md)); the bootstrap stays on 5.1 | 5.1 only | P+W | Pr | Manual (windowsUtilities; T-0042 Q8 open) |
 | Core CLI | Nix on every Unix host | per tool | P+W | Pr | Record (cliConvenience, devExtras: Q7) |
 
 ## Consequences

@@ -34,6 +34,8 @@ Only the small, bounded surface that is already decided:
 - One owner-run taskbar script that sets two current-user policy values and
   unpins Edge, Copilot and Outlook; not yet confirmed on a real host
   ([ADR-0044](decisions/0044-windows-taskbar-pins-script.md)).
+- One owner-run script that makes fish the default Windows Terminal shell on the
+  personal PC ([ADR-0091](decisions/0091-windows-fish-terminal-script.md)).
 
 ## What is not planned
 

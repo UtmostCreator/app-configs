@@ -42,7 +42,7 @@ run_frontend_dev() {
 
 find_tmux_pane() {
   tmux list-panes -a -F $'#{session_name}\t#{pane_title}\t#{pane_id}' 2>/dev/null \
-    | awk -F '\t' -v session="$SESSION" -v title="$PANE_TITLE" '$1 == session && $2 == title { print $3; exit }'
+    | awk -F '\t' -v session="$SESSION" -v title="$PANE_TITLE" '$1 == session && $2 == title && !n++ { print $3 }'
 }
 
 restart_tmux_pane() {

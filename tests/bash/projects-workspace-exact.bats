@@ -109,9 +109,11 @@ fn_of() {
 }
 
 @test "ws-stop-frontend, ws-frontend-restart, ws-stop-stack: a longer session name with the same pane -> only ws-dev is touched" {
-    # The panes of ws-dev-2 come first, so a loose match would take them.
+    # The panes of ws-dev-2 come first, so a loose match would take them. Many
+    # panes follow: a reader that stops early ends tmux, and then the script, with 141.
     stub tmux 'printf "%s\n" "$*" >>"'"$LOG"'"
-[ "$1" != list-panes ] || printf "%s\t%s\t%s\n" ws-dev-2 ws-frontend %8 ws-dev-2 ws-backend %9 ws-dev ws-frontend %1 ws-dev ws-backend %2'
+[ "$1" != list-panes ] || printf "%s\t%s\t%s\n" ws-dev-2 ws-frontend %8 ws-dev-2 ws-backend %9 ws-dev ws-frontend %1 ws-dev ws-backend %2
+[ "$1" != list-panes ] || printf "other\tpane\t%%%s\n" $(seq 100 9000)'
     stub pgrep 'exit 1'; stub pkill 'exit 1'; stub lsof 'exit 1'; stub sleep 'exit 0'
     local script want
     while read -r script want; do

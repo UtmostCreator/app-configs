@@ -135,7 +135,7 @@ pane_for_role() {
   # The trailing colon makes tmux parse the complete value as a session name,
   # even when an override contains characters used in pane targets (such as .).
   tmux list-panes -s -t "$session:" -F '#{@log_workspace_role} #{pane_id}' 2>/dev/null \
-    | awk -v wanted="$role" '$1 == wanted { print $2; exit }'
+    | awk -v wanted="$role" '$1 == wanted && !n++ { print $2 }'
 }
 
 window_has_roles() {

@@ -117,7 +117,7 @@ kill_frontend_listener_on_port() {
 }
 
 if tmux has-session -t "=$SESSION" 2>/dev/null; then
-    pane_id="$(tmux list-panes -a -F '#{session_name}	#{pane_title}	#{pane_id}' | awk -F '	' -v session="$SESSION" -v title="$PANE_TITLE" '$1 == session && $2 == title { print $3; exit }')"
+    pane_id="$(tmux list-panes -a -F '#{session_name}	#{pane_title}	#{pane_id}' | awk -F '	' -v session="$SESSION" -v title="$PANE_TITLE" '$1 == session && $2 == title && !n++ { print $3 }')"
 
     if [ -n "$pane_id" ]; then
         tmux send-keys -t "$pane_id" C-c

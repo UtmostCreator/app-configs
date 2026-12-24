@@ -12,6 +12,8 @@ setup() {
     # Records every call. An install fails, as it can through the Windows command.
     printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"$CALLS"\n[ "$1" = --list-extensions ]\n' >"$STUBS/code"
     chmod +x "$STUBS/code"
+    # Detection asks uname, so these tests also hold on a Mac.
+    printf '#!/bin/sh\necho Linux\n' >"$STUBS/uname"; chmod +x "$STUBS/uname"
 }
 
 @test "WSL2: extension install exits 0 and never calls code" {
@@ -34,6 +36,18 @@ setup() {
     run env -u HOST_PROFILE PATH="$STUBS:$PATH" OSTYPE=linux-gnu \
         DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" \
         bash "$REPO_ROOT/ops/vscode-extensions.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"skipped on WSL2"* ]]
+    [ ! -s "$CALLS" ]
+}
+
+@test "WSL2 is detected when the script is run by its bare name from ops/" {
+    printf '6.6.87.2-microsoft-standard-WSL2\n' >"$BATS_TEST_TMPDIR/osrelease"
+    printf 'Linux version 6.6.87.2-microsoft-standard-WSL2 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
+    cd "$REPO_ROOT/ops"
+    run env -u HOST_PROFILE PATH="$STUBS:$PATH" OSTYPE=linux-gnu \
+        DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" \
+        bash vscode-extensions.sh
     [ "$status" -eq 0 ]
     [[ "$output" == *"skipped on WSL2"* ]]
     [ ! -s "$CALLS" ]

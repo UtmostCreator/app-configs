@@ -118,7 +118,9 @@ ui_run() {
     else
       _ui_heartbeat "$label" "$$" 3>&- & ticker=$!
     fi
-    "$@" > "$tmp" 2>&1 < /dev/null
+    # A subshell: a signal that comes while a function runs would otherwise run
+    # the caller's EXIT trap with its output still going to the capture file.
+    ("$@") > "$tmp" 2>&1 < /dev/null
     status=$?
     if [[ -n "$ticker" ]]; then
       # KILL, not TERM, for the reason in wait_run (wait-feedback.sh): a ticker

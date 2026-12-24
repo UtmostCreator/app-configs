@@ -202,6 +202,15 @@ assert_dry_run_acted_on_nothing() {
   done
 }
 
+@test "--dry-run --force does not say that local edits were overwritten" {
+  export CHEZMOI_STATUS='MM .gitconfig'
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --force --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"will be overwritten (--force): .gitconfig"* ]]
+  [[ "$output" == *"Dry run: nothing was changed."* ]]
+  [[ "$output" != *"overwrote"* ]]
+}
+
 @test "--dry-run previews on macOS without sudo, brew or a darwin switch" {
   export HOST_PROFILE=macos
   cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
@@ -452,6 +461,39 @@ STUB
   nothing_applied
 }
 
+# selection_changes_after_build <sh command>: Nix builds what selection.toml
+# says at that moment, and the command runs right after the build that was shown.
+selection_changes_after_build() {
+  mv "$STUBS/nix" "$STUBS/nix.real"
+  mkdir -p "$BATS_TEST_TMPDIR/other-result/home-path/bin"
+  cat > "$STUBS/nix" <<STUB
+#!/usr/bin/env bash
+out="\$("$STUBS/nix.real" "\$@")" || exit
+[[ "\$*" == *--print-out-paths* ]] || { printf '%s\n' "\$out"; exit 0; }
+now=none
+[[ "\$*" == *--override-input* ]] && now="\$(<"\$APP_CONFIGS_SELECTION_DIR/selection.toml")"
+if [[ ! -e "$BATS_TEST_TMPDIR/shown" ]]; then printf '%s' "\$now" >"$BATS_TEST_TMPDIR/shown"; $1; fi
+[[ "\$now" == "\$(<"$BATS_TEST_TMPDIR/shown")" ]] || out="$BATS_TEST_TMPDIR/other-result"
+printf '%s\n' "\$out"
+STUB
+  chmod +x "$STUBS/nix"
+  run_update
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"no longer matches the plan"* ]] || return 1
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock" || return 1
+  nothing_applied
+}
+
+@test "a selection edited after the build stops the update before anything is applied" {
+  mk_selection
+  selection_changes_after_build "echo 'profile = \"personal\"' >'$SEL/selection.toml'"
+}
+
+@test "a selection created after the build stops the update before anything is applied" {
+  export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/new-selection"
+  selection_changes_after_build "mkdir '$APP_CONFIGS_SELECTION_DIR'; echo 'profile = \"work\"' >'$APP_CONFIGS_SELECTION_DIR/selection.toml'"
+}
+
 @test "a repository edit that does not change the result is kept and the update goes on" {
   export STUB_TOUCH_REPO=1
   run_update
@@ -498,6 +540,36 @@ STUB
   [ "$status" -eq 1 ]
   [[ "$output" == *"managed files"*"changed while the update was prepared"* ]]
   nothing_applied
+}
+
+# The build takes minutes. chezmoi --no-tty stops at such a file, with the
+# dotfiles before it already written.
+@test "sys-update: a managed file edited by hand during the build -> stops before any dotfile is written, and names the file" {
+  mv "$STUBS/nix" "$STUBS/nix.real"
+  cat > "$STUBS/nix" <<'STUB'
+#!/usr/bin/env bash
+[[ "$1" != build ]] || touch "$BATS_TEST_TMPDIR/edited"
+exec "$0.real" "$@"
+STUB
+  mv "$STUBS/chezmoi" "$STUBS/chezmoi.real"
+  cat > "$STUBS/chezmoi" <<'STUB'
+#!/usr/bin/env bash
+if [[ -e "$BATS_TEST_TMPDIR/edited" ]]; then
+  export CHEZMOI_STATUS='MM dot_edited'
+  if [[ " $* " == *" apply "* && " $* " != *" --force "* ]]; then
+    echo "chezmoi: dot_edited has changed since chezmoi last wrote it" >&2
+    "$0.real" "$@"
+    exit 1
+  fi
+fi
+exec "$0.real" "$@"
+STUB
+  chmod +x "$STUBS/nix" "$STUBS/chezmoi"
+  run_update
+  [ "$status" -eq 1 ]
+  [ -e "$BATS_TEST_TMPDIR/edited" ]
+  nothing_applied
+  [[ "$output" == *"managed files"*"edited or deleted since chezmoi wrote them: dot_edited"* ]]
 }
 
 @test "the run log names the dotfiles that change, never their contents" {

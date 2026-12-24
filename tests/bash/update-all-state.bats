@@ -122,6 +122,21 @@ STUB
   [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
 }
 
+# macOS has no flock: a lock left behind there needs a removal by hand.
+@test "sys-update: stopped right after it took the mkdir lock -> the lock is free" {
+  export SYS_UPDATE_FORCE_MKDIR_LOCK=1
+  cat > "$STUBS/mv" <<'STUB'
+#!/usr/bin/env bash
+PATH="${PATH//$(dirname "$0"):/}" command mv "$@" || exit
+[[ "${*: -1}" != */lock.d/owner ]] || kill -TERM "$PPID"
+STUB
+  chmod +x "$STUBS/mv"
+  run_update
+  [ "$status" -eq 143 ]
+  [ -d "$SYS_UPDATE_STATE_DIR" ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
+}
+
 @test "S05: the mkdir lock owner file names this process and run id" {
   export SYS_UPDATE_FORCE_MKDIR_LOCK=1
   cat > "$STUBS/mise" <<'STUB'
@@ -585,6 +600,19 @@ STUB
   local backup; backup="$(meta_value flake_lock_backup)"
   grep -q '"rev":"mine"' "$backup"
   [[ "$output" == *"had local edits before the update"*"left in place (previous content: ~${backup#"$HOME"})"* ]]
+}
+
+@test "sys-update: stopped while the new lock is copied into the repository -> no leftover file blocks the next update" {
+  cat > "$STUBS/cp" <<'STUB'
+#!/usr/bin/env bash
+PATH="${PATH//$(dirname "$0"):/}" command cp "$@" || exit
+[[ "${*: -1}" != */nix/flake.lock.tmp.* ]] || kill -TERM "$PPID"
+STUB
+  chmod +x "$STUBS/cp"
+  run_update
+  [ "$status" -eq 143 ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  [ -z "$(git -C "$FAKE" status --porcelain --untracked-files=all)" ] || { git -C "$FAKE" status --short; return 1; }
 }
 
 @test "a failed snapshot is recorded as failed:snapshot" {

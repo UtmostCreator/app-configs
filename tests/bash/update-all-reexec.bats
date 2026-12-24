@@ -184,6 +184,27 @@ STUB
   [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
 }
 
+@test "a restarted updater that stops before it takes over the run still frees the lock" {
+  # On macOS nothing else frees lock.d: every later update would be refused.
+  export SYS_UPDATE_FORCE_MKDIR_LOCK=1
+  fake_upstream_with_new_updater
+  printf '#!/bin/sh\nexit 1\n' > "$BATS_TEST_TMPDIR/other/ops/detect-host.sh"
+  git -C "$BATS_TEST_TMPDIR/other" commit -q -am "detection fails"
+  git -C "$BATS_TEST_TMPDIR/other" push -q
+  # A real pull takes over a second. In the same second both would get the same
+  # run id, and the lock would look like the new updater's own.
+  cat > "$STUBS/date" <<'STUB'
+#!/usr/bin/env bash
+echo x >> "$BATS_TEST_TMPDIR/date.calls"
+printf '20260101T0000%02dZ\n' "$(grep -c x "$BATS_TEST_TMPDIR/date.calls")"
+STUB
+  chmod +x "$STUBS/date"
+  run_update
+  [ "$status" -eq 4 ]
+  grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
+}
+
 @test "report mode never writes to the run record named by a stray re-exec environment" {
   run_update
   [ "$status" -eq 0 ]

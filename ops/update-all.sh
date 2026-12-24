@@ -164,7 +164,6 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY G
 
 STATE_DIR="$(sys_update_state_dir)"
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
-LOCK_OWNED=0   # 1 only once this process has taken the lock itself
 # 1 only for a process that created the run record it writes to: report mode,
 # rollback and a refused run never write to a run's metadata.
 RUN_META_OWNED=0
@@ -253,7 +252,6 @@ adopt_lock() {
   RUN_ID="$PARENT_RUN_ID"
   set_run_paths
   ADOPTED=1
-  LOCK_OWNED=1
 }
 
 # acquire_lock exits 5 when the lock is held, 1 when it cannot be set up.
@@ -262,7 +260,7 @@ acquire_lock() {
   adopt_lock && return 0
   acquire_state_lock "$STATE_DIR" "$RUN_ID" || rc=$?
   case "$rc" in
-    0) LOCK_OWNED=1 ;;
+    0) ;;
     5)
       if [[ -d "$LOCK_DIR" ]]; then lock_refuse_mkdir; else lock_refuse_flock; fi
       exit 5 ;;
@@ -290,6 +288,10 @@ meta_failed() {
   ui_err "metadata" "cannot write '$1' to $(tilde "$RUN_META") — refusing to apply without a rollback record"
   exit 1
 }
+
+# Git itself, not its link on PATH: it can come from Home Manager, and a switch
+# that stops halfway takes the link away just before the pins must go back.
+GIT_KEPT="$(readlink -f -- "$(command -v git)" 2>/dev/null)"
 
 # set_status <value>: the run's phase marker, read by rollback.
 set_status() { meta_put status "$1"; }
@@ -324,7 +326,7 @@ restore_guarded() {
     return 3
   fi
   if [[ -n "$hash" ]]; then
-    cur="$(git hash-object -- "$file" 2>/dev/null || true)"
+    cur="$(git hash-object -- "$file" 2>/dev/null || "$GIT_KEPT" hash-object -- "$file" 2>/dev/null || true)"
     if [[ "$cur" != "$hash" ]]; then
       ui_warn "$label" "changed since the update wrote it; left in place (previous content: $(tilde "$backup"))"
       return 1
@@ -408,6 +410,9 @@ run_failed() {
 on_exit() {
   local rc=$?
   trap - EXIT
+  # Finish once started: a second Ctrl-C, or a closed output pipe (`| tee` ends
+  # with the same Ctrl-C), must not stop the restore or keep the lock.
+  trap '' INT TERM HUP QUIT PIPE
   # Background jobs first: the _ui_progress ticker is a forked subshell that
   # keeps a copy of the lock descriptor and survives SIGINT. Left alive it
   # would hold the lock after this process is gone.
@@ -416,12 +421,19 @@ on_exit() {
   # An interrupt during the snapshot leaves its stderr temp file behind.
   [[ -n ${SNAPSHOT_ERR:-} ]] && rm -f -- "$SNAPSHOT_ERR"
   stage_remove
+  # A half-done copy of write_pins or a rollback: untracked, it would stop the
+  # next update.
+  rm -f -- "$REPO_ROOT/nix/flake.lock.tmp.$$" "$REPO_ROOT/nix/packages/brave/release.json.tmp.$$"
   if [[ "$RUN_META_OWNED" == 1 ]]; then
     ((rc == 0)) || run_failed
     meta_put exit_code "$rc" 2>/dev/null
   fi
   ui_cleanup
-  if [[ "$LOCK_OWNED" == 1 ]]; then release_state_lock "$STATE_DIR" "$RUN_ID"; fi
+  # Frees only a lock that names this process and run, so it needs no flag that a
+  # stop right after taking the lock could leave unset.
+  release_state_lock "$STATE_DIR" "$RUN_ID"
+  # Stopped before adopt_lock: the lock of the run that restarted this one.
+  if [[ "$REEXEC_CHILD" == 1 ]]; then release_state_lock "$STATE_DIR" "$PARENT_RUN_ID"; fi
   exit "$rc"
 }
 trap on_exit EXIT
@@ -562,15 +574,25 @@ rollback_restore_files() {
   return 0
 }
 
-# If a restored file now differs from HEAD (the update had been committed),
-# say how to settle the repository.
+# rollback_repo_hint <meta>: if a file that is back differs from HEAD (the update
+# had been committed), say how to settle the repository. An earlier rollback that
+# was stopped before its commit counts too. Not when the files had own edits
+# before the update: those were never committed, and a checkout would delete them.
 rollback_repo_hint() {
-  [[ -e "$REPO_ROOT/.git" ]] || return 0
-  ((${#ROLLBACK_RESTORED[@]})) || return 0
-  git -C "$REPO_ROOT" diff --quiet HEAD -- "${ROLLBACK_RESTORED[@]}" 2>/dev/null && return 0
+  local f backup files=()
+  [[ -e "$REPO_ROOT/.git" && "$(meta_get "$1" lock_was_clean)" != 0 ]] || return 0
+  for f in nix/flake.lock nix/packages/brave/release.json; do
+    case "$f" in
+      nix/flake.lock) backup="$(meta_get "$1" flake_lock_backup)" ;;
+      *) backup="$(meta_get "$1" brave_release_backup)" ;;
+    esac
+    if [[ -f "$backup" ]] && cmp -s -- "$backup" "$REPO_ROOT/$f" \
+      && ! git -C "$REPO_ROOT" diff --quiet HEAD -- "$f" 2>/dev/null; then files+=("$f"); fi
+  done
+  ((${#files[@]})) || return 0
   printf '  The restored files now differ from HEAD (the update had been committed). Choose one:\n'
-  printf '    keep the rollback:  git -C %q commit --only -m "chore(nix): roll back flake inputs" -- %s\n' "$REPO_ROOT" "${ROLLBACK_RESTORED[*]}"
-  printf '    undo the restore:   git -C %q checkout HEAD -- %s\n' "$REPO_ROOT" "${ROLLBACK_RESTORED[*]}"
+  printf '    keep the rollback:  git -C %q commit --only -m "chore(nix): roll back flake inputs" -- %s\n' "$REPO_ROOT" "${files[*]}"
+  printf '    undo the restore:   git -C %q checkout HEAD -- %s\n' "$REPO_ROOT" "${files[*]}"
 }
 
 # restore_hint <snapshot>: how to put the dotfiles back by hand.
@@ -590,6 +612,17 @@ do_rollback() {
 
   gen="$(meta_get "$meta" hm_gen_before)"
   hm_path="$(meta_get "$meta" hm_path_before)"
+  # The pins to put back are in the checkout that was updated, not in this one.
+  local repo; repo="$(meta_get "$meta" repo)"
+  if [[ -n "$repo" && ! "$repo" -ef "$REPO_ROOT" ]]; then
+    printf 'sys-update: rollback refused; nothing was changed.\n  updated from: %s\n  this one is: %s\n' "$repo" "$REPO_ROOT" >&2
+    if [[ -f "$repo/ops/update-all.sh" ]]; then printf '  Run: bash %q rollback\n' "$repo/ops/update-all.sh" >&2
+    else
+      printf '  That checkout is gone, so its pins cannot be put back.\n' >&2
+      [[ -z "$hm_path" ]] || printf '  To go back to the earlier programs only, run: %q\n' "$hm_path/activate" >&2
+    fi
+    exit 1
+  fi
   snapshot="$(meta_get "$meta" snapshot_dir)"
   run_status="$(meta_get "$meta" status)"
   host="$(meta_get "$meta" host)"
@@ -603,7 +636,7 @@ do_rollback() {
   [[ -n "$hm_profile" ]] || hm_profile="$HM_PROFILE"
   ROLLBACK_KEPT=0; ROLLBACK_FAILED=0; ROLLBACK_RESTORED=()
 
-  ui_init "" 0
+  ui_init "" "$VERBOSE"
   printf '%sROLLBACK · %s%s\n' "$UI_C_BOLD" "$(meta_get "$meta" run_id)" "$UI_C_OFF"
   ui_section "Will restore"
   ui_info "run status" "${run_status:-none recorded}"
@@ -670,16 +703,59 @@ do_rollback() {
     rollback_restore_files "$meta"
     ui_err "darwin" "not rolled back automatically; switch back by hand: sudo $darwin_path/activate"
     [[ -n "$snapshot" && -d "$snapshot" ]] && restore_hint "$snapshot"
+    rollback_repo_hint "$meta"
     exit 1
   fi
 
   local failed=0
 
+  # An activation of the same version never moves the profile, but it does take
+  # the packages off PATH for a moment. So a switch of the update that did not
+  # finish counts too, until a rollback has activated the old version.
+  local unfinished; unfinished="$(meta_get "$meta" rollback_activation)"
+  [[ -n "$unfinished" ]] || unfinished="$(meta_get "$meta" hm_switch)"
+  if [[ ! -d "$hm_path" ]]; then
+    ui_err "home-manager" "the previous generation is gone from the store ($hm_path)"
+    failed=1
+  elif profile_on_target "$hm_profile" "$hm_path" && [[ "$unfinished" != started ]]; then
+    ui_ok "home-manager" "already on generation ${gen:-?}; nothing to switch"
+  else
+    # The profile moves in the middle of an activation: files and packages come
+    # after it. So one that failed or was stopped is recorded, and runs again
+    # the next time, although the profile then looks right.
+    if [[ -x "$hm_path/activate" ]]; then
+      # Not a reason to stop: this may be the only way back.
+      local recorded=1
+      printf 'rollback_activation=started\n' 2>/dev/null >> "$meta" || { recorded=0; ui_warn "metadata" "could not record rollback_activation"; }
+      if run_step "home-manager" "$hm_path/activate"; then
+        printf 'rollback_activation=done\n' >> "$meta" 2>/dev/null || ui_warn "metadata" "could not record rollback_activation"
+      else
+        ui_err "home-manager" "activate returned non-zero"
+        [[ "$recorded" == 1 ]] || ui_err "metadata" "a second rollback would not repeat it; run: $hm_path/activate"
+        failed=1
+      fi
+    fi
+    if [[ "$failed" == 0 ]] && ! profile_on_target "$hm_profile" "$hm_path" && have nix-env; then
+      # The old generation's activate script does not always move the profile.
+      run_step "home-manager profile" nix-env --profile "$hm_profile" --set "$hm_path" \
+        || ui_warn "home-manager profile" "nix-env --set returned non-zero"
+    fi
+    if [[ "$failed" == 1 ]]; then
+      :   # already reported above
+    elif profile_on_target "$hm_profile" "$hm_path"; then
+      ui_ok "home-manager" "generation ${gen:-?} is active again"
+    else
+      ui_err "home-manager" "the profile still does not point at the previous generation ($hm_path)"
+      failed=1
+    fi
+  fi
+
   # The update committed its new locks, so restoring the old ones leaves the
   # worktree dirty and the next sys-update would refuse. Remember now, before
-  # touching anything, which candidate files had local edits: a restored file
-  # is the rollback's to commit only if it was clean. Which files are
-  # restored at all is decided by the ownership rule in restore_guarded.
+  # touching them, which candidate files had local edits: a restored file is the
+  # rollback's to commit only if it was clean. This needs git, which the
+  # activation above can have brought back. Which files are restored at all is
+  # decided by the ownership rule in restore_guarded.
   local dirty_before=() cand=() f lock_backup brave_backup
   lock_backup="$(meta_get "$meta" flake_lock_backup)"
   brave_backup="$(meta_get "$meta" brave_release_backup)"
@@ -691,27 +767,6 @@ do_rollback() {
     done
   else
     dirty_before=("${cand[@]}")
-  fi
-  if [[ ! -d "$hm_path" ]]; then
-    ui_err "home-manager" "the previous generation is gone from the store ($hm_path)"
-    failed=1
-  elif profile_on_target "$hm_profile" "$hm_path"; then
-    ui_ok "home-manager" "already on generation ${gen:-?}; nothing to switch"
-  else
-    if [[ -x "$hm_path/activate" ]]; then
-      run_step "home-manager" "$hm_path/activate" || ui_warn "home-manager" "activate returned non-zero"
-    fi
-    if ! profile_on_target "$hm_profile" "$hm_path" && have nix-env; then
-      # The old generation's activate script does not always move the profile.
-      run_step "home-manager profile" nix-env --profile "$hm_profile" --set "$hm_path" \
-        || ui_warn "home-manager profile" "nix-env --set returned non-zero"
-    fi
-    if profile_on_target "$hm_profile" "$hm_path"; then
-      ui_ok "home-manager" "generation ${gen:-?} is active again"
-    else
-      ui_err "home-manager" "the profile still does not point at the previous generation ($hm_path)"
-      failed=1
-    fi
   fi
 
   # The files follow the profile: with the profile not rolled back, the new
@@ -748,7 +803,7 @@ do_rollback() {
 
   printf '\n'
   if [[ "$failed" == 0 ]]; then
-    rollback_repo_hint
+    rollback_repo_hint "$meta"
     printf 'status=rolled-back\n' >> "$meta" 2>/dev/null || ui_warn "metadata" "could not record status=rolled-back"
     if [[ "$ROLLBACK_KEPT" == 1 ]]; then ui_ok "rollback" "done (files that changed since the update were left in place)"
     else ui_ok "rollback" "done"; fi
@@ -888,18 +943,22 @@ else
   ui_warn "tools" "missing: ${MISSING[*]} (run: sys-install)"
 fi
 
+# macos_sudo_check <report function>: root for the macOS switch, asked for here,
+# where the question can be seen.
+macos_sudo_check() {
+  if ! have sudo; then
+    "$1" "sudo" "not found: the macOS switch needs root"
+  elif [[ -t 0 ]]; then
+    sudo -v || "$1" "sudo" "authentication failed: the macOS switch needs root (run: sudo -v, then retry)"
+  else
+    sudo -n true 2>/dev/null || "$1" "sudo" "the macOS switch needs root: run on a TTY or refresh sudo first (sudo -v)"
+  fi
+}
+
 # Check sudo and Homebrew before the macOS switch. Maintenance later runs
 # brew update and upgrades formulae and casks.
 if [[ "$HOST_PROFILE" == "macos" ]]; then
-  if [[ "$MODE" == "apply" ]]; then
-    if ! have sudo; then
-      precheck_fail "sudo" "not found: the macOS switch needs root"
-    elif [[ -t 0 ]]; then
-      sudo -v || precheck_fail "sudo" "authentication failed: the macOS switch needs root (run: sudo -v, then retry)"
-    else
-      sudo -n true 2>/dev/null || precheck_fail "sudo" "the macOS switch needs root: run on a TTY or refresh sudo first (sudo -v)"
-    fi
-  fi
+  if [[ "$MODE" == "apply" ]]; then macos_sudo_check precheck_fail; fi
   case "$(uname -m)" in arm64) _brew_prefix_default=/opt/homebrew ;; *) _brew_prefix_default=/usr/local ;; esac
   _brew_prefix="${SYS_UPDATE_BREW_PREFIX:-$_brew_prefix_default}"
   if [[ -n "${SYS_UPDATE_BREW+set}" ]]; then _brew_bin="$SYS_UPDATE_BREW"; else _brew_bin="$(command -v brew 2>/dev/null || true)"; fi
@@ -958,7 +1017,7 @@ if have chezmoi; then
     ui_ok "managed files" "no conflicting local edits"
   elif [[ "$CHEZMOI_FORCE" == 1 ]]; then
     ui_warn "managed files" "${#CHEZMOI_CONFLICTS[@]} hand-edited, will be overwritten (--force): ${CHEZMOI_CONFLICTS[*]}"
-    ui_note warn chezmoi "overwrote local edits to: ${CHEZMOI_CONFLICTS[*]}"
+    [[ "$MODE" != apply ]] || ui_note warn chezmoi "overwrote local edits to: ${CHEZMOI_CONFLICTS[*]}"
   elif [[ "$MODE" == "apply" ]]; then
     precheck_fail "managed files" "${#CHEZMOI_CONFLICTS[@]} edited or deleted since chezmoi wrote them: ${CHEZMOI_CONFLICTS[*]}"
   else
@@ -1009,8 +1068,9 @@ if [[ "$PRECHECK_FAILED" == 1 ]]; then
     printf '  Override:  sys-update --allow-dirty\n\n'
   fi
   if [[ "${#CHEZMOI_CONFLICTS[@]}" -gt 0 && "$CHEZMOI_FORCE" != 1 ]]; then
-    printf '  Inspect:   chezmoi %sdiff %s\n' "$(chezmoi_source_hint)" "${CHEZMOI_CONFLICTS[@]/#/~/}"
-    printf '  Keep:      port the edit into the repo source, then: chezmoi %sapply %s\n' "$(chezmoi_source_hint)" "${CHEZMOI_CONFLICTS[@]/#/~/}"
+    _conflict_paths="$(printf ' ~/%q' "${CHEZMOI_CONFLICTS[@]}")"
+    printf '  Inspect:   chezmoi %sdiff%s\n' "$(chezmoi_source_hint)" "$_conflict_paths"
+    printf '  Keep:      port the edit into the repo source, then: chezmoi %sapply%s\n' "$(chezmoi_source_hint)" "$_conflict_paths"
     printf '  Discard:   sys-update --force   (the repo version wins)\n\n'
   fi
   exit 1
@@ -1356,6 +1416,12 @@ if [[ "$STEP_FAILED" == 0 ]]; then
   fi
 fi
 
+# selection_seen: the local selection as Nix gets it, to notice a change.
+selection_seen() {
+  printf '%s ' "${SELECTION_ARGS[*]-}"
+  if ((${#SELECTION_ARGS[@]})); then git hash-object -- "$SELECTION_DIR/selection.toml"; fi
+}
+
 # Build the actual host closure before applying dotfiles or activating it.
 # flake check alone does not validate arbitrary homeConfigurations outputs.
 if [[ "$STEP_FAILED" == 0 ]]; then
@@ -1368,6 +1434,7 @@ if [[ "$STEP_FAILED" == 0 ]]; then
   # below; the flake check above and CI keep evaluating the committed default.
   # An invalid selection fails this build, before anything is activated.
   selection_args
+  SELECTION_SEEN="$(selection_seen)"
   if run_step "host build" nix build --no-link "$STAGE/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}; then
     [[ "$MODE" == apply ]] && ui_ok "host build" "$HOST_PROFILE ready to activate"
   else
@@ -1403,7 +1470,14 @@ if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
   report_planned_changes "$_active" "$BUILD_OUT"
   chezmoi_plan; CHEZMOI_PLAN="$CHEZMOI_SEEN"
   if [[ "$CHEZMOI_LIST" == unknown ]]; then ui_warn "managed files" "chezmoi status failed; the files to write are unknown"
-  else ui_info "managed files" "$(grep -c '^.[^ ]' <<< "$CHEZMOI_LIST" || true) to write"; fi
+  else ui_info "managed files" "$(grep -c '^.[^ ]' <<< "$CHEZMOI_LIST" || true) to write"
+    # The build takes long enough for an edit by hand since Preflight. chezmoi
+    # would stop at that file, with the ones before it already written.
+    chezmoi_collect_conflicts "$CHEZMOI_LIST"
+    if [[ "${#CHEZMOI_CONFLICTS[@]}" -gt 0 && "$CHEZMOI_FORCE" != 1 ]]; then
+      step_fail "managed files" "${#CHEZMOI_CONFLICTS[@]} edited or deleted since chezmoi wrote them: ${CHEZMOI_CONFLICTS[*]}"
+    fi
+  fi
   ui_info "not listed" "new versions from mise and nix profile$([[ "$HOST_PROFILE" == macos ]] && echo ' and Homebrew'); they come after this step"
 elif [[ "$MODE" == report ]]; then
   ui_info "removals" "not known in this preview; to see them, run: sys-update --selection-diff"
@@ -1468,6 +1542,8 @@ write_pins() {
     record_written_hash "$key" "$REPO_ROOT/$file"
   done
   # The same files give the same build. If others were edited meanwhile, ask Nix.
+  selection_args
+  [[ "$(selection_seen)" == "$SELECTION_SEEN" ]] || recheck=1
   if ! now="$(repo_fingerprint "$REPO_ROOT" "${UPDATE_FILES[@]}")" || [[ "$recheck" == 1 || "$now" != "$FINGERPRINT" ]]; then
     out="$(nix build --no-link --print-out-paths "$REPO_ROOT/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null | tail -n1)"
     [[ "$out" == "$BUILD_OUT" ]] \
@@ -1481,7 +1557,10 @@ write_pins() {
 if [[ "$STEP_FAILED" == 1 ]]; then update_failed "Nothing was activated."; exit 1; fi
 if [[ "$MODE" == "apply" ]]; then
   confirm_plan
-  write_pins
+  # The build can outlast the sudo login (5 minutes by default). During the
+  # switch the question would be hidden, with the dotfiles already written.
+  if [[ "$HOST_PROFILE" == macos ]]; then macos_sudo_check step_fail; fi
+  if [[ "$STEP_FAILED" == 0 ]]; then write_pins; fi
   if [[ "$STEP_FAILED" == 1 ]]; then update_failed "Nothing was activated."; exit 1; fi
   prune_old_runs
   phase_status prepared
@@ -1541,7 +1620,14 @@ if [[ "$STEP_FAILED" == 0 ]]; then
   else
     # hm_switch_raw is the shared `home-manager switch -b hm-bak`
     # (ops/lib/hm-switch.sh); the conflict check already ran above.
+    # record_hm_switch <started|done|unchanged>: a rollback activates again after
+    # "started". Without that word it could miss a half-finished switch, so there
+    # is no switch then. The other two only save it an activation.
+    record_hm_switch() { [[ "$MODE" != apply ]] || meta_put hm_switch "$1"; }
+    record_hm_switch started || meta_failed hm_switch
+    _packages_before="$(profile_target "$HOME/.nix-profile")"
     if run_step "home-manager" hm_switch_raw "$REPO_ROOT/nix" "$HM_ATTR"; then
+      record_hm_switch "done" || ui_warn "metadata" "could not record hm_switch"
       ui_scan_warnings
       if [[ "$MODE" == "apply" ]] && check_activated_target; then
         ui_ok "home-manager" "generation $(hm_generation || echo '?')"
@@ -1549,6 +1635,10 @@ if [[ "$STEP_FAILED" == 0 ]]; then
     else
       # Say whether the failed switch got as far as moving the profile.
       _hm_now="$(profile_target "$HM_PROFILE")"
+      # Stopped before it changed anything, by a file in the way: nothing to repair.
+      if [[ -n "$_packages_before" && "$(profile_target "$HOME/.nix-profile")" == "$_packages_before" && "$_hm_now" == "$HM_PATH_BEFORE" ]]; then
+        record_hm_switch unchanged || ui_warn "metadata" "could not record hm_switch"
+      fi
       if [[ -n "$_hm_now" && "$_hm_now" != "$HM_PATH_BEFORE" ]]; then
         step_fail "home-manager" "switch failed — the profile moved to $(tilde "$_hm_now"); roll back with: sys-update rollback"
       else
@@ -1703,9 +1793,10 @@ fi
 # is the only place formulae and casks get upgraded. A failure warns rather
 # than blocking the later steps.
 if [[ "$STEP_FAILED" == 0 && "$HOST_PROFILE" == "macos" ]]; then
-  if have brew; then
-    if run_step "brew update" brew update && run_step "brew upgrade" brew upgrade --formula \
-       && run_step "brew cask upgrade" brew upgrade --cask; then
+  # The brew that Preflight found, also when it is not on PATH.
+  if [[ -n "$_brew_bin" ]]; then
+    if run_step "brew update" "$_brew_bin" update && run_step "brew upgrade" "$_brew_bin" upgrade --formula \
+       && run_step "brew cask upgrade" "$_brew_bin" upgrade --cask; then
       ui_scan_warnings
       [[ "$MODE" == "apply" ]] && ui_ok "homebrew" "formulae and casks upgraded"
     else

@@ -181,6 +181,23 @@ clean() { [ -z "$(git -C "$FAKE" status --porcelain)" ]; }
   [[ "$output" != *"stopped before"* ]]
 }
 
+# Git can come from Home Manager, and a stopped switch takes it off PATH.
+@test "sys-update: the switch fails and takes git off PATH -> both pins still go back" {
+  ln -s "$(readlink -f "$(command -v git)")" "$STUBS/git"
+  cat > "$STUBS/home-manager" <<'STUB'
+#!/usr/bin/env bash
+rm "${0%/*}/git"
+printf '#!/usr/bin/env bash\nexit 127\n' > "${0%/*}/git"
+chmod +x "${0%/*}/git"
+exit 1
+STUB
+  run_update
+  [ "$status" -eq 1 ]
+  [ ! -L "$STUBS/git" ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock" || { echo "$output"; return 1; }
+  grep -q '"1.0.0"' "$FAKE/nix/packages/brave/release.json"
+}
+
 @test "a failed run does not revert a foreign Brave edit on a host that never wrote it" {
   export HOST_PROFILE=linux-cli FAIL_SWITCH=1 FOREIGN_BRAVE=1
   run_update
@@ -208,6 +225,71 @@ clean() { [ -z "$(git -C "$FAKE" status --porcelain)" ]; }
   grep -q '^home-manager switch' "$STUB_LOG"
   grep -q '"rev":"mine"' "$FAKE/nix/flake.lock"
   [ "$(commits)" -eq 1 ]
+}
+
+# `sys-update | tee log` and Ctrl-C: the reader dies with the step, so every
+# line the restore prints meets a closed pipe.
+@test "sys-update: stopped in the dotfiles step while its output goes to a pipe that is gone -> both pins are back, the failure is recorded and the lock is free" {
+  mkfifo "$BATS_TEST_TMPDIR/pipe"
+  cat "$BATS_TEST_TMPDIR/pipe" >/dev/null 3>&- &
+  export READER=$!
+  mv "$STUBS/chezmoi" "$STUBS/chezmoi.real"
+  cat > "$STUBS/chezmoi" <<'STUB'
+#!/usr/bin/env bash
+[[ " $* " == *" apply "* ]] || exec "$0.real" "$@"
+kill "$READER"
+for _ in $(seq 100); do kill -0 "$READER" 2>/dev/null || break; sleep 0.02; done
+kill -TERM "$PPID"
+exit 143
+STUB
+  chmod +x "$STUBS/chezmoi"
+  # A caller that ignores SIGPIPE, as some test runners do, would hide the fault.
+  run env --default-signal=PIPE bash -c 'bash "$1" --apply --yes --no-cleanup --skip-verify >"$2" 2>"$3" 3>&-' _ \
+    "$FAKE/ops/update-all.sh" "$BATS_TEST_TMPDIR/pipe" "$BATS_TEST_TMPDIR/err"
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  grep -q '"1.0.0"' "$FAKE/nix/packages/brave/release.json"
+  clean
+  local meta; meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  [ "$(sed -n 's/^status=//p' "$meta" | tail -1)" = "failed:activate" ]
+  grep -qx 'exit_code=143' "$meta"
+  [ "$status" -eq 143 ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
+}
+
+@test "sys-update: stopped in the switch -> it still says what went back and how to roll back" {
+  cat > "$STUBS/home-manager" <<'STUB'
+#!/usr/bin/env bash
+read -r updater _ < "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+kill -TERM "$updater"
+exit 143
+STUB
+  run_update
+  [ "$status" -eq 143 ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"OK    flake.lock"*"restored"* ]]
+  [[ "$output" == *"Roll back with: sys-update rollback"* ]]
+}
+
+# The second Ctrl-C of an impatient person arrives while the pins go back.
+@test "sys-update: stopped again while the pins go back -> the restore still finishes" {
+  export FAIL_SWITCH=1
+  cat > "$STUBS/mv" <<'STUB'
+#!/usr/bin/env bash
+PATH="${PATH//$(dirname "$0"):/}" command mv "$@" || exit
+if [[ "${*: -1}" == */nix/flake.lock ]] && grep -q '"rev":"old"' "${@: -1}"; then
+  touch "$BATS_TEST_TMPDIR/stopped-again"
+  kill -TERM "$PPID"
+fi
+STUB
+  chmod +x "$STUBS/mv"
+  run_update
+  [ -e "$BATS_TEST_TMPDIR/stopped-again" ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  grep -q '"1.0.0"' "$FAKE/nix/packages/brave/release.json"
+  clean
+  [ "$status" -eq 1 ]
+  [ "$(sed -n 's/^status=//p' "$(cat "$SYS_UPDATE_STATE_DIR/last-run")" | tail -1)" = "failed:activate" ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
 }
 
 # ── bats guard ──────────────────────────────────────────────────────────────

@@ -241,6 +241,7 @@ STUB
     s/^(sudo darwin-rebuild switch) --flake .*#macos$/\1/p; /^darwin-rebuild switch/s/ --flake.*//p; /^brew /p' "$STUB_LOG")"
   [ "$steps" = "sudo check
 nix build darwinConfigurations.macos.system
+sudo check
 sudo darwin-rebuild switch
 darwin-rebuild switch
 brew update
@@ -259,6 +260,20 @@ brew upgrade --cask" ] || { echo "$steps"; return 1; }
   [ "$status" -eq 1 ]
 }
 
+@test "sys-update: Homebrew in its usual place but not on PATH -> it is still upgraded" {
+  macos_host
+  export SYS_UPDATE_BREW_PREFIX="$BATS_TEST_TMPDIR/homebrew"
+  mkdir -p "$SYS_UPDATE_BREW_PREFIX/bin"
+  mv "$STUBS/brew" "$SYS_UPDATE_BREW_PREFIX/bin/brew"
+  if command -v brew >/dev/null; then skip "this computer has its own brew on PATH"; fi
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"OK    homebrew"*"$SYS_UPDATE_BREW_PREFIX/bin/brew"* ]]
+  [ "$(grep '^brew ' "$STUB_LOG")" = "brew update
+brew upgrade --formula
+brew upgrade --cask" ]
+}
+
 @test "macOS apply stops before changing anything when sudo is not available" {
   macos_host
   export STUB_SUDO_FAIL=1
@@ -266,6 +281,25 @@ brew upgrade --cask" ] || { echo "$steps"; return 1; }
   [ "$status" -eq 1 ]
   [[ "$output" == *"needs root"* ]]
   if grep -q 'chezmoi apply\|darwin-rebuild\|nix flake update\|^brew' "$STUB_LOG"; then echo 'a step ran before the sudo check' >&2; return 1; fi
+}
+
+@test "sys-update: on macOS the sudo login ran out during the build -> stops before the dotfiles are written" {
+  macos_host
+  # sudo forgets the password after 5 minutes; a build takes longer.
+  cat > "$STUBS/sudo" <<'STUB'
+#!/usr/bin/env bash
+printf 'sudo %s\n' "$*" >> "$STUB_LOG"
+if grep -q '^nix build' "$STUB_LOG"; then echo "sudo: a password is required" >&2; exit 1; fi
+case "${1:-}" in -v | -n) exit 0 ;; esac
+exec "$@"
+STUB
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL  sudo"*"the macOS switch needs root"*"Nothing was activated."* ]]
+  grep -q '^nix build' "$STUB_LOG"
+  run grep -c '^chezmoi apply\|^darwin-rebuild' "$STUB_LOG"
+  [ "$output" = 0 ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
 }
 
 @test "macOS apply stops before changing anything when Homebrew is missing, and never installs it" {

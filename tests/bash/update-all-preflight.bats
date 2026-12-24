@@ -203,6 +203,23 @@ STUB
   [[ "$output" == *"1 edited or deleted since chezmoi wrote them: .gitconfig"* ]]
 }
 
+# On macOS chezmoi manages files under "Library/Application Support".
+@test "several hand-edited files: the printed chezmoi commands name all of them and can be pasted" {
+  export CHEZMOI_STATUS=$'MM .bashrc\nMM Library/Application Support/app.json\nMM .zshrc'
+  run bash "$FAKE/ops/update-all.sh" --apply --yes
+  [ "$status" -eq 1 ]
+  local line verb
+  for verb in diff apply; do
+    line="$(grep -oE "chezmoi (--source=[^ ]+ )?$verb .*" <<< "$output")"
+    [ "$(wc -l <<< "$line")" -eq 1 ]
+    eval "set -- ${line#*"$verb"}"
+    [ "$#" -eq 3 ] || { echo "$line"; return 1; }
+    [ "$1" = "$HOME/.bashrc" ]
+    [ "$2" = "$HOME/Library/Application Support/app.json" ]
+    [ "$3" = "$HOME/.zshrc" ]
+  done
+}
+
 @test "modify_ targets are dropped but plain conflicts beside them still count" {
   export CHEZMOI_STATUS=$'MM .claude/settings.json\nMM .gitconfig\nMM .config/Code/User/settings.json'
   export CHEZMOI_MODIFY_TARGETS='.claude/settings.json .config/Code/User/settings.json'

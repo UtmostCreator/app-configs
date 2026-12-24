@@ -64,6 +64,154 @@ updated_once() {
   grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
 }
 
+# failing_activate [moves]: the activate of the old generation stops with an
+# error, before it touches the profile or, with "moves", right after. The real
+# one does both: a file in the way, or a package that cannot be installed.
+failing_activate() {
+  cp "$GEN_DIR/activate" "$BATS_TEST_TMPDIR/activate.works"
+  {
+    printf '#!/usr/bin/env bash\n'
+    [[ "${1:-}" != moves ]] || printf 'bash %q\n' "$BATS_TEST_TMPDIR/activate.works"
+    printf 'echo "error: activation stopped" >&2\nexit 1\n'
+  } > "$GEN_DIR/activate"
+}
+
+# recorded_update: what updated_once leaves for a rollback, without the update,
+# which would take these tests over a second.
+recorded_update() {
+  local runs="$SYS_UPDATE_STATE_DIR/runs" profiles="$HOME/.local/state/nix/profiles"
+  mkdir -p "$runs"
+  cp "$FAKE/nix/flake.lock" "$runs/one.flake.lock"
+  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"new"}}}}\n' > "$FAKE/nix/flake.lock"
+  git -C "$FAKE" commit -q -am 'new pins'
+  ln -s "$STUB_HM_OUT" "$profiles/home-manager-2-link"
+  ln -sfn home-manager-2-link "$profiles/home-manager"
+  printf '%s\n' run_id=one host=linux-desktop "hm_profile=$profiles/home-manager" lock_was_clean=1 \
+    hm_gen_before=1 "hm_path_before=$GEN_DIR" "flake_lock_backup=$runs/one.flake.lock" flake_lock_writer_started=1 \
+    "flake_lock_hash_written=$(git hash-object "$FAKE/nix/flake.lock")" status=done > "$runs/one.meta"
+  printf '%s\n' "$runs/one.meta" > "$SYS_UPDATE_STATE_DIR/last-run"
+}
+
+# rollback_fails_then_works: a failed activation is a failed rollback, and once
+# its cause is gone the same command activates again.
+rollback_fails_then_works() {
+  do_rollback_cmd
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"FAIL  rollback"*"incomplete"* ]] || return 1
+  [[ "$output" != *"is active again"* ]] || return 1
+  [ "$(meta_value status)" != rolled-back ] || return 1
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock" || return 1
+  cp "$BATS_TEST_TMPDIR/activate.works" "$GEN_DIR/activate"
+  : > "$STUB_LOG"
+  do_rollback_cmd
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  grep -q '^activate' "$STUB_LOG" || { echo "not activated again: $output"; return 1; }
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+}
+
+@test "sys-update rollback: the old version cannot be activated -> the rollback fails, and a second one activates it" {
+  recorded_update
+  failing_activate
+  rollback_fails_then_works
+}
+
+@test "sys-update rollback: the activation stops after it moved the profile -> the rollback fails, and a second one activates it" {
+  recorded_update
+  failing_activate moves
+  rollback_fails_then_works
+}
+
+# Home Manager takes its packages off PATH and puts the new ones there, also when
+# the version stays the same. The profile then does not move at all.
+@test "sys-update rollback: the switch to the same version stopped after it removed the packages -> the rollback puts them back" {
+  mkdir -p "$GEN_DIR/home-path/bin"
+  export STUB_HM_OUT="$GEN_DIR"
+  # As with real Nix, the packages change by moving the link ~/.nix-profile.
+  mv "$HOME/.nix-profile" "$HOME/packages"
+  cp -r "$HOME/packages" "$HOME/no-packages"
+  : > "$HOME/packages/program"
+  ln -s "$HOME/packages" "$HOME/.nix-profile"
+  echo 'ln -sfn "$HOME/packages" "$HOME/.nix-profile"' >> "$GEN_DIR/activate"
+  printf '#!/usr/bin/env bash\nln -sfn "$HOME/no-packages" "$HOME/.nix-profile"\nexit 1\n' > "$STUBS/home-manager"
+  run_update
+  [ "$status" -eq 1 ]
+  [ ! -e "$HOME/.nix-profile/program" ]
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  [ -e "$HOME/.nix-profile/program" ] || { echo "$output"; return 1; }
+}
+
+# A file in the way stops Home Manager before it changes anything. The old
+# version can be stopped by the same file.
+@test "sys-update rollback: the switch failed before it changed anything -> there is nothing to switch back" {
+  mv "$HOME/.nix-profile" "$HOME/packages"
+  ln -s "$HOME/packages" "$HOME/.nix-profile"
+  failing_home_manager
+  failing_activate
+  run_update
+  [ "$status" -eq 1 ]
+  do_rollback_cmd
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"already on generation 1; nothing to switch"* ]]
+}
+
+# After the switch had begun without this record, a rollback could take a
+# half-finished switch to the same version for "nothing to switch".
+@test "sys-update: the start of the switch cannot be recorded -> it stops before the switch" {
+  mv "$STUBS/chezmoi" "$STUBS/chezmoi.works"
+  printf '#!/usr/bin/env bash\n"$0.works" "$@"; rc=$?\n[[ " $* " != *" apply "* ]] || chmod 444 "$SYS_UPDATE_STATE_DIR"/runs/*.meta\nexit $rc\n' > "$STUBS/chezmoi"
+  chmod +x "$STUBS/chezmoi"
+  run_update
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"cannot write 'hm_switch'"* ]]
+  run grep -c '^home-manager switch' "$STUB_LOG"
+  [ "$output" = 0 ]
+}
+
+@test "sys-update rollback: the activation fails and cannot be recorded -> it fails and prints the command to run again" {
+  recorded_update
+  failing_activate moves
+  chmod 444 "$SYS_UPDATE_STATE_DIR/runs/one.meta"
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"a second rollback would not repeat it; run: $GEN_DIR/activate"* ]] || { echo "$output"; return 1; }
+}
+
+@test "sys-update rollback: started from another checkout -> refused, names both, and changes neither" {
+  recorded_update
+  other="$BATS_TEST_TMPDIR/other"
+  git clone -q "$FAKE" "$other"
+  echo "repo=$FAKE" >> "$SYS_UPDATE_STATE_DIR/runs/one.meta"
+  before="$(git -C "$FAKE" rev-parse HEAD)"
+  run env PATH="$STUBS:$PATH" bash "$other/ops/update-all.sh" rollback --yes
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"updated from: $FAKE"*"this one is: $other"*"rollback"* ]] || { echo "$output"; return 1; }
+  [ "$(git -C "$other" rev-parse HEAD) $(git -C "$FAKE" rev-parse HEAD)" = "$before $before" ]
+  [ -z "$(git -C "$other" status --porcelain)$(git -C "$FAKE" status --porcelain)" ]
+  run grep -c '^activate' "$STUB_LOG"
+  [ "$output" = 0 ]
+  # The recorded checkout is gone: the command for the programs alone.
+  sed -i "s|^repo=.*|repo=$BATS_TEST_TMPDIR/gone|" "$SYS_UPDATE_STATE_DIR/runs/one.meta"
+  run env PATH="$STUBS:$PATH" bash "$other/ops/update-all.sh" rollback --yes
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"$GEN_DIR/activate"* ]] || { echo "$output"; return 1; }
+}
+
+# Git can be one of the packages that a stopped activation took off PATH.
+@test "sys-update rollback: git comes back only with the activation -> the old lock is committed, not taken for a local edit" {
+  recorded_update
+  ln -s "$(command -v git)" "$BATS_TEST_TMPDIR/git.kept"
+  printf '#!/usr/bin/env bash\nexit 127\n' > "$STUBS/git"
+  chmod +x "$STUBS/git"
+  echo 'ln -sf "$BATS_TEST_TMPDIR/git.kept" "$STUBS/git"' >> "$GEN_DIR/activate"
+  export STUBS
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  [[ "$output" != *"had local edits"* ]] || { echo "$output"; return 1; }
+  [ -z "$(git -C "$FAKE" status --porcelain)" ]
+}
+
 @test "S33: a rollback that cannot move the profile fails and keeps the lock" {
   updated_once
   export STUB_ACTIVATE_NO_RELINK=1
@@ -252,6 +400,52 @@ ACT
   [[ "$output" == *"commit --only"* ]]
 }
 
+@test "sys-update rollback: stopped while the old lock is copied back -> no leftover file blocks the next update" {
+  updated_once
+  cat > "$STUBS/cp" <<'STUB'
+#!/usr/bin/env bash
+PATH="${PATH//$(dirname "$0"):/}" command cp "$@" || exit
+[[ "${*: -1}" != */nix/flake.lock.tmp.* ]] || kill -TERM "$PPID"
+STUB
+  chmod +x "$STUBS/cp"
+  do_rollback_cmd
+  [ "$status" -eq 143 ]
+  [[ "$output" == *"Rolling back"* ]]
+  [ -z "$(git -C "$FAKE" status --porcelain --untracked-files=all)" ] || { git -C "$FAKE" status --short; return 1; }
+}
+
+# The pre-commit hook takes seconds, so a Ctrl-C there is likely.
+@test "sys-update rollback: stopped while the old lock is committed -> a second rollback says that it is not committed and how to settle it" {
+  updated_once
+  mkdir -p "$FAKE/.git/hooks"
+  cat > "$FAKE/.git/hooks/pre-commit" <<'HOOK'
+#!/usr/bin/env bash
+read -r rollback _ < "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+kill -TERM "$rollback"
+exit 1
+HOOK
+  chmod +x "$FAKE/.git/hooks/pre-commit"
+  do_rollback_cmd
+  [ "$status" -eq 143 ]
+  rm "$FAKE/.git/hooks/pre-commit"
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  [ "$(git -C "$FAKE" status --porcelain)" = "M  nix/flake.lock" ] || [ "$(git -C "$FAKE" status --porcelain)" = " M nix/flake.lock" ]
+  [[ "$output" == *"now differ from HEAD"*"commit --only"*"-- nix/flake.lock"* ]]
+}
+
+# "checkout HEAD" would delete the edits that the rollback has just put back.
+@test "sys-update rollback: the lock had own edits before the update -> they are back, and no command that deletes them is offered" {
+  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"mine"}}}}\n' > "$FAKE/nix/flake.lock"
+  run_update --allow-dirty
+  [ "$status" -eq 0 ]
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  grep -q '"rev":"mine"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"not committed (they had local edits before the rollback): nix/flake.lock"* ]]
+  [[ "$output" != *"checkout HEAD"* ]] || { echo "$output"; return 1; }
+}
+
 @test "a record without a host is rolled back with a detected host, and fails closed when detection fails" {
   updated_once
   meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
@@ -273,6 +467,30 @@ ACT
   [ "$status" -eq 1 ]
   [[ "$output" == *"not rolled back automatically"* ]]
   grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+}
+
+# The update committed the new lock, so the old one makes the worktree dirty and
+# the next update would refuse.
+@test "sys-update rollback: on macOS the old lock is back but not committed -> it says how to settle the repository" {
+  export HOST_PROFILE=macos
+  cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
+  ln -s "$STUB_HM_OUT" "$BATS_TEST_TMPDIR/current-system"
+  export SYS_UPDATE_DARWIN_SYSTEM_LINK="$BATS_TEST_TMPDIR/current-system"
+  updated_once
+  git -C "$FAKE" show HEAD:nix/flake.lock | grep -q '"rev":"new"'
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  [ "$(git -C "$FAKE" status --porcelain)" = " M nix/flake.lock" ]
+  [[ "$output" == *"now differ from HEAD"*"commit --only"*"-- nix/flake.lock"*"checkout HEAD -- nix/flake.lock"* ]] || { echo "$output"; return 1; }
+}
+
+@test "sys-update rollback: --verbose -> the output of the activation is shown" {
+  updated_once
+  sed -i '2i echo "activation says hello"' "$GEN_DIR/activate"
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes --verbose
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"generation 1 is active again"* ]]
+  [[ "$output" == *"activation says hello"* ]] || { echo "$output"; return 1; }
 }
 
 # ── T-0010 Gate B: GC roots for the rollback target (T6) ────────────────────

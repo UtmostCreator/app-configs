@@ -14,6 +14,7 @@ Read its "Naming a test" section before you add a test.
 
 - Full suite: `mise run test:bash`. It gives the tests a scratch `HOME`, their own tmux sockets and guard wrappers.
 - Some tests only: `bash ops/run-bats.sh -f '<name regex>'`. Add `tests/bash/<name>.bats` to load only that file: about 1 second instead of 11.
+- What exists, how long it takes and whether the last complete run passed: `mise run test:overview`. A run of some tests never counts as complete.
 - Calling `bats` directly skips that isolation. Do it only for tests that make their own `HOME`.
 
 ## Write

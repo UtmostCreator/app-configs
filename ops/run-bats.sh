@@ -61,6 +61,7 @@ if [[ "${OSTYPE:-}" == darwin* && "${APP_CONFIGS_TEST_SANDBOXED:-0}" != 1 ]]; th
         bash "$0" "$@"
 fi
 
+nested="${APP_CONFIGS_TEST_MODE:+1}"   # a runner that a test starts saves no run
 export APP_CONFIGS_TEST_MODE=isolated APP_CONFIGS_TEST_REAL_HOME="$REAL_HOME"
 mkdir -p "$scratch/tmp"
 export TMPDIR="$scratch/tmp"
@@ -259,13 +260,24 @@ done
 timing_args=()
 if [[ -n "$timings_dir" ]]; then
     mkdir -p "$timings_dir"
-    timing_args=(--timing --report-formatter junit --output "$timings_dir")
+    timing_args=(--timing --print-output-on-failure --report-formatter junit --output "$timings_dir")
 fi
 
 # A report older than this marker is from an earlier run: a run that stops
 # before writing its own must not be summed up from that one.
 started="$(mktemp "$scratch/started.XXXXXX")"
 status=0
+whole=0
+if (( ! ${#named[@]} )) && [[ "$start_from" == 1 && $# == 0 ]]; then whole=1; fi
+# History for `mise run test:overview`. It never changes the result of the run.
+# Not on macOS: the sandbox forbids writes to the real HOME.
+runs_dir="$REAL_HOME/.local/state/app-configs/test-runs" run_id=""
+if [[ -n "$timings_dir" && -z "$nested" && "${OSTYPE:-}" != darwin* ]]; then
+    commit="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+    [[ -z "$(git status --porcelain 2>/dev/null)" ]] || commit+="+changes"
+    run_id="$(python3 -I ops/test-runs.py --dir "$runs_dir" start --commit "$commit" --complete "$whole")" \
+        || echo "[test:bash] this run is not saved for the overview" >&2
+fi
 suite_started=$SECONDS
 bats "${args[@]}" "$@" "${timing_args[@]}" || status=$?
 suite_seconds=$((SECONDS - suite_started))
@@ -282,7 +294,7 @@ if [[ "$profile" == 1 && -n "$timings_dir" && "$status" == 0 ]]; then
         if [[ -d "$file" ]]; then retime_args+=(--folder "$file"); else retime_args+=(--folder "${file%/*}"); fi
     done
     # The time of the whole run counts only when it was the whole suite.
-    if (( ! ${#named[@]} )) && [[ "$start_from" == 1 && $# == 0 ]]; then
+    if (( whole )); then
         [[ "${args[0]}" == --jobs ]] || jobs=1
         retime_args+=(--suite-seconds "$suite_seconds" --jobs "$jobs" --baseline tests/bash-suite-baseline.tsv)
     fi
@@ -347,5 +359,11 @@ if (( status != 0 )); then
         fi
         printf '  cause not known; investigate: the output above\n' >&2
     fi
+fi
+if [[ -n "$run_id" ]]; then
+    saved=(--status "$status" --seconds "$suite_seconds")
+    [[ -z "$report" ]] || saved+=(--report "$report")
+    python3 -I ops/test-runs.py --dir "$runs_dir" finish "$run_id" "${saved[@]}" \
+        || echo "[test:bash] the result of this run is not saved for the overview" >&2
 fi
 exit "$status"

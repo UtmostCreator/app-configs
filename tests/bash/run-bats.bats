@@ -581,3 +581,23 @@ summary_run() {
     [[ "$output" == *"investigate: the output above"* ]]
     [[ "$output" != *"tests"*"of"* ]]
 }
+
+@test "run-bats: a whole run and a run of one file -> both saved, only the whole one counts as complete; a nested run is not saved" {
+    local fake="$BATS_TEST_TMPDIR/repo" home="$BATS_TEST_TMPDIR/home" d
+    mkdir -p "$fake/ops" "$fake/tests/bash" "$fake/tests/lib" "$fake/ops/projects/logging/test" "$home"
+    cp "$REPO_ROOT"/ops/{run-bats.sh,check-bats-timings.py,summarize-bats.py,test-runs.py} "$fake/ops/"
+    cp "$REPO_ROOT"/tests/lib/*.{sh,bash} "$fake/tests/lib/"
+    cp "$REPO_ROOT/tests/bash-suite-baseline.tsv" "$fake/tests/"; : >"$fake/tests/bash-timing-exceptions.tsv"
+    printf '%s\n' '@test "one" { true; }' >"$fake/tests/bash/a.bats"
+    printf '%s\n' '@test "two" { echo shown; false; }' >"$fake/ops/projects/logging/test/b.bats"
+    go() { env -u APP_CONFIGS_TEST_MODE HOME="$home" RUN_BATS_PROFILE=1 RUN_BATS_JOBS=1 bash "$fake/ops/run-bats.sh" "$@"; }
+    run go
+    [ "$status" -eq 1 ]
+    run go tests/bash/a.bats
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    d="$home/.local/state/app-configs/test-runs"
+    [ "$(cat "$d"/*.json | jq -r '[.complete, .finished, .status, (.tests | length)] | @csv')" = $'true,true,1,2\nfalse,true,0,1' ]
+    run env HOME="$home" APP_CONFIGS_TEST_MODE=isolated RUN_BATS_PROFILE=1 RUN_BATS_JOBS=1 bash "$fake/ops/run-bats.sh" tests/bash/a.bats
+    [ "$status" -eq 0 ]
+    [ "$(ls "$d" | wc -l)" -eq 2 ]
+}

@@ -429,3 +429,87 @@ maintain() {
         [ ! -e "$fixture/acted" ]
     done
 }
+
+# nixos-rebuild moves the profile first and writes the boot entries second, so
+# a failed second step leaves a staged generation that no entry can boot.
+@test "sys-update --apply: the boot files could not be written -> the retry writes them and selects the update" {
+    eval "model_$(declare -f entries)"
+    entries() {
+        local failed_lookup=1
+        [[ ! -e "$fixture/written" ]] || failed_lookup=0
+        model_entries
+    }
+    nixos-rebuild() {
+        echo staged >> "$history"
+        ln -sfn "$candidate" "$profile-2-link"
+        ln -sfn system-2-link "$profile"
+        [[ -e "$fixture/boot-writable" ]] || return 1
+        touch "$fixture/written"
+    }
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"retry the same revision"* ]]
+    [ "$(cat "$default")" = nixos-old.conf ]
+    touch "$fixture/boot-writable"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Staged generation 2 (nvidia-open)"* ]]
+    [ "$(cat "$default")" = nixos-new-nv.conf ]
+}
+
+# The entry name is a hash that includes the change date of the store folder.
+# `nix store optimise` (sys-cleanup --apply) moves that date, so the next
+# rebuild replaces the entry of the working system by one with another name.
+# bootctl still lists the old name, as reported by the loader, without options.
+@test "sys-update: the rebuild renames the working entry, then staging fails -> the default is the renamed entry" {
+    entries() {
+        local renamed=0
+        [[ ! -L "$profile-2-link" ]] || renamed=1
+        jq -nc --arg old "$old-nv/init" --arg default "$(cat "$default")" --argjson renamed "$renamed" '
+          (if $renamed == 1 then
+             [{id:"nixos-renamed.conf", options:("init="+$old), version:"1"},
+              {id:"nixos-old.conf", type:"loader", isReported:true, isSelected:true}]
+           else [{id:"nixos-old.conf", options:("init="+$old), version:"1", isSelected:true}] end)
+          | map(.isDefault = (.id == $default))'
+    }
+    nixos-rebuild() {
+        ln -s "$candidate" "$profile-2-link"
+        ln -sfn system-2-link "$profile"
+        return "$rebuild_status"
+    }
+    for rebuild_status in 0 1; do
+        rm -f "$profile-2-link"
+        ln -sfn system-1-link "$profile"
+        echo nixos-old.conf >"$default"
+        run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"Staging incomplete"* ]]
+        [ "$(cat "$default")" = nixos-renamed.conf ]
+    done
+}
+
+@test "sys-update --apply: the booted closure is also an older generation -> an unfinished update still resumes" {
+    rollback_fixture
+    source "$fixture/maintenance.sh"
+    clean_revision() { echo 1111111111111111111111111111111111111111; }
+    boot_free_mib() { echo 900; }
+    # Generations 1 and 3 are the same system. 3 is booted and 4 is staged.
+    ln -s "$old" "$profile-3-link"
+    ln -s "$candidate" "$profile-4-link"
+    ln -sfn system-4-link "$profile"
+    entries() {
+        jq -nc --arg old "$old-nv/init" --arg new "$candidate-nv/init" --arg default "$(cat "$default")" '
+          [{id:"nixos-first.conf", options:("init="+$old), version:"1"},
+           {id:"nixos-old.conf", options:("init="+$old), version:"3", isSelected:true},
+           {id:"nixos-new-nv.conf", options:("init="+$new), version:"4"}]
+          | map(.isDefault = (.id == $default))'
+    }
+    sudo() {
+        [[ "$1 $2 $3" == "bootctl --esp-path=/boot set-default" ]] || return 2
+        printf '%s\n' "$4" >"$default"
+    }
+    run strict main update --apply
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Staged generation 4 (nvidia-open)"*"sys-update rollback 3"* ]]
+    [ "$(cat "$default")" = nixos-new-nv.conf ]
+}

@@ -81,7 +81,7 @@ clean_revision() {
 stage_update() {
   local repo=$1 base=$2 variant=$3 running=$4 generation=$5 profile=$6
   local revision flake path expected target old_id new_id current new_gen manifest failure_message
-  local staged output
+  local staged output kept_id rebuilt=1 booted
   staged=$(readlink -e "$profile")
   revision=$(clean_revision "$repo") || return 1
   output=$(storage_output '') || die 'Unknown storage profile on this system.'
@@ -106,18 +106,37 @@ stage_update() {
   app-configs-verify-first-boot --storage-only || die 'Storage verification failed.'
   [[ $(readlink -e "$profile") == "$staged" ]] || die 'System profile changed during build.'
   manifest=$(entries)
+  # Several generations can hold the same system. Use the one that was booted.
+  booted=$(jq -r --arg init "init=$running/init" '
+    [.[] | select(.isSelected and (.options // "" | split(" ") | index($init) != null)) | .version // ""] |
+    .[0] // ""' <<< "$manifest")
+  if [[ $booted =~ ^[1-9][0-9]*$ && $(variant_system "$profile-$booted-link" "$variant") == "$running" ]]; then
+    generation=$booted
+  fi
   old_id=$(entry_id "$running" "$generation" <<< "$manifest")
   jq -e --arg id "$old_id" 'any(.[]; .id == $id and .isSelected)' <<< "$manifest" >/dev/null ||
     die 'Cannot confirm the selected boot entry.'
   failure_message='Staging incomplete. Inspect bootctl list, then retry the same revision.'
-  if [[ $staged == "$base" ]]; then
+  # nixos-rebuild moves the profile before it writes the boot files. If that
+  # second step failed, a retry has to run it again.
+  if [[ $staged == "$base" ]] ||
+    ! entry_id "$target" "$(generation_number "$profile")" <<< "$manifest" >/dev/null 2>&1; then
     jq -e --arg id "$old_id" 'any(.[]; .id == $id and .isDefault)' <<< "$manifest" >/dev/null ||
       die 'Selected and default boot entries differ. Review bootctl list first.'
     # Pin the working entry before changing the system profile or loader.conf.
     sudo bootctl --esp-path=/boot set-default "$old_id" || die 'Could not preserve the working boot entry.'
     printf 'INFO  Rollback entry: %s (generation %s)\n' "$old_id" "$generation"
-    nixos-rebuild boot --sudo --max-jobs 1 --cores 2 --no-update-lock-file --no-write-lock-file --flake "$flake#$output" ||
-      die "$failure_message"
+    nixos-rebuild boot --sudo --max-jobs 1 --cores 2 --no-update-lock-file --no-write-lock-file --flake "$flake#$output" || rebuilt=0
+    # The builder names an entry after its content, which includes the change
+    # date of the store folder. So the rebuild can rename the working entry.
+    manifest=$(entries)
+    kept_id=$(entry_id "$running" "$generation" <<< "$manifest") || die "$failure_message"
+    if [[ $kept_id != "$old_id" ]] &&
+      jq -e --arg id "$old_id" 'any(.[]; .isDefault and .id != $id) | not' <<< "$manifest" >/dev/null; then
+      sudo bootctl --esp-path=/boot set-default "$kept_id" || die 'Could not preserve the working boot entry.'
+      printf 'INFO  Rollback entry: %s (generation %s)\n' "$kept_id" "$generation"
+    fi
+    (( rebuilt )) || die "$failure_message"
   fi
   current=$(readlink -e "$profile")
   [[ $current == "$expected" ]] || die 'The staged system differs from the reviewed build.'
@@ -126,9 +145,9 @@ stage_update() {
   new_id=$(entry_id "$target" "$new_gen" <<< "$manifest") || die "$failure_message"
   # Only resume the exact requested build, while either the old entry or the
   # requested one is default. Preserve deliberate boot choices by the operator.
-  jq -e --arg old "$old_id" --arg next "$new_id" '
+  jq -e --arg old "$old_id" --arg kept "${kept_id:-$old_id}" --arg next "$new_id" '
     any(.[]; .id == $old and .isSelected) and
-    any(.[]; (.id == $old or .id == $next) and .isDefault)
+    any(.[]; (.id == $kept or .id == $next) and .isDefault)
   ' <<< "$manifest" >/dev/null || die 'The boot selection changed. Review bootctl list.'
   sudo bootctl --esp-path=/boot set-default "$new_id" || die "$failure_message"
   entries | jq -e --arg id "$new_id" 'any(.[]; .id == $id and .isDefault)' >/dev/null ||

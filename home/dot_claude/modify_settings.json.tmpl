@@ -18,10 +18,17 @@ CLAUDE_SETTINGS_JSON
 )"
 current="$(cat)"
 
-if command -v jq >/dev/null 2>&1 && jq -e 'type == "object"' <<<"$current" >/dev/null 2>&1; then
-  jq --argjson managed "$managed" '. * $managed' <<<"$current"
-else
-  # First apply, no jq yet (bootstrap runs chezmoi before Home Manager), or an
-  # unreadable file: write the repo's settings as they are.
+warn() { printf 'chezmoi: Claude Code settings.json: %s; left unchanged\n' "$1" >&2; }
+
+if ! grep -q '[^[:space:]]' <<<"$current"; then
   printf '%s\n' "$managed"
+elif ! command -v jq >/dev/null 2>&1; then
+  # The first chezmoi run can come before Home Manager installs jq. The next one merges.
+  warn "jq not found"
+  printf '%s\n' "$current"
+elif ! jq -se 'length == 1 and (.[0] | type == "object")' <<<"$current" >/dev/null 2>&1; then
+  warn "not a plain JSON object"
+  printf '%s\n' "$current"
+else
+  jq --argjson managed "$managed" '. * $managed' <<<"$current"
 fi

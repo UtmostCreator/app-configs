@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+bats_require_minimum_version 1.5.0
 # Tests for home/dot_claude/modify_settings.json.tmpl — the chezmoi modify_
 # script that owns ~/.claude/settings.json.
 #
@@ -60,16 +61,24 @@ modify() { bash "$SCRIPT"; }
     [ "$(jq -S . <<<"$output")" = "$(jq -S . "$MANAGED")" ]
 }
 
-@test "unparseable current file is replaced with the managed settings" {
-    run modify <<<'{ not json'
-    [ "$status" -eq 0 ]
-    [ "$(jq -S . <<<"$output")" = "$(jq -S . "$MANAGED")" ]
+@test "claude settings: not one plain JSON object -> left byte for byte alone, with a warning" {
+    for current in '{ not json' '[1]' '{"a": 1} {"b": 2}' '"text"'; do
+        run --separate-stderr modify <<<"$current"
+        [ "$status" -eq 0 ]
+        [ "$output" = "$current" ] || { echo "$current -> $output"; return 1; }
+        [ "$stderr" = "chezmoi: Claude Code settings.json: not a plain JSON object; left unchanged" ]
+    done
 }
 
-@test "without jq the managed settings are written verbatim" {
+@test "claude settings: no jq -> own settings left alone with a warning, a missing file is still written" {
     mkdir -p "$BATS_TEST_TMPDIR/bin"
-    for t in bash cat; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/bin/$t"; done
-    run env PATH="$BATS_TEST_TMPDIR/bin" bash "$SCRIPT" <<<'{"extra": 1}'
+    for t in bash cat grep; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/bin/$t"; done
+    run --separate-stderr env PATH="$BATS_TEST_TMPDIR/bin" bash "$SCRIPT" <<<'{"extra": 1}'
+    [ "$status" -eq 0 ]
+    [ "$output" = '{"extra": 1}' ]
+    [ "$stderr" = "chezmoi: Claude Code settings.json: jq not found; left unchanged" ]
+    run --separate-stderr env PATH="$BATS_TEST_TMPDIR/bin" bash "$SCRIPT" </dev/null
     [ "$status" -eq 0 ]
     [ "$(jq -S . <<<"$output")" = "$(jq -S . "$MANAGED")" ]
+    [ -z "$stderr" ]
 }

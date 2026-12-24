@@ -116,7 +116,9 @@ FILTERS=()
 # git_in DIR ARGS...: no inherited environment, no network, no index update, no
 # hook, no file monitor and no filter. The ceiling stops Git from using a
 # repository further up when this one is broken.
-git_in() {
+git_in() { git_loud "$@" 2>/dev/null; }
+# git_loud DIR ARGS...: the same, with Git's warnings.
+git_loud() {
   local dir="$1"
   shift
   bounded "$GIT_SECONDS" env -i PATH="$PATH" HOME="$HOME" LC_ALL=C \
@@ -126,7 +128,7 @@ git_in() {
     GIT_ALLOW_PROTOCOL= GIT_TERMINAL_PROMPT=0 \
     ${FILTERS[@]+"${FILTERS[@]}"} \
     git -C "$dir" --no-optional-locks --no-lazy-fetch \
-    -c core.fsmonitor=false -c core.hooksPath=/dev/null "$@" </dev/null 2>/dev/null
+    -c core.fsmonitor=false -c core.hooksPath=/dev/null "$@" </dev/null
 }
 
 # blank_filters DIR: read the filter names from the settings (this starts
@@ -147,12 +149,25 @@ blank_filters() {
 mtime() { stat -c %Y -- "$1" 2>/dev/null || stat -f %m -- "$1" 2>/dev/null; }
 
 # server_age COMMON_DIR NAME: remember the project whose server state is oldest.
+# A failed fetch leaves an empty FETCH_HEAD, and Git's own clean-up rewrites the
+# logs, so the first counts only with content and a log by its last entry. A
+# "git remote" command that only renames or points locally is no such entry, nor
+# is "git filter-branch", which rewrites what Git remembers of the server too.
 server_age() {
-  local file at newest=0 days
+  local file at newest=0 days text
   while IFS= read -r -d '' file; do
-    at="$(mtime "$file")"
+    if [[ "$file" == "$1/FETCH_HEAD" ]]; then
+      # "git fetch . origin/main:main" reads this project, not a server.
+      LC_ALL=C grep -aqv -e ' of \.$' -e $'\t\\.$' -- "$file" || continue
+      at="$(mtime "$file")"
+    else
+      text="$(LC_ALL=C grep -av -e $'\tremote: renamed ' -e $'\tremote set-head' -e $'\tfilter-branch: ' -- "$file" | tail -n 1)"
+      text="${text%%$'\t'*}" # OLD NEW NAME <MAIL> SECONDS ZONE, then the message
+      text="${text% *}"
+      at="${text##* }"
+    fi
     if [[ "$at" =~ ^[0-9]+$ ]] && ((at > newest)); then newest="$at"; fi
-  done < <(find "$1/FETCH_HEAD" "$1/logs/refs/remotes" -type f -print0 2>/dev/null)
+  done < <(find "$1/FETCH_HEAD" "$1/logs/refs/remotes" -type f -size +0 -print0 2>/dev/null)
   if ((newest == 0)); then days=999999; else days=$((($(date +%s) - newest) / 86400)); fi
   if ((days > OLDEST)); then OLDEST="$days"; OLDEST_NAME="$2"; fi
 }
@@ -172,11 +187,14 @@ finding() {
 }
 
 check_project() { # KIND DIR NAME
-  local kind="$1" dir="$2" name="$3" common commits stash=0 changed=0 ignored=0 entry text server="" refs parts=() tree
+  local kind="$1" dir="$2" name="$3" common commits stash=0 changed=0 ignored=0 entry text server="" refs parts=() tree own places
   if [[ ! -e "$dir" ]]; then finding "$kind" "$name" "missing: $(tilde "$dir")"; return; fi
   if [[ ! -e "$dir/.git" && ! -f "$dir/HEAD" ]]; then finding "$kind" "$name" "not a Git project, so not checked"; return; fi
   FILTERS=()
-  if ! common="$(git_in "$dir" rev-parse --path-format=absolute --git-common-dir)" || [[ -z "$common" ]]; then
+  if ! common="$(git_in "$dir" rev-parse --path-format=absolute --git-common-dir)" || [[ -z "$common" ]] ||
+    ! own="$(git_in "$dir" rev-parse --absolute-git-dir)" ||
+    # The ceiling has no effect for a path with a colon, so look at the answer.
+    [[ ! -f "$dir/.git" && ! "$own" -ef "$dir/.git" && ! "$own" -ef "$dir" ]]; then
     if [[ "$(git version)" =~ ([0-9]+)\.([0-9]+) ]] && ((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2] < 2045)); then
       finding "$kind" "$name" "not checked: needs Git 2.45 or newer; this is ${BASH_REMATCH[0]}"
       return
@@ -186,19 +204,71 @@ check_project() { # KIND DIR NAME
     return
   fi
   blank_filters "$dir"
+  # What is in a folder that cannot be read is skipped without a word: branches,
+  # worktrees and what a stopped rebase put aside. "-size" makes find look at each
+  # file: a folder can show its names and still not let anyone reach them.
+  for entry in "$common/refs" "$common/worktrees" "$own/rebase-merge" "$own/rebase-apply"; do
+    if [[ -d "$entry" ]] && ! find "$entry/" -size +0 >/dev/null 2>&1; then
+      finding "$kind" "$name" "not checked: Git could not count its commits"
+      return
+    fi
+  done
   refs=(--branches --tags)
   if git_in "$dir" rev-parse -q --verify HEAD >/dev/null; then refs+=(HEAD); fi
-  if ! commits="$(git_in "$dir" rev-list --count "${refs[@]}" --not --remotes)" || [[ ! "$commits" =~ ^[0-9]+$ ]]; then
+  # What a stopped command put aside is in the project's own Git folder. For a
+  # worktree whose folder was deleted, it is in the entry that is left here.
+  places=("$own")
+  for entry in "$common"/worktrees/*; do
+    if [[ ! -f "$entry/gitdir" || "$entry" -ef "$own" ]] || ! read -r tree <"$entry/gitdir"; then continue; fi
+    [[ "$tree" == /* ]] || tree="$entry/$tree"
+    [[ -e "$tree" ]] || places+=("$entry")
+  done
+  # A stopped rebase or a bisect that began on no branch remembers its commit in
+  # a file. For a branch, that is the branch's name or its last commit.
+  for tree in "${places[@]}"; do
+    for entry in "$tree/rebase-merge/orig-head" "$tree/rebase-apply/orig-head" "$tree/BISECT_START"; do
+      if [[ -f "$entry" ]] && read -r text <"$entry" && [[ "$text" =~ ^[0-9a-f]{40,64}$ ]]; then refs+=("$text"); fi
+    done
+  done
+  # A deleted worktree folder is no entry of its own; its commit is still here.
+  while IFS= read -r entry; do
+    case "$entry" in
+      'worktree '*) tree="${entry#worktree }" ;;
+      'HEAD '*) text="${entry#HEAD }" ;;
+      detached) [[ -e "$tree" ]] || refs+=("$text") ;;
+    esac
+  done < <(git_in "$dir" worktree list --porcelain)
+  # "git replace --graft" can show a commit from here below a commit of the server.
+  if ! commits="$(git_in "$dir" --no-replace-objects rev-list --count "${refs[@]}" --not --remotes --)" || [[ ! "$commits" =~ ^[0-9]+$ ]]; then
     finding "$kind" "$name" "not checked: Git could not count its commits"
     return
   fi
-  if git_in "$dir" rev-parse -q --verify refs/stash >/dev/null; then
-    stash="$(git_in "$dir" rev-list -g refs/stash | wc -l | tr -d ' ')"
-    ((stash > 0)) || stash=1
-  fi
-  local out
+  git_in "$dir" show-ref --exists refs/stash
+  case "$?" in
+    0)
+      stash="$(git_in "$dir" rev-list -g refs/stash | wc -l | tr -d ' ')"
+      ((stash > 0)) || stash=1 ;;
+    2) ;; # there is none; any other status: Git could not read it
+    *) finding "$kind" "$name" "not checked: Git could not count its commits"; return ;;
+  esac
+  for tree in "${places[@]}"; do
+    # A stopped "rebase --autostash" keeps the changes outside the stash list.
+    if [[ -s "$tree/rebase-merge/autostash" || -s "$tree/rebase-apply/autostash" ]]; then stash=$((stash + 1)); fi
+    # So does an unfinished "merge --autostash".
+    entry=MERGE_AUTOSTASH
+    [[ "$tree" == "$own" ]] || entry="worktrees/${tree##*/}/MERGE_AUTOSTASH"
+    if git_in "$dir" rev-parse -q --verify "$entry" >/dev/null; then stash=$((stash + 1)); fi
+  done
+  local out warnings
   out="$(mktemp)" || { finding "$kind" "$name" "not checked: no temporary file"; return; }
-  if ! git_in "$dir" status --porcelain=v2 -z --untracked-files=all --ignored=matching --ignore-submodules=all >"$out"; then
+  # For a folder it cannot open, Git only warns: the exit status is still 0. For
+  # a file it cannot reach, it prints "NAME: reason" and leaves the file out. Its
+  # notes about a line in .gitattributes have no "warning: " and do not matter.
+  if ! warnings="$(git_loud "$dir" status --porcelain=v2 -z --untracked-files=all --ignored=matching --ignore-submodules=dirty 2>&1 >"$out")" ||
+    [[ "$warnings" == *"could not open directory"* ]] ||
+    LC_ALL=C grep -qav -e '^$' -e '^warning: ' -e '^hint: ' \
+      -e "^Use '\\\\!' for literal leading exclamation\.\$" \
+      -e ' is not a valid attribute name: .*:[0-9][0-9]*$' -e ' not allowed: .*:[0-9][0-9]*$' <<<"$warnings"; then
     rm -f -- "$out"
     finding "$kind" "$name" "not checked: Git could not list its files"
     return
@@ -213,11 +283,35 @@ check_project() { # KIND DIR NAME
         IGNORED_NAMES+=("$name: ${entry#'! '}") ;;
     esac
   done <"$out"
+  # Work inside a submodule is not in that list. It is a project of its own, also
+  # below the search depth. One without ".git" was never downloaded; for a file in
+  # its folder, Git says nothing.
+  if ! git_in "$dir" ls-files --stage -z >"$out"; then
+    rm -f -- "$out"
+    finding "$kind" "$name" "not checked: Git could not list its files"
+    return
+  fi
+  while IFS= read -r -d '' entry; do
+    [[ "$entry" == '160000 '* ]] || continue
+    tree="$dir/${entry#*$'\t'}"
+    if [[ -e "$tree/.git" || (-d "$tree" && ! (-r "$tree" && -x "$tree")) ]]; then
+      found "$tree"
+    elif [[ -d "$tree" ]]; then
+      changed=$((changed + $(find "$tree/" ! -type d -print 2>/dev/null | wc -l)))
+    fi
+  done <"$out"
   rm -f -- "$out"
   if ((ignored > 0)); then IGNORED_FILES=$((IGNORED_FILES + ignored)); IGNORED_PROJECTS=$((IGNORED_PROJECTS + 1)); fi
-  # Its other working folders are separate entries.
+  # Its other working folders are separate entries. In a submodule, Git names
+  # the Git folder instead of the main working folder, which is this one.
   while IFS= read -r tree; do
-    [[ "$tree" == 'worktree '* ]] && found "${tree#worktree }"
+    [[ "$tree" == 'worktree '* ]] || continue
+    tree="${tree#worktree }"
+    if [[ "$(real "$tree")" == "$(real "$common")" ]]; then
+      [[ "$own" != "$common" ]] || continue
+      text="$(git_in "$common" rev-parse --show-toplevel)" && tree="$text"
+    fi
+    found "$tree"
   done < <(git_in "$dir" worktree list --porcelain)
 
   if [[ -z "$(git_in "$dir" remote)" ]]; then server="no server; "; else server_age "$common" "$name"; fi
@@ -253,9 +347,10 @@ label() {
 # found DIR: a Git project somewhere. Remember it unless it is listed or ignored.
 found() {
   local dir i listed
-  dir="$(real "$1")" || return 0
+  # A folder that cannot be entered is still there; one that is gone is not.
+  dir="$(real "$1")" || { [[ -d "$1" ]] || return 0; dir="$1"; }
   for ((i = 0; i < ${#PATHS[@]}; i++)); do
-    listed="$(real "${PATHS[i]}")" || continue
+    listed="$(real "${PATHS[i]}")" || listed="${PATHS[i]%/}"
     [[ "$dir" != "$listed" ]] || return 0
     [[ "${KINDS[i]}" != ignore || "$dir" != "$listed"/* ]] || return 0
   done

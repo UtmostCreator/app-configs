@@ -46,7 +46,7 @@ Tested with Git 2.56.1 on made-up projects. "Ran" means a program named by the p
 | `core.fsmonitor` | Ran | `-c core.fsmonitor=false` |
 | Hooks, through an index update | Ran with plain `git status` | `--no-optional-locks` |
 | Filters (`filter.NAME.clean`, `.process`) | Ran, also with `ls-files -m` | Read the names from the settings first, then blank each one with `-c` |
-| Settings inside a submodule | Ran from the parent project, even with the options above | `--ignore-submodules=all`; check each submodule as its own project |
+| Settings inside a submodule | Ran from the parent project, even with the options above | `--ignore-submodules=dirty` (compares the commit, runs nothing in there); check each submodule as its own project |
 | `core.sshCommand` | Ran on `ls-remote` | Set `GIT_SSH_COMMAND` ourselves |
 | `remote.NAME.uploadpack`, `ext::` addresses | Ran on `ls-remote` | `GIT_ALLOW_PROTOCOL=https:ssh` |
 | Missing objects are fetched without asking | Ran and used the network | `--no-lazy-fetch` |

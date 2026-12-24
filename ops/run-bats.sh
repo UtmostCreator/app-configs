@@ -79,6 +79,8 @@ export HOME="$scratch/home"
 # Unset rather than point the XDG base dirs at the scratch HOME: tests that
 # give themselves their own HOME expect ~/.config and friends to follow it.
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME GIT_CONFIG_GLOBAL
+# Git sets these inside a hook. A test that commits would write to that repository.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_PREFIX
 # Except the cache: GNU parallel (bats --jobs) exports XDG_CACHE_HOME="" when
 # it is unset, and Nix then writes its eval/fetcher caches to ./nix/ in the
 # repository. A cache shared by the whole run is harmless.

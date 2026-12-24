@@ -77,6 +77,14 @@ grep -q "email = bats@example.invalid" "$HOME/.gitconfig" || exit 8'
     ! compgen -G "$BATS_TEST_TMPDIR/run-bats.*"
 }
 
+@test "run-bats: started from a Git hook -> the tests do not inherit the repository of the hook" {
+    stub bats 'echo "git:$(env | sed -n "/^GIT_/p")."'
+    run env PATH="$STUB:$PATH" GIT_DIR=/x GIT_WORK_TREE=/x GIT_INDEX_FILE=/x GIT_COMMON_DIR=/x \
+        GIT_OBJECT_DIRECTORY=/x GIT_PREFIX=x/ bash "$SCRIPT"
+    [[ "$output" == *"git:"* ]]
+    [[ "$output" != *"/x"* && "$output" != *"GIT_PREFIX"* ]]
+}
+
 @test "run-bats fails when a test leaves files in the shared HOME" {
     stub bats 'mkdir -p "$HOME/.cache/nix" "$HOME/.cache/fish" "$HOME/.parallel"'
     run env PATH="$STUB" bash "$SCRIPT"

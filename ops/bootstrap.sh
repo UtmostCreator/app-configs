@@ -28,7 +28,7 @@
 #   4. chezmoi init + diff + apply          (snapshot first)
 #   5. home-manager switch  OR darwin-rebuild switch (per host; previewed first)
 #   6. mise install                         (inside the repo)
-#   7. VS Code extensions (if code CLI is present)
+#   7. VS Code extensions                   (if code CLI is present; failure = degraded)
 #   8. git hooks (ops/install-git-hooks.sh, then --check)
 #   9. ops/unix/ssh-agent-setup.sh          (skipped on WSL; failure = degraded)
 #  10. ops/doctor.sh                        (must pass)
@@ -83,6 +83,11 @@ run() {
   if [[ "$MODE" == "dry-run" ]]; then log "would run: $*"; else log "+ $*"; "$@"; fi
 }
 
+# The same marker as in ops/install.sh and ops/update-all.sh: a standalone Home
+# Manager switch would work against the one inside the NixOS system.
+if [[ -e /etc/app-configs/linux-niri ]]; then
+  fail "This host uses integrated Home Manager. Run /run/current-system/sw/bin/sys-update."
+fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=ops/lib/hm-switch.sh
@@ -121,10 +126,8 @@ done
 log "Preflight: doctor.sh --preflight"
 bash "$REPO_ROOT/ops/doctor.sh" --preflight || fail "preflight failed; fix the errors above first"
 
-# Same guards as ops/install.sh: WSL1 refusal, login user vs nix username,
-# and personal.yaml seeding (a missing one fails the flake and chezmoi later).
+# Same guards as ops/install.sh: WSL1 refusal, login user vs nix username.
 preflight_host_checks "$REPO_ROOT" "$HOST_PROFILE"
-preflight_personal_yaml "$REPO_ROOT" "$HOST_PROFILE" run
 
 # A host read from the host file can disagree with personal.yaml (chezmoi renders
 # from it). Warn here without prompting for or writing the host choice.
@@ -158,6 +161,10 @@ if [[ "$MODE" == "apply" && "$HOST_PROFILE" == "macos" ]]; then
     sudo -n true || fail "macOS switch needs sudo; run on a TTY or configure sudo"
   fi
 fi
+
+# A missing personal.yaml fails the flake and chezmoi later. Seed it only after
+# the approval: it is written once, so a declined host would stay in it.
+preflight_personal_yaml "$REPO_ROOT" "$HOST_PROFILE" run
 
 DEGRADED=()
 
@@ -305,8 +312,9 @@ fi
 if [[ -x "$REPO_ROOT/ops/vscode-extensions.sh" ]]; then
   if [[ "$MODE" == "dry-run" ]]; then
     log "would: bash ops/vscode-extensions.sh"
-  else
-    bash "$REPO_ROOT/ops/vscode-extensions.sh"
+  elif ! bash "$REPO_ROOT/ops/vscode-extensions.sh"; then
+    DEGRADED+=("VS Code extensions (re-run: bash ops/vscode-extensions.sh)")
+    warn "VS Code extensions: ops/vscode-extensions.sh failed; re-run it after install"
   fi
 fi
 

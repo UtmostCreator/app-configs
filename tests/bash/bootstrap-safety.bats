@@ -411,6 +411,30 @@ STUB
     if mutated; then return 1; fi
 }
 
+@test "bootstrap without an approval leaves a missing personal.yaml missing, so the next run can seed the right host" {
+    bs_fixture
+    # Like the real one (it has its own tests): writes the host once, never again.
+    printf '#!/usr/bin/env bash\n[ -e "$2" ] || printf "hostProfile: \\"%%s\\"\\n" "$3" >"$2"\n' >"$FX/ops/seed-personal-yaml.sh"
+    cp "$REPO_ROOT/home/personal.yaml.example" "$FX/home/"
+    local yaml="$FX/home/.chezmoidata/personal.yaml"
+    rm "$yaml"
+    BS_HOST=linux-desktop bs_tty n --apply
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"aborted by user"* ]]
+    [ ! -e "$yaml" ]
+    BS_HOST=linux-desktop bs --apply
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"pass --yes"* ]]
+    [ ! -e "$yaml" ]
+    STUB_FAIL="sudo -n" BS_HOST=macos bs --yes
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"needs sudo"* ]]
+    [ ! -e "$yaml" ]
+    BS_HOST=linux-cli bs --yes
+    [ "$status" -eq 0 ]
+    grep -qx 'hostProfile: "linux-cli"' "$yaml"
+}
+
 @test "bootstrap --apply on a TTY proceeds after two y answers" {
     bs_fixture
     bs_tty 'y\ny' --apply
@@ -577,6 +601,33 @@ STUB
     [ "$status" -eq 0 ]
     [[ "$output" == *"degraded"*"ssh-agent"* ]]
     [[ "$output" != *"bootstrap complete"* ]]
+}
+
+@test "bootstrap lists a failed VS Code extension step as degraded and still installs the hooks and runs doctor" {
+    bs_fixture
+    printf '#!/usr/bin/env bash\necho "vscode-extensions.sh" >>"%s"\nexit 1\n' "$CALLS" >"$FX/ops/vscode-extensions.sh"
+    chmod +x "$FX/ops/vscode-extensions.sh"
+    bs --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"degraded: VS Code extensions"* ]]
+    grep -qx 'vscode-extensions.sh' "$CALLS"
+    grep -qx 'install-git-hooks.sh --check' "$CALLS"
+    grep -qx 'doctor.sh ' "$CALLS"
+    [[ "$output" != *"bootstrap complete"* ]]
+}
+
+@test "bootstrap refuses a linux-niri computer, whose Home Manager is part of the system" {
+    bs_fixture
+    # Exercise the fixed system path against an isolated copy of the script.
+    sed "s|/etc/app-configs/linux-niri|$BATS_TEST_TMPDIR/installed-niri|g" "$REPO_ROOT/ops/bootstrap.sh" >"$FX/ops/bootstrap.sh"
+    touch "$BATS_TEST_TMPDIR/installed-niri"
+    local mode
+    for mode in --dry-run --yes; do
+        BS_HOST=linux-desktop bs "$mode"
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"This host uses integrated Home Manager. Run /run/current-system/sw/bin/sys-update."* ]]
+        [ ! -s "$CALLS" ]
+    done
 }
 
 @test "bootstrap rejects WSL1 via detect-host and does nothing" {

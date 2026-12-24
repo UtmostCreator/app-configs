@@ -80,7 +80,7 @@ OPT_PROFILE_SET=0
 OPT_RECONFIGURE=0
 OPT_HOST=""
 OPT_HOST_SET=0
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(CDPATH='' cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Arguments. sys-install passes "$@" through; before this parser existed,
 # `sys-install --dry-run` silently ran the full install.
@@ -200,23 +200,30 @@ source "$REPO_ROOT/ops/lib/selection-preview.sh"
 # the forced apply replaces: edited since chezmoi wrote them, or never written
 # by chezmoi. Stops when one of them has no copy.
 show_replaced_files() {
-  local snapshot="$1" status line target pending="" files=() i
+  local snapshot="$1" status line target pending="" links=() files=() i
   # shellcheck disable=SC2034 # read by chezmoi_collect_conflicts
   local CHEZMOI_SOURCE_ARGS=(--source="$REPO_ROOT")
   status="$(chezmoi --source="$REPO_ROOT" status)" \
     || fail "chezmoi status failed, so the files to replace are unknown; none was replaced"
   while IFS= read -r line; do
     target="${line:3}"
-    if [[ "$line" == " M "* ]] \
+    # " D": the repository has nothing for this computer, so apply deletes it.
+    if [[ "$line" == " M "* || "$line" == " D "* ]] \
       && [[ -z "$(chezmoi --source="$REPO_ROOT" state get --bucket=entryState --key="$HOME/$target" </dev/null 2>/dev/null)" ]]; then
-      line="MM $target"
+      line="M${line:1}"
+    fi
+    # A link to a file that chezmoi merges into: the text stays, the link does not.
+    if [[ -L "$HOME/$target" && "${line:0:1}" != " " && "${line:1:1}" != " " ]]; then
+      links+=("$target")
+      continue
     fi
     pending+="$line"$'\n'
   done <<<"$status"
   chezmoi_collect_conflicts "$pending"
-  for target in ${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"}; do
+  for target in ${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"} ${links[@]+"${links[@]}"}; do
     [[ -f "$HOME/$target" || -L "$HOME/$target" ]] || continue
-    [[ -n "$snapshot" && ( -e "$snapshot/$target" || -L "$snapshot/$target" ) ]] \
+    # A linked folder: the snapshot holds the files in it, not the link.
+    [[ -n "$snapshot" && ( -L "$snapshot/$target" || ( -e "$snapshot/$target" && ! -L "$HOME/$target" ) ) ]] \
       || fail "no copy of ~/$target was made; no dotfile was replaced"
     files+=("$target")
   done
@@ -441,6 +448,9 @@ fi
 # authoritative user check then runs right after the Nix step, once Nix exists.
 # Until then the sed check only warns. A host choice may already be saved.
 USER_CHECKED=0
+# Nix can be installed but not on PATH: in the terminal of the first install, or
+# under sudo. Look before step 2 installs it over the existing one.
+have nix || preflight_refresh_nix_path
 if have nix; then
   preflight_ensure_nix_features
   USER_CHECKED=1
@@ -631,7 +641,9 @@ step "chezmoi (init + snapshot + apply)"
 # `chezmoi init --source` does not persist the source directory, so every later
 # chezmoi call must carry --source too; otherwise diff/managed/apply read
 # ~/.local/share/chezmoi instead of this checkout.
-run chezmoi init --source="$REPO_ROOT"
+# Without a .git (a downloaded archive), init only runs `git init`: Nix then sees
+# an empty checkout and the switch fails.
+[[ ! -e "$REPO_ROOT/.git" ]] || run chezmoi init --source="$REPO_ROOT"
 if [[ "$DRY_RUN" == 1 ]]; then
   run sh -c 'chezmoi --source="$1" diff || true' sh "$REPO_ROOT"
   log "would: snapshot \$HOME then chezmoi apply --force"

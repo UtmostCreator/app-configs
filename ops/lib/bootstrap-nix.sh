@@ -44,7 +44,11 @@ bootstrap_verify_nix() {
         echo "bootstrap: expected Determinate Nix $BOOTSTRAP_NIX_VERSION, got $client" >&2
         return 1
     fi
-    daemon="$(nix --extra-experimental-features nix-command store info --store daemon)" || return
+    # Without --json, Nix prints this on stderr.
+    daemon="$(nix --extra-experimental-features nix-command store info --store daemon 2>&1)" || {
+        printf '%s\n' "$daemon" >&2
+        return 1
+    }
     if ! grep -Fxq "Version: $upstream" <<<"$daemon"; then
         echo 'bootstrap: Nix daemon version does not match the installed client' >&2
         return 1

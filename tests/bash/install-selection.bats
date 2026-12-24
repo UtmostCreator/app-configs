@@ -265,6 +265,16 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     no_mutation
 }
 
+@test "--profile when selection.toml is a directory: stops, does not say it wrote the file and does not switch" {
+    mkdir -p "$APP_CONFIGS_SELECTION_DIR/selection.toml"
+    inst --profile work
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"[install:error] cannot write $APP_CONFIGS_SELECTION_DIR/selection.toml"* ]]
+    [ "$(find "$APP_CONFIGS_SELECTION_DIR" -mindepth 1)" = "$APP_CONFIGS_SELECTION_DIR/selection.toml" ]
+    no_mutation
+}
+
 @test "--profile --dry-run without a TTY prints the preview, writes nothing and never prompts" {
     inst --profile work --dry-run
     [ "$status" -eq 0 ]

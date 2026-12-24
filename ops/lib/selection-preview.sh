@@ -43,6 +43,8 @@ selection_write() {
     [[ -n "$d" ]] || { printf 'selection: unknown group %s\n' "'$g'" >&2; return 1; }
     if [[ "$v" != "$d" ]]; then lines+="$g = $v"$'\n'; fi
   done
+  # mv -f would move the file into a directory of that name and report success.
+  [[ ! -d "$dir/selection.toml" ]] || return 1
   mkdir -p "$dir" || return 1
   tmp="$(mktemp "$dir/.selection.toml.XXXXXX")" || return 1
   {

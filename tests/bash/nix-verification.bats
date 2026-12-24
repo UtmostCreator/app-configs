@@ -31,7 +31,9 @@ STUB
 if [[ "$1" == --version ]]; then
     printf '%s\n' "$CLIENT"
 else
-    printf 'Store URL: daemon\nVersion: %s\n' "$DAEMON"
+    # The real command prints this on stderr, not on stdout (Nix 2.34).
+    [[ -n "$DAEMON" ]] || { echo 'error: cannot connect to the daemon' >&2; exit 1; }
+    printf 'Store URL: daemon\nVersion: %s\n' "$DAEMON" >&2
 fi
 STUB
     chmod +x "$STUB/nix"
@@ -42,6 +44,10 @@ STUB
     run bash -c 'source "$1"; bootstrap_verify_nix' bash "$ROOT/ops/lib/bootstrap-nix.sh"
     [ "$status" -ne 0 ]
     [[ "$output" == *"daemon version does not match"* ]]
+    export DAEMON=
+    run bash -c 'source "$1"; bootstrap_verify_nix' bash "$ROOT/ops/lib/bootstrap-nix.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"error: cannot connect to the daemon"* ]]
     export CLIENT='nix (Nix) 2.34.5'
     run bash -c 'source "$1"; bootstrap_verify_nix' bash "$ROOT/ops/lib/bootstrap-nix.sh"
     [ "$status" -ne 0 ]

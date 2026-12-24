@@ -161,7 +161,7 @@ case \"\$1\" in
       && ! grep -q 'still running' \"\$NIX_STUB_HEARTBEAT_IN\"; do sleep 0.1; i=\$((i + 1)); done
     [ -z \"\${NIX_STUB_FLAKE_FAIL:-}\" ] || exit \"\$NIX_STUB_FLAKE_FAIL\" ;;
   --version) echo \"\${NIX_STUB_VERSION:-nix (stub) 0}\" ;;
-  --extra-experimental-features) echo 'Version: 2.34.5' ;;
+  --extra-experimental-features) echo 'Version: 2.34.5' >&2 ;; # store info: on stderr, like the real one
 esac
 [ -z \"\${STUB_FAIL_NIX:-}\" ] || exit \"\$STUB_FAIL_NIX\"
 exit 0"
@@ -342,6 +342,64 @@ real_chezmoi() {
     [ "$(cat "$HOME/.file1")" = mine ]
 }
 
+@test "a file of yours that is empty in the repository on this computer (~/.zprofile on Linux) is named, and kept when it has no copy" {
+    # chezmoi deletes a target whose template renders to nothing.
+    real_chezmoi 2
+    printf '{{ if eq .chezmoi.os "another" }}x{{ end }}\n' >"$FAKE/home/dot_zprofile.tmpl"
+    echo mine >"$HOME/.zprofile"
+    # The repository wrote .file2, and it is unchanged: not yours.
+    chezmoi --source="$FAKE" apply --force "$HOME/.file2"
+    : >"$FAKE/home/dot_file2"
+    cp "$FAKE/ops/snapshot-home.sh" "$BATS_TEST_TMPDIR/real-snapshot"
+    stub "$FAKE/ops/snapshot-home.sh" "mkdir -p '$BATS_TEST_TMPDIR/snap'; echo mine >'$BATS_TEST_TMPDIR/snap/.file1'; echo '$BATS_TEST_TMPDIR/snap'"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"no copy of ~/.zprofile was made; no dotfile was replaced"* ]]
+    [ "$(cat "$HOME/.zprofile")" = mine ]
+    cp "$BATS_TEST_TMPDIR/real-snapshot" "$FAKE/ops/snapshot-home.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"will be replaced (2)"*"~/.file1"*"~/.zprofile"* ]]
+    [ "$(cat "$HOME"/.local/state/dotfiles-snapshots/*/.zprofile)" = mine ]
+}
+
+@test "install replaces nothing when a folder is a link: a copy of the files in it is not a copy of the link" {
+    real_chezmoi 1
+    mkdir -p "$FAKE/home/dot_config/nvim" "$HOME/.config" "$HOME/own"
+    echo repo >"$FAKE/home/dot_config/nvim/init.lua"
+    echo mine >"$HOME/own/init.lua"
+    echo mine >"$HOME/own/plugin.lua"
+    ln -s "$HOME/own" "$HOME/.config/nvim"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"no copy of ~/.config/nvim was made; no dotfile was replaced"* ]]
+    [ "$(readlink "$HOME/.config/nvim")" = "$HOME/own" ]
+    [ "$(cat "$HOME/.config/nvim/plugin.lua")" = mine ]
+    [ "$(cat "$HOME/.file1")" = mine ]
+}
+
+@test "a link of yours to a file that chezmoi merges into (Claude, VS Code settings) is named before it becomes a normal file" {
+    local f
+    real_chezmoi 0
+    mkdir -p "$HOME/own"
+    for f in linked plain; do
+        printf '#!/bin/sh\ncat\necho repo\n' >"$FAKE/home/modify_dot_$f"
+        echo mine >"$HOME/own/$f"
+    done
+    ln -s "$HOME/own/linked" "$HOME/.linked"
+    echo mine >"$HOME/.plain"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"these files of yours will be replaced (1)"*"~/.linked"* ]]
+    [[ "$output" != *"~/.plain"* ]]   # merged: your text stays in it
+    [ "$(cat "$HOME/.plain")" = $'mine\nrepo' ]
+    [ "$(readlink "$HOME"/.local/state/dotfiles-snapshots/*/.linked)" = "$HOME/own/linked" ]
+}
+
 @test "a missing snapshot helper stops the install before chezmoi apply" {
     make_repo repo
     rm "$FAKE/ops/snapshot-home.sh"
@@ -365,12 +423,34 @@ real_chezmoi() {
     grep -q "args=--source=$FAKE apply --force" "$STUB_LOG"
 }
 
+@test "a repository without .git (a downloaded archive) stays without one, or Nix would see none of its files" {
+    real_chezmoi 1
+    # The folder of the test may be inside a Git checkout; a home folder is not.
+    sed -i "s|exec '|case \$1 in init) set -- --working-tree='$FAKE' \"\$@\" ;; esac; exec '|" "$STUBS/chezmoi"
+    rmdir "$FAKE/.git"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"not a git checkout; skipping git hook install"*"Install complete"* ]]
+    [ "$(cat "$HOME/.file1")" = repo ]
+    [ ! -e "$FAKE/.git" ]
+}
+
 @test "the dry-run chezmoi diff names the repo as its source" {
     make_repo repo
     run env USER=utmostcreator DRY_RUN=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 0 ]
     [[ "$output" == *'chezmoi --source="$1" diff'* ]]
     [[ "$output" == *"chezmoi init --source=$FAKE"* ]]
+}
+
+@test "an exported CDPATH does not stop the documented command (bash ops/install.sh)" {
+    make_repo repo
+    cd "$FAKE"
+    run env CDPATH=. USER=utmostcreator HOST_PROFILE=linux-cli bash ops/install.sh
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Install complete"* ]]
 }
 
 @test "mise install runs in the repo, not in the caller's directory" {
@@ -490,6 +570,22 @@ EOF
     [[ "$output" != *"| sh"* ]]
     grep -q "^curl $T/" "$STUB_LOG"
     [ -z "$(ls -A "$T")" ]
+}
+
+@test "Nix is installed but not on PATH (same terminal as the first try, or sudo): it is used, not installed again" {
+    no_nix_host
+    mkdir -p "$BATS_TEST_TMPDIR/profile/bin"
+    mv "$STUBS/nix.hold" "$BATS_TEST_TMPDIR/profile/bin/nix"
+    export INSTALL_NIX_DEFAULT_PROFILE="$BATS_TEST_TMPDIR/profile" NIX_STUB_VERSION='nix (Nix) 2.34.7'
+    run env $NONIXOS USER=someone-else PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"login user 'someone-else' does not match"* ]]   # Nix answered before the Nix step
+    [[ "$output" != *"── Nix ──"* ]]
+    run env $NONIXOS USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"nix present: nix (Nix) 2.34.7"* ]]
+    if grep -q '^curl' "$STUB_LOG"; then return 1; fi
 }
 
 @test "dry-run without Nix shows the download step and defers the user check" {

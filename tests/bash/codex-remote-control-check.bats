@@ -229,3 +229,22 @@ recent_full_check() {
     [ "$(jq -r .force <<<"$json")" = "true" ]
     [ "$(jq -r '.after[0]' <<<"$json")" = "reloadSystemd" ]
 }
+
+@test "a start that fails points at the reason, not at pairing" {
+    export START_RC=1
+    run bash "$SCRIPT" --notify
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"To see why, run: codex remote-control start"* && "$output" != *"To pair"* ]]
+    [ "$(calls 'notify .*could not start To see why')" -eq 1 ]
+    run bash "$SCRIPT" --setup
+    [[ "$output" == *"could not start. To see why, run: codex remote-control start"* && "$output" != *"To pair"* ]]
+}
+
+@test "--setup tells a missing or broken settings file from turned off" {
+    echo '{broken' >"$CODEX_HOME/app-server-daemon/settings.json"
+    run bash "$SCRIPT" --setup
+    [[ "$output" == *"cannot read $CODEX_HOME/app-server-daemon/settings.json"* && "$output" != *"turned off"* ]]
+    rm "$CODEX_HOME/app-server-daemon/settings.json"
+    run bash "$SCRIPT" --setup
+    [[ "$output" == *"not set up on this computer"* && "$output" != *"turned off"* ]]
+}

@@ -109,9 +109,17 @@ if [[ "$mode" == --setup ]]; then
   if [[ "$status" == connected ]]; then
     echo "Codex remote control: connected"
   elif [[ "$status" == disabled ]]; then
-    echo "Codex remote control is turned off (remoteControlEnabled is false); not starting it."
+    if [[ ! -f "$daemon_dir/settings.json" ]]; then
+      echo "Codex remote control is not set up on this computer ($daemon_dir/settings.json not found); not starting it."
+    elif ! jq -e . "$daemon_dir/settings.json" >/dev/null 2>&1; then
+      echo "Codex remote control: cannot read $daemon_dir/settings.json; not starting it."
+    else
+      echo "Codex remote control is turned off (remoteControlEnabled is not true); not starting it."
+    fi
   elif [[ "$status" == down ]]; then
     echo "Codex remote control daemon did not start; see: journalctl --user -u codex-remote-control.service"
+  elif [[ "$status" == error ]]; then
+    echo "Codex remote control could not start. To see why, run: codex remote-control start"
   elif [[ -t 0 && -t 1 && "${CODEX_RC_NO_PAIR:-0}" != 1 ]]; then
     echo "Codex remote control is not connected ($status). Pairing code for the Codex app:"
     "$codex" remote-control pair || echo "Pairing failed; run 'codex remote-control pair' later." >&2
@@ -146,9 +154,15 @@ full_check
 status="$(cat "$status_file")"
 [[ "$status" == connected ]] && exit 0
 
-echo "To pair this machine, run: codex remote-control pair" >&2
+if [[ "$status" == error ]]; then
+  title="Codex remote control could not start"
+  next="To see why, run: codex remote-control start"
+else
+  title="Codex remote control is $status"
+  next="To pair this machine, run: codex remote-control pair"
+fi
+echo "$next" >&2
 if [[ "$mode" == --notify && "$previous" != "$status" ]]; then
-  notify-send --app-name="Codex Remote Control" "Codex remote control is $status" \
-    "Run 'codex remote-control pair' to connect this machine." 2>/dev/null || true
+  notify-send --app-name="Codex Remote Control" "$title" "$next" 2>/dev/null || true
 fi
 exit 1

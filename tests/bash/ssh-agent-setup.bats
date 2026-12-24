@@ -43,6 +43,8 @@ chezmoi_manages() { # chezmoi_manages yes|no
 @test "--remove never deletes or edits chezmoi-managed files" {
     chezmoi_manages yes
     run env USER=no-such-user-bats PATH="$STUBS:$PATH" SHELL=/bin/zsh bash "$SCRIPT" --remove
+    [[ "$output" == *".zshrc is managed by chezmoi; not changed."*"were kept and may still load the ssh-agent"* ]]
+    [[ "$output" != *"Uninstall complete"* ]]
     [ "$status" -eq 0 ]
     [ -f "$HOME/.config/fish/conf.d/ssh-agent.fish" ]
     [ "$(cat "$HOME/.zshrc")" = "# managed zshrc" ]

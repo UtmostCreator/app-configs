@@ -226,6 +226,8 @@ install_posix_snippet() {
     log "Wired $rc to source the snippet."
 }
 
+KEPT=0   # 1 when --remove left a file in place
+
 # Remove an unmanaged loader when its contents match the repository copy.
 # Matching contents alone cannot identify who created the file.
 remove_installed_file() {
@@ -233,11 +235,13 @@ remove_installed_file() {
     [ -f "$path" ] || return 0
     if chezmoi_managed "$path"; then
         log "$path is managed by chezmoi; keeping it."
+        KEPT=1
     elif cmp -s "$path" "$src"; then
         rm -f "$path"
         log "Removed $path"
     else
         warn "$path differs from the installer's copy; keeping it."
+        KEPT=1
     fi
 }
 
@@ -245,6 +249,8 @@ remove_posix_snippet() {
     local rc="$1"
     [ -f "$rc" ] || return 0
     if chezmoi_managed "$rc"; then
+        log "$rc is managed by chezmoi; not changed."
+        KEPT=1
         return 0
     fi
     remove_block "$rc"
@@ -321,7 +327,11 @@ main() {
         remove_fish_snippet
         [ "$os" = "darwin" ] && remove_macos_ssh_config_block
         rmdir "$DEPLOY_DIR" 2>/dev/null || true
-        log "Uninstall complete."
+        if [ "$KEPT" = 1 ]; then
+            log "Uninstall finished, but the files named above were kept and may still load the ssh-agent."
+        else
+            log "Uninstall complete."
+        fi
     fi
 }
 

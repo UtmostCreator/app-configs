@@ -282,3 +282,16 @@ STUB
     esac
   done
 }
+
+@test "a failed git pull says whether the fetch failed or the history diverged, and names the local revision" {
+  fake_upstream_with_new_updater
+  local here
+  git -C "$FAKE" commit -q --allow-empty -m "local work"
+  here="$(git -C "$FAKE" rev-parse HEAD)"
+  run_update
+  [[ "$output" == *"git pull"*"local commits and origin/"*" have diverged; continuing with the local revision ${here:0:8}, which may be out of date"* ]]
+  mv "$BATS_TEST_TMPDIR/origin.git" "$BATS_TEST_TMPDIR/gone.git"
+  run_update
+  [[ "$output" == *"git pull"*"could not fetch from origin/"*"; continuing with the local revision"* ]]
+  [[ "$output" != *"diverged"* ]]
+}

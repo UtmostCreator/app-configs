@@ -1034,6 +1034,21 @@ reexec_updated() {
   exit 1
 }
 
+# pull_failure: why the pull failed, as far as the repository shows it. Git
+# empties FETCH_HEAD before a fetch and fills it when the fetch succeeds.
+pull_failure() {
+  local fetched up="$GIT_UPSTREAM"
+  fetched="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-path FETCH_HEAD 2>/dev/null)"
+  if [[ -f "$fetched" && ! -s "$fetched" ]]; then
+    printf 'could not fetch from %s' "$up"
+  elif ! git -C "$REPO_ROOT" merge-base --is-ancestor HEAD "$up" 2>/dev/null \
+    && ! git -C "$REPO_ROOT" merge-base --is-ancestor "$up" HEAD 2>/dev/null; then
+    printf 'local commits and %s have diverged' "$up"
+  else
+    printf 'could not fast-forward to %s' "$up"
+  fi
+}
+
 if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then
   ui_info "question" "comes after the build; nothing is installed before you say yes"
 fi
@@ -1052,8 +1067,9 @@ if [[ "$MODE" == "apply" && "$DO_PULL" == 1 ]]; then
     fi
   else
     # Offline or diverged must not stop a local-config update.
-    ui_warn "git pull" "failed (offline or diverged); continuing with local config"
-    ui_note warn git "could not fast-forward from $GIT_UPSTREAM — see the run log"
+    _why="$(pull_failure)"
+    ui_warn "git pull" "$_why; continuing with the local revision ${HEAD_BEFORE:0:8}, which may be out of date"
+    ui_note warn git "$_why (see the run log)"
   fi
 fi
 

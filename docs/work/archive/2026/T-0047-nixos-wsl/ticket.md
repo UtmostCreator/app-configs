@@ -201,7 +201,7 @@ Transfer-0 (Windows): three commits, order A, B, C (path-contract). Each after `
 | Commit | Files | Subject |
 |--------|-------|---------|
 | A | docs/work/active/T-0048-cross-os-settings/ | `docs(settings): T-0048 Windows settings inventory` |
-| B (planned 6 files; actual 2b44a49: 9 files, adding docs/platforms/wsl/expected-results.md and the two h1 evidence files) | docs/work/active/T-0047-nixos-wsl/{ticket,plan}.md, docs/work/index.md, docs/platforms/wsl/setup.md, docs/platforms/wsl/windows-and-wsl.md, docs/platforms/windows/setup.md | `docs(wsl): plan T-0047 NixOS-WSL desktop-first` |
+| B (planned 6 files; actual 2b44a49: 9 files, adding docs/platforms/wsl/expected-results.md and the two h1 evidence files) | docs/work/archive/2026/T-0047-nixos-wsl/{ticket,plan}.md, docs/work/index.md, docs/platforms/wsl/setup.md, docs/platforms/wsl/windows-and-wsl.md, docs/platforms/windows/setup.md | `docs(wsl): plan T-0047 NixOS-WSL desktop-first` |
 | C | docs/platforms/index.md, docs/platforms/base.md, README.md, docs/index.md | `docs(setup): add the setup index and base requirements` |
 
 - The Windows clone has no hooks installed; run the hook script by hand after staging.

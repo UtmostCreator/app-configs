@@ -198,13 +198,28 @@ LOCK_DIR="$STATE_DIR/lock.d"
 # supports re-exec from an older updater and is closed by run_step before
 # invoking commands that might leave descendants running.
 
+# show_process <pid>: the PID, start time and command, or that it has ended.
+show_process() {
+  local started
+  started="$(ps -p "$1" -o lstart= 2>/dev/null)"
+  if [[ -z "$started" ]]; then printf '    pid %s: not running\n' "$1"; return; fi
+  printf '    pid %s, started %s\n      %s\n' "$1" "$started" "$(ps -p "$1" -o command= 2>/dev/null | cut -c1-160)"
+}
+
 lock_refuse_flock() {
+  local pids="" pid
+  if have fuser; then pids="$(fuser "$LOCK_FILE" 2>/dev/null)"
+  elif have lsof; then pids="$(lsof -t "$LOCK_FILE" 2>/dev/null)"; fi
   {
     printf 'sys-update: another sys-update is running (lock: %s)\n' "$LOCK_FILE"
-    if have fuser; then printf '  holders:\n'; fuser -v "$LOCK_FILE" 2>&1 | sed 's/^/    /'
-    elif have lsof; then printf '  holders:\n'; lsof "$LOCK_FILE" 2>&1 | sed 's/^/    /'; fi
+    if [[ -n "${pids//[[:space:]]/}" ]]; then
+      printf '  held by:\n'
+      for pid in $pids; do show_process "$pid"; done
+    else
+      printf '  held by: could not be found out (fuser and lsof are missing, or show no process)\n'
+    fi
     printf '  Wait for it to finish; the lock is released when that process exits.\n'
-    printf '  A stray update-all.sh process (for example an orphan of a killed run) may be holding it; if no update is running, kill that process.\n'
+    printf '  A killed run can leave a process behind. Stop one only when its command above belongs to an update that you know has ended, and check it again right before: ps -p <pid> -o lstart=,command=\n'
   } >&2
 }
 
@@ -215,7 +230,7 @@ lock_refuse_mkdir() {
     printf 'sys-update: another sys-update holds the lock (%s)\n' "$LOCK_DIR"
     if [[ "$owner_pid" =~ ^[0-9]+$ ]]; then
       printf '  owner:   pid %s, run %s\n' "$owner_pid" "${owner_run:-?}"
-      printf '  process: %s\n' "$(ps -p "$owner_pid" -o command= 2>/dev/null || echo 'not running')"
+      printf '  process now:\n'; show_process "$owner_pid"
       printf '  Note: a pid can be reused, so a live process of that pid is not proof the owner is alive.\n'
     else
       printf '  owner:   unknown (no readable owner file)\n'

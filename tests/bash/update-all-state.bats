@@ -25,6 +25,11 @@ STUB
   [ "$status" -eq 5 ]
   [[ "$output" == *"another sys-update"* ]]
   no_rm_hint "$output"
+  # Who holds it: with its start time and command, before any advice to stop it.
+  if command -v fuser >/dev/null || command -v lsof >/dev/null; then
+    [[ "$output" == *"held by:"*"pid "*", started "*"check it again right before: ps -p <pid> -o lstart=,command="* ]]
+  fi
+  [[ "$output" != *"kill that process"* ]]
   [ -f "$SYS_UPDATE_STATE_DIR/lock" ]
   run grep -c 'nix flake update' "$STUB_LOG"; [ "$output" = 0 ]
   [ ! -s "$STUB_LOG" ]
@@ -85,7 +90,7 @@ STUB
   run_update
   [ "$status" -eq 5 ]
   [[ "$output" == *"$HOLDER"* ]]
-  [[ "$output" == *"sleep"* ]]
+  [[ "$output" == *"pid $HOLDER, started "*"sleep 60"* ]]
   [[ "$output" == *"rm -rf"*"lock.d"* ]]
   [[ "$output" == *"reused"* ]]
   [ -d "$SYS_UPDATE_STATE_DIR/lock.d" ]

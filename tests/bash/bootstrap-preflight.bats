@@ -72,6 +72,12 @@ apply() { run env PATH="$STUBS:$PATH" HOST_PROFILE=linux-desktop bash "$FAKE/ops
     [[ "$output" != *"nix eval failed"* ]]
 }
 
+@test "bootstrap dry-run names --apply, which asks first, and --yes only for use without a terminal" {
+    dry_run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"To apply: bash ops/bootstrap.sh --apply (it asks first; without a terminal use --yes)."* ]]
+}
+
 # ── no Nix yet (fresh machine): the sed fallback of the login-user check ─────
 
 # nonix_path: a PATH of symlinks to basic tools only, never a real nix.

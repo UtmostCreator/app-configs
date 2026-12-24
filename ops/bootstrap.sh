@@ -203,7 +203,7 @@ if [[ "$MODE" == "dry-run" ]]; then
   if $have_nix; then
     log "would: install missing locked tools from $REPO_ROOT/nix (chezmoi, mise, home-manager, lefthook)"
   else
-    log "missing nix; with --yes would install Nix first, then base tools"
+    log "missing nix; an apply would install Nix first, then base tools"
   fi
 else
   $have_nix || fail "nix install completed but 'nix' is still not on PATH (open a new shell and re-run)"
@@ -343,7 +343,7 @@ fi
 
 # ─── Summary ────────────────────────────────────────────────────────────────
 if [[ "$MODE" == "dry-run" ]]; then
-  log "dry-run only; nothing was changed. Re-run with --yes to apply."
+  log "dry-run only; nothing was changed. To apply: bash ops/bootstrap.sh --apply (it asks first; without a terminal use --yes)."
 elif ((${#DEGRADED[@]} > 0)); then
   log "finished with degraded steps (not a clean success):"
   for step in "${DEGRADED[@]}"; do

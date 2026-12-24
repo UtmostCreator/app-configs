@@ -71,9 +71,12 @@ render_gitconfig() {
     [ "$output" = "test@example.test" ]
 }
 
-@test "no plaintext credential store is configured" {
+@test "gitconfig: any credential section -> no helper that stores passwords as plain text" {
     render_gitconfig '{"name":"Test User","email":"test@example.test","signingKey":""}'
-    ! grep -Eq '^[[:space:]]*helper[[:space:]]*=[[:space:]]*store' "$RENDERED"
+    # Git reads the values, so quotes, spacing and per-host sections do not matter.
+    run git config --file "$RENDERED" --get-regexp '^credential\..*helper$'
+    [ "$status" -eq 0 ]
+    [[ ! "$output" =~ (helper\ |-)store ]] || { echo "$output"; return 1; }
 }
 
 @test "brgone previews gone upstreams without deleting branches or unique commits" {

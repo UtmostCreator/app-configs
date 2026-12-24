@@ -159,6 +159,7 @@ answer_after() {
     new_repo; use_commands; echo junk >untracked
     answer_after 'git cleanf' 'sleep 0.02; echo work >>untracked'
     [ "$status" -ne 0 ]
+    [[ "$output" == *"changed after the list"* ]]
     grep -q work untracked
 }
 
@@ -185,12 +186,14 @@ answer_after() {
     [ -f new/a ]; [ -f new/late ]
 }
 
-@test "cleanf refuses arguments and unknown options" {
+@test "cleanf: an argument or option -> refused before any question, even with a yes waiting" {
     new_repo; use_commands; echo junk >untracked
-    run git cleanf -x </dev/null
+    run sh -c 'echo y | git cleanf -x'
     [ "$status" -ne 0 ]
-    run git cleanf untracked </dev/null
+    [[ "$output" == *"unknown option: -x"* && "$output" != *"y/N"* ]]
+    run sh -c 'echo y | git cleanf untracked'
     [ "$status" -ne 0 ]
+    [[ "$output" == *"takes no argument: untracked"* && "$output" != *"y/N"* ]]
     [ -f untracked ]
 }
 
@@ -276,8 +279,9 @@ Delete the 1 item listed above (1 file) for good? [y/N] OK    cleanf  deleted 1 
     run git undohard HEAD HEAD~0 </dev/null
     [ "$status" -ne 0 ]
     [[ "$output" == *"takes one target"* ]]
-    run git undohard --soft </dev/null
+    run sh -c 'echo y | git undohard --soft'
     [ "$status" -ne 0 ]
+    [[ "$output" == *"unknown option: --soft"* && "$output" != *"y/N"* ]]
     [ "$(cat tracked)" = "changed" ]
 }
 
@@ -322,9 +326,25 @@ To delete what is kept, later: git update-ref -d $ref
 Discard 1 change? [y/N] OK    undohard  main is now at $(git log -1 --format='%h %s')" ]
 }
 
-@test "ppr pushes with hooks enabled" {
-    [[ "$(value ppr)" != *--no-verify* ]]
-    [[ "$(value ppr)" == *'git push'* ]]
+@test "ppr: the push succeeds -> gh opens the pull request; a pre-push hook that fails -> no push and no pull request" {
+    git init -q --bare -b main "$BATS_TEST_TMPDIR/o.git"
+    git clone -q "$BATS_TEST_TMPDIR/o.git" "$BATS_TEST_TMPDIR/w" 2>/dev/null; cd "$BATS_TEST_TMPDIR/w"
+    commit_file f 1 one; git push -q origin main
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    printf '#!/bin/sh\necho "$*" >>"%s"\n' "$BATS_TEST_TMPDIR/gh.log" >"$BATS_TEST_TMPDIR/bin/gh"
+    printf '#!/bin/sh\nexit 1\n' >.git/hooks/pre-push
+    chmod +x "$BATS_TEST_TMPDIR/bin/gh" .git/hooks/pre-push
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+    commit_file f 2 two
+    run git ppr
+    [ "$status" -ne 0 ]
+    [ "$(git log -1 --format=%s origin/main)" = one ]
+    [ ! -e "$BATS_TEST_TMPDIR/gh.log" ]
+    rm .git/hooks/pre-push
+    run git ppr --draft
+    [ "$status" -eq 0 ]
+    [ "$(git log -1 --format=%s origin/main)" = two ]
+    [ "$(cat "$BATS_TEST_TMPDIR/gh.log")" = "pr create --fill --draft" ]
 }
 
 @test "wtn creates a sibling worktree on a new branch from fresh origin/main" {
@@ -711,19 +731,20 @@ branch_pruned() { ! git rev-parse -q --verify "refs/remotes/${1:-origin}/gone" >
 }
 
 @test "mainline lists first-parent history; cfgwhere shows where a setting comes from; filelog follows renames" {
-    [ "$(value mainline)" = "log --first-parent --oneline --decorate -30" ]
-    [ "$(value cfgwhere)" = "config --show-origin --show-scope --get" ]
-    [ "$(value filelog)" = "log --follow -p --" ]
     new_repo
-    echo a >old.txt; git add old.txt; git commit -qm "add old"
-    git mv old.txt new.txt; git commit -qm "rename"
+    commit_file old.txt a "add old"
+    git mv old.txt new.txt; git -c commit.gpgsign=false commit -qm "rename"
+    git switch -qc side; commit_file side.txt s "side work"
+    git switch -q main; git -c commit.gpgsign=false merge -q --no-ff -m "merge side" side
     run git mainline
-    [[ "$output" == *"rename"* ]]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"merge side"*"rename"* ]]
+    [[ "$output" != *"side work"* ]]
     run git cfgwhere user.name
     [ "$status" -eq 0 ]
-    [[ "$output" == *"global"* ]]
+    [[ "$output" == *"global"*"file:$GIT_CONFIG_GLOBAL"* ]]
     run git filelog new.txt
-    [[ "$output" == *"add old"* ]]
+    [[ "$output" == *"add old"*"+a"* ]]
 }
 
 @test "undohard refuses when the target would overwrite an untracked file, ignored or not" {
@@ -746,8 +767,9 @@ branch_pruned() { ! git rev-parse -q --verify "refs/remotes/${1:-origin}/gone" >
     new_repo; use_commands
     mkdir d; echo x >d/x; git add -A; git commit -qm add; git rm -q -r d; git commit -qm drop
     echo mine >d
-    run git undohard HEAD~1 </dev/null
+    run sh -c 'echo y | git undohard HEAD~1'
     [ "$status" -ne 0 ]
+    [[ "$output" == *"Nothing was changed."* && "$output" != *"y/N"* ]]
     [ "$(cat d)" = mine ]
 }
 

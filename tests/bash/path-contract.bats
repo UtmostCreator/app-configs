@@ -63,6 +63,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     run scan "$copy"
     [ "$status" -ne 0 ]
     [[ "$output" == *'$ROOT/ops/lib/ghost.sh (var)'* ]]
+    [[ "$output" == *'ghost2.sh'* ]]
 }
 
 @test "seeded: a missing script called from a template is caught" {
@@ -117,12 +118,16 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     [[ "$output" == *"docs/guides/orphan.md:"*"(unreachable)"* ]] || { echo "$output"; return 1; }
 }
 
-@test "seeded: docs/plans and docs/research are not scanned" {
+@test "seeded: docs/plans and docs/research are not scanned, other docs are" {
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
-    mkdir -p "$copy/docs/plans"
+    mkdir -p "$copy/docs/plans" "$copy/docs/research"
     printf 'old plan: `ops/ghost-plan.sh`\n' >"$copy/docs/plans/old.md"
+    cp "$copy/docs/plans/old.md" "$copy/docs/research/old.md"
+    cp "$copy/docs/plans/old.md" "$copy/docs/current.md"
     run scan "$copy"
-    [[ "$output" != *ghost-plan* ]]
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"docs/current.md:"*"ghost-plan"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"/old.md"* ]] || { echo "$output"; return 1; }
 }
 
 @test "an allowlist entry that matches nothing fails the scan" {

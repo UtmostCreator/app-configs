@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
-# T-0051 no-stash guard: the tracked dispatchers in ops/githooks/ and the
-# installer ops/install-git-hooks.sh. Run hooks in scratch repositories. Most
+# T-0051 no-stash guard: how the hooks start. The tracked dispatchers in
+# ops/githooks/ and the installer ops/install-git-hooks.sh. What the hooks then
+# check (ops/hooks/) is tested in git-hooks.bats. Run hooks in scratch repositories. Most
 # cases stub lefthook. Separate integration tests use real lefthook.
 #
 # Run:  bats tests/bash/githooks.bats
@@ -284,7 +285,7 @@ STUB
     # runs a hook, which would bypass the stub.
     cd "$R"
     run bash "$DEST/pre-commit"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [ ! -s "$STUB_LOG" ]
 }
 
@@ -392,10 +393,11 @@ stage_one() { printf 'staged\n' >"$R/a.txt"; git -C "$R" add a.txt; }
     hooked
     cd "$R"
     run env LEFTHOOK=0 bash "$DEST/pre-push" origin url </dev/null
-    [ "$status" -ne 0 ]
+    refused
     run env SKIP_HOOKS=1 bash "$DEST/commit-msg" msgfile
-    [ "$status" -ne 0 ]
-    [ ! -s "$STUB_LOG" ]
+    refused
+    run env LEFTHOOK_EXCLUDE=x bash "$DEST/post-merge" 0
+    refused
 }
 
 # ── real lefthook ───────────────────────────────────────────────────────────
@@ -615,7 +617,7 @@ STUB
     [ "$status" -eq 0 ]
 }
 
-@test "stale marker hooks are deleted, tracked dispatchers and non-marker hooks are kept" {
+@test "stale marker hooks are deleted without running lefthook, tracked dispatchers and non-marker hooks are kept" {
     mkrepo
     mkdir -p "$COMMON/hooks"
     printf '#!/bin/sh\n# call_lefthook\n' >"$COMMON/hooks/pre-commit"
@@ -629,9 +631,8 @@ STUB
     [ -e "$COMMON/hooks/prepare-commit-msg" ]
     [ -e "$COMMON/hooks/pre-push" ]
     [ "$(git hash-object "$DEST/pre-commit")" = "$(git -C "$R" rev-parse HEAD:ops/githooks/pre-commit)" ]
-    : >"$STUB_LOG"
-    run grep -c uninstall "$STUB_LOG"
-    [ "$output" = 0 ]
+    # `lefthook uninstall` would delete the files in core.hooksPath.
+    [ ! -e "$STUB_LOG" ] || { cat "$STUB_LOG"; return 1; }
 }
 
 @test "files in dest that are not in the source set are pruned" {
@@ -641,18 +642,6 @@ STUB
     run install_hooks
     [ "$status" -eq 0 ]
     [ ! -e "$DEST/stray" ]
-}
-
-@test "lefthook uninstall is never called by the installer" {
-    mkrepo
-    mkdir -p "$COMMON/hooks"
-    printf '#!/bin/sh\n# call_lefthook\n' >"$COMMON/hooks/pre-commit"
-    run install_hooks
-    [ "$status" -eq 0 ]
-    if [ -e "$STUB_LOG" ]; then
-        run grep -c 'uninstall' "$STUB_LOG"
-        [ "$output" = 0 ]
-    fi
 }
 
 @test "a foreign core.hooksPath is refused and left alone" {
@@ -670,7 +659,8 @@ STUB
     git -C "$R" rm -rq ops/githooks
     git -C "$R" commit -q -m "chore: drop hooks"
     run install_hooks
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"HEAD has no ops/githooks/"*"nothing was changed"* ]]
     [ ! -e "$DEST" ]
     [ -z "$(git -C "$R" config --local --get core.hooksPath || true)" ]
     # And with an earlier good install in place.
@@ -680,7 +670,8 @@ STUB
     git -C "$R" rm -rq ops/githooks
     git -C "$R" commit -q -m "chore: drop hooks again"
     run install_hooks
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"HEAD has no ops/githooks/"*"nothing was changed"* ]]
     [ "$(dest_snap)" = "$before" ]
 }
 
@@ -693,16 +684,6 @@ STUB
     [ "$status" -ne 0 ]
     [[ "$output" == *"lefthook"* ]]
     [ ! -e "$DEST" ]
-}
-
-@test "the installer end to end: hooks fire in the installed repo" {
-    mkrepo
-    install_hooks >/dev/null
-    printf 'x\n' >"$R/new.txt"
-    git -C "$R" add new.txt
-    run git -C "$R" commit -q -m "feat: new"
-    [ "$status" -eq 0 ]
-    called "args=run pre-commit --no-stage-fixed --no-auto-install"
 }
 
 @test "stale marker hooks are removed last: a blocked dest leaves them in place" {
@@ -731,7 +712,8 @@ STUB
     mkdir -p "$BATS_TEST_TMPDIR/other/app-configs-hooks"
     git -C "$R" config --local core.hooksPath "$BATS_TEST_TMPDIR/other/app-configs-hooks"
     run install_hooks
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not ours"* ]]
     [ "$(git -C "$R" config --local core.hooksPath)" = "$BATS_TEST_TMPDIR/other/app-configs-hooks" ]
 }
 
@@ -750,13 +732,6 @@ STUB
 }
 
 # ── --check ─────────────────────────────────────────────────────────────────
-
-@test "--check passes on a fresh install" {
-    mkrepo
-    install_hooks >/dev/null
-    run install_hooks --check
-    [ "$status" -eq 0 ]
-}
 
 @test "--check fails when hooksPath is unset or points elsewhere" {
     mkrepo

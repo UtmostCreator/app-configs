@@ -50,9 +50,9 @@ named_tasks() {
     done
 }
 
-@test "the pre-commit guard refuses staged private data files" {
+@test ".lefthook.yml: pre-commit -> runs the guard for private data files" {
     grep -q 'bash ops/hooks/no-personal-yaml.sh' .lefthook.yml || { echo ".lefthook.yml does not run the guard script"; return 1; }
-    grep -q 'projects' ops/hooks/no-personal-yaml.sh || { echo "guard script does not cover projects.yaml"; return 1; }
+    # What the script refuses is tested in hook-no-personal-yaml.bats.
 }
 
 # work_index_problems <root>: active tickets that the work index leaves out,

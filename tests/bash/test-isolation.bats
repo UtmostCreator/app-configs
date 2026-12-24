@@ -7,22 +7,16 @@ setup() {
     isolation_guard_make "$GUARD" brew mas softwareupdate darwin-rebuild nixos-rebuild launchctl
 }
 
-@test "the guard blocks every guarded command with exit 97 and names it" {
+@test "the guard blocks every guarded command with exit 97, names it and creates nothing" {
+    mkdir "$BATS_TEST_TMPDIR/cwd"; cd "$BATS_TEST_TMPDIR/cwd"
     for name in brew mas softwareupdate darwin-rebuild nixos-rebuild launchctl; do
         run env PATH="$GUARD:$PATH" "$name" install thing
         [ "$status" -eq 97 ]
         [[ "$output" == *"blocked real $name install thing"* ]]
     done
-}
-
-@test "the guard blocks brew update and upgrade and creates nothing" {
-    cd "$BATS_TEST_TMPDIR"
-    before="$(ls -A | LC_ALL=C sort | tr '\n' ,)"
-    run env PATH="$GUARD:$PATH" brew update
-    [ "$status" -eq 97 ]
     run env PATH="$GUARD:$PATH" brew upgrade --formula
     [ "$status" -eq 97 ]
-    [ "$(ls -A | LC_ALL=C sort | tr '\n' ,)" = "$before" ]
+    [ -z "$(ls -A)" ]
 }
 
 @test "subprocesses inherit the guard" {
@@ -33,7 +27,8 @@ setup() {
     run env PATH="$GUARD:$PATH" sh -c 'env brew update'
     [ "$status" -eq 97 ]
     run env PATH="$GUARD:$PATH" bash -c 'echo go | xargs brew update'
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 123 ] # what xargs returns when its command fails
+    [[ "$output" == *"blocked real brew update go"* ]]
 }
 
 @test "a test's own stub still wins over the guard" {

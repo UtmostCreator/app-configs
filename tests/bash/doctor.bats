@@ -14,8 +14,10 @@ setup() {
 }
 
 @test "preflight passes without rg, jq, yq or a scanner" {
-    PATH="$BARE" run bash "$DOCTOR" --preflight
+    PATH="$BARE" run bash "$DOCTOR" --preflight --verbose
     [ "$status" -eq 0 ]
+    # --verbose prints the section titles, so a check that runs is visible.
+    [[ "$output" == *"[OK] binary 'bash' found"* ]]
     [[ "$output" != *"'rg'"* ]]
     [[ "$output" != *"Optional binaries"* ]]
     [[ "$output" != *"Secret scanner"* ]]
@@ -38,15 +40,11 @@ setup() {
     [[ "$stderr" == *"file 'README.md' missing"* ]]
 }
 
-@test "default mode does not require rg" {
-    PATH="$BARE" run --separate-stderr bash "$DOCTOR"
-    [ "$status" -eq 0 ]
-    [[ "$stderr" != *"'rg'"* ]]
-}
-
-@test "default mode does not warn about jq/yq (readiness owns them)" {
+@test "default mode: rg, jq and yq missing -> passes without naming them (readiness owns them)" {
     PATH="$BARE" run bash "$DOCTOR"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"[WARN]"* ]]
+    [[ "$output" != *"'rg'"* ]]
     [[ "$output" != *"'jq'"* ]]
     [[ "$output" != *"'yq'"* ]]
 }

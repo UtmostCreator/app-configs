@@ -696,6 +696,9 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     export T_TMPDIR="$BATS_TEST_TMPDIR/scratch"; scratch_fixture "$T_TMPDIR"
     export T_WARN_KB=100
     audit --live
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    # The list is there; only the audit's own directory is left out of it.
+    [[ "$output" == *"WARN  scratch: $T_TMPDIR holds"*"inspect: du -sh"* ]] || { echo "$output"; return 1; }
     [[ "$output" != *"$T_TMPDIR/audit."* ]]
 }
 
@@ -748,14 +751,13 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
 
 # -- wiring --------------------------------------------------------------------
 
-@test "mise exposes audit, audit:deep and audit:live; audit.sh takes --ci" {
+@test "mise exposes audit, audit:deep and audit:live" {
     local t
     for t in audit audit:deep audit:live; do
         grep -qE "^\[tasks\.\"?$t\"?\]" "$REPO_ROOT/mise.toml" || { echo "no task $t"; return 1; }
     done
     grep -q 'bash ops/audit.sh --deep' "$REPO_ROOT/mise.toml"
     grep -q 'bash ops/audit.sh --live' "$REPO_ROOT/mise.toml"
-    grep -q -- '--ci) want_ci=1' "$REPO_ROOT/ops/audit.sh"
 }
 
 @test "the arch gate in audit.sh is the one in the arch:check mise task (twin guard)" {

@@ -256,6 +256,9 @@ nixmod() {
         'home.packages = let extra = [ pkgs.jq ]; in extra ++ [ pkgs.lefthook ];'
         'home = { packages = with pkgs; [
     direnv ]; };'
+        'home.packages = [
+    pkgs.chezmoi # dotfiles
+  ];'
         'x = with pkgs; [
     mise
   ];'
@@ -264,6 +267,7 @@ nixmod() {
         nixmod ok.nix "$body"
         validate
         [ "$status" -ne 0 ] || { echo "not rejected: $body"; return 1; }
+        [[ "$output" == *"bootstrap tool '"* || "$output" == *"direnv was DROPPED"* ]] || { echo "unreported: $body: $output"; return 1; }
     done
 }
 
@@ -918,4 +922,22 @@ nochezmoi_path() {
     [ "$status" -eq 1 ]
     [[ "$output" == *"[FAIL]"* ]]
     [[ "$output" != *"PASS configuration invariants"* ]]
+}
+
+@test "VALIDATE_CONFIG_ROOT and only the basic tools on PATH -> that repository is checked, a bootstrap tool is still caught" {
+    local bin="$BATS_TEST_TMPDIR/basic" t
+    mkdir -p "$bin"
+    for t in bash git tr grep sed awk cat dirname env find sort head wc; do
+        ln -sf "$(command -v "$t")" "$bin/$t"
+    done
+    nixmod ok.nix 'home.packages = with pkgs; [ mise ];'
+    git -C "$R" add -A
+    VALIDATE_CONFIG_ROOT="$R" PATH="$bin" run "$bin/bash" "$SCRIPT"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"bootstrap tool 'mise'"* ]]
+}
+
+@test "this repository passes its own rules" {
+    run bash "$REPO_ROOT/ops/validate-config.sh"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }

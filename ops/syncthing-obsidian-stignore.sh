@@ -133,10 +133,14 @@ while IFS= read -r FOLDER; do
   if [[ -f "$DEST" ]]; then
     preserved="$(mktemp)"
     awk -v begin="$BEGIN_MARKER" -v end="$END_MARKER" '
-      $0 == begin { skip = 1; next }
-      $0 == end { skip = 0; next }
-      !skip && !content && /^[[:space:]]*$/ { next }
-      !skip { content = 1; print }
+      # Without its END line a block has no known end: keep what follows BEGIN.
+      function keep() { if (skip && held != "") { printf "%s", held; content = 1 } held = "" }
+      $0 == begin { keep(); skip = 1; next }
+      $0 == end { skip = 0; held = ""; next }
+      skip { held = held $0 "\n"; next }
+      !content && /^[[:space:]]*$/ { next }
+      { content = 1; print }
+      END { keep() }
     ' "$DEST" > "$preserved"
     cat "$TEMPLATE" > "$desired"
     if [[ -s "$preserved" ]]; then

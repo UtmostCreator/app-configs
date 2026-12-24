@@ -62,11 +62,14 @@ all_survive() {
 
 @test "there is no delete option" {
   run bash "$SCRIPT" --apply --delete-conflicts --folder "$FOLDER"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"unknown argument: --delete-conflicts"* ]]
   all_survive
 }
 
-@test "a folder that is not targeted is untouched" {
+@test "syncthing-stignore: --folder given -> other folders in the Syncthing config stay untouched" {
+  mkdir -p "$HOME/.config/syncthing"
+  printf '<configuration><folder id="o" path="%s"/></configuration>\n' "$OTHER" >"$HOME/.config/syncthing/config.xml"
   run bash "$SCRIPT" --apply --folder "$FOLDER"
   [ "$status" -eq 0 ]
   [ -f "$OTHER/keep.sync-conflict-20260103-000000-ABCDEFG.md" ]
@@ -122,28 +125,17 @@ NIX
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup --skip-verify
 }
 
-@test "sys-update apply path keeps conflict files" {
-  run_sys_update "$FOLDER"
-  # The syncthing step must have actually run, or this proves nothing.
-  [ -f "$FOLDER/.stignore" ]
-  all_survive
-  [[ "$output" == *"conflict file(s) kept"* ]]
-}
-
-@test "sys-update reports the total across folders, not the first folder" {
+@test "sys-update: two Syncthing folders with conflict files -> every file kept, the total of both reported" {
   mkdir -p "$OTHER/.stfolder"
   printf 'x\n' > "$OTHER/two.sync-conflict-20260104-000000-ABCDEFG.md"
   # FOLDER holds 4 conflict files, OTHER holds 2: total 6, first folder 4.
   run_sys_update "$FOLDER" "$OTHER"
+  # The syncthing step must have actually run, or this proves nothing.
+  [ -f "$FOLDER/.stignore" ]
+  [ -f "$OTHER/.stignore" ]
   [[ "$output" == *"6 conflict file(s) kept"* ]]
   [[ "$output" != *"4 conflict file(s) kept"* ]]
   all_survive
-}
-
-@test "managed template never marks conflict patterns deletable" {
-  run grep -E '^\(\?d\).*sync-conflict' "$REPO_ROOT/reference/syncthing/obsidian.stignore"
-  [ "$status" -eq 1 ]
-  grep -qxF '**.sync-conflict-*' "$REPO_ROOT/reference/syncthing/obsidian.stignore"
 }
 
 @test "an old installed block with (?d) conflict rules is replaced, user rules kept" {
@@ -161,20 +153,12 @@ OLD
   [ "$status" -eq 0 ]
   run grep -E '^\(\?d\).*sync-conflict' "$FOLDER/.stignore"
   [ "$status" -eq 1 ]
+  grep -qxF '**.sync-conflict-*' "$FOLDER/.stignore"
   grep -qxF 'my-own-rule' "$FOLDER/.stignore"
   all_survive
 }
 
-@test "every conflict rule precedes every (?d) rule in the template (first match wins)" {
-  local t="$REPO_ROOT/reference/syncthing/obsidian.stignore"
-  local last_conflict first_d
-  last_conflict="$(grep -nE '^[^#]*sync-conflict' "$t" | tail -1 | cut -d: -f1)"
-  first_d="$(grep -nE '^\(\?d\)' "$t" | head -1 | cut -d: -f1)"
-  [ -n "$last_conflict" ]
-  [ -n "$first_d" ]
-  [ "$last_conflict" -lt "$first_d" ]
-}
-
+# First match wins in Syncthing, so a (?d) rule above a conflict rule would let it delete the file.
 @test "an installed block with the old rule order is replaced by the new order" {
   cat > "$FOLDER/.stignore" <<'OLD'
 # BEGIN app-configs syncthing obsidian ignore
@@ -188,5 +172,17 @@ OLD
   local c d
   c="$(grep -nE '^[^#]*sync-conflict' "$FOLDER/.stignore" | tail -1 | cut -d: -f1)"
   d="$(grep -nE '^\(\?d\)' "$FOLDER/.stignore" | head -1 | cut -d: -f1)"
+  [ -n "$c" ]
+  [ -n "$d" ]
   [ "$c" -lt "$d" ]
+}
+
+@test "syncthing-stignore: the managed block has no END line -> the rules below it are kept" {
+  printf '%s\n' '# BEGIN app-configs syncthing obsidian ignore' '(?d).obsidian' '' '/private-folder' >"$FOLDER/.stignore"
+  run bash "$SCRIPT" --apply --folder "$FOLDER"
+  [ "$status" -eq 0 ]
+  grep -qxF '/private-folder' "$FOLDER/.stignore"
+  cp "$FOLDER/.stignore" "$BATS_TEST_TMPDIR/first"
+  run bash "$SCRIPT" --apply --folder "$FOLDER"
+  cmp "$BATS_TEST_TMPDIR/first" "$FOLDER/.stignore"
 }

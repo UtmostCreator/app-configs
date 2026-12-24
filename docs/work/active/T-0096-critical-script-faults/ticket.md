@@ -1,0 +1,84 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0096
+  kind: ticket
+  status: open
+  summary: "Open choices from the fault search in the install, update, backup and recovery scripts"
+  relations:
+    related: [T-0095, T-0094]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
+Source: local
+
+# T-0096: Choices left over from the fault search
+
+Status: open (every row waits for the owner)
+
+On 2026-12-24, 12 critical scripts were searched for faults. After each round that found one, another agent searched the same script. The fixes are in the commits, except those for `bootstrap.sh`, `cleanup.sh`, `system-setup.sh` and `update-all.sh`: they change messages and wait for the owner. `install.sh`, `backup.sh`, `update-all.sh` and `system-setup.sh` reached the limit of six rounds while faults were still found, so they are not finished. "Run" means that the problem was reproduced on made-up data; "Code" means that it was only read.
+
+## Decide first
+
+These can lose a version to go back to, or change the wrong thing.
+
+| ID | Command | Problem | Recommended | How known |
+| --- | --- | --- | --- | --- |
+| C1 | `sys-cleanup --gc` | After going back to an older version, it can remove every verified version before the current one | Always keep the two newest verified versions before the current one | Run |
+| C2 | `sys-cleanup --gc` | A recorded verified version that is lost does not always stop the store clean-up | Refuse while a recorded version is missing | Run |
+| C3 | `sudo sys-cleanup --gc` | With the home folder of root, the person's record of versions to keep is not read | Refuse as root | Run, without real sudo |
+| C4 | `sys-update rollback` | Started from another checkout, it commits there; the updated checkout keeps the new lock | Refuse and name the right checkout | Run |
+| C5 | `sys-update rollback` | After a failed update it says "nothing to roll back", although the good update before it could be undone | Offer that earlier update | Run |
+| C6 | `sys-install` | It does not take the lock that `sys-update` uses, so both can switch at the same time | Refuse while an update runs | Run |
+| C7 | `sys-setup` | It reads and edits Nix files as text. Most of its faults come from that | See "A simpler sys-setup" | Code |
+
+## Other choices
+
+| ID | Command | Problem | Choice | How known |
+| --- | --- | --- | --- | --- |
+| C10 | `sys-setup`, `sys-install` | A linked `configuration.nix`, `selection.toml` or host file becomes a normal file (see T-0095 R5) | Refuse, or follow the link | Run |
+| C11 | `sys-setup` | `true` for a switch that takes 0 or 1 is recorded, then ignored or fatal in the next run | Refuse other values | Run |
+| C12 | `sys-setup` | `USER_NAME` is not kept by a later run | Record it, or say so in the help | Run |
+| C13 | `sys-setup` | An own `app-configs-docker.nix` that `configuration.nix` imports is overwritten | Leave it alone | Run |
+| C14 | `sys-setup` | An import that an older version put into the wrong list is not repaired | Stop and name the line | Run |
+| C15 | `sys-setup` | Docker comes back where an older version recorded no "off" | Keep, and document it | Run |
+| C16 | `sys-setup` | Docker or stability turned off while `configuration.nix` still names one of its options | Keep the import without the switch | Code |
+| C17 | `sys-setup` | On a first run, fish or any `nix.gc` line in `configuration.nix` means no login shell or no weekly clean-up | Keep ADR-0017, or add the missing part | Run, Code |
+| C20 | `sys-update` | `mise upgrade` depends on the folder where it is started | Always run it from the home folder | Run |
+| C21 | Niri `sys-update` | After an unfinished update that renamed the boot entry, a retry waits for a restart | Say so in the message | Run |
+| C22 | Niri `sys-update` | After a rollback, a corrected version cannot be staged | Name the command that clears the staged one | Code |
+| C30 | `sys-install` | A `selection.toml` that links to a missing file counts as "no selection" | Stop, as for the host file | Run |
+| C31 | `sys-install` | It says "will be replaced" for a file that is deleted | "replaced or removed" | Run |
+| C32 | `sys-install` | Files from the person's own chezmoi repository are replaced without being named; a copy is kept | Name them | Run |
+| C33 | `sys-install` | Another time zone than Europe/London always ends as "degraded" (see T-0094 N12) | Compare with the recorded zone | Run |
+| C34 | `bootstrap.sh` | It does not refuse when chezmoi belongs to another checkout | Refuse, as `sys-update` does | Run |
+| C35 | `bootstrap.sh` | The check of the switch comes after the dotfiles are written | Check first | Run |
+| C36 | `bootstrap.sh` | "No" to the second question leaves the declined computer type in a new `personal.yaml` | Remove a file that this run created | Run |
+| C40 | `sys-uninstall` | After the checkout was moved, the old hook setting stays | Unset it | Run |
+| C41 | `sys-uninstall` | It says "done" while Home Manager is still installed | End with an error code | Run |
+| C50 | `sys-backup` | A search folder that cannot be read gives OK | Warn | Run |
+| C51 | `sys-backup` | Edited files marked `skip-worktree` or `assume-unchanged` give OK | Count them as changed | Run |
+| C52 | `sys-backup` | Commits left in a removed submodule, Git notes, and commits rewritten by `filter-branch` give OK | Document the limit | Run |
+| C53 | `sys-backup` | A server that is a folder on the same computer counts as a server | Own message | Run |
+| C54 | `sys-backup` | Files covered by the global ignore file count as new | Read that one setting | Run |
+| C55 | `sys-backup` | `search-depth` counts the `.git` folder; linked projects are not followed | Say so in the help | Run |
+| C56 | `sys-backup` | `safe.directory` is not read; the bare folder of worktrees is always "new" | Document it | Run |
+| C57 | `sys-backup` | With several servers, the newest date is shown | Show the oldest | Run |
+| C60 | Snapshot | A managed folder that is a link is not recorded as a link | Add a line to the manifest | Run |
+| C61 | Snapshot | The printed restore command also copies `MANIFEST.txt`, and cannot replace a folder by a link | Move the manifest out of the copied folder | Run |
+
+## A simpler sys-setup
+
+`sys-setup` searches `configuration.nix` and `flake.nix` as text, to see what they set and where its import belongs. Each round found another way to write the same Nix that it misread. Two changes would remove the cause:
+
+- Write our settings with a lower priority (`lib.mkOverride 900`). A value in `configuration.nix` then wins, whatever its form, and nothing has to be left out.
+- After the wiring and before the switch, ask Nix whether the system that is built loads `app-configs-extra.nix`. If not, restore and stop.
+
+Neither was tried yet. Both need a run on a real NixOS computer.
+
+## Not verified
+
+- Every fix was tested with made-up data and stubs. No real install, switch, rollback, NixOS rebuild or uninstall was run.
+- macOS, WSL2 and the Niri virtual machines.

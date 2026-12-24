@@ -56,6 +56,19 @@ snap() { run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/snapshot-home.sh" "$@"
   [[ "${lines[-1]}" == *"[ERROR]"* ]]
 }
 
+@test "snapshot-home: a folder that cannot be searched -> fails, does not call its files missing" {
+  [ "$(id -u)" -ne 0 ] || skip "root can search every folder"
+  mkdir -p "$HOME/.config/app/sub"
+  echo mine > "$HOME/.config/app/sub/f"
+  echo .config/app/sub/f > "$MANAGED_FILE"
+  chmod 600 "$HOME/.config/app"
+  snap --print-dir
+  chmod 700 "$HOME/.config/app"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"copy failed: $HOME/.config/app/sub/f"* ]]
+  [[ "$output" != *"Snapshot complete"* ]]
+}
+
 @test "T-0009: an unconfigured chezmoi is asked with --source=<repo>, so the snapshot succeeds" {
   echo dotfile > "$MANAGED_FILE"; echo hi > "$HOME/dotfile"
   CHEZMOI_UNCONFIGURED=1 snap --print-dir
@@ -132,4 +145,35 @@ STUB
 @test "extra arguments are rejected with exit 2" {
   snap --print-dir extra
   [ "$status" -eq 2 ]
+}
+
+@test "restoring a snapshot leaves private folders and the home folder private" {
+  umask 022
+  mkdir -p "$HOME/.config/my app"
+  echo f > "$HOME/.config/my app/f"
+  chmod 700 "$HOME/.config/my app" "$HOME"
+  chmod 750 "$HOME/.config"
+  echo '.config/my app/f' > "$MANAGED_FILE"
+  snap --print-dir
+  [ "$status" -eq 0 ]
+  cp -a "${lines[-1]}/." "$HOME/"
+  [ -n "$(find "$HOME" -prune -perm 700)" ]
+  [ -n "$(find "$HOME/.config" -prune -perm 750)" ]
+  [ -n "$(find "$HOME/.config/my app" -prune -perm 700)" ]
+}
+
+@test "a dangling link or a file where a managed folder belongs is captured" {
+  mkdir -p "$HOME/.config"
+  ln -s /nonexistent/nvim "$HOME/.config/nvim"
+  echo mine > "$HOME/.tool"
+  # Real chezmoi replaces both with a folder on apply.
+  printf '%s\n' .config/nvim/init.lua .config/nvim/lua/a.lua .tool/conf .absent/conf > "$MANAGED_FILE"
+  snap --print-dir
+  [ "$status" -eq 0 ]
+  dir="${lines[-1]}"
+  [ "$(readlink "$dir/.config/nvim")" = /nonexistent/nvim ]
+  [ "$(cat "$dir/.tool")" = mine ]
+  grep -qx -- '- .config/nvim' "$dir/MANIFEST.txt"
+  grep -qx 'copied: 2' "$dir/MANIFEST.txt"
+  grep -qx 'missing on host (nothing to back up): 2' "$dir/MANIFEST.txt"
 }

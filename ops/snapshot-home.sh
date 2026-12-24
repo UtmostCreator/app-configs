@@ -12,7 +12,7 @@
 #
 # - Fails closed: if `chezmoi managed` fails, nothing is claimed as backed up.
 #   An empty managed list is a legitimate success.
-# - Dangling symlinks are captured as symlinks.
+# - Dangling symlinks are captured as symlinks, also where a managed folder belongs.
 # - Each run gets its own directory; a same-second run never reuses one.
 #
 # Usage:
@@ -96,6 +96,19 @@ while IFS= read -r rel; do
   [[ -z "$rel" ]] && continue
   managed_count=$((managed_count + 1))
   src="$HOME/$rel"
+  # chezmoi replaces a file or a dangling link that stands where a managed folder
+  # belongs: copy that one instead, once.
+  up="$rel"
+  while [[ ! -e "$src" && ! -L "$src" && "$up" == */* ]]; do
+    up="${up%/*}"
+    [[ -e "$HOME/$up" || -L "$HOME/$up" ]] || continue
+    # Nothing in a folder that cannot be searched is known to be missing.
+    if [[ -d "$HOME/$up" && ! -x "$HOME/$up" ]]; then fail "copy failed: $src"; fi
+    if [[ ! -d "$HOME/$up" && ! -e "$SNAPSHOT_DIR/$up" && ! -L "$SNAPSHOT_DIR/$up" ]]; then
+      rel="$up"; src="$HOME/$up"
+    fi
+    break
+  done
   if [[ ! -e "$src" && ! -L "$src" ]]; then
     missing_count=$((missing_count + 1))
     printf -- '- missing (no current file): %s\n' "$rel" >> "$MANIFEST"
@@ -117,6 +130,15 @@ done <<< "$MANAGED_LIST"
   printf 'copied: %s\n' "$copied_count"
   printf 'missing on host (nothing to back up): %s\n' "$missing_count"
 } >> "$MANIFEST"
+
+# The restore command also puts the modes of these folders on the live ones, the
+# home folder included. Last, because a read-only folder takes no more copies.
+find "$SNAPSHOT_DIR" -depth -type d -print0 | while IFS= read -r -d '' dir; do
+  live="$HOME${dir#"$SNAPSHOT_DIR"}"
+  mode="$(stat -L -c %a "$live" 2>/dev/null || stat -L -f %Lp "$live" 2>/dev/null)" \
+    || fail "copy failed: $live"
+  chmod "$mode" "$dir" || fail "copy failed: $live"
+done
 
 log "Snapshot complete: $copied_count copied, $missing_count not present yet."
 log "Manifest: $MANIFEST"

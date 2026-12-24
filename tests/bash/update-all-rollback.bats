@@ -473,10 +473,8 @@ HOOK
 # the next update would refuse.
 @test "sys-update rollback: on macOS the old lock is back but not committed -> it says how to settle the repository" {
   export HOST_PROFILE=macos
-  cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
-  ln -s "$STUB_HM_OUT" "$BATS_TEST_TMPDIR/current-system"
-  export SYS_UPDATE_DARWIN_SYSTEM_LINK="$BATS_TEST_TMPDIR/current-system"
-  updated_once
+  recorded_update   # a whole update took this test over a second
+  printf '%s\n' host=macos "darwin_system_before=$STUB_HM_OUT" >> "$SYS_UPDATE_STATE_DIR/runs/one.meta"
   git -C "$FAKE" show HEAD:nix/flake.lock | grep -q '"rev":"new"'
   do_rollback_cmd
   [ "$status" -eq 1 ]
@@ -673,13 +671,17 @@ started_run_with_new_lock() {
   [[ "$output" != *"edited since the failed run"* ]]
 }
 
-@test "sys-update: an apply that works, and one whose snapshot fails -> no temporary file is left" {
+@test "sys-update: an apply that works -> no temporary file is left" {
   export TMPDIR="$BATS_TEST_TMPDIR/scratch-tmp"
   mkdir -p "$TMPDIR"
   run_update
   [ "$status" -eq 0 ]
   [ -z "$(ls -A "$TMPDIR")" ]
-  reset_repo
+}
+
+@test "sys-update: the snapshot fails -> no temporary file is left" {
+  export TMPDIR="$BATS_TEST_TMPDIR/scratch-tmp"
+  mkdir -p "$TMPDIR"
   export CHEZMOI_MANAGED_FAIL=1
   run_update
   [ "$status" -eq 1 ]

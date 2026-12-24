@@ -27,6 +27,19 @@ On 2026-12-24, 12 critical scripts were searched for faults. After each round th
 - C3: it refuses as root.
 - C4: `sys-update rollback` refuses in another checkout than the one that was updated, and names both.
 
+## Trial: planted faults in sys-update, 2026-12-24
+
+60 faults were planted in `ops/update-all.sh`, one at a time, in a sandbox: a changed exit code, comparison, `&&` or flag, or a removed line. The `update-all` suites ran on each.
+
+| Result | Number |
+| --- | --- |
+| Noticed by a test | 42 |
+| Not noticed, now covered by a new test | 7 |
+| Not noticed, no harm: nothing reads the result, or an exit handler does the same | 2 |
+| Not noticed, judged harmless or unlikely by reading only | 9 (lines 285, 923, 1169, 1232, 1304, 1328, 1370, 1588 and 1819 of commit `7dc95c82`) |
+
+It cost 20 minutes. Repeating the 29 results without a named test took 23 more: stopping at the first failure hides its name, so a next run should not do that. The faults were a sample: 664 places could be changed. The number says how good the tests are, not that `sys-update` is free of faults.
+
 ## Decide first
 
 These can lose a version to go back to, or change the wrong thing.

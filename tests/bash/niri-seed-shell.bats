@@ -15,7 +15,7 @@ setup() {
     cat > "$BATS_TEST_TMPDIR/bin/stat" <<'STUB'
 #!/usr/bin/env bash
 if [[ $1 == -c && $2 == '%u %a' && $3 == -- && ( $4 == "$TRUSTED_KIT" || $4 == "$TRUSTED_KIT/install.bundle" ) ]]; then
-    printf '%s 700\n' "${KIT_OWNER:-0}"
+    printf '%s %s\n' "${KIT_OWNER:-0}" "${KIT_MODE:-700}"
 else
     exec "$REAL_STAT" "$@"
 fi
@@ -44,10 +44,12 @@ STUB
 }
 
 @test "user-controlled bundle cannot supply shell startup code" {
-    run env KIT_OWNER=1000 bash "$seed" "$bundle" "$revision"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"must be root-owned"* ]]
-    [ ! -e "$HOME/.config" ]
+    for variable in KIT_OWNER=1000 KIT_MODE=720 KIT_MODE=702; do
+        run env "$variable" bash "$seed" "$bundle" "$revision"
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"must be root-owned"* ]]
+        [ ! -e "$HOME/.config" ]
+    done
 }
 
 @test "fresh home receives canonical shell loaders and re-run preserves edits" {
@@ -69,7 +71,8 @@ STUB
 
 @test "wrong revision cannot partially seed the home" {
     run bash "$seed" "$bundle" 0000000000000000000000000000000000000000
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Installation bundle and deployment revision differ"* ]]
     [ ! -e "$HOME/.config" ]
     [ ! -e "$HOME/.bashrc" ]
 }
@@ -90,7 +93,8 @@ STUB
     mkdir "$HOME/.config"
     ln -s "$BATS_TEST_TMPDIR/other" "$HOME/.config/fish"
     run bash "$seed" "$bundle" "$revision"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"directory requires owner review"* ]]
     [ ! -e "$HOME/.bashrc" ]
     [ ! -e "$HOME/.config/app-configs" ]
     [ ! -e "$BATS_TEST_TMPDIR/other/conf.d" ]

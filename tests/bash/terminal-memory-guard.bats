@@ -42,8 +42,13 @@ PS
     run "$BASH_BIN" "$GUARD" --help
     [ "$status" -eq 0 ]
     [[ "$output" == *"Usage:"* ]]
-    run "$BASH_BIN" "$GUARD" --apply
-    [ "$status" -eq 64 ]
+    fixture 6000 100
+    for args in '--apply' '--enforce --bogus' '--check --enforce'; do
+        # shellcheck disable=SC2086
+        run "$BASH_BIN" "$GUARD" $args
+        [ "$status" -eq 64 ]
+        [ ! -s "$KILL_LOG" ]
+    done
 }
 
 @test "guard states the Linux percentages: tab 40/50, group 60/70" {
@@ -59,6 +64,8 @@ PS
     fixture 1000 1000
     run "$BASH_BIN" "$GUARD" --enforce
     [ "$status" -eq 0 ]
+    # The guard measured both tabs: 2 x 1000 MiB plus their shells.
+    [[ "$output" == *"all tabs: 2009 MiB"* ]]
     [[ "$output" != *SOFT* && "$output" != *HARD* ]]
     [ ! -s "$KILL_LOG" ]
 }
@@ -66,6 +73,7 @@ PS
 @test "tab over soft only: reports SOFT, sends no signal" {
     fixture 4200 100
     run "$BASH_BIN" "$GUARD" --enforce
+    [ "$status" -eq 0 ]
     [[ "$output" == *"SOFT tab 200"* ]]
     [[ "$output" != *HARD* ]]
     [ ! -s "$KILL_LOG" ]
@@ -74,9 +82,11 @@ PS
 @test "tab over hard: --check only reports, --enforce signals the hog, not the shell" {
     fixture 5300 100
     run "$BASH_BIN" "$GUARD" --check
+    [ "$status" -eq 0 ]
     [[ "$output" == *"HARD tab 200: would SIGTERM pid 202"* ]]
     [ ! -s "$KILL_LOG" ]
     run "$BASH_BIN" "$GUARD" --enforce
+    [ "$status" -eq 0 ]
     [[ "$output" == *"HARD tab 200: SIGTERM pid 202"* ]]
     [ "$(cat "$KILL_LOG")" = "-TERM 202" ]
 }
@@ -84,6 +94,7 @@ PS
 @test "group over hard with each tab under its own hard limit: stops the largest process" {
     fixture 3900 3600 # 7500 MiB plus overhead > 7168, each tab < 5120
     run "$BASH_BIN" "$GUARD" --enforce
+    [ "$status" -eq 0 ]
     [[ "$output" == *"HARD all tabs: SIGTERM pid 202"* ]]
     [ "$(cat "$KILL_LOG")" = "-TERM 202" ]
 }
@@ -131,6 +142,7 @@ PS
     fixture 100 100 # pid 900 holds ~9.5 GiB but is not below Ghostty
     run "$BASH_BIN" "$GUARD" --enforce
     [ "$status" -eq 0 ]
+    [[ "$output" == *"all tabs: 209 MiB"* ]]
     [ ! -s "$KILL_LOG" ]
 }
 
@@ -142,9 +154,28 @@ PS
     [[ "$output" == *"requires macOS"* ]]
 }
 
-@test "launch agent runs --enforce on an interval and Linux ignores the script" {
-    plist="$REPO_ROOT/home/Library/LaunchAgents/com.local.terminal-memory-guard.plist.tmpl"
-    grep -q -- '--enforce' "$plist"
-    grep -q '<key>StartInterval</key>' "$plist"
-    grep -qx '.local/bin/terminal-memory-guard' "$REPO_ROOT/home/.chezmoiignore"
+# render <os> <file under home>: the file as chezmoi writes it on that system.
+render() {
+    : >"$BATS_TEST_TMPDIR/chezmoi.toml"
+    mkdir -p "$BATS_TEST_TMPDIR/source"
+    chezmoi execute-template --config "$BATS_TEST_TMPDIR/chezmoi.toml" --source "$BATS_TEST_TMPDIR/source" \
+        --override-data '{"name":"Test","email":"test@example.com","signingKey":"","hostProfile":"","gui":true,"chezmoi":{"os":"'"$1"'","hostname":"fixture","homeDir":"/Users/test"}}' \
+        <"$REPO_ROOT/home/$2"
+}
+
+@test "launch agent: runs the guard with --enforce on an interval, on macOS only" {
+    command -v chezmoi >/dev/null || skip "chezmoi not installed"
+    render darwin Library/LaunchAgents/com.local.terminal-memory-guard.plist.tmpl >"$BATS_TEST_TMPDIR/agent.plist"
+    run python3 -I -c 'import plistlib, sys
+agent = plistlib.load(open(sys.argv[1], "rb"))
+print(*agent["ProgramArguments"][-2:], agent["StartInterval"] > 0)' "$BATS_TEST_TMPDIR/agent.plist"
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [ "$output" = "/Users/test/.local/bin/terminal-memory-guard --enforce True" ]
+    render linux .chezmoiignore >"$BATS_TEST_TMPDIR/linux"
+    grep -qx '.local/bin/terminal-memory-guard' "$BATS_TEST_TMPDIR/linux"
+    render darwin .chezmoiignore >"$BATS_TEST_TMPDIR/darwin"
+    [ -s "$BATS_TEST_TMPDIR/darwin" ]
+    run grep -qx '.local/bin/terminal-memory-guard' "$BATS_TEST_TMPDIR/darwin"
+    [ "$status" -eq 1 ]
 }

@@ -73,6 +73,8 @@ pin_rows() {
 }
 
 @test "every chosen pin names its winget id" {
+    # The word must match, or the check below finds nothing to complain about.
+    [ "$(grep -c '^    status: chosen$' "$PINS")" -gt 0 ]
     run awk '
         /^  - position:/ { if (s == "chosen" && w == "") print a; s = ""; w = ""; a = "" }
         /^    app:/ { sub(/^    app: */, ""); a = $0 }

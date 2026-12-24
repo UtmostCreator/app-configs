@@ -49,11 +49,14 @@ hm_value() {
     [[ "$output" == *'/bin/ghostty --gtk-single-instance=false -e '*'/bin/herdr-trial'* ]]
 }
 
-@test "ghostty: ctrl+t opens a new tab on Linux" {
-    [ "$(uname -s)" = Linux ] || skip "Linux-only binding"
-    run render_ghostty
+@test "ghostty: ctrl+t opens a new tab on Linux, and macOS keeps its own key" {
+    run render_ghostty --override-data '{"chezmoi":{"os":"linux"}}'
     [ "$status" -eq 0 ]
     grep -qx 'keybind = ctrl+t=new_tab' <<<"$output"
+    run render_ghostty --override-data '{"chezmoi":{"os":"darwin"}}'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'window-theme = system'* ]]
+    [[ "$output" != *'ctrl+t='* ]]
 }
 
 @test "ghostty: Linux uses epoll for idle terminal waits and macOS keeps its default" {

@@ -1,8 +1,11 @@
 #!/usr/bin/env bats
 
+bats_require_minimum_version 1.5.0
+
 @test "Niri has persistent journaling and enables SMART only for an explicit whole-disk identity" {
     repo_nix="$(cd "$BATS_TEST_DIRNAME/../../nix" && pwd)"
-    run env REPO_NIX="$repo_nix" nix eval --offline --impure --json --expr '
+    # An evaluation warning on stderr must not end up in the JSON.
+    run --separate-stderr env REPO_NIX="$repo_nix" nix eval --offline --impure --json --expr '
       let
         root = builtins.getEnv "REPO_NIX";
         flake = builtins.getFlake ("path:" + root);
@@ -30,7 +33,7 @@
         accepted = checkDevice device;
         refused = builtins.map checkDevice [ "/dev/sda" (device + "-part1") "/dev/disk/by-id/../sda" ];
       }'
-    [ "$status" -eq 0 ]
+    [ "$status" -eq 0 ] || { echo "$stderr"; false; }
     jq -e '.generic == false and .journal == "persistent" and .accepted and
        .refused == [false,false,false] and
        (.single | .enable and (.autodetect|not) and (.fwupd|not) and

@@ -1,6 +1,10 @@
 #!/usr/bin/env bats
 # Exercise the staged update against a temporary profile and modeled boot
 # entries. No command may touch systemd-boot, EFI variables or a real profile.
+# `run` switches errexit off, so a step that fails would not stop the function
+# as it does in the real command. This runs it with the script's own options.
+strict() { (set -euo pipefail; "$@"); }
+
 setup() {
     project="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     script="$project/nix/hosts/linux-niri/maintenance.sh"
@@ -57,7 +61,7 @@ setup() {
 
 @test "an integrated update builds the pinned revision and retains its GPU variant across generation IDs" {
     [[ "$(variant_of "$old" "$old-nv")" == nvidia-open ]]
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -eq 0 ]
     [[ "$output" == *"Staged generation 2 (nvidia-open)"* ]]
     [ "$(cat "$history")" = $'nixos-old.conf\nstaged\nnixos-new-nv.conf' ]
@@ -65,20 +69,23 @@ setup() {
 
 @test "missing the desired GPU variant refuses staging before any EFI mutation" {
     unlink "$candidate/specialisation/nvidia-open"
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
-    [ "$status" -ne 0 ]
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Candidate lacks the booted specialisation"* ]]
     [ ! -s "$history" ]
 }
 
 @test "staging refuses an unverified old default and a post-stage lookup failure keeps the old default" {
     echo other.conf >"$default"
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
-    [ "$status" -ne 0 ]
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Selected and default boot entries differ"* ]]
     [ ! -s "$history" ]
     echo nixos-old.conf >"$default"
     failed_lookup=1
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
-    [ "$status" -ne 0 ]
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Staging incomplete"* ]]
     [ "$(cat "$default")" = nixos-old.conf ]
     [ "$(cat "$history")" = $'nixos-old.conf\nstaged' ]
 }
@@ -86,11 +93,11 @@ setup() {
 @test "base and rollback variants resolve by exact generation and init, and reject ambiguity" {
     [ -z "$(variant_of "$old" "$old")" ]
     [ "$(variant_system "$profile-1-link" nvidia-open)" = "$old-nv" ]
-    run variant_of "$old" "$candidate"
+    run strict variant_of "$old" "$candidate"
     [ "$status" -ne 0 ]
-    run entry_id /store/foo 3 <<< '[{"id":"nixos-a.conf","version":"30","options":"init=/store/foo/init"},{"id":"nixos-b.conf","version":"3","options":"init=/store/foobar/init"}]'
+    run strict entry_id /store/foo 3 <<< '[{"id":"nixos-a.conf","version":"30","options":"init=/store/foo/init"},{"id":"nixos-b.conf","version":"3","options":"init=/store/foobar/init"}]'
     [ "$status" -ne 0 ]
-    run entry_id /store/foo 3 <<< '[{"id":"nixos-a.conf","version":"3","options":"init=/store/foo/init"},{"id":"nixos-b.conf","version":"3","options":"init=/store/foo/init"}]'
+    run strict entry_id /store/foo 3 <<< '[{"id":"nixos-a.conf","version":"3","options":"init=/store/foo/init"},{"id":"nixos-b.conf","version":"3","options":"init=/store/foo/init"}]'
     [ "$status" -ne 0 ]
 }
 
@@ -101,14 +108,14 @@ setup() {
     touch "$repo/unreviewed"
     unset -f clean_revision
     source "$script"
-    run clean_revision "$repo"
+    run strict clean_revision "$repo"
     [ "$status" -ne 0 ]
     [[ "$output" == *"Review and commit"* ]]
 }
 
 @test "a failed storage gate stops the update before building or changing the boot entry" {
     unhealthy=1
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -ne 0 ]
     [[ "$output" == *"Storage verification failed"* ]]
     [ ! -s "$history" ]
@@ -116,10 +123,10 @@ setup() {
 
 @test "retry after incomplete entry selection resumes the exact staged build without replacing its generation" {
     failed_lookup=1
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -ne 0 ]
     failed_lookup=0
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -eq 0 ]
     [ "$(cat "$history")" = $'nixos-old.conf\nstaged\nnixos-new-nv.conf' ]
 }
@@ -128,8 +135,9 @@ setup() {
     mkdir "$fixture/unrelated"
     ln -s "$fixture/unrelated" "$profile-2-link"
     ln -sfn system-2-link "$profile"
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
-    [ "$status" -ne 0 ]
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"A different system is already staged"* ]]
     [ ! -s "$history" ]
 }
 
@@ -163,7 +171,7 @@ running_profile() {
     running_profile linux-niri-btrfs
     mkdir -p "$candidate/etc/app-configs"
     echo btrfs > "$candidate/etc/app-configs/storage-profile"
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -eq 0 ]
     grep -Fq '#nixosConfigurations.linux-niri-btrfs.config.system.build.toplevel' "$fixture/nix-calls"
     grep -Eq '#linux-niri-btrfs$' "$fixture/rebuild-calls"
@@ -171,7 +179,7 @@ running_profile() {
 
 @test "an ext4 system keeps building the ext4 flake output" {
     running_profile linux-niri
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -eq 0 ]
     grep -Fq '#nixosConfigurations.linux-niri.config.system.build.toplevel' "$fixture/nix-calls"
     grep -Eq '#linux-niri$' "$fixture/rebuild-calls"
@@ -179,14 +187,14 @@ running_profile() {
 
 @test "a candidate of the other storage profile is refused before any privileged change" {
     running_profile linux-niri-btrfs
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -ne 0 ]
     [[ "$output" == *'another storage profile'* ]]
     [ ! -s "$history" ]
     running_profile linux-niri
     mkdir -p "$candidate/etc/app-configs"
     echo btrfs > "$candidate/etc/app-configs/storage-profile"
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -ne 0 ]
     [[ "$output" == *'another storage profile'* ]]
     [ ! -s "$history" ]
@@ -194,14 +202,14 @@ running_profile() {
 
 @test "an unknown storage marker stops the update before building" {
     running_profile invalid
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -ne 0 ]
     [ ! -e "$fixture/nix-calls" ]
     [ ! -s "$history" ]
     [[ "$(storage_output "$candidate")" == linux-niri ]]
     mkdir -p "$candidate/etc/app-configs"
     echo zfs > "$candidate/etc/app-configs/storage-profile"
-    run closure_storage_output "$candidate"
+    run strict closure_storage_output "$candidate"
     [ "$status" -ne 0 ]
 }
 
@@ -229,7 +237,7 @@ write_profile_marker() {
 }
 
 rollback_refused() {
-    run main update rollback 2
+    run strict main update rollback 2
     [ "$status" -ne 0 ]
     [[ "$output" == *"$1"* ]]
     [ ! -s "$history" ]
@@ -265,7 +273,7 @@ rollback_refused() {
 @test "same-profile rollback uses the booted GPU variant and changes only the one-shot entry" {
     rollback_fixture
     source "$fixture/maintenance.sh"
-    run main update rollback 2
+    run strict main update rollback 2
     [ "$status" -eq 0 ]
     [[ "$output" == *"Generation 2 (nvidia-open) selected"* ]]
     [ "$(cat "$history")" = 'set-oneshot nixos-new-nv.conf' ]
@@ -275,14 +283,32 @@ rollback_refused() {
 @test "an update stops before building when /boot is nearly full or unreadable" {
     nix() { echo built >>"$history"; return 1; }
     for boot_free in 199 '' broken; do
-        run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+        run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
         [ "$status" -ne 0 ]
         [[ "$output" == *"/boot"*"Nothing was changed"* ]]
         [ ! -s "$history" ]
     done
+    # Exactly 200 is enough: the build is reached.
     boot_free=200
-    run stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$(cat "$history")" = built ]
     [[ "$output" != *"/boot"* ]]
+}
+
+@test "sys-update: the working boot entry cannot be pinned -> nothing is staged" {
+    sudo() { return 1; }
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Could not preserve the working boot entry"* ]]
+    [ ! -s "$history" ]
+    [ "$(readlink "$profile")" = system-1-link ]
+}
+
+@test "sys-update rollback: the storage check fails -> no boot entry is chosen" {
+    rollback_fixture
+    source "$fixture/maintenance.sh"
+    unhealthy=1
+    rollback_refused 'Storage verification failed'
 }
 
 # The normal dispatch in a child bash, with the system paths redirected to the
@@ -316,6 +342,7 @@ maintain() {
 @test "sys-cleanup --gc is refused with the reason and the next command, and runs nothing" {
     dispatch_fixture
     for args in '--gc' '--apply --gc' '--gc --apply' '--gc --yes'; do
+        # shellcheck disable=SC2086
         maintain cleanup $args
         [ "$status" -eq 2 ]
         [ "$output" = $'FAIL  sys-cleanup  --gc could delete the only working system here\n      run: sys-cleanup' ]
@@ -326,6 +353,7 @@ maintain() {
 @test "sys-update --dry-run wins over --apply in either order: no lock, build or EFI change" {
     dispatch_fixture
     for args in '--dry-run' '--apply --dry-run' '--dry-run --apply'; do
+        # shellcheck disable=SC2086
         maintain update $args
         [ "$status" -eq 0 ]
         [[ "$output" == *"Booted system:"*"Dry run: nothing was changed."* ]]
@@ -338,6 +366,7 @@ maintain() {
     dispatch_fixture
     ln -s "$candidate" "$profile-2-link"
     for args in 'rollback 2 --dry-run' '--dry-run rollback 2' 'rollback --dry-run 2'; do
+        # shellcheck disable=SC2086
         maintain update $args
         [ "$status" -eq 0 ]
         [[ "$output" == *"Would select generation 2 (nvidia-open) for the next boot."*"Dry run: nothing was changed."* ]]
@@ -353,12 +382,14 @@ maintain() {
     dispatch_fixture
     for args in '--dry-run' '--apply --dry-run' '--dry-run --apply'; do
         rm -f "$fixture/acted"
+        # shellcheck disable=SC2086
         maintain cleanup $args
         [ "$status" -eq 0 ]
         [ "$(cat "$fixture/acted")" = 'cleanup.sh ' ]
     done
     rm "$fixture/acted"
     for args in '--gc --dry-run' '--dry-run --apply --gc'; do
+        # shellcheck disable=SC2086
         maintain cleanup $args
         [ "$status" -eq 2 ]
         [ ! -e "$fixture/acted" ]
@@ -372,4 +403,29 @@ maintain() {
     [ "$(cat "$fixture/acted")" = 'install.sh --host linux-niri --dry-run' ]
     maintain update --help
     [[ "$output" == *"sys-update"*"--dry-run"* ]]
+}
+
+@test "sys-update: another maintenance command holds the lock -> refused, nothing runs" {
+    dispatch_fixture
+    rm "$fixture/bin/flock"
+    exec 7>"$fixture/runtime/app-configs-maintenance.lock"
+    flock -n 7
+    for args in '--apply' 'rollback 1'; do
+        # shellcheck disable=SC2086
+        maintain update $args
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"Another Niri maintenance command is active"* ]]
+        [ ! -e "$fixture/acted" ]
+    done
+}
+
+@test "maintenance commands: a valid flag and an unknown one -> usage, nothing runs" {
+    dispatch_fixture
+    for args in 'update --apply --bogus' 'update rollback 1 --bogus' 'cleanup --apply --bogus' 'install --dry-run --bogus'; do
+        # shellcheck disable=SC2086
+        maintain $args
+        [ "$status" -eq 2 ]
+        [[ "$output" == *"sys-update --apply"* ]]
+        [ ! -e "$fixture/acted" ]
+    done
 }

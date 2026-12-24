@@ -33,17 +33,20 @@ setup() {
     export REAL_JQ
 
     # Reads print $PAYLOAD. Like the real niri 26.04, an action on a window id
-    # that does not exist still exits 0.
+    # that does not exist still exits 0. A call that niri does not know fails.
     cat >"$STUBS/niri" <<'EOF'
 #!/usr/bin/env bash
 (IFS='|'; printf 'niri|%s\n' "$*") >>"$CALLS"
 echo "niri noise" >&2
-if [ "$1 $2" = "msg action" ]; then
-  [ "${NIRI_ACTION_FAIL:-0}" = 0 ]
-  exit
-fi
-[ "${NIRI_FAIL:-0}" = 0 ] || exit 1
-cat "$PAYLOAD"
+case "$*" in
+  "msg --json windows" | "msg --json focused-window" | "msg --json outputs")
+    [ "${NIRI_FAIL:-0}" = 0 ] || exit 1
+    cat "$PAYLOAD" ;;
+  "msg action focus-window --id "[0-9]* | "msg action focus-window-previous" | "msg action spawn -- "?* | \
+  "msg action set-window-width --id "[0-9]*%  | "msg action set-window-height --id "[0-9]*% | "msg action center-window --id "[0-9]*)
+    [ "${NIRI_ACTION_FAIL:-0}" = 0 ] ;;
+  *) echo "niri stub: unknown call: $*" >>"$CALLS"; exit 2 ;;
+esac
 EOF
     cat >"$STUBS/jq" <<'EOF'
 #!/usr/bin/env bash
@@ -238,27 +241,39 @@ niri|msg|action|focus-window|--id|4' ]
     [ ! -s "$CALLS" ]
 }
 
-@test "wb_supports: niri declares list and focus, not hide or move-resize" {
-    for capability in list focused outputs focus; do
-        echo "capability: $capability"
-        wb wb_supports "$capability"
-        [ "$status" -eq 0 ]
-    done
-    for capability in hide move_resize teleport ''; do
-        echo "capability: $capability"
-        wb wb_supports "$capability"
-        [ "$status" -ne 0 ]
-    done
+# What a helper may ask of each backend. Asking never calls the compositor.
+@test "wb_supports: asked for each function -> yes only on the backend that has it" {
+    # shellcheck disable=SC2034  # read through ${!backend}
+    while read -r capability gnome niri; do
+        for backend in gnome niri; do
+            WINDOW_BACKEND="$backend" wb wb_supports "$capability"
+            answer=no
+            if [ "$status" -eq 0 ]; then answer=yes; fi
+            [ "$answer" = "${!backend}" ] || {
+                echo "$backend $capability: expected ${!backend}, got $answer"
+                return 1
+            }
+        done
+    done <<'EOF'
+list            yes yes
+focused         yes yes
+outputs         yes yes
+focus           yes yes
+hide            yes no
+move_resize     yes no
+focus_previous  no  yes
+recency_order   no  yes
+launch          no  yes
+resize_percent  no  yes
+teleport        no  no
+EOF
+    wb wb_supports ''
+    [ "$status" -ne 0 ]
     [ ! -s "$CALLS" ]
 }
 
-@test "wb_supports: the GNOME backend declares every function" {
-    for capability in list focused outputs focus hide move_resize; do
-        echo "capability: $capability"
-        WINDOW_BACKEND=gnome wb wb_supports "$capability"
-        [ "$status" -eq 0 ]
-    done
-    WINDOW_BACKEND=gnome wb wb_supports teleport
+@test "wb_resize_percent: on GNOME -> fails without calling anything" {
+    WINDOW_BACKEND=gnome wb wb_resize_percent 7 75 100
     [ "$status" -ne 0 ]
     [ ! -s "$CALLS" ]
 }
@@ -275,13 +290,6 @@ niri|msg|action|focus-window|--id|4' ]
     [ "$status" -eq 0 ]
     run grep -c 'from PATH' "$CALLS"
     [ "$output" = 0 ]
-}
-
-@test "the default backend is still GNOME" {
-    unset WINDOW_BACKEND
-    run bash -c '. "$1"; echo "$wb_backend"' wb "$LIB"
-    [ "$status" -eq 0 ]
-    [ "$output" = gnome ]
 }
 
 @test "sourcing the library after the Niri backend, or twice, is harmless" {
@@ -343,32 +351,8 @@ niri|msg|action|focus-window-previous' ]
     [ "$status" -ne 0 ]
 }
 
-@test "wb_supports: only niri declares focus_previous" {
-    wb wb_supports focus_previous
-    [ "$status" -eq 0 ]
-    WINDOW_BACKEND=gnome wb wb_supports focus_previous
-    [ "$status" -ne 0 ]
-    [ ! -s "$CALLS" ]
-}
-
-@test "toggle helper on niri: an unreachable compositor never launches a second instance" {
-    echo '[]' >"$PAYLOAD"
-    NIRI_FAIL=1 run bash "$SCRIPTS/vicinae-toggle-app.sh" code
-    [ "$status" -eq 1 ]
-    run grep -c '^vicinae|' "$CALLS"
-    [ "$output" = 0 ]
-}
-
 # The toggle helper writes MRU IDs too. On Niri it ignores saved IDs and
 # follows the compositor's focus order.
-
-@test "wb_supports: only niri declares recency_order (list is most recently focused first)" {
-    wb wb_supports recency_order
-    [ "$status" -eq 0 ]
-    WINDOW_BACKEND=gnome wb wb_supports recency_order
-    [ "$status" -ne 0 ]
-    [ ! -s "$CALLS" ]
-}
 
 @test "toggle helper on niri: a stale state file does not beat niri's focus order" {
     windows \
@@ -382,13 +366,15 @@ niri|msg|action|focus-window-previous' ]
     [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|focus-window|--id|3' ]
 }
 
-@test "toggle helper on niri: an unreachable compositor names niri, not the GNOME extension" {
+@test "toggle helper on niri: an unreachable compositor -> names niri, starts no second instance" {
     echo '[]' >"$PAYLOAD"
     NIRI_FAIL=1 run bash "$SCRIPTS/vicinae-toggle-app.sh" code
     [ "$status" -eq 1 ]
     [[ "$output" = *"cannot list windows"* ]]
     [[ "$output" = *niri* ]]
     [[ "$output" != *GNOME* ]]
+    run grep -c '^vicinae|' "$CALLS"
+    [ "$output" = 0 ]
 }
 
 # --- Launching (T-0031, T-0064) ------------------------------------------------
@@ -430,14 +416,6 @@ stub_app() {
     stub_app keepassxc
     NIRI_ACTION_FAIL=1 wb wb_launch keepassxc
     [ "$status" -ne 0 ]
-}
-
-@test "wb_supports: only niri declares launch" {
-    wb wb_supports launch
-    [ "$status" -eq 0 ]
-    WINDOW_BACKEND=gnome wb wb_supports launch
-    [ "$status" -ne 0 ]
-    [ ! -s "$CALLS" ]
 }
 
 @test "toggle helper on niri: an app that is not running is spawned by niri, not by Vicinae" {
@@ -542,16 +520,4 @@ niri|msg|action|center-window|--id|7" ]
     NIRI_ACTION_FAIL=1 wb wb_resize_percent 7 75 100
     [ "$status" -ne 0 ]
     [ "$(cat "$CALLS")" = 'niri|msg|action|set-window-width|--id|7|75%' ]
-}
-
-@test "wb_supports: only niri declares resize_percent, and move_resize stays unsupported there" {
-    wb wb_supports resize_percent
-    [ "$status" -eq 0 ]
-    wb wb_supports move_resize
-    [ "$status" -ne 0 ]
-    WINDOW_BACKEND=gnome wb wb_supports resize_percent
-    [ "$status" -ne 0 ]
-    WINDOW_BACKEND=gnome wb wb_resize_percent 7 75 100
-    [ "$status" -ne 0 ]
-    [ ! -s "$CALLS" ]
 }

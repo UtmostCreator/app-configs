@@ -101,6 +101,8 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
         grep -qx 'MemoryHigh=40%' <<<"$text"
         grep -qx 'MemoryMax=50%' <<<"$text"
         grep -qx 'MemorySwapMax=12%' <<<"$text"
+        # systemd uses the last value: a second line would replace the limit.
+        [ "$(grep -cE '^Memory(High|Max|SwapMax)=' <<<"$text")" -eq 3 ]
     done
 }
 

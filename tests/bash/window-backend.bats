@@ -167,13 +167,6 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
     [ "$(wc -l <"$CALLS")" -eq 3 ]
 }
 
-@test "WINDOW_BACKEND=gnome selects the GNOME backend explicitly" {
-    dbus_string '[]'
-    WINDOW_BACKEND=gnome wb wb_list
-    [ "$status" -eq 0 ]
-    [ "$output" = '[]' ]
-}
-
 @test "an unknown WINDOW_BACKEND fails clearly before any call" {
     WINDOW_BACKEND=sway wb wb_list
     [ "$status" -eq 2 ]

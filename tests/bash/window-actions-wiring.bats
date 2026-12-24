@@ -32,6 +32,8 @@ setup_file() {
             }) paths);
             list = toString c.dconf.settings."org/gnome/settings-daemon/plugins/media-keys".custom-keybindings;
             tracker = c.systemd.user.services.vicinae-focus-tracker;
+            helpers = map (p: { inherit (p) name text; }) (builtins.filter (p: builtins.elem (p.name or "")
+              [ "vicinae-toggle-app" "vscode-recent-projects" "vicinae-resize" ]) c.home.packages);
           }' >"$WIRING_JSON"
 }
 
@@ -46,6 +48,7 @@ window_bindings() {
 }
 
 @test "window-helper keybindings: commands and bindings, with Cyrillic twins" {
+    [[ "$(field .profile)" = /* ]]   # the commands below are relative to it
     expected="$(printf '%s\t%s\t%s\n' \
         brave F1 '@PROFILE@/bin/vicinae-toggle-app brave-browser' \
         ghostty '<Alt><Shift>t' '@PROFILE@/bin/vicinae-toggle-app com.mitchellh.ghostty' \
@@ -66,10 +69,6 @@ window_bindings() {
         vscode-recents-cyr '<Alt>Cyrillic_u' 'vscode-recent-projects')"
     actual="$(window_bindings)"
     diff <(printf '%s\n' "$expected") <(printf '%s\n' "$actual")
-}
-
-@test "window-helper keybindings: the profile directory is an absolute path" {
-    [[ "$(field .profile)" = /* ]]
 }
 
 @test "window-helper keybindings: each one is registered in custom-keybindings" {
@@ -94,6 +93,18 @@ window_bindings() {
         count=$((count + 1))
     done < <(window_bindings | cut -f1 | grep -- '-cyr$')
     [ "$count" -eq 7 ]
+}
+
+@test "window helpers: the GNOME host is evaluated -> each is installed once, with the GNOME backend inside" {
+    [ "$(field '[.helpers[].name] | sort | join(" ")')" = 'vicinae-resize vicinae-toggle-app vscode-recent-projects' ]
+    for helper in vicinae-toggle-app vscode-recent-projects vicinae-resize; do
+        echo "helper: $helper"
+        text="$(field ".helpers[] | select(.name == \"$helper\").text")"
+        [[ "$text" = *wb_gnome_list*"window-backend.sh"* ]]
+        [[ "$text" != *wb_niri_list* ]]
+        [[ "$text" != *"export WINDOW_BACKEND="* ]]
+        [[ "$text" = *"$(cat "$BATS_TEST_DIRNAME/../../nix/modules/home/scripts/$helper.sh")" ]]
+    done
 }
 
 @test "vicinae-focus-tracker unit: ExecStart is the tracker in the profile" {

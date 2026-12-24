@@ -41,6 +41,9 @@ drop_in() {
     [ "$status" -eq 0 ]
     [ "${lines[0]}" = "[Slice]" ]
     grep -qx 'MemoryMax=90%' <<<"$output"
+    # systemd uses the last value: a second line would replace the limit.
+    [ "$(grep -c '^MemoryMax=' <<<"$output")" -eq 1 ]
+    [ "$(grep -c '^MemorySwapMax=' <<<"$output")" -eq 1 ]
 }
 
 @test "linux-desktop: app.slice declares a MemorySwapMax percentage below 100%" {

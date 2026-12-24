@@ -23,6 +23,9 @@ teardown() {
     [ ! -e "$FORBIDDEN" ]
 }
 
+# `run` switches errexit off, while main runs these functions with it on.
+strict() { (set -euo pipefail; "$@"); }
+
 load_installer() {
     source "$installer_script"
     scratch="$BATS_TEST_TMPDIR"
@@ -36,11 +39,11 @@ disk_fixture() {
     disk=/dev/example-target
     target=/dev/disk/by-id/usb-example-complete-id
     selected_identity='8:9 12345 disk usb 0 serial-example'
-    media_disk() { echo "$installer"; }
+    media_disk() { echo "${observed_media:-$installer}"; }
     disk_identity() { echo "${observed_identity:-$selected_identity}"; }
     readlink() {
         [[ "$1" == -e && "$2" == "$target" ]] || return 1
-        echo "$disk"
+        echo "${observed_disk:-$disk}"
     }
     lsblk() {
         [[ "$*" == *NAME,TYPE* ]] || return 1
@@ -53,22 +56,34 @@ disk_fixture() {
 @test "isolated media and target pass; a protected disk or changed identity blocks the installer" {
     load_installer
     disk_fixture
-    run guard_isolation
+    run strict guard_isolation
     [ "$status" -eq 0 ]
     extra_disk=/dev/example-existing-system
-    run guard_isolation
+    run strict guard_isolation
     [ "$status" -ne 0 ]
     unset extra_disk
     fixture_swap=/dev/zram0
-    run guard_isolation
+    run strict guard_isolation
     [ "$status" -eq 0 ]
     fixture_swap=/dev/example-target1
-    run guard_isolation
+    run strict guard_isolation
     [ "$status" -ne 0 ]
     unset fixture_swap
     observed_identity='8:9 12345 disk usb 0 another-serial'
-    run guard_isolation
+    run strict guard_isolation
     [ "$status" -ne 0 ]
+    unset observed_identity
+    # The disk name now leads to another disk, or the live medium changed.
+    observed_disk=/dev/example-other
+    run strict guard_isolation
+    [ "$status" -ne 0 ]
+    unset observed_disk
+    observed_media=/dev/example-other
+    run strict guard_isolation
+    [ "$status" -ne 0 ]
+    unset observed_media
+    run strict guard_isolation
+    [ "$status" -eq 0 ]
 }
 
 mount_fixture() {
@@ -84,11 +99,11 @@ mount_fixture() {
             *) return 1 ;;
         esac
     }
-    lsblk() { printf '%s disk\n' "$disk"; }
+    lsblk() { printf '%s disk\n' "${mounted_disk:-$disk}"; }
     findmnt() {
         case "$*" in
             *FSTYPE*'/mnt/boot') echo vfat ;;
-            *FSTYPE*'/mnt') echo ext4 ;;
+            *FSTYPE*'/mnt') echo "${root_type:-ext4}" ;;
             *SOURCE*'/mnt/boot') echo /dev/example-esp ;;
             *SOURCE*'/mnt') echo /dev/example-crypt ;;
             *OPTIONS*'/mnt/boot') echo rw,relatime ;;
@@ -102,24 +117,42 @@ mount_fixture() {
     load_installer
     mount_fixture
     root_options=rw,relatime
-    run verify_mounts
+    run strict verify_mounts
     [ "$status" -eq 0 ]
-    for options in ro,relatime rw,relatime,emergency_ro; do
+    for options in ro,relatime rw,ro,relatime rw,relatime,emergency_ro; do
         root_options=$options
-        run verify_mounts
+        run strict verify_mounts
         [ "$status" -ne 0 ]
     done
+    root_options=rw,relatime
+    # Another file system, or a mount that lies on another disk.
+    root_type=xfs
+    run strict verify_mounts
+    [ "$status" -ne 0 ]
+    unset root_type
+    mounted_disk=/dev/example-other
+    run strict verify_mounts
+    [ "$status" -ne 0 ]
 }
 
 @test "installer rejects incomplete explicit installation request before probing a disk" {
-    run bash "$installer_script" --install
-    [ "$status" -eq 2 ]
+    # Reading the disks counts as a forbidden call here too.
+    for tool in lsblk findmnt swapon; do
+        ln -s forbidden "$BATS_TEST_TMPDIR/bin/$tool"
+    done
+    for args in '' '--target /dev/disk/by-id/usb-example' '--scan'; do
+        # shellcheck disable=SC2086
+        run bash "$installer_script" --install $args
+        [ "$status" -eq 2 ]
+        [[ "$output" == Usage:* ]]
+        [ ! -e "$FORBIDDEN" ]
+    done
 }
 
 @test "logged command failure retains its exit status" {
     load_installer
     command_failure() { echo 'fixture diagnostic'; return 23; }
-    run run_logged 'Fixture copy' command_failure
+    run strict run_logged 'Fixture copy' command_failure
     [ "$status" -eq 23 ]
     grep -Fq 'fixture diagnostic' "$log"
     grep -Fq 'command_exit=23 logger_exit=0' "$log"
@@ -128,13 +161,54 @@ mount_fixture() {
 @test "a logger failure prevents reporting a successful stage" {
     load_installer
     tee() { cat >/dev/null; return 17; }
-    run run_logged 'Fixture copy' true
+    run strict run_logged 'Fixture copy' true
     [ "$status" -eq 17 ]
     grep -Fq 'command_exit=0 logger_exit=17' "$log"
     command_failure() { return 23; }
-    run run_logged 'Fixture copy' command_failure
+    run strict run_logged 'Fixture copy' command_failure
     [ "$status" -eq 23 ]
     grep -Fq 'command_exit=23 logger_exit=17' "$log"
+}
+
+@test "installer: a target that is not an idle external USB disk with an identity -> refused with the reason" {
+    # The same code, with the folder of persistent disk names in the test folder.
+    links="$BATS_TEST_TMPDIR/by-id"
+    mkdir "$links"
+    ln -s /dev/example-target "$links/usb-example"
+    ln -s /dev/example-target "$links/usb-example-part1"
+    sed "s|/dev/disk/by-id/|$links/|g" "$installer_script" > "$BATS_TEST_TMPDIR/install.sh"
+    installer_script="$BATS_TEST_TMPDIR/install.sh"
+    load_installer
+    installer=/dev/example-live preparation=unstarted copy_state=unstarted target_mounted=false
+    readlink() { [[ "$1" == -e && -L "$2" ]] && echo "${resolved:-/dev/example-target}"; }
+    disk_identity() { echo 'fixture identity'; }
+    lsblk() {
+        case "$2" in
+            TYPE) echo "${type:-disk}" ;; TRAN) echo "${bus:-usb}" ;; RO) echo "${read_only:-0}" ;;
+            WWN) echo "${wwn_value-0x5000000000000001}" ;; SERIAL) echo "${serial_value-SERIAL123}" ;;
+            *) return 1 ;;
+        esac
+    }
+    refused() {
+        run strict select_disk
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"FAIL  $1"* ]]
+    }
+    target="$links/usb-example"
+    run strict select_disk
+    [ "$status" -eq 0 ]
+    bus=nvme refused 'only a writable external USB disk is supported'
+    bus=sata refused 'only a writable external USB disk is supported'
+    type=part refused 'only a writable external USB disk is supported'
+    read_only=1 refused 'only a writable external USB disk is supported'
+    wwn_value='' serial_value='' refused 'target lacks a stable WWN or serial'
+    resolved=/dev/example-live refused 'the live installer cannot be selected'
+    target="$links/usb-example-part1"
+    refused 'target must be a persistent whole-disk by-id link'
+    target=/dev/example-target
+    refused 'target must be a persistent whole-disk by-id link'
+    target="$links/usb-absent"
+    refused 'target must be a persistent whole-disk by-id link'
 }
 
 @test "fresh-install target must have neither partitions nor a whole-disk signature" {
@@ -153,18 +227,18 @@ mount_fixture() {
         printf '%s' "${signature:-}"
         return "${probe_status:-0}"
     }
-    run blank_target
+    run strict blank_target
     [ "$status" -eq 0 ]
     signature=crypto_LUKS
-    run blank_target
+    run strict blank_target
     [ "$status" -ne 0 ]
     unset signature
     topology=$'disk\npart'
-    run blank_target
+    run strict blank_target
     [ "$status" -ne 0 ]
     topology=disk
     probe_status=5
-    run blank_target
+    run strict blank_target
     [ "$status" -ne 0 ]
 }
 
@@ -176,12 +250,12 @@ mount_fixture() {
     fail() { exit "$1"; }
     revision=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     for response in ERASE-570AD ''; do
-        run confirm_erase <<< "$response"
+        run strict confirm_erase <<< "$response"
         [ "$status" -eq 2 ]
     done
-    run confirm_erase < /dev/null
+    run strict confirm_erase < /dev/null
     [ "$status" -eq 2 ]
-    run confirm_erase <<< "$target"
+    run strict confirm_erase <<< "$target"
     [ "$status" -eq 0 ]
 }
 
@@ -191,7 +265,7 @@ mount_fixture() {
     mktemp() { command mktemp -d "$BATS_TEST_TMPDIR/live.XXXXXXXX"; }
     inventory() { echo 'fixture inventory displayed'; }
     select_disk() { echo selection >> "$FORBIDDEN"; exit 99; }
-    run main
+    run strict main
     [ "$status" -eq 0 ]
     [[ "$output" == *'fixture inventory displayed'* ]]
 }
@@ -199,7 +273,7 @@ mount_fixture() {
 @test "an unwritable stage log fails even when the installer command succeeds" {
     load_installer
     log="$BATS_TEST_TMPDIR/nonexistent/install.log"
-    run run_logged 'Fixture copy' true
+    run strict run_logged 'Fixture copy' true
     [ "$status" -ne 0 ]
     [[ "$output" == *"$log"* ]]
 }
@@ -216,7 +290,7 @@ mount_fixture() {
         echo attempted >> "$scratch/attempts"
         return 130
     }
-    run prepare_disk
+    run strict prepare_disk
     [ "$status" -eq 130 ]
     [ "$(wc -l < "$scratch/attempts")" -eq 1 ]
     [[ "$output" == *'changes unknown'* ]]
@@ -227,7 +301,7 @@ mount_fixture() {
     load_installer
     log="$scratch/no-such-directory/install.log"
     command_failure() { return 23; }
-    run run_logged 'Fixture copy' command_failure
+    run strict run_logged 'Fixture copy' command_failure
     [ "$status" -eq 23 ]
     [[ "$output" == *'command_exit=23'* ]]
 }
@@ -248,17 +322,17 @@ mount_fixture() {
         echo invoked >> "$scratch/copy-attempts"
         echo 'copy fixture output'
     }
-    run run_logged system-copy command_copy
+    run strict run_logged system-copy command_copy
     [ "$status" -eq 0 ]
     grep -Fxq 'copy fixture output' "$persisted_log"
     grep -Fxq 'copy fixture output' "$log"
     target_log_status=29
-    run run_logged system-copy command_copy
+    run strict run_logged system-copy command_copy
     [ "$status" -eq 29 ]
     grep -Fq 'command_exit=0 logger_exit=0 target_logger_exit=29' "$log"
 
     mount_status=1
-    run run_logged system-copy command_copy
+    run strict run_logged system-copy command_copy
     [ "$status" -ne 0 ]
     [ "$(wc -l < "$scratch/copy-attempts")" -eq 2 ]
 }
@@ -324,7 +398,7 @@ btrfs_fixture() {
         btrfs:linux-niri-btrfs:linux-niri-btrfs-root:linux-niri-btrfs-esp:linux-niri-btrfs-luks ]
     for marker in zfs ext4 ''; do
         echo "$marker" > "$system/etc/app-configs/storage-profile"
-        run select_storage
+        run strict select_storage
         [ "$status" -ne 0 ]
     done
 }
@@ -332,22 +406,22 @@ btrfs_fixture() {
 @test "Btrfs target mounts are verified one by one for device, subvolume and write access" {
     load_installer
     btrfs_fixture
-    run verify_mounts
+    run strict verify_mounts
     [ "$status" -eq 0 ]
     fx_root[/mnt/home]=/@
-    run verify_mounts
+    run strict verify_mounts
     [ "$status" -ne 0 ]
     fx_root[/mnt/home]=/@home
     fx_source[/mnt/var]=/dev/example-other
-    run verify_mounts
+    run strict verify_mounts
     [ "$status" -ne 0 ]
     unset 'fx_source[/mnt/var]'
     fx_options[/mnt/nix]=ro,noatime
-    run verify_mounts
+    run strict verify_mounts
     [ "$status" -ne 0 ]
     unset 'fx_options[/mnt/nix]'
     unset 'fx_root[/mnt/.snapshots]'
-    run verify_mounts
+    run strict verify_mounts
     [ "$status" -ne 0 ]
 }
 
@@ -379,7 +453,7 @@ release_fixture() {
     # A busy mount stops the release before the mapper is closed.
     release_fixture
     failing_call='umount /mnt/home'
-    run release_target
+    run strict release_target
     [ "$status" -ne 0 ]
     run grep -q cryptsetup "$calls"
     [ "$status" -eq 1 ]
@@ -387,14 +461,14 @@ release_fixture() {
     # A mount the profile does not know keeps the mapper open as well.
     release_fixture
     leftover=/mnt/unexpected
-    run release_target
+    run strict release_target
     [ "$status" -ne 0 ]
     run grep -q cryptsetup "$calls"
     [ "$status" -eq 1 ]
     unset leftover
     release_fixture
     mapper_left=1
-    run release_target
+    run strict release_target
     [ "$status" -ne 0 ]
 }
 
@@ -402,17 +476,28 @@ release_fixture() {
     load_installer
     revision=1111111111111111111111111111111111111111
     target=/dev/disk/by-id/usb-example-complete-id
-    mkdir -p "$scratch/checkout/ops/niri"
+    # The checked script stands in the test folder, not in the Nix store.
+    preparation="$scratch/fixture-disko-format-mount/bin/disko-format-mount"
+    mkdir -p "$scratch/checkout/ops/niri" "${preparation%/*}"
+    printf '%s\n' '#!/usr/bin/env bash' "  device=$target" > "$preparation"
+    chmod +x "$preparation"
+    sed "s|/nix/store/\\*|$scratch/*|" "$installer_script" > "$scratch/install.sh"
+    source "$scratch/install.sh"
     touch "$scratch/checkout/ops/niri/verify-first-boot.sh"
     git() { case "$*" in *rev-parse*) echo "$revision" ;; esac; }
     timeout() { shift; "$@"; }
     nix() {
         printf '%s\n' "$*" >> "$BATS_TEST_TMPDIR/nix-calls"
-        case "$1" in eval) printf example ;; run) echo /nix/store/example-disko-format-mount/bin/disko-format-mount ;; esac
+        case "$1" in eval) printf example ;; run) echo "$preparation" ;; esac
     }
-    run validate_deployment
+    run strict validate_deployment
+    [ "$status" -eq 0 ]
     grep -Fq -- "--flake git+file://$scratch/checkout?dir=nix&rev=$revision#linux-niri --argstr targetDisk $target" \
         "$BATS_TEST_TMPDIR/nix-calls"
+    # A format script for another disk never becomes the one that runs.
+    printf '%s\n' '#!/usr/bin/env bash' '  device=/dev/disk/by-id/usb-another-disk' > "$preparation"
+    run strict validate_deployment
+    [ "$status" -ne 0 ]
 }
 
 @test "Btrfs uses the ISO's executable Disko preparation script without building" {
@@ -436,10 +521,20 @@ release_fixture() {
         [[ "$1" == eval ]] || { echo "nix $*" >> "$FORBIDDEN"; return 99; }
         printf example
     }
-    run validate_deployment
+    run strict validate_deployment
     [ "$status" -eq 0 ]
+    # The bundle holds another commit than the reviewed one.
+    git() { case "$*" in *rev-parse*) echo 2222222222222222222222222222222222222222 ;; esac; }
+    run strict validate_deployment
+    [ "$status" -eq 1 ]
+    git() { case "$*" in *rev-parse*) echo "$revision" ;; esac; }
+    # The prepared script formats another disk.
+    sed -i 's|app-configs-install-target|usb-another-disk|' "$prep_dir/disko-format-mount"
+    run strict validate_deployment
+    [ "$status" -ne 0 ]
+    sed -i 's|usb-another-disk|app-configs-install-target|' "$prep_dir/disko-format-mount"
     rm "$scratch/preparation"
-    run validate_deployment
+    run strict validate_deployment
     [ "$status" -ne 0 ]
 }
 
@@ -470,7 +565,7 @@ release_fixture() {
     }
 
     umask 077
-    run configure_account
+    run strict configure_account
     [ "$status" -eq 0 ]
     receipt="$scratch/mnt/var/lib/app-configs/install-revision"
     [ "$(cat "$receipt")" = "$revision" ]

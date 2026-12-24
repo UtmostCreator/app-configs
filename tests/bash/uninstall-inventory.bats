@@ -241,6 +241,48 @@ no_hm_path() {
     [[ "$output" != *"nothing to remove"* && "$output" != *"nothing to roll back"* ]]
 }
 
+# hm_takes_git: git comes from Home Manager's packages, so its uninstall takes
+# git away, as on a computer without a system git. The rest of PATH stays.
+hm_takes_git() {
+    GIT_GONE="$BATS_TEST_TMPDIR/git-gone"
+    printf '#!/bin/sh\n: >"%s"\n' "$GIT_GONE" >"$STUBS/home-manager"
+    printf '#!/bin/sh\n[ ! -e "%s" ] || { echo "git: command not found" >&2; exit 127; }\nexec "%s" "$@"\n' \
+        "$GIT_GONE" "$(command -v git)" >"$STUBS/git"
+    chmod +x "$STUBS/git"
+}
+
+@test "apply: Home Manager takes git away -> core.hooksPath is still unset" {
+    apply_copy; repo_with_hooks; hm_takes_git
+    run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"done."* ]]
+    [ -e "$GIT_GONE" ]
+    [ ! -d "$HOOKS" ]
+    run git -C "$R" config --local --get core.hooksPath
+    [ "$status" -eq 1 ] || { echo "left: $output"; return 1; }
+}
+
+@test "apply: Home Manager takes git away -> a foreign core.hooksPath is still listed" {
+    apply_copy; repo_with_hooks; hm_takes_git
+    git -C "$R" config --local core.hooksPath /somewhere/else
+    run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 0 ]
+    [ -e "$GIT_GONE" ]
+    [[ "${output#*Stays on this computer:}" == *"core.hooksPath = /somewhere/else"* ]] || { echo "not listed"; return 1; }
+}
+
+@test "apply: git is missing while the hooks are installed -> exit 1, hooks kept and named, not \"nothing to remove\"" {
+    apply_copy; repo_with_hooks; no_hm_path; rm "$NOHM/git"
+    run env -u XDG_STATE_HOME NIX_STATE_DIR="$BATS_TEST_TMPDIR/nix" PATH="$NOHM" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"[uninstall:apply][error] could not remove $HOOKS"* ]]
+    [[ "$output" == *"git: command not found"* ]]
+    [[ "${output#*Stays on this computer:}" == *"$HOOKS (could not be removed)"* ]]
+    [[ "$output" != *"nothing to remove"* ]]
+    [ -d "$HOOKS" ]
+    [ "$(git -C "$R" config --local core.hooksPath)" = "$HOOKS" ]
+}
+
 @test "apply: with nothing to remove it says so and does not ask" {
     apply_copy; no_hm_path
     run env -u XDG_STATE_HOME NIX_STATE_DIR="$BATS_TEST_TMPDIR/nix" PATH="$NOHM" bash "$R/ops/uninstall.sh" --apply </dev/null

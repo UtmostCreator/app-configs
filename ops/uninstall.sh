@@ -95,9 +95,18 @@ fi
 # Git hooks (T-0051). Never `lefthook uninstall`: with core.hooksPath set it
 # deletes the files in the hooks path.
 HOOKS_COMMON=""
+HOOKS_GIT_FAILED=0
 if [[ -e "$REPO_ROOT/.git" ]]; then
   HOOKS_COMMON="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  # Git is missing or fails, but our hooks are there: not "nothing to remove".
+  git_dir="$REPO_ROOT/.git"
+  if [[ -z "$HOOKS_COMMON" && -d "$git_dir/app-configs-hooks" ]]; then
+    HOOKS_COMMON="$git_dir"
+    HOOKS_GIT_FAILED=1
+  fi
 fi
+# Read before anything is removed: git itself may come from Home Manager.
+HOOKS_PATH="$(git -C "$REPO_ROOT" config --local --get core.hooksPath 2>/dev/null || true)"
 if [[ -n "$HOOKS_COMMON" ]]; then
   log "git hooks: would unset core.hooksPath if it is $HOOKS_COMMON/app-configs-hooks, delete that directory, and delete lefthook-generated hooks in $HOOKS_COMMON/hooks."
 fi
@@ -108,7 +117,7 @@ HM_FAILED=0
 
 # print_stays: everything an apply leaves behind, from the state at that moment.
 print_stays() {
-  local item path h
+  local item h
   echo
   echo "Stays on this computer:"
   if [[ "$HM_FAILED" == 1 ]]; then
@@ -133,9 +142,8 @@ print_stays() {
     || note "$REPO_ROOT/home/.chezmoidata/personal.yaml"
   for item in "${HOOKS_LEFT[@]+"${HOOKS_LEFT[@]}"}"; do note "$item (could not be removed)"; done
   [[ -n "$HOOKS_COMMON" ]] || return 0
-  path="$(git -C "$REPO_ROOT" config --local --get core.hooksPath 2>/dev/null || true)"
-  [[ -z "$path" || "$path" == "$HOOKS_COMMON/app-configs-hooks" ]] \
-    || note "core.hooksPath = $path (not set by this repository)"
+  [[ -z "$HOOKS_PATH" || "$HOOKS_PATH" == "$HOOKS_COMMON/app-configs-hooks" ]] \
+    || note "core.hooksPath = $HOOKS_PATH (not set by this repository)"
   for h in "$HOOKS_COMMON"/hooks/*; do
     [[ -f "$h" && "$h" != *.sample ]] || continue
     grep -q call_lefthook "$h" 2>/dev/null || note "$h (not installed by this repository)"
@@ -192,20 +200,18 @@ if [[ "$ASSUME_YES" -ne 1 ]]; then
 fi
 
 set -e
-# Home Manager asks "Really uninstall?" itself. The person has already said
-# yes (or passed --yes), so that answer goes to it too.
-if [[ "$HM_FOUND" == 1 ]] && ! home-manager uninstall <<<y; then
-  echo "[uninstall:apply][error] home-manager uninstall failed; managed packages may still be installed" >&2
-  FAILED=1
-  HM_FAILED=1
-fi
 # hooks_failed ITEM: a removal that did not work.
 hooks_failed() {
   echo "[uninstall:apply][error] could not remove $1" >&2
   HOOKS_LEFT+=("$1")
   FAILED=1
 }
-if [[ -n "$HOOKS_COMMON" ]]; then
+# The hooks go first: Home Manager's uninstall can take git away.
+if [[ "$HOOKS_GIT_FAILED" == 1 ]]; then
+  # Run again without hiding the error, so the reason is shown.
+  git -C "$REPO_ROOT" rev-parse --git-common-dir >/dev/null || true
+  hooks_failed "$HOOKS_COMMON/app-configs-hooks"
+elif [[ -n "$HOOKS_COMMON" ]]; then
   hooks_dest="$HOOKS_COMMON/app-configs-hooks"
   # Only our own value is unset; a foreign core.hooksPath is left alone.
   if [[ "$(git -C "$REPO_ROOT" config --local --get core.hooksPath 2>/dev/null || true)" == "$hooks_dest" ]]; then
@@ -218,6 +224,13 @@ if [[ -n "$HOOKS_COMMON" ]]; then
       rm -f "$HOOKS_COMMON/hooks/$h" || hooks_failed "$HOOKS_COMMON/hooks/$h"
     fi
   done
+fi
+# Home Manager asks "Really uninstall?" itself. The person has already said
+# yes (or passed --yes), so that answer goes to it too.
+if [[ "$HM_FOUND" == 1 ]] && ! home-manager uninstall <<<y; then
+  echo "[uninstall:apply][error] home-manager uninstall failed; managed packages may still be installed" >&2
+  FAILED=1
+  HM_FAILED=1
 fi
 print_stays
 echo

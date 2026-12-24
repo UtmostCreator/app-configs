@@ -51,6 +51,7 @@ STUB
     FAKE="$BATS_TEST_TMPDIR/repo"
     mkdir -p "$FAKE/nix/vars" "$FAKE/home/.chezmoidata" "$FAKE/.git"
     cp -a "$REPO_ROOT/ops" "$FAKE/ops"
+    printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$FAKE/ops/flake-check.sh" # has its own tests (flake-check.bats)
     cp "$REPO_ROOT/nix/vars/default.nix" "$FAKE/nix/vars/"
     : >"$FAKE/home/.chezmoidata/personal.yaml"
     for helper in snapshot-home.sh doctor.sh vscode-extensions.sh install-git-hooks.sh unix/ssh-agent-setup.sh; do

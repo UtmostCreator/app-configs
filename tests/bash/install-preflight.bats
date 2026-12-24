@@ -188,6 +188,7 @@ make_repo() {
     LOG="$BATS_TEST_TMPDIR/lefthook.log"
     mkdir -p "$FAKE/ops" "$FAKE/nix/vars" "$FAKE/home/.chezmoidata" "$FAKE/.git" "$STUBS"
     cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/detect-host.sh" "$FAKE/ops/"
+    printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$FAKE/ops/flake-check.sh" # has its own tests (flake-check.bats)
     cp -R "$REPO_ROOT/ops/lib" "$FAKE/ops/lib"
     printf '{\n  username = "%s";\n}\n' "${2:-utmostcreator}" >"$FAKE/nix/vars/default.nix"
     : >"$FAKE/home/.chezmoidata/personal.yaml"
@@ -779,9 +780,9 @@ helpers_present() {
     run --separate-stderr env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli WAIT_HEARTBEAT_SECS=1 \
         NIX_STUB_SLEEP=3 WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" </dev/null
     [ "$status" -eq 0 ]
-    [[ "$stderr" == *"[wait] nix flake check"*"starting, expected"* ]]
-    [[ "$stderr" == *"[wait] nix flake check"*"still running"* ]]
-    [[ "$stderr" == *"[wait] nix flake check"*"done in"*"(exit 0)"* ]]
+    [[ "$stderr" == *"[wait] flake check:"*"starting, expected"* ]]
+    [[ "$stderr" == *"[wait] flake check:"*"still running"* ]]
+    [[ "$stderr" == *"[wait] flake check:"*"done in"*"(exit 0)"* ]]
     # stdout keeps the install log; heartbeats are not on it
     [[ "$output" != *"still running"* ]]
     [[ "$output" != *$'\r'* && "$stderr" != *$'\r'* && "$stderr" != *$'\033'* ]]
@@ -796,6 +797,6 @@ helpers_present() {
         NIX_STUB_SLEEP=2 NIX_STUB_FLAKE_FAIL=3 WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" </dev/null
     [ "$status" -eq 3 ]
     [[ "$stderr" == *"(exit 3)"* ]]
-    [[ "$stderr" == *"[install:error] command failed (exit 3): nix flake check"* ]]
+    [[ "$stderr" == *"[install:error] command failed (exit 3): bash $FAKE/ops/flake-check.sh"* ]]
     if kill -0 "$(cat "$BATS_TEST_TMPDIR/tick.pid")" 2>/dev/null; then return 1; fi
 }

@@ -18,6 +18,7 @@ setup_file() {
   # The hook installer has its own tests (githooks.bats); by default it must
   # not put a guard on the fixture's own commits. S46 restores the real one.
   printf '#!/usr/bin/env bash\nexit 0\n' > "$FAKE/ops/install-git-hooks.sh"
+  printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$FAKE/ops/flake-check.sh" # has its own tests (flake-check.bats)
   printf '{"nodes":{"nixpkgs":{"locked":{"rev":"old"}}}}\n' > "$FAKE/nix/flake.lock"
   printf '{ outputs = _: { }; }\n' > "$FAKE/nix/flake.nix"
   git -C "$FAKE" init -q

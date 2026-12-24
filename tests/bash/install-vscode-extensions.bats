@@ -25,6 +25,7 @@ setup() {
         "$FAKE/.git" "$STUBS" "$HOME" "$MARKS"
 
     cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/detect-host.sh" "$FAKE/ops/"
+    printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$FAKE/ops/flake-check.sh" # has its own tests (flake-check.bats)
     cp -a "$REPO_ROOT/ops/lib" "$FAKE/ops/lib"
     cp "$REPO_ROOT/nix/vars/default.nix" "$FAKE/nix/vars/default.nix"
     : >"$FAKE/home/.chezmoidata/personal.yaml"

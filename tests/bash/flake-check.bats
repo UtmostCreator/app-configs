@@ -49,7 +49,7 @@ case "$*" in
     if [ -e "$STUB/do/$attr" ]; then . "$STUB/do/$attr"; fi
     printf '/nix/store/abc-%s.drv' "${attr##*.}" ;;
   "build --no-link --keep-going "*)
-    [ ! -e "$STUB/build-fails" ] || { echo "error: Cannot build '/nix/store/abc-two.drv'." >&2; exit 1; } ;;
+    [ ! -e "$STUB/build-fails" ] || { printf '%s\n' 'these 2 derivations will be built:' '  /nix/store/abc-one.drv' '  /nix/store/abc-two.drv' "error: Cannot build '/nix/store/abc-two.drv'." >&2; exit 1; } ;;
   "flake check"*) exit "${STUB_CHECK_RC:-0}" ;;
   *) echo "stub nix: unknown call: $*" >&2; exit 99 ;;
 esac
@@ -105,9 +105,10 @@ NIX
     # Some cases add outputs.
     [ -z "$extra" ] || sed -i "s|^    homeConfigurations.me = { };|&\n    $(printf '%s' "$extra" | sed 's/[&|\\]/\\&/g')|" "$d/flake.nix"
     export NIX_CONFIG='extra-experimental-features = nix-command flakes'
-    rc=0; bash "$REPO_ROOT/ops/flake-check.sh" "$d" >"$d.out" 2>"$d.err" || rc=$?
+    # path: because Nix otherwise looks for a Git repository in the folders above.
+    rc=0; bash "$REPO_ROOT/ops/flake-check.sh" "path:$d" >"$d.out" 2>"$d.err" || rc=$?
     echo "$rc" >"$d.rc"
-    rc=0; nix flake check --no-update-lock-file --no-write-lock-file "$d" >"$d.original" 2>&1 || rc=$?
+    rc=0; nix flake check --no-update-lock-file --no-write-lock-file "path:$d" >"$d.original" 2>&1 || rc=$?
     echo "$rc" >"$d.original.rc"
 }
 

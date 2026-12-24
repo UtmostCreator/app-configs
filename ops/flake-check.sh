@@ -235,7 +235,8 @@ if [[ -n "$WHY" ]]; then
   show_error 0
   [[ "$WHY" != error ]] || WHY=""
   for i in "${checks[@]}"; do
-    if grep -qF -- "${drvs[i]}" "$work/0.err"; then
+    # Only its error line: Nix also lists every check that it is going to build.
+    if grep 'error:' "$work/0.err" | grep -F -- "${drvs[i]}" >/dev/null; then
       failed "${attrs[i]} did not build${WHY:+ ($WHY)}" "nix build --no-link -L $shown#${attrs[i]}"
     fi
   done

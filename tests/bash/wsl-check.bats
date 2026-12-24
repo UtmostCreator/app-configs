@@ -42,7 +42,7 @@ check() { PATH="$1" run "$STUBS/bash" "$SCRIPT"; }
         printf '#!/bin/sh\necho "%s"\nexit 1\n' "$state" >"$STUBS/systemctl"; chmod +x "$STUBS/systemctl"
         check "$STUBS"
         grep -qF "TODO systemd user manager not running (state: ${state:-unknown})" <<<"$output"
-        ! grep -q '^OK systemd' <<<"$output" || return 1
+        if grep -q '^OK systemd' <<<"$output"; then return 1; fi
     done
 }
 
@@ -51,7 +51,7 @@ check() { PATH="$1" run "$STUBS/bash" "$SCRIPT"; }
         printf '#!/bin/sh\necho %s\n[ %s = running ]\n' "$state" "$state" >"$STUBS/systemctl"; chmod +x "$STUBS/systemctl"
         check "$STUBS"
         grep -q '^OK systemd is PID 1' <<<"$output"
-        ! grep -q 'user manager not running' <<<"$output" || return 1
+        if grep -q 'user manager not running' <<<"$output"; then return 1; fi
     done
 }
 

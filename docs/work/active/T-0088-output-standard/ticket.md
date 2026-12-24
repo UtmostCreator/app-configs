@@ -14,7 +14,7 @@ Source: local
 
 # T-0088: Bring every command output to one format
 
-Status: in progress, P0 (the misleading outputs and the first small fixes are done)
+Status: in progress, P0 (the misleading outputs and the first small fixes are done; 9 P0 places are open)
 
 ## Goal
 
@@ -94,9 +94,40 @@ A check that breaks no longer reads as "all fine".
 | `ops/doctor.sh` | The result line left out warnings | Counts them |
 | `rgc` | "no changed files" when Git failed | "cannot list the changed files" |
 
+### Second and third batch, same day
+
+The owner approved two batches of fixes, and asked to confirm 12 more findings first. One of the 12 was checked before; the other 11 were real and are fixed too.
+
+| Output | Was | Now |
+| --- | --- | --- |
+| `ws-stop-frontend` | Stopped any program on the port and called it web-frontend | Checks the program first, again right before the signal, and names one that is not web-frontend |
+| `ws-fix`, health monitor | "command not found" for the fix they offered | Runs the real script; a manual step is only shown |
+| `ws-verify` on Linux | nginx, PHP and others "not running" | `SKIP` for what needs Laravel Herd; a server error is named |
+| `sys-update rollback` without an earlier version | "rollback done", with the new programs still active | Changes nothing, exit 1, names the active version |
+| Windows restore help | `wsl --unregister` without a warning | Test first, then a warning, then the command |
+| `sys-cleanup`, `sys-update --gc` | Did not say that versions are deleted for good | Named in the question, with the numbers |
+| `sys-install` | Replaced edited dotfiles without naming them | Lists them with the copies; stops when a copy is missing |
+| Restoring a snapshot | A bare `cp -a` | A warning and a command that compares first |
+| Pre-commit hook | "passed" with a required check missing | `FAIL`, the commit stops |
+| Pre-push hook | "possible secret ... or could not complete" | Two messages |
+| Uninstall | "nothing to remove" with Home Manager installed but not on PATH | A warning, exit 1 |
+| `sys-update`, lock held | "kill that process" | Shows the process, its start time and command |
+| `sys-update`, `git pull` failed | "offline or diverged" | The one cause, and the local revision used |
+| `ops/backup.sh`, `sync-main`, `mise run projects:health`, Windows report | Two causes in one message | One cause |
+| Codex check | Offered pairing for every failure | Only when pairing can help |
+| `ssh-agent-setup.sh --remove` | "Uninstall complete" with files kept | Names them |
+| `sys-update`, Syncthing | "unchanged" when no folder was found | `SKIP` |
+| `git cleanf` in a subfolder | "nothing to delete" for the whole repository | Says that only this folder was checked |
+| `sys-readiness` | "Optional", without `--apply` | The command that applies |
+| WSL check | "services run" with a failed service; suggested Docker Desktop | Names the failed service and the one Docker engine |
+
+"Treating the run as fully applied" stays: when the state of a run is not known, a rollback tries to go back to the recorded version and restores files only if that worked. Assuming that nothing was applied would restore the files and leave the new programs active.
+
+New findings, not fixed: [T-0094](../T-0094-output-findings/ticket.md).
+
 ## Waiting for the owner
 
-- **The 11 open P0 places** in the [comparison with the writing rules](books.md#p0-fix-these-first).
+- **The 9 open P0 places** in the [comparison with the writing rules](books.md#p0-fix-these-first).
 - The open questions in [ADR-0083](../../../architecture/decisions/0083-command-output-standard.md#open-decisions).
 
 The nine proposals O1 to O9 are answered and built; see [T-0089](../T-0089-discard-review/ticket.md#output).
@@ -105,7 +136,7 @@ The nine proposals O1 to O9 are answered and built; see [T-0089](../T-0089-disca
 
 From now on each group below is shown to the owner, before and after, and built only after a yes ([output rule](../../../../.claude/rules/output.md)).
 
-Before group 1 come the 11 open [P0 places](books.md#p0-fix-these-first), because they can lose files or give a wrong picture. The P1 findings are fixed together with their group.
+Before group 1 come the 9 open [P0 places](books.md#p0-fix-these-first), because they can lose files or give a wrong picture. The P1 findings are fixed together with their group.
 
 1. `sys-readiness`: show problems and a count, with `--verbose` for the rest.
 2. `sys-update` report and final summary: effects instead of raw commands; result last.
@@ -139,6 +170,6 @@ Step counts and download progress for `sys-update` ([ADR-0052](../../../architec
 
 ## Next step
 
-**Agent:** show samples for the 11 open P0 places, then `sys-readiness` before and after. **Owner:** approve or change them. The tests of `sys-readiness` match many lines, so change them together.
+**Agent:** show samples for the 9 open P0 places, then `sys-readiness` before and after. **Owner:** approve or change them. The tests of `sys-readiness` match many lines, so change them together.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

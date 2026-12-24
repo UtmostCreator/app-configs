@@ -38,8 +38,8 @@ The setup is live and accepted ([evidence](../../archive/2026/T-0047-nixos-wsl/e
 | U07 | P0 | No script installs the AI command-line tools only when they are missing ([ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md)) | The script passes and changes nothing on a second run |
 | B1 | P1 | The bootstrap repairs file ownership with a plain `chown -R`, which can cross into mounted folders | It changes only the paths it found |
 | B2 | P2 | Git over SSH in WSL needs a setting per clone (`core.sshCommand`, the Windows `ssh.exe`) | A fresh install sets it |
-| B3 | P2 | On WSL with systemd on but no user manager, `sys-update` advises `systemd=true`, which is already set | The advice fits that state |
-| B4 | P2 | The Docker reminder in `ops/wsl-check.sh` still suggests Docker Desktop, against [ADR-0003](../../../architecture/decisions/0003-docker-on-wsl-one-engine-in-nixos.md) | It names `sys-setup` |
+| B3 | P2 | On WSL with systemd on but no user manager, `sys-update` advises `systemd=true`, which is already set | **Done 2026-12-24** (`38a44940`): it names `systemctl status user@<id>` when systemd is already on |
+| B4 | P2 | The Docker reminder in `ops/wsl-check.sh` still suggests Docker Desktop, against [ADR-0003](../../../architecture/decisions/0003-docker-on-wsl-one-engine-in-nixos.md) | **Done 2026-12-24** (`38a44940`): it names `sys-setup`, and tells "no daemon" from "refuses your user" and "did not answer" |
 | B5 | P2 | `.gitattributes` sets no line endings for `*.ps1`; the username rule in the bootstrap and in `ops/lib/preflight.sh` is a copy without a test | Both are covered |
 
 The gap index of the ADR review ([T-0078](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0)) shows the order of U06 and U07.

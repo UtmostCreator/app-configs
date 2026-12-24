@@ -14,7 +14,7 @@ documentation:
 
 # State of the 95 outputs
 
-**What is done, and what is left?** 10 outputs are built, 17 partly, 68 are open. The 11 open P0 places are in rows U8, C1, M1, M6, O3, H1, H7, H9, H15, K-A5 and K-C8.
+**What is done, and what is left?** 12 outputs are built, 31 partly, 52 are open. The 9 open P0 places are in rows U8, C1, O3, H1, H7, H9, H15, K-A5 and K-C8.
 
 The three inventories describe the outputs as they were on 2026-12-22. This table says what happened since. Update a row in the same change as the output.
 
@@ -34,28 +34,28 @@ The three inventories describe the outputs as they were on 2026-12-22. This tabl
 | U5 | Failure and recovery block | P1 | Part | `bd5e8dca` | `update-ui.bats` | The result is not the last line |
 | U6 | Final summary | P1 | Part | `6a9ec09b` | `update-ui.bats` | The result is not the last line |
 | U7 | Package changes | P1 | Built | `1c0a943d`, `6a9ec09b` | `update-all-apply.bats` | None known |
-| U8 | Rollback | P0 | Open |  |  | The question names no version (P0 place 5) |
-| U9 | Lock held | P1 | Open |  |  | See the inventory |
+| U8 | Rollback | P0 | Part | `874ae882`, `461b6a99` | `update-all-rollback.bats` | The question names no version (P0 place 5) |
+| U9 | Lock held | P1 | Built | `ba3904e6` | `update-all-state.bats` | macOS |
 | U10 | `--selection-diff`, text and `--json` | P0 | Built | `6a9ec09b` | `selection-diff.bats`; run on the Linux desktop | None known |
-| I1 | Install steps | P1 | Open |  |  | See the inventory |
+| I1 | Install steps | P1 | Part | `0e58a9df` | `install-preflight.bats` | See the inventory |
 | I2 | Degraded result | - | Open |  |  | See the inventory |
 | I3 | Selection preview and questions | P1 | Open |  |  | See the inventory |
 | I4 | Host question | - | Open |  |  | See the inventory |
-| I5 | Bootstrap preview | P1 | Open |  |  | See the inventory |
+| I5 | Bootstrap preview | P1 | Part | `cf53c2b6` | `bootstrap-preflight.bats` | See the inventory |
 | I6 | Waiting lines | P1 | Built | `289e51aa` | `wait-feedback.bats` | None known |
-| C1 | `sys-readiness` | P0 | Part | `bd5e8dca` | `readiness.bats` | "ALL SET" (P0 place 17); 44 lines that say OK (group 1) |
+| C1 | `sys-readiness` | P0 | Part | `bd5e8dca`, `3308e215` | `readiness.bats` | "ALL SET" (P0 place 17); 44 lines that say OK (group 1) |
 | C2 | `doctor.sh` | P1 | Built | `289e51aa` | `doctor.bats` | None known |
 | C3 | `audit.sh` | P1 | Open |  |  | See the inventory |
-| C4 | `wsl-check.sh` | - | Open |  |  | See the inventory |
+| C4 | `wsl-check.sh` | - | Part | `38a44940` | `wsl-check.bats`; not run on WSL | See the inventory |
 | C5 | `install-git-hooks.sh`, install and `--check` | - | Open |  |  | See the inventory |
-| M1 | `sys-cleanup` | P0 | Part | `76836e59` | `cleanup.bats` | The question does not say "for good" (P0 place 6) |
+| M1 | `sys-cleanup` | P0 | Part | `76836e59`, `0e58a9df` | `cleanup.bats`, `generation-retention.bats` | The words of group 3 |
 | M2 | `sys-setup` | P1 | Built | `bd5e8dca` | `system-setup.bats` | None known |
 | M3 | System-setup failure and restore | - | Open |  |  | See the inventory |
 | M4 | `tailscale-setup.sh` | - | Open |  |  | See the inventory |
 | M5 | `syncthing-obsidian-stignore.sh` | P1 | Open |  |  | See the inventory |
-| M6 | `snapshot-home.sh` | P0 | Open |  |  | Advice for restoring a snapshot (P0 place 16) |
+| M6 | `snapshot-home.sh` | P0 | Built | `461b6a99` | `update-all-rollback.bats` tests the same text in the rollback | macOS |
 | M7 | `uninstall.sh` | P0 | Built | `41354786`, `124c7d97` | `uninstall-inventory.bats` | macOS |
-| M8 | Update helpers | P1 | Open |  |  | See the inventory |
+| M8 | Update helpers | P1 | Part | `b8d52e62` | `update-codebase-memory-mcp.bats` | See the inventory |
 | V1 | Bare values | - | Open |  |  | See the inventory |
 | V2 | `detect-os-disks.sh` | P1 | Open |  |  | See the inventory |
 | V3 | `macos-memory-report.sh` | P1 | Open |  |  | See the inventory |
@@ -63,24 +63,24 @@ The three inventories describe the outputs as they were on 2026-12-22. This tabl
 | O2 | Fish `sys-update-log` | P1 | Open |  |  | See the inventory |
 | O3 | mise `sync:dry-run` and `sync:apply` | P0 | Open |  |  | No result line (P0 place 7) |
 | O4 | `--help` | P1 | Open |  |  | See the inventory |
-| H1 | `ws-verify` | P0 | Open |  |  | P0 place 8; the state comes from the display text |
+| H1 | `ws-verify` | P0 | Part | `66adb58d`, `0cec79b5`, `44adfaa5` | `projects-workspace-exact.bats` | P0 place 8; the state comes from the display text |
 | H2 | `ws-health`, `ws-health-once` | P1 | Part | `289e51aa` | No suite changed with it | Order of the facts |
 | H3 | `ws-health-raw` | P1 | Part | `289e51aa` | No suite changed with it | Length |
-| H4 | `mise run projects:health` | P1 | Open |  |  | See the inventory |
+| H4 | `mise run projects:health` | P1 | Part | `32bad60b` | `projects-config-errors.bats` | See the inventory |
 | H5 | `ws-start` panes | P1 | Open |  |  | See the inventory |
-| H6 | `projects:repo` | P1 | Open |  |  | See the inventory |
-| H7 | `projects:sync-main` | P0 | Open |  |  | P0 place 9 |
+| H6 | `projects:repo` | P1 | Part | `44adfaa5` | `projects-worktree.bats` | See the inventory |
+| H7 | `projects:sync-main` | P0 | Part | `32bad60b` | `projects-worktree.bats` | P0 place 9 |
 | H8 | `projects:pr-watch` | P1 | Open |  |  | See the inventory |
-| H9 | Start and stop | P0 | Part | `289e51aa` | No suite changed with it | `ws-stop-stack` is silent (P0 place 10) |
+| H9 | Start and stop | P0 | Part | `289e51aa`, `7ccc7f5c`, `44adfaa5` | `projects-workspace-exact.bats` | `ws-stop-stack` is silent (P0 place 10) |
 | H10 | `ws-components-local`, `ws-frontend-debug` | - | Open |  |  | See the inventory |
 | H11 | Tmux workspace | P1 | Open |  |  | See the inventory |
 | H12 | AI login check | P1 | Part | `289e51aa` | `ai-auth-status.bats` | The main fact first |
 | H13 | Weekly repo audit | P1 | Part | `289e51aa` | `repo-audit-timer.bats` | Counts lines that start with FAIL |
-| H14 | Remote-control checks | P1 | Open |  |  | See the inventory |
+| H14 | Remote-control checks | P1 | Part | `7cd5de80` | `codex-remote-control-check.bats` | See the inventory |
 | H15 | macOS memory guard | P0 | Open |  |  | P0 place 11; macOS only |
 | H16 | Memory pressure monitor | P1 | Open |  |  | See the inventory |
 | H17 | `heavy-run` | P1 | Open |  |  | See the inventory |
-| H18 | `reindex-cbm` | P1 | Open |  |  | See the inventory |
+| H18 | `reindex-cbm` | P1 | Part | `0289049a` | `reindex-cbm.bats` | See the inventory |
 | H19 | `git-switch-pick`, `git branch-origin`, Git aliases | P0 | Built | `5811eb18` | `git-shortcuts.bats` | macOS |
 | H20 | `ports`, `conns`, `psmem`, `topn`, `logtop`, `rgc`, `curl-timing` | - | Open |  |  | See the inventory |
 | H21 | `killport` | - | Open |  |  | See the inventory |
@@ -92,10 +92,10 @@ The three inventories describe the outputs as they were on 2026-12-22. This tabl
 | H27 | tmux bar, `log-workspace` titles | - | Open |  |  | See the inventory |
 | H28 | Updaters, `sync-*`, window helpers, browser and MIME setup, `flameshot-area` log | P1 | Open |  |  | See the inventory |
 | K-A1 | Hook dispatchers | P1 | Open |  |  | See the inventory |
-| K-A2 | Shared pre-commit | P1 | Part | `289e51aa` | `git-hooks.bats` | Failures still go to standard output |
+| K-A2 | Shared pre-commit | P1 | Part | `289e51aa`, `c67f068a` | `git-hooks.bats` | Failures still go to standard output |
 | K-A3 | Commit message check | P1 | Built | `289e51aa` | `git-hooks.bats` | None known |
 | K-A4 | Private data guard | P1 | Open |  |  | See the inventory |
-| K-A5 | Pre-push | P0 | Open |  |  | Prints the variable that skips the scan (P0 place 18) |
+| K-A5 | Pre-push | P0 | Part | `6ad8a857` | `git-hooks.bats` | Prints the variable that skips the scan (P0 place 18) |
 | K-A6 | Post-merge hints | - | Open |  |  | See the inventory |
 | K-A7 | Hook installer | - | Open |  |  | See the inventory |
 | K-B1 | Document front matter | - | Open |  |  | See the inventory |
@@ -109,16 +109,16 @@ The three inventories describe the outputs as they were on 2026-12-22. This tabl
 | K-B9 | GitHub workflow summaries | P1 | Open |  |  | See the inventory |
 | K-B10 | Nix lint task | P1 | Open |  |  | See the inventory |
 | K-B11 | Package matrix draft | - | Open |  |  | See the inventory |
-| K-C1 | Installed system check | P1 | Part | `289e51aa` | `niri-first-boot.bats` | Guest tests not run |
+| K-C1 | Installed system check | P1 | Part | `289e51aa`, `3308e215` | `niri-first-boot.bats` | Guest tests not run |
 | K-C2 | Niri maintenance commands | P1 | Open |  |  | See the inventory |
 | K-C3 | First-login service | P1 | Part | `289e51aa` | `niri-first-login.bats` | Guest tests not run |
 | K-C4 | Summary.txt and Details.log | P1 | Open |  |  | See the inventory |
 | K-C5 | Live USB installer | P1 | Open |  |  | See the inventory |
 | K-C6 | Shell file seeding | P1 | Open |  |  | See the inventory |
-| K-C7 | Niri acceptance snapshot | P1 | Open |  |  | See the inventory |
+| K-C7 | Niri acceptance snapshot | P1 | Part | `3308e215` | No test for the text | See the inventory |
 | K-C8 | Disk and memory helpers | P0 | Open |  |  | P0 place 12; the script must read the bad blocks first |
 | K-D1 | WSL readiness lines | - | Open |  |  | See the inventory |
-| K-D2 | Windows bootstrap: progress and waits | P1 | Open |  |  | See the inventory |
+| K-D2 | Windows bootstrap: progress and waits | P1 | Part | `0e58a9df`, `32bad60b` | Windows tests not run | See the inventory |
 | K-D3 | Windows bootstrap: stops and failures | P1 | Open |  |  | See the inventory |
 | K-D4 | Claude status line setup (step S) | P1 | Open |  |  | See the inventory |
 | K-D5 | Windows taskbar | P1 | Open |  |  | See the inventory |

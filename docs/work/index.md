@@ -53,7 +53,7 @@ Work has started and more is left to do.
 | [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | in progress, P0 (the weekly timers and `sys-cleanup --gc` are fixed in the repository and live on the WSL PC since 2026-12-24; the `linux-desktop` system timer and a guest test are left) | 2026-12-22 |
 | [T-0083: Fix unreachable pages and weak documentation checks](active/T-0083-documentation-checks/ticket.md) | in progress, P0 (C15 and C17 are done, C18 mostly; the support page and the files held by another session are open) | 2026-12-22 |
 | [T-0087: Fix the Git pull setting and the failing prompt test](active/T-0087-small-git-and-prompt-defects/ticket.md) | in progress, P0 (the prompt test is fixed; the Git setting waits for the owner) | 2026-12-22 |
-| [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | in progress, P0 (the misleading outputs and the first small fixes are done) | 2026-12-22 |
+| [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | in progress, P0 (the misleading outputs and the first small fixes are done; 9 P0 places are open) | 2026-12-22 |
 | [T-0089: Drop what is not used](active/T-0089-discard-review/ticket.md) | in progress, P0 (O1 to O9, R1, R2, R3 and R5 are built on Linux, not yet active on any computer; R4 is partly checked; R6 is put off) | 2026-12-22 |
 | [T-0090: Build `sys-backup`](active/T-0090-sys-backup/ticket.md) | in progress, P0 (the report and the local Git check are built and tested with made-up projects only; nothing makes a backup yet) | 2026-12-22 |
 | [T-0091: Clear decision records, and repair of all 89](active/T-0091-adr-format-and-repair/ticket.md) | in progress, P0 (the new format and its checks are built; the repair of the old records is under way) | 2026-12-23 |
@@ -99,6 +99,7 @@ Open or proposed. T-0001 only groups other tickets.
 | [T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)](active/T-0060-github-date-userscript-modifier-clicks/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
 | [T-0092: Keep RestSift bundles out of source folders](active/T-0092-restsift-output-folder/ticket.md) | open (this repo now refuses such a file; the default in RestSift itself is not changed) | 2026-12-23 |
 | [T-0093: Small follow-ups after the NixOS-WSL setup](active/T-0093-wsl-follow-ups/ticket.md) | open (nothing here blocks daily use of WSL2) | 2026-12-24 |
+| [T-0094: Messages that are still wrong or incomplete](active/T-0094-output-findings/ticket.md) | open (waits for the owner's choice; nothing here is changed) | 2026-12-24 |
 | [T-0061: Karabiner docs say Right Cmd, the config uses Left Cmd (docs)](active/T-0061-karabiner-left-cmd-docs/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
 | [T-0063: Install and bootstrap docs disagree on the first-run command (docs)](active/T-0063-unify-first-run-install-docs/ticket.md) | open (verified 2026-11-21; not started) | 2026-11-21 |
 | [T-0065: Disposable development VM for unfamiliar repositories](active/T-0065-disposable-development-vm/ticket.md) | open (design and manual workflow drafted) | 2026-11-30 |

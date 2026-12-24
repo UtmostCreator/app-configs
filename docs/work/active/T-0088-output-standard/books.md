@@ -14,7 +14,7 @@ documentation:
 
 # The 95 outputs compared with the writing rules
 
-**Where do our outputs break the rules, and what comes first?** 16 of the 95 outputs break a P0 rule, in 18 places. Another 49 break only P1 rules. For 30 the books add nothing new. Seven of the 18 P0 places are done: `sys-update` (13 to 15), `git undohard`, `git cleanf`, `nreset` and uninstall. Eleven are open.
+**Where do our outputs break the rules, and what comes first?** 16 of the 95 outputs break a P0 rule, in 18 places. Another 49 break only P1 rules. For 30 the books add nothing new. Nine of the 18 P0 places are done: `sys-update` (13 to 15), `git undohard`, `git cleanf`, `nreset`, uninstall, `sys-cleanup` (6) and restoring a snapshot (16). Number 18 is half done. Nine are open.
 
 The rules and their IDs are in [rules for writing command output](../../../reference/output-writing-rules.md). Rows without "Done" wait for the owner's yes. The column "What is wrong today" keeps the old behaviour.
 
@@ -29,7 +29,7 @@ The rules and their IDs are in [rules for writing command output](../../../refer
 | 3 | `nreset` | Deletes `node_modules`, `.nuxt` and `.next` without a word. Without a lock file `npm ci` then refuses, and nothing is left | P0-10, P0-14 | **Done 2026-12-23** |
 | 4 | `ops/uninstall.sh` | `Proceed with uninstall?` does not name what goes. The lines above it do, but people often answer the question alone | P0-1 | **Done 2026-12-23** |
 | 5 | `sys-update rollback` | `Proceed with rollback?` does not name the computer or the version. The list above it does | P0-1, P0-5 | `Go back to version 210 on linux-desktop? [y/N]` |
-| 6 | `sys-cleanup --apply` | Names the versions it removes, but not that they are gone for good | P0-1 | `Clear caches and remove 3 old Home Manager versions for good: 12, 13, 14? [y/N]` |
+| 6 | `sys-cleanup --apply` | Names the versions it removes, but not that they are gone for good | P0-1 | **Done 2026-12-24** |
 | 7 | `mise run sync:apply` | No result line | P0-14 | `OK    sync  applied on linux-desktop` |
 | 8 | `ws-verify` | Every failure says `NEEDS RESTART`, also when a restart does not help | P0-6 | `FAIL`, and the real fix |
 | 9 | `projects:sync-main` | After several projects there is no result, so an early failure scrolls away | P0-8 | `FAIL  sync-main  4 updated, 1 failed: app` |
@@ -39,13 +39,13 @@ The rules and their IDs are in [rules for writing command output](../../../refer
 | 13 | `sys-update --apply`, the question | It asks before it knows what will be removed. The removals appear later, after the build, and the update goes on without asking. The preview does not mention them either | P0-1, P0-2 | **Done 2026-12-23** |
 | 14 | `sys-update --selection-diff` | Says the update "stops here" for a file that `sys-update` treats as safe to merge. The preview of the same update says "no local edits" | P0-6 | **Done 2026-12-23** |
 | 15 | `sys-update` preview with `--allow-dirty` | Warns "updated from a dirty worktree", and then says "nothing was changed" | P0-6 | **Done 2026-12-23** |
-| 16 | Restoring a snapshot: `ops/snapshot-home.sh`, and `sys-update rollback` twice | Suggests `cp -a <snapshot>/. ~/`. That replaces every managed file with the old copy, also the ones you edited since. It gives no warning | P0-1, P0-4 | Sample below |
+| 16 | Restoring a snapshot: `ops/snapshot-home.sh`, and `sys-update rollback` twice | Suggests `cp -a <snapshot>/. ~/`. That replaces every managed file with the old copy, also the ones you edited since. It gives no warning | P0-1, P0-4 | **Done 2026-12-24** |
 | 17 | `sys-readiness` | Ends with `ALL SET. Everything installed and usable.`, but it checks only a sample of the programs | P0-6 | `OK    readiness  46 checks passed; programs were checked by sample` |
 | 18 | Pre-push hook | Without a secret scanner it prints the variable that skips the scan. For a protected branch it suggests a pull request, which the project rules forbid | P0-16 | `required: install gitleaks with sys-update, then push again`. The variable stays in the script's help |
 
 Number 12 needs more than new wording: the script must first read the number of bad blocks.
 
-Five more outputs looked like P0 at first: U6, C3 and M8 in the system list, and B8 and B10 in the checks list. In the code they already print the skip or the warning, so they are in the P1 table. The pre-push hook also uses one message for "secret found" and "scan did not finish" (P1-10); fix that with number 18.
+Five more outputs looked like P0 at first: U6, C3 and M8 in the system list, and B8 and B10 in the checks list. In the code they already print the skip or the warning, so they are in the P1 table. The pre-push hook also uses one message for "secret found" and "scan did not finish" (P1-10); those are two messages since 2026-12-24.
 
 ## Samples for the owner
 

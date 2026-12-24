@@ -18,7 +18,7 @@ Source: local
 
 Status: open (waits for the owner's choice; nothing here is changed)
 
-On 2026-12-24 all 2,746 Bats tests were read. 2,625 are left. The commits name each removed test and the test that still finds its fault. "Run" means that the fault was reproduced; "Code" means that it was only read.
+On 2026-12-24 all 2,746 Bats tests were read. 2,625 are left. The commits name each removed test and the test that still finds its fault. Merged tests are only counted, not listed: 132 went into another test, with their checks kept. "Run" means that the fault was reproduced; "Code" means that it was only read.
 
 ## Needs a choice
 
@@ -38,6 +38,14 @@ On 2026-12-24 all 2,746 Bats tests were read. 2,625 are left. The commits name e
 | R12 | `pre-commit.sh` | A commit that only deletes files skips `doctor.sh` and `validate-config.sh` | Run them for deletions too | Code |
 | R13 | `ws-start-frontend`, `ws-restart-frontend` | The server of another project can count as "already running" | Use the check that `ws-stop-frontend` has now | Code |
 | R14 | Agent rows script | Its header says that Claude Code removed the setting that shows it. 38 tests guard it | Keep both, or remove both | Code |
+| R15 | `sys-update --allow-dirty` | With own edits in `flake.lock`, a stop right after the new file is written leaves the new file in place. The message names the copy with the edits | Leave it, or put the edits back | Run |
+| R16 | Project health check, HTTP | The printed fix command does not work for a project id with a space | Quote the id | Code |
+
+## Weak spots in the tests
+
+- `tests/lib/update-all-fixture.bash`: several stubs answer `exit 0` to a call that they do not know. They should fail and name it.
+- Most rows in `tests/bash-timing-exceptions.tsv` have no limit, so those tests can get slower unnoticed.
+- A few tests still read the source of a script instead of running it, because no better check was found.
 
 ## Still without a test
 

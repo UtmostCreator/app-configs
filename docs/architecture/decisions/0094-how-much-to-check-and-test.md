@@ -1,5 +1,5 @@
 ---
-adr: 91
+adr: 94
 format: 2
 status: proposed
 date: 2026-12-24
@@ -9,12 +9,12 @@ tags: [testing, verification, bats, agents, process]
 related: [54, 66, 83, 88, T-0020, T-0070]
 documentation:
   schema_version: 1
-  id: ADR-0091
+  id: ADR-0094
   kind: adr
   summary: "Proposed: run the cheapest check that can catch the mistake, and keep only tests that guard behaviour"
 ---
 
-# ADR-0091: How much to check, and when a test may exist
+# ADR-0094: How much to check, and when a test may exist
 
 ## Decision
 

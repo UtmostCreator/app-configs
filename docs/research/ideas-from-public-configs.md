@@ -31,7 +31,7 @@ These are judgements, not measurements.
 | Rank | Idea | Strength | Usefulness | Cost | Where it goes |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **The repository owns the whole NixOS system**, WSL included. One small function builds every computer ([mitchellh][m1], nmasur) | High | High | High | [ADR-0092](../architecture/decisions/0092-nixos-system-configuration-owner.md) |
-| 2 | **Run the cheapest check that can catch the mistake, and give each test a reason** ([wimpysworld][w1], [addg0][a1]) | High | High | Medium | [ADR-0091](../architecture/decisions/0091-how-much-to-check-and-test.md) |
+| 2 | **Run the cheapest check that can catch the mistake, and give each test a reason** ([wimpysworld][w1], [addg0][a1]) | High | High | Medium | [ADR-0094](../architecture/decisions/0094-how-much-to-check-and-test.md) |
 | 4 | **A few sentences for an ordinary choice, a full record only for a real trade-off** ([natsukium][n3]) | Medium | High | Medium | [ADR-0093](../architecture/decisions/0093-length-of-a-decision-record.md) |
 
 ## Chosen

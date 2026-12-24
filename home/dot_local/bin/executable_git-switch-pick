@@ -164,7 +164,7 @@ fi
 command -v fzf >/dev/null 2>&1 || { echo 'missing: fzf'; exit 1; }
 
 list="$(rows "$mode")"
-[[ -n "$list" ]] || { echo 'no branches'; exit 1; }
+[[ -n "$list" ]] || { if [[ "$mode" == remote ]]; then echo 'no remote branches'; else echo 'no other local branch'; fi; exit 1; }
 
 self="$(cd -- "$(dirname -- "$0")" >/dev/null && pwd)/$(basename -- "$0")"
 if [[ "$mode" == remote ]]; then prompt='switch (remote)> '; else prompt='switch> '; fi

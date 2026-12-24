@@ -51,7 +51,7 @@ while :; do
         exit 1
     }
 
-    page_paths="$(printf '%s' "$response" | jq -er '.content[0].text | fromjson | .projects[].root_path')" || {
+    page_paths="$(printf '%s' "$response" | jq -r '.content[0].text | fromjson | .projects[].root_path')" || {
         echo "Could not parse Codebase Memory project paths." >&2
         exit 1
     }
@@ -76,6 +76,10 @@ while IFS= read -r repository; do
     fi
 done < <(printf '%s' "$raw_paths" | sort -u)
 
+if (( ${#available[@]} + ${#skipped[@]} == 0 )); then
+    echo "No repository is indexed yet." >&2
+    exit 1
+fi
 if (( ${#available[@]} == 0 )); then
     echo "No available Codebase Memory repositories to update." >&2
     exit 1

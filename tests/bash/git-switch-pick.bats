@@ -143,7 +143,7 @@ head_branch() { git -C "$BATS_TEST_TMPDIR/work" symbolic-ref --short HEAD; }
     git branch -D old mid feat/new zeta -q
     FZF_PICK=x pick
     [ "$status" -ne 0 ]
-    [ "$output" = "no branches" ]
+    [ "$output" = "no other local branch" ]
     [ ! -e "$FZF_ARGS_OUT" ]
 }
 

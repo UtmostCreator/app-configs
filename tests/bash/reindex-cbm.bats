@@ -47,3 +47,13 @@ STUB
     [ "$status" -eq 0 ]
     [ "$(head -n 1 "$PICKER_ROWS")" = "$PROJECTS/parent/child project" ]
 }
+
+@test "an index without projects is not a parse error" {
+    printf '#!/usr/bin/env bash\necho %s\n' "'{\"content\":[{\"text\":\"{\\\"has_more\\\":false,\\\"returned\\\":0,\\\"projects\\\":[]}\"}]}'" >"$BATS_TEST_TMPDIR/bin/codebase-memory-mcp"
+    run bash "$SCRIPT" --all --dry-run
+    [ "$status" -eq 1 ]
+    [ "$output" = "No repository is indexed yet." ]
+    printf '#!/usr/bin/env bash\necho broken\n' >"$BATS_TEST_TMPDIR/bin/codebase-memory-mcp"
+    run bash "$SCRIPT" --all --dry-run
+    [[ "$output" == *"Could not parse Codebase Memory project paths."* ]]
+}

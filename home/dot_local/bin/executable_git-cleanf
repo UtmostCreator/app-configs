@@ -46,7 +46,9 @@ while IFS= read -r d; do
 done < <(git ls-files --others --exclude-standard --directory)
 
 if [ -z "$remove" ]; then
-  echo "OK    cleanf  nothing to delete: Git lists no untracked files outside the ignore rules"
+  where=""
+  [ -z "$(git rev-parse --show-prefix)" ] || where=" in this folder; the rest of the repository was not checked"
+  echo "OK    cleanf  nothing to delete: Git lists no untracked files outside the ignore rules$where"
   [ -z "$skip" ] || { echo "      not touched (nested Git repositories):"; printf '%s\n' "$skip" | sed 's/^/        /'; }
   exit 0
 fi

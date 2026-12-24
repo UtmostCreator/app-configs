@@ -85,6 +85,16 @@ use_commands() {
 
 commit_file() { echo "$2" >"$1"; git add "$1"; git -c commit.gpgsign=false commit -q -m "$3"; }
 
+@test "cleanf in a subfolder says that only that folder was checked" {
+    use_commands
+    git init -q "$BATS_TEST_TMPDIR/sub"
+    mkdir "$BATS_TEST_TMPDIR/sub/dir"; : >"$BATS_TEST_TMPDIR/sub/new"
+    cd "$BATS_TEST_TMPDIR/sub/dir"
+    run git cleanf
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"nothing to delete"*"in this folder; the rest of the repository was not checked"* ]]
+}
+
 @test "cleanf lists what it would delete, says Git has no copy, and deletes nothing unless confirmed" {
     new_repo; use_commands
     echo junk >untracked; echo '.env' >.gitignore; git add .gitignore; git commit -q -m ign; echo secret >.env

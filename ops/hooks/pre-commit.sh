@@ -48,15 +48,16 @@ if [[ -s "$staged_list" ]]; then
     # Delegate the project health check to the scripts we actually ship.
     # ops/doctor.sh checks toolchain + file presence.
     # ops/validate-config.sh enforces the dotfiles-migration invariants.
-    # If either script is missing (e.g. partial clone), only warn — never
-    # block a commit on infrastructure that is not present.
+    # Both are required: without one the commit is not checked, so it stops.
     for script in ops/doctor.sh ops/validate-config.sh; do
-        if [[ -x "$script" ]] || [[ -f "$script" ]]; then
+        if [[ -f "$script" ]]; then
             args=()
             [[ "$script" != ops/validate-config.sh ]] || args=(--quiet)
             bash "$script" ${args[@]+"${args[@]}"}
         else
-            echo "[hook][warn] $script missing; skipping"
+            echo "[hook] FAIL $script is missing, so the commit cannot be checked; commit blocked." >&2
+            echo "[hook] See what happened to it: git status -- $script" >&2
+            exit 1
         fi
     done
 fi

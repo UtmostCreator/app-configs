@@ -161,6 +161,7 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
 precommit_env() {
     mkdir -p "$WORK/ops/hooks"
     cp "$HOOKS/pre-commit.sh" "$WORK/ops/hooks/pre-commit.sh"
+    printf 'exit 0\n' | tee "$WORK/ops/doctor.sh" >"$WORK/ops/validate-config.sh"
     STUB="$BATS_TEST_TMPDIR/bin"
     mkdir -p "$STUB"
     local t
@@ -623,6 +624,20 @@ STUB
     [ "$status" -eq 0 ]
     [[ "$output" == *"PASS actionlint at $tip"* ]]
     [[ "$output" == *"PASS zizmor at $tip"*"7 suppressed"* ]]
+}
+
+@test "pre-commit blocks the commit when a required check is missing" {
+    local script
+    for script in ops/doctor.sh ops/validate-config.sh; do
+        precommit_env
+        cd "$WORK"
+        printf 'hello\n' >b.txt && git add b.txt
+        rm "$script"
+        run_precommit
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"FAIL $script is missing, so the commit cannot be checked; commit blocked."* ]]
+        [[ "$output" != *"pre-commit passed"* ]]
+    done
 }
 
 @test "pre-commit asks validate-config for problems only" {

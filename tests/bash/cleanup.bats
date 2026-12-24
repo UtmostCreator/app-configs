@@ -34,34 +34,26 @@ STUB
 }
 
 clean() { run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/cleanup.sh" "$@"; }
-not_called() { run grep -q -- "$1" "$STUB_LOG"; [ "$status" -ne 0 ]; }
+not_called() { run grep -q -- "$1" "$STUB_LOG"; [ "$status" -eq 1 ]; }
 
-@test "all steps succeed: exit 0" {
+@test "cleanup: --apply --gc and every tool works -> each step runs once, exit 0" {
   clean --apply --yes --gc
   [ "$status" -eq 0 ]
-}
-
-@test "a failing tool makes the script exit non-zero" {
-  export FAIL_NIX=1
-  clean --apply --yes
-  [ "$status" -ne 0 ]
+  [ "$(grep -v '^home-manager generations' "$STUB_LOG")" = "nix store optimise
+mise cache prune
+npm cache verify
+nix-collect-garbage " ]
 }
 
 @test "remaining steps still run after a failure, and the summary names every failed step" {
   export FAIL_NIX=1 FAIL_MISE=1 FAIL_NPM=1
   clean --apply --yes
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   grep -q '^npm cache verify' "$STUB_LOG"
   [[ "$output" == *"3 step(s) failed"* ]]
   [[ "$output" == *"nix store optimise"* ]]
   [[ "$output" == *"mise cache prune"* ]]
   [[ "$output" == *"npm cache verify"* ]]
-}
-
-@test "report mode exits 0 and runs nothing" {
-  clean
-  [ "$status" -eq 0 ]
-  not_called '^nix \|^mise \|^npm '
 }
 
 @test "uses mise cache prune, never clear" {
@@ -72,20 +64,24 @@ not_called() { run grep -q -- "$1" "$STUB_LOG"; [ "$status" -ne 0 ]; }
 
 @test "a missing, empty or non-numeric --protect-hm-generation value is rejected before anything runs" {
   clean --apply --yes --gc --protect-hm-generation abc
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'must be digits only: "abc"'* ]]
   [ ! -s "$STUB_LOG" ]
   clean --apply --yes --protect-hm-generation
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"needs a generation number"* ]]
   [ ! -s "$STUB_LOG" ]
   clean --apply --yes --gc --protect-hm-generation ""
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'must be digits only: ""'* ]]
   [ ! -s "$STUB_LOG" ]
 }
 
 @test "PROTECT_HM_GENERATIONS set but with no valid id is rejected" {
   export PROTECT_HM_GENERATIONS="   "
   clean --apply --yes --gc
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"contains no generation number"* ]]
   [ ! -s "$STUB_LOG" ]
 }
 
@@ -93,14 +89,16 @@ not_called() { run grep -q -- "$1" "$STUB_LOG"; [ "$status" -ne 0 ]; }
   clean --help
   [ "$status" -eq 0 ]
   [[ "$output" == *"Exit status"* ]]
+  [[ "$output" == *"--dry-run"* ]]
   [[ "$output" != *"set -uo pipefail"* ]]
 }
 
-@test "report mode says nothing about reclaimed space, because nothing ran" {
+@test "cleanup: report mode -> runs nothing, says so, and claims no reclaimed space" {
   clean
   [ "$status" -eq 0 ]
   [[ "$output" != *"reclaimed"* ]]
   [[ "$output" == *"Report only."* ]]
+  not_called '^nix \|^mise \|^npm '
 }
 
 @test "--dry-run wins over --apply and --gc in either order: nothing runs and nothing is asked" {
@@ -115,11 +113,6 @@ not_called() { run grep -q -- "$1" "$STUB_LOG"; [ "$status" -ne 0 ]; }
     run grep -v '^home-manager generations' "$STUB_LOG"
     [ -z "$output" ]
   done
-}
-
-@test "--help names --dry-run" {
-  clean --help
-  [[ "$output" == *"--dry-run"* ]]
 }
 
 # The preview names the largest caches. du is a stub: it answers from the
@@ -251,6 +244,8 @@ STUB
   cache_fixture
   cache .npm/_cacache 5000000
   clean --apply --yes
+  [ "$status" -eq 0 ]
+  grep -qx 'nix store optimise' "$STUB_LOG"
   [[ "$output" != *"Largest caches"* ]]
 }
 

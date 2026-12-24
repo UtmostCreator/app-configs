@@ -5,6 +5,20 @@
 
 bats_require_minimum_version 1.5.0
 
+# The repository copy is made and committed once; every test gets its own copy.
+setup_file() {
+  local root tpl="$BATS_FILE_TMPDIR/repo" HOME="$BATS_FILE_TMPDIR/home"
+  root="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+  mkdir -p "$HOME" "$tpl/nix"
+  cp -a "$root/ops" "$tpl/ops"
+  printf '{}\n' > "$tpl/nix/flake.lock"
+  printf '{ outputs = _: { }; }\n' > "$tpl/nix/flake.nix"
+  git -C "$tpl" init -q
+  git -C "$tpl" add -A
+  git -C "$tpl" -c user.email=t@t -c user.name=t commit -q -m init
+  git -C "$tpl" repack -adq
+}
+
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   # The --apply runs below rely on the preflight stopping; keep the real HOME
@@ -21,15 +35,20 @@ setup() {
   export SYS_UPDATE_SYSTEM_ROOT="$BATS_TEST_TMPDIR/system"
   mkdir -p "$NIX_STATE_DIR/profiles/per-user/${USER:-$(id -un)}"
   FAKE="$BATS_TEST_TMPDIR/repo"
-  mkdir -p "$FAKE"
-  cp -a "$REPO_ROOT/ops" "$FAKE/ops"
-  mkdir -p "$FAKE/nix"
-  printf '{}\n' > "$FAKE/nix/flake.lock"
-  printf '{ outputs = _: { }; }\n' > "$FAKE/nix/flake.nix"
-  git -C "$FAKE" init -q
-  git -C "$FAKE" add -A
-  git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -m init
+  cp -a "$BATS_FILE_TMPDIR/repo" "$FAKE"
+  # The host and the tools are the same on every computer. No check before an
+  # update may call nix or home-manager: a call is logged and fails.
+  export HOST_PROFILE=linux-cli TOOL_CALLS="$BATS_TEST_TMPDIR/tool-calls"
+  local t; mkdir -p "$BATS_TEST_TMPDIR/tools"
+  for t in nix home-manager; do
+    printf '#!/bin/sh\necho "%s $*" >> "$TOOL_CALLS"\nexit 64\n' "$t" > "$BATS_TEST_TMPDIR/tools/$t"
+  done
+  chmod +x "$BATS_TEST_TMPDIR/tools/"*
+  stub_chezmoi
+  PATH="$BATS_TEST_TMPDIR/tools:$STUBS:$PATH"
 }
+
+nothing_called() { [ ! -e "$TOOL_CALLS" ] || { cat "$TOOL_CALLS"; return 1; }; }
 
 dirty_it() {
   printf 'local edit\n' > "$FAKE/nix/flake.lock"
@@ -39,11 +58,13 @@ dirty_it() {
 @test "a dirty worktree aborts before anything is mutated" {
   dirty_it
   run bash "$FAKE/ops/update-all.sh" --apply --yes
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"uncommitted"* ]]
   [[ "$output" == *"stopped before"* ]]
   # the offending files are still exactly as they were
   [ "$(cat "$FAKE/nix/flake.lock")" = "local edit" ]
+  [ "$(cat "$FAKE/untracked")" = scratch ]
+  nothing_called
 }
 
 @test "the abort names both the fix and the override" {
@@ -81,6 +102,7 @@ dirty_it() {
 @test "--allow-dirty converts the gate into a recorded warning" {
   dirty_it
   run bash "$FAKE/ops/update-all.sh" --allow-dirty
+  [ "$status" -eq 0 ]
   [[ "$output" != *"stopped before"* ]]
   [[ "$output" == *"1 modified"* ]]
   [[ "$output" == *"1 untracked"* ]]
@@ -95,41 +117,31 @@ dirty_it() {
 @test "report mode is the default and mutates nothing" {
   run bash "$FAKE/ops/update-all.sh"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"report"* || "$output" == *"would"* ]]
+  [[ "$output" == *"would run: nix flake update"* ]]
+  [[ "$output" == *"Report only"* ]]
+  nothing_called
+  [ ! -e "$SYS_UPDATE_STATE_DIR" ]
   [ -z "$(git -C "$FAKE" status --porcelain)" ]
-}
-
-@test "--help documents the phases without touching the system" {
-  run bash "$FAKE/ops/update-all.sh" --help
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"PRECHECK"* ]]
-  [[ "$output" == *"VERIFY"* ]]
-  [[ "$output" == *"rollback"* ]]
 }
 
 @test "an unknown flag is rejected before any work starts" {
   run bash "$FAKE/ops/update-all.sh" --definitely-not-a-flag
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"unknown"* ]]
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"unknown argument: --definitely-not-a-flag"* ]]
+  [[ "$output" != *"SYSTEM UPDATE"* ]]
 }
 
 @test "--allow-dirty still stops on untracked files under nix/ (Git-backed flakes omit them)" {
   mkdir -p "$FAKE/nix/modules"; printf '{ }\n' > "$FAKE/nix/modules/new.nix"
   run bash "$FAKE/ops/update-all.sh" --apply --yes --allow-dirty
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"if these are yours, run: git -C "*" add -- nix/modules/new.nix"* ]]
 }
 
 @test "under bats a clean apply against the real HOME is refused before mutation" {
   outside="${BATS_RUN_TMPDIR:-/tmp}/outside-home-$$"
   mkdir -p "$outside"
-  # Stub the required tools so the preflight passes on any host (a bare CI
-  # runner has no home-manager) and the run really reaches the guard.
-  local bin="$BATS_TEST_TMPDIR/guard-bin"; mkdir -p "$bin"
-  printf '#!/bin/sh\nexit 0\n' >"$bin/home-manager"
-  printf '#!/bin/sh\nexit 0\n' >"$bin/chezmoi"
-  chmod +x "$bin/home-manager" "$bin/chezmoi"
-  run env HOME="$outside" PATH="$bin:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes
+  run env HOME="$outside" bash "$FAKE/ops/update-all.sh" --apply --yes
   [ "$status" -eq 3 ]
   [[ "$output" == *"refusing to apply from a bats test"* ]]
   [ -z "$(ls -A "$outside")" ]   # no snapshot or state written there
@@ -171,33 +183,29 @@ STUB
 }
 
 @test "a hand-edited plain managed file is reported as a conflict" {
-  stub_chezmoi
   export CHEZMOI_STATUS='MM .gitconfig'
-  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  run bash "$FAKE/ops/update-all.sh"
   [[ "$output" == *"1 edited or deleted since chezmoi wrote them: .gitconfig"* ]]
 }
 
 @test "a modify_ target is not a conflict: chezmoi merges it without prompting" {
-  stub_chezmoi
   export CHEZMOI_STATUS='MM .claude/settings.json'
   export CHEZMOI_MODIFY_TARGETS='.claude/settings.json'
-  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  run bash "$FAKE/ops/update-all.sh"
   [[ "$output" != *"edited or deleted since chezmoi wrote them"* ]]
   [[ "$output" == *"managed files"*"no conflicting local edits"* ]]
 }
 
 @test "a managed file deleted by hand is a conflict: chezmoi apply would stop there" {
-  stub_chezmoi
   export CHEZMOI_STATUS='DA .gitconfig'
-  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  run bash "$FAKE/ops/update-all.sh"
   [[ "$output" == *"1 edited or deleted since chezmoi wrote them: .gitconfig"* ]]
 }
 
 @test "modify_ targets are dropped but plain conflicts beside them still count" {
-  stub_chezmoi
   export CHEZMOI_STATUS=$'MM .claude/settings.json\nMM .gitconfig\nMM .config/Code/User/settings.json'
   export CHEZMOI_MODIFY_TARGETS='.claude/settings.json .config/Code/User/settings.json'
-  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  run bash "$FAKE/ops/update-all.sh"
   [[ "$output" == *"1 edited or deleted since chezmoi wrote them: .gitconfig"* ]]
   [[ "$output" != *"wrote them: .claude"* ]]
   [[ "$output" != *"Code/User/settings.json"*"edited"* ]]
@@ -205,21 +213,11 @@ STUB
 
 # ── T-0010: host detection, PRECHECK contracts, exit codes ──────────────────
 
-# Stub every required tool so an apply run reaches the check under test on any
-# host (a bare CI runner has no home-manager).
-stub_required_tools() {
-  local bin="$BATS_TEST_TMPDIR/req-bin"; mkdir -p "$bin"
-  local t
-  for t in nix chezmoi home-manager; do
-    printf '#!/bin/sh\nexit 0\n' > "$bin/$t"; chmod +x "$bin/$t"
-  done
-  REQ_PATH="$bin:$PATH"
-}
-
 @test "S10: a failed host detection stops with exit 4 and shows the reason" {
   run env -u HOST_PROFILE DETECT_HOST_OSRELEASE=/nonexistent DETECT_HOST_PROC_VERSION=/nonexistent \
     bash "$FAKE/ops/update-all.sh"
   [ "$status" -eq 4 ]
+  [[ "$output" == *"host detection failed"* ]]
   [[ "$output" == *"detect-host"* ]]
   [[ "$output" == *"cannot read kernel release"* ]]
 }
@@ -230,6 +228,7 @@ stub_required_tools() {
   [ "$status" -eq 4 ]
   [[ "$output" != *"SYSTEM UPDATE"* ]]
   [ ! -e "$SYS_UPDATE_STATE_DIR/runs" ]
+  nothing_called
 }
 
 @test "G-02: rollback does not need host detection and reaches its own no-run message" {
@@ -246,20 +245,18 @@ stub_required_tools() {
 }
 
 @test "an unreadable worktree status stops the update (git state error)" {
-  stub_required_tools
   printf 'not an index\n' > "$FAKE/.git/index"
-  run env HOST_PROFILE=linux-cli PATH="$REQ_PATH" bash "$FAKE/ops/update-all.sh" --apply --yes
+  run bash "$FAKE/ops/update-all.sh" --apply --yes
   [ "$status" -eq 1 ]
   [[ "$output" == *"worktree status"* ]]
   [[ "$output" == *"stopped before"* ]]
 }
 
 @test "an upstream that is configured but cannot be resolved stops an apply" {
-  stub_required_tools
   branch="$(git -C "$FAKE" symbolic-ref --short HEAD)"
   git -C "$FAKE" config "branch.$branch.remote" origin
   git -C "$FAKE" config "branch.$branch.merge" "refs/heads/$branch"
-  run env HOST_PROFILE=linux-cli PATH="$REQ_PATH" bash "$FAKE/ops/update-all.sh" --apply --yes
+  run bash "$FAKE/ops/update-all.sh" --apply --yes
   [ "$status" -eq 1 ]
   [[ "$output" == *"upstream"*"cannot be resolved"* ]]
   [[ "$output" == *"stopped before"* ]]
@@ -269,29 +266,18 @@ stub_required_tools() {
   branch="$(git -C "$FAKE" symbolic-ref --short HEAD)"
   git -C "$FAKE" config "branch.$branch.remote" origin
   git -C "$FAKE" config "branch.$branch.merge" "refs/heads/$branch"
-  run env HOST_PROFILE=linux-cli bash "$FAKE/ops/update-all.sh"
+  run bash "$FAKE/ops/update-all.sh"
   [ "$status" -eq 0 ]
   [[ "$output" == *"upstream"*"cannot be resolved"* ]]
 }
 
 @test "a branch with no upstream is information, not a failure" {
-  run env HOST_PROFILE=linux-cli bash "$FAKE/ops/update-all.sh"
+  run bash "$FAKE/ops/update-all.sh"
   [ "$status" -eq 0 ]
   [[ "$output" == *"no upstream"* ]]
 }
 
-@test "S47: --help lists every exit code" {
-  run bash "$FAKE/ops/update-all.sh" --help
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"Exit codes"* ]]
-  for code in 0 1 2 3 4 5 129 130 131 141 143; do
-    grep -Eq "^ +$code +" <<<"$output"
-  done
-  [[ "$output" == *"lock"* ]]
-  [[ "$output" == *"host detection"* ]]
-}
-
-@test "update-all: --help -> prints exactly the header comment block" {
+@test "update-all: --help -> prints exactly the header comment block, with the phases and every exit code (S47)" {
   local script="$FAKE/ops/update-all.sh" line
   local -a header=()
   # the header: the comment lines after the shebang, up to the first non-comment
@@ -309,6 +295,15 @@ stub_required_tools() {
   [ "${lines[0]}" = "${header[0]}" ]
   [ "${lines[-1]}" = "${header[-1]}" ]
   [ "$output" = "$(printf '%s\n' "${header[@]}")" ]
+  # That header names the phases, the preview, the way back and every exit code (S47).
+  local want
+  for want in PRECHECK VERIFY rollback --dry-run "Exit codes" "host detection" "holds the lock"; do
+    [[ "$output" == *"$want"* ]] || { echo "missing: $want"; return 1; }
+  done
+  for want in 0 1 2 3 4 5 129 130 131 141 143; do
+    grep -Eq "^ +$want +" <<<"$output" || { echo "missing exit code $want"; return 1; }
+  done
+  nothing_called
 }
 
 # -- remembered linux host (T-0044) ------------------------------------------------
@@ -359,9 +354,7 @@ host_file_fixture() { # host_file_fixture <value> <hostProfile-line> <gui-line>
 
 @test "the warning comes before the chezmoi step in report output" {
   host_file_fixture linux-cli 'hostProfile: "linux-desktop"' 'gui: true'
-  mkdir -p "$BATS_TEST_TMPDIR/cbin"
-  printf '#!/bin/sh\nexit 0\n' >"$BATS_TEST_TMPDIR/cbin/chezmoi"; chmod +x "$BATS_TEST_TMPDIR/cbin/chezmoi"
-  PATH="$BATS_TEST_TMPDIR/cbin:$PATH" run bash "$FAKE/ops/update-all.sh"
+  run bash "$FAKE/ops/update-all.sh"
   local warn_line chezmoi_line
   warn_line="$(printf '%s\n' "$output" | grep -n 'detected host: linux-cli' | head -n1 | cut -d: -f1)"
   chezmoi_line="$(printf '%s\n' "$output" | grep -n 'would run: chezmoi .*apply' | head -n1 | cut -d: -f1)"
@@ -374,7 +367,7 @@ host_file_fixture() { # host_file_fixture <value> <hostProfile-line> <gui-line>
   host_file_fixture linux-cli 'hostProfile: "linux-desktop"' 'gui: true'
   dirty_it
   run bash "$FAKE/ops/update-all.sh" --apply --yes
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"detected host: linux-cli"* ]]
   [[ "$output" == *"stopped before"* ]]
   local warn_pos stop_pos
@@ -395,12 +388,11 @@ host_file_fixture() { # host_file_fixture <value> <hostProfile-line> <gui-line>
 }
 
 @test "managed edits and untracked flake files are reported without mapfile" {
-  stub_chezmoi
   export CHEZMOI_STATUS='MM folder/file name'
   printf 'enable -n mapfile readarray\n' >"$BATS_TEST_TMPDIR/old-bash"
   touch "$FAKE/nix/extra.nix"
-  run env BASH_ENV="$BATS_TEST_TMPDIR/old-bash" PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --allow-dirty
-  [ "$status" -ne 0 ]
+  run env BASH_ENV="$BATS_TEST_TMPDIR/old-bash" bash "$FAKE/ops/update-all.sh" --allow-dirty
+  [ "$status" -eq 1 ]
   [[ "$output" == *"nix/extra.nix"* ]]
   [[ "$output" == *"1 edited or deleted since chezmoi wrote them: folder/file name"* ]]
 }
@@ -425,7 +417,8 @@ system_of() {
 @test "system packages up to 30 days old, or no NixOS system: nothing is said" {
   run bash "$FAKE/ops/update-all.sh"
   [ "$status" -eq 0 ]
-  [[ "$output" != *"system packages"* ]] || return 1
+  [[ "$output" == *"Report only"* ]]
+  [[ "$output" != *"system packages"* ]]
   system_of "$(date -u -d '30 days ago' +%Y%m%d)" today
   run bash "$FAKE/ops/update-all.sh"
   [ "$status" -eq 0 ]

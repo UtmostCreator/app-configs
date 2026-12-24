@@ -6,6 +6,10 @@
 bats_require_minimum_version 1.5.0
 load ../lib/update-all-fixture.bash
 
+# lock_is_free: the next update can start. lock.d matters too: the kernel frees
+# the flock when a process ends, but lock.d stays until somebody removes it.
+lock_is_free() { flock -n "$SYS_UPDATE_STATE_DIR/lock" true && [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]; }
+
 # ── T-0010 Gate B: VERIFY gate, commit order, --skip-verify (T3) ────────────
 
 # A run that keeps the VERIFY gate and the CHECKS, with a graphical session.
@@ -109,37 +113,27 @@ run_verified() {
 
 # ── T-0010 Gate B: pull, re-exec and adoption (T4) ──────────────────────────
 
-@test "S28: a pull that moved HEAD continues in the updated updater" {
+@test "sys-update (S28, S29, S30): a pull moved HEAD -> one restart in the new updater, before any change, as one run with one log" {
   fake_upstream_with_new_updater
   run_update
   [ "$status" -eq 0 ]
+  [[ "$output" == *"restarting in the updated version"* ]]
   [ "$(grep -c '^updater-version=2' "$STUB_LOG")" -eq 1 ]
   grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
   # one run: one record, one log, one update
   [ "$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.meta | wc -l)" -eq 1 ]
   [ "$(grep -c '^nix flake update' "$STUB_LOG")" -eq 1 ]
   [ "$(statuses)" = "started prepared activating activated verify-skipped committed done" ]
-  [[ "$output" == *"restarting in the updated version"* ]]
-}
-
-@test "S28: the re-executed updater appends to the run log of its parent" {
-  fake_upstream_with_new_updater
-  run_update
-  [ "$status" -eq 0 ]
+  # the restarted updater appends to the log of the first one, and pulls nothing
   log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log)"
   [ "$(grep -c 'SYSTEM UPDATE\|== Preflight ==' "$log")" -ge 2 ]
   grep -q '\[OK\] git pull' "$log"
   grep -q '\[OK\] flake.lock: committed' "$log"
-}
-
-@test "S29: the re-exec happens before anything is snapshotted or changed" {
-  fake_upstream_with_new_updater
-  run_update
-  [ "$status" -eq 0 ]
+  [ "$(grep -c '^\$ git .* pull' "$log")" -eq 1 ]
+  # No flake update, build, activation or store command preceded the restart.
   first_marker="$(grep -n '^updater-version=2' "$STUB_LOG" | head -1 | cut -d: -f1)"
-  [ -n "$first_marker" ]
-  # No flake update, build, activation or store command preceded re-exec.
-  ! head -n "$first_marker" "$STUB_LOG" | grep -q '^nix flake update\|^nix build\|^chezmoi apply\|^home-manager switch\|^nix-store'
+  run grep -c '^nix flake update\|^nix build\|^chezmoi apply\|^home-manager switch\|^nix-store' <(head -n "$first_marker" "$STUB_LOG")
+  [ "$output" = 0 ]
 }
 
 @test "S30: the lock is held across the re-exec and free afterwards" {
@@ -158,7 +152,7 @@ STUB
   [ "$status" -eq 0 ]
   grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
   [ "$(cat "$BATS_TEST_TMPDIR/relock.out")" = lock-held ]
-  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+  lock_is_free
 }
 
 @test "S30: a second update started while the re-exec'd one runs is refused" {
@@ -187,15 +181,6 @@ STUB
   [ "$status" -eq 0 ]
   grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
   [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
-}
-
-@test "S30: the re-exec is a plain restart: no pull happens in the child" {
-  fake_upstream_with_new_updater
-  run_update
-  [ "$status" -eq 0 ]
-  grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
-  log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log)"
-  [ "$(grep -c '^\$ git .* pull' "$log")" -eq 1 ]
 }
 
 @test "report mode never writes to the run record named by a stray re-exec environment" {
@@ -289,6 +274,7 @@ STUB
   git -C "$FAKE" commit -q --allow-empty -m "local work"
   here="$(git -C "$FAKE" rev-parse HEAD)"
   run_update
+  [ "$status" -eq 0 ]
   [[ "$output" == *"git pull"*"local commits and origin/"*" have diverged; continuing with the local revision ${here:0:8}, which may be out of date"* ]]
 }
 
@@ -296,6 +282,7 @@ STUB
   fake_upstream_with_new_updater
   mv "$BATS_TEST_TMPDIR/origin.git" "$BATS_TEST_TMPDIR/gone.git"
   run_update
+  [ "$status" -eq 0 ]
   [[ "$output" == *"git pull"*"could not fetch from origin/"*"; continuing with the local revision"* ]]
   [[ "$output" != *"diverged"* ]]
 }

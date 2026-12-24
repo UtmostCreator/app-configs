@@ -12,6 +12,7 @@ setup() {
     SCRIPT="$REPO_ROOT/nix/modules/home/scripts/heavy-run.sh"
     export FIXTURE="$BATS_TEST_TMPDIR/fixture"
     mkdir -p "$FIXTURE/bin"
+    unset HEAVY_RUN_ENV HEAVY_RUN_SLICE HEAVY_RUN_QUEUE_TIMEOUT
     export HEAVY_RUN_CGROUP_FILE="$FIXTURE/cgroup"
     export heavy_run_reporter="$FIXTURE/reporter"
     echo '0::/user.slice/app.slice/app-terminals.slice/tab.scope' >"$HEAVY_RUN_CGROUP_FILE"
@@ -21,14 +22,16 @@ setup() {
 #!/usr/bin/env bash
 printf '%s\n' "$@" >"$FIXTURE/run-args"
 if [[ -e $FIXTURE/queued ]]; then
-    until [[ -e $FIXTURE/stopped ]]; do sleep 0.05; done
+    # 30 s at most: a broken script must not leave this loop behind.
+    for _ in $(seq 600); do [[ ! -e $FIXTURE/stopped ]] || break; sleep 0.05; done
     exit 1
 fi
 touch "$FIXTURE/active"
 while [[ $1 != -- ]]; do shift; done
 shift
 if [[ -e $FIXTURE/hold ]]; then
-    until [[ -e $FIXTURE/stopped ]]; do sleep 0.05; done
+    # 30 s at most: a broken script must not leave this loop behind.
+    for _ in $(seq 600); do [[ ! -e $FIXTURE/stopped ]] || break; sleep 0.05; done
     exit 143
 fi
 "$@"
@@ -206,6 +209,7 @@ heavy() { timeout 20 bash "$SCRIPT" "$@"; }
     [ "$status" -eq 64 ]
     run heavy --unknown true
     [ "$status" -eq 64 ]
+    [ ! -e "$FIXTURE/run-args" ]
 }
 
 @test "CPU quota is required in nested and unavailable-slice paths" {
@@ -265,7 +269,7 @@ host_memory() {
 
 @test "--needs waits under heavy memory pressure, says so, and starts when it is over" {
     host_memory 20 22.50
-    (until [[ -e "$FIXTURE/active" ]]; do sleep 0.05; done; sleep 0.3; host_memory 20) 3>&- &
+    (for _ in $(seq 300); do [[ ! -e "$FIXTURE/active" ]] || break; sleep 0.05; done; sleep 0.3; host_memory 20) 3>&- &
     run heavy --needs 2G --queue-timeout 15 echo started
     [ "$status" -eq 0 ]
     [[ "$output" == *"WAIT  heavy-run  the computer is short of memory (stalled 22.50% of the last minute)"* ]]

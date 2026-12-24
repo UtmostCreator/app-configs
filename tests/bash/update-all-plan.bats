@@ -30,9 +30,9 @@ mk_selection() {
   [ "$status" -eq 1 ]
 }
 
+# bats test_tags=default-run
 @test "selection: without a local file every host command line is unchanged" {
-  export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/none"
-  run_update
+  default_run
   [ "$status" -eq 0 ]
   local t="homeConfigurations.linux-desktop.activationPackage"
   stage="$(sed -n 's|^nix flake update --flake \(.*\)/nix$|\1|p' "$STUB_LOG")"
@@ -57,6 +57,7 @@ mk_selection() {
   mk_selection
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup --skip-verify </dev/null
   [ "$status" -eq 0 ]
+  grep -q '^home-manager switch .*--override-input selection' "$STUB_LOG"
   run grep -nE 'selection_(preview|write|prompt)|read -p' "$REPO_ROOT/ops/update-all.sh" "$REPO_ROOT/ops/lib/hm-switch.sh" "$REPO_ROOT/ops/ci.sh"
   [ "$status" -eq 1 ]
 }
@@ -67,6 +68,7 @@ mk_selection() {
   export APP_CONFIGS_STATE_DIR="$BATS_TEST_TMPDIR/app-state"
   run_update
   [ "$status" -eq 0 ]
+  [ "$(commits)" -eq 2 ]
   rec="$APP_CONFIGS_STATE_DIR/installed.meta"
   [ -f "$rec" ]
   meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
@@ -82,26 +84,19 @@ mk_selection() {
   [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = installed.meta ]
 }
 
-@test "T-0043: the record is written only after the commit phase: the lock commit is already in HEAD" {
-  export APP_CONFIGS_STATE_DIR="$BATS_TEST_TMPDIR/app-state"
-  before="$(git -C "$FAKE" rev-parse HEAD)"
-  run_update
-  [ "$status" -eq 0 ]
-  [ "$(git -C "$FAKE" rev-parse HEAD)" != "$before" ]
-  grep -qx "repo_rev=$(git -C "$FAKE" rev-parse HEAD)" "$APP_CONFIGS_STATE_DIR/installed.meta"
-}
-
 @test "T-0043: a failed apply writes no record and leaves an existing one alone" {
   export APP_CONFIGS_STATE_DIR="$BATS_TEST_TMPDIR/app-state"
   export STUB_HM_NO_RELINK=1
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"does not point at the built closure"* ]]
   [ ! -e "$APP_CONFIGS_STATE_DIR/installed.meta" ]
   mkdir -p "$APP_CONFIGS_STATE_DIR"
   printf 'keep me\n' >"$APP_CONFIGS_STATE_DIR/installed.meta"
   reset_repo
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"does not point at the built closure"* ]]
   [ "$(cat "$APP_CONFIGS_STATE_DIR/installed.meta")" = 'keep me' ]
 }
 
@@ -109,6 +104,7 @@ mk_selection() {
   export APP_CONFIGS_STATE_DIR="$BATS_TEST_TMPDIR/app-state"
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
   [ "$status" -eq 0 ]
+  [[ "$output" == *"Report only"* ]]
   [ ! -e "$APP_CONFIGS_STATE_DIR" ]
 }
 
@@ -124,7 +120,7 @@ mk_selection() {
   export APP_CONFIGS_STATE_DIR="$BATS_TEST_TMPDIR/app-state"
   export FAIL_BRAVE=1
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"verification failed"* ]]
   [ ! -e "$APP_CONFIGS_STATE_DIR/installed.meta" ]
 }
@@ -167,7 +163,7 @@ mk_selection() {
 @test "a malformed profile stops sys-update before activation" {
   printf '{' >"$HOME/.nix-profile/manifest.json"
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"cannot check nix-profile conflicts"* ]]
   if grep -Eq '^(home-manager switch|chezmoi apply)' "$STUB_LOG"; then return 1; fi
 }
@@ -237,12 +233,6 @@ assert_dry_run_acted_on_nothing() {
     [ "$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")" = "$profile" ]
     [ ! -d "$SYS_UPDATE_STATE_DIR/lock.d" ]
   done
-}
-
-@test "--help of the updater names --dry-run" {
-  run bash "$FAKE/ops/update-all.sh" --help
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"--dry-run"* ]]
 }
 
 # The package list comes before activation. nix-store -q answers from a "refs"
@@ -335,6 +325,7 @@ nothing_applied() { ! grep -qE '^(chezmoi apply|home-manager switch|activate|mis
 @test "the question names no deletion when --gc is given but the clean-up is off" {
   planned_changes
   ask_update n --gc
+  [ "$status" -eq 1 ]
   [[ "$output" == *"[y/N]"* && "$output" != *"deleted for good"* ]]
 }
 
@@ -368,6 +359,7 @@ nothing_applied() { ! grep -qE '^(chezmoi apply|home-manager switch|activate|mis
 @test "a first run that is cancelled leaves no run record behind" {
   ask_update n
   [ "$status" -eq 1 ]
+  [[ "$output" == *"Cancelled: nothing was installed"* ]]
   [ ! -e "$SYS_UPDATE_STATE_DIR/last-run" ]
   ! ls "$SYS_UPDATE_STATE_DIR"/runs/*.meta 2>/dev/null
 }
@@ -379,19 +371,47 @@ nothing_applied() { ! grep -qE '^(chezmoi apply|home-manager switch|activate|mis
   nothing_applied
 }
 
-private_tmp() { export TMPDIR="$BATS_TEST_TMPDIR/scratch-stage"; mkdir -p "$TMPDIR"; }
-no_private_copy() { [ -z "$(ls "$TMPDIR" | grep sys-update-stage || true)" ]; }
+# no_private_copy: the copy in which this run updated the pins is gone.
+no_private_copy() {
+  local stage; stage="$(sed -n 's|^nix flake update --flake \(.*\)/nix$|\1|p' "$STUB_LOG")"
+  [ -n "$stage" ] && [ "$stage" != "$FAKE" ] && [ ! -e "$stage" ]
+}
 
+# bats test_tags=default-run
 @test "the private copy is removed after success" {
-  private_tmp; run_update; [ "$status" -eq 0 ]; no_private_copy
+  default_run; [ "$status" -eq 0 ]; no_private_copy
 }
 
 @test "the private copy is removed after a no" {
-  private_tmp; ask_update n; [ "$status" -eq 1 ]; no_private_copy
+  ask_update n; [ "$status" -eq 1 ]; no_private_copy
 }
 
 @test "the private copy is removed after a failure" {
-  private_tmp; FAIL_HOST_BUILD=1 run_update; [ "$status" -eq 1 ]; no_private_copy
+  FAIL_HOST_BUILD=1 run_update; [ "$status" -eq 1 ]; no_private_copy
+}
+
+@test "sys-update: stopped while the question waits -> nothing installed, the last run stays the one to roll back" {
+  local pointer="$SYS_UPDATE_STATE_DIR/runs/20260101T000000Z-1.meta" out="$BATS_TEST_TMPDIR/question" rc=0
+  mkdir -p "$SYS_UPDATE_STATE_DIR/runs"
+  printf 'status=done\n' > "$pointer"; printf '%s\n' "$pointer" > "$SYS_UPDATE_STATE_DIR/last-run"
+  mkfifo "$BATS_TEST_TMPDIR/answer"
+  exec 7<>"$BATS_TEST_TMPDIR/answer"
+  env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --no-cleanup --skip-verify <&7 >"$out" 2>&1 3>&- 7>&- &
+  HOLDER=$!
+  for _ in $(seq 200); do ! grep -qF '[y/N]' "$out" || break; sleep 0.05; done
+  grep -qF '[y/N]' "$out"
+  kill -TERM "$HOLDER"
+  for _ in $(seq 200); do kill -0 "$HOLDER" 2>/dev/null || break; sleep 0.05; done
+  exec 7>&-
+  wait "$HOLDER" || rc=$?
+  HOLDER=""
+  [ "$rc" -eq 143 ]
+  grep -qF 'Cancelled: nothing was installed' "$out"
+  [ "$(cat "$SYS_UPDATE_STATE_DIR/last-run")" = "$pointer" ]
+  [ "$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.meta)" = "$pointer" ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
+  no_private_copy
+  nothing_applied
 }
 
 @test "after a pull that restarts the updater, the question is still asked" {
@@ -537,6 +557,7 @@ STUB
   echo b >"$other/f"
   GIT_DIR="$other/.git" GIT_INDEX_FILE="$other/.git/index" run_update
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(commits)" -eq 2 ]
   [ "$(git -C "$other" status --porcelain)" = " M f" ]
   [ "$(git -C "$other" rev-list --count HEAD)" = 1 ]
 }

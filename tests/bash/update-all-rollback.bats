@@ -6,6 +6,10 @@
 bats_require_minimum_version 1.5.0
 load ../lib/update-all-fixture.bash
 
+# lock_is_free: the next update can start. lock.d matters too: the kernel frees
+# the flock when a process ends, but lock.d stays until somebody removes it.
+lock_is_free() { flock -n "$SYS_UPDATE_STATE_DIR/lock" true && [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]; }
+
 # ── T-0010 Gate B: rollback (T5) ────────────────────────────────────────────
 
 do_rollback_cmd() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes; }
@@ -35,6 +39,28 @@ updated_once() {
   [ "$status" -eq 0 ]
   local snap; snap="$(meta_value snapshot_dir)"
   [[ "$output" == *"Restoring overwrites every later edit"*"diff -rq $snap $HOME | grep -v '^Only in'"*"cp -a $snap/. $HOME/"* ]]
+}
+
+@test "sys-update rollback: any answer but y, or no answer -> nothing is rolled back" {
+  updated_once
+  local before answer; before="$(git -C "$FAKE" rev-parse HEAD)"
+  for answer in n '' yes; do
+    run env PATH="$STUBS:$PATH" bash -c 'printf "%s\n" "$2" | bash "$1" rollback' _ "$FAKE/ops/update-all.sh" "$answer"
+    [ "$status" -eq 1 ] || { echo "answer '$answer': $output"; return 1; }
+    [[ "$output" == *"Will restore"*"generation 1"*"Proceed with rollback? [y/N]"*"Aborted: nothing was changed."* ]]
+    [[ "$output" != *"Rolling back"* ]]
+  done
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback </dev/null
+  [ "$status" -eq 1 ]
+  [ ! -s "$STUB_LOG" ]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+  [ "$(git -C "$FAKE" rev-parse HEAD)" = "$before" ]
+  [ "$(meta_value status)" = done ]
+  lock_is_free
+  # The same command does roll back after a y.
+  run env PATH="$STUBS:$PATH" bash -c 'echo y | bash "$1" rollback' _ "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
 }
 
 @test "S33: a rollback that cannot move the profile fails and keeps the lock" {
@@ -174,7 +200,7 @@ ACT
   wait "$HOLDER"
   HOLDER=""
   grep -q 'rollback.*done' "$BATS_TEST_TMPDIR/first.out"
-  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+  lock_is_free
 }
 
 @test "S40: an interrupted rollback frees its lock and rolls nothing further" {
@@ -190,7 +216,7 @@ ACT
   do_rollback_cmd
   [ "$status" -eq 143 ]
   [ "$(cat "$BATS_TEST_TMPDIR/lock-state")" = held ]
-  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+  lock_is_free
   grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
 }
 
@@ -199,7 +225,8 @@ ACT
   rm -rf "$GEN_DIR"
   do_rollback_cmd
   [ "$status" -eq 1 ]
-  flock -n "$SYS_UPDATE_STATE_DIR/lock" true
+  [[ "$output" == *"the previous generation is gone from the store"* ]]
+  lock_is_free
 }
 
 @test "a rollback keeps a lock that was edited after the update" {
@@ -230,6 +257,7 @@ ACT
   sed -i '/^host=/d; /^hm_profile=/d' "$meta"
   HOST_PROFILE=bogus do_rollback_cmd
   [ "$status" -eq 4 ]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
   do_rollback_cmd
   [ "$status" -eq 0 ]
 }
@@ -342,6 +370,8 @@ run_with_cleanup() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" 
   install_cleanup_stub
   run_with_cleanup
   [ "$status" -eq 0 ]
+  grep -q '^cleanup --apply --yes' "$STUB_LOG"
+  [ "$(meta_value status)" = done ]
   [ -z "$(meta_value rollback_handle)" ]
 }
 
@@ -424,31 +454,32 @@ started_run_with_new_lock() {
   [[ "$output" != *"edited since the failed run"* ]]
 }
 
-@test "no sys-update-snapshot temp file is left after an apply, successful or not" {
+@test "sys-update: an apply that works, and one whose snapshot fails -> no temporary file is left" {
   export TMPDIR="$BATS_TEST_TMPDIR/scratch-tmp"
   mkdir -p "$TMPDIR"
   run_update
   [ "$status" -eq 0 ]
-  [ -z "$(ls "$TMPDIR" | grep '^sys-update-snapshot\.' || true)" ]
+  [ -z "$(ls -A "$TMPDIR")" ]
   reset_repo
   export CHEZMOI_MANAGED_FAIL=1
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"snapshot failed"* ]]
-  [ -z "$(ls "$TMPDIR" | grep '^sys-update-snapshot\.' || true)" ]
+  [ -z "$(ls -A "$TMPDIR")" ]
 }
 
-@test "R3-01: an updater interrupted during the snapshot leaves no sys-update-snapshot temp file" {
+@test "sys-update (R3-01): interrupted during the snapshot -> no temporary file is left" {
   export TMPDIR="$BATS_TEST_TMPDIR/scratch-tmp"
   mkdir -p "$TMPDIR"
   # The snapshot script signals the updater, as a kill would during a slow
   # snapshot. It runs in a command substitution, so the updater is the parent
   # of its parent.
-  printf '#!/usr/bin/env bash\nkill -TERM "$(ps -o ppid= -p "$PPID" | tr -d " ")"\nsleep 1\nexit 1\n' > "$FAKE/ops/snapshot-home.sh"
+  printf '#!/usr/bin/env bash\nls "$TMPDIR" > "$BATS_TEST_TMPDIR/during"\nkill -TERM "$(ps -o ppid= -p "$PPID" | tr -d " ")"\nexit 1\n' > "$FAKE/ops/snapshot-home.sh"
   chmod +x "$FAKE/ops/snapshot-home.sh"
   run_update --allow-dirty
   [ "$status" -eq 143 ]
-  [ -z "$(ls "$TMPDIR" | grep '^sys-update-snapshot\.' || true)" ]
+  [ -s "$BATS_TEST_TMPDIR/during" ]
+  [ -z "$(ls -A "$TMPDIR")" ]
 }
 
 @test "N-01: a host without a verify gate records runtime_verified=n/a" {
@@ -492,6 +523,7 @@ update_with_template() {
 @test "syncthing: a folder without the template is updated" {
   mkdir -p "$HOME/Documents/___sync/obsidian/.stfolder"
   update_with_template
+  [ "$status" -eq 0 ]
   [[ "$output" == *"syncthing"*"1 folder(s) updated"* ]]
   cmp "$REPO_ROOT/reference/syncthing/obsidian.stignore" "$HOME/Documents/___sync/obsidian/.stignore"
 }
@@ -500,6 +532,7 @@ update_with_template() {
   mkdir -p "$HOME/Documents/___sync/obsidian/.stfolder"
   cp "$REPO_ROOT/reference/syncthing/obsidian.stignore" "$HOME/Documents/___sync/obsidian/.stignore"
   update_with_template
+  [ "$status" -eq 0 ]
   [[ "$output" == *"syncthing"*".stignore unchanged"* ]]
 }
 

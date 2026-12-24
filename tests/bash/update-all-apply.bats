@@ -38,6 +38,7 @@ load ../lib/update-all-fixture.bash
   grep -q '^flake_lock_backup=' "$meta"
   grep -q '^repo=' "$meta"
   [[ "$output" == *"sys-update rollback"* ]]
+  [ "$(grep -n '^flake_lock_backup=' "$meta" | cut -d: -f1)" -lt "$(grep -n '^status=activating$' "$meta" | cut -d: -f1)" ]
   # the pre-update lock is recoverable
   grep -q '"rev":"old"' "$(sed -n 's/^flake_lock_backup=//p' "$meta")"
 }
@@ -49,18 +50,10 @@ load ../lib/update-all-fixture.bash
   ! grep -q 'home-manager-path' "$STUB_LOG"
 }
 
-@test "chezmoi is applied without --force unless it is asked for" {
-  run_update
-  if grep -q 'chezmoi apply.*--force' "$STUB_LOG"; then echo 'assertion failed: expected no match' >&2; return 1; fi
-  reset_repo
-  run_update --force
-  grep -q 'chezmoi apply.*--force' "$STUB_LOG"
-}
-
 # bats test_tags=default-run
-@test "chezmoi never prompts: a hand-edited target fails the step instead" {
+@test "sys-update: chezmoi is applied -> with --no-tty, so it never prompts, and without --force unless asked for" {
   default_run
-  grep -q 'chezmoi apply --no-tty' "$STUB_LOG"
+  grep -qx 'chezmoi apply --no-tty' "$STUB_LOG"
 }
 
 # T-0009 covers an unconfigured checkout requiring --source for status, diff
@@ -128,7 +121,7 @@ STUB
   mkdir -p "$BATS_TEST_TMPDIR/main checkout/home"
   export CHEZMOI_SP="$BATS_TEST_TMPDIR/main checkout/home"
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"chezmoi is configured for $CHEZMOI_SP; run sys-update from that checkout"* ]]
   [[ "$output" == *"stopped before"* ]]
   if grep -q 'nix flake update\|chezmoi apply\|home-manager switch' "$STUB_LOG"; then cat "$STUB_LOG" >&2; return 1; fi
@@ -157,7 +150,7 @@ STUB
 @test "a hand-edited managed file stops the update before anything is mutated" {
   export CHEZMOI_STATUS='MM .gitconfig'
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"stopped before"* ]]
   [[ "$output" == *".gitconfig"* ]]
   # names a way to inspect the edit and a way past it
@@ -183,12 +176,18 @@ STUB
   grep -q 'chezmoi apply --no-tty --force' "$STUB_LOG"
 }
 
+# bats test_tags=default-run
 @test "the flake lock is only checked for this host unless --full-check" {
-  run_update
-  if grep -q 'all-systems' "$STUB_LOG"; then echo 'assertion failed: expected no match' >&2; return 1; fi
-  reset_repo
+  default_run
+  grep -q '^nix flake check ' "$STUB_LOG"
+  run grep -q 'all-systems' "$STUB_LOG"
+  [ "$status" -eq 1 ]
+}
+
+@test "sys-update: --full-check -> the flake is checked for every platform" {
   run_update --full-check
-  grep -q 'flake check --all-systems' "$STUB_LOG"
+  [ "$status" -eq 0 ]
+  grep -q '^nix flake check --all-systems ' "$STUB_LOG"
 }
 
 # bats test_tags=default-run
@@ -210,64 +209,71 @@ STUB
 @test "a failed host build leaves dotfiles and the active generation untouched" {
   export FAIL_HOST_BUILD=1
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"host build"* ]]
   if grep -q 'chezmoi apply\|home-manager switch\|mise upgrade' "$STUB_LOG"; then echo 'assertion failed: expected no match' >&2; return 1; fi
   [ "$(commits)" -eq 1 ]
 }
 
-@test "macOS builds the darwin system before activation" {
-  export HOST_PROFILE=macos
-  cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
-  # The activation check reads the system link; there is no real one here.
-  ln -s "$STUB_HM_OUT" "$BATS_TEST_TMPDIR/current-system"
+# macos_host: a Mac whose system link points at an older system. darwin-rebuild
+# moves the link, as a real switch does; sudo, brew and the rest share one log.
+macos_host() {
+  export HOST_PROFILE=macos BREW_LOG="$STUB_LOG" SUDO_LOG="$STUB_LOG"
   export SYS_UPDATE_DARWIN_SYSTEM_LINK="$BATS_TEST_TMPDIR/current-system"
-  run_update
-  [ "$status" -eq 0 ]
-  grep -q 'nix build --no-link.*darwinConfigurations.macos.system' "$STUB_LOG"
+  mkdir -p "$BATS_TEST_TMPDIR/old-system"
+  ln -s "$BATS_TEST_TMPDIR/old-system" "$SYS_UPDATE_DARWIN_SYSTEM_LINK"
+  cat > "$STUBS/darwin-rebuild" <<'STUB'
+#!/usr/bin/env bash
+printf 'darwin-rebuild %s\n' "$*" >> "$STUB_LOG"
+[[ "${STUB_DARWIN_NO_RELINK:-0}" == 1 ]] || ln -sfn "$STUB_HM_OUT" "$SYS_UPDATE_DARWIN_SYSTEM_LINK"
+STUB
+  chmod +x "$STUBS/darwin-rebuild"
 }
 
-@test "macOS Homebrew step reaches the stub brew and never a real one" {
-  export HOST_PROFILE=macos
-  cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
-  ln -s "$STUB_HM_OUT" "$BATS_TEST_TMPDIR/current-system"
-  export SYS_UPDATE_DARWIN_SYSTEM_LINK="$BATS_TEST_TMPDIR/current-system"
+@test "sys-update: an apply on macOS -> sudo check, build, switch under sudo, Homebrew upgrade, in that order" {
+  macos_host
   [ "$(PATH="$STUBS:$PATH" command -v brew)" = "$STUBS/brew" ]
   run_update
   [ "$status" -eq 0 ]
-  grep -q '^brew update' "$BREW_LOG"
-  grep -q '^brew upgrade --formula' "$BREW_LOG"
+  local steps
+  steps="$(sed -nE 's/^(sudo) -(n true|v)$/\1 check/p; s/^(nix build) --no-link [^-].*#(darwinConfigurations\.macos\.system)$/\1 \2/p
+    s/^(sudo darwin-rebuild switch) --flake .*#macos$/\1/p; /^darwin-rebuild switch/s/ --flake.*//p; /^brew /p' "$STUB_LOG")"
+  [ "$steps" = "sudo check
+nix build darwinConfigurations.macos.system
+sudo darwin-rebuild switch
+darwin-rebuild switch
+brew update
+brew upgrade --formula
+brew upgrade --cask" ] || { echo "$steps"; return 1; }
 }
 
-@test "macOS switch runs under sudo, and the sudo check comes first" {
-  export HOST_PROFILE=macos
-  cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
-  ln -s "$STUB_HM_OUT" "$BATS_TEST_TMPDIR/current-system"
-  export SYS_UPDATE_DARWIN_SYSTEM_LINK="$BATS_TEST_TMPDIR/current-system"
-  run_update
-  [ "$status" -eq 0 ]
-  grep -q '^sudo darwin-rebuild switch --flake' "$SUDO_LOG"
-  [ "$(grep -n -m1 '^sudo -' "$SUDO_LOG" | cut -d: -f1)" -lt "$(grep -n -m1 '^sudo darwin-rebuild' "$SUDO_LOG" | cut -d: -f1)" ]
+@test "sys-update: a macOS switch that exits 0 without moving the system -> fails, nothing committed, no Homebrew upgrade" {
+  macos_host
+  STUB_DARWIN_NO_RELINK=1 run_update
+  [ "$status" -eq 1 ]
+  grep -q '^darwin-rebuild switch' "$STUB_LOG"
+  [[ "$output" == *"does not point at the built closure"* ]]
+  [ "$(commits)" -eq 1 ]
+  run grep -q '^brew' "$STUB_LOG"
+  [ "$status" -eq 1 ]
 }
 
 @test "macOS apply stops before changing anything when sudo is not available" {
-  export HOST_PROFILE=macos STUB_SUDO_FAIL=1
-  cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
+  macos_host
+  export STUB_SUDO_FAIL=1
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"needs root"* ]]
-  if grep -q 'chezmoi apply\|darwin-rebuild\|nix flake update' "$STUB_LOG"; then echo 'a step ran before the sudo check' >&2; return 1; fi
-  [ ! -s "$BREW_LOG" ]
+  if grep -q 'chezmoi apply\|darwin-rebuild\|nix flake update\|^brew' "$STUB_LOG"; then echo 'a step ran before the sudo check' >&2; return 1; fi
 }
 
 @test "macOS apply stops before changing anything when Homebrew is missing, and never installs it" {
-  export HOST_PROFILE=macos SYS_UPDATE_BREW="" SYS_UPDATE_BREW_PREFIX="$BATS_TEST_TMPDIR/no-brew-prefix"
-  cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
+  macos_host
+  export SYS_UPDATE_BREW="" SYS_UPDATE_BREW_PREFIX="$BATS_TEST_TMPDIR/no-brew-prefix"
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"install Homebrew yourself"* ]]
-  if grep -q 'chezmoi apply\|darwin-rebuild\|nix flake update' "$STUB_LOG"; then echo 'a step ran before the Homebrew check' >&2; return 1; fi
-  [ ! -s "$BREW_LOG" ]
+  if grep -q 'chezmoi apply\|darwin-rebuild\|nix flake update\|^brew' "$STUB_LOG"; then echo 'a step ran before the Homebrew check' >&2; return 1; fi
 }
 
 @test "a successful update commits the new lock so the next run starts clean" {

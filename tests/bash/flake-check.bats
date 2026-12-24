@@ -141,7 +141,8 @@ verdicts() {
     done
     check /flake
     [ "$status" -eq 0 ]
-    [ ! -e "$STUB/overlap" ]
+    [[ "$output" == *"3 of 3 parts evaluated"* ]]
+  [ ! -e "$STUB/overlap" ]
 }
 
 @test "enough free memory: parts run at the same time" {
@@ -152,6 +153,7 @@ verdicts() {
     echo "touch \"\$STUB/b\"; ${wait_for//OTHER/a}" >"$STUB/do/checks.x86_64-linux.two"
     check /flake
     [ "$status" -eq 0 ]
+  [ -e "$STUB/a" ]; [ -e "$STUB/b" ]
 }
 
 @test "a part that is killed fails the check, and nothing is built" {

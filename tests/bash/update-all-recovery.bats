@@ -6,6 +6,32 @@
 # Same harness as update-all-apply.bats: stub tools, a scratch repo copy, a
 # scratch HOME.
 
+# The repository copy is made and committed once; every test gets its own copy.
+setup_file() {
+  local root tpl="$BATS_FILE_TMPDIR/repo" HOME="$BATS_FILE_TMPDIR/home"
+  root="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+  mkdir -p "$HOME" "$tpl/nix/packages/brave" "$tpl/nix/packages/codebase-memory-mcp"
+  cp -a "$root/ops" "$tpl/ops"
+  # Hook install has its own tests (githooks.bats); here it must not put a
+  # guard on the fixture's own commits.
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$tpl/ops/install-git-hooks.sh"
+  printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$tpl/ops/flake-check.sh" # has its own tests (flake-check.bats)
+  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"old"}}}}\n' > "$tpl/nix/flake.lock"
+  printf '{ outputs = _: { }; }\n' > "$tpl/nix/flake.nix"
+  printf '{"version":"1.0.0"}\n' > "$tpl/nix/packages/brave/release.json"
+  printf '{"version":"1.0.0"}\n' > "$tpl/nix/packages/codebase-memory-mcp/release.json"
+  cat > "$tpl/ops/update-brave.sh" <<'STUB'
+#!/usr/bin/env bash
+echo update-brave >> "$STUB_LOG"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+printf '{"version":"2.0.0"}\n' > "$root/nix/packages/brave/release.json"
+STUB
+  git -C "$tpl" init -q
+  git -C "$tpl" add -A
+  git -C "$tpl" -c user.email=t@t -c user.name=t commit -q -m init
+  git -C "$tpl" repack -adq
+}
+
 setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   export NO_COLOR=1
@@ -29,24 +55,7 @@ setup() {
   printf '{"elements":{}}\n' > "$HOME/.nix-profile/manifest.json"
 
   FAKE="$BATS_TEST_TMPDIR/repo"
-  mkdir -p "$FAKE/nix/packages/brave" "$FAKE/nix/packages/codebase-memory-mcp"
-  cp -a "$REPO_ROOT/ops" "$FAKE/ops"
-  # Hook install has its own tests (githooks.bats); here it must not put a
-  # guard on the fixture's own commits.
-  printf '#!/usr/bin/env bash\nexit 0\n' > "$FAKE/ops/install-git-hooks.sh"
-  printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$FAKE/ops/flake-check.sh" # has its own tests (flake-check.bats)
-  printf '{"nodes":{"nixpkgs":{"locked":{"rev":"old"}}}}\n' > "$FAKE/nix/flake.lock"
-  printf '{ outputs = _: { }; }\n' > "$FAKE/nix/flake.nix"
-  printf '{"version":"1.0.0"}\n' > "$FAKE/nix/packages/brave/release.json"
-  printf '{"version":"1.0.0"}\n' > "$FAKE/nix/packages/codebase-memory-mcp/release.json"
-  cat > "$FAKE/ops/update-brave.sh" <<'STUB'
-#!/usr/bin/env bash
-root="$(cd "$(dirname "$0")/.." && pwd)"
-printf '{"version":"2.0.0"}\n' > "$root/nix/packages/brave/release.json"
-STUB
-  git -C "$FAKE" init -q
-  git -C "$FAKE" add -A
-  git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -m init
+  cp -a "$BATS_FILE_TMPDIR/repo" "$FAKE"
 
   STUBS="$BATS_TEST_TMPDIR/bin"
   mkdir -p "$STUBS"
@@ -158,7 +167,7 @@ clean() { [ -z "$(git -C "$FAKE" status --porcelain)" ]; }
 @test "a failed step puts the pre-run lock and browser lock back" {
   export FAIL_SWITCH=1
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
   grep -q '"1.0.0"' "$FAKE/nix/packages/brave/release.json"
   clean
@@ -174,16 +183,19 @@ clean() { [ -z "$(git -C "$FAKE" status --porcelain)" ]; }
 @test "a failed run does not revert a foreign Brave edit on a host that never wrote it" {
   export HOST_PROFILE=linux-cli FAIL_SWITCH=1 FOREIGN_BRAVE=1
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
   grep -q '"3.0.0"' "$FAKE/nix/packages/brave/release.json"
 }
 
-@test "a failed host build restores the lock too" {
+@test "sys-update: the host build fails after both pins were updated -> the repository is as it was" {
   export FAIL_HOST_BUILD=1
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  # Both pins were updated, in the private copy, before the build failed.
+  grep -qx update-brave "$STUB_LOG"
   grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+  grep -q '"1.0.0"' "$FAKE/nix/packages/brave/release.json"
   clean
 }
 
@@ -191,7 +203,8 @@ clean() { [ -z "$(git -C "$FAKE" status --porcelain)" ]; }
   printf '{"nodes":{"nixpkgs":{"locked":{"rev":"mine"}}}}\n' > "$FAKE/nix/flake.lock"
   export FAIL_SWITCH=1
   run_update --allow-dirty
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  grep -q '^home-manager switch' "$STUB_LOG"
   grep -q '"rev":"mine"' "$FAKE/nix/flake.lock"
   [ "$(commits)" -eq 1 ]
 }
@@ -213,24 +226,13 @@ clean() { [ -z "$(git -C "$FAKE" status --porcelain)" ]; }
 
 # ── host identity ───────────────────────────────────────────────────────────
 
-@test "an undetectable host stops the run instead of assuming linux-desktop" {
-  printf '#!/usr/bin/env bash\necho "unsupported" >&2\nexit 1\n' > "$FAKE/ops/detect-host.sh"
-  run env -u HOST_PROFILE PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"host detection failed"* ]]
-  [[ "$output" != *"SYSTEM UPDATE"* ]]
-  run env -u HOST_PROFILE PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes
-  [ "$status" -ne 0 ]
-  [ ! -s "$STUB_LOG" ]
-}
-
 @test "WSL1 is refused with the conversion command" {
   printf '4.4.0-19041-Microsoft\n' >"$BATS_TEST_TMPDIR/osrelease"
   printf 'Linux version 4.4.0-19041-Microsoft (Microsoft@Microsoft.com)\n' > "$BATS_TEST_TMPDIR/version"
   run env HOST_PROFILE=wsl DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" \
     DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" \
     PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 4 ]
   [[ "$output" == *"WSL1"* ]]
   [[ "$output" == *"wsl --set-version"* ]]
   [[ "$output" != *"SYSTEM UPDATE"* ]]

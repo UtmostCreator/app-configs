@@ -303,6 +303,7 @@ refuses() {
   touch "$APP_CONFIGS_BOOT_DIR/loader/entries/nixos-generation-"{17,18,19+3,20}.conf
   gc --apply --yes
   [ "$status" -eq 0 ]
+  says "KEEP    17  protected"
 }
 
 @test "a running system that is only being tested keeps the store files" {
@@ -320,9 +321,13 @@ refuses() {
 @test "boot entries that cannot be read are reported, not assumed" {
   [ "$(id -u)" -ne 0 ] || skip "root can read every folder"
   six; versions "$SYS" 17 17
-  mkdir -p "$APP_CONFIGS_BOOT_DIR"; chmod 000 "$APP_CONFIGS_BOOT_DIR"
+  # An entry for another version only: if it could be read, 17 would have none.
+  mkdir -p "$APP_CONFIGS_BOOT_DIR/loader/entries"
+  touch "$APP_CONFIGS_BOOT_DIR/loader/entries/nixos-generation-16.conf"
+  chmod 000 "$APP_CONFIGS_BOOT_DIR"
   gc
   chmod 700 "$APP_CONFIGS_BOOT_DIR"
+  [ "$status" -eq 0 ]
   says "WARN  Boot entries were not checked"
 }
 
@@ -352,6 +357,9 @@ changes() {
   six
   FAIL_NIX_ENV=1 gc --apply --yes
   [ "$status" -eq 1 ]
+  says "1 step(s) failed"
+  says "nix-env --profile $HM --delete-generations 119 118"
+  says "store files were not collected"
   no_gc
 }
 
@@ -373,6 +381,9 @@ changes() {
 
 @test "KEEP_DAYS has no effect and says so" {
   six
-  KEEP_DAYS=1 gc
+  touch -h -t 202001010000 "$HM"-*-link
+  KEEP_DAYS=1 gc --apply --yes
+  [ "$status" -eq 0 ]
   says "KEEP_DAYS is not used"
+  [ "$(left "$HM")" = "117 120 121 122 " ]
 }

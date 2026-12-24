@@ -11,7 +11,9 @@ load ../lib/update-all-fixture.bash
   run_update
   [ "$status" -eq 0 ]
   [ -z "$(git -C "$FAKE" status --porcelain)" ]
-  git -C "$FAKE" diff --name-only HEAD~1 HEAD | grep -q 'nix/packages/brave/release.json'
+  [ "$(git -C "$FAKE" diff --name-only HEAD~1 HEAD)" = "nix/flake.lock
+nix/packages/brave/release.json" ]
+  [ "$(git -C "$FAKE" show HEAD:nix/packages/brave/release.json | jq -r .version)" = 999.0.0 ]
   run_update
   [ "$status" -eq 0 ]
   [ -z "$(git -C "$FAKE" status --porcelain)" ]
@@ -21,6 +23,7 @@ load ../lib/update-all-fixture.bash
   prepare_brave_lock
   run_update
   [ "$status" -eq 0 ]
+  [ "$(jq -r .version "$FAKE/nix/packages/brave/release.json")" = 999.0.0 ]
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes
   [ "$status" -eq 0 ]
   cmp "$REPO_ROOT/nix/packages/brave/release.json" "$FAKE/nix/packages/brave/release.json"
@@ -31,19 +34,9 @@ load ../lib/update-all-fixture.bash
   prepare_brave_lock
   export FAIL_BRAVE_UPDATE=1
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"could not verify the latest official release"* ]]
   ! grep -q 'nix build\|chezmoi apply\|home-manager switch' "$STUB_LOG"
-}
-
-@test "a failed update leaves the lock uncommitted" {
-  cat > "$STUBS/home-manager" <<'STUB'
-#!/usr/bin/env bash
-exit 1
-STUB
-  chmod +x "$STUBS/home-manager"
-  run_update
-  [ "$status" -ne 0 ]
-  [ "$(commits)" -eq 1 ]
 }
 
 @test "--allow-dirty commits only the lock and leaves other changes alone" {
@@ -73,9 +66,11 @@ exit 1
 STUB
   chmod +x "$STUBS/home-manager"
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"Update failed"* ]]
   [[ "$output" == *"attribute 'linux-desktop' missing"* ]]
+  [[ "$output" == *"Roll back with: sys-update rollback"* ]]
+  [ "$(commits)" -eq 1 ]
   # later steps never ran
   ! grep -q 'mise upgrade' "$STUB_LOG"
 }
@@ -90,13 +85,6 @@ STUB
   grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
   grep -q '^activate' "$STUB_LOG"
   [[ "$output" == *"generation 1"* ]]
-}
-
-@test "rollback without a recorded run says so instead of guessing" {
-  rm -rf "$SYS_UPDATE_STATE_DIR"
-  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"no recorded run"* ]]
 }
 
 @test "verification says how long until the AI CLIs need a new login" {
@@ -195,7 +183,7 @@ JSON
   printf 'enable -n mapfile readarray\n' >"$BATS_TEST_TMPDIR/old-bash"
   export BASH_ENV="$BATS_TEST_TMPDIR/old-bash"
   STUB_HM_OUT="$out" run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"nix profile remove parallel"* ]]
   run grep -c '^home-manager switch' "$STUB_LOG"; [ "$output" = 0 ]
   run grep -c '^chezmoi apply' "$STUB_LOG"; [ "$output" = 0 ]
@@ -210,17 +198,17 @@ JSON
 @test "a missing snapshot script stops the apply before anything runs" {
   rm "$FAKE/ops/snapshot-home.sh"
   run_update --allow-dirty
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"snapshot"* ]]
-  ! grep -q '^home-manager switch' "$STUB_LOG"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"snapshot script missing or not executable"* ]]
+  ! grep -q '^nix flake update\|^chezmoi apply\|^home-manager switch' "$STUB_LOG"
 }
 
 @test "a non-executable snapshot script stops the apply" {
   chmod -x "$FAKE/ops/snapshot-home.sh"
   run_update --allow-dirty
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"snapshot"* ]]
-  ! grep -q '^home-manager switch' "$STUB_LOG"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"snapshot script missing or not executable"* ]]
+  ! grep -q '^nix flake update\|^chezmoi apply\|^home-manager switch' "$STUB_LOG"
 }
 
 @test "the snapshot dir is taken from --print-dir, not parsed from logs" {
@@ -236,7 +224,7 @@ JSON
 @test "a failed snapshot stops before any update and shows the cause" {
   export CHEZMOI_MANAGED_FAIL=1
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"snapshot failed"* ]]
   [[ "$output" == *"managed exploded"* ]]
   run -1 grep -q '^nix flake update' "$STUB_LOG"
@@ -263,7 +251,7 @@ broken() {
 @test "a failing chezmoi apply shows how to look, and does not suggest --force" {
   broken chezmoi apply
   run_update
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
   [[ "$output" == *"not all dotfiles were applied; see what differs: chezmoi "*"diff"* ]]
   [[ "$output" != *"--force"* ]]
 }

@@ -50,14 +50,6 @@ update() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-codebase-memory-mc
 commits() { git -C "$FAKE" rev-list --count HEAD; }
 lock_version() { jq -r .version "$FAKE/$LOCK_REL"; }
 
-@test "report mode prints the release but leaves the lock alone" {
-  update
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"would change"* ]]
-  [ "$(lock_version)" = 0.0.1 ]
-  [ -z "$(git -C "$FAKE" status --porcelain)" ]
-}
-
 @test "extra arguments are refused" {
   update --apply --anything
   [ "$status" -eq 2 ]
@@ -78,17 +70,11 @@ lock_version() { jq -r .version "$FAKE/$LOCK_REL"; }
   [[ "$(git -C "$FAKE" log -1 --format=%s)" == "chore(nix): update codebase-memory-mcp release to "* ]]
 }
 
-@test "the switch is the shared one: -b hm-bak, then the dashboard restart" {
-  update --apply
-  [ "$status" -eq 0 ]
-  grep -qx "home-manager switch -b hm-bak --flake path:$FAKE/nix#linux-desktop" "$CALL_LOG"
-  grep -q 'systemctl --user restart codebase-memory-mcp-ui.service' "$CALL_LOG"
-}
-
 @test "a failed switch puts the old lock back and commits nothing" {
   export FAIL_SWITCH=1
   update --apply
   [ "$status" -ne 0 ]
+  grep -q '^home-manager switch' "$CALL_LOG"
   [ "$(lock_version)" = 0.0.1 ]
   [ -z "$(git -C "$FAKE" status --porcelain)" ]
   [ "$(commits)" -eq 1 ]
@@ -113,7 +99,8 @@ STUB
   echo ' ' >> "$FAKE/$LOCK_REL"
   cp "$FAKE/$LOCK_REL" "$BATS_TEST_TMPDIR/edited"
   update --apply
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Refusing to update release.json with local edits"* ]]
   cmp "$BATS_TEST_TMPDIR/edited" "$FAKE/$LOCK_REL"
   [ "$(commits)" -eq 1 ]
   [ ! -s "$CALL_LOG" ]
@@ -125,7 +112,8 @@ STUB
   git -C "$FAKE" show "HEAD:$LOCK_REL" > "$FAKE/$LOCK_REL"
   staged="$(git -C "$FAKE" ls-files -s -- "$LOCK_REL")"
   update --apply
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Refusing to update release.json with local edits"* ]]
   [ "$(git -C "$FAKE" ls-files -s -- "$LOCK_REL")" = "$staged" ]
   git -C "$FAKE" show "HEAD:$LOCK_REL" | cmp - "$FAKE/$LOCK_REL"
   [ ! -s "$CALL_LOG" ]
@@ -150,7 +138,8 @@ STUB
 @test "a mkdir lock prevents the MCP updater from taking a separate flock" {
   mkdir -p "$XDG_STATE_HOME/sys-update/lock.d"
   update --apply
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"update is running. Nothing was changed."* ]]
   [ -d "$XDG_STATE_HOME/sys-update/lock.d" ]
   [ ! -s "$CALL_LOG" ]
 }
@@ -231,6 +220,27 @@ STUB
     fi
     [ "$(lock_version)" = 0.0.1 ]
   done
+}
+
+@test "codebase-memory-mcp update: interrupted during the switch -> old pin back, nothing committed, lock free" {
+  cat > "$STUBS/home-manager" <<'STUB'
+#!/usr/bin/env bash
+jq -r .version "$LOCK_FILE" > "$SEEN"
+read -r updater _ < "$XDG_STATE_HOME/sys-update/lock.d/owner"
+kill -TERM "$updater"
+STUB
+  export LOCK_FILE="$FAKE/$LOCK_REL" SEEN="$BATS_TEST_TMPDIR/pin-during-switch"
+  # Into a file: the progress ticker of the switch keeps its output open for up
+  # to a second after the updater has gone, and `run` would wait for that.
+  local rc=0 out="$BATS_TEST_TMPDIR/out"
+  bash "$FAKE/ops/update-codebase-memory-mcp.sh" --apply >"$out" 2>&1 3>&- || rc=$?
+  [ "$rc" -eq 143 ]
+  [ "$(cat "$SEEN")" != 0.0.1 ]
+  [ "$(lock_version)" = 0.0.1 ]
+  [ -z "$(git -C "$FAKE" status --porcelain)" ]
+  [ "$(commits)" -eq 1 ]
+  grep -q 'may have changed the active generation' "$out"
+  [ ! -e "$XDG_STATE_HOME/sys-update/lock.d" ]
 }
 
 @test "unreadable checkout metadata stops apply before updating the pin" {

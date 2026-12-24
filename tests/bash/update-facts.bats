@@ -181,7 +181,8 @@ setup() {
 
 @test "ignores ordinary output lines" {
   run classify_warning "building /nix/store/xxx.drv"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
 }
 
 # ── T-0011 regressions ──────────────────────────────────────────────────────

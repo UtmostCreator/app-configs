@@ -21,8 +21,14 @@ if [[ "${CHEZMOI_UNCONFIGURED:-0}" == 1 && "$*" != *--source=* ]]; then
   [[ "$*" == source-path ]] && { echo "$HOME/.local/share/chezmoi"; exit 0; }
   echo "chezmoi: stat $HOME/.local/share/chezmoi: no such file or directory" >&2; exit 1
 fi
-[[ "${CHEZMOI_FAIL:-0}" == 1 ]] && { echo "chezmoi: boom" >&2; exit 1; }
-cat "$MANAGED_FILE"
+args=(); for a in "$@"; do [[ "$a" == --source=* ]] || args+=("$a"); done
+case "${args[*]}" in
+  source-path) echo "$HOME/.local/share/chezmoi" ;;
+  "managed --include files,symlinks")
+    [[ "${CHEZMOI_FAIL:-0}" == 1 ]] && { echo "chezmoi: boom" >&2; exit 1; }
+    cat "$MANAGED_FILE" ;;
+  *) echo "chezmoi stub: unexpected call: $*" >&2; exit 64 ;;
+esac
 STUB
   chmod +x "$STUBS/chezmoi"
 }
@@ -31,19 +37,36 @@ snap() { run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/snapshot-home.sh" "$@"
 
 @test "chezmoi managed failure makes the snapshot fail" {
   CHEZMOI_FAIL=1 snap
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"chezmoi managed failed"* ]]
   [[ "$output" != *"Snapshot complete"* ]]
+}
+
+@test "snapshot-home: one file cannot be copied -> fails, names it and claims no snapshot" {
+  [ "$(id -u)" -ne 0 ] || skip "root can read every file"
+  mkdir -p "$HOME/.config/app"
+  echo ok > "$HOME/.config/app/first"; echo locked > "$HOME/.config/app/second"
+  chmod 000 "$HOME/.config/app/second"
+  printf '.config/app/first\n.config/app/second\n' > "$MANAGED_FILE"
+  snap --print-dir
+  chmod 600 "$HOME/.config/app/second"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"copy failed: $HOME/.config/app/second"* ]]
+  [[ "$output" != *"Snapshot complete"* ]]
+  [[ "${lines[-1]}" == *"[ERROR]"* ]]
 }
 
 @test "T-0009: an unconfigured chezmoi is asked with --source=<repo>, so the snapshot succeeds" {
   echo dotfile > "$MANAGED_FILE"; echo hi > "$HOME/dotfile"
   CHEZMOI_UNCONFIGURED=1 snap --print-dir
   [ "$status" -eq 0 ]
+  [ "$(cat "${lines[-1]}/dotfile")" = hi ]
 }
 
 @test "an empty managed list is a legitimate success" {
   snap --print-dir
   [ "$status" -eq 0 ]
+  grep -qx 'copied: 0' "${lines[-1]}/MANIFEST.txt"
 }
 
 @test "dangling symlinks are captured" {

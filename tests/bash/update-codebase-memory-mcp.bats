@@ -75,15 +75,7 @@ new_release_fixture() {
 @test "refreshing the unchanged installed release keeps the lock identical" {
   run bash "$FAKE/ops/update-codebase-memory-mcp.sh"
   [ "$status" -eq 0 ]
-  cmp "$REPO_ROOT/nix/packages/codebase-memory-mcp/release.json" "$LOCK"
-}
-
-@test "the updater refuses a release without the portable Linux archive" {
-  jq '.assets |= map(.name |= sub("-portable"; "") | .browser_download_url |= sub("-portable"; ""))' \
-    "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp"
-  mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"
-  run bash "$FAKE/ops/update-codebase-memory-mcp.sh"
-  [ "$status" -ne 0 ]
+  [[ "$output" == *"The release lock is current."* ]]
   cmp "$REPO_ROOT/nix/packages/codebase-memory-mcp/release.json" "$LOCK"
 }
 
@@ -101,45 +93,17 @@ new_release_fixture() {
   [[ "$output" == *"update is running. Nothing was changed."* ]]
 }
 
-@test "missing checksum leaves the existing release lock untouched" {
-  jq 'del(.assets[0].digest)' "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp"
-  mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"
-  run bash "$FAKE/ops/update-codebase-memory-mcp.sh"
-  [ "$status" -ne 0 ]
-  cmp "$REPO_ROOT/nix/packages/codebase-memory-mcp/release.json" "$LOCK"
-}
-
-@test "untrusted download URL leaves the release lock untouched" {
-  jq '.assets[0].browser_download_url = "https://example.invalid/cbm.tar.gz"' "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp"
-  mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"
-  run bash "$FAKE/ops/update-codebase-memory-mcp.sh"
-  [ "$status" -ne 0 ]
-  cmp "$REPO_ROOT/nix/packages/codebase-memory-mcp/release.json" "$LOCK"
-}
-
-@test "network failure leaves the release lock untouched" {
-  export FAIL_CURL=1
-  run bash "$FAKE/ops/update-codebase-memory-mcp.sh"
-  [ "$status" -ne 0 ]
-  cmp "$REPO_ROOT/nix/packages/codebase-memory-mcp/release.json" "$LOCK"
-}
-
-@test "prereleases are rejected" {
-  jq '.prerelease = true' "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp"
-  mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"
-  run bash "$FAKE/ops/update-codebase-memory-mcp.sh"
-  [ "$status" -ne 0 ]
-}
-
 @test "apply skips activation when the installed release is current" {
   cat > "$BATS_TEST_TMPDIR/bin/codebase-memory-mcp" <<'STUB'
 #!/usr/bin/env bash
 jq -r '"codebase-memory-mcp " + (.tag_name | ltrimstr("v"))' "$RELEASE_FIXTURE"
 STUB
-  chmod +x "$BATS_TEST_TMPDIR/bin/codebase-memory-mcp"
+  printf '#!/usr/bin/env bash\ntouch "%s"\n' "$BATS_TEST_TMPDIR/switched" > "$BATS_TEST_TMPDIR/bin/home-manager"
+  chmod +x "$BATS_TEST_TMPDIR/bin/"{codebase-memory-mcp,home-manager}
   run bash "$FAKE/ops/update-codebase-memory-mcp.sh" --apply
   [ "$status" -eq 0 ]
   [[ "$output" == *"already current"* ]]
+  [ ! -e "$BATS_TEST_TMPDIR/switched" ]
 }
 
 # Installed 0.0.1, release 9.9.9; the home-manager stub "installs" SWITCH_INSTALLS.
@@ -205,6 +169,51 @@ STUB
   [[ "$output" != *"Activation failed; restored previous release.json"* ]]
 }
 
+# refused_release: with --apply and a newer release, nothing is written or
+# switched. Without --apply the script never writes, so that would prove nothing.
+refused_release() {
+  run bash "$FAKE/ops/update-codebase-memory-mcp.sh" --apply
+  [ "$status" -ne 0 ]
+  grep -q api.github.com "$CURL_LOG"
+  cmp "$BATS_TEST_TMPDIR/original-lock" "$LOCK"
+  [ ! -e "$CALL_LOG" ]
+}
+release() { jq "$1" "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp" && mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"; }
+
+@test "codebase-memory-mcp update: a release without the portable Linux archive -> refused, nothing changes" {
+  setup_activation
+  release '.assets |= map(.name |= sub("-portable"; "") | .browser_download_url |= sub("-portable"; ""))'
+  refused_release
+  [[ "$output" == *"Release 9.9.9 has no verified checksum for codebase-memory-mcp-ui-linux-amd64-portable.tar.gz; keeping the current pin."* ]]
+}
+
+@test "codebase-memory-mcp update: a missing checksum -> refused, nothing changes" {
+  setup_activation
+  release 'del(.assets[0].digest)'
+  refused_release
+  [[ "$output" == *"no verified checksum"* ]]
+}
+
+@test "codebase-memory-mcp update: an untrusted download URL -> refused, nothing changes" {
+  setup_activation
+  release '.assets[0].browser_download_url = "https://example.invalid/cbm.tar.gz"'
+  refused_release
+  [[ "$output" == *"no verified checksum"* ]]
+}
+
+@test "codebase-memory-mcp update: a network failure -> fails, nothing changes" {
+  setup_activation
+  FAIL_CURL=1 refused_release
+}
+
+@test "codebase-memory-mcp update: a prerelease or a draft -> refused, nothing changes" {
+  setup_activation
+  release '.prerelease = true'
+  refused_release
+  release '.prerelease = false | .draft = true'
+  refused_release
+}
+
 @test "failed systemctl restart reports the active new generation" {
   setup_activation
   export FAIL_SYSTEMCTL=1
@@ -252,6 +261,7 @@ STUB
   export FAIL_SWITCH=1
   run bash "$FAKE/ops/update-codebase-memory-mcp.sh" --apply
   [ "$status" -ne 0 ]
+  grep -q '^home-manager switch' "$CALL_LOG"
   cmp "$LOCK" "$BATS_TEST_TMPDIR/original-lock"
   [[ "$output" != *"restored previous release.json"* ]]
 }

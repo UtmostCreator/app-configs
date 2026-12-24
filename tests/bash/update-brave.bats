@@ -5,14 +5,21 @@ setup() {
   FAKE="$BATS_TEST_TMPDIR/repo"
   mkdir -p "$FAKE/ops" "$FAKE/nix/packages/brave" "$BATS_TEST_TMPDIR/bin"
   cp "$REPO_ROOT/ops/update-brave.sh" "$FAKE/ops/"
-  cp "$REPO_ROOT/nix/packages/brave/release.json" "$FAKE/nix/packages/brave/"
+  LOCK="$FAKE/nix/packages/brave/release.json"
+  cp "$REPO_ROOT/nix/packages/brave/release.json" "$LOCK"
   export RELEASE_FIXTURE="$BATS_TEST_TMPDIR/release.json"
   jq '{tag_name: ("v" + .version), draft: false, prerelease: false,
        assets: [.archives[] | {name: (.url | split("/") | last),
          browser_download_url: .url, digest: ("sha256:" + .hash)}]}' \
-    "$FAKE/nix/packages/brave/release.json" > "$RELEASE_FIXTURE"
+    "$LOCK" > "$RELEASE_FIXTURE"
+  # The repository starts with an older lock, so an accepted release is written.
+  jq '.version = "0.0.1"' "$LOCK" > "$LOCK.tmp" && mv "$LOCK.tmp" "$LOCK"
+  cp "$LOCK" "$BATS_TEST_TMPDIR/old-lock"
+  export ASKED="$BATS_TEST_TMPDIR/asked"
   cat > "$BATS_TEST_TMPDIR/bin/curl" <<'STUB'
 #!/usr/bin/env bash
+[[ "$*" == *" https://api.github.com/repos/brave/brave-browser/releases/latest" ]] || { echo "curl stub: unexpected call: $*" >&2; exit 64; }
+touch "$ASKED"
 [[ "${FAIL_CURL:-0}" == 1 ]] && exit 22
 cat "$RELEASE_FIXTURE"
 STUB
@@ -20,40 +27,49 @@ STUB
   export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
 }
 
-@test "official stable metadata refreshes the browser lock idempotently" {
-  run bash "$FAKE/ops/update-brave.sh"
+update() { run bash "$FAKE/ops/update-brave.sh"; }
+# release FILTER: change the answer of GitHub.
+release() { jq "$1" "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp" && mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"; }
+# refused: GitHub was asked, the update failed and only the old lock is there.
+refused() {
+  rm -f "$ASKED"
+  update
+  [ "$status" -ne 0 ]
+  [ -e "$ASKED" ]
+  cmp "$BATS_TEST_TMPDIR/old-lock" "$LOCK"
+  [ "$(ls "$FAKE/nix/packages/brave")" = release.json ]
+}
+
+@test "update-brave: a newer stable release -> the lock is refreshed, and a second run changes nothing" {
+  update
   [ "$status" -eq 0 ]
-  cmp "$REPO_ROOT/nix/packages/brave/release.json" "$FAKE/nix/packages/brave/release.json"
-  run bash "$FAKE/ops/update-brave.sh"
+  cmp "$REPO_ROOT/nix/packages/brave/release.json" "$LOCK"
+  [ "$(stat -c %a "$LOCK" 2>/dev/null || stat -f %Lp "$LOCK")" = 644 ]
+  touch -t 202001010000 "$LOCK"; touch -t 202101010000 "$BATS_TEST_TMPDIR/later"
+  update
   [ "$status" -eq 0 ]
+  cmp "$REPO_ROOT/nix/packages/brave/release.json" "$LOCK"
+  [ "$LOCK" -ot "$BATS_TEST_TMPDIR/later" ]
 }
 
 @test "missing checksum leaves the existing release lock untouched" {
-  jq 'del(.assets[0].digest)' "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp"
-  mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"
-  run bash "$FAKE/ops/update-brave.sh"
-  [ "$status" -ne 0 ]
-  cmp "$REPO_ROOT/nix/packages/brave/release.json" "$FAKE/nix/packages/brave/release.json"
+  release 'del(.assets[0].digest)'
+  refused
 }
 
 @test "untrusted download URL leaves the release lock untouched" {
-  jq '.assets[0].browser_download_url = "https://example.invalid/browser.deb"' "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp"
-  mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"
-  run bash "$FAKE/ops/update-brave.sh"
-  [ "$status" -ne 0 ]
-  cmp "$REPO_ROOT/nix/packages/brave/release.json" "$FAKE/nix/packages/brave/release.json"
+  release '.assets[0].browser_download_url = "https://example.invalid/browser.deb"'
+  refused
 }
 
 @test "network failure leaves the release lock untouched" {
   export FAIL_CURL=1
-  run bash "$FAKE/ops/update-brave.sh"
-  [ "$status" -ne 0 ]
-  cmp "$REPO_ROOT/nix/packages/brave/release.json" "$FAKE/nix/packages/brave/release.json"
+  refused
 }
 
-@test "prereleases are rejected" {
-  jq '.prerelease = true' "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp"
-  mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"
-  run bash "$FAKE/ops/update-brave.sh"
-  [ "$status" -ne 0 ]
+@test "update-brave: a prerelease or a draft -> refused, the lock is untouched" {
+  release '.prerelease = true'
+  refused
+  release '.prerelease = false | .draft = true'
+  refused
 }

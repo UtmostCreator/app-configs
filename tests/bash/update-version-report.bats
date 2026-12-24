@@ -29,17 +29,15 @@ report() {
   before="$(printf 'firefox\t155.0.1')"
   after="$(printf 'firefox\t156.0')"
   report "Home Manager" "$before" "$after"
-  [[ "$output" == *"firefox"* ]]
-  [[ "$output" == *"155.0.1"* ]]
-  [[ "$output" == *"156.0"* ]]
+  [[ "$output" == *"UPGRADED"*"firefox"*"155.0.1 → 156.0"* ]]
 }
 
 @test "removals are called out in their own section" {
   before="$(printf 'claude-code\t2.1.263\nfish\t4.9.2')"
   after="$(printf 'fish\t4.9.3')"
   report "Home Manager" "$before" "$after"
-  [[ "$output" == *"REMOVED"* ]]
-  [[ "$output" == *"claude-code"* ]]
+  # Between its own heading and the next one.
+  [[ "$output" == *"REMOVED"*"claude-code"*"2.1.263"*"UPGRADED"*"fish"* ]]
 }
 
 @test "an unchanged package set says so in one line" {
@@ -61,18 +59,13 @@ report() {
   run bash -c '
     source "$1/ops/update-version-report.sh"
     report_mise_changes \
-      "$(printf "example\t1.2.3\nremoved\t4.5.6")" \
-      "$(printf "example\t2.0.0\nadded\t7.8.9")" \
+      "$(printf "node\t1.2.3\nold-tool\t4.5.6")" \
+      "$(printf "node\t2.0.0\nnew-tool\t7.8.9")" \
       1
   ' _ "$REPO_ROOT"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"example"* ]]
-  [[ "$output" == *"1.2.3"* ]]
-  [[ "$output" == *"2.0.0"* ]]
-  [[ "$output" == *"added"* ]]
-  [[ "$output" == *"7.8.9"* ]]
-  [[ "$output" == *"removed"* ]]
-  [[ "$output" == *"4.5.6"* ]]
+  [[ "$output" == *"1 upgraded"*"1 added"*"1 removed"* ]]
+  [[ "$output" == *"REMOVED"*"old-tool"*"4.5.6"*"UPGRADED"*"node"*"1.2.3 → 2.0.0"*"ADDED"*"new-tool"*"7.8.9"* ]]
 }
 
 @test "mise report states when nothing changed" {

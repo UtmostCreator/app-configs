@@ -38,9 +38,10 @@ setup() {
 @test "a failing step reports its status and surfaces the captured output" {
   run bash -c '
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"
-    ui_run "flake check" bash -c "echo boom >&2; exit 3" || true
+    ui_run "flake check" bash -c "echo boom >&2; exit 3"; echo "status=$?"
     ui_err "flake check" "evaluation failed"
   ' _ "$REPO_ROOT" "$UI_LOG_FILE"
+  [[ "$output" == *"status=3"* ]]
   [[ "$output" == *"evaluation failed"* ]]
   [[ "$output" == *"boom"* ]]
 }
@@ -96,18 +97,6 @@ setup() {
   [[ "$output" == *"ok=2 warn=1 err=1 skip=1"* ]]
 }
 
-@test "collected warnings are replayed in one block with remediation" {
-  run bash -c '
-    source "$1/ops/lib/update-ui.sh"; ui_init "$2"
-    ui_note warn "phoenix-cli" "npm peer dependency conflict"
-    ui_note info "flake"       "macOS outputs not checked on this host"
-    ui_notes_report
-  ' _ "$REPO_ROOT" "$UI_LOG_FILE"
-  [[ "$output" == *"phoenix-cli"* ]]
-  [[ "$output" == *"npm peer dependency conflict"* ]]
-  [[ "$output" == *"macOS outputs not checked"* ]]
-}
-
 @test "scanning a log turns known warnings into classified notes" {
   run bash -c '
     source "$1/ops/lib/update-facts.sh"
@@ -153,8 +142,9 @@ setup() {
       ui_run prompt bash -c \"read -r ans; echo got=\\\$ans\"
     " "$1" "$2"
   ' _ "$REPO_ROOT" "$UI_LOG_FILE"
-  [ "$status" -ne 124 ]
-  ! grep -q "got=typed" "$UI_LOG_FILE"
+  # The step ended by itself (the time limit gives 124) and read nothing.
+  [ "$status" -eq 0 ]
+  grep -qx 'got=' "$UI_LOG_FILE"
 }
 
 # A step that ends when TEXT is in FILE, or after 5 s: a fixed time is too short
@@ -186,11 +176,13 @@ WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.
   run bash -c '
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"
     ui_note warn "phoenix-cli" "peer conflict"
+    ui_note info "flake" "macOS outputs not checked on this host"
     ui_notes_report
   ' _ "$REPO_ROOT" "$UI_LOG_FILE"
   [ "$status" -eq 0 ]
   # warn renders with the warning glyph, source and message intact.
   [[ "$output" == *"WARN  phoenix-cli"*"peer conflict"* ]]
+  [[ "$output" == *"INFO  flake"*"macOS outputs not checked on this host"* ]]
   [[ "$output" != *'\t'* ]]
 }
 
@@ -204,18 +196,20 @@ WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.
   [[ "$output" == *"WARN  log"*"builder failed"* && "$output" != *FAIL* ]]
 }
 
-@test "ui_run does not accumulate capture files" {
+@test "update-ui: several steps -> one capture file at a time, none after the clean-up, all output in the log" {
   export TMPDIR="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$TMPDIR"
   ui_init "$UI_LOG_FILE"
   ui_run a echo one
   ui_run b echo two
   ui_run c echo three
-  [ "$(find "$TMPDIR" -name 'sys-update-step.*' | wc -l)" -le 1 ]
+  [ "$(ls -A "$TMPDIR" | wc -l)" -eq 1 ]
   # The last capture stays readable for ui_err / ui_scan_warnings...
   grep -q three "$UI_LAST_LOG"
   # ...until the caller cleans up.
   ui_cleanup
-  [ "$(find "$TMPDIR" -name 'sys-update-step.*' | wc -l)" -eq 0 ]
+  [ -z "$(ls -A "$TMPDIR")" ]
+  # The run log keeps what every step said.
+  grep -qx one "$UI_LOG_FILE"; grep -qx two "$UI_LOG_FILE"; grep -qx three "$UI_LOG_FILE"
 }
 
 @test "the progress ticker exits when the process it watches is gone, not when its parent is" {

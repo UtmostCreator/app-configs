@@ -641,3 +641,15 @@ STUB
   [ "$(commits)" -eq 2 ]
   [ "$(statuses)" = "started prepared activating activated verify-skipped committed done" ]
 }
+
+@test "sys-update preview: no update is running -> it does not say that one is" {
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"update is running"* ]]
+}
+
+# With `sys-update | head`, exit 0 would read as a finished run.
+@test "sys-update preview: the reader of its output stops early -> exit 141, not success" {
+  run env --default-signal=PIPE PATH="$STUBS:$PATH" bash -c 'bash "$1" 2>/dev/null | { read -r _; }; exit "${PIPESTATUS[0]}"' _ "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 141 ]
+}

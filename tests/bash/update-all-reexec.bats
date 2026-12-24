@@ -308,3 +308,33 @@ STUB
   [[ "$output" == *"git pull"*"could not fetch from origin/"*"; continuing with the local revision"* ]]
   [[ "$output" != *"diverged"* ]]
 }
+
+# The variables of a restart can be left in a shell. They are no lock.
+stray_restart() {
+  run env SYS_UPDATE_REEXEC=1 SYS_UPDATE_RUN_ID=20260101T000000Z-4242 PATH="$STUBS:$PATH" \
+    bash -c 'exec 9>"$2"; exec bash "$1" --apply --yes --no-cleanup --skip-verify' _ "$FAKE/ops/update-all.sh" "$BATS_TEST_TMPDIR/another-file"
+}
+
+@test "sys-update: another update holds the lock and the variables of a restart are set -> refused, with and without flock" {
+  hold_flock
+  stray_restart
+  kill "$HOLDER"
+  [ "$status" -eq 5 ] || { echo "$output"; return 1; }
+  export SYS_UPDATE_FORCE_MKDIR_LOCK=1
+  mkdir -p "$SYS_UPDATE_STATE_DIR/lock.d"
+  printf '%s %s\n' "$$" "20260101T000000Z-$$" > "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+  stray_restart
+  [ "$status" -eq 5 ] || { echo "$output"; return 1; }
+  run grep -c 'nix flake update' "$STUB_LOG"
+  [ "$output" = 0 ]
+}
+
+@test "sys-update --allow-dirty: the worktree has changes and the server has new commits -> it does not pull" {
+  fake_upstream_with_new_updater
+  echo edit >> "$FAKE/nix/flake.nix"
+  run_update --allow-dirty
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  run grep -c '^updater-version=2' "$STUB_LOG"
+  [ "$output" = 0 ]
+  [ -z "$(git -C "$FAKE" log --format=%s | grep -x 'newer updater')" ]
+}

@@ -256,3 +256,17 @@ broken() {
   [[ "$output" == *"not all dotfiles were applied; see what differs: chezmoi "*"diff"* ]]
   [[ "$output" != *"--force"* ]]
 }
+
+@test "sys-update: mise upgraded a tool -> the version change is in the report" {
+  cat > "$STUBS/mise" <<'STUB'
+#!/usr/bin/env bash
+case "$1" in
+  ls) v=1.0; [[ ! -e "$BATS_TEST_TMPDIR/upgraded" ]] || v=2.0
+      printf '{"node":[{"version":"%s","active":true}]}' "$v" ;;
+  up | upgrade) : > "$BATS_TEST_TMPDIR/upgraded" ;;
+esac
+STUB
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"mise tools"*"node"*"1.0"*"2.0"* ]] || { echo "$output"; return 1; }
+}

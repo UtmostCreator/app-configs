@@ -764,3 +764,22 @@ update_with_template() {
   [[ "$output" != *"caches pruned"* ]]
   grep -qE 'OK +cleanup +finished$' <<<"$output"
 }
+
+@test "sys-update rollback: the record of the last run is gone -> exit 1, not success" {
+  recorded_update
+  rm "$SYS_UPDATE_STATE_DIR/runs/one.meta"
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"recorded run is gone"* ]]
+}
+
+@test "sys-update rollback: the old lock cannot be put in place -> it fails and leaves no temporary file in the repository" {
+  recorded_update
+  printf '#!/usr/bin/env bash\n[[ "${*: -1}" != */nix/flake.lock ]] || exit 1\nexec %q "$@"\n' "$(command -v mv)" > "$STUBS/mv"
+  chmod +x "$STUBS/mv"
+  before="$(ls "$FAKE/nix")"
+  do_rollback_cmd
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"flake.lock"*"restore failed"* ]]
+  [ "$(ls "$FAKE/nix")" = "$before" ]
+}

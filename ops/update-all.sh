@@ -1757,9 +1757,12 @@ fi
 if [[ "$STEP_FAILED" == 0 && -x "$REPO_ROOT/ops/syncthing-obsidian-stignore.sh" ]]; then
   if run_step "syncthing" bash "$REPO_ROOT/ops/syncthing-obsidian-stignore.sh" --apply; then
     if [[ "$MODE" == "apply" ]]; then
+      SYNC_SEEN="$(grep -c '^\[stignore\] \.stignore ' "$UI_LAST_LOG")"
       SYNC_CHANGED="$(grep -oE 'Updated [0-9]+ folder' "$UI_LAST_LOG" | grep -oE '[0-9]+' | head -1)"
       if [[ "${SYNC_CHANGED:-0}" -gt 0 ]]; then
         ui_ok "syncthing" "${SYNC_CHANGED} folder(s) updated — rescan in the Syncthing UI"
+      elif [[ "$SYNC_SEEN" == 0 ]]; then
+        ui_skip "syncthing" "no Syncthing folder was found, so no .stignore was checked"
       else
         ui_ok "syncthing" ".stignore unchanged"
       fi

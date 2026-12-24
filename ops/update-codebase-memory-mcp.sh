@@ -91,8 +91,13 @@ if [[ "$apply" == 1 ]]; then
   preflight_bats_path_guard update-codebase-memory-mcp "the state directory" "$state_dir"
   preflight_bats_path_guard update-codebase-memory-mcp "the release lock" "$release_lock"
   lock_cleanup=1
-  acquire_state_lock "$state_dir" "$run_id" ||
-    { echo 'Another sys-update or Codebase Memory MCP update is running, or the state lock is unavailable.' >&2; exit 1; }
+  lock_rc=0
+  acquire_state_lock "$state_dir" "$run_id" || lock_rc=$?
+  case "$lock_rc" in
+    0) ;;
+    5) echo 'Another sys-update or Codebase Memory MCP update is running. Nothing was changed.' >&2; exit 1 ;;
+    *) echo "Cannot set up the lock in $state_dir. Nothing was changed." >&2; exit 1 ;;
+  esac
   if git -C "$repo_root" rev-parse --git-dir >/dev/null 2>&1; then
     in_repo=1
     release_lock_is_clean ||

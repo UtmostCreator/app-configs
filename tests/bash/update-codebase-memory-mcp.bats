@@ -87,6 +87,20 @@ new_release_fixture() {
   cmp "$REPO_ROOT/nix/packages/codebase-memory-mcp/release.json" "$LOCK"
 }
 
+@test "a running update and a lock that cannot be set up are told apart" {
+  mkdir -p "$XDG_STATE_HOME"
+  : >"$XDG_STATE_HOME/sys-update"
+  run bash "$FAKE/ops/update-codebase-memory-mcp.sh" --apply
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Cannot set up the lock in $XDG_STATE_HOME/sys-update. Nothing was changed."* ]]
+  [[ "$output" != *"is running"* ]]
+  rm "$XDG_STATE_HOME/sys-update"
+  mkdir -p "$XDG_STATE_HOME/sys-update/lock.d"
+  run bash "$FAKE/ops/update-codebase-memory-mcp.sh" --apply
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"update is running. Nothing was changed."* ]]
+}
+
 @test "missing checksum leaves the existing release lock untouched" {
   jq 'del(.assets[0].digest)' "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp"
   mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"

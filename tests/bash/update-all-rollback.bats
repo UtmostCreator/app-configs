@@ -474,6 +474,25 @@ started_run_with_new_lock() {
   [[ "$output" != *"and verified"* ]]
 }
 
+@test "syncthing: no folder found is skipped, not reported as unchanged" {
+  update_with_template() {
+    mkdir -p "$FAKE/reference/syncthing"
+    cp "$REPO_ROOT/reference/syncthing/obsidian.stignore" "$FAKE/reference/syncthing/"
+    git -C "$FAKE" add reference; git -C "$FAKE" diff --cached --quiet || git -C "$FAKE" commit -q -m stignore
+    run_update
+  }
+  update_with_template
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"syncthing"*"no Syncthing folder was found, so no .stignore was checked"* ]]
+  mkdir -p "$HOME/Documents/___sync/obsidian/.stfolder"
+  reset_repo
+  update_with_template
+  [[ "$output" == *"syncthing"*"1 folder(s) updated"* ]]
+  reset_repo
+  update_with_template
+  [[ "$output" == *"syncthing"*".stignore unchanged"* ]]
+}
+
 @test "the cleanup line claims only what the clean-up reported" {
   install_cleanup_stub
   run_with_cleanup

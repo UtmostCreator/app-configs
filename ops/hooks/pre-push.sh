@@ -69,7 +69,7 @@ budgeted() {
 }
 
 # scan_secrets LOCAL_SHA LOG_RANGE REVISIONS: fail the push on a finding, on a scan that
-# exceeds the budget, or when no scanner is installed (fail closed).
+# exceeds the budget or fails, or when no scanner is installed (fail closed).
 scan_secrets() {
     local local_sha="$1" log_range="$2" revisions="$3" revision remaining deadline=$((SECONDS + scan_budget)) rc=0
     local scanner count
@@ -124,8 +124,13 @@ scan_secrets() {
         } >&2
         return 1
     fi
+    # gitleaks exits 10 (security_gitleaks) and trufflehog --fail 183 on a finding.
+    if [[ "$scanner $rc" == "Gitleaks 10" || "$scanner $rc" == "TruffleHog 183" ]]; then
+        echo "[pre-push] FAIL $scanner: possible secret in the pushed commits; push blocked." >&2
+        return 1
+    fi
     if ((rc != 0)); then
-        echo "[pre-push] FAIL $scanner: the secret scan reported a possible secret in the pushed commits or could not complete; push blocked." >&2
+        echo "[pre-push] FAIL $scanner: the secret scan did not finish (exit $rc), so the commits are not checked; push blocked." >&2
         return 1
     fi
     printf '[pre-push] PASS %s · %s commits scanned\n' "$scanner" "$count"

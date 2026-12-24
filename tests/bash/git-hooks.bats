@@ -301,6 +301,30 @@ fake_key() { printf 'AKIA%s' "QZ7XK3M2PL5NW4RT"; } # built at runtime: no detect
     [[ "$output" == *"APP_CONFIGS_SECRET_SCAN_TIMEOUT"* ]]
 }
 
+@test "pre-push tells a possible secret from a scan that failed" {
+    prepush_env
+    printf '#!/usr/bin/env bash\nexit "$SCAN_RC"\n' >"$STUB/gitleaks"
+    chmod +x "$STUB/gitleaks"
+    cd "$WORK"
+    printf 'hello\n' >a.txt && git add a.txt && git commit -q -m "chore: a"
+    run_prepush "$(git rev-parse HEAD)" "$ZERO" SCAN_RC=1
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"the secret scan did not finish (exit 1), so the commits are not checked; push blocked."* ]]
+    [[ "$output" != *"possible secret"* ]]
+    run_prepush "$(git rev-parse HEAD)" "$ZERO" SCAN_RC=10
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"possible secret in the pushed commits; push blocked."* ]]
+    # The real scanner uses these exit codes.
+    if command -v gitleaks >/dev/null 2>&1; then
+        ln -sf "$(command -v gitleaks)" "$STUB/gitleaks"
+        printf 'aws_access_key_id = %s\n' "$(fake_key)" >creds.txt
+        git add creds.txt && git commit -q -m "chore: creds"
+        run_prepush "$(git rev-parse HEAD)" "$ZERO"
+        [ "$status" -ne 0 ]
+        [[ "$output" == *"possible secret in the pushed commits"* ]]
+    fi
+}
+
 @test "pre-push uses the supported gitleaks git subcommand, limited to the pushed range" {
     prepush_env
     cat >"$STUB/gitleaks" <<'EOS'

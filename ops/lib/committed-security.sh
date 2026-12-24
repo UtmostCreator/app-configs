@@ -11,7 +11,8 @@ security_gitleaks() (
         printf '[extend]\nuseDefault = true\n' >"$scratch/config.toml"
     fi
     : >"$scratch/.gitleaksignore"
-    gitleaks git --redact --no-banner --log-level "${4:-info}" --timeout "$budget" \
+    # 10: a secret was found. gitleaks exits 1 when the scan itself failed.
+    gitleaks git --redact --no-banner --exit-code 10 --log-level "${4:-info}" --timeout "$budget" \
         --config "$scratch/config.toml" --gitleaks-ignore-path "$scratch/.gitleaksignore" \
         --log-opts="--root --diff-merges=first-parent $range" .
 )

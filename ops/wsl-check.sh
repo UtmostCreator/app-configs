@@ -17,9 +17,15 @@ case "$(bash "${BASH_SOURCE[0]%/*}/detect-host.sh" --wsl-version)" in
   *) echo "TODO not a WSL kernel; this check is for WSL2 hosts" ;;
 esac
 
-# systemd runs the Home Manager user timers (AI CLI and MCP updates).
+# systemd runs the Home Manager user timers (AI CLI and MCP updates). They need
+# the user manager too, which can be down while systemd is PID 1 (T-0045).
 if [[ "$(head -n1 "$proc1_comm" 2>/dev/null)" == systemd ]]; then
-  echo "OK systemd is PID 1 (user services and timers run)"
+  user_state=running
+  if command -v systemctl >/dev/null 2>&1; then user_state="$(systemctl --user is-system-running 2>/dev/null)"; fi
+  case "$user_state" in
+    running|degraded|starting|initializing|maintenance|stopping) echo "OK systemd is PID 1 (user services and timers run)" ;;
+    *) echo "TODO systemd user manager not running (state: ${user_state:-unknown}); timers and services cannot run" ;;
+  esac
 else
   echo "TODO systemd is off: add '[boot] systemd=true' to /etc/wsl.conf, then run 'wsl --shutdown' from Windows"
 fi

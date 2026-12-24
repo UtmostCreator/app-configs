@@ -36,6 +36,25 @@ check() { PATH="$1" run "$STUBS/bash" "$SCRIPT"; }
     grep -q '^TODO .*systemd=true.*/etc/wsl.conf' <<<"$output"
 }
 
+@test "systemd on but no running user manager is a TODO, not an OK" {
+    # offline: what systemctl prints without a manager; empty: no user bus
+    for state in offline ""; do
+        printf '#!/bin/sh\necho "%s"\nexit 1\n' "$state" >"$STUBS/systemctl"; chmod +x "$STUBS/systemctl"
+        check "$STUBS"
+        grep -qF "TODO systemd user manager not running (state: ${state:-unknown})" <<<"$output"
+        ! grep -q '^OK systemd' <<<"$output" || return 1
+    done
+}
+
+@test "a running or degraded user manager keeps the systemd line OK" {
+    for state in running degraded; do
+        printf '#!/bin/sh\necho %s\n[ %s = running ]\n' "$state" "$state" >"$STUBS/systemctl"; chmod +x "$STUBS/systemctl"
+        check "$STUBS"
+        grep -q '^OK systemd is PID 1' <<<"$output"
+        ! grep -q 'user manager not running' <<<"$output" || return 1
+    done
+}
+
 @test "repo on a Windows drive is a TODO" {
     WSL_CHECK_REPO_ROOT="${WSL_CHECK_WINDOWS_PREFIX}c/Users/me/app-configs" check "$STUBS"
     grep -q '^TODO .*Windows drive' <<<"$output"

@@ -42,8 +42,11 @@ fi
 
 require_cmd git
 
-branch="$(git branch --show-current 2>/dev/null || echo '(detached)')"
-printf 'branch: %s\n' "$branch"
+if branch="$(git branch --show-current 2>/dev/null)"; then
+  printf 'branch: %s\n' "${branch:-none (detached at $(git rev-parse --short HEAD 2>/dev/null))}"
+else
+  printf 'branch: not checked (git branch failed)\n'
+fi
 
 # shellcheck disable=SC1083  # the {u} is git's literal upstream syntax
 if upstream="$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)"; then

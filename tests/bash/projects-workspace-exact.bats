@@ -326,3 +326,31 @@ echo 4242'
     [ "$(jq -r '.overall.skip_count' <<<"$output")" = 0 ]
     [ "$(jq -r '[.checks[] | select(.status == "fail") | .name] | index("nginx") != null and index("dnsmasq") != null' <<<"$output")" = true ]
 }
+
+@test "ws-verify says what a server answered, and guesses no cause for a name that does not resolve" {
+    verify_on Darwin >/dev/null
+    stub curl 'case "$*" in *localhost*) printf 200 ;; *) printf 500 ;; esac'
+    stub pgrep 'echo 4242'
+    run env PATH="$STUBS:$PATH" WS_VERIFY_FAST=1 bash "$REPO_ROOT/ops/projects/health/verify-workspace.sh"
+    [[ "$output" == *"backend.test does not resolve; the cause is not known"* ]]
+    [[ "$output" == *"https://backend.test → HTTP 500 (reachable, but it answers with a server error)"* ]]
+    [[ "$output" == *"/login/system → HTTP 500 (expected 200, 301 or 302)"* ]]
+    [[ "$output" != *"/login/system not responding"* ]]
+}
+
+@test "frontend start: the last failed attempt does not promise a retry, and an error page is not ready" {
+    {
+        echo 'START_ATTEMPTS=2 WS_FRONTEND_PORT=1 READY_PATH=/ LOG_FILE=log APP_DIR=. WS_SCRIPT_LOG_CAPTURE=/dev/null'
+        echo 'for f in ensure_ports_available ensure_netlify_cli ensure_frontend_dependencies web_frontend_export_netlify_env stop_failed_attempt existing_frontend_pid; do eval "$f() { :; }"; done'
+        echo 'mise() { :; }; wait_for_frontend_ready() { READY_HTTP="$ANSWER"; [ -n "$ANSWER" ]; }'
+        fn_of "$WS/frontend/start.sh" start_background
+        echo 'start_background'
+    } >"$BATS_TEST_TMPDIR/start.sh"
+    cd "$BATS_TEST_TMPDIR"
+    ANSWER='' run bash start.sh
+    [ "$status" -eq 1 ]
+    [ "$(grep -c 'retrying' <<<"$output")" -eq 1 ]
+    [[ "$output" == *"attempt 2/2 did not become ready."* ]]
+    ANSWER=500 run bash start.sh
+    [[ "$output" == *"WARN  frontend  started, but http://localhost:1/ answers HTTP 500"* && "$output" != *"Ready:"* ]]
+}

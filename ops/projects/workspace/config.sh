@@ -108,9 +108,15 @@ ws_ensure_herd() {
 # (sys-setup, ADR-0003; Docker Desktop is not recommended).
 ws_ensure_docker() {
 	if [[ "$(uname -s)" != Darwin ]]; then
-		if docker info >/dev/null 2>&1; then
+		local problem
+		if problem="$(LC_ALL=C docker info 2>&1 >/dev/null)"; then
 			echo "Using the running Docker daemon (Colima is macOS-only here)."
 			return 0
+		fi
+		if [[ "$problem" == *"permission denied"* ]]; then
+			echo "[ERROR] Your user may not use Docker. If you were just added to the docker group," \
+				"log out and in again. Your groups now: $(id -Gn)" >&2
+			return 1
 		fi
 		echo "[ERROR] No Docker daemon reachable. Start Docker Engine:" \
 			"sudo systemctl start docker. On NixOS or NixOS-WSL, install it with" \
@@ -131,7 +137,7 @@ ws_ensure_docker() {
 	{
 		printf '[%s] colima start --cpu 2 --memory 2 --vm-type vz\n' "$(date '+%Y-%m-%d %H:%M:%S')"
 		colima start --cpu 2 --memory 2 --vm-type vz
-	} >>"$log_file" 2>&1
+	} >>"$log_file" 2>&1 || { echo "[ERROR] Colima did not start. Log: $log_file" >&2; return 1; }
 	echo "Colima logs: $log_file"
 }
 

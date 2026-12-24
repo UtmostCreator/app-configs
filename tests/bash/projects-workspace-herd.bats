@@ -80,6 +80,19 @@ run_with_os() {
     [[ "$output" == *"Redis container is running"* ]]
 }
 
+@test "Docker without permission is not reported as stopped, and a failed Colima names its log" {
+    stub docker 'case "$1" in info) echo "permission denied while trying to connect" >&2; exit 1 ;; esac'
+    run_with_os Linux "$WS/start.sh"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Your user may not use Docker."*"log out and in again"* ]]
+    [[ "$output" != *"No Docker daemon"* ]]
+    stub open ''; stub herd ''
+    stub colima '[ "$1" != start ]'
+    run_with_os Darwin "$WS/stack/start.sh"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Colima did not start. Log: $HOME/logs/colima/"* ]]
+}
+
 @test "workspace start on Linux without a Docker daemon stops with a hint" {
     stub colima "touch '$MARKS/colima'; exit 1"
     stub docker 'case "$1" in info) exit 1 ;; esac; exit 0'

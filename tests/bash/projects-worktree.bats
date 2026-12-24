@@ -38,6 +38,12 @@ EOF
     [[ "$output" == *"branch: feature"* ]]
 }
 
+@test "repo-checks.sh names a detached HEAD" {
+    git -C "$WT" checkout -q --detach
+    run bash "$REPO_ROOT/ops/projects/repo-checks.sh" wt
+    [[ "$output" == *"branch: none (detached at $(git -C "$WT" rev-parse --short HEAD))"* ]]
+}
+
 @test "repo-checks.sh does not call a tree clean when git status fails" {
     local bin="$BATS_TEST_TMPDIR/nostatus"; mkdir -p "$bin"
     printf '#!/usr/bin/env bash\n[[ "$1" != status ]] || exit 128\nexec %q "$@"\n' "$(command -v git)" >"$bin/git"

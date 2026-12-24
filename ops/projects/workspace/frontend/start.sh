@@ -202,6 +202,7 @@ wait_for_frontend_ready() {
 			http_code="$(curl -sSo /dev/null -w '%{http_code}' --max-time 5 "$ready_url" 2>/dev/null || true)"
 		fi
 		if [[ -n "$http_code" && "$http_code" != "000" ]]; then
+			READY_HTTP="$http_code"
 			return 0
 		fi
 
@@ -276,12 +277,20 @@ start_background() {
 
 		if wait_for_frontend_ready "$frontend_pid"; then
 			echo "Started web-frontend in background with PID $frontend_pid"
-			echo "Ready: $ready_url"
+			if [[ "${READY_HTTP:-}" == 5* ]]; then
+				echo "WARN  frontend  started, but $ready_url answers HTTP $READY_HTTP"
+			else
+				echo "Ready: $ready_url"
+			fi
 			echo "Logs: $LOG_FILE"
 			return 0
 		fi
 
-		echo "web-frontend attempt ${attempt}/${START_ATTEMPTS} did not become ready; retrying..." >&2
+		if (( attempt < START_ATTEMPTS )); then
+			echo "web-frontend attempt ${attempt}/${START_ATTEMPTS} did not become ready; retrying..." >&2
+		else
+			echo "web-frontend attempt ${attempt}/${START_ATTEMPTS} did not become ready." >&2
+		fi
 		stop_failed_attempt "$frontend_pid"
 		frontend_pid=""
 		((attempt+=1))

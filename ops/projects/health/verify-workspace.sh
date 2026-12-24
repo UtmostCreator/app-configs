@@ -388,6 +388,8 @@ _herd_app_running() {
 # Pipe-friendly helpers used with _retry (can't pipe inside "$@")
 _nginx_on_port() { lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | grep -q "nginx"; }
 _dnsmasq_running() { pgrep dnsmasq >/dev/null 2>&1; }
+# These checks ask only whether the server answers; say when it answers with an error.
+_error_page() { [[ "$1" != 5* ]] || printf ' (reachable, but it answers with a server error)'; }
 _redis_container_running() {
     [[ "$(docker inspect -f '{{.State.Status}}' "$WS_REDIS_CONTAINER_NAME" 2>/dev/null || echo missing)" == "running" ]]
 }
@@ -561,7 +563,9 @@ else
                 "hostname unresolved — port 53 held by ${_PORT53_OWNER}" \
                 "$(_dns_fix_hint backend.test)"
         else
-            _fail "backend.test DNS" "backend.test does not resolve — dnsmasq not running" \
+            _why="the cause is not known"
+            [[ "$_DNSMASQ_RUNNING" == yes ]] || _why="dnsmasq is not running"
+            _fail "backend.test DNS" "backend.test does not resolve; $_why" \
                 "$(_dns_fix_hint backend.test)"
         fi
     fi
@@ -655,7 +659,7 @@ else
         (( _ws_i < WS_HTTP_TRIES )) && sleep "$WS_HTTP_SLEEP"
     done
     if [[ -n "$_BACKEND_HTTP" && "$_BACKEND_HTTP" != "000" ]]; then
-        _ok "backend app HTTP" "${WS_APP_URL} → HTTP ${_BACKEND_HTTP}"
+        _ok "backend app HTTP" "${WS_APP_URL} → HTTP ${_BACKEND_HTTP}$(_error_page "$_BACKEND_HTTP")"
     else
         _fail "backend app HTTP" "${WS_APP_URL} not responding" "ws-stop-stack && ws-stack"
     fi
@@ -700,8 +704,11 @@ else
         200|301|302)
             _ok "Integration HTTP" "${_INTEGRATION_CHECK_URL} → HTTP ${_INTEGRATION_HTTP}"
             ;;
+        ""|000)
+            _fail "Integration HTTP" "${_INTEGRATION_CHECK_URL} not responding" "$(_dns_fix_hint "$INTEGRATION_HOST")"
+            ;;
         *)
-        _fail "Integration HTTP" "${_INTEGRATION_CHECK_URL} not responding" "$(_dns_fix_hint "$INTEGRATION_HOST")"
+            _fail "Integration HTTP" "${_INTEGRATION_CHECK_URL} → HTTP ${_INTEGRATION_HTTP} (expected 200, 301 or 302)"
             ;;
     esac
 fi
@@ -850,7 +857,7 @@ else
 
     _EP_CODE="$(curl -ksSo /dev/null -w '%{http_code}' --max-time "$_EP_TIMEOUT" "$_EP_BACKEND_LOGIN_URL" 2>/dev/null || true)"
     if [[ -n "$_EP_CODE" && "$_EP_CODE" != "000" ]]; then
-        _ok "backend login endpoint" "${_EP_BACKEND_LOGIN_URL} → HTTP ${_EP_CODE}"
+        _ok "backend login endpoint" "${_EP_BACKEND_LOGIN_URL} → HTTP ${_EP_CODE}$(_error_page "$_EP_CODE")"
     else
         _fail "backend login endpoint" "no response within ${_EP_TIMEOUT}s" "ws-verify"
     fi

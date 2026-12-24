@@ -14,11 +14,20 @@
 # Checking first turns that into a clean stop with a one-line fix.
 #
 # Reads profile manifest version 2 (list) and 3 (object). Elements with
-# "active": false are ignored. Missing inputs are not an error: nothing is
-# printed. An unreadable or malformed manifest returns a failure.
+# "active": false are ignored. A profile made by nix-env has manifest.nix
+# instead; `nix profile list` prints it as version 3. Missing inputs are not an
+# error: nothing is printed. An unreadable or malformed manifest returns a failure.
 profile_hm_conflicts() {
-  local manifest="$1" home_path="$2"
-  [[ -f "$manifest" && -d "$home_path" ]] || return 0
+  local manifest="$1" home_path="$2" profile_dir data
+  [[ -d "$home_path" ]] || return 0
+  profile_dir="$(dirname "$manifest")"
+  if [[ -f "$manifest" ]]; then
+    data="$(cat "$manifest" 2>/dev/null)" || return 1
+  elif [[ -f "$profile_dir/manifest.nix" ]]; then
+    data="$(nix profile list --profile "$profile_dir" --json 2>/dev/null)" || return 1
+  else
+    return 0
+  fi
   command -v jq >/dev/null 2>&1 || return 1
   local name p rel entries
   # Capture jq's status before consuming rows. An empty elements array is
@@ -32,7 +41,7 @@ profile_hm_conflicts() {
              | ((.attrPath // "") | split(".") | last) as $n
              | (.storePaths // [])[] | [$n, .]
         else error("invalid elements") end
-    | @tsv' "$manifest" 2>/dev/null)" || return 1
+    | @tsv' <<<"$data" 2>/dev/null)" || return 1
   # One row per (element, store path): paths may contain spaces.
   while IFS=$'\t' read -r name p; do
     [[ -z "$name" || -z "$p" || "$name" == home-manager-path ]] && continue

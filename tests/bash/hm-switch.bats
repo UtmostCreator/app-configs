@@ -61,7 +61,22 @@ add_conflict() {
     add_conflict
     run env PATH="$STUBS" "$BASH" -c "source '$REPO_ROOT/ops/lib/hm-switch.sh'; hm_check_conflicts /repo/nix p; echo status=\$?"
     [[ "$output" == *"status=1"* ]]
-    grep -qx 'nix build --no-link --print-out-paths --no-update-lock-file --no-write-lock-file --inputs-from path:/repo/nix nixpkgs#jq' "$CALLS"
+    grep -qx 'nix build --no-link --print-out-paths --no-update-lock-file --no-write-lock-file --inputs-from path:/repo/nix nixpkgs#jq^bin' "$CALLS"
+}
+
+@test "without jq the first-run check works although Nix prints the jq program and its manual page as two paths" {
+    # nixpkgs jq has separate bin and man outputs; `nix build nixpkgs#jq` prints both.
+    local t jq_bin="$BATS_TEST_TMPDIR/jq-bin" jq_man="$BATS_TEST_TMPDIR/jq-man"
+    for t in bash tail cut sort paste dirname cat sed grep find awk; do ln -sf "$(command -v "$t")" "$STUBS/$t"; done
+    mkdir -p "$jq_bin/bin" "$jq_man/share/man/man1"
+    ln -s "$(command -v jq)" "$jq_bin/bin/jq"
+    printf '#!/usr/bin/env bash\ncase "$*" in *"nixpkgs#jq^bin") printf "%%s\\n" "%s" ;; *nixpkgs#jq) printf "%%s\\n" "%s" "%s" ;; *activationPackage) printf "%%s\\n" "%s" ;; *) exit 2 ;; esac\n' \
+        "$jq_bin" "$jq_bin" "$jq_man" "$BATS_TEST_TMPDIR/out" >"$STUBS/nix"
+    add_conflict
+    run env PATH="$STUBS" "$BASH" -c "source '$REPO_ROOT/ops/lib/hm-switch.sh'; hm_check_conflicts /repo/nix p; echo status=\$?; echo \"\$HM_CHECK_MSG\""
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"parallel: 1 file(s), first bin/parallel"* ]]
+    [[ "$output" == *"status=1"* ]]
 }
 
 @test "a profile without a manifest is an error" {
@@ -69,6 +84,50 @@ add_conflict() {
     run hm_switch /repo/nix linux-desktop
     [ "$status" -eq 1 ]
     [[ "$output" == *"manifest.json is missing"* ]]
+    refute_grep '^home-manager' "$CALLS"
+}
+
+# Home Manager uses `nix-env -i` when the profile has no manifest.json, for
+# example when the base tools did not come from Nix. That leaves manifest.nix.
+# `nix profile list --json` prints both kinds in the manifest.json format.
+nix_env_profile() {
+    rm "$HOME/.nix-profile/manifest.json"
+    printf '[ ]\n' >"$HOME/.nix-profile/manifest.nix"
+    export LISTED="$1"
+    cat >"$STUBS/nix" <<'STUB'
+#!/usr/bin/env bash
+printf 'nix %s\n' "$*" >>"$CALLS"
+case "$*" in
+  "profile list --profile $HOME/.nix-profile --json") [[ -n "$LISTED" ]] || exit 1; printf '%s\n' "$LISTED" ;;
+  "build --no-link --print-out-paths "*.activationPackage) printf '%s\n' "$BATS_TEST_TMPDIR/out" ;;
+  *) exit 2 ;;
+esac
+STUB
+}
+
+@test "a second switch works when Home Manager installed the first one with nix-env" {
+    nix_env_profile "{\"elements\":{\"home-manager-path\":{\"active\":true,\"priority\":5,\"storePaths\":[\"$BATS_TEST_TMPDIR/out/home-path\"]}},\"version\":3}"
+    touch "$BATS_TEST_TMPDIR/out/home-path/bin/git"
+    run hm_switch /repo/nix linux-desktop
+    echo "$output"
+    [ "$status" -eq 0 ]
+    grep -qx 'home-manager switch -b hm-bak --flake /repo/nix#linux-desktop' "$CALLS"
+}
+
+@test "a colliding package in a nix-env profile stops before the switch, naming the fix" {
+    add_conflict
+    nix_env_profile "$(cat "$HOME/.nix-profile/manifest.json")"
+    run hm_switch /repo/nix linux-desktop
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"nix profile remove parallel"* ]]
+    refute_grep '^home-manager' "$CALLS"
+}
+
+@test "a nix-env profile that cannot be listed stops before the switch" {
+    nix_env_profile ""
+    run hm_switch /repo/nix linux-desktop
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"invalid or unreadable $HOME/.nix-profile/manifest"* ]]
     refute_grep '^home-manager' "$CALLS"
 }
 
@@ -227,6 +286,17 @@ home-manager switch -b hm-bak --flake /repo/nix#linux-desktop" ]
     [ "${SELECTION_ARGS[2]}" = "path:$(cd "$BATS_TEST_TMPDIR" && pwd -P)/we%20ird%3Fd%23r%2520x" ]
     # the printed form has no raw space either, so it can be pasted into a shell
     [[ "$(selection_args_text)" == *"/we%20ird%3Fd%23r%2520x" ]]
+}
+
+@test "a repository path with a space works with the path: prefix, in the check build and in the switch" {
+    # Real Nix takes "path:/my repo/nix" for a relative file name and fails.
+    printf '#!/usr/bin/env bash\nprintf "nix %%s\\n" "$*" >> "$CALLS"\nfor a in "$@"; do case "$a" in path:*" "*) exit 1 ;; esac; done\nprintf "%%s\\n" "$BATS_TEST_TMPDIR/out"\n' >"$STUBS/nix"
+    run hm_switch "path:/my repo/nix" linux-desktop
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$CALLS")" = "nix build --no-link --print-out-paths path:/my%20repo/nix#homeConfigurations.linux-desktop.activationPackage
+home-manager switch -b hm-bak --flake path:/my%20repo/nix#linux-desktop" ]
+    [ "$(hm_switch_describe "path:/my repo/nix" linux-desktop)" = 'home-manager switch -b hm-bak --flake path:/my%20repo/nix#linux-desktop' ]
 }
 
 # -- the wsl profile builds the wsl-nixos output on NixOS-WSL -----------------

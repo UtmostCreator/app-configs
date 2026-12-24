@@ -60,16 +60,26 @@ hm_attr() {
   return 1
 }
 
+# The flake reference for FLAKE_DIR. Nix does not accept a raw space, ?, # or %
+# after "path:"; a plain directory is passed as it is.
+_hm_flake_ref() {
+  case "$1" in
+    path:*) printf 'path:%s' "$(selection_url_path "${1#path:}")" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
 hm_switch_describe() {
   selection_args
-  local attr
+  local attr ref
+  ref="$(_hm_flake_ref "$1")"
   # Display only: with no answer it names no attribute (#<unknown>) and fails;
   # hm_switch itself stops before any build or switch.
   attr="$(hm_attr "$2")" || {
-    printf 'home-manager switch -b %s --flake %s#<unknown>%s\n' "$HM_BACKUP_EXT" "$1" "$(selection_args_text)"
+    printf 'home-manager switch -b %s --flake %s#<unknown>%s\n' "$HM_BACKUP_EXT" "$ref" "$(selection_args_text)"
     return 1
   }
-  printf 'home-manager switch -b %s --flake %s#%s%s\n' "$HM_BACKUP_EXT" "$1" "$attr" "$(selection_args_text)"
+  printf 'home-manager switch -b %s --flake %s#%s%s\n' "$HM_BACKUP_EXT" "$ref" "$attr" "$(selection_args_text)"
 }
 
 # A missing manifest (or no way to run jq) is an error here, not "no conflicts": the plain
@@ -93,26 +103,30 @@ hm_check_conflicts() {
     fi
     local jq_out jq_flake
     jq_flake="path:$(selection_url_path "${flake_dir#path:}")"
+    # ^bin: a plain nixpkgs#jq prints two paths, the program and its manual page.
     if ! jq_out="$(nix build --no-link --print-out-paths --no-update-lock-file --no-write-lock-file \
-      --inputs-from "$jq_flake" nixpkgs#jq)" || [[ ! -x "$jq_out/bin/jq" ]]; then
+      --inputs-from "$jq_flake" 'nixpkgs#jq^bin')" || [[ ! -x "$jq_out/bin/jq" ]]; then
       HM_CHECK_MSG="cannot check nix-profile conflicts: could not build jq from the flake lock"
       return 2
     fi
     local PATH="$jq_out/bin:$PATH"
   fi
-  if [[ ! -f "$manifest" ]]; then
+  # manifest.nix: a profile made by nix-env, as Home Manager itself does when
+  # there is no manifest.json. profile_hm_conflicts reads it too.
+  if [[ ! -f "$manifest" && ! -f "$(dirname "$manifest")/manifest.nix" ]]; then
     HM_CHECK_MSG="cannot check nix-profile conflicts: $manifest is missing"
     HM_CHECK_FIX="nix profile list"
     return 2
   fi
 
   # An invalid local selection fails this build, before anything is activated.
-  local out
+  local out ref
+  ref="$(_hm_flake_ref "$flake_dir")"
   selection_args
-  out="$(nix build --no-link --print-out-paths "$flake_dir#homeConfigurations.$profile.activationPackage" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null | tail -n1)"
+  out="$(nix build --no-link --print-out-paths "$ref#homeConfigurations.$profile.activationPackage" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null | tail -n1)"
   if [[ -z "$out" || ! -d "$out/home-path" ]]; then
     HM_CHECK_MSG="cannot check nix-profile conflicts: could not build the $profile activation package"
-    HM_CHECK_FIX="nix build --no-link $flake_dir#homeConfigurations.$profile.activationPackage$(selection_args_text)"
+    HM_CHECK_FIX="nix build --no-link $ref#homeConfigurations.$profile.activationPackage$(selection_args_text)"
     return 2
   fi
 
@@ -136,7 +150,8 @@ hm_check_conflicts() {
 # failing the switch. Home Manager aborts when that backup already exists, so
 # the failure message names the way out.
 hm_switch_raw() {
-  local flake_dir="$1" profile="$2" rc=0 hm package_ref
+  local flake_dir="$1" profile="$2" rc=0 hm package_ref ref
+  ref="$(_hm_flake_ref "$flake_dir")"
   selection_args
   # HM_BIN: a binary hm_switch resolved before removing the profile element that
   # provided it. A fresh machine runs the locked Home Manager package.
@@ -148,7 +163,7 @@ hm_switch_raw() {
     package_ref="path:$(selection_url_path "${flake_dir#path:}")#home-manager"
     hm=(nix run --no-update-lock-file --no-write-lock-file "$package_ref" --)
   fi
-  "${hm[@]}" switch -b "$HM_BACKUP_EXT" --flake "$flake_dir#$profile" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} || rc=$?
+  "${hm[@]}" switch -b "$HM_BACKUP_EXT" --flake "$ref#$profile" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} || rc=$?
   if ((rc == 0)); then
     return 0
   fi

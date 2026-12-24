@@ -32,12 +32,13 @@ Proposed: we will match each check to the kind of change, and give every test a 
 
 **2. A test may exist only when** it catches a mistake that lint, evaluation and a build do not catch, and it names what runs it. It checks behaviour, not a value or a wording that somebody chose. It goes when the thing it guards goes.
 
-This does not allow removing or weakening any test now. Each removal needs the owner's yes and a note of what still covers the risk. The commit and push hooks, and the levels in [ADR-0066](0066-immutable-nix-verification.md), stay as they are.
+This does not allow removing or weakening any test now. Before a removal is proposed, break on purpose what the test guards, in a copy. If a cheaper check also fails, the test can go; if nothing else notices, it stays. A test that never failed is no reason to remove it. Each removal needs the owner's yes and a note of what still covers the risk. The commit and push hooks, and the levels in [ADR-0066](0066-immutable-nix-verification.md), stay as they are.
 
 ## Context and decision drivers
 
 - **Problem:** the repository had 2,640 Bash tests on 2026-12-24. One full run passed and took about 1,700 seconds of test time, added up over parallel jobs on a busy computer. The [project rules](../../../.claude/rules/project.md) ask for every applicable check, whatever the size of the change.
 - **Few tests look removable.** In a first search, only 79 tests read text without running anything, and many of those are safety checks. The tests of records, pages and output wording take 23 of the 1,700 seconds. The slowest groups guard installation, updates and rollback. So the gain is in running fewer tests per change and in faster tests, not in deleting many.
+- **From the owner, 2026-12-24:** "Use the cheapest check that can catch the mistake, but never skip a required one" is one of the [approved principles](../../shared/overview/conventions.md#what-we-hold-to). The levels and the rule for tests on this page are still a proposal.
 - **Must hold:** tests for updates, rollback, disks, backup and secrets keep their full strength.
 - **Seen elsewhere:** wimpysworld orders its checks by cost and limits which tests may be added; addg0 states that a changed personal choice never fails a test. Sources are in the [ideas page](../../research/ideas-from-public-configs.md). That shows the rule can be written down. It does not measure what it saves.
 

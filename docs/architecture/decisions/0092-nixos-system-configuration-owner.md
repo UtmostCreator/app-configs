@@ -23,14 +23,16 @@ Proposed: we will describe every NixOS system completely in this repository, WSL
 - Each computer gets one entry in the flake, as `linux-niri` already has.
 - The repository's `flake.lock` then decides the version of the system as well as of the user programs.
 - `ops/system-setup.sh` shrinks to what a first installation needs.
+- Moving and updating are separate steps. A computer first moves with the lock it has now, and the new build must match the running system or differ only in ways we can explain. Only then does it change to the shared lock. If something breaks, we know which step did it.
+- Home Manager stays a separate step in WSL and on the desktop, so a change to a home setting needs no system rebuild. The Niri laptop already builds both together and stays that way.
 
 This does **not** authorise a build on, or a change to, any computer. Until it is accepted, [ADR-0001](0001-wsl2-base-nixos-wsl.md) stays in force. It rules out a flake-owned WSL system in its milestone, so accepting this record means amending that clause. The desktop keeps the backup, approval and rollback gates of [T-0029](../../work/active/T-0029-nixos-system-ownership/ticket.md).
 
 ## Context and decision drivers
 
 - **Problem:** on the desktop and in WSL, scripts edit files under `/etc/nixos`. `ops/system-setup.sh` has 741 lines, many of them to edit those files safely. The desktop's system has its own lock file, which `sys-update` does not update.
-- **Must hold:** the computer can always start an earlier, tested version. No secret from `/etc/nixos` enters Git.
-- **Seen elsewhere:** mitchellh builds NixOS, macOS and WSL systems with one function of 98 lines, and his WSL entry has 24. nmasur also describes WSL as an ordinary system. Both are small personal setups without our recovery rules. Sources are in the [ideas page](../../research/ideas-from-public-configs.md).
+- **Must hold:** the computer can always start an earlier, tested version. No secret from `/etc/nixos` enters Git: the owner checks every file for passwords, hashes, tokens and keys before it is copied here, including `app-configs-extra.nix`, which older runs left readable by root only.
+- **Seen elsewhere:** mitchellh builds NixOS, macOS and WSL systems with one function of 98 lines, and the WSL entry has 24. nmasur also describes WSL as an ordinary system. Both are small personal setups without our recovery rules. Sources are in the [ideas page](../../research/ideas-from-public-configs.md).
 
 ## Options and rationale
 
@@ -51,7 +53,7 @@ WSL goes first because a copy of it can be exported and restored.
 
 ## Confirmation
 
-- The new system builds, and the owner has reviewed its differences from the running one.
+- The new system builds with its old lock, and the owner has reviewed its differences from the running one. The change to the shared lock is reviewed the same way, on its own.
 - A copy of the WSL distribution starts, and an earlier version can be restored, before the desktop is considered.
 - The desktop starts its previous version from the boot menu.
 

@@ -22,15 +22,17 @@ Proposed: we will choose the length of a record by what a wrong choice would cos
 
 | Size | When | What it holds |
 | --- | --- | --- |
-| **Short**, two to five sentences | An ordinary choice that is easy to undo, with no close rival | What we use and for what; its weak points in one sentence; what lost and why; when to look again |
+| **Short**, two to five sentences | An ordinary choice that is easy to undo, with no close rival | What we use and for what. Then **Lacks:** its weak points in one sentence. **Rejected:** what lost and why. **Look again if:** what would change the choice |
 | **Comparison**, up to one page | Two strong rivals, or a tool the owner expects to need more from | The short text, plus a table of the differences that matter |
 | **Full**, this format | Costly to undo, or it touches data, security, recovery or who owns something | The four required sections |
 
-Short texts share one page per subject, such as "Applications", with a heading for each choice. They are not separate records.
+Short texts share one page per subject, such as "Applications", with a heading for each choice. They are not separate records. The page stands beside the [app catalogue](../../reference/app-catalog.md), which keeps listing only what is installed.
 
 An example, made from [ADR-0024](0024-database-clients.md), which has 566 words:
 
-> **Database apps.** Beekeeper Studio on every system, because one tool then works everywhere. DBeaver as well on macOS, and HeidiSQL as well on Windows; the owner asked for both by name. Weak points: *not recorded yet; one sentence saying what Beekeeper cannot do that we need.* Still open: whether Sequel Ace stays on macOS.
+> **Database apps.** Beekeeper Studio on every system, because one tool then works everywhere. DBeaver as well on macOS, and HeidiSQL as well on Windows; the owner asked for both by name.
+> **Lacks:** *not recorded yet; one sentence saying what Beekeeper cannot do that we need.*
+> **Look again if:** the owner decides whether Sequel Ace stays on macOS.
 
 The example shows a gap that 566 words did not: the old record never says what the main tool lacks.
 
@@ -40,7 +42,7 @@ This does not shorten, merge or delete any present record. [ADR-0090](0090-decis
 
 - **Problem:** before this proposal and its two neighbours, 90 records held about 102,000 words, and 36 of them have more than 1,000 (counted on 2026-12-24). The sixteen records about apps, ADR-0022 to ADR-0037, hold about 12,700.
 - **Must hold:** the owner's own words, safety rules and the reason a tool was refused are never lost.
-- **From the owner, 2026-12-24:** ordinary choices should take "a bit more than" one sentence and name the weak points; close rivals and tools that may be needed more get more detail. This describes the wish. The table above is our proposal for it.
+- **From the owner, 2026-12-24:** ordinary choices should take "a bit more than" one sentence and name the weak points; close rivals and tools that may be needed more get more detail. The owner also approved the principle "A few lines for an ordinary choice, a full record for a real trade-off" ([What we hold to](../../shared/overview/conventions.md#what-we-hold-to)). The three sizes and the move of old records are still our proposal.
 - **Seen elsewhere:** natsukium explains most settings in one or two sentences ([ideas page](../../research/ideas-from-public-configs.md)).
 
 ## Options and rationale

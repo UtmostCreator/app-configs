@@ -93,7 +93,9 @@ sys-readiness                             # includes the WSL2 section from ops/w
 
 `sys-readiness` is a fish function wrapping `bash $DOTFILES_DIR/ops/readiness.sh`. From bash (for example `wsl -d NixOS --exec bash -lc '...'`) use `bash ~/app-configs/ops/readiness.sh` or `fish -c sys-readiness`.
 
-Seen on the verified PC (full table: [evidence](../../work/active/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md)): At 8f6b4eb: doctor exit 0; selection diff IN SYNC; Europe/London; clone clean. At 46c4ec7 after `update-all.sh --apply`: sys-readiness exit 0, ALL SET (45 OK, 1 TODO: no Docker daemon, opt-in); repo-audit.service PASS 8 / WARN 0 / FAIL 0. On Windows, `install-git-hooks.sh --check` from Git Bash exits 0 with 8f6b4eb, and 4 real commits from the Windows clone passed the pre-commit hooks (no-personal-yaml; ops/hooks/pre-commit.sh: gitleaks, doctor.sh, validate-config.sh).
+Latest run (2026-12-24, `df66cec1`, [evidence](../../work/active/T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md)): doctor 31 of 31; 0 pending changes; sys-readiness exit 3 with 45 OK and 1 TODO (no Docker daemon, opt-in). Exit 3 means that only TODO lines are left.
+
+Earlier runs (full table: [evidence](../../work/active/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md)): At 8f6b4eb: doctor exit 0; selection diff IN SYNC; Europe/London; clone clean. At 46c4ec7 after `update-all.sh --apply`: sys-readiness exit 0, ALL SET (45 OK, 1 TODO: no Docker daemon, opt-in; exit 3 since 2026-11-21); repo-audit.service PASS 8 / WARN 0 / FAIL 0. On Windows, `install-git-hooks.sh --check` from Git Bash exits 0 with 8f6b4eb, and 4 real commits from the Windows clone passed the pre-commit hooks (no-personal-yaml; ops/hooks/pre-commit.sh: gitleaks, doctor.sh, validate-config.sh).
 
 Known false positive: on WSL the readiness TODO "chezmoi pending" appears because no chezmoi source dir is persisted. Fixed on origin/main (ca3b67b, 70bb32b) and verified on WSL at 46c4ec7 (the TODO is gone); a clone from before them still shows it. Check with `chezmoi --source="$HOME/app-configs" verify`.
 

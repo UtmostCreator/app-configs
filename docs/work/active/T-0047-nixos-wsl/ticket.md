@@ -14,7 +14,7 @@ Source: local
 
 # T-0047: WSL2 on NixOS-WSL, desktop-first (feature)
 
-Status: done, pending human (WSL verified at 531c4d8; owner: personal.yaml (b), Claude/Codex login, tailscale up, SKIP_HOOKS (d); (e) open). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026
+Status: done, pending human (WSL live and accepted at df66cec1, 2026-12-24; owner: Claude/Codex login, tailscale up, SKIP_HOOKS (d); (e) open). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026
 Depends on: none to start. Slice 3 items: T-0038, T-0035, T-0045(a).
 Blocks: T-0040 (acceptance = Slice 4 here)
 Supersedes: T-0034 (reports live in bootstrap.ps1 -Report), T-0039 (folded in)
@@ -138,7 +138,7 @@ Earlier T-0047 commits (`git log --oneline --grep T-0047`; 846f7dc is T-0052/ADR
 
 Related commits that do not carry the id in the subject (found by subject, before 846f7dc): f9de009 (NixOS-WSL module and wsl-nixos home output), 6ceea7b (one fail-closed Home Manager output helper), bfa3272 (sys-setup wiring with dry-build and exact restore), 571f1b6 (system tools for install on NixOS-WSL), c87ac4d (ADR-0015, T-0051, T-0050 findings), e9549bf and 2e5511c (T-0051: personal-data guard script, installer in bootstrap step C).
 
-Findings (issues met during the setup, with status and owner): [findings.md](findings.md). Evidence: [evidence/final-run-2026-11-16.md](evidence/final-run-2026-11-16.md) (includes the final health check), with the H1 files it builds on. Commit-message audit of the published commits: [evidence/commit-traceability-audit-2026-11-16.md](evidence/commit-traceability-audit-2026-11-16.md). Restore test: [evidence/wsl-restore-test-2026-12-23.md](evidence/wsl-restore-test-2026-12-23.md).
+Findings (issues met during the setup, with status and owner): [findings.md](findings.md). Evidence: [evidence/final-run-2026-11-16.md](evidence/final-run-2026-11-16.md) (includes the final health check), with the H1 files it builds on. Commit-message audit of the published commits: [evidence/commit-traceability-audit-2026-11-16.md](evidence/commit-traceability-audit-2026-11-16.md). Restore test: [evidence/wsl-restore-test-2026-12-23.md](evidence/wsl-restore-test-2026-12-23.md). Live acceptance: [evidence/live-acceptance-2026-12-24.md](evidence/live-acceptance-2026-12-24.md).
 
 Open after the final run (details and owners: evidence file, same heading):
 
@@ -175,7 +175,7 @@ Open after the final run (details and owners: evidence file, same heading):
   - The real dry run stops at step 0 without writing only while RebootPending is set.
   - Re-runs do not reinstall or overwrite backups: exports and before reports are once per label; the download is reused when its hash matches.
 - [ ] AC-D: D1-D6 and D8 pass on the real desktop, with evidence (D7 later, per Slice 3 task).
-- [ ] AC-WSL (measured, Slice 4; partial: sys-readiness exit 0, sys-update selection-diff in sync, timezone, per final-run-2026-11-16.md; measured 2026-11-16 ~01:50 UTC, non-elevated; open items need the user):
+- [ ] AC-WSL (measured again 2026-12-24 at df66cec1, [evidence](evidence/live-acceptance-2026-12-24.md): sys-install, flake check, restart, timers and the status line pass; still open: the Claude, Codex and tailnet sign-ins; earlier, Slice 4; partial: sys-readiness exit 0, sys-update selection-diff in sync, timezone, per final-run-2026-11-16.md; measured 2026-11-16 ~01:50 UTC, non-elevated; open items need the user):
   - sys-install, sys-update, nix flake check: report exit 0, flake check passed; sys-install not run. Post-landing at 531c4d8: `update-all.sh` report exit 0; `--apply --yes` exit 0 (26 ok / 1 warning / 0 errors, Home Manager generation 1 to 2); readiness exit 0, ALL SET (45 OK, 1 TODO: no Docker daemon). `nix flake check` not re-run at 531c4d8: unknown.
   - Docker (when enabled): not enabled (n/a)
   - Claude + Codex: OPEN (login only: Claude Code 2.1.325 and Codex 0.169.0 are installed in ~/.local/bin since 2026-11-16; earlier measurement "not installed", findings #40, is superseded. The 531c4d8 apply warned both are not signed in; login is an owner step; subagent spawn and statusline not exercised)

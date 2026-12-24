@@ -38,7 +38,6 @@ Work has started and more is left to do.
 | [T-0033: Refresh stale migration docs (docs)](active/T-0033-refresh-stale-migration-docs/ticket.md) | in progress, P2 (8/8 documentation checks; open: the Vicinae extension comment and stale-table rows without a fetched source) | 2026-11 |
 | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | NixOS-WSL pass done via T-0047 Slice 4 (2026-11-16); Ubuntu real-distro pass still needs a person on Windows | 2026-11 |
 | [T-0041: Windows-side copy-only app list (docs)](active/T-0041-windows-app-list/ticket.md) | in progress (manual catalogue and profile manifests delivered under ADR-0043, acceptance review pending) | 2026-11 |
-| [T-0045: WSL: systemd requirement and codebase-memory-mcp units (bug)](active/T-0045-wsl-systemd-cbm/ticket.md) | in progress ((a) update-all systemd check fixed 2026-11-21; (c) decided 2026-12-23: the install preflight fails without systemd, built, review pending; (d) decided 2026-12-23: keep the CBM units for now) | 2026-11 |
 | [T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)](active/T-0046-macos-first-run-readiness/ticket.md) | in progress (fix 3 aerospace tap e9bc4fd landed; fixes 1, 2, 4, 5, 6 and AC-B/C open; no real-Mac run yet) | 2026-11 |
 | [T-0048: Cross-OS settings inventory, baseline and per-host overrides (feature)](active/T-0048-cross-os-settings/ticket.md) | in progress (Windows and macOS inventories done; NixOS desktop capture, baseline, overrides and apply open) | 2026-11-15 |
 | [T-0050: Always show user feedback during waits (bug + rule)](active/T-0050-user-feedback-during-waits/ticket.md) | in progress (rule, bootstrap heartbeat and install.sh waits done 4a3dd20, 0654c1e; bash audit table AC-4/9 open) | 2026-11-15 |
@@ -51,7 +50,7 @@ Work has started and more is left to do.
 | [T-0071: Reproducible Nix bootstrap inputs](active/T-0071-reproducible-bootstrap/ticket.md) | implementation and cold-install validation in progress | 2026-12 |
 | [T-0072: Fix pre-push scan coverage and reporting](active/T-0072-pre-push-coverage/ticket.md) | P0 hosted Linux CI regression reproduced without Lefthook; macOS verification pending | 2026-12 |
 | [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | active on the GNOME desktop, guest test passed (daily-host trial and caller adoption pending) | 2026-12-19 |
-| [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | in progress, P0 (the weekly timers and `sys-cleanup --gc` are fixed in the repository; the installed timers and a guest test are left) | 2026-12-22 |
+| [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | in progress, P0 (the weekly timers and `sys-cleanup --gc` are fixed in the repository and live on the WSL PC since 2026-12-24; the `linux-desktop` system timer and a guest test are left) | 2026-12-22 |
 | [T-0083: Fix unreachable pages and weak documentation checks](active/T-0083-documentation-checks/ticket.md) | in progress, P0 (C15 and C17 are done, C18 mostly; the support page and the files held by another session are open) | 2026-12-22 |
 | [T-0087: Fix the Git pull setting and the failing prompt test](active/T-0087-small-git-and-prompt-defects/ticket.md) | in progress, P0 (the prompt test is fixed; the Git setting waits for the owner) | 2026-12-22 |
 | [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | in progress, P0 (the misleading outputs and the first small fixes are done) | 2026-12-22 |
@@ -69,7 +68,7 @@ The work is built. Someone still has to review it, answer a question or check it
 | [T-0042: Install selection: committed profiles, a local per-host selection, first-run choice (feature)](active/T-0042-install-selection/ticket.md) | done, pending human (T1-T8 on main; real-Mac checks via T-0046; extension questions Q1-Q11 await owner, Q6 answered by T-0044) | 2026-11-14 |
 | [T-0043: sys-update --selection-diff: a read-only diff of the selection, and the applied-state record (feature)](active/T-0043-selection-diff/ticket.md) | done, pending human (landed on main 572be3f..2639d0c; pending a macOS run, a real bash 3.2 install run, a real apply that writes the record) | 2026-11 |
 | [T-0044: Remember linux-desktop versus linux-cli per machine (feature)](active/T-0044-remember-linux-host/ticket.md) | done, pending human (landed on main 17156d7..6ceea7b; pending a real headless Linux sys-install and a macOS bash 3.2 dry run) | 2026-11 |
-| [T-0047: WSL2 on NixOS-WSL, desktop-first (feature)](active/T-0047-nixos-wsl/ticket.md) | done, pending human (WSL verified at 531c4d8; owner: personal.yaml (b), Claude/Codex login, tailscale up, SKIP_HOOKS (d); (e) open). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026 | 2026-11-15 |
+| [T-0047: WSL2 on NixOS-WSL, desktop-first (feature)](active/T-0047-nixos-wsl/ticket.md) | done, pending human (WSL live and accepted at df66cec1, 2026-12-24; owner: Claude/Codex login, tailscale up, SKIP_HOOKS (d); (e) open). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026 | 2026-11-15 |
 | [T-0051: Git hooks must work on Windows end to end (bug)](active/T-0051-windows-git-hooks/ticket.md) | done, pending human (F1/F3/F4 fixed on main e9549bf, db6caaf, 7c9a002, 3dada49; Windows checks AC-1,3,4,5 open; AC-3 now applies at push) | 2026-11-15 |
 | [T-0052: Claude Code status line on native Windows (feature)](active/T-0052-windows-claude-statusline/ticket.md) | done, pending human (on main 5533fdc, 846f7dc; owner: T6 real run and H1 visual check in Windows Terminal; T3-T5 review open) | 2026-11-15 |
 | [T-0056: Remove the DeepSeek harness and its remote access, for now (chore)](active/T-0056-remove-deepseek-harness/ticket.md) | done, pending human (removed on main e889726; live leftovers on the desktop: dsh-remote*, its unit, mise conf.d). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026 | 2026-11-16 |
@@ -90,14 +89,13 @@ Another ticket has to finish first.
 
 ## Not being worked on
 
-Open or proposed. T-0001 only groups other tickets, and T-0037 is partly replaced by T-0047.
+Open or proposed. T-0001 only groups other tickets.
 
 | Ticket | Status | Opened |
 |---|---|---|
 | [T-0001: Audit remediation program (umbrella)](active/T-0001-audit-remediation/ticket.md) | open (umbrella; open children T-0009, T-0010, T-0020, T-0025, T-0026; T-0011 archived 2026-11-21) | 2026-11 |
 | [T-0025: failure-prevention registry (feature)](active/T-0025-failure-prevention-registry/ticket.md) | not started (no registry, validator or skill on main) | 2026-11 |
 | [T-0036: WSL open/BROWSER in zsh and the bash fallback (bug)](active/T-0036-wsl-open-zsh-bash/ticket.md) | not started (zsh and bash still lack the WSL BROWSER=wsl-open block) | 2026-11 |
-| [T-0037: VS Code on WSL2: report a missing `code`, skip the extension installer (bug)](active/T-0037-vscode-on-wsl/ticket.md) | partly superseded by T-0047 (code check dropped); extension-installer skip on WSL built 2026-12-23, review and a real install pending | 2026-11 |
 | [T-0059: OpenCode OTel plugin: verify against a live session, redact at the source (bug)](active/T-0059-opencode-otel-plugin-verification/ticket.md) | open (verified 2026-11-21 from an external audit; owner to decide keep or remove) | 2026-11-21 |
 | [T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)](active/T-0060-github-date-userscript-modifier-clicks/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
 | [T-0092: Keep RestSift bundles out of source folders](active/T-0092-restsift-output-folder/ticket.md) | open (this repo now refuses such a file; the default in RestSift itself is not changed) | 2026-12-23 |
@@ -117,7 +115,6 @@ Open or proposed. T-0001 only groups other tickets, and T-0037 is partly replace
 
 | Ticket | Status | Opened |
 |---|---|---|
-| [T-0035: sys-readiness must not print ALL SET while TODO items remain (bug)](active/T-0035-readiness-todo-verdict/ticket.md) | done (verdict exit 3 for remaining TODOs, 2026-11-21); archive after the next WSL run confirms it | 2026-11 |
 | [T-0038: Colima darwin-only; confirm the Docker Compose plugin (bug)](active/T-0038-colima-darwin-only/ticket.md) | done (colima macOS-only, ~/.colima ignored on Linux/WSL, compose ships with docker; 2026-11-21); archive | 2026-11 |
 | [T-0062: Canonical project context pages are still unfilled templates (docs)](active/T-0062-fill-canonical-project-context/ticket.md) | done (the four overview pages are filled; a test keeps them so) | 2026-11-21 |
 

@@ -194,7 +194,7 @@ flowchart TD
   - Depends: S3-2. Covers: AC-WSL. Risk: medium (shared with T-0010). Review: yes, reviewer pass before its commit.
   - Verify: full bats; D7.
 
-- [ ] **S3-4** Git editor (desktop)
+- [ ] **S3-4** Git editor (desktop; also WSL without `code`, from T-0037: `git commit` without `-m` then has no editor, and readiness does not say so)
   - Files: `home/dot_gitconfig.tmpl:306`, `tests/bash/gitconfig-template.bats` (5 renders; neovim still declared in dev.nix).
   - Depends: S3-3. Covers: AC-WSL, AC-NEG. Risk: low. Review: yes, reviewer pass before its commit.
   - Verify: that bats file; `chezmoi diff`; D7 (`git config core.editor` = `code --wait` on the desktop).

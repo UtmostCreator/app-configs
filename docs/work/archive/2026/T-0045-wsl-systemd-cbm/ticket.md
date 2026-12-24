@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0045
   kind: ticket
-  status: in_progress
+  status: closed
   summary: "WSL: systemd requirement and codebase-memory-mcp units (bug)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0045: WSL: systemd requirement and codebase-memory-mcp units (bug)
 
-Status: in progress ((a) update-all systemd check fixed 2026-11-21; (c) decided 2026-12-23: the install preflight fails without systemd, built, review pending; (d) decided 2026-12-23: keep the CBM units for now)
+Status: closed (2026-12-24: (a), (b) and (c) built and reviewed, (d) keep the CBM units; accepted live on NixOS-WSL)
 Wave: 2
 Depends on: none to start. T-0035 (exit 3) is useful for the readiness verdict.
 Blocks: T-0039 (docs), T-0040 steps 7, 10 and 12 (by option, see Order)
@@ -48,8 +48,8 @@ The `wsl` and `linux-cli` profiles enable systemd user units (the codebase-memor
 ## Decision / Options
 - (a) sys-update's failed-units check first tests `systemctl --user is-system-running` and reports "systemd user manager not running" instead of printing a false green. Recommended; small and local.
 - (b) sys-readiness flags an inactive or failed CBM UI unit on hosts where systemd is PID 1, and prints a TODO on WSL when systemd is off (the wsl-check TODO exists; confirm it reaches the verdict via T-0035).
-- (c) An install preflight on wsl warns, or fails, before the Nix install when systemd is not PID 1. OPEN: warn or fail (see Open questions). Recommendation: fail on wsl with the fix text, because the Nix installer and every timer depend on it; unverified.
-- (d) Whether the CBM UI, health and updater units stay on wsl and linux-cli or are gated off. OPEN. Recommendation: keep them and document them (T-0039); gating needs a separate Nix change and baseline re-record.
+- (c) An install preflight on wsl warns, or fails, before the Nix install when systemd is not PID 1. **Decided 2026-12-23: fail.** Recommendation: fail on wsl with the fix text, because the Nix installer and every timer depend on it; unverified.
+- (d) Whether the CBM UI, health and updater units stay on wsl and linux-cli or are gated off. Recommendation: keep them and document them (T-0039); gating needs a separate Nix change and baseline re-record. **Decided 2026-12-23: keep them for now.**
 - (e) Docs: the systemd requirement and CBM guidance go into setup.md under T-0039.
 
 ## Acceptance criteria
@@ -81,8 +81,8 @@ Slice 1 (branch fix/cbm-ui-allowed-root, 2026-11-16), reproduced on a fresh NixO
 - Real host (T-0040 step 10): `systemctl --user list-timers`, `systemctl --user status codebase-memory-mcp-ui`, `curl 127.0.0.1:9749`.
 
 ## Open questions
-- Warn or fail for the systemd preflight on wsl?
-- Keep or gate the CBM units on headless hosts (wsl, linux-cli)?
+- Answered 2026-12-23: the preflight on wsl fails.
+- Answered 2026-12-23: keep them for now.
 - Does WSL tolerate trailing comments in /etc/wsl.conf? (verify on a real host)
 - Is `CBM_ALLOWED_ROOT=$HOME/Projects` acceptable on WSL? The root is now created by the wrapper (slice 1); the repo clone outside the root (~/app-configs) is still open. Observe in T-0040 step 10b.
 - What does the Determinate Nix installer do without systemd?
@@ -94,3 +94,7 @@ Slice 1 (branch fix/cbm-ui-allowed-root, 2026-11-16), reproduced on a fresh NixO
 
 - 2026-11-21, option (a): the sys-update checks read `systemctl --user is-system-running`; offline, unknown or no bus reports "systemd user manager not running" (with the wsl.conf fix on WSL only) instead of "no failed units"; degraded still lists failed units. Four new update-all-apply.bats tests (the offline one failed on the old code); N-01's systemctl stub now prints `running`. Full bats suite run; independent review PASS WITH NOTES.
 - 2026-11-21 audit, UPDATE-01: ops/update-codebase-memory-mcp.sh commits before restart and health check on purpose, and a failed health check exits 1. Real gap: a failed `git commit` (line ~126) only warns, exits 0 and leaves the lock dirty, against its header (line 11).
+- 2026-12-24, closed after an independent review (PASS WITH NOTES). Option (c): `13fe9bd2`; the full Bash suite passed on `df66cec1`, which contains it. Review found a gap in AC2: with systemd as PID 1 but no user manager, the WSL check still said that services run. Fixed in `317349f0`; its test fails on the old script. Live results: [evidence](../../../active/T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md).
+  - Follow-up, low: in that same state `sys-update` still advises `systemd=true`, which is already set.
+  - Follow-up, low: under sudo the check can report a stopped user manager although yours runs; the two "refused without systemd" tests set no OSTYPE, so they need a Linux host.
+  - Follow-up: whether WSL accepts trailing comments in `/etc/wsl.conf`, and what the Determinate installer does without systemd, stay unknown.

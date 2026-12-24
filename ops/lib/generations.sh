@@ -22,6 +22,9 @@ GENERATIONS_MIN=3
 GENERATIONS_MIN_VERIFIED=2
 # The last verified version and three more (ADR-0063, Decision).
 GENERATIONS_KEEP_VERIFIED=4
+# After going back, those four can all be newer than the current one. So this many
+# of the newest verified ones before the current one stay too (T-0096 C1).
+GENERATIONS_KEEP_EARLIER_VERIFIED=2
 
 keep_file() { printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/app-configs/keep-generations"; }
 
@@ -32,8 +35,8 @@ real_dir() { (cd -P -- "$1" 2>/dev/null && pwd -P); }
 generations_plan() {
   local kind="$1" profile="$2" protected=" ${3:-} "
   local list="look at: ls -l ${2%/*}   and compare with: home-manager generations"
-  local fix lost
-  local base="${2##*/}" file link id target current missing=0 verified_kept=0 earlier=0
+  local fix lost dir
+  local base="${2##*/}" file link id target current verified_kept=0 earlier=0
   local kind_ word path note row run
   local -a ids=() records=()
   local -A at=() why=() word_of=()
@@ -59,12 +62,13 @@ generations_plan() {
   if [[ ! -L "$profile" ]]; then
     if (( PLAN_COUNT )) || [[ -e "$profile" ]]; then plan_fail "cannot tell which version is current: $profile" "$list"
     else PLAN_STATE=none; fi
-    return
+    [[ "$PLAN_STATE" == none ]] || return
+  else
+    current="$(readlink "$profile")"; current="${current##*/}"
+    if [[ "$current" != "$base"-*-link ]]; then plan_fail "cannot tell which version is current: $profile" "$list"; return; fi
+    current="${current#"$base"-}"; current="${current%-link}"
+    if [[ -z "${at[$current]:-}" ]]; then plan_fail "the current version $current is not in the list" "$list"; return; fi
   fi
-  current="$(readlink "$profile")"; current="${current##*/}"
-  if [[ "$current" != "$base"-*-link ]]; then plan_fail "cannot tell which version is current: $profile" "$list"; return; fi
-  current="${current#"$base"-}"; current="${current%-link}"
-  if [[ -z "${at[$current]:-}" ]]; then plan_fail "the current version $current is not in the list" "$list"; return; fi
 
   # 2. What a person recorded.
   if [[ -e "$file" || -L "$file" ]]; then
@@ -84,6 +88,10 @@ generations_plan() {
     fi
     if [[ "$word" == protected ]]; then protected+="$id "; else word_of[$id]=verified; fi
   done
+  if [[ "$PLAN_STATE" == none ]]; then
+    for id in $protected; do plan_fail "protected version $id is missing" "$lost"; return; done
+    return
+  fi
 
   # 3. Reasons to stay. The first reason is the one shown.
   why[$current]="current"
@@ -93,8 +101,11 @@ generations_plan() {
       [[ -e "$link" || -L "$link" ]] || continue
       path="$(real_dir "$link")"; row=""
       for id in "${ids[@]}"; do
-        [[ -n "$path" && "$(real_dir "${at[$id]}")" == "$path" ]] || continue
-        row=found; why[$id]="${why[$id]:-$run}"
+        # A specialisation is a second system inside a version.
+        for dir in "${at[$id]}" "${at[$id]}"/specialisation/*; do
+          [[ -n "$path" && "$(real_dir "$dir")" == "$path" ]] || continue
+          row=found; why[$id]="${why[$id]:-$run}"
+        done
       done
       [[ -n "$row" ]] || { plan_fail "the $run system is not in the list of versions" "normal after nixos-rebuild test; restart, or switch to a listed version, then run this again"; return; }
     done
@@ -105,13 +116,16 @@ generations_plan() {
   done
   if (( ${#word_of[@]} )); then
     while read -r id; do
-      if [[ -z "${at[$id]:-}" ]]; then missing=$id; continue; fi
-      # Only the oldest verified versions are ever removed here. So a missing
-      # one above another verified one was deleted by something else, unless
-      # the older one stays for its own reason.
-      if (( missing )) && [[ -z "${why[$id]:-}" ]]; then plan_fail "verified version $missing is missing" "$lost"; return; fi
+      # A verified version is only removed here while enough others stay. So any
+      # other missing one was deleted by something else (T-0096 C2).
+      if [[ -z "${at[$id]:-}" ]]; then
+        if (( verified_kept < GENERATIONS_KEEP_VERIFIED || (id < current && earlier < GENERATIONS_KEEP_EARLIER_VERIFIED) )); then
+          plan_fail "verified version $id is missing" "$lost"; return
+        fi
+        continue
+      fi
       if (( id < current )); then earlier=$((earlier + 1)); fi
-      if (( verified_kept < GENERATIONS_KEEP_VERIFIED )); then
+      if (( verified_kept < GENERATIONS_KEEP_VERIFIED || (id < current && earlier <= GENERATIONS_KEEP_EARLIER_VERIFIED) )); then
         verified_kept=$((verified_kept + 1)); why[$id]="${why[$id]:-verified}"
       fi
     done < <(printf '%s\n' "${!word_of[@]}" | sort -rn)
@@ -130,7 +144,7 @@ generations_plan() {
   # 4. Everything that stays must really be there.
   for id in "${!why[@]}"; do
     [[ -e "${at[$id]}" ]] || { plan_fail "the files of version $id are gone" "do not remove any version; check the store with: nix-store --verify"; return; }
-    if [[ "$kind" == system && "${why[$id]}" =~ ^(current|booted|running|protected|verified)$ ]] && ! boot_entry "$id"; then
+    if [[ "$kind" == system && "${why[$id]}" =~ ^(current|booted|running|protected|verified)$ ]] && ! boot_entry "$id" "${at[$id]}"; then
       plan_fail "version $id has no boot entry" "do not restart to test it; look at: sudo ls ${APP_CONFIGS_BOOT_DIR:-/boot}/loader/entries"; return
     fi
   done
@@ -149,14 +163,28 @@ generations_plan() {
   PLAN_SEEN+="current $current"$'\n'"$(printf '%s\n' "${records[@]}")"$'\n'"${PLAN_REMOVE[*]}"
 }
 
-boot_entries_readable() { [[ -r "${APP_CONFIGS_BOOT_DIR:-/boot}/loader/entries" ]]; }
-# True when the entry exists, or when this computer's entries cannot be read:
-# the caller reports that separately.
-boot_entry() {
+# Newer systemd-boot builders name an entry nixos-HASH.conf, so the version is
+# only inside the file. Older ones have the number in the name.
+boot_entries_readable() {
   local dir="${APP_CONFIGS_BOOT_DIR:-/boot}/loader/entries" f
+  [[ -r "$dir" ]] || return 1
+  for f in "$dir"/nixos-*.conf; do
+    [[ "$f" == *-generation-* || ! -e "$f" || -r "$f" ]] || return 1
+  done
+}
+# boot_entry ID STORE-PATH: true when the entry exists, or when this computer's
+# entries cannot be read: the caller reports that separately.
+boot_entry() {
+  local dir="${APP_CONFIGS_BOOT_DIR:-/boot}/loader/entries" f text
   boot_entries_readable || return 0
   for f in "$dir/nixos-generation-$1.conf" "$dir/nixos-generation-$1+"*.conf "$dir/nixos-generation-$1-"*.conf; do
     [[ -e "$f" ]] && return 0
+  done
+  for f in "$dir"/nixos-*.conf; do
+    [[ -f "$f" && -r "$f" ]] || continue
+    text=$'\n'"$(<"$f")"$'\n'
+    # The init path tells the version itself from one of its specialisations.
+    [[ "$text" == *$'\n'"version $1"$'\n'* && "$text" == *[[:space:]]"init=$2/init"[[:space:]]* ]] && return 0
   done
   return 1
 }

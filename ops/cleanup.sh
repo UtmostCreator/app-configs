@@ -10,7 +10,10 @@
 #   OLD VERSIONS (opt-in, --gc):
 #     - Removes Home Manager versions by number, never by age. It keeps the
 #       current one, the two before it, every newer one, the newest 3,
-#       protected ones and the last 4 verified ones (ADR-0063, ops/lib/generations.sh).
+#       protected ones, the last 4 verified ones, the last 2 verified ones before
+#       the current one, and the one that `sys-update rollback` returns to
+#       (ADR-0063, ops/lib/generations.sh).
+#     - Not as root: your record of versions to keep is in your own home folder.
 #     - It removes nothing unless two earlier versions are recorded as
 #       verified. You record them yourself, after you tested one, in
 #       ~/.config/app-configs/keep-generations:
@@ -94,6 +97,11 @@ source "$REPO_ROOT/ops/lib/preflight.sh"
 source "$REPO_ROOT/ops/lib/bounded.sh"
 # shellcheck source=ops/lib/generations.sh
 source "$REPO_ROOT/ops/lib/generations.sh"
+# shellcheck source=ops/lib/state-lock.sh
+source "$REPO_ROOT/ops/lib/state-lock.sh"
+if (( DO_GC )) && [[ "$(id -u)" == 0 ]]; then
+  printf '[cleanup] --gc does not run as root: your record of versions to keep is in your own home folder. Run it without sudo\n' >&2; exit 1
+fi
 # Test guard: an apply run under bats must use a scratch HOME. cleanup never
 # writes to the repository, so only HOME is checked.
 [[ "$MODE" == "apply" ]] && preflight_bats_guard cleanup "to apply" "$HOME"
@@ -284,19 +292,51 @@ CACHES
   log "No files deleted."
 }
 
+# protect_rollback: keep the version that `sys-update rollback` returns to. False
+# when there is a record of the last update that cannot be read.
+protect_rollback() {
+  local last meta id
+  last="$(sys_update_state_dir)/last-run"
+  [[ -e "$last" || -L "$last" ]] || return 0
+  meta="$(cat "$last" 2>/dev/null)" && [[ -r "$meta" ]] || return 1
+  id="$(sed -n 's/^hm_gen_before=//p' "$meta" | tail -n 1)"
+  # A version that is gone already must not block every later clean-up.
+  if [[ "$id" =~ ^[0-9]+$ && -L "$(hm_profile)-$id-link" ]]; then PROTECT_IDS+=("$id"); fi
+}
+
+# judge_again: another program may have changed something since the preview. Then
+# no version and no store file is removed, whichever list it was.
+judge_again() {
+  local changed=""
+  if [[ "$SYS_STATE" != fail ]]; then
+    generations_plan system "${NIX_STATE_DIR:-/nix/var/nix}/profiles/system"
+    if [[ "$PLAN_STATE" == fail || "$PLAN_SEEN" != "$SYS_SEEN" ]]; then changed=System; fi
+  fi
+  if (( HM_OK )); then
+    generations_plan home-manager "$(hm_profile)" "${PROTECT_IDS[*]}"
+    if [[ "$PLAN_STATE" == fail || "$PLAN_SEEN" != "$HM_SEEN" ]]; then changed="Home Manager"; fi
+  fi
+  [[ -n "$changed" ]] || return 0
+  GC_OK=0 HM_OK=0
+  FAILED+=("$changed versions changed after the preview; none was removed. Run it again")
+  return 1
+}
+
 FREE_BEFORE="$(store_free_kb)"
 HM_REMOVE=() HM_SEEN="" HM_OK=0 HINTED=0
 if [[ $DO_GC == 1 ]]; then
   [[ -z "${KEEP_DAYS+x}" ]] || warn "KEEP_DAYS is not used here: versions are kept by count, not by age"
   generations_plan system "${NIX_STATE_DIR:-/nix/var/nix}/profiles/system"
   show_plan System
+  SYS_STATE="$PLAN_STATE" SYS_SEEN="$PLAN_SEEN"
   if [[ "$PLAN_STATE" != none ]]; then
     printf 'This command never removes system versions.\n'
     if [[ "$(uname -s)" == Linux ]] && ! boot_entries_readable; then
       printf 'WARN  Boot entries were not checked: only root can read them, or there are none\n'
     fi
   fi
-  generations_plan home-manager "$(hm_profile)" "${PROTECT_IDS[*]}"
+  if protect_rollback; then generations_plan home-manager "$(hm_profile)" "${PROTECT_IDS[*]}"
+  else plan_fail "the record of the last sys-update cannot be read" "look at: $(sys_update_state_dir)/last-run"; fi
   show_plan "Home Manager"
   HM_REMOVE=("${PLAN_REMOVE[@]}"); HM_SEEN="$PLAN_SEEN" HM_OK=1
   [[ "$PLAN_STATE" != fail ]] || HM_OK=0
@@ -316,7 +356,7 @@ if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then
   if have mise || have npm; then todo+=("prune tool caches"); fi
   have nix && todo+=("link duplicate store files")
   if (( DO_GC )); then
-    have nix-collect-garbage && todo+=("delete unused store files")
+    (( GC_OK )) && have nix-collect-garbage && todo+=("delete unused store files")
     case ${#HM_REMOVE[@]} in
       0) ;;
       1) todo+=("remove 1 old Home Manager version for good: ${HM_REMOVE[0]}") ;;
@@ -331,7 +371,13 @@ if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then
   printf 'This will %s. Continue? [y/N] ' "$msg"
   read -r ans
   [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted: nothing was changed."; exit 1; }
+  if (( DO_GC )) && ! judge_again; then
+    printf '[cleanup:error] %s\nNothing was changed.\n' "${FAILED[${#FAILED[@]} - 1]}" >&2; exit 1
+  fi
 fi
+
+# Nix catches Ctrl-C and exits 1. Without this the run would go on and delete.
+[[ "$MODE" != apply ]] || trap 'exit 130' INT
 
 # ── SAFE tier ───────────────────────────────────────────────────────────────
 step "Optimise Nix store (hard-link duplicates; non-destructive)"
@@ -356,14 +402,7 @@ fi
 # ── Old versions (opt-in) ───────────────────────────────────────────────────
 if [[ $DO_GC == 1 ]]; then
   step "Old versions and unused store files"
-  if (( HM_OK )) && [[ "$MODE" == apply ]]; then
-    # Judge again: another program may have changed something since the preview.
-    generations_plan home-manager "$(hm_profile)" "${PROTECT_IDS[*]}"
-    if [[ "$PLAN_STATE" == fail || "$PLAN_SEEN" != "$HM_SEEN" ]]; then
-      GC_OK=0 HM_OK=0
-      FAILED+=("Home Manager versions changed after the preview; none was removed. Run it again")
-    fi
-  fi
+  if [[ "$MODE" == apply ]]; then judge_again || true; fi
   if (( HM_OK && ${#HM_REMOVE[@]} )); then
     failed_before=${#FAILED[@]}
     run nix-env --profile "$(hm_profile)" --delete-generations "${HM_REMOVE[@]}"

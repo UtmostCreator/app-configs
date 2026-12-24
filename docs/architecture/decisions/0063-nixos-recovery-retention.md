@@ -71,12 +71,17 @@ On 2026-12-23 the owner answered the proposed output by pasting a review. The ow
 | Any version newer than the current one | Stays: it may be the trial candidate |
 | Protected versions | Stay |
 | The last verified version and three more verified ones | Stay |
+| The two newest verified versions before the current one | Stay, also after going back, when the four above are all newer |
+| The version that `sys-update rollback` returns to | Stays. If that record cannot be read, nothing goes |
 | The current version and the two before it, and the newest three | Stay, but do not count as verified |
 | All others | Go, by exact number, when at least two earlier versions are verified |
 | Fewer than two earlier verified versions | Nothing goes |
 | The list, a record or the top folder of a kept version is missing or wrong, or something changed after the preview | Nothing goes, and no store files are collected |
 | A recorded, current, booted or running system has no boot entry, or the running system is not in the list | It is reported, and no store files are collected. Home Manager versions are still judged by their own list |
+| Started as root | Refused: the record of the person is in their own home folder |
 | `--yes` | Skips the question, not the checks |
+
+The rows about going back, the rollback record and root were added on 2026-12-24. The owner sent a pasted review as the answer to T-0096. It says: "The two newest tested generations, even after rolling back", "Generations referenced by active rollback or recovery records" and "If the protected set cannot be determined reliably, refuse destructive cleanup".
 
 A person records verified and protected versions in `~/.config/app-configs/keep-generations`, with the store path, so that a number cannot come to mean another version. No program writes this file. The file and its format are the agent's design; the owner has not confirmed them yet. Boot entries are checked only when they can be read, which needs root. The check looks at the top folder of a version, not at every file it uses. System and Home Manager versions are judged apart. On `linux-niri`, the installed `sys-cleanup` refuses `--gc`. **System versions are only shown, never removed**, because that needs root and also changes the boot menu.
 

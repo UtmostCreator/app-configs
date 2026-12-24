@@ -103,6 +103,11 @@ nix-collect-garbage " ]
 }
 
 @test "--dry-run wins over --apply and --gc in either order: nothing runs and nothing is asked" {
+  # The version that the last line protects must exist.
+  local profiles="$HOME/.local/state/nix/profiles"
+  mkdir -p "$profiles" "$BATS_TEST_TMPDIR/version"
+  ln -s "$BATS_TEST_TMPDIR/version" "$profiles/home-manager-8-link"
+  ln -s home-manager-8-link "$profiles/home-manager"
   for args in '--apply --dry-run' '--dry-run --apply' '--apply --gc --dry-run' \
     '--apply --yes --gc --dry-run' '--dry-run --apply --gc --protect-hm-generation 8'; do
     : > "$STUB_LOG"

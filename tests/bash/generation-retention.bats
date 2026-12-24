@@ -388,3 +388,186 @@ changes() {
   says "KEEP_DAYS is not used"
   [ "$(left "$HM")" = "117 120 121 122 " ]
 }
+
+# Nix catches Ctrl-C itself and exits 1, so Bash alone would go on.
+@test "Ctrl-C while the store is optimised stops the run: no version is removed" {
+  six
+  # bats -j starts tests with Ctrl-C ignored; Bash cannot trap an ignored signal.
+  export CHANGE='kill -INT "$PPID"; exit 1'
+  run env --default-signal=INT PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/cleanup.sh" --gc --apply --yes </dev/null
+  [ "$status" -eq 130 ] || { echo "status $status"; echo "$output"; return 1; }
+  grep -qx 'nix store optimise' "$STUB_LOG"
+  [ "$(left "$HM")" = "117 118 119 120 121 122 " ]
+  nothing_removed; no_gc
+}
+
+@test "a version protected for one run only does not block the next run" {
+  versions "$HM" 12 1 2 3 4 5 6 7 8 9 10 11 12
+  for id in 1 2 3 4 5 6; do record home-manager $id verified; done
+  gc --apply --yes --protect-hm-generation 1
+  [ "$(left "$HM")" = "1 3 4 5 6 10 11 12 " ]
+  gc --apply --yes
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(left "$HM")" = "3 4 5 6 10 11 12 " ]
+}
+
+@test "refused: every version is gone, also the protected one" {
+  refuses 'rm "$HM" "$HM"-*-link' 'protected version 117 is missing' 'keep-generations'
+}
+
+@test "the question names store files only when they will be deleted" {
+  six
+  gc --apply
+  says "delete unused store files"
+  rm "$HM-117-link"
+  gc --apply
+  [ "$status" -eq 1 ]
+  says "Unused store files stay too."
+  says "This will prune tool caches and link duplicate store files. Continue? [y/N]"
+}
+
+# A specialisation is a second system inside a version, with its own files.
+@test "a computer started from a specialisation is running a listed version" {
+  six
+  versions "$SYS" 20 17 18 19 20
+  mkdir -p "$T/store/nvidia" "$T/store/system-17/specialisation"
+  ln -s "$T/store/nvidia" "$T/store/system-17/specialisation/nvidia-open"
+  ln -s "$T/store/nvidia" "$APP_CONFIGS_RUN_DIR/booted-system"
+  ln -s "$T/store/nvidia" "$APP_CONFIGS_RUN_DIR/current-system"
+  gc --apply --yes
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  says "KEEP    17  booted"
+  grep -qx 'nix-collect-garbage ' "$STUB_LOG"
+}
+
+# entry FILE ID INIT-FOLDER: a boot entry as the systemd-boot builder of the
+# locked nixpkgs writes it. The number is only inside the file.
+entry() {
+  mkdir -p "$APP_CONFIGS_BOOT_DIR/loader/entries"
+  printf 'title NixOS (Generation %s made up)\nversion %s\nlinux /EFI/nixos/k.efi\noptions init=%s/init quiet\nsort-key nixos\n' \
+    "$2" "$2" "$3" >"$APP_CONFIGS_BOOT_DIR/loader/entries/$1"
+}
+three_systems() {
+  versions "$SYS" 20 17 18 19 20
+  record system 17 protected; record system 18 verified; record system 19 verified
+  entry nixos-aa.conf 18 "$T/store/system-18"
+  entry nixos-bb+3.conf 19 "$T/store/system-19"
+  entry nixos-cc+2-1.conf 20 "$T/store/system-20"
+}
+
+@test "a boot entry named by a hash is found by the version inside it" {
+  three_systems
+  entry nixos-dd.conf 17 "$T/store/system-17"
+  gc --apply --yes
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  says "KEEP    17  protected"
+  grep -qx 'nix-collect-garbage ' "$STUB_LOG"
+}
+
+@test "a hash-named boot entry of another version, or of a specialisation only, is not enough" {
+  three_systems
+  entry nixos-dd.conf 170 "$T/store/system-170"
+  entry nixos-ee.conf 17 "$T/store/other"
+  gc --apply --yes
+  [ "$status" -eq 1 ]
+  says "FAIL  System: version 17 has no boot entry"
+  no_gc
+}
+
+@test "hash-named boot entries that can be listed but not read are not called missing" {
+  [ "$(id -u)" -ne 0 ] || skip "root can read every file"
+  three_systems
+  entry nixos-dd.conf 17 "$T/store/system-17"
+  chmod 000 "$APP_CONFIGS_BOOT_DIR"/loader/entries/*
+  gc
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  says "WARN  Boot entries were not checked"
+}
+
+@test "refused: a version protected by a flag or the environment, while there are no versions" {
+  gc --apply --yes --protect-hm-generation 117
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  says "protected version 117 is missing"
+  no_gc
+  PROTECT_HM_GENERATIONS=117 gc --apply --yes
+  [ "$status" -eq 1 ]
+  no_gc
+}
+
+@test "refused, also with --yes: a protected system version disappears after the preview" {
+  six
+  versions "$SYS" 20 17 18 19 20
+  record system 17 protected
+  export SYS CHANGE='rm "$SYS-17-link"'
+  gc --apply --yes
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  says "System versions changed after the preview"
+  no_gc
+  nothing_removed   # not the Home Manager versions either
+}
+
+@test "refused: a system version changes while the question waits -> nothing at all is run" {
+  six
+  versions "$SYS" 20 18 19 20
+  answer_late() { until grep -q 'Continue?' "$T/out"; do sleep 0.02; done; rm "$SYS-18-link"; echo y; }
+  : >"$T/out"
+  run timeout 20 env PATH="$STUBS:$PATH" bash -c 'bash "$1" --gc --apply >"$2" 2>&1' _ "$REPO_ROOT/ops/cleanup.sh" "$T/out" < <(answer_late)
+  [ "$status" -eq 1 ]
+  output="$(<"$T/out")"
+  says "System versions changed after the preview"
+  nothing_removed; no_gc
+  run grep -E 'optimise|cache' "$STUB_LOG"
+  [ "$status" -eq 1 ]
+}
+
+# After going back to 8: the newest four verified ones are all newer than 8.
+@test "after going back, the two newest verified versions before the current one stay as well" {
+  versions "$HM" 8 1 2 3 4 5 6 7 8 9 10 11 12
+  for id in 1 2 3 9 10 11 12; do record home-manager $id verified; done
+  gc --apply --yes
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(left "$HM")" = "2 3 6 7 8 9 10 11 12 " ]
+}
+
+@test "refused: any recorded verified version is lost, also the oldest" {
+  versions "$HM" 122 117 118 119 120 121 122
+  record home-manager 121 verified; record home-manager 120 verified; record home-manager 118 verified
+  rm "$HM-118-link"
+  gc --apply --yes
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  says "verified version 118 is missing"
+  nothing_removed; no_gc
+}
+
+# last_update GENERATION: the record that "sys-update rollback" would use.
+last_update() {
+  local dir="$HOME/.local/state/sys-update"
+  mkdir -p "$dir/runs"
+  echo "hm_gen_before=$1" >"$dir/runs/a.meta"
+  echo "$dir/runs/a.meta" >"$dir/last-run"
+}
+
+@test "the version that sys-update rollback returns to stays" {
+  six; last_update 118
+  gc --apply --yes
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(left "$HM")" = "117 118 120 121 122 " ]
+}
+
+@test "refused: the record for sys-update rollback cannot be read" {
+  six; last_update 118
+  rm "$HOME/.local/state/sys-update/runs/a.meta"
+  gc --apply --yes
+  [ "$status" -eq 1 ]
+  says "the record of the last sys-update cannot be read"
+  nothing_removed; no_gc
+}
+
+@test "refused as root: the list of versions to keep is in the person's own home" {
+  six
+  printf '#!/usr/bin/env bash\n[ "$1" != -u ] || echo 0\n' >"$STUBS/id"; chmod +x "$STUBS/id"
+  gc --apply --yes
+  [ "$status" -eq 1 ]
+  says "without sudo"
+  [ ! -s "$STUB_LOG" ]
+}

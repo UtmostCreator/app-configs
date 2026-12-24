@@ -2,7 +2,7 @@
 """Save what each Bats run did, and show an overview of the tests.
 
   test-runs.py start  --commit C --complete 0|1   print the id of the run
-  test-runs.py finish ID --status N --seconds N [--report report.xml]
+  test-runs.py finish ID --status N [--performance WORD] --seconds N [--report report.xml]
   test-runs.py overview [REPO]
 
 ops/run-bats.sh calls start and finish. The files are one JSON file per run,
@@ -79,7 +79,7 @@ def read_report(report):
 def finish(args):
     path = args.dir / f"{args.id}.json"
     data = json.loads(path.read_text(encoding="utf-8"))
-    data.update(finished=True, status=args.status, seconds=args.seconds,
+    data.update(finished=True, status=args.status, performance=args.performance, seconds=args.seconds,
                 tests=read_report(args.report) if args.report else [])
     write(path, data)
 
@@ -144,6 +144,8 @@ def overview(args):
         last = complete[-1]
         word, detail = verdict(last)
         print(f"{word}  last complete run: {detail} ({last['when']}, commit {last['commit']}, {last['platform']})")
+        if last.get("performance"):
+            print(f"  performance: {last['performance']}")
         passed = [run for run in complete if verdict(run)[0] == "PASS"]
         if word != "PASS":
             print(f"  last one that passed: {passed[-1]['when']}, commit {passed[-1]['commit']}" if passed
@@ -198,6 +200,7 @@ def main():
     end = commands.add_parser("finish")
     end.add_argument("id")
     end.add_argument("--status", type=int, required=True)
+    end.add_argument("--performance", default="")
     end.add_argument("--seconds", type=int, required=True)
     end.add_argument("--report", type=Path)
     show = commands.add_parser("overview")

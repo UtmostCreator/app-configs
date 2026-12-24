@@ -4,6 +4,9 @@
 A test over its limit is timed once more, alone, when --retime is given: other
 tests running beside it can make a fast test look slow. It passes only when that
 second run finishes, passes the test and stays within the limit.
+
+Exit codes: 0 nothing slow, 1 a test is too slow or could not be timed, 3 tests
+are over their limit, but other programs used too much of the processor to judge.
 """
 
 import argparse
@@ -19,6 +22,8 @@ import xml.etree.ElementTree as ET
 
 LIMIT_MS = 1000
 MAX_LIMIT_MS = 60000
+# From this share of the processor on, used by others, a slow test proves nothing.
+BUSY_PERCENT = 25
 
 
 def rows(path, counts, what):
@@ -56,6 +61,30 @@ def read_cases(report):
         if not ms.is_finite() or ms < 0:
             raise ValueError(f"{suite}: invalid duration for {case.attrib['name']}")
         yield suite, case.attrib["name"], ms, case
+
+
+def processor_times():
+    """(all, idle) since the start of the computer, or None where Linux does not tell."""
+    try:
+        with open("/proc/stat", encoding="ascii") as stat:
+            fields = [int(field) for field in stat.readline().split()[1:9]]
+        return sum(fields), fields[3] + fields[4]
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def busy_percent(before, after):
+    """The share of the processor that other programs used between two readings."""
+    given = os.environ.get("APP_CONFIGS_TEST_BUSY", "")
+    if given.isdigit():
+        return int(given)
+    cores = os.cpu_count() or 1
+    if before and after and after[0] > before[0]:
+        used = 1 - (after[1] - before[1]) / (after[0] - before[0])
+    else:
+        used = os.getloadavg()[0] / cores
+    # The test that is timed uses about one core itself.
+    return max(0, min(100, round(100 * (used - 1 / cores))))
 
 
 def time_alone(suite, names, folders, out, seconds):
@@ -137,7 +166,9 @@ def main():
     slow.sort(reverse=True)
 
     alone = {}
+    busy = 0
     if slow and args.retime:
+        before = processor_times()
         print(f"[test:timing] {len(slow)} slow; timing each again, alone", flush=True)
         by_suite = {}
         for _ms, suite, name, _limit in slow:
@@ -146,8 +177,9 @@ def main():
             for name, result in time_alone(suite, names, args.folder, args.retime / suite,
                                            args.retime_seconds).items():
                 alone[suite, name] = result
+        busy = busy_percent(before, processor_times())
 
-    failed = False
+    failed, over = False, 0
     # ops/summarize-bats.py reads the "exceeds" lines: change both together.
     for ms, suite, name, limit in slow:
         text, bad = f"{float(ms):g} ms", True
@@ -155,12 +187,19 @@ def main():
             second, problem = alone[suite, name]
             text += " in the full run, " + (f"not timed alone ({problem})" if problem else f"{float(second):g} ms alone")
             bad = bool(problem) or second > limit
+            if bad and not problem and busy >= BUSY_PERCENT:
+                over += 1
+                print(f"[test:timing] {text}, over {limit} ms, not judged — {suite}: {name}", file=sys.stderr)
+                continue
         failed |= bad
         verdict = f", exceeds {limit} ms" if bad else f", within {limit} ms"
         print(f"[test:timing] {text}{verdict} — {suite}: {name}", file=sys.stderr)
     if args.suite_seconds is not None and args.baseline:
         report_suite(args)
-    return int(failed)
+    if over:
+        print(f"[test:timing] WARN  performance not judged: {over} test{'s' if over > 1 else ''} over the time limit, but other "
+              f"programs used {busy} % of the processor; run it again on a quiet computer", file=sys.stderr)
+    return 1 if failed else 3 if over else 0
 
 
 if __name__ == "__main__":

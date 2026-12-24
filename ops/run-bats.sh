@@ -24,6 +24,10 @@
 # otherwise start in alphabetical order, and a slow file that starts last
 # decides the wall time. Refresh the list from `bats --report-formatter junit`
 # or a timed run of the file alone when a file's cost changes.
+#
+# Three results, kept apart: a test failed (exit 1), the run hung and was stopped
+# after RUN_BATS_LIMIT seconds (default 1800, exit 124), or a test was too slow
+# (exit 1; only a warning when other programs keep the processor busy).
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -278,16 +282,34 @@ if [[ -n "$timings_dir" && -z "$nested" && "${OSTYPE:-}" != darwin* ]]; then
     run_id="$(python3 -I ops/test-runs.py --dir "$runs_dir" start --commit "$commit" --complete "$whole")" \
         || echo "[test:bash] this run is not saved for the overview" >&2
 fi
+limit="${RUN_BATS_LIMIT:-1800}"
+[[ "$limit" =~ ^[0-9]*\.?[0-9]*[1-9][0-9]*$ ]] || { echo "[test:bash] RUN_BATS_LIMIT must be a number of seconds." >&2; exit 2; }
+unset RUN_BATS_LIMIT
 suite_started=$SECONDS
-bats "${args[@]}" "$@" "${timing_args[@]}" || status=$?
+# Not BATS_TEST_TIMEOUT: with bats 1.14 every failed test then takes the whole limit.
+if command -v timeout >/dev/null 2>&1; then
+    set -m   # its own process group, in which Ctrl-C keeps its normal meaning for the tests
+    timeout -k 5 "$limit" bats "${args[@]}" "$@" "${timing_args[@]}" </dev/null &
+    suite_pid=$!
+    set +m
+    trap 'kill -TERM "$suite_pid" 2>/dev/null || true; wait "$suite_pid" || true; exit 130' INT TERM HUP
+    wait "$suite_pid" || status=$?
+    trap - INT TERM HUP
+else
+    bats "${args[@]}" "$@" "${timing_args[@]}" || status=$?
+fi
 suite_seconds=$((SECONDS - suite_started))
+if [[ "$status" == 124 ]]; then
+    echo "[test:bash] stopped after $limit s: a test hangs, or this computer is too slow" >&2
+    echo "[test:bash] find it with: BATS_TEST_TIMEOUT=60 bats FILE" >&2
+fi
 bats_status="$status"
 report=""
 if [[ -n "$timings_dir" && -f "$timings_dir/report.xml" && ! "$timings_dir/report.xml" -ot "$started" ]]; then
     report="$timings_dir/report.xml"
 fi
 
-timing_status=0
+timing_status=0 performance="not checked"
 if [[ "$profile" == 1 && -n "$timings_dir" && "$status" == 0 ]]; then
     retime_args=(--retime "$scratch/retime")
     for file in "${files[@]}"; do
@@ -303,6 +325,11 @@ if [[ "$profile" == 1 && -n "$timings_dir" && "$status" == 0 ]]; then
     # printf, not cat: the script also runs with a near-empty PATH.
     printf '%s' "$(<"$scratch/timing.log")" >&2
     if [[ -s "$scratch/timing.log" ]]; then printf '\n' >&2; fi
+    case "$timing_status" in
+        0) performance=ok ;;
+        3) performance="not judged" timing_status=0 ;;   # a busy computer: a warning, not a failure
+        *) performance=slow ;;
+    esac
     status="$timing_status"
 fi
 also=()
@@ -361,7 +388,10 @@ if (( status != 0 )); then
     fi
 fi
 if [[ -n "$run_id" ]]; then
-    saved=(--status "$status" --seconds "$suite_seconds")
+    # The result of the tests, without their speed.
+    tests_status="$bats_status"
+    if (( ${#also[@]} )); then tests_status="$status"; fi
+    saved=(--status "$tests_status" --performance "$performance" --seconds "$suite_seconds")
     [[ -z "$report" ]] || saved+=(--report "$report")
     python3 -I ops/test-runs.py --dir "$runs_dir" finish "$run_id" "${saved[@]}" \
         || echo "[test:bash] the result of this run is not saved for the overview" >&2

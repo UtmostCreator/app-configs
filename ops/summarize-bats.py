@@ -73,9 +73,10 @@ def tests_passed(args, report):
                     "  the run still counts as failed; see the message above"]
     if not slow:
         return ["FAIL  no test failed, but the run did", "  see the messages above"]
-    total = f" of {report[0]}" if report else ""
-    return [f"FAIL  no test failed, but {len(slow)}{total} tests ran over their time limit",
-            "  the run still counts as failed; the slow tests are listed above"] + listing(slow)[-1:]
+    total = f"all {report[0]} tests" if report else "the tests"
+    over = "1 test over its time limit" if len(slow) == 1 else f"{len(slow)} tests over their time limit"
+    return [f"OK    {total} passed", f"FAIL  performance: {over}",
+            "  the slow tests are listed above"] + listing(slow)[-1:]
 
 
 def main():

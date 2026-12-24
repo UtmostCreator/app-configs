@@ -74,6 +74,15 @@ saved() {
     [[ "$output" != *"PASS"* ]]
 }
 
+@test "test-runs: tests passed, speed did not -> PASS, and the speed on its own line" {
+    id="$(runs start --commit abc1234 --complete 1 --repo "$T")"
+    report 0.5 '' >"$BATS_TEST_TMPDIR/r.xml"
+    runs finish "$id" --status 0 --performance slow --seconds 5 --report "$BATS_TEST_TMPDIR/r.xml"
+    run runs overview "$T"
+    [[ "$output" == *"PASS  last complete run"* ]]
+    [[ "$output" == *"performance: slow"* ]]
+}
+
 @test "test-runs: no test failed but the runner did -> FAIL with its exit code" {
     saved 1 1 0.5 ''
     run runs overview "$T"

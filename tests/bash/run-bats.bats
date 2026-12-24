@@ -14,6 +14,7 @@ setup() {
     unset RUN_BATS_START_FROM RUN_BATS_TIMINGS_DIR
     unset APP_CONFIGS_TEST_SCRATCH APP_CONFIGS_TEST_REAL_HOME
     export RUN_BATS_PROFILE=0
+    export APP_CONFIGS_TEST_BUSY=0   # judge speed as on a quiet computer
     export APP_CONFIGS_TEST_SANDBOXED=1
     local t
     for t in bash env dirname mktemp mkdir chmod rm; do
@@ -329,6 +330,64 @@ alone_xml() { printf 'printf %%s '\''<testsuite><testcase classname="fixture.bat
     [[ "$output" == *"1265 ms in the full run, 1133 ms alone, exceeds 1000 ms — fixture.bats: busy case (a|b)"* ]]
 }
 
+@test "retiming: still slow alone while other programs use the processor -> not judged, exit 3" {
+    APP_CONFIGS_TEST_BUSY=57 retime "$(alone_xml 1.133)"
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"1133 ms alone, over 1000 ms, not judged — fixture.bats: busy case (a|b)"* ]]
+    [[ "$output" == *"WARN"*"57 %"* ]]
+    # A test that fails alone is no question of speed.
+    rm -r "$BATS_TEST_TMPDIR/retime/again"
+    APP_CONFIGS_TEST_BUSY=57 retime "$(alone_xml 0.1 '<failure/>'); exit 1"
+    [ "$status" -eq 1 ]
+}
+
+@test "run-bats: slow tests on a busy computer -> exit 0 with a warning, on a quiet one -> exit 1; saved apart from the test result" {
+    local fake="$BATS_TEST_TMPDIR/repo" home="$BATS_TEST_TMPDIR/home" d
+    mkdir -p "$fake/ops" "$fake/tests/bash" "$fake/tests/lib" "$fake/ops/projects/logging/test" "$home"
+    cp "$REPO_ROOT"/ops/{run-bats.sh,check-bats-timings.py,summarize-bats.py,test-runs.py} "$fake/ops/"
+    cp "$REPO_ROOT"/tests/lib/*.{sh,bash} "$fake/tests/lib/"
+    cp "$REPO_ROOT/tests/bash-suite-baseline.tsv" "$fake/tests/"; : >"$fake/tests/bash-timing-exceptions.tsv"
+    printf '%s\n' '@test "slow" { true; }' >"$fake/tests/bash/a.bats"
+    # Stands in for bats: each run reports 1.5 s for the test.
+    stub bats 'while (( $# )); do [[ "$1" != --output ]] || out="$2"; shift; done
+printf "%s" "<testsuite><testcase classname=\"a.bats\" name=\"slow\" time=\"1.5\"/></testsuite>" >"$out/report.xml"'
+    d="$home/.local/state/app-configs/test-runs"
+    go() { env -u APP_CONFIGS_TEST_MODE -u BATS_TEST_TMPDIR HOME="$home" PATH="$STUB:$PATH" RUN_BATS_PROFILE=1 RUN_BATS_JOBS=1 bash "$fake/ops/run-bats.sh" tests/bash/a.bats; }
+    APP_CONFIGS_TEST_BUSY=57 run go
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"WARN"*"not judged"* ]]
+    run go
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"OK    all 1 tests passed"*"FAIL  performance: 1 test over its time limit"* ]] || { echo "$output"; return 1; }
+    [ "$(cat "$d"/*.json | jq -r '[.status, .performance] | @csv' | sort)" = $'0,"not judged"\n0,"slow"' ]
+}
+
+@test "run-bats: a run that hangs is stopped with its children, and is a failure of the tests" {
+    printf '%s\n' '@test "hangs" { sleep 30 & echo $! >"$CHILD"; wait; }' >"$BATS_TEST_TMPDIR/h.bats"
+    export CHILD="$BATS_TEST_TMPDIR/child"
+    run env RUN_BATS_LIMIT=0.5 timeout 15 bash "$SCRIPT" "$BATS_TEST_TMPDIR/h.bats"
+    [ "$status" -eq 124 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"stopped after 0.5 s"* ]]
+    run kill -0 "$(cat "$CHILD")"
+    [ "$status" -ne 0 ]
+}
+
+@test "run-bats: Ctrl-C ends the run and its tests at once" {
+    printf '%s\n' '@test "hangs" { sleep 30 & echo $! >"$CHILD"; wait; }' >"$BATS_TEST_TMPDIR/h.bats"
+    export CHILD="$BATS_TEST_TMPDIR/child"
+    # Python starts it with Ctrl-C at its default, as a terminal does.
+    run timeout 15 python3 -c '
+import os, signal, subprocess, sys, time
+signal.signal(signal.SIGINT, signal.default_int_handler)
+run = subprocess.Popen(["bash", *sys.argv[1:]])
+while not (os.path.exists(os.environ["CHILD"]) and os.path.getsize(os.environ["CHILD"])): time.sleep(0.02)
+run.send_signal(signal.SIGINT)
+sys.exit(run.wait(timeout=8))' "$SCRIPT" "$BATS_TEST_TMPDIR/h.bats"
+    [ "$status" -eq 130 ] || { echo "$status: $output"; return 1; }
+    run kill -0 "$(cat "$CHILD")"
+    [ "$status" -ne 0 ]
+}
+
 @test "retiming: a test that fails or is skipped alone never counts as fast" {
     retime "$(alone_xml 0.1 '<failure/>'); exit 1"
     [ "$status" -eq 1 ]
@@ -569,8 +628,8 @@ summary_run() {
     summary_run
     [ "$status" -eq 1 ]
     local n=${#lines[@]}
-    [ "${lines[n-3]}" = "FAIL  no test failed, but 2 of 3 tests ran over their time limit" ]
-    [ "${lines[n-2]}" = "  the run still counts as failed; the slow tests are listed above" ]
+    [ "${lines[n-3]}" = "FAIL  performance: 2 tests over their time limit" ]
+    [ "${lines[n-2]}" = "  the slow tests are listed above" ]
     [ "${lines[n-1]}" = "  run: bash ops/run-bats.sh -f '^(slow two|slow one)\$'" ]
 }
 
@@ -600,26 +659,34 @@ summary_run() {
     [[ "$output" != *"tests"*"of"* ]]
 }
 
-@test "run-bats: a whole run and a run of one file -> both saved, only the whole one counts as complete; a nested run is not saved" {
-    local fake="$BATS_TEST_TMPDIR/repo" home="$BATS_TEST_TMPDIR/home" d
+# saved_runs: a small repository with the runner; its saved runs go to $d.
+saved_runs() {
+    fake="$BATS_TEST_TMPDIR/repo" home="$BATS_TEST_TMPDIR/home" d="$BATS_TEST_TMPDIR/home/.local/state/app-configs/test-runs"
     mkdir -p "$fake/ops" "$fake/tests/bash" "$fake/tests/lib" "$fake/ops/projects/logging/test" "$home"
     cp "$REPO_ROOT"/ops/{run-bats.sh,check-bats-timings.py,summarize-bats.py,test-runs.py} "$fake/ops/"
     cp "$REPO_ROOT"/tests/lib/*.{sh,bash} "$fake/tests/lib/"
     cp "$REPO_ROOT/tests/bash-suite-baseline.tsv" "$fake/tests/"; : >"$fake/tests/bash-timing-exceptions.tsv"
     printf '%s\n' '@test "one" { true; }' >"$fake/tests/bash/a.bats"
     printf '%s\n' '@test "two" { echo shown; false; }' >"$fake/ops/projects/logging/test/b.bats"
+}
+
+@test "run-bats: a whole run and a run of one file -> both saved, only the whole one counts as complete" {
+    saved_runs
     go() { env -u APP_CONFIGS_TEST_MODE -u BATS_TEST_TMPDIR HOME="$home" RUN_BATS_PROFILE=1 RUN_BATS_JOBS=1 bash "$fake/ops/run-bats.sh" "$@"; }
     run go
     [ "$status" -eq 1 ]
     run go tests/bash/a.bats
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    d="$home/.local/state/app-configs/test-runs"
     [ "$(cat "$d"/*.json | jq -r '[.complete, .finished, .status, (.tests | length)] | @csv')" = $'true,true,1,2\nfalse,true,0,1' ]
+}
+
+@test "run-bats: a runner that a test starts -> its run is not saved" {
+    saved_runs
     run env HOME="$home" APP_CONFIGS_TEST_MODE=isolated RUN_BATS_PROFILE=1 RUN_BATS_JOBS=1 bash "$fake/ops/run-bats.sh" tests/bash/a.bats
     [ "$status" -eq 0 ]
-    [ "$(ls "$d" | wc -l)" -eq 2 ]
+    [ ! -e "$d" ]
     # Bats started by hand sets no test mode.
     run env -u APP_CONFIGS_TEST_MODE HOME="$home" RUN_BATS_PROFILE=1 RUN_BATS_JOBS=1 bash "$fake/ops/run-bats.sh" tests/bash/a.bats
     [ "$status" -eq 0 ]
-    [ "$(ls "$d" | wc -l)" -eq 2 ]
+    [ ! -e "$d" ]
 }

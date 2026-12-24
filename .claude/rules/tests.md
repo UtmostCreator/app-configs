@@ -30,6 +30,8 @@ Read its "Naming a test" section before you add a test.
 - Answer "yes" in a test of a refusal, and pass `--apply`. Otherwise it passes because nobody agreed.
 - In a contract test, plant the defect in a copy of the repo and prove the check finds it. Remove an allowlist entry once nothing needs it.
 - Keep each test under 1,000 ms. The runner times a slower one again, alone. If it is still slower on an idle machine, add a row to `tests/bash-timing-exceptions.tsv`: file, exact title, reason, limit in ms, measurement. Update that row when you rename the test.
+- Three results stay apart. A failed test and a run stopped by the limit for the whole run (`RUN_BATS_LIMIT`, 1800 s) are failures of the tests. A slow test is a failure of performance. When other programs use 25% or more of the processor, slowness is only a warning, "not judged": run it again on a quiet computer before you push.
+- Do not set `BATS_TEST_TIMEOUT` for the whole suite: with Bats 1.14 each failed test then takes the full limit.
 - Check what the user gets: the file, link, exit code or message. Check a call log only when the call is the risk: an apply before the yes, a `--force`, the order or the number of calls.
 - Use the real tool when it is fast and works in a temporary folder: Git, jq, files. Otherwise use a stub that answers as the real tool does, exit code included, and fails on a call it does not know. A stub proves nothing about the real tool, so say what still needs a real run.
 - Test the failure too: the tool is missing, fails or is interrupted. "Failed" must never look like "nothing found".

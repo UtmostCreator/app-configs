@@ -156,3 +156,77 @@ fn_of() {
     [ "$status" -eq 0 ]
     grep -Fxq 'opened --detached' "$LOG"
 }
+
+# ── stopping the frontend: only the process that is web-frontend ────────────
+
+# frontend_env: an app folder, and an lsof that reports $PORT_PID as the
+# listener. The working folder comes from the real process (/proc or lsof).
+frontend_env() {
+    export WS_HERD_ROOT_DIR="$BATS_TEST_TMPDIR/Herd" PORT_PID=
+    APP="$WS_HERD_ROOT_DIR/web-frontend"
+    PIDS="$HOME/.local/state/web-frontend"
+    mkdir -p "$APP" "$PIDS"
+    stub lsof 'case "$*" in
+  *iTCP*) [ -z "$PORT_PID" ] || echo "$PORT_PID" ;;
+  *) exec "'"$(command -v lsof)"'" "$@" ;;
+esac'
+}
+
+# start_in <folder>: a process that works there; its PID is in $CHILD.
+start_in() {
+    (cd "$1" && exec sleep 60) 3>&- &
+    CHILD=$!
+    local i
+    for i in $(seq 1 50); do
+        [ "$(ps -p "$CHILD" -o comm= 2>/dev/null)" = sleep ] && return 0
+        sleep 0.02
+    done
+    return 1
+}
+
+frontend_debug() { run env PATH="$STUBS:$PATH" bash "$WS/frontend/debug.sh" "$@"; }
+
+@test "frontend stop leaves another program on the port alone and names it" {
+    frontend_env
+    start_in "$BATS_TEST_TMPDIR"
+    PORT_PID=$CHILD frontend_debug stop
+    [ "$status" -eq 0 ]
+    kill -0 "$CHILD"
+    [[ "$output" == "Port 3000 is used by PID $CHILD (sleep 60), which is not web-frontend. Nothing was stopped." ]]
+    PORT_PID=$CHILD frontend_debug status
+    [[ "$output" == *"web-frontend is not running"*"which is not web-frontend."* ]]
+    PORT_PID=$CHILD frontend_debug start
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"web-frontend was not started."* ]]
+    kill "$CHILD"
+}
+
+@test "frontend stop leaves a program that got the saved PID alone" {
+    frontend_env
+    start_in "$BATS_TEST_TMPDIR"
+    echo "$CHILD" >"$PIDS/debug.pid"
+    frontend_debug stop
+    [ "$status" -eq 0 ]
+    kill -0 "$CHILD"
+    [ "$output" = "web-frontend is not running." ]
+    # The same, for a program that works in the app folder but started later.
+    kill "$CHILD"
+    start_in "$APP"
+    printf '%s\nanother start time\n' "$CHILD" >"$PIDS/debug.pid"
+    frontend_debug stop
+    kill -0 "$CHILD"
+    kill "$CHILD"
+}
+
+@test "frontend stop stops web-frontend, found by saved PID or by port" {
+    frontend_env
+    start_in "$APP"
+    echo "$CHILD" >"$PIDS/debug.pid"
+    frontend_debug stop
+    [ "$output" = "Stopped web-frontend (PID $CHILD)." ]
+    start_in "$APP"
+    PORT_PID=$CHILD frontend_debug stop
+    [ "$output" = "Stopped web-frontend (PID $CHILD)." ]
+    run ps -p "$CHILD" -o stat=
+    [[ -z "$output" || "$output" == Z* ]]
+}

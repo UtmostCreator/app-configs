@@ -573,6 +573,14 @@ rollback_repo_hint() {
   printf '    undo the restore:   git -C %q checkout HEAD -- %s\n' "$REPO_ROOT" "${ROLLBACK_RESTORED[*]}"
 }
 
+# restore_hint <snapshot>: how to put the dotfiles back by hand.
+restore_hint() {
+  ui_info "dotfiles" "not restored; the copies are in $1"
+  printf '  Restoring overwrites every later edit to these files. See which ones differ now:\n'
+  printf "    diff -rq %q %q | grep -v '^Only in'\n" "$1" "$HOME"
+  printf '  Then restore all of them: cp -a %q/. %q/\n' "$1" "$HOME"
+}
+
 do_rollback() {
   local last meta gen hm_path run_status host snapshot hm_profile darwin_path
   last="$STATE_DIR/last-run"
@@ -661,7 +669,7 @@ do_rollback() {
     # No automated darwin rollback: the previous system is only rooted by path.
     rollback_restore_files "$meta"
     ui_err "darwin" "not rolled back automatically; switch back by hand: sudo $darwin_path/activate"
-    [[ -n "$snapshot" && -d "$snapshot" ]] && ui_info "dotfiles" "restore with: cp -a $snapshot/. \$HOME/"
+    [[ -n "$snapshot" && -d "$snapshot" ]] && restore_hint "$snapshot"
     exit 1
   fi
 
@@ -735,7 +743,7 @@ do_rollback() {
   fi
 
   if [[ -n "$snapshot" && -d "$snapshot" ]]; then
-    ui_info "dotfiles" "restore with: cp -a $snapshot/. \$HOME/"
+    restore_hint "$snapshot"
   fi
 
   printf '\n'

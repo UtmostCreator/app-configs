@@ -29,6 +29,14 @@ updated_once() {
   [ "$(meta_value status)" = rolled-back ]
 }
 
+@test "a rollback says that restoring the dotfiles overwrites later edits, and how to compare first" {
+  updated_once
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  local snap; snap="$(meta_value snapshot_dir)"
+  [[ "$output" == *"Restoring overwrites every later edit"*"diff -rq $snap $HOME | grep -v '^Only in'"*"cp -a $snap/. $HOME/"* ]]
+}
+
 @test "S33: a rollback that cannot move the profile fails and keeps the lock" {
   updated_once
   export STUB_ACTIVATE_NO_RELINK=1

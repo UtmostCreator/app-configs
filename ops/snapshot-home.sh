@@ -120,7 +120,9 @@ done <<< "$MANAGED_LIST"
 
 log "Snapshot complete: $copied_count copied, $missing_count not present yet."
 log "Manifest: $MANIFEST"
-log "Restore with: cp -a $SNAPSHOT_DIR/. ~/"
+log "To restore later: this overwrites every later edit, so first see which files differ then:"
+log "  diff -rq $(printf %q "$SNAPSHOT_DIR") ~ | grep -v '^Only in'"
+log "  cp -a $(printf %q "$SNAPSHOT_DIR")/. ~/"
 
 if [[ "$PRINT_DIR" == 1 ]]; then
   printf '%s\n' "$SNAPSHOT_DIR"

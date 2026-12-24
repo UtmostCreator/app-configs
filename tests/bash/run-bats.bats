@@ -339,6 +339,23 @@ alone_xml() { printf 'printf %%s '\''<testsuite><testcase classname="fixture.bat
     [[ "$output" == *"not timed alone (it was skipped), exceeds 1000 ms"* ]]
 }
 
+# Bats reports a title without the backslashes, and -f looks for it with them.
+@test "a title with an escaped sign -> timed again alone, and the printed command finds it" {
+    local d="$BATS_TEST_TMPDIR/signs" title='a $ROOT, a &quot;quote&quot; and a `tick`' filter
+    mkdir -p "$d"
+    printf '%s\n' '@test "a \$ROOT, a \"quote\" and a \`tick\`" { true; }' >"$d/s.bats"
+    printf '<testsuite><testcase classname="s.bats" name="%s" time="1.5"/></testsuite>' "$title" >"$d/slow.xml"
+    : >"$d/none.tsv"
+    run python3 "$REPO_ROOT/ops/check-bats-timings.py" --retime "$d/again" --folder "$d" "$d/slow.xml" "$d/none.tsv"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"ms alone, within 1000 ms"* ]]
+    printf '<testsuite><testcase classname="s.bats" name="%s" time="1"><failure/></testcase></testsuite>' "$title" >"$d/failed.xml"
+    run python3 "$REPO_ROOT/ops/summarize-bats.py" --bats 1 --report "$d/failed.xml"
+    filter="$(printf '%s\n' "$output" | sed -n 's/^  run: bash ops\/run-bats.sh -f //p')"
+    eval "filter=$filter"
+    [ "$(bats --count -f "$filter" "$d/s.bats")" -eq 1 ]
+}
+
 @test "retiming: a missing test, a missing report, a bad exit code and a missing file all fail" {
     local d="$BATS_TEST_TMPDIR/retime"
     retime 'printf "<testsuite/>" >"$out/report.xml"'

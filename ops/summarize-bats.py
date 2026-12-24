@@ -34,8 +34,9 @@ def listing(tests):
     # setup_suite entries stand for a failed setup_file: no filter selects them.
     names = [name for suite, name in tests[:LIST_MAX] if suite != "setup_suite"]
     if names:
-        # -f takes a bash regular expression.
-        escaped = (re.sub(r"([][\\.^$*+?(){}|])", r"\\\1", name) for name in names)
+        # -f takes a bash regular expression. It looks at the title as written,
+        # where a backslash can stand before $, " and `.
+        escaped = (re.sub(r'(\\\$|["`])', r"\\\\?\1", re.sub(r"([][\\.^$*+?(){}|])", r"\\\1", name)) for name in names)
         lines.append("  run: bash ops/run-bats.sh -f " + shlex.quote(f"^({'|'.join(escaped)})$"))
     return lines
 

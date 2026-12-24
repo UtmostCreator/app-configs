@@ -68,7 +68,8 @@ def time_alone(suite, names, folders, out, seconds):
         return all_bad("its file was not found")
     out.mkdir(parents=True)
     # --filter takes a bash regular expression.
-    exact = "|".join(re.sub(r"([][\\.^$*+?(){}|])", r"\\\1", name) for name in names)
+    # It looks at the title as written, where a backslash can stand before $, " and `.
+    exact = "|".join(re.sub(r'(\\\$|["`])', r"\\\\?\1", re.sub(r"([][\\.^$*+?(){}|])", r"\\\1", name)) for name in names)
     command = ["bats", "--filter", f"^({exact})$", "--timing", "--report-formatter", "junit",
                "--output", str(out), str(source)]
     with open(out / "output.log", "wb") as log:

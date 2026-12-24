@@ -140,7 +140,7 @@ render_dashboard() {
           "$(jq -r '.name' <<<"$line")" \
           "$(jq -r '.message' <<<"$line")"
         if [[ -n "$(jq -r '.fix' <<<"$line")" ]]; then
-          printf "    → run: %s\n" "$(jq -r '.fix' <<<"$line")"
+          printf "    → %s\n" "$(jq -r '.fix | if startswith("by hand:") then . else "run: " + . end' <<<"$line")"
         fi
       done <<<"$checks"
     fi

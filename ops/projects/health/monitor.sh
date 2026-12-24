@@ -68,13 +68,7 @@ run_fix_picker() {
   [[ -z "$selected" ]] && exit 0
   cmd="$(printf '%s' "$selected" | cut -f2)"
 
-  if have_gum; then
-    gum confirm "Run: $cmd?" && eval "$cmd"
-  else
-    printf 'Run: %s? [y/N] ' "$cmd"
-    read -r answer
-    [[ "$answer" =~ ^[Yy]$ ]] && eval "$cmd"
-  fi
+  ws_offer_fix "$cmd"
 }
 
 if [[ ! -x "$VERIFY_SCRIPT" ]]; then

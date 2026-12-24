@@ -230,3 +230,59 @@ frontend_debug() { run env PATH="$STUBS:$PATH" bash "$WS/frontend/debug.sh" "$@"
     run ps -p "$CHILD" -o stat=
     [[ -z "$output" || "$output" == Z* ]]
 }
+
+# ── the fixes that ws-verify suggests ───────────────────────────────────────
+
+# offer_fix <fix> <answer>: runs both pickers' shared step on a copy whose
+# scripts only record that they ran.
+fix_env() {
+    ROOT="$BATS_TEST_TMPDIR/projects"
+    cp -R "$REPO_ROOT/ops/projects" "$ROOT"
+    local s
+    for s in workspace/stack/start workspace/stack/stop workspace/frontend/start workspace/frontend/stop \
+        logging/watch/watch logging/watch/stop-watch tmux/master health/verify-workspace; do
+        printf 'echo "%s" >>"%s"\nexit "${FIX_RC:-0}"\n' "$s" "$LOG" >"$ROOT/$s.sh"
+    done
+    stub fzf 'head -n 1'
+    stub verify 'printf "{\"checks\":[{\"name\":\"x\",\"fix\":\"%s\"}]}" "$FIX"'
+}
+
+offer_fix() {
+    run env PATH="$STUBS:$PATH" VERIFY_SCRIPT="$STUBS/verify" FIX="$1" bash "$ROOT/$3" ${4:+"$4"} <<<"$2"
+}
+
+@test "the fix pickers run a ws-* fix with the real scripts" {
+    command -v gum >/dev/null && skip "gum asks in its own way"
+    fix_env
+    local picker
+    for picker in "workspace/fix.sh" "health/monitor.sh --fix"; do
+        : >"$LOG"
+        # shellcheck disable=SC2086 # script and option
+        offer_fix 'ws-stop-stack && ws-stack' y $picker
+        [ "$status" -eq 0 ]
+        [ "$(cat "$LOG")" = $'workspace/stack/stop\nworkspace/stack/start' ]
+        : >"$LOG"
+        # shellcheck disable=SC2086
+        offer_fix 'ws-stop-stack && ws-stack' n $picker
+        [ ! -s "$LOG" ]
+    done
+    FIX_RC=3 offer_fix 'ws-stop-stack && ws-stack' y workspace/fix.sh
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"FAIL  fix  stopped with exit 3: ws-stop-stack && ws-stack"* ]]
+}
+
+@test "the fix picker shows an instruction and never runs it" {
+    fix_env
+    offer_fix 'by hand: stop named, which uses port 53. Then run: touch ran' y workspace/fix.sh
+    [ "$status" -eq 0 ]
+    [ "$output" = "Do this yourself: stop named, which uses port 53. Then run: touch ran" ]
+    [ ! -e ran ]
+}
+
+@test "every ws command that ws-verify suggests is known to the fix picker" {
+    local name
+    for name in $(grep -oE '"(ws|open|tmux)[^"]*"' "$REPO_ROOT/ops/projects/health/verify-workspace.sh" |
+        grep -oE '\bws(-[a-z]+)*\b' | grep -vxE 'ws-(dev|logs|log|backend)' | sort -u) ws-logs; do
+        grep -qE "^[[:space:]]+$name\(\) \{" "$REPO_ROOT/ops/projects/workspace/config.sh" || { echo "unknown: $name"; return 1; }
+    done
+}

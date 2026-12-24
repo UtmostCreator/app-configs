@@ -29,10 +29,4 @@ selected="$({
 
 cmd="$(printf '%s' "$selected" | cut -f2)"
 
-if command -v gum >/dev/null 2>&1; then
-  gum confirm "Run: $cmd?" && eval "$cmd"
-else
-  printf 'Run: %s? [y/N] ' "$cmd"
-  read -r answer
-  [[ "$answer" =~ ^[Yy]$ ]] && eval "$cmd"
-fi
+ws_offer_fix "$cmd"

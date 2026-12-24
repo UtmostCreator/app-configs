@@ -50,6 +50,37 @@ WS_SCRIPT_STOP_FRONTEND="$WS_SCRIPTS_DIR/frontend/stop.sh"
 WS_SCRIPT_FRONTEND_DEBUG="$WS_SCRIPTS_DIR/frontend/debug.sh"
 WS_SCRIPT_LOG_CAPTURE="$WS_LOGGING_SCRIPTS_DIR/capture.sh"
 
+# ws_offer_fix <fix>: ask, then run a fix that ws-verify suggests. The ws-* names
+# are aliases of the interactive shell, so they are defined here as functions.
+# A fix that starts with "by hand:" is an instruction and is only shown.
+ws_offer_fix() {
+	local fix="$1" answer rc=0
+	if [[ "$fix" == "by hand:"* ]]; then
+		printf 'Do this yourself: %s\n' "${fix#by hand: }"
+		return 0
+	fi
+	if command -v gum >/dev/null 2>&1; then
+		gum confirm "Run: $fix?" || return 1
+	else
+		printf 'Run: %s? [y/N] ' "$fix"
+		read -r answer
+		[[ "$answer" =~ ^[Yy]$ ]] || return 1
+	fi
+	(
+		ws() { bash "$WS_SCRIPT_OPEN_WORKSPACE" "$@"; }
+		ws-verify() { bash "$WS_SCRIPT_VERIFY_WORKSPACE" "$@"; }
+		ws-logs() { bash "$WS_SCRIPT_WATCH_LOGS" "$@"; }
+		ws-stop-logs() { bash "$WS_LOGGING_SCRIPTS_DIR/watch/stop-watch.sh" "$@"; }
+		ws-stack() { bash "$WS_SCRIPT_START_STACK" "$@"; }
+		ws-stop-stack() { bash "$WS_SCRIPT_STOP_STACK" "$@"; }
+		ws-frontend() { bash "$WS_SCRIPT_START_FRONTEND" "$@"; }
+		ws-stop-frontend() { bash "$WS_SCRIPT_STOP_FRONTEND" "$@"; }
+		eval "$fix"
+	) || rc=$?
+	((rc == 0)) || printf 'FAIL  fix  stopped with exit %s: %s\n' "$rc" "$fix" >&2
+	return "$rc"
+}
+
 # ws_ensure_herd [--app]: make sure Herd's services (and, with --app, the Herd
 # desktop app) are running. Herd is macOS-only, so on any other host the step
 # is skipped with a single message instead of failing on `open`/`herd`.

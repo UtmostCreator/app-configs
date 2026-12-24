@@ -130,7 +130,11 @@ _fail() {
     local label="$1" detail="${2:-}" fix="${3:-}"
     if [[ "$RENDER_TEXT" == "1" ]]; then
         printf "  ${RED}✗ NEEDS RESTART${RESET}  %-34s ${DIM}%s${RESET}\n" "$label" "$detail"
-        [[ -n "$fix" ]] && printf "    ${YELLOW}→ run: %s${RESET}\n" "$fix"
+        case "$fix" in
+            "") ;;
+            "by hand:"*) printf "    ${YELLOW}→ %s${RESET}\n" "$fix" ;;
+            *) printf "    ${YELLOW}→ run: %s${RESET}\n" "$fix" ;;
+        esac
     fi
     (( FAIL_COUNT++ )) || true
     FAIL_MESSAGES+=("${label}  →  ${fix:-no fix suggested}")
@@ -328,7 +332,7 @@ _dns_fix_hint() {
     owner="$(_port53_owner 2>/dev/null || true)"
 
     if [[ -n "$owner" ]]; then
-        printf 'stop %s (holds port 53), then: herd restart && ws-verify\n' "$owner"
+        printf 'by hand: stop %s, which uses port 53. Then run: herd restart && ws-verify\n' "$owner"
         return 0
     fi
 
@@ -855,7 +859,7 @@ if [[ -n "$_BACKEND_CACHE_TOKEN" && -n "$_FE_CACHE_TOKEN" ]]; then
     else
         _fail "cache tokens match" \
             "backend NUXT_CACHE_TOKEN ≠ web-frontend CACHE_INVALIDATION_TOKEN — saves will get 401" \
-            "Set the same value in both .env files then restart both servers"
+            "by hand: set the same value in both .env files, then restart both servers"
     fi
 fi
 

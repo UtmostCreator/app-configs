@@ -18,7 +18,7 @@ Source: local
 
 Status: open (every row waits for the owner)
 
-On 2026-12-24, 12 critical scripts were searched for faults. After each round that found one, another agent searched the same script. The fixes are in the commits, except those for `bootstrap.sh`, `cleanup.sh`, `system-setup.sh` and `update-all.sh`: they change messages and wait for the owner. `install.sh`, `backup.sh`, `update-all.sh` and `system-setup.sh` reached the limit of six rounds while faults were still found, so they are not finished. "Run" means that the problem was reproduced on made-up data; "Code" means that it was only read.
+On 2026-12-24, 12 critical scripts were searched for faults. After each round that found one, another agent searched the same script. The fixes are in the commits, except those for `bootstrap.sh`, `cleanup.sh`, `system-setup.sh` and `update-all.sh`: they change messages and wait for the owner. `install.sh`, `backup.sh`, `update-all.sh` and `system-setup.sh` reached the limit of six rounds. A second search, limited to serious problems in normal use, found nothing more to fix in them, only C8, C18 and C37. "Run" means that the problem was reproduced on made-up data; "Code" means that it was only read.
 
 ## Decide first
 
@@ -33,6 +33,7 @@ These can lose a version to go back to, or change the wrong thing.
 | C5 | `sys-update rollback` | After a failed update it says "nothing to roll back", although the good update before it could be undone | Offer that earlier update | Run |
 | C6 | `sys-install` | It does not take the lock that `sys-update` uses, so both can switch at the same time | Refuse while an update runs | Run |
 | C7 | `sys-setup` | It reads and edits Nix files as text. Most of its faults come from that | See "A simpler sys-setup" | Code |
+| C8 | `sys-update --force` | A dotfile that is edited while the update builds is overwritten, and no copy is kept | Copy such files again just before they are written | Run |
 
 ## Other choices
 
@@ -46,6 +47,7 @@ These can lose a version to go back to, or change the wrong thing.
 | C15 | `sys-setup` | Docker comes back where an older version recorded no "off" | Keep, and document it | Run |
 | C16 | `sys-setup` | Docker or stability turned off while `configuration.nix` still names one of its options | Keep the import without the switch | Code |
 | C17 | `sys-setup` | On a first run, fish or any `nix.gc` line in `configuration.nix` means no login shell or no weekly clean-up | Keep ADR-0017, or add the missing part | Run, Code |
+| C18 | `sys-setup` | Started from a root login, without `sudo` and `USER_NAME`, it sets up root as the user | Refuse without `USER_NAME`, as `tailscale-setup.sh` does | Run |
 | C20 | `sys-update` | `mise upgrade` depends on the folder where it is started | Always run it from the home folder | Run |
 | C21 | Niri `sys-update` | After an unfinished update that renamed the boot entry, a retry waits for a restart | Say so in the message | Run |
 | C22 | Niri `sys-update` | After a rollback, a corrected version cannot be staged | Name the command that clears the staged one | Code |
@@ -56,6 +58,7 @@ These can lose a version to go back to, or change the wrong thing.
 | C34 | `bootstrap.sh` | It does not refuse when chezmoi belongs to another checkout | Refuse, as `sys-update` does | Run |
 | C35 | `bootstrap.sh` | The check of the switch comes after the dotfiles are written | Check first | Run |
 | C36 | `bootstrap.sh` | "No" to the second question leaves the declined computer type in a new `personal.yaml` | Remove a file that this run created | Run |
+| C37 | `sys-install` | The check for colliding packages comes after the dotfiles are written (as C35) | Check first | Code |
 | C40 | `sys-uninstall` | After the checkout was moved, the old hook setting stays | Unset it | Run |
 | C41 | `sys-uninstall` | It says "done" while Home Manager is still installed | End with an error code | Run |
 | C50 | `sys-backup` | A search folder that cannot be read gives OK | Warn | Run |

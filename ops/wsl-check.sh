@@ -20,14 +20,16 @@ esac
 # systemd runs the Home Manager user timers (AI CLI and MCP updates). They need
 # the user manager too, which can be down while systemd is PID 1 (T-0045).
 if [[ "$(head -n1 "$proc1_comm" 2>/dev/null)" == systemd ]]; then
-  user_state=running
+  user_state="not checked"
   if command -v systemctl >/dev/null 2>&1; then user_state="$(systemctl --user is-system-running 2>/dev/null)"; fi
   case "$user_state" in
-    running|degraded|starting|initializing|maintenance|stopping) echo "OK systemd is PID 1 (user services and timers run)" ;;
-    *) echo "TODO systemd user manager not running (state: ${user_state:-unknown}); timers and services cannot run" ;;
+    running) echo "OK systemd is PID 1 (user services and timers run)" ;;
+    degraded) echo "OK systemd is PID 1, but a user service failed; see: systemctl --user --failed" ;;
+    starting|initializing|maintenance|stopping|"not checked") echo "OK systemd is PID 1 (user services: $user_state)" ;;
+    *) echo "TODO systemd user manager not running (state: ${user_state:-unknown}); timers and services cannot run. See: systemctl status user@$UID" ;;
   esac
 else
-  echo "TODO systemd is off: add '[boot] systemd=true' to /etc/wsl.conf, then run 'wsl --shutdown' from Windows"
+  echo "TODO systemd is off: add '[boot] systemd=true' to /etc/wsl.conf, then run 'wsl --shutdown' from Windows (it stops every distro: save your work first)"
 fi
 
 # Git, Nix and package managers are many times slower across the 9P bridge.
@@ -46,14 +48,19 @@ for t in node npm npx pnpm yarn corepack; do
   fi
 done
 
-# Docker: the CLI is from Nix; the daemon is Docker Engine in WSL2 or Docker
-# Desktop's WSL integration (never Colima here). Time-bound: a stale Desktop
-# socket can hang `docker info`.
+# Docker: the CLI is from Nix; the one daemon is Docker Engine in NixOS, off by
+# default (ADR-0003). Time-bound: a stale socket can hang `docker info`.
 if command -v docker >/dev/null 2>&1; then
-  if timeout 5 docker info >/dev/null 2>&1; then
+  docker_rc=0
+  docker_error="$(LC_ALL=C timeout 5 docker info 2>&1 >/dev/null)" || docker_rc=$?
+  if [[ "$docker_rc" == 0 ]]; then
     echo "OK Docker daemon reachable"
+  elif [[ "$docker_rc" == 124 ]]; then
+    echo "TODO Docker daemon did not answer within 5 seconds; see: systemctl status docker"
+  elif [[ "$docker_error" == *"permission denied"* ]]; then
+    echo "TODO Docker daemon refuses your user; on NixOS run: sudo ENABLE_DOCKER=1 DOCKER_GROUP=1 sys-setup --apply (this group has the same power as root)"
   else
-    echo "TODO no Docker daemon: start Docker Engine (sudo systemctl start docker) or enable Docker Desktop's WSL integration"
+    echo "TODO no Docker daemon; it is optional. To add it on NixOS: sudo ENABLE_DOCKER=1 sys-setup --apply"
   fi
 fi
 

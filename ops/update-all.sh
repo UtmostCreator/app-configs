@@ -1833,7 +1833,11 @@ if [[ "$MODE" == "apply" && "$DO_VERIFY" == 1 ]]; then
       *)
         ui_warn "user services" "systemd user manager not running (state: ${SD_STATE:-unknown}); timers and services cannot run"
         if [[ "$HOST_PROFILE" == wsl ]]; then
-          ui_note warn systemd "systemd user manager not running (state: ${SD_STATE:-unknown}) — set [boot] systemd=true in /etc/wsl.conf, then run wsl --shutdown from Windows"
+          if [[ "$(head -n1 "${WSL_CHECK_PROC1_COMM:-/proc/1/comm}" 2>/dev/null)" == systemd ]]; then
+            ui_note warn systemd "systemd user manager not running (state: ${SD_STATE:-unknown}); see: systemctl status user@$UID"
+          else
+            ui_note warn systemd "systemd is off — set [boot] systemd=true in /etc/wsl.conf, then run wsl --shutdown from Windows (it stops every distro: save your work first)"
+          fi
         else
           ui_note warn systemd "systemd user manager not running (state: ${SD_STATE:-unknown}) — no user systemd bus in this session (sudo -i or a container?)"
         fi ;;

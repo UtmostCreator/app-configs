@@ -53,6 +53,11 @@ check() { PATH="$1" run "$STUBS/bash" "$SCRIPT"; }
         grep -q '^OK systemd is PID 1' <<<"$output"
         if grep -q 'user manager not running' <<<"$output"; then return 1; fi
     done
+    # The last state is degraded: a failed service is not "services run".
+    [[ "$output" == *"a user service failed; see: systemctl --user --failed"* ]]
+    rm "$STUBS/systemctl"
+    check "$STUBS"
+    [[ "$output" == *"OK systemd is PID 1 (user services: not checked)"* ]]
 }
 
 @test "repo on a Windows drive is a TODO" {
@@ -94,6 +99,18 @@ check() { PATH="$1" run "$STUBS/bash" "$SCRIPT"; }
     ln -sf "$(command -v timeout)" "$STUBS/timeout"
     check "$STUBS"
     grep -q '^TODO .*Docker daemon' <<<"$output"
+    # One engine, in NixOS (ADR-0003).
+    [[ "$output" == *"sudo ENABLE_DOCKER=1 sys-setup --apply"* && "$output" != *"Docker Desktop"* ]]
+}
+
+@test "a Docker daemon that refuses the user or does not answer is not \"no daemon\"" {
+    ln -sf "$(command -v timeout)" "$STUBS/timeout"
+    printf '#!/bin/sh\necho "permission denied while trying to connect" >&2\nexit 1\n' >"$STUBS/docker"; chmod +x "$STUBS/docker"
+    check "$STUBS"
+    [[ "$output" == *"TODO Docker daemon refuses your user"*"DOCKER_GROUP=1"* && "$output" != *"no Docker daemon"* ]]
+    printf '#!/bin/sh\nexit 124\n' >"$STUBS/docker"
+    check "$STUBS"
+    [[ "$output" == *"TODO Docker daemon did not answer within 5 seconds"* && "$output" != *"no Docker daemon"* ]]
 }
 
 @test "docker with a reachable daemon is OK" {

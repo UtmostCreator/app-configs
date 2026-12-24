@@ -145,10 +145,15 @@ STUB
 exit 1
 STUB
   chmod +x "$STUBS/systemctl"
-  run env PATH="$STUBS:$PATH" HOST_PROFILE=wsl bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
+  echo init >"$BATS_TEST_TMPDIR/comm"
+  run env WSL_CHECK_PROC1_COMM="$BATS_TEST_TMPDIR/comm" PATH="$STUBS:$PATH" HOST_PROFILE=wsl bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
   [ "$status" -eq 0 ]
   [[ "$output" == *"systemd user manager not running"* ]]
-  [[ "$output" == *"[boot] systemd=true in /etc/wsl.conf"* ]]
+  [[ "$output" == *"[boot] systemd=true in /etc/wsl.conf"*"stops every distro"* ]]
+  # systemd is on already: that advice would change nothing (T-0093 B3).
+  echo systemd >"$BATS_TEST_TMPDIR/comm"
+  run env WSL_CHECK_PROC1_COMM="$BATS_TEST_TMPDIR/comm" PATH="$STUBS:$PATH" HOST_PROFILE=wsl bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
+  [[ "$output" == *"see: systemctl status user@$UID"* && "$output" != *"wsl.conf"* ]]
 }
 
 @test "checks: systemd running with no failed units still says so (T-0045)" {

@@ -61,3 +61,32 @@ setup() {
     [[ "$output" == *"ok "* ]] || { echo "nested bats ran no test: $output"; return 1; }
     [ "$alive" -eq 1 ] || { echo "the test run killed the caller's tmux server"; return 1; }
 }
+
+# Prints each row of the list whose test no longer exists under $1.
+stale_timing_rows() {
+  python3 -I - "$1" <<'PY'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+titles = {}
+for file in root.glob("**/*.bats"):
+    for quote, title in re.findall(r"""^@test (["'])(.*)\1 \{""", file.read_text(), re.M):
+        titles.setdefault(file.name, set()).add(re.sub(r"\\(.)", r"\1", title) if quote == '"' else title)
+for line in (root / "tests/bash-timing-exceptions.tsv").read_text().splitlines():
+    if line and not line.startswith("#"):
+        file, title = line.split("\t")[:2]
+        if title not in titles.get(file, ()):
+            print(f"{file}: {title}")
+PY
+}
+
+@test "timing exceptions: a renamed or removed test -> its row is found" {
+  mkdir -p "$BATS_TEST_TMPDIR/tests/bash"
+  printf '%s\n' '@test "present" {' '}' > "$BATS_TEST_TMPDIR/tests/bash/a.bats"
+  printf '%s\t%s\treason\n' a.bats present a.bats gone > "$BATS_TEST_TMPDIR/tests/bash-timing-exceptions.tsv"
+  run stale_timing_rows "$BATS_TEST_TMPDIR"
+  [ "$status" -eq 0 ]
+  [ "$output" = "a.bats: gone" ]
+  run stale_timing_rows "$BATS_TEST_DIRNAME/../.."
+  [ "$status" -eq 0 ]
+  [ -z "$output" ] || { printf 'remove or rename these rows:\n%s\n' "$output"; return 1; }
+}

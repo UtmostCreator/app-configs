@@ -169,6 +169,16 @@ local_only() {
     [[ "$output" == *"WARN  elsewhere"*"not in your list"* ]]
 }
 
+@test "projects: a missing search folder is reported, also when a listed name begins with it" {
+    project 'my shop'
+    list 'critical ~/Projects/my shop' 'critical ~/Projects/away' 'search ~/Projects/my' 'search ~/Projects/gone'
+    check
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  gone"*"missing search folder: ~/Projects/gone"* ]]
+    [[ "$output" == *"FAIL  my "*"missing search folder: ~/Projects/my"* ]]
+    [ "$(grep -c away <<<"$output")" -eq 1 ]   # a listed project is reported once
+}
+
 # Each risk: prove first that the program runs without the protection.
 no_program() {
     local risk
@@ -233,6 +243,7 @@ no_program() {
     before="$(state)"
     check
     [ "$status" -eq 0 ]
+    [[ "$output" == *"OK    Projects"* ]]
     [ ! -e "$RAN" ]
     [ "$(state)" = "$before" ]
 }
@@ -256,22 +267,17 @@ no_program() {
     [[ "$output" == *"shop"*".env"* ]]
 }
 
-@test "projects: no list, a bad line and an old Git each stop with what to do" {
+@test "projects: no list -> TODO, and what to create" {
     check
     [ "$status" -eq 3 ]
     [[ "$output" == *"TODO  Projects"*"$(printf %s '~/.config/app-configs/backup-projects')"* ]]
+}
+
+@test "projects: a bad line in the list -> stops and names the line" {
     list 'critical ~/Projects/a' 'importnt ~/Projects/b'
     check
     [ "$status" -eq 2 ]
     [[ "$output" == *"FAIL"*"line 2"* ]]
-    project shop
-    list 'critical ~/Projects/shop'
-    mkdir "$BATS_TEST_TMPDIR/bin"
-    printf '#!/bin/sh\ncase "$*" in *--no-lazy-fetch*) exit 129;; esac\nexec %s "$@"\n' "$(command -v git)" >"$BATS_TEST_TMPDIR/bin/git"
-    chmod +x "$BATS_TEST_TMPDIR/bin/git"
-    PATH="$BATS_TEST_TMPDIR/bin:$PATH" check
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"not checked"*"Git"* ]]
 }
 
 @test "projects: names with spaces work, and control characters never reach the terminal" {

@@ -272,7 +272,7 @@ check_settings() {
 }
 
 check_projects() {
-  local i dir root shown=0 when
+  local i dir root listed shown=0 when
   if ! read_list; then
     line TODO Projects "no project list yet, so nothing was checked"
     more "required: create $(tilde "$LIST") with lines such as:"
@@ -291,7 +291,9 @@ check_projects() {
   done
   for root in ${SEARCH[@]+"${SEARCH[@]}"} ${SEARCHED[@]+"${SEARCHED[@]}"}; do
     if [[ ! -d "$root" ]]; then
-      case " ${SEARCHED[*]-} " in *" $root "*) ;; *) finding critical "${root##*/}" "missing search folder: $(tilde "$root")" ;; esac
+      # A missing listed project was reported above.
+      for listed in ${SEARCHED[@]+"${SEARCHED[@]}"}; do [[ "$listed" != "$root" ]] || continue 2; done
+      finding critical "${root##*/}" "missing search folder: $(tilde "$root")"
       continue
     fi
     while IFS= read -r -d '' dir; do found "${dir%/.git}"; done < <(

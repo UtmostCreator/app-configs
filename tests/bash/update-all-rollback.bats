@@ -474,21 +474,31 @@ started_run_with_new_lock() {
   [[ "$output" != *"and verified"* ]]
 }
 
+# An update in a repository that has the Syncthing template.
+update_with_template() {
+  mkdir -p "$FAKE/reference/syncthing"
+  cp "$REPO_ROOT/reference/syncthing/obsidian.stignore" "$FAKE/reference/syncthing/"
+  git -C "$FAKE" add reference
+  git -C "$FAKE" commit -q -m stignore
+  run_update
+}
+
 @test "syncthing: no folder found is skipped, not reported as unchanged" {
-  update_with_template() {
-    mkdir -p "$FAKE/reference/syncthing"
-    cp "$REPO_ROOT/reference/syncthing/obsidian.stignore" "$FAKE/reference/syncthing/"
-    git -C "$FAKE" add reference; git -C "$FAKE" diff --cached --quiet || git -C "$FAKE" commit -q -m stignore
-    run_update
-  }
   update_with_template
   [ "$status" -eq 0 ]
   [[ "$output" == *"syncthing"*"no Syncthing folder was found, so no .stignore was checked"* ]]
+}
+
+@test "syncthing: a folder without the template is updated" {
   mkdir -p "$HOME/Documents/___sync/obsidian/.stfolder"
-  reset_repo
   update_with_template
   [[ "$output" == *"syncthing"*"1 folder(s) updated"* ]]
-  reset_repo
+  cmp "$REPO_ROOT/reference/syncthing/obsidian.stignore" "$HOME/Documents/___sync/obsidian/.stignore"
+}
+
+@test "syncthing: a folder that has the template is reported as unchanged" {
+  mkdir -p "$HOME/Documents/___sync/obsidian/.stfolder"
+  cp "$REPO_ROOT/reference/syncthing/obsidian.stignore" "$HOME/Documents/___sync/obsidian/.stignore"
   update_with_template
   [[ "$output" == *"syncthing"*".stignore unchanged"* ]]
 }

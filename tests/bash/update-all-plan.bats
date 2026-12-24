@@ -332,10 +332,14 @@ nothing_applied() { ! grep -qE '^(chezmoi apply|home-manager switch|activate|mis
   grep -q '^home-manager switch' "$STUB_LOG"
 }
 
-@test "the question says that --gc deletes old versions, only when the clean-up runs" {
+@test "the question names no deletion when --gc is given but the clean-up is off" {
   planned_changes
   ask_update n --gc
-  [[ "$output" != *"deleted for good"* ]]
+  [[ "$output" == *"[y/N]"* && "$output" != *"deleted for good"* ]]
+}
+
+@test "the question says that --gc deletes old versions" {
+  planned_changes
   run env PATH="$STUBS:$PATH" bash -c 'echo n | bash "$1" --apply --skip-verify --gc' _ "$FAKE/ops/update-all.sh"
   [ "$status" -eq 1 ]
   [[ "$output" == *"Install this version on linux-desktop?"*"old Home Manager versions that are not protected and unused store files are deleted for good (--gc). [y/N]"* ]]

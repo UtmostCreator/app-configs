@@ -343,7 +343,11 @@ real_chezmoi() {
     [ "$(grep -c '^    ~/\.file' <<<"$output")" -eq 10 ]
     [ "$(cat "$HOME/.file1")" = repo ]
     [ "$(cat "$HOME"/.local/state/dotfiles-snapshots/*/.file1)" = mine ]
-    # Again: one edit is named, a file that only the repository changed is not.
+}
+
+@test "a later install names a new edit, not a file that only the repository changed" {
+    real_chezmoi 4
+    chezmoi --source="$FAKE" apply --force
     echo edited >"$HOME/.file3"
     echo newer >"$FAKE/home/dot_file3"
     echo newer >"$FAKE/home/dot_file4"

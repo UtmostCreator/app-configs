@@ -177,7 +177,11 @@ check_project() { # KIND DIR NAME
   if [[ ! -e "$dir/.git" && ! -f "$dir/HEAD" ]]; then finding "$kind" "$name" "not a Git project, so not checked"; return; fi
   FILTERS=()
   if ! common="$(git_in "$dir" rev-parse --path-format=absolute --git-common-dir)" || [[ -z "$common" ]]; then
-    finding "$kind" "$name" "not checked: Git cannot read it, or this Git is older than 2.45"
+    if [[ "$(git version)" =~ ([0-9]+)\.([0-9]+) ]] && ((BASH_REMATCH[1] * 1000 + BASH_REMATCH[2] < 2045)); then
+      finding "$kind" "$name" "not checked: needs Git 2.45 or newer; this is ${BASH_REMATCH[0]}"
+      return
+    fi
+    finding "$kind" "$name" "not checked: Git cannot read it"
     more "investigate: git -C $(tilde "$dir") rev-parse"
     return
   fi

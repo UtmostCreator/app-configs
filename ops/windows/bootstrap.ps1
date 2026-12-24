@@ -924,9 +924,10 @@ function Write-WindowsReport {
 # Returns the WSL-side report dir, or $null when the capture failed.
 function Write-WslReport {
     param([string]$Label, [string]$User)
-    if (-not (Test-WslPackage)) { return $null }
+    $script:WslReportProblem = 'see the message above'
+    if (-not (Test-WslPackage)) { $script:WslReportProblem = 'WSL is not installed'; return $null }
     $f = Get-DistroFacts
-    if ($f.Code -ne 0 -or -not $f.User) { return $null }
+    if ($f.Code -ne 0 -or -not $f.User) { $script:WslReportProblem = 'the NixOS distro is missing or did not answer'; return $null }
     Start-Wait "writing the WSL report ($Label); can take up to a minute"
     $r = Invoke-WslScript -Script $WslReportScript -Name 'report' -User root -TimeoutSeconds 300 -ScriptArgs @($Label, $User, "/home/$User/app-configs", $f.User)
     if ($r.Code -eq 124) { Say "warning: the WSL report ($Label) timed out after 300 s; wsl.exe was stopped, but the in-distro report may still be running; its partial dir is ignored and rewritten on the next run" }
@@ -937,6 +938,7 @@ function Write-WslReport {
         Say "warning: the WSL report ($Label) is INCOMPLETE, its per-user sections failed ($why); kept for inspection ($inc) and not marked complete, so the next run rewrites it"
         return $null
     }
+    if ($r.Code -ne 0 -and $r.Code -ne 124) { $script:WslReportProblem = "the report script failed, exit $($r.Code)" }
     if ($r.Code -ne 0) { return $null }
     $dir = @(([string]$r.Out) -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -like '/*' }) | Select-Object -Last 1
     return $dir
@@ -945,7 +947,7 @@ function Write-WslReport {
 function Write-BothReports {
     param([string]$Label, [string]$User)
     $w = Write-WslReport -Label $Label -User $User
-    if ($w) { Say "WSL report ($Label): $w" } else { Say "warning: WSL report ($Label) not written (distro missing or the capture failed)" }
+    if ($w) { Say "WSL report ($Label): $w" } else { Say "warning: WSL report ($Label) not written: $script:WslReportProblem" }
     $d = Write-WindowsReport -Label $Label
     Say "Windows report ($Label): $(Join-Path $d 'windows.txt')"
 }
@@ -1305,7 +1307,11 @@ function Invoke-ClaudeStatusLine {
     try {
         if (-not $script:Dry) {
             [void](New-Item -ItemType Directory -Force -Path (Split-Path -Parent $B))
-            try { [void](New-Item -ItemType Directory -Path $B) } catch { Say "step S: backup folder $B already exists or cannot be created"; return 1 }
+            try { [void](New-Item -ItemType Directory -Path $B) } catch {
+                if (Test-Path -LiteralPath $B) { Say "step S: backup folder $B already exists; nothing was changed" }
+                else { Say "step S: cannot create the backup folder $B`: $($_.Exception.Message)" }
+                return 1
+            }
             $created = $true
         }
         if ($haveS) {

@@ -146,6 +146,22 @@ sync_main() {
     [ "$(sha "$MAIN")" = "$main_before" ]
 }
 
+@test "sync-main: on main itself, diverged history and uncommitted changes are told apart" {
+    printf 'projects:\n  m: {dir: %s}\n' "$MAIN" >"$PROJECTS_CONFIG"
+    local up="$BATS_TEST_TMPDIR/up"
+    advance_origin >/dev/null
+    echo upstream >"$up/file"; git -C "$up" commit -qam file; git -C "$up" push -q origin main
+    echo dirty >"$MAIN/file"
+    sync_main m
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"uncommitted changes are in the way"* && "$output" != *"does not have"* ]]
+    git -C "$MAIN" checkout -q -- file
+    git -C "$MAIN" commit -q --allow-empty -m local-only
+    sync_main m
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"main has commits that origin/main does not have"* && "$output" != *"in the way"* ]]
+}
+
 @test "sync-main: failed fetch -> failure, nothing moved" {
     git -C "$WT" remote set-url origin "$BATS_TEST_TMPDIR/missing.git"
     local wt_before main_before

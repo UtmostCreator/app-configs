@@ -73,8 +73,10 @@ for chk in "$CHECKS_DIR"/*.sh; do
     ' "$CHECK_TMP" >/dev/null 2>&1; then
     cat "$CHECK_TMP" >>"$TMP"
   else
-    PROJ_CHECK_NAME="$(basename "$chk")" proj_emit fail "checks" \
-      "check failed, emitted no records, or emitted invalid records (exit $check_status)" >>"$TMP"
+    if ((check_status != 0)); then why="the check stopped with exit $check_status"
+    elif [[ ! -s "$CHECK_TMP" ]]; then why="the check gave no result"
+    else why="the check gave a result that cannot be read"; fi
+    PROJ_CHECK_NAME="$(basename "$chk")" proj_emit fail "checks" "$why" >>"$TMP"
   fi
   rm -f "$CHECK_TMP"
 done

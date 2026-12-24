@@ -62,7 +62,11 @@ sync_one() {
 
   if [[ "$current" == "main" ]]; then
     if ! git -C "$dir" merge --ff-only origin/main; then
-      sync_err "$id" "cannot fast-forward main to origin/main in $dir (diverged or local changes in the way)"
+      if git -C "$dir" merge-base --is-ancestor HEAD origin/main; then
+        sync_err "$id" "cannot fast-forward main to origin/main in $dir: uncommitted changes are in the way"
+      else
+        sync_err "$id" "cannot fast-forward main to origin/main in $dir: main has commits that origin/main does not have"
+      fi
       return 1
     fi
   elif [[ -z "$holder" ]]; then

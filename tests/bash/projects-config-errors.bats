@@ -67,3 +67,19 @@ lib() { bash -c '. "$1/ops/projects/lib.sh"; shift; "$@"' _ "$REPO_ROOT" "$@"; }
     run bash "$REPO_ROOT/ops/projects/health/run.sh" --json
     [ "$status" -ne 0 ]
 }
+
+@test "health run says whether a check stopped, gave nothing or gave a broken result" {
+    command -v jq >/dev/null || skip "jq not installed"
+    printf 'projects: {}\n' >"$PROJECTS_CONFIG"
+    local copy="$BATS_TEST_TMPDIR/projects"
+    cp -R "$REPO_ROOT/ops/projects" "$copy"
+    rm "$copy"/health/checks.d/*.sh
+    echo 'exit 4' >"$copy/health/checks.d/stops.sh"
+    echo 'exit 0' >"$copy/health/checks.d/silent.sh"
+    echo 'echo "{}"' >"$copy/health/checks.d/broken.sh"
+    run bash "$copy/health/run.sh" --json
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"the check stopped with exit 4"* ]]
+    [[ "$output" == *"the check gave no result"* ]]
+    [[ "$output" == *"the check gave a result that cannot be read"* ]]
+}

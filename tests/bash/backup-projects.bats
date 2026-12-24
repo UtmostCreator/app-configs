@@ -120,6 +120,19 @@ local_only() {
     [[ "$output" == *"FAIL  broken"*"not checked: Git cannot read it"* ]]
 }
 
+@test "projects: an old Git is named as the cause, not the project" {
+    project shop
+    local real; real="$(command -v git)"
+    mkdir -p "$BATS_TEST_TMPDIR/oldgit"
+    printf '#!/usr/bin/env bash\n[ "$1" = version ] && { echo "git version 2.43.1"; exit 0; }\ncase "$*" in *--no-lazy-fetch*) exit 129 ;; esac\nexec %q "$@"\n' "$real" >"$BATS_TEST_TMPDIR/oldgit/git"
+    chmod +x "$BATS_TEST_TMPDIR/oldgit/git"
+    list 'critical ~/Projects/shop'
+    PATH="$BATS_TEST_TMPDIR/oldgit:$PATH" check
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  shop"*"not checked: needs Git 2.45 or newer; this is 2.43"* ]]
+    [[ "$output" != *"cannot read it"* ]]
+}
+
 @test "projects: a new project is reported and none of its programs run" {
     project new
     cd "$P/new"

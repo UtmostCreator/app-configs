@@ -89,19 +89,19 @@ session_file() {
 
 # --- Main line ----------------------------------------------------------------
 
-@test "one row: branch, changed paths, model, effort, context and the quota that is running out" {
+@test "one row: branch, changed paths, model, effort, context and quotas" {
     edit_tracked
     run statusline "$FULL"
     [ "$status" -eq 0 ]
-    [ "$output" = "advanced-gym ⎇ main · 1 changed │ Opus 5 high │ Ctx 55% used │ 5h 72% used ↻1h24m" ]
+    [ "$output" = "advanced-gym ⎇ main · 1 changed │ Opus 5 high │ Ctx 55% used │ 5h 72% used ↻1h24m · 7d 41% used ↻Tue" ]
 }
 
-@test "values that need no action stay hidden: low quotas, a warm cache, cost, time and line counts" {
+@test "values that need no action stay hidden: a low 5h quota, a warm cache, cost, time and line counts" {
     edit_tracked
     run statusline '{"cost": {"total_cost_usd": 4.71, "total_duration_ms": 5100000,
             "total_lines_added": 2457, "total_lines_removed": 2098},
         "context_window": {"remaining_percentage": 45.2},
-        "rate_limits": {"five_hour": {"used_percentage": 12}, "seven_day": {"used_percentage": 0}},
+        "rate_limits": {"five_hour": {"used_percentage": 12}},
         "prompt_cache": {"caching_observed": true, "warm": true, "hit_ratio": 0.94}}'
     [ "$status" -eq 0 ]
     [ "$output" = "advanced-gym ⎇ main · 1 changed │ Opus 5 │ Ctx 55% used" ]
@@ -110,7 +110,7 @@ session_file() {
 @test "the row is the same at every width it fits" {
     run statusline "$FULL"
     want=$output
-    for cols in 95 119 120 160 300; do
+    for cols in 96 119 120 160 300; do
         COLUMNS=$cols run statusline "$FULL"
         [ "$output" = "$want" ] || { echo "cols=$cols: $output"; false; }
     done
@@ -195,7 +195,7 @@ session_file() {
     run statusline "$(jq -n --argjson a "$FULL" --argjson b "$EXTRAS" '$a * $b')"
     [ "$status" -eq 0 ]
     [ "${#lines[@]}" -eq 2 ]
-    [ "${lines[0]}" = "advanced-gym ⎇ main* │ Opus 5 high │ Ctx 55% used │ 5h 72% used ↻1h24m" ]
+    [ "${lines[0]}" = "advanced-gym ⎇ main* │ Opus 5 high │ Ctx 55% used │ 5h 72% used · 7d 41% used" ]
     [ "${lines[1]}" = "WT ui-redesign · PR #184 approved" ]
 }
 
@@ -403,15 +403,16 @@ width() {
 
 FULLER='{"context_window": {"remaining_percentage": 45.2}}'
 
-@test "a tight row gives up the count, resets, effort, the word used, quotas below 85%, then the model" {
+@test "a tight row gives up the count, resets, effort, the word used, 5h below 85%, the model, then 7d" {
     edit_tracked
     check() { COLUMNS=$1 run statusline "$FULL"; [ "$output" = "$2" ] || { echo "cols=$1: $output"; false; }; }
-    check 89 "advanced-gym ⎇ main · 1 changed │ Opus 5 high │ Ctx 55% used │ 5h 72% used ↻1h24m"
-    check 88 "advanced-gym ⎇ main* │ Opus 5 high │ Ctx 55% used │ 5h 72% used ↻1h24m"
-    check 77 "advanced-gym ⎇ main* │ Opus 5 high │ Ctx 55% used │ 5h 72% used"
-    check 70 "advanced-gym ⎇ main* │ Opus 5 │ Ctx 55% used │ 5h 72% used"
-    check 65 "advanced-gym ⎇ main* │ Opus 5 │ Ctx 55% │ 5h 72%"
-    check 55 "advanced-gym ⎇ main* │ Opus 5 │ Ctx 55%"
+    check 108 "advanced-gym ⎇ main · 1 changed │ Opus 5 high │ Ctx 55% used │ 5h 72% used ↻1h24m · 7d 41% used ↻Tue"
+    check 107 "advanced-gym ⎇ main* │ Opus 5 high │ Ctx 55% used │ 5h 72% used ↻1h24m · 7d 41% used ↻Tue"
+    check 96 "advanced-gym ⎇ main* │ Opus 5 high │ Ctx 55% used │ 5h 72% used · 7d 41% used"
+    check 84 "advanced-gym ⎇ main* │ Opus 5 │ Ctx 55% used │ 5h 72% used · 7d 41% used"
+    check 79 "advanced-gym ⎇ main* │ Opus 5 │ Ctx 55% │ 5h 72% · 7d 41%"
+    check 64 "advanced-gym ⎇ main* │ Opus 5 │ Ctx 55% │ 7d 41%"
+    check 55 "advanced-gym ⎇ main* │ Ctx 55% │ 7d 41%"
     check 46 "advanced-gym ⎇ main* │ Ctx 55%"
     check 37 "advanced-gym ⎇ main*"
     check 10 "advanced-gym ⎇ main*"
@@ -695,15 +696,17 @@ rich() {
     check 22 "7d 92%"
 }
 
-@test "quota: hidden below 70, yellow below 85, orange from 85, red from 95" {
+@test "quota: the weekly one always shows, 5h from 70; green below 70, yellow below 85, orange from 85, red from 95" {
     q7() { payload "{\"rate_limits\": {\"seven_day\": {\"used_percentage\": $1}}}" | bash "$SCRIPT" | sed -nE 's/.*\x1b\[([0-9;]*)m7d.*/\1/p'; }
-    [ "$(q7 0)" = "" ]
-    [ "$(q7 69)" = "" ]
+    [ "$(q7 0)" = "0;32" ]
+    [ "$(q7 69)" = "0;32" ]
     [ "$(q7 70)" = "0;33" ]
     [ "$(q7 84)" = "0;33" ]
     [ "$(q7 85)" = "38;5;208" ]
     [ "$(q7 94)" = "38;5;208" ]
     [ "$(q7 95)" = "0;31" ]
+    run statusline '{"rate_limits": {"five_hour": {"used_percentage": 69}, "seven_day": {"used_percentage": 20, "resets_at": 1738679200}}}'
+    [[ "$output" == *"│ 7d 20% used ↻Tue" && "$output" != *5h* ]]
 }
 
 @test "very long project and branch names give way, never overflow" {

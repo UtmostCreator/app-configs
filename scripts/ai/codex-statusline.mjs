@@ -2,7 +2,7 @@
 // Codex v0.171.0 experimental MCP status-line protocol. No external packages.
 // Shows the same parts as the Claude status line, with the same thresholds:
 //   project ⎇ branch · 49 changed   Model effort   Ctx 42% used   7d 84% used ↻2d22h
-// Quotas show from QUOTA_SHOW percent, permissions only when they are not "Workspace"
+// The weekly quota always shows, 5h from QUOTA_SHOW percent, permissions only when they are not "Workspace"
 // ("Permissions ?" when Codex does not report them).
 // Left out on purpose: run state (visible in the TUI), token counts, cost and cache (/status).
 import {spawnSync} from "node:child_process";
@@ -86,7 +86,7 @@ function render(state={},git={},now=Math.floor(Date.now()/1000)) {
     const windows=[primary.primary_limit,primary.secondary_limit].filter(Boolean);
     for(const [minutes,label] of [[300,"5h"],[10080,"7d"]]){
       const w=windows.find(x=>x.window_minutes===minutes);
-      if(!w||!number(w.used_percent)||Math.round(w.used_percent)<QUOTA_SHOW)continue;
+      if(!w||!number(w.used_percent)||(label!=="7d"&&Math.round(w.used_percent)<QUOTA_SHOW))continue;
       const reset=resetAt(w.resets_at,now);
       groups.push(group([segment(`${label} ${Math.round(w.used_percent)}% used`,color(w.used_percent,QUOTA_SHOW)),...(reset?[` ↻${reset}`]:[])]));
     }
@@ -119,7 +119,7 @@ function runTests(){
  assert(g.branch==="feature"&&g.changed===4&&g.ahead===2&&g.behind===1,"git counts");
  assert(Object.keys(parseGit(null)).length===0,"non-repo");
  const state={thread:{model:{display_name:"Model",reasoning_level:"high"},workspace:{cwd:"/work/app-configs"},permissions:{display_name:"Workspace"},agent:{state:"ready"},usage:{context:{used_tokens:90000,context_window_size:100000},total:{total_input_tokens:100000,output_tokens:5000,cache_read_input_tokens:90000},cost:{total_cost_usd:1.23}}},account:{rate_limits:[{limit_id:"codex",primary_limit:{window_minutes:300,used_percent:85,resets_at:4600},secondary_limit:{window_minutes:10080,used_percent:69}}]}};
- assert(text(state,g,1000)==="app-configs ⎇ feature · 4 changed · ↑2↓1 | Model high | Ctx 90% used | 5h 85% used ↻1h0m","full line: "+text(state,g,1000));
+ assert(text(state,g,1000)==="app-configs ⎇ feature · 4 changed · ↑2↓1 | Model high | Ctx 90% used | 5h 85% used ↻1h0m | 7d 69% used","full line: "+text(state,g,1000));
  state.thread.permissions.display_name="Full Access";
  assert(text(state,{branch:"main"},1000).startsWith("app-configs ⎇ main | Model high | Full Access | "),"unusual permissions");
  delete state.thread.permissions;

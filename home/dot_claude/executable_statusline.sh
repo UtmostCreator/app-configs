@@ -13,8 +13,8 @@
 #   Ctx 65% used     real context-window usage (no fixed 200k marker); "Ctx —" when the
 #                    payload lacks it, never a fake 0%. Green <75%, yellow <85%, orange
 #                    <95%, bold red above
-#   5h/7d 84% used   only from QUOTA_SHOW percent, with the reset time. No quota on screen
-#                    means below that, or not reported
+#   7d 84% used      the weekly quota, with its reset time; always shown when reported
+#   5h 84% used      only from QUOTA_SHOW percent, with its reset time
 #   Cache            only when the hit ratio is below 80% or the cache is cold
 # Left out on purpose: token counts and bars (they repeat the percentage; /context),
 # cost and session time (/usage), +/- line counts (git diff --stat).
@@ -53,17 +53,18 @@ NC=$'\033[0m'
 if [[ -n "${NO_COLOR:-}" ]]; then
     RED="" YELLOW="" GREEN="" BLUE="" MAGENTA="" ORANGE="" BOLD_RED="" NC=""
 fi
-QUOTA_SHOW=70   # quotas below this percentage are not shown
+QUOTA_SHOW=70   # the 5h quota is not shown below this percentage; 7d always is
 QUOTA_KEEP=85   # quotas from this percentage are never dropped to make a row fit
 CACHE_LOW=80    # cache hit ratios from this percentage are not shown
 # Columns Claude Code needs for its own spacing: 4, plus twice the statusLine `padding`
 # of settings.json (2). A longer row is cut off with "…".
 EDGE=8
 
-# level_color <percent> (quotas, shown from QUOTA_SHOW): yellow below 85, orange below
+# level_color <percent> (quotas): green below QUOTA_SHOW, yellow below 85, orange below
 # 95 (the QUOTA_KEEP warning band starts at 85), red otherwise.
 level_color() {
-    if   (( $1 < 85 )); then printf %s "$YELLOW"
+    if   (( $1 < QUOTA_SHOW )); then printf %s "$GREEN"
+    elif (( $1 < 85 )); then printf %s "$YELLOW"
     elif (( $1 < 95 )); then printf %s "$ORANGE"
     else                     printf %s "$RED"
     fi
@@ -433,25 +434,29 @@ if [[ "$cache_observed" == true ]]; then
 fi
 
 # quota <label> <percent> <reset>: the quota segment, or nothing when it is absent,
-# below QUOTA_SHOW, or dropped to make the row fit.
+# a 5h quota below QUOTA_SHOW, or dropped to make the row fit.
 quota() {
     local label=$1 pct=$2 reset=$3 used=" used"
     [[ -n "$pct" ]] || return 0
-    (( pct >= QUOTA_SHOW )) || return 0
-    (( drop_quotas && pct < QUOTA_KEEP )) && return 0
+    [[ "$label" == 7d ]] || (( pct >= QUOTA_SHOW )) || return 0
+    if (( pct < QUOTA_KEEP )); then
+        if [[ "$label" == 7d ]]; then (( ! drop_7d )) || return 0
+        else                          (( ! drop_5h )) || return 0
+        fi
+    fi
     (( drop_resets )) && reset=""
     (( drop_used )) && used=""
     printf %s "$(level_color "$pct")${label} ${pct}%${used}${NC}${reset:+ ↻$reset}"
 }
 
 # set_drops <level>: what row 1 has given up at each level, least important first.
-# The context and the project outlast the model; the agent tag is shortened to
+# The weekly quota, the context and the project outlast the model; the agent tag is shortened to
 # "◆ orch" first and is dropped last of all.
 set_drops() {
     drop_counts=$(( $1 >= 1 )) drop_resets=$(( $1 >= 2 )) drop_rc=$(( $1 >= 3 ))
-    drop_effort=$(( $1 >= 4 )) drop_used=$(( $1 >= 5 )) drop_quotas=$(( $1 >= 6 ))
-    drop_agent_short=$(( $1 >= 7 )) drop_model=$(( $1 >= 8 )) drop_ctx=$(( $1 >= 9 ))
-    drop_repo=$(( $1 >= 10 )) drop_agent=$(( $1 >= 11 ))
+    drop_effort=$(( $1 >= 4 )) drop_used=$(( $1 >= 5 )) drop_5h=$(( $1 >= 6 ))
+    drop_agent_short=$(( $1 >= 7 )) drop_model=$(( $1 >= 8 )) drop_7d=$(( $1 >= 9 ))
+    drop_ctx=$(( $1 >= 10 )) drop_repo=$(( $1 >= 11 )) drop_agent=$(( $1 >= 12 ))
 }
 
 # render: sets row1 from the drop_* flags.
@@ -477,7 +482,7 @@ render() {
 cols=999
 [[ "${COLUMNS:-}" =~ ^[0-9]+$ ]] && cols=$(( COLUMNS - EDGE ))
 
-for (( level = 0; level <= 11; level++ )); do
+for (( level = 0; level <= 12; level++ )); do
     set_drops "$level"
     render
     (( $(width "$row1") <= cols )) && break

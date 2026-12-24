@@ -32,9 +32,9 @@ It needs Bash 4+, `scc` and `jq`, honours `.repomixignore`, `.ignore` and
 `codex-statusline.mjs` mirrors the existing Claude Code footer using the experimental
 Codex MCP status-line API (verified against the v0.171.0 schema). It shows the project,
 branch, number of changed paths, commits ahead or behind, model, reasoning and context
-used. Two parts show only when they matter: a 5h or 7d quota from 70% used, with its reset
-time, and permissions other than `Workspace` (`Permissions ?` when Codex does not report
-them). For tokens, cost and all quotas run `/status`.
+used, and the weekly quota with its reset time. Two parts show only when they matter: the
+5h quota from 70% used, and permissions other than `Workspace` (`Permissions ?` when Codex
+does not report them). For tokens, cost and all quotas run `/status`.
 Missing metrics are omitted; Git is read-only, cached for five seconds, and bounded by one
 200 ms command timeout. No session log parsing, network calls, or third-party packages.
 Requires Node.js 18+.

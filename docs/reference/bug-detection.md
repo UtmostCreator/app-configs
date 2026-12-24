@@ -76,7 +76,7 @@ Where: **CI** = `mise run ci` / `ci:local` and GitHub CI on every push to
 | Bats behaviour tests (`tests/bash/*.bats`, run by `ops/run-bats.sh`) with real-shaped input, PATH stubs and `--separate-stderr` | Wrong behaviour of a script; silent defaults; unsafe confirmations; crashes after success; mixed output channels | 2, 5, 6, 8, 9, 10, 12 | CI |
 | Test-hygiene scanner (`tests/lib/find-dead-bang-asserts.py`, `tests/bash/test-hygiene.bats`) | `! cmd` and `[ ] && ...` assertions in the middle of a test, which can never fail | 1 | CI |
 | Scratch HOME and leak check (`ops/run-bats.sh`) | A test that writes to the real `~/.config`, `~/.local/state`, tmux server | 3 | CI |
-| Bats apply guards (`preflight_bats_guard` in `ops/lib/preflight.sh`, `tests/bash/mutation-guards.bats`) | An apply run from a test that reaches the real HOME or repo | 3, 10 | CI |
+| Bats apply guards (`preflight_bats_guard` in `ops/lib/preflight.sh`, `tests/bash/apply-guards.bats`) | An apply run from a test that reaches the real HOME or repo | 3, 10 | CI |
 | `mise run lint:shell` (`ops/lint-shell.sh`): `bash -n` per file, rendered chezmoi shell templates, ShellCheck on the curated list; fails when a tool is missing | Syntax errors, `bash -n a b` parsing only `a`, a lint that skips | 1, 9 | CI |
 | CI-identical clean environment (`ops/ci-local.sh`) and GitHub CI (`.github/workflows/ci.yml`) | Tests that silently use `~/.nix-profile`, `/run/current-system`, your HOME or login shell | 3, 5, 12 | CI |
 | Doc contracts (`tests/bash/doc-contracts.bats`) | Docs or workflows naming a `mise run` task that does not exist; private data files not gitignored | 7 | CI |

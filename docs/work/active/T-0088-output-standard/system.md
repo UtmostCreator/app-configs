@@ -291,7 +291,7 @@ PASS 9  WARN 1  FAIL 1
 ### Maintenance and setup
 
 **M1. `sys-cleanup`** · `cleanup.sh:111-256`
-- Why: decide whether to free space. Consumers: **`update-all.sh:1624` reads `freed N GiB`**; `cleanup.bats:71-74,164`; `mutation-guards.bats:73`.
+- Why: decide whether to free space. Consumers: **`update-all.sh:1624` reads `freed N GiB`**; `cleanup.bats:71-74,164`; `apply-guards.bats:73`.
 - Problems: see fix 4; no estimate of what would be freed.
 - Fix: S now; M for the full format.
 

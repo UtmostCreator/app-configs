@@ -16,9 +16,16 @@ Source: local
 
 # T-0096: Choices left over from the fault search
 
-Status: open (every row waits for the owner)
+Status: open (C1 to C4 are done and C7 is approved; the other rows wait for the owner)
 
-On 2026-12-24, 12 critical scripts were searched for faults. After each round that found one, another agent searched the same script. The fixes are in the commits, except those for `bootstrap.sh`, `cleanup.sh`, `system-setup.sh` and `update-all.sh`: they change messages and wait for the owner. `install.sh`, `backup.sh`, `update-all.sh` and `system-setup.sh` reached the limit of six rounds. A second search, limited to serious problems in normal use, found nothing more to fix in them, only C8, C18 and C37. "Run" means that the problem was reproduced on made-up data; "Code" means that it was only read.
+On 2026-12-24, 12 critical scripts were searched for faults. After each round that found one, another agent searched the same script. The fixes are in the commits. `install.sh`, `backup.sh`, `update-all.sh` and `system-setup.sh` reached the limit of six rounds. A second search, limited to serious problems in normal use, found nothing more to fix in them, only C8, C18 and C37. "Run" means that the problem was reproduced on made-up data; "Code" means that it was only read.
+
+## Done on the owner's choice, 2026-12-24
+
+- C1: `sys-cleanup --gc` also keeps the two newest verified versions before the current one, and the version that `sys-update rollback` returns to.
+- C2: it refuses when any recorded verified version is missing without this rule having removed it, or when that rollback record cannot be read.
+- C3: it refuses as root.
+- C4: `sys-update rollback` refuses in another checkout than the one that was updated, and names both.
 
 ## Decide first
 
@@ -26,13 +33,9 @@ These can lose a version to go back to, or change the wrong thing.
 
 | ID | Command | Problem | Recommended | How known |
 | --- | --- | --- | --- | --- |
-| C1 | `sys-cleanup --gc` | After going back to an older version, it can remove every verified version before the current one | Always keep the two newest verified versions before the current one | Run |
-| C2 | `sys-cleanup --gc` | A recorded verified version that is lost does not always stop the store clean-up | Refuse while a recorded version is missing | Run |
-| C3 | `sudo sys-cleanup --gc` | With the home folder of root, the person's record of versions to keep is not read | Refuse as root | Run, without real sudo |
-| C4 | `sys-update rollback` | Started from another checkout, it commits there; the updated checkout keeps the new lock | Refuse and name the right checkout | Run |
 | C5 | `sys-update rollback` | After a failed update it says "nothing to roll back", although the good update before it could be undone | Offer that earlier update | Run |
 | C6 | `sys-install` | It does not take the lock that `sys-update` uses, so both can switch at the same time | Refuse while an update runs | Run |
-| C7 | `sys-setup` | It reads and edits Nix files as text. Most of its faults come from that | See "A simpler sys-setup" | Code |
+| C7 | `sys-setup` | It reads and edits Nix files as text. Most of its faults come from that | Approved: see "A simpler sys-setup" | Code |
 | C8 | `sys-update --force` | A dotfile that is edited while the update builds is overwritten, and no copy is kept | Copy such files again just before they are written | Run |
 
 ## Other choices
@@ -74,7 +77,7 @@ These can lose a version to go back to, or change the wrong thing.
 
 ## A simpler sys-setup
 
-`sys-setup` searches `configuration.nix` and `flake.nix` as text, to see what they set and where its import belongs. Each round found another way to write the same Nix that it misread. Two changes would remove the cause:
+`sys-setup` searches `configuration.nix` and `flake.nix` as text, to see what they set and where its import belongs. Each round found another way to write the same Nix that it misread. The owner agreed to replace this, and no more text searches are added. Two changes remove the cause:
 
 - Write our settings with a lower priority (`lib.mkOverride 900`). A value in `configuration.nix` then wins, whatever its form, and nothing has to be left out.
 - After the wiring and before the switch, ask Nix whether the system that is built loads `app-configs-extra.nix`. If not, restore and stop.

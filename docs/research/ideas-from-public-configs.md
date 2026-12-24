@@ -1,7 +1,7 @@
 ---
 documentation:
   schema_version: 1
-  id: DOC-0157
+  id: DOC-0158
   kind: research
   status: recorded
   summary: "Ideas from nine public Nix and chezmoi configurations, ranked, each with the moment it becomes useful"

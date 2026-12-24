@@ -23,7 +23,10 @@
         { "PackageIdentifier": "Telegram.TelegramDesktop" },
         { "PackageIdentifier": "LocalSend.LocalSend" },
         { "PackageIdentifier": "dotPDN.PaintDotNet" },
-        { "PackageIdentifier": "AntibodySoftware.WizTree" }
+        { "PackageIdentifier": "AntibodySoftware.WizTree" },
+        { "PackageIdentifier": "MSYS2.MSYS2" },
+        { "PackageIdentifier": "Microsoft.PowerShell" },
+        { "PackageIdentifier": "Starship.Starship" }
       ],
       "SourceDetails": {
         "Argument": "https://cdn.winget.microsoft.com/cache",

@@ -38,7 +38,7 @@ allows them. Without admin rights, add `--scope user` where the package supports
 The tables and the manifests must agree: Home `yes` = in `home.json`, Corporate
 `yes` = in `work.json` (checked by `tests/bash/windows-winget-manifests.bats`).
 Every id in the manifests was confirmed with `winget show --id <id> --exact` on
-2026-11-21.
+2026-11-21; MSYS2, PowerShell 7 and Starship on 2026-12-24.
 
 ## Base (both profiles)
 
@@ -84,6 +84,9 @@ and Advanced Paste AI off on Work.
 | LocalSend | LAN file transfer; a LAN listener, so not on work PCs | `LocalSend.LocalSend` | yes |
 | Paint.NET | Images, Windows personal exception (ADR-0036) | `dotPDN.PaintDotNet` | yes |
 | WizTree | Disk usage, Windows personal exception; replaces TreeSize (ADR-0028) | `AntibodySoftware.WizTree` | yes |
+| MSYS2 | Provides fish, the default terminal shell ([ADR-0091](../../architecture/decisions/0091-windows-fish-terminal-script.md)); set up by [terminal.md](terminal.md) | `MSYS2.MSYS2` | yes |
+| PowerShell 7 | Fallback shell with suggestions (ADR-0091) | `Microsoft.PowerShell` | yes |
+| Starship | Prompt for fish and PowerShell 7 (ADR-0091) | `Starship.Starship` | yes |
 | Syncthing Tray | Syncthing on Windows (ADR-0033, proposed) | `Martchus.syncthingtray` | once ADR-0033 decides |
 | Signal | Deferred (ADR-0033) | `OpenWhisperSystems.Signal` | no (deferred) |
 | ChatGPT, Claude desktop | Optional, by hand (ADR-0032) | install from the vendor | by hand |

@@ -36,7 +36,7 @@ On 2026-12-24, 12 critical scripts were searched for faults. After each round th
 | Noticed by a test | 42 |
 | Not noticed, now covered by a new test | 7 |
 | Not noticed, no harm: nothing reads the result, or an exit handler does the same | 2 |
-| Not noticed, judged harmless or unlikely by reading only | 9 (lines 285, 923, 1169, 1232, 1304, 1328, 1370, 1588 and 1819 of commit `7dc95c82`) |
+| Not noticed, unverified: whether they do harm was not tested | 9 (lines 285, 923, 1169, 1232, 1304, 1328, 1370, 1588 and 1819 of commit `7dc95c82`) |
 
 It cost 20 minutes. Repeating the 29 results without a named test took 23 more: stopping at the first failure hides its name, so a next run should not do that. The faults were a sample: 664 places could be changed. The number says how good the tests are, not that `sys-update` is free of faults.
 

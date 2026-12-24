@@ -96,9 +96,10 @@ kernel_releases() {
 #   - such a marker together with a plain "microsoft" release: ambiguous.
 #   - a "microsoft" release with kernel major < 5 (WSL1's fake 4.4.0-*-Microsoft
 #     kernel): WSL1. A "microsoft" release on 5.x or newer is ambiguous.
-#   - no marker, WSL_DISTRO_NAME set: WSL2 only when the kernel is 5.x or newer
-#     AND a WSL filesystem marker exists (WSLInterop or /run/WSL), because the
-#     env var alone is inheritable. Otherwise ambiguous.
+#   - no marker (custom kernel), but the kernel is 5.x or newer and a WSL
+#     filesystem marker exists (WSLInterop or /run/WSL): WSL2, also without
+#     WSL_DISTRO_NAME, which sudo and systemd timers drop.
+#   - otherwise WSL_DISTRO_NAME set: ambiguous, because it is inheritable.
 #   - nothing WSL-like: none.
 # Ambiguity always fails with guidance to set HOST_PROFILE.
 detect_wsl_version() {
@@ -126,13 +127,11 @@ detect_wsl_version() {
     else
       die "ambiguous kernel release '$rel': Microsoft marker without microsoft-standard on a 5.x+ kernel; set HOST_PROFILE explicitly (e.g. HOST_PROFILE=wsl)"
     fi
+  elif [[ "$major" =~ ^[0-9]+$ ]] && ((major >= 5)) &&
+    [[ -e "$wsl_interop" || -e "$wsl_run" ]]; then
+    echo 2
   elif [[ -n "${WSL_DISTRO_NAME:-}" ]]; then
-    if [[ "$major" =~ ^[0-9]+$ ]] && ((major >= 5)) &&
-      [[ -e "$wsl_interop" || -e "$wsl_run" ]]; then
-      echo 2
-    else
-      die "ambiguous: WSL_DISTRO_NAME=$WSL_DISTRO_NAME but release '$rel' has no WSL marker and no WSL filesystem marker confirms WSL2; set HOST_PROFILE explicitly (e.g. HOST_PROFILE=wsl)"
-    fi
+    die "ambiguous: WSL_DISTRO_NAME=$WSL_DISTRO_NAME but release '$rel' has no WSL marker and no WSL filesystem marker confirms WSL2; set HOST_PROFILE explicitly (e.g. HOST_PROFILE=wsl)"
   else
     echo none
   fi

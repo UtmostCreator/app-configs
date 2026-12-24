@@ -116,6 +116,22 @@ kernel() { # kernel <release>
     [ "$output" = wsl ]
 }
 
+@test "custom-named WSL2 kernel is wsl without WSL_DISTRO_NAME (sudo and timers drop it)" {
+    kernel 6.6.36-custom
+    local marker
+    for marker in "$WSLRUN" "$INTEROP"; do
+        rm -f "$WSLRUN" "$INTEROP"
+        : >"$marker"
+        detect
+        [ "$status" -eq 0 ]
+        [ "$output" = wsl ] || { echo "$marker: got [$output]"; return 1; }
+        detect --source
+        [ "$output" = detected ]
+        detect --wsl-version
+        [ "$output" = 2 ]
+    done
+}
+
 @test "WSL_DISTRO_NAME without a filesystem marker is ambiguous (inherited env)" {
     kernel 6.6.36-custom
     WSL_DISTRO_NAME=Ubuntu detect

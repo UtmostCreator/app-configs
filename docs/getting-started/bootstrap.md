@@ -117,8 +117,8 @@ To restore, copy back single files: [restore dotfiles from a snapshot](install.m
 - **Clipboard**: use `clip.exe` from the shell or rely on terminal
   integration. No automation here.
 - **Filesystem performance**: keep repos under `~/`, not `/mnt/c/`.
-- **WSL detection**: `ops/detect-host.sh` checks `/proc/version` for
-  `microsoft|wsl`. Override with `HOST_PROFILE=wsl` if detection fails.
+- **WSL detection**: `ops/detect-host.sh` checks the kernel release; for a
+  custom kernel it looks for `WSLInterop` or `/run/WSL`. Override with `HOST_PROFILE=wsl` if detection fails.
 
 ## Linux-cli / headless notes
 

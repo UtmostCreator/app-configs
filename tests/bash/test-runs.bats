@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
-bats_require_minimum_version 1.5.0
 # bats file_tags=component:repo
+bats_require_minimum_version 1.5.0
 # ops/test-runs.py: what is saved of a Bats run, and what the overview says about it.
 
 setup() {
@@ -110,10 +110,20 @@ saved() {
     [[ "$stderr" == *"cannot read"*"99999999T000000Z-1.json"* ]]
 }
 
+@test "test-runs: many runs of some tests -> the last complete run stays" {
+    saved 1 0 0.5 ''
+    for n in $(seq 10 41); do echo '{"complete": false}' >"$RUNS/20990101T0000${n}Z-1.json"; done
+    runs start --commit abc --complete 0 --repo "$T"
+    run --separate-stderr runs overview "$T"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PASS  last complete run"* ]]
+    [ "$(ls "$RUNS"/*.json | wc -l)" -eq 31 ]
+}
+
 @test "test-runs: more than 30 runs -> the oldest go, other files stay" {
     mkdir -p "$RUNS"
     touch "$RUNS/notes.txt"
-    for n in $(seq 10 41); do echo '{}' >"$RUNS/20200101T0000${n}Z-1.json"; done
+    for n in $(seq 10 41); do echo '{"complete": true}' >"$RUNS/20200101T0000${n}Z-1.json"; done
     runs start --commit abc --complete 1 --repo "$T"
     [ "$(ls "$RUNS"/*.json | wc -l)" -eq 30 ]
     [ ! -e "$RUNS/20200101T000010Z-1.json" ]

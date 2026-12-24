@@ -61,7 +61,7 @@ if [[ "${OSTYPE:-}" == darwin* && "${APP_CONFIGS_TEST_SANDBOXED:-0}" != 1 ]]; th
         bash "$0" "$@"
 fi
 
-nested="${APP_CONFIGS_TEST_MODE:+1}"   # a runner that a test starts saves no run
+nested="${APP_CONFIGS_TEST_MODE:-${BATS_TEST_TMPDIR:-}}"   # a runner that a test starts saves no run
 export APP_CONFIGS_TEST_MODE=isolated APP_CONFIGS_TEST_REAL_HOME="$REAL_HOME"
 mkdir -p "$scratch/tmp"
 export TMPDIR="$scratch/tmp"

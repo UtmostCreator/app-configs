@@ -39,6 +39,13 @@ def write(path, data):
     os.replace(temp, path)
 
 
+def is_complete(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))["complete"] is True
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def start(args):
     args.dir.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
@@ -47,8 +54,13 @@ def start(args):
         number += 1
     write(path, {"commit": args.commit, "complete": args.complete == "1", "planned": len(discover(args.repo)[0]),
                  "platform": f"{platform.system()} {platform.machine()}", "finished": False})
-    for old in run_files(args.dir)[:-KEEP]:
-        old.unlink()
+    # Counted apart: many quick runs of some tests must not push out the complete ones.
+    groups = defaultdict(list)
+    for file in run_files(args.dir):
+        groups[is_complete(file)].append(file)
+    for files in groups.values():
+        for old in files[:-KEEP]:
+            old.unlink()
     print(path.stem)
 
 

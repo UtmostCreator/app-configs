@@ -21,6 +21,10 @@ Read its "Naming a test" section before you add a test.
 - Give the test its own `HOME` under `$BATS_TEST_TMPDIR`. Put stubs first on `PATH`.
 - A test must not read this computer: not its time zone, services, `/etc` or real Nix. Set the script's test variable or use a stub. For `ops/install.sh`, set `INSTALL_NIX_DEFAULT_PROFILE` and `INSTALL_ETC_PROFILE_D`, or it finds the real Nix before your stub. `mise run ci:local` hides most of this computer, but not Nix.
 - `! cmd` and `[ a ] && [ b ]` cannot fail a test unless they are its last statement. Use one assertion per line, or `|| return 1`. `tests/bash/test-hygiene.bats` checks this.
+- See each new or changed test fail once: break the guarded line in a copy. It must fail for the reason in its title. It must also fail when the script is only `exit 0` or `exit 1`.
+- Check the exact exit code, then something that must be there, and only then what must be absent. Use the same pattern for "is there" and "is absent", or a changed text makes the second one pass for ever.
+- `run some_function` switches `set -e` off inside the function. When the real script uses it, run the function in a subshell that sets it again, as `strict` in `tests/bash/niri-maintenance.bats` does. A helper with a pipe sets `pipefail`, or a script that fails looks fine.
+- Answer "yes" in a test of a refusal, and pass `--apply`. Otherwise it passes because nobody agreed.
 - In a contract test, plant the defect in a copy of the repo and prove the check finds it. Remove an allowlist entry once nothing needs it.
 - Keep each test under 1,000 ms. The runner times a slower one again, alone. If it is still slower on an idle machine, add a row to `tests/bash-timing-exceptions.tsv`: file, exact title, reason, limit in ms, measurement. Update that row when you rename the test.
 - Check what the user gets: the file, link, exit code or message. Check a call log only when the call is the risk: an apply before the yes, a `--force`, the order or the number of calls.
@@ -31,3 +35,9 @@ Read its "Naming a test" section before you add a test.
 - A test that fails now and then is a bug. Find the cause; do not run it again until it passes.
 - A refactor or speed-up leaves the assertions alone. If one must change, behaviour changed: say so in the commit.
 - A script with an apply mode needs `preflight_bats_guard`. `tests/bash/single-owner.bats` checks this.
+
+## Keep or remove
+
+- Before you add a test, look for one that already fails for the same fault, and extend that one.
+- "It never failed" and "it is slow" are no reasons to remove a test. Repair a test that cannot fail: its title often names a real risk.
+- Remove a test only when another one fails for every fault it catches, or when the thing it guards is gone and cannot come back. Prove it: plant the fault in a copy and see the other test fail. Name that test in the commit. The owner decides.

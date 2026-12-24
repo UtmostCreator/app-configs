@@ -207,7 +207,7 @@ if [[ -n "${HOST_PROFILE:-}" ]]; then
       PROFILE="$HOST_PROFILE"
       SOURCE="env"
       ;;
-    *) die "unsupported HOST_PROFILE: $HOST_PROFILE" ;;
+    *) die "unsupported HOST_PROFILE: $HOST_PROFILE (use macos, linux-desktop, linux-cli or wsl)" ;;
   esac
 else
   case "$(uname -s)" in

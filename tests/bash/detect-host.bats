@@ -218,7 +218,7 @@ kernel() { # kernel <release>
     HOST_PROFILE=windows detect
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-    [[ "$stderr" == *"unsupported HOST_PROFILE: windows"* ]]
+    [[ "$stderr" == *"unsupported HOST_PROFILE: windows (use macos, linux-desktop, linux-cli or wsl)"* ]]
 }
 
 # -- remembered linux host (T-0044) ------------------------------------------

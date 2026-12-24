@@ -136,6 +136,16 @@ make_repo() {
     [[ "$output" == *"no changed files"* ]]
 }
 
+@test "rgc: a failing Git is not 'no changed files'" {
+    make_repo
+    cd "$REPO"
+    printf 'broken' >.git/index
+    withpath rgc needle
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"rgc: cannot list the changed files"* ]]
+    [[ "$output" != *"no changed files"* ]]
+}
+
 @test "git merged-prs lists merged PR branches between refs" {
     REPO="$BATS_TEST_TMPDIR/m"; git init -q -b main "$REPO"; cd "$REPO"
     git -c commit.gpgsign=false commit -q --allow-empty -m init; git tag base

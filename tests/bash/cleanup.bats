@@ -277,3 +277,13 @@ STUB
   run grep -vx 'home-manager generations' "$STUB_LOG"
   [ -z "$output" ]
 }
+
+@test "a failing generation list is 'not counted', never 0" {
+  printf '#!/usr/bin/env bash\nexit 1\n' > "$STUBS/home-manager"
+  clean
+  [[ "$output" == *"Home Manager generations: not counted"* ]]
+  [[ "$output" != *"generations: 0"* ]]
+  printf '#!/usr/bin/env bash\nprintf "a\\nb\\n"\n' > "$STUBS/home-manager"
+  clean
+  [[ "$output" == *"Home Manager generations: 2"* ]]
+}

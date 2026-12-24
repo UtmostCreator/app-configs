@@ -66,3 +66,13 @@ stub() {
     [[ "$output" == *ms-azuretools.vscode-containers* ]]
     [[ "$output" != *ms-azuretools.vscode-docker* ]]
 }
+
+@test "a failing extension list stops, and never counts every extension as missing" {
+    stub "$STUBS/code" 'printf "%s\n" "$*" >>"$HOME/code.log"; exit 1'
+    run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/vscode-extensions.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL"*"cannot list the installed extensions; nothing was installed"* ]]
+    [[ "$output" != *"would install"* ]]
+    run grep -c -- --install-extension "$HOME/code.log"
+    [ "$output" = 0 ]
+}

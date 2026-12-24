@@ -76,6 +76,24 @@ Before and after: [samples](books.md#samples-for-the-owner).
 | `nreset` | Deleted first, then found out that `npm ci` cannot run | Checks first; leaves `node_modules` to `npm ci` |
 | Uninstall | A question without content; about 130 snapshot names | Names what goes and what stays; a count of snapshots |
 
+## Done on 2026-12-24
+
+A check that breaks no longer reads as "all fine".
+
+| Output | Was | Now |
+| --- | --- | --- |
+| `sys-readiness`, timers | "GC/optimise timer active" with only the optimise timer on | One line for each timer |
+| `sys-readiness` and `sys-update`, dotfiles | "pending changes" or "drift", also when the check failed; `sys-readiness` said to run `apply` | "dotfiles differ, or could not be checked", and a command that only looks |
+| `sys-update`, mise | "no missing tools" when `mise ls` failed | "not checked" |
+| `sys-update`, failed `chezmoi apply` | "retry with --force", without saying that it overwrites edits | Says that not all dotfiles were applied, and how to see the difference |
+| `sys-update`, clean-up | "caches pruned, store optimised", also when those steps were skipped | Only what the clean-up reported |
+| `ops/audit.sh`, `ops/projects/repo-checks.sh` | "clean" when `git status` failed | "not checked" |
+| `sync:dry-run` | "nothing to install" only when mise failed; an unknown host ended as a success | Counts every part that was not previewed, and fails |
+| `ops/vscode-extensions.sh` | Took every extension as missing when the list failed | Stops; nothing is installed |
+| `sys-cleanup` | "generations: 0" when the count failed | "not counted" |
+| `ops/doctor.sh` | The result line left out warnings | Counts them |
+| `rgc` | "no changed files" when Git failed | "cannot list the changed files" |
+
 ## Waiting for the owner
 
 - **The 11 open P0 places** in the [comparison with the writing rules](books.md#p0-fix-these-first).

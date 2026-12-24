@@ -805,3 +805,12 @@ SH
     [[ "$output" == *"WARN  nix-profile:"*"conflicts not checked"* ]]
     [[ "$output" != *"PASS  nix-profile:"* ]]
 }
+
+@test "--live main checkout: a failing git status is not reported as clean" {
+    printf '#!/usr/bin/env bash\nfor a in "$@"; do [[ "$a" != status ]] || exit 128; done\nexec %q "$@"\n' \
+        "$(command -v git)" >"$BATS_TEST_TMPDIR/git"
+    chmod +x "$BATS_TEST_TMPDIR/git"; mv "$BATS_TEST_TMPDIR/git" "$BIN/git"
+    audit --live
+    [[ "$output" == *"WARN  checkout: not checked: git status failed in $COPY"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"is clean"* ]]
+}

@@ -104,7 +104,11 @@ fi
 
 log "code CLI: $code_bin"
 
-installed="$("$code_bin" --list-extensions 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)"
+if ! installed="$("$code_bin" --list-extensions)"; then
+  printf 'FAIL  vscode-extensions  cannot list the installed extensions; nothing was installed\n      investigate: %q --list-extensions\n' "$code_bin" >&2
+  exit 1
+fi
+installed="$(tr '[:upper:]' '[:lower:]' <<<"$installed")"
 missing=()
 i=0
 # tr rather than a bash 4 case expansion: install.sh runs this with macOS's bash 3.2.

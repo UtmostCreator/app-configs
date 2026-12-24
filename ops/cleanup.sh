@@ -303,7 +303,11 @@ if [[ $DO_GC == 1 ]]; then
   printf '\n'
 fi
 if have home-manager; then
-  log "Home Manager generations: $(home-manager generations 2>/dev/null | wc -l)"
+  if hm_list="$(home-manager generations 2>/dev/null)"; then
+    log "Home Manager generations: $(grep -c . <<<"$hm_list")"
+  else
+    log "Home Manager generations: not counted (home-manager generations failed)"
+  fi
 fi
 
 if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then

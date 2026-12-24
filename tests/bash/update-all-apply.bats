@@ -71,7 +71,7 @@ load ../lib/update-all-fixture.bash
   [ "$status" -eq 0 ]
   [[ "$output" != *"no such file"* ]]
   [[ "$output" != *"chezmoi status failed"* ]]
-  [[ "$output" != *"drifted after apply"* ]]
+  [[ "$output" != *"dotfiles differ"* ]]
   for sub in "status" "diff" "apply --no-tty"; do
     grep -qF "chezmoi --source=$FAKE $sub" "$STUB_LOG.raw" || { echo "no '$sub' call with --source=$FAKE"; cat "$STUB_LOG.raw"; return 1; }
   done
@@ -83,7 +83,7 @@ load ../lib/update-all-fixture.bash
 @test "T-0009: unconfigured chezmoi: the post-apply drift check (verify) carries --source=<repo>" {
   export HOST_PROFILE=linux-cli   # no browser gate
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
-  [[ "$output" != *"drifted after apply"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"dotfiles differ"* ]] || { echo "$output"; return 1; }
   grep -qF "chezmoi --source=$FAKE verify" "$STUB_LOG.raw" || { cat "$STUB_LOG.raw"; echo "$output"; return 1; }
 }
 

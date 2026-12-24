@@ -81,7 +81,7 @@ if have chezmoi; then
   # whether the call needs --source=<repo>.
   chezmoi_source_set "$REPO_ROOT"
   if chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} verify >/dev/null 2>&1; then ok "all managed dotfiles match"
-  else note "chezmoi has pending changes (run: chezmoi $(chezmoi_source_hint)apply  or  sys-update)"; fi
+  else note "dotfiles differ, or could not be checked; look first: chezmoi $(chezmoi_source_hint)diff"; fi
 fi
 
 hdr "Maintenance commands usable"
@@ -162,9 +162,12 @@ if is_nixos; then
   else note "user not in nix trusted-users — run: sudo sys-setup --apply"; rebuild_needed=1; fi
 
   # This whole block is NixOS-only, hence Linux-only (systemd timers).
-  if systemctl is-active nix-gc.timer >/dev/null 2>&1 \
-     || systemctl is-active nix-optimise.timer >/dev/null 2>&1; then
-    ok "system GC/optimise timer active"
+  # nix-optimise only joins identical files; it never removes unused ones.
+  if systemctl is-active nix-gc.timer >/dev/null 2>&1; then
+    ok "store clean-up timer (nix-gc) active"
+  elif systemctl is-active nix-optimise.timer >/dev/null 2>&1; then
+    ok "store optimise timer active"
+    printf '  [INFO] clean-up timer (nix-gc) is not active; unused store files stay\n'
   else note "no active system GC timer — run: sudo sys-setup --apply"; rebuild_needed=1; fi
 
   cur_timezone="$(bash "$REPO_ROOT/ops/detect-timezone.sh")"

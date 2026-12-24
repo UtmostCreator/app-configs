@@ -1477,7 +1477,7 @@ if [[ "$STEP_FAILED" == 0 ]] && have chezmoi; then
   else
     # Without --force chezmoi stops at a target that was edited by hand; that
     # is a conflict worth surfacing, not something to steamroll.
-    step_fail "chezmoi" "apply failed (local edits to a managed file? retry with --force)"
+    step_fail "chezmoi" "not all dotfiles were applied; see what differs: chezmoi $(chezmoi_source_hint)diff"
   fi
 fi
 
@@ -1749,8 +1749,8 @@ if [[ "$MODE" == "apply" && "$DO_VERIFY" == 1 ]]; then
   if have chezmoi; then
     chezmoi_source_set "$REPO_ROOT"
     if chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} verify >/dev/null 2>&1; then ui_ok "managed files" "no drift"
-    else ui_warn "managed files" "chezmoi reports drift (run: chezmoi $(chezmoi_source_hint)diff)"
-         ui_note warn chezmoi "managed files drifted after apply — run: chezmoi $(chezmoi_source_hint)diff"; fi
+    else ui_warn "managed files" "dotfiles differ, or could not be checked; look first: chezmoi $(chezmoi_source_hint)diff"
+         ui_note warn chezmoi "dotfiles differ, or could not be checked; look first: chezmoi $(chezmoi_source_hint)diff"; fi
   fi
 
 
@@ -1760,8 +1760,10 @@ if [[ "$MODE" == "apply" && "$DO_VERIFY" == 1 ]]; then
   else ui_warn "core commands" "not on PATH: ${VERIFY_MISSING[*]} (open a new shell?)"; fi
 
   if have mise; then
-    MISE_MISSING="$(mise ls --missing 2>/dev/null | grep -c . || true)"
-    if [[ "${MISE_MISSING:-0}" -eq 0 ]]; then ui_ok "mise" "no missing tools"
+    if ! MISE_MISSING="$(mise ls --missing 2>/dev/null)"; then
+      ui_warn "mise" "not checked: mise ls failed"
+      ui_note warn mise "missing tools were not checked: mise ls failed"
+    elif MISE_MISSING="$(grep -c . <<< "$MISE_MISSING")"; [[ "$MISE_MISSING" -eq 0 ]]; then ui_ok "mise" "no missing tools"
     else ui_warn "mise" "$MISE_MISSING tool(s) not installed (run: mise install)"
          ui_note warn mise "$MISE_MISSING pinned tool(s) are not installed — run: mise install"; fi
   fi
@@ -1808,7 +1810,8 @@ if [[ "$DO_CLEANUP" == 1 && -x "$REPO_ROOT/ops/cleanup.sh" ]]; then
   if run_step "cleanup" bash "$REPO_ROOT/ops/cleanup.sh" "${CLEAN_ARGS[@]}"; then
     if [[ "$MODE" == "apply" ]]; then
       RECLAIMED="$(grep -oE 'freed [0-9.]+ [KMG]iB' "$UI_LAST_LOG" | tail -1)"
-      ui_ok "cleanup" "${RECLAIMED:-caches pruned, store optimised}"
+      [[ -n "$RECLAIMED" ]] || ! grep -q 'no measurable space reclaimed' "$UI_LAST_LOG" || RECLAIMED="finished; no measurable space freed"
+      ui_ok "cleanup" "${RECLAIMED:-finished}"
       [[ "$DO_GC" == 1 ]] || ui_info "generations" "all kept (preview what could go: sys-cleanup --gc --dry-run)"
     fi
   else

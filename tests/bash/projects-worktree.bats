@@ -38,6 +38,15 @@ EOF
     [[ "$output" == *"branch: feature"* ]]
 }
 
+@test "repo-checks.sh does not call a tree clean when git status fails" {
+    local bin="$BATS_TEST_TMPDIR/nostatus"; mkdir -p "$bin"
+    printf '#!/usr/bin/env bash\n[[ "$1" != status ]] || exit 128\nexec %q "$@"\n' "$(command -v git)" >"$bin/git"
+    chmod +x "$bin/git"
+    run env PATH="$bin:$PATH" bash "$REPO_ROOT/ops/projects/repo-checks.sh" wt
+    [[ "$output" == *"working tree: not checked (git status failed)"* ]]
+    [[ "$output" != *"working tree: clean"* ]]
+}
+
 # Push a new commit to origin/main from a scratch clone; echo its SHA.
 advance_origin() {
     local up="$BATS_TEST_TMPDIR/up"

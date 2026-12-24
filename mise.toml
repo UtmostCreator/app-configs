@@ -137,27 +137,28 @@ case "$HOST" in
     fi
     ;;
   *)
-    echo 'unknown host profile; set HOST_PROFILE=macos|linux-desktop|linux-cli|wsl'
+    echo 'unknown host profile; set HOST_PROFILE=macos|linux-desktop|linux-cli|wsl'; missing=$((missing+1))
     ;;
 esac
 echo
 echo '=== mise install (advisory) ==='
 if command -v mise >/dev/null 2>&1; then
-  mise ls --missing 2>/dev/null || echo 'mise has nothing to install'
+  if tools="$(mise ls --missing)"; then echo "${tools:-no missing tools}"
+  else echo 'not checked: mise ls failed'; missing=$((missing+1)); fi
 else
   echo 'missing: mise'; missing=$((missing+1))
 fi
 echo
 echo '=== VS Code extensions dry-run ==='
 if [ -x ops/vscode-extensions.sh ]; then
-  bash ops/vscode-extensions.sh --dry-run
+  bash ops/vscode-extensions.sh --dry-run || missing=$((missing+1))
 else
   echo 'missing: ops/vscode-extensions.sh'; missing=$((missing+1))
 fi
 echo
 echo 'Would run: bash ops/install-git-hooks.sh (then --check)'
 if [ "$missing" -gt 0 ]; then
-  echo "sync preview incomplete: $missing missing item(s) above" >&2
+  echo "sync preview incomplete; parts not previewed: $missing" >&2
   exit 1
 fi
 """

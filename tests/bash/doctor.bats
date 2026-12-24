@@ -67,3 +67,11 @@ setup() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"[OK] binary 'bash' found"* ]]
 }
+
+@test "the result line counts the warnings" {
+    PATH="$BARE" run --separate-stderr bash "$DOCTOR"
+    [ "$status" -eq 0 ]
+    local n; n="$(grep -c '^\[WARN\]' <<<"$output")"
+    [ "$n" -gt 0 ]
+    [[ "${lines[-1]}" =~ ^\[OK\]\ doctor:\ [0-9]+\ checks\ passed,\ $n\ warnings?$ ]]
+}

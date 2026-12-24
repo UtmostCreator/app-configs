@@ -183,7 +183,7 @@ STUB
     chezmoi_stub
     PATH="$S" run bash "$SCRIPT"
     [[ "$output" == *"[OK]   all managed dotfiles match"* ]]
-    [[ "$output" != *"chezmoi has pending changes"* ]]
+    [[ "$output" != *"dotfiles differ"* ]]
 }
 
 @test "readiness chezmoi: real drift is still a TODO" {
@@ -194,9 +194,10 @@ exit 1
 STUB
     chmod +x "$S/chezmoi"; ln -s "$(command -v readlink)" "$S/readlink"
     PATH="$S" run bash "$SCRIPT"
-    [[ "$output" == *"[TODO] chezmoi has pending changes"* ]]
-    # the advice must work on this host: unconfigured, so it names --source=<repo>
-    [[ "$output" == *"run: chezmoi --source=$REPO_ROOT apply  or  sys-update"* ]]
+    # A failed check looks the same as a difference, and apply could replace an edit:
+    # so the advice only looks. Unconfigured here, so it names --source=<repo>.
+    [[ "$output" == *"[TODO] dotfiles differ, or could not be checked; look first: chezmoi --source=$REPO_ROOT diff"* ]]
+    [[ "$output" != *"$REPO_ROOT apply"* ]]
 }
 
 @test "readiness chezmoi: a configured sourceDir equal to the repo is verified without --source" {
@@ -213,7 +214,7 @@ STUB
     [[ "$output" == *"[OK]   all managed dotfiles match"* ]]
 }
 
-@test "readiness chezmoi: configured and drifting, the advice is a plain chezmoi apply" {
+@test "readiness chezmoi: configured and drifting, the advice is a plain chezmoi diff" {
     cat >"$S/chezmoi" <<STUB
 #!/bin/sh
 case "\$*" in
@@ -223,7 +224,7 @@ exit 1
 STUB
     chmod +x "$S/chezmoi"; ln -s "$(command -v readlink)" "$S/readlink"
     PATH="$S" run bash "$SCRIPT"
-    [[ "$output" == *"run: chezmoi apply  or  sys-update"* ]]
+    [[ "$output" == *"look first: chezmoi diff"* ]]
 }
 
 # T-0035 verdict: a scratch copy of ops/ with doctor, validate-config, the
@@ -278,4 +279,23 @@ verdict_env() {
     HOST_PROFILE=linux-cli READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
     [ "$status" -eq 1 ]
     [[ "$output" == *"validate-config failed (run: bash ops/validate-config.sh)"* ]]
+}
+
+# timer_stub <active timer>...: systemctl knows only these timers as active.
+timer_stub() {
+    printf '#!/bin/sh\ncase "$*" in\n' >"$S/systemctl"
+    local t; for t in "$@"; do printf '  "is-active %s") exit 0 ;;\n' "$t" >>"$S/systemctl"; done
+    printf 'esac\nexit 3\n' >>"$S/systemctl"; chmod +x "$S/systemctl"
+}
+
+@test "readiness timers: an active optimise timer is not reported as an active clean-up timer" {
+    timer_stub nix-optimise.timer
+    READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
+    [[ "$output" == *"[OK]   store optimise timer active"* ]]
+    [[ "$output" == *"[INFO] clean-up timer (nix-gc) is not active; unused store files stay"* ]]
+
+    timer_stub nix-gc.timer
+    READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
+    [[ "$output" == *"[OK]   store clean-up timer (nix-gc) active"* ]]
+    [[ "$output" != *"is not active; unused"* ]]
 }

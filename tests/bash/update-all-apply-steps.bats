@@ -237,3 +237,28 @@ JSON
   run -1 grep -q '^nix flake update' "$STUB_LOG"
   run -1 grep -q '^home-manager switch' "$STUB_LOG"
 }
+
+# broken <tool> <word>: the stub of this tool fails when an argument is <word>.
+broken() {
+  mv "$STUBS/$1" "$STUBS/$1.works"
+  printf '#!/usr/bin/env bash\nfor a in "$@"; do [[ "$a" != %q ]] || exit 1; done\nexec "$0.works" "$@"\n' "$2" > "$STUBS/$1"
+  chmod +x "$STUBS/$1"
+}
+
+@test "checks: a failing mise or chezmoi check is 'not checked', never a pass or a certain difference" {
+  broken mise --missing
+  broken chezmoi verify
+  run env PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN"*"mise"*"not checked: mise ls failed"* ]]
+  [[ "$output" != *"no missing tools"* ]]
+  [[ "$output" == *"dotfiles differ, or could not be checked; look first: chezmoi "*"diff"* ]]
+}
+
+@test "a failing chezmoi apply shows how to look, and does not suggest --force" {
+  broken chezmoi apply
+  run_update
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"not all dotfiles were applied; see what differs: chezmoi "*"diff"* ]]
+  [[ "$output" != *"--force"* ]]
+}

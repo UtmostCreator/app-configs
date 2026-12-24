@@ -442,3 +442,11 @@ started_run_with_new_lock() {
   [[ "$output" == *"no runtime verification gate for linux-cli"* ]]
   [[ "$output" != *"and verified"* ]]
 }
+
+@test "the cleanup line claims only what the clean-up reported" {
+  install_cleanup_stub
+  run_with_cleanup
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"caches pruned"* ]]
+  grep -qE 'OK +cleanup +finished$' <<<"$output"
+}

@@ -482,7 +482,10 @@ live_main_checkout() {
   common="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
   main="${common%/.git}"
   [[ -d "$main" ]] || main="$ROOT"
-  dirty="$(git -C "$main" status --porcelain 2>/dev/null)"
+  if ! dirty="$(git -C "$main" status --porcelain 2>/dev/null)"; then
+    warn "checkout: not checked: git status failed in $main"
+    return
+  fi
   if [[ -n "$dirty" ]]; then
     n="$(grep -c . <<<"$dirty")"
     warn "checkout: $main has $n uncommitted change(s); sys-update refuses a dirty worktree"

@@ -36,6 +36,7 @@ done
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ERRORS=0
 PASSED=0
+WARNINGS=0
 
 # A passing check is only counted, so a problem is not buried in a long list.
 ok() {
@@ -43,7 +44,10 @@ ok() {
     [[ "$VERBOSE" -eq 0 ]] || printf "[OK] %s\n" "$1"
 }
 section() { [[ "$VERBOSE" -eq 0 ]] || printf -- "-- %s --\n" "$1"; }
-warn() { printf "[WARN] %s\n" "$1"; }
+warn() {
+    printf "[WARN] %s\n" "$1"
+    WARNINGS=$((WARNINGS + 1))
+}
 fail() {
     printf "[ERROR] %s\n" "$1" >&2
     ERRORS=$((ERRORS + 1))
@@ -158,4 +162,9 @@ if [[ "$ERRORS" -ne 0 ]]; then
     exit 1
 fi
 
-printf "[OK] doctor: %s checks passed\n" "$PASSED"
+case "$WARNINGS" in
+    0) warned="" ;;
+    1) warned=", 1 warning" ;;
+    *) warned=", $WARNINGS warnings" ;;
+esac
+printf "[OK] doctor: %s checks passed%s\n" "$PASSED" "$warned"

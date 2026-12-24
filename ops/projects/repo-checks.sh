@@ -53,8 +53,9 @@ fi
 
 printf 'last commit: %s\n' "$(git log -1 --pretty='%h %s (%cr)')"
 
-dirty="$(git status --porcelain 2>/dev/null)"
-if [[ -n "$dirty" ]]; then
+if ! dirty="$(git status --porcelain 2>/dev/null)"; then
+  printf 'working tree: not checked (git status failed)\n'
+elif [[ -n "$dirty" ]]; then
   printf 'working tree: %s changes\n' "$(printf '%s\n' "$dirty" | wc -l | tr -d ' ')"
   printf '%s\n' "$dirty" | head -10 | sed 's/^/  /'
 else

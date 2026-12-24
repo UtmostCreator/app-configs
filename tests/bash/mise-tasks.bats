@@ -76,7 +76,7 @@ staged_whitespace_repo() {
     [[ "$output" == *"missing: home-manager or nix/ flake"* ]]
     [[ "$output" == *"missing: mise"* ]]
     [[ "$output" == *"Would run: bash ops/install-git-hooks.sh"* ]]
-    [[ "$output" == *"sync preview incomplete: 3 missing item(s)"* ]]
+    [[ "$output" == *"sync preview incomplete; parts not previewed: 3"* ]]
 }
 
 @test "sync:dry-run with every tool present succeeds" {
@@ -87,6 +87,7 @@ staged_whitespace_repo() {
     HOST_PROFILE=linux-cli PATH="$S:$PATH" run bash -c "$(task_body sync:dry-run)"
     [ "$status" -eq 0 ]
     [[ "$output" != *"missing:"* ]]
+    [[ "$output" == *"no missing tools"* ]]
     grep -q '^home-manager switch --flake ./nix#linux-cli .*--dry-run' "$LOG"
 }
 
@@ -119,4 +120,18 @@ staged_whitespace_repo() {
     [ "$status" -eq 1 ]
     [[ "$output" == *"Aborted: nothing was changed."* ]]
     grep -qx 'chezmoi diff' "$LOG"
+}
+
+@test "sync:dry-run: a broken mise, a failed extension list and an unknown host are not a complete preview" {
+    cp -R "$REPO_ROOT/ops" "$W/ops"; mkdir -p "$W/nix"
+    printf '#!/usr/bin/env bash\nexit 1\n' >"$W/ops/vscode-extensions.sh"
+    for t in chezmoi home-manager; do logstub "$t"; done
+    logstub mise 1
+    cd "$W"
+    HOST_PROFILE=nonsense PATH="$S:$PATH" run bash -c "$(task_body sync:dry-run)"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"unknown host profile"* ]]
+    [[ "$output" == *"not checked: mise ls failed"* ]]
+    [[ "$output" != *"nothing to install"* ]]
+    [[ "$output" == *"sync preview incomplete; parts not previewed: 3"* ]]
 }

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:cleanup,risk:critical
 #
 # Stub nix, mise, npm, home-manager and nix-collect-garbage. Log calls and
 # simulate failures with FAIL_<NAME>=1 except for the generations query.

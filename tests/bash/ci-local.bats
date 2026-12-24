@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # Tests for ops/ci-local.sh, the body of the `mise run ci:local` task.
 
 setup() {

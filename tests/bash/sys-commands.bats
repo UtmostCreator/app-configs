@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:shell
 # Each sys-* command has one source, home/dot_local/bin, so it behaves the same
 # in fish, zsh and bash, and in scripts.
 

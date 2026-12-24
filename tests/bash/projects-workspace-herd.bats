@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 # The ws-* workspace launchers are exposed on every host, but Laravel Herd is
 # macOS-only. On Linux/WSL the Herd steps must be skipped with a one-line
 # message instead of failing on `open -a Herd` / `herd start`.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update,risk:critical
 #
 # ops/update-all.sh --apply: the steps of an update: order, chezmoi, conflicts, the lock commit.
 # The fixture and shared helpers are in tests/lib/update-all-fixture.bash.

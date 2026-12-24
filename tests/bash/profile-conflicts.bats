@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # ops/lib/profile-conflicts.sh: find nix-profile entries whose files would
 # collide with the new Home Manager package set. Such a collision makes
 # `home-manager switch` fail after it already removed home-manager-path,

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install,risk:critical
 # ops/uninstall.sh lists the existing snapshots. It used `find -printf`, which
 # BSD find (macOS) does not have; with stderr hidden the inventory was just
 # empty. A find without -printf stands in for BSD find here.

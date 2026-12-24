@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # ops/validate-config.sh: architecture invariants, run by the pre-commit hook.
 # Each test builds a tiny repo (good tree) and breaks exactly one thing.
 # VALIDATE_CONFIG_SCRIPT overrides the script under test (used to prove a

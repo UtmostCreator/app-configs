@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 # The ws-* workspace commands must exist in fish (the login shell), not only
 # in zsh, and both shells must point at the same scripts.
 #

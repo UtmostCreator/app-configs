@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # The applied-state record (T-0043): ops/lib/install-record.sh writes it after a
 # successful apply (sys-update) or install, and reads it back as ok, absent,
 # invalid or stale. Machine-local, never committed; it holds the sha256 of the

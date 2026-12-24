@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update
 
 # The qmd stub records where and how it was started. yq is the real one.
 setup() {

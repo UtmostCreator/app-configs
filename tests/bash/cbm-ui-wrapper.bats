@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:agents
 # The codebase-memory-mcp UI user unit (nix/modules/home/dev.nix). The binary
 # rejects a CBM_ALLOWED_ROOT that does not exist ("daemon session context was
 # rejected", exit 1). A missing root can cause a restart loop. Check that the

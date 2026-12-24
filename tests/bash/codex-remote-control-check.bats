@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:agents
 # Codex remote control: cheap health check, recovery, status tracking and the
 # pairing prompt.
 #

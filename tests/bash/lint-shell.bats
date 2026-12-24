@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # ops/lint-shell.sh, the body of `mise run lint:shell`.
 
 setup() {

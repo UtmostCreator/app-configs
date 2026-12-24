@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:editor
 # ops/vscode-extensions.sh on WSL2 (T-0037): `code` there is the Windows
 # command, so the script must stop before it calls it.
 

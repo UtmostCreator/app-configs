@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # ADR-0043 and ADR-0044: the winget import manifests (ops/windows/winget/*.json), the
 # app list (docs/platforms/windows/apps.md) and the taskbar pins
 # (docs/platforms/windows/taskbar-pins.yaml) must agree.

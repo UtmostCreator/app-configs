@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # T-0009: ops/lib/chezmoi-source.sh is the one decision for "does this plain
 # chezmoi call need --source=<repo>?" (chezmoi init --source does not persist
 # sourceDir). ops/lib/selection-facts.sh, ops/readiness.sh, ops/update-all.sh,

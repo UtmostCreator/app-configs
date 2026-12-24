@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # One owner per file (bug type 4, "writes to chezmoi-managed files / double
 # ownership"). A script that rewrites a chezmoi-managed file makes sys-update
 # refuse to run and the next `chezmoi apply` undoes the edit; Home Manager and

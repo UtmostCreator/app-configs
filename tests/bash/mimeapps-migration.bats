@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:desktop
 
 setup() {
     script="$BATS_TEST_DIRNAME/../../nix/modules/home/scripts/merge-mimeapps.py"

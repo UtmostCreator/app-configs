@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # readiness.sh, doctor.sh, ci.sh and detect-host.sh used to ignore their
 # arguments and run the full checks for `--help` or a typo. They now print
 # usage for -h/--help. Unknown arguments exit 64 in readiness and doctor, 2 in

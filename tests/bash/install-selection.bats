@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install,risk:critical
 # sys-install and the install selection (T-0042 T5): --profile, --reconfigure,
 # the TTY prompt, the read-only preview and the write of the local selection.
 #

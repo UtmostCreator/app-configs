@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:git
 # T-0051 no-stash guard: how the hooks start. The tracked dispatchers in
 # ops/githooks/ and the installer ops/install-git-hooks.sh. What the hooks then
 # check (ops/hooks/) is tested in git-hooks.bats. Run hooks in scratch repositories. Most

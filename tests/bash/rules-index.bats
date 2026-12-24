@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:agents
 # .claude/rules: the index names every rule, its links work, and the paths that
 # decide when a rule loads still match a file.
 

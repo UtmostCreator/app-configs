@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 # T-0028: tmux targets in ops/projects scripts must be exact (`=name`), the
 # master.sh attach must honour --detached inside $TMUX, and the tmux health
 # check must fail on an unreadable config.

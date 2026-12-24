@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:system
 # Tests for home/dot_config/app-configs/ssh-agent.sh (bash/zsh) and the fish
 # twin home/dot_config/fish/conf.d/ssh-agent.fish — the ssh-agent
 # auto-loader. ssh-add / ssh-agent / ssh-keygen / uname are PATH stubs, so no

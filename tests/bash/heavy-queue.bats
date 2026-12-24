@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:memory
 # ops/lib/heavy-queue.sh: the full check goes through heavy-run on a desktop that
 # has the queue (ADR-0068), and runs directly everywhere else.
 #

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:desktop
 # Desktop behaviour the Linux desktop host relies on:
 #   - Ghostty opens a new tab on Ctrl+T (Linux only; macOS keeps Cmd+T).
 #   - Background attention requests (e.g. Telegram messages) do not force

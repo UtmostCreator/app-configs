@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update
 # ops/flake-check.sh: `nix flake check`, one process for each part.
 #
 # The first tests use a stub nix. The "real Nix" tests run the script and the

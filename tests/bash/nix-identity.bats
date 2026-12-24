@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:system
 # One Nix identity: homeDirectory derives from the username, and the docker
 # module (copied standalone into /etc/nixos, so it cannot import vars) keeps a
 # literal default that must match nix/vars/default.nix.

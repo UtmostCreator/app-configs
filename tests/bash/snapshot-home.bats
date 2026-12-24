@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:backup,risk:critical
 #
 # ops/snapshot-home.sh must fail closed: it is the only way back before an
 # apply, so "success with nothing captured" is worse than an error.

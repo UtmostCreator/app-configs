@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # T-0042 phase 2 (AC12): home/.chezmoiignore decides whether the macOS input
 # configs (~/.config/karabiner, ~/.config/linearmouse) are deployed. They are
 # ignored on every non-darwin host, and on darwin when the macInput group is

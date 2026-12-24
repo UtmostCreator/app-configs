@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # Bug type 11 in docs/reference/bug-detection.md: output that changes from run
 # to run because Python orders a set differently in every process. A person sees
 # a changed report although nothing changed.

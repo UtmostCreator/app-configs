@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # Install selection (T-0042): the committed selection input, the profile
 # files and the myConfig.groups option, checked from the evaluated flake. A
 # fixture directory stands in for the local selection and is passed the way the

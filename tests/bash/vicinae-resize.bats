@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:desktop
 # Tests for nix/modules/home/scripts/vicinae-resize.sh — Alt+Shift+F resizes
 # the focused window to a percentage of the monitor it is on.
 #

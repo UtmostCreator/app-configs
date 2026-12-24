@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:backup
 # Tests for nix/modules/home/scripts/sync-open.sh.
 #
 # Regression: sync-open ran xdg-open even when the Web UI never became ready

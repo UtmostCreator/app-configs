@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:agents
 # Exercise local sign-in indicators, recorded token expiry and refresh age.
 # These fixtures cannot predict when a provider will require another login.
 # Fixtures contain fake tokens only. NOW pins the clock.

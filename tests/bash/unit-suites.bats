@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # Non-bats test suites, run here so they are part of test:bash, ops/ci.sh and
 # CI. They used to run only when someone remembered the commands in the docs.
 # python3 comes from nix/modules/home/dev.nix and ops/ci-packages.txt, so a

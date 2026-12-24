@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:agents
 # Tests for home/dot_claude/executable_subagent-statusline.sh — the per-agent
 # rows in Claude Code's agent panel (settings.json `subagentStatusLine`).
 #

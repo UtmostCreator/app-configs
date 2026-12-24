@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:memory
 # The macOS guard checks sampled RSS against per-tab and shared thresholds.
 # Fixtures exercise warnings and signal selection without live process targets.
 #

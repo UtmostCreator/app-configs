@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update
 # Hourly self-updates for the natively installed AI CLIs (Claude Code, Codex).
 #
 # Scripts: nix/modules/home/scripts/{claude,codex}-auto-update.sh

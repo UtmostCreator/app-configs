@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:system
 # ops/unix/ssh-agent-setup.sh must never write to files chezmoi manages:
 # that made sys-update refuse to run ("hand-edited managed file") and
 # overwrote the managed fish snippet during an install.

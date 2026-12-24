@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:desktop
 # Tests for nix/modules/home/scripts/window-backend.sh — the one interface the
 # window helpers (vicinae-toggle-app, vicinae-focus-tracker, vicinae-resize,
 # vscode-recent-projects) use to reach the compositor (T-0031).

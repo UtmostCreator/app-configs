@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:git
 bats_require_minimum_version 1.5.0
 # Safety and hygiene contract for the git aliases in home/dot_gitconfig.tmpl.
 

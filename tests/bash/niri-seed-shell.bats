@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:niri
 
 setup() {
     [[ $EUID -ne 0 ]] || skip 'shell seeding requires an ordinary account'

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 # The ws-* stop/restart/fix/kill-logs scripts take no arguments. `--help` must
 # print usage and any other argument must exit 2, in both cases without
 # touching tmux, processes or the network. tmux, pgrep etc. are PATH stubs that

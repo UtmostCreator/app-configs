@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:memory
 # tests/lib/throttle.bash: how many slow commands may run at once.
 
 setup() {

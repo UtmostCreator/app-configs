@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:memory
 
 setup() {
     REPO="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

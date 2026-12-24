@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install,risk:critical
 # ops/lib/hm-switch.sh: the one shared Home Manager switch. Every caller
 # (update-all, install, bootstrap, the codebase-memory-mcp updater) goes
 # through it, so the conflict check and -b hm-bak cannot be skipped by one.

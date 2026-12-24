@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:shell
 # ops/tool-usage.sh counts typed commands for the tool review. Atuin is a stub.
 
 bats_require_minimum_version 1.5.0

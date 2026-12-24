@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:backup
 #
 # T-0002: the Syncthing helper is REPORT ONLY for conflict files. It installs
 # the .stignore block, lists conflict files with resolve-by-hand guidance, and

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:editor
 # Test the .config/Code ignore rules on linux-desktop, macOS and WSL. The
 # latter two use different settings paths in this setup.
 #

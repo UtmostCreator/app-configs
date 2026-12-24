@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update,risk:critical
 #
 # ops/update-all.sh --apply: the run lock, run records, the profile path, phases and restore on exit.
 # The fixture and shared helpers are in tests/lib/update-all-fixture.bash.

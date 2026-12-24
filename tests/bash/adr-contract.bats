@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:docs
 # ADR frontmatter and index contract (docs/architecture/decisions/index.md).
 #
 # Required, machine-checked: adr (= filename number), status and platforms

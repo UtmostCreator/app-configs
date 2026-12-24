@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:agents
 # home/dot_claude/hooks/executable_context-check.sh (PreToolUse). The hook
 # input has transcript_path but no context_window, so usage must come from
 # the transcript's last assistant message.

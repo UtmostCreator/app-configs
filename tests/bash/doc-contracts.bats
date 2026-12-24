@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:docs
 # Docs and config must not promise things the repo does not have.
 
 setup() {

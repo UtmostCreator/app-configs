@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:cleanup,risk:critical
 # sys-cleanup --gc keeps recovery points (ADR-0063). Everything here is made
 # up: profiles, store, /run and /boot are folders of the test, nix is a stub.
 

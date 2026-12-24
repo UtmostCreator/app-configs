@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update,risk:critical
 #
 # Precheck failures stop package and configuration updates. Apply can already
 # have acquired a lock and created run state.

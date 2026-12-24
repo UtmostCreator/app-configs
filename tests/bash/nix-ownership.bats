@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # Who owns Nix itself, Nix GC and a few CLI tools (T-0019): Home Manager
 # profiles and the macOS Determinate-Nix/Homebrew declarations, checked from
 # the evaluated flake. Nothing is built or activated.

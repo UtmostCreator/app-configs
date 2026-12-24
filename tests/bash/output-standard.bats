@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:shell
 # The shared output rules of ADR-0083: a status word (never only a symbol or a
 # colour), a result, and the next command. Suites of single commands hold the
 # rest of their wording.

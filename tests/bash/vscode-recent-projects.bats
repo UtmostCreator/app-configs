@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:editor
 # Tests for nix/modules/home/scripts/vscode-recent-projects.sh — Alt+E shows
 # VS Code's recent projects in a Vicinae dmenu popup, opens the chosen folder
 # with `code`, then focuses the VS Code window of that project (T-0031).

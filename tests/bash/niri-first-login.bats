@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:niri
 
 # `run` switches errexit off, while the service runs setup_login with it on.
 strict() { (set -euo pipefail; "$@"); }

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:niri
 # Wiring of the window-action helpers on the Niri host (T-0031).
 #
 # Sources: nix/modules/home/niri-window-actions.nix (the packaging)

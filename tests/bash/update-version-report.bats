@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update
 #
 # The package report: what the user reads after an update. It must show
 # top-level package changes only — never closure noise — and it must make

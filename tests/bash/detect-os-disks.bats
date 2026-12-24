@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:system
 # Tests for ops/detect-os-disks.sh — the read-only NVMe/OS detector.
 #
 # Inject lsblk JSON and a scratch ESP mount path. Most cases pin the current

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # ops/seed-personal-yaml.sh writes the first personal.yaml from the example,
 # with hostProfile and gui matching the detected host instead of the example's.
 

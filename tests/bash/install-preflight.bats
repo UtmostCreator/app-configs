@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install,risk:critical
 # ops/install.sh safety contract: preflight (login user, DRY_RUN, WSL1, the
 # bats HOME guard), argument handling, and the install steps themselves
 # (chezmoi --source, mise cwd, Nix download and features, base tools, macOS sudo,

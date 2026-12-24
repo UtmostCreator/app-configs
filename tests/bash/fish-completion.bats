@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:shell
 # Interactive fish completion: Tab must list candidates (folders in the
 # current directory and the workspace), not accept an old history suggestion.
 

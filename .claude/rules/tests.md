@@ -14,11 +14,13 @@ Read its "Naming a test" section before you add a test.
 
 - Full suite: `mise run test:bash`. It gives the tests a scratch `HOME`, their own tmux sockets and guard wrappers.
 - Some tests only: `bash ops/run-bats.sh -f '<name regex>'`. Add `tests/bash/<name>.bats` to load only that file: about 1 second instead of 11.
+- One group: `bash ops/run-bats.sh --filter-tags component:update`. The critical scripts: `--filter-tags risk:critical`. With a comma a test needs both tags, `!` leaves a tag out. A group is never the full suite.
 - What exists, how long it takes and whether the last complete run passed: `mise run test:overview`. A run of some tests never counts as complete.
 - Calling `bats` directly skips that isolation. Do it only for tests that make their own `HOME`.
 
 ## Write
 
+- A new file needs `# bats file_tags=component:<name>` on line 2; add `,risk:critical` when the script installs, updates, restores or deletes. `test-hygiene.bats` has the list of names.
 - Give the test its own `HOME` under `$BATS_TEST_TMPDIR`. Put stubs first on `PATH`.
 - A test must not read this computer: not its time zone, services, `/etc` or real Nix. Set the script's test variable or use a stub. For `ops/install.sh`, set `INSTALL_NIX_DEFAULT_PROFILE` and `INSTALL_ETC_PROFILE_D`, or it finds the real Nix before your stub. `mise run ci:local` hides most of this computer, but not Nix.
 - `! cmd` and `[ a ] && [ b ]` cannot fail a test unless they are its last statement. Use one assertion per line, or `|| return 1`. `tests/bash/test-hygiene.bats` checks this.

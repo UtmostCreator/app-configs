@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # ops/lib/selection-facts.sh: the two evaluations of selection_facts run one
 # after the other, or side by side when ops/install.sh sets SEL_FACTS_PARALLEL=1.
 # _sel_eval is replaced: "state" is the current selection, "members" the groups.

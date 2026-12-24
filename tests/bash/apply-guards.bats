@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # Check that the apply paths below refuse a scratch HOME paired with a
 # repository outside the test directory. The scripts run from a disposable
 # copy of ops/. Selected tools are stubbed first on PATH, with the host PATH

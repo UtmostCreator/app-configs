@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 #
 # ops/generate-package-matrix.sh: tools documented in
 # repo-docs/software-and-cli-tools.md but absent from the install script must be

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # ops/install.sh runs vscode-extensions.sh and syncthing-obsidian-stignore.sh
 # with /bin/bash 3.2 on a fresh Mac. Bash 4 features (${var,,}, declare -A)
 # die there with "bad substitution" / "invalid option", so they are banned

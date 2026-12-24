@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:shell
 # fish and zsh configs render cleanly for both macOS and Linux/WSL2: macOS
 # keeps its Herd/Homebrew paths, Linux gets none of them but keeps the
 # shared 1Password integrations.

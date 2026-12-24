@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install,risk:critical
 # Bootstrap safety for macOS and WSL: host detection, chezmoi source
 # resolution for both documented clone locations, and first-install behaviour.
 

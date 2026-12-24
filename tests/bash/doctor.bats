@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:system
 # ops/doctor.sh: --preflight checks only what must exist before installation;
 # the default mode is the repo/developer health check. Errors go to stderr.
 

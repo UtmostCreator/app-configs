@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:system
 # nix/modules/nixos/wsl.nix: the stock NixOS-WSL configuration.nix sets
 # wsl.defaultUser = "nixos"; this module must win over it (mkForce). The
 # NixOS-WSL options themselves are not available here, so the module is

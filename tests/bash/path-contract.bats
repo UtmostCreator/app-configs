@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:docs
 # Every repo-relative path that code or docs name must exist (bug type 7,
 # "stale references": docs and config pointing at removed scripts, paths or
 # aliases). The scanner is tests/lib/find-missing-paths.py; its header lists

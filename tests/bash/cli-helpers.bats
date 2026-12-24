@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:shell
 # Cross-shell CLI helpers in home/dot_local/bin and the git aliases they use.
 # Ported from personal runbooks and PR-tooling scripts; must behave the
 # same on macOS and Linux/WSL2.

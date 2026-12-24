@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # sys-update --selection-diff (T-0043): the read-only comparison of what the
 # next `sys-update --apply` would change. Every test runs a scratch copy of
 # ops/update-all.sh and the libraries with nix, nix-store, chezmoi, brew and a

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # ops/readiness.sh owns installed-state checks: nix, chezmoi, mise,
 # home-manager, lefthook, jq, yq and a secret scanner (required by default, as
 # in the pre-push hook).

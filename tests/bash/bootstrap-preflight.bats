@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # ops/bootstrap.sh shares install.sh's preflight (ops/lib/preflight.sh): WSL1
 # refusal, login-user check, personal.yaml seeding. And a dry run must not
 # write chezmoi state or hide why a preview failed.

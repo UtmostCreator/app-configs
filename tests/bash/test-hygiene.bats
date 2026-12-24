@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # Guards on the test suite itself.
 
 setup() {
@@ -89,4 +90,35 @@ PY
   run stale_timing_rows "$BATS_TEST_DIRNAME/../.."
   [ "$status" -eq 0 ]
   [ -z "$output" ] || { printf 'remove or rename these rows:\n%s\n' "$output"; return 1; }
+}
+
+# tags_problems DIR: test files without exactly one component from the list.
+tags_problems() {
+    local file tags known=" agents backup cleanup desktop docs editor git install memory niri projects repo shell system update "
+    for file in "$1"/tests/bash/*.bats "$1"/ops/projects/logging/test/*.bats; do
+        [ -e "$file" ] || continue
+        # Before the first test, or Bats does not give it to every test of the file.
+        tags="$(awk '/^@test/ { exit } sub(/^# bats file_tags=/, "")' "$file" | tr ',' '\n' | sed -n 's/^component://p')"
+        [[ -n "$tags" && "$known" == *" $tags "* ]] || echo "${file#"$1"/}: component '$tags'"
+    done
+}
+
+@test "every test file has one known component tag, so a group cannot leave a file out unnoticed" {
+    run tags_problems "$REPO_ROOT"
+    [ -z "$output" ] || { echo "$output"; echo "add on line 2, for example: # bats file_tags=component:update"; return 1; }
+}
+
+@test "the tag check finds a missing, unknown, second and late component" {
+    d="$BATS_TEST_TMPDIR/tests/bash"
+    mkdir -p "$d"
+    t='@test "x" { true; }'
+    printf '%s\n' '# bats file_tags=component:git,risk:critical' "$t" >"$d/good.bats"
+    printf '%s\n' "$t" >"$d/missing.bats"
+    printf '%s\n' '# bats file_tags=component:gti' "$t" >"$d/unknown.bats"
+    printf '%s\n' '# bats file_tags=component:git,component:shell' "$t" >"$d/two.bats"
+    printf '%s\n' "$t" '# bats file_tags=component:git' >"$d/late.bats"
+    run tags_problems "$BATS_TEST_TMPDIR"
+    [ "${#lines[@]}" -ge 4 ]
+    for name in missing unknown two late; do [[ "$output" == *"$name.bats: component"* ]] || { echo "$name: $output"; return 1; }; done
+    [[ "$output" != *"good.bats"* ]]
 }

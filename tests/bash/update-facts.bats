@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update
 #
 # Pure fact-gathering helpers behind ops/update-all.sh. Everything tested here
 # is side-effect free: it must be safe to call before any mutation happens.

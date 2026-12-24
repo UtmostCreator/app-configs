@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:agents
 bats_require_minimum_version 1.5.0
 # Tests for home/dot_claude/modify_settings.json.tmpl — the chezmoi modify_
 # script that owns ~/.claude/settings.json.

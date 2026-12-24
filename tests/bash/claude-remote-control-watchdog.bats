@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:agents
 # Watchdog that starts claude-remote-control@<project> servers that are down.
 #
 # Script: nix/modules/home/scripts/claude-remote-control-watchdog.sh

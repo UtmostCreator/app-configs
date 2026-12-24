@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:memory
 # Memory cap on the systemd user app.slice (nix/modules/home/memory-limit.nix).
 #
 # Check that standalone Linux profiles and the integrated linux-niri user emit

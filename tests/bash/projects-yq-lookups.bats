@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 # T-0028: caller-side yq lookups in ops/projects must pass values via strenv(),
 # never interpolate them into the yq expression.
 #

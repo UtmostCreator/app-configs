@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:docs
 # ops/check-docs-frontmatter.py must show each problem on one line. RestSift's
 # own report lists every valid file, so one bad field used to print about 79 KB.
 # `res` is a stub here: only the reporting is under test.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:editor
 
 bats_require_minimum_version 1.5.0
 

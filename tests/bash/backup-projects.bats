@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:backup,risk:critical
 # ops/backup.sh: the read-only report and the local Git project check
 # (T-0090). Every project here is made up and lives in the test's own folder.
 

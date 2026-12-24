@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:git
 
 setup() {
     export HOME="$BATS_TEST_TMPDIR/home"

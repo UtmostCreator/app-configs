@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # ops/wsl-check.sh prints "OK <msg>" / "TODO <msg>" lines for sys-readiness.
 
 setup() {

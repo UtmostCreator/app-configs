@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update,risk:critical
 #
 # Check recovery of pins written by the updater, preservation of local edits
 # and refusal of unknown hosts. Kept files may leave a dirty checkout.

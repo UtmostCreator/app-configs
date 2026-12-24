@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # ops/install.sh: a failing VS Code extension install (ops/vscode-extensions.sh
 # runs under set -e and stops at the first bad extension) must only warn, so
 # lefthook and doctor still run.

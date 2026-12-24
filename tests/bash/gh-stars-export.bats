@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:git
 # home/dot_local/bin/executable_gh-stars-export: back up GitHub stars (gh + jq).
 
 setup() {

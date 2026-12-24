@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update
 # ops/history-report.py: aggregate-only shell-history report. The output must
 # never contain raw arguments, hosts, emails, IPs, URLs or private tool names.
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # components-local.sh re-execs through `mise exec node@22` for real work. That
 # re-exec used to run before argument parsing, so `--help` or a typo went
 # through mise (and exited 1 when mise refused an untrusted checkout).

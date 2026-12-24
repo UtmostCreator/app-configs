@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:memory
 # Terminal and AI-agent memory limits scale with RAM (Linux desktop).
 #
 # Sources: nix/modules/home/terminal-memory-limits.nix (app-terminals.slice,

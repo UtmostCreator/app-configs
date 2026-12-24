@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:shell
 # Ctrl+C at the fish prompt must cancel (^C + fresh prompt line), not clear in
 # place. The binds live in config.fish.tmpl right after fish_vi_key_bindings.
 

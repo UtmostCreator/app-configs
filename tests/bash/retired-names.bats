@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # Second names and tasks removed by T-0089 (R2, R3) must not come back in code
 # or docs. No alias is left behind, so a stale hint would name nothing.
 

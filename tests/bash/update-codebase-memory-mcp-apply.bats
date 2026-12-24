@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update
 #
 # ops/update-codebase-memory-mcp.sh rewrites a tracked file from an unattended
 # weekly timer. Cover the git commit and recovery paths with a scratch checkout.

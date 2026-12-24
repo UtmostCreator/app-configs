@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:shell
 # Daily-loop abbreviations (fish) and their zsh twins, mined from shell
 # history. fish and zsh must offer the same names with the same expansions.
 

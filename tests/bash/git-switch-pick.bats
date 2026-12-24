@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:git
 # home/dot_local/bin/executable_git-switch-pick: the fzf branch pickers behind
 # the gsw (local) and gswr (remote) shortcuts. fzf is replaced by a stub that
 # records its arguments and stdin and prints a chosen line, so the tests see

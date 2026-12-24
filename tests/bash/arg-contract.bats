@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:shell
 # Argument contract for every script a user can reach from an entry point
 # (mise tasks, ~/.local/bin helpers, fish functions, zsh aliases):
 #

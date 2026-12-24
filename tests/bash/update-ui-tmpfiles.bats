@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update
 # ops/lib/update-ui.sh captures each step into a temp file and appends it to
 # the run log. Those captures used to pile up in /tmp, one per step per run.
 

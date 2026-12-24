@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:git
 # Tests for ops/hooks/no-personal-yaml.sh (the pre-commit guard in .lefthook.yml).
 #
 # Run:  bats tests/bash/hook-no-personal-yaml.bats

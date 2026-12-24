@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install,risk:critical
 # ops/detect-host.sh: profile detection, WSL1/WSL2 classification, input
 # validation and failure behaviour (T-0013).
 

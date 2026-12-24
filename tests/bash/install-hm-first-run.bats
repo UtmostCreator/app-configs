@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install,risk:critical
 # A first install on NixOS-WSL (wsl-nixos) must converge. The base-tools step
 # used to `nix profile install` home-manager, and the Home Manager collision
 # check then rejected it (Home Manager ships bin/home-manager itself through

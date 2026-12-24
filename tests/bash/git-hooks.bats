@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:git
 # What the hooks check: ops/hooks/ (called by .lefthook.yml) and ops/ci-security.sh.
 # How the hooks are installed and started, and which bypasses are refused, is
 # tested in githooks.bats.

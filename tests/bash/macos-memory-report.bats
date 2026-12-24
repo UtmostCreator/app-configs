@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:system
 
 setup() {
     REPORT="$BATS_TEST_DIRNAME/../../ops/macos-memory-report.sh"

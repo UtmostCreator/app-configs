@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:niri,risk:critical
 # Disk identities and mount topology here are synthetic. An unexpected
 # privileged operation is a test failure even if the installer handles it.
 bats_require_minimum_version 1.5.0

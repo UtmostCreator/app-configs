@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 # A broken or empty projects config must fail loudly instead of looking like
 # "zero projects, all healthy".
 

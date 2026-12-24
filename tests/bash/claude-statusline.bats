@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:agents
 # Tests for home/dot_claude/executable_statusline.sh — the Claude Code status line.
 #
 # Deterministic: each test builds a throwaway git repo under BATS_TEST_TMPDIR,

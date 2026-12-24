@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update,risk:critical
 #
 # ops/update-all.sh --apply: browser release, verification report, macOS, warnings and the switch.
 # The fixture and shared helpers are in tests/lib/update-all-fixture.bash.

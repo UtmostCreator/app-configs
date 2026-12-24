@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:system,risk:critical
 #
 # ops/system-setup.sh detection: which settings does the user's own
 # configuration.nix already satisfy? Only active Nix text for the target user counts.

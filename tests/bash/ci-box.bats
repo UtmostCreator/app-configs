@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # ops/ci-box.sh: local CI must not see what only this computer has.
 
 setup() {

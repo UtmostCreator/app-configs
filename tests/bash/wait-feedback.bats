@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:shell
 # ops/lib/wait-feedback.sh (T-0050): a long wait says what it is, how long it
 # can take, keeps a heartbeat going on stderr, and ends with a result line. The
 # ticker is tracked by PID and must be gone on every exit path.

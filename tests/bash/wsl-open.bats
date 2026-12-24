@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:desktop
 # home/dot_local/bin/executable_wsl-open: open URLs and paths with Windows
 # from WSL2 (stands in for macOS `open` and the removed wslu `wslview`).
 

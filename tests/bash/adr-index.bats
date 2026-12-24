@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:docs
 # ops/adr-index.py builds the lists in the ADR index from the records, so that
 # nobody has to keep the two alike by hand.
 

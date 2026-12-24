@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # One implementation per cross-cutting step (bug type 10, "orchestration
 # ordering", and the twin drift between install / bootstrap / update-all /
 # system-setup). Fixing a step in one copy while its twin keeps the old

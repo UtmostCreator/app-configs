@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:niri
 # Tests for nix/modules/home/scripts/window-backend-niri.sh, the Niri backend
 # of window-backend.sh (T-0031).
 #

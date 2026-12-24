@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install,risk:critical
 # sys-install remembers linux-desktop versus linux-cli per machine (T-0044 T2):
 # the --host flag, the one question on a TTY, --reconfigure, the dry run and the
 # no-TTY hint. The file itself is read by ops/detect-host.sh

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:update
 #
 # Presentation layer for ops/update-all.sh: every step reports a severity and a
 # one-line summary, while raw command output goes to the run log.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:memory
 # heavy-run: queue a heavy developer job in app-heavy.slice (T-0076, ADR-0068).
 #
 # systemd-run and systemctl are stubs, so no test starts a real unit. The slice

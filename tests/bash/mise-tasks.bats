@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:repo
 # mise.toml task bodies (T-0020). Each test extracts one task's `run` script
 # and runs it with bash in a scratch directory with stubbed tools, so no real
 # mise, nix or chezmoi call happens.

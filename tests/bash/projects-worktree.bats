@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 # Project scripts must accept linked git worktrees, where `.git` is a file
 # (gitdir: ...) rather than a directory.
 #

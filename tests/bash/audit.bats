@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:system
 # ops/audit.sh: strict arguments, PASS/WARN/FAIL lines, exit 1 on any FAIL,
 # and stable Git status including ignored paths. Run against a copy of the
 # repository (a throwaway git checkout) with a PATH that holds only symlinks to

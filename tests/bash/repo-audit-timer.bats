@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:system
 # The weekly `ops/audit.sh --live` user timer (nix/modules/home/audit.nix and
 # nix/modules/home/scripts/repo-audit.sh):
 #   - the unit and the timer exist on every Linux Home Manager host and run

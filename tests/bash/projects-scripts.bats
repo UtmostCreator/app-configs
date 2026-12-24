@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 # Regression tests for ops/projects scripts (T-0006): tmux ssh alias handling,
 # master.sh argument order and pr-watch event detection.
 #

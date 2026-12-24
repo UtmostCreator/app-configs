@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:install
 # Tests for home/.chezmoiignore: ~/.colima (home/dot_colima) is Colima's
 # config, and Colima is macOS-only (nix/modules/home/dev.nix, T-0038). Linux
 # and WSL2 use a native or host Docker daemon, so the file must not deploy there.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:editor
 # Tests for the chezmoi modify_ script that owns VS Code's user settings.json
 # (home/dot_config/Code/User/modify_settings.json.tmpl on Linux and
 # home/Library/Application Support/Code/User/modify_settings.json.tmpl on

@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:docs
 # Every decision record has the parts its format requires. Version 1 records stay
 # valid up to ADR-0089; every newer one is version 2, from
 # docs/architecture/decisions/adr-template.md. ops/check-adr-layout.py checks both.

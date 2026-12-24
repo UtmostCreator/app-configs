@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:niri
 # Exercise the normal-user entry point without mounting a disk or querying host services.
 
 setup() {

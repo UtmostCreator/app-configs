@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 # Use a private tmux server or PATH stubs. Restart tests replace the real
 # stop and launch scripts or extract just the function under test.
 

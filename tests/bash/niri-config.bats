@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:niri
 # For the legacy GNOME pilot, chezmoi deploys home/dot_config/niri/config.kdl
 # to ~/.config/niri/config.kdl.
 # The pilot adapts the shipped Niri 26.04 configuration. Tests cover the US

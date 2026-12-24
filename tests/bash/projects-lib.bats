@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 # Tests for ops/projects/lib.sh proj_ids — pane order for the tmux layout.
 #
 # chezmoi renders ~/.config/projects/config.yaml through toYaml, which sorts

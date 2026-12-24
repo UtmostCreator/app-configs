@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:projects
 
 setup() {
   LOGGING_DIR="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"

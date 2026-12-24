@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# bats file_tags=component:desktop
 # home/dot_local/bin/executable_clipcopy picks the right clipboard backend.
 
 setup() {

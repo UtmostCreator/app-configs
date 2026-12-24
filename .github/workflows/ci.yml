@@ -74,3 +74,9 @@ jobs:
           $ErrorActionPreference = 'Continue'
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows\taskbar.tests.ps1
           exit $LASTEXITCODE
+      - name: Run the PowerShell terminal tests
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows\terminal.tests.ps1
+          exit $LASTEXITCODE

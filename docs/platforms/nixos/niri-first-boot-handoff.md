@@ -102,6 +102,33 @@ niri msg outputs
 
 Check **Current mode** after the change. To return to automatic selection, use `niri msg output "$output" mode auto`. A temporary mode requires no reboot. Leave refresh rate, scaling, layout and VRR as per-user choices.
 
+### Keep the monitor settings
+
+This needs an installed version of this repository from 24 December 2026 or later. Niri then also reads `~/.config/niri/outputs.local.kdl`. The file belongs to this computer, so no rebuild is needed and no update overwrites it.
+
+**A mistake in this file makes Niri refuse its whole configuration.** While you are logged in, Niri keeps the last working settings. So check the file before you log out.
+
+1. Run `niri msg outputs`, and note the name, mode and scale you want.
+2. Write them to the file. Replace every value in this example with yours:
+
+   ```kdl
+   output "HDMI-A-1" {
+       mode "2560x1440@59.951"
+       scale 1.25
+       position x=1920 y=0
+   }
+   ```
+
+3. Check it. The last line must say `config is valid`:
+
+   ```bash
+   niri validate
+   ```
+
+To go back to automatic settings, rename the file. Until the file exists, Niri writes a harmless warning to its log.
+
+Checked with Niri 26.04's own validator, without a file, with a correct file and with a wrong one. Not tested yet on the laptop.
+
 ## Verify a disk after moving it
 
 New installations record the selected whole-disk identity under `/var/lib/app-configs/install-disk-id`. The guided installer prefers the drive's WWN link when the enclosure exposes it. The verifier compares the recorded link with the mounted root's backing disk. Older installations report a missing identity as unknown. A USB bridge may identify the enclosure; moving the same SSD to another port or controller can change the link. On mismatch, inspect the disk label, serial, WWN and the complete root/EFI topology on the destination. Reconcile the receipt only after independently identifying the original drive. Keep identifiers out of Git and shared reports.

@@ -38,6 +38,28 @@ inactive() {
     [ "$status" -eq 0 ]
 }
 
+@test "niri config: monitor settings come from a local file, which may be missing" {
+    command -v nix >/dev/null || skip "nix not installed"
+    niri="$(nix build --no-link --print-out-paths "path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config.programs.niri.package")"
+    config="$REPO_ROOT/nix/hosts/linux-niri/config.kdl"
+    export HOME="$BATS_TEST_TMPDIR/home"
+    mkdir -p "$HOME/.config/niri"
+    run "$niri/bin/niri" validate -c "$config"
+    [ "$status" -eq 0 ] || { echo "no local file: $output"; false; }
+    printf 'output "HDMI-A-1" {\n    scale 1.5\n}\n' >"$HOME/.config/niri/outputs.local.kdl"
+    run "$niri/bin/niri" validate -c "$config"
+    [ "$status" -eq 0 ] || { echo "valid local file: $output"; false; }
+    # A mistake is refused, which proves that niri reads the file.
+    printf 'output "HDMI-A-1" {\n    no-such-setting 1.5\n}\n' >"$HOME/.config/niri/outputs.local.kdl"
+    run "$niri/bin/niri" validate -c "$config"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *no-such-setting* ]]
+    # It comes first: the first matching output wins, and a rule in the
+    # repository, such as hiding KeePassXC from a capture, comes later and wins.
+    first="$(grep -vE '^[[:space:]]*(//|$)' "$config" | head -n 1)"
+    [[ "$first" == include*outputs.local.kdl* ]]
+}
+
 @test "legacy GNOME pilot: chezmoi Niri KDL matches the GNOME layout switch" {
     active '^[[:space:]]*layout "us,ru"$'
     active '^[[:space:]]*options "grp:win_space_toggle"$'

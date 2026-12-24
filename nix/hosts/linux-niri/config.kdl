@@ -1,3 +1,8 @@
+// Monitor settings of this computer. Not managed by this repository, and it may
+// be missing. Keep it first: niri uses the first matching output, and the rules
+// below must win over anything in that file.
+include optional=true "~/.config/niri/outputs.local.kdl"
+
 input {
     keyboard {
         xkb {

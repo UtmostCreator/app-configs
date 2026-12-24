@@ -66,13 +66,16 @@ EOF
     run env PATH="$STUBS:$PATH" bash "$P/tmux/master.sh" --force --invalid
     [ "$status" -eq 2 ]
     [[ "$output" == *"Unknown argument: --invalid"* ]]
-    ! grep -q 'kill-session' "$LOG"
+    [ ! -s "$LOG" ]
 }
 
-@test "master.sh: --force with valid args still kills the session" {
+@test "ssh.sh: --force with a later invalid arg does not kill the session" {
     stub_tmux
-    run env PATH="$STUBS:$PATH" bash "$P/tmux/master.sh" --force --detached
-    grep -q 'kill-session' "$LOG"
+    printf 'ssh_workspace:\n  hosts: [h1]\n' >"$PROJECTS_CONFIG"
+    run env PATH="$STUBS:$PATH" bash "$P/tmux/ssh.sh" --force --invalid
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"unknown arg: --invalid"* ]]
+    [ ! -s "$LOG" ]
 }
 
 pr_watch_setup() {
@@ -102,22 +105,33 @@ wait_bell() {
     return 1
 }
 
-# stub_gh <state>: no open PRs; `gh pr view` prints <state>.
-stub_gh() {
-    stub gh 'case "$2" in list) echo "[]" ;; view) echo "'"$1"'" ;; esac'
+# pr_watch_no_player: one poll with only the needed tools on PATH, so no sound
+# player is found and a bell is a BEL character in the output, at once.
+pr_watch_no_player() {
+    local tool
+    rm -f "$STUBS/afplay" "$STUBS/paplay"
+    for tool in bash dirname mkdir mv jq yq; do ln -sf "$(command -v "$tool")" "$STUBS/$tool"; done
+    run env PATH="$STUBS" bash "$P/github/pr-watch.sh" --once
 }
 
-@test "pr-watch: closure is reported even when no PRs are open" {
+# stub_gh <state>: no open PRs; `gh pr view` prints <state>.
+stub_gh() {
+    stub gh 'echo "gh $1 $2 $3" >>"'"$LOG"'"
+case "$2" in list) echo "[]" ;; view) echo "'"$1"'" ;; esac'
+}
+
+@test "pr-watch: a merge is reported and rings even when no PRs are open" {
     pr_watch_setup
     stub_gh MERGED
-    run env PATH="$STUBS:$PATH" bash "$P/github/pr-watch.sh" --once
+    pr_watch_no_player
     [ "$status" -eq 0 ]
     [[ "$output" == *"[pr-watch][MERGED]"*"org/repo#7"* ]]
+    [[ "$output" == *$'\a'* ]]
     run jq -r 'keys | length' "$STATE_FILE"
     [ "$output" = "0" ]
 }
 
-@test "pr-watch: merged PR rings pr_merged" {
+@test "pr-watch: the bell of a merged PR uses the sound player when there is one" {
     pr_watch_setup
     stub_gh MERGED
     run env PATH="$STUBS:$PATH" bash "$P/github/pr-watch.sh" --once
@@ -127,11 +141,10 @@ stub_gh() {
 @test "pr-watch: closed-unmerged PR is reported, dropped, and does not fire pr_merged" {
     pr_watch_setup
     stub_gh CLOSED
-    run env PATH="$STUBS:$PATH" bash "$P/github/pr-watch.sh" --once
+    pr_watch_no_player
     [ "$status" -eq 0 ]
     [[ "$output" == *"[pr-watch][CLOSED]"*"org/repo#7"* ]]
-    sleep 0.5
-    [ ! -f "$BATS_TEST_TMPDIR/bell" ]
+    [[ "$output" != *$'\a'* ]]
     run jq -r 'keys | length' "$STATE_FILE"
     [ "$output" = "0" ]
 }
@@ -141,19 +154,22 @@ stub_gh() {
     before="$(cat "$STATE_FILE")"
     # view would report MERGED: only the list-failure skip keeps this quiet.
     stub gh 'case "$2" in list) exit 1 ;; view) echo MERGED ;; esac'
-    run env PATH="$STUBS:$PATH" bash "$P/github/pr-watch.sh" --once
+    pr_watch_no_player
     [ "$status" -eq 0 ]
+    [[ "$output" == *"gh pr list failed for org/repo"* ]]
     [[ "$output" != *"[pr-watch]"* ]]
     [ "$(cat "$STATE_FILE")" = "$before" ]
-    sleep 0.5
-    [ ! -f "$BATS_TEST_TMPDIR/bell" ]
+    [[ "$output" != *$'\a'* ]]
 }
 
 @test "pr-watch: a failing gh pr view keeps the tracked PR for the next poll" {
     pr_watch_setup
     before="$(cat "$STATE_FILE")"
-    stub gh 'case "$2" in list) echo "[]" ;; view) exit 1 ;; esac'
+    stub gh 'echo "gh $1 $2 $3" >>"'"$LOG"'"
+case "$2" in list) echo "[]" ;; view) exit 1 ;; esac'
     run env PATH="$STUBS:$PATH" bash "$P/github/pr-watch.sh" --once
+    [ "$status" -eq 0 ]
+    grep -qx "gh pr view 7" "$LOG"
     [[ "$output" != *"CLOSED"* && "$output" != *"MERGED"* ]]
     [ "$(cat "$STATE_FILE")" = "$before" ]
 }
@@ -163,6 +179,8 @@ stub_gh() {
     before="$(cat "$STATE_FILE")"
     stub_gh OPEN
     run env PATH="$STUBS:$PATH" bash "$P/github/pr-watch.sh" --once
+    [ "$status" -eq 0 ]
+    grep -qx "gh pr view 7" "$LOG"
     [[ "$output" != *"CLOSED"* && "$output" != *"MERGED"* ]]
     [ "$(cat "$STATE_FILE")" = "$before" ]
 }

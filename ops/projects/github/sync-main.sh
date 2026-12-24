@@ -98,7 +98,8 @@ if [[ $# -ge 1 ]]; then
   sync_one "$1" || rc=1
 else
   ids="$(proj_ids)" || proj_fail "cannot list projects from $PROJECTS_CONFIG"
-  for id in $ids; do
+  mapfile -t id_list <<<"$ids"   # one id a line; an id can hold a space
+  for id in "${id_list[@]}"; do
     sync_one "$id" || rc=1
   done
 fi

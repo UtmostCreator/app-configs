@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 # The ws-* stop/restart/fix/kill-logs scripts take no arguments. `--help` must
 # print usage and any other argument must exit 2, in both cases without
-# touching tmux, processes or the network. tmux/pkill/etc. are PATH stubs that
-# log every call; the logs must stay empty.
+# touching tmux, processes or the network. tmux, pgrep etc. are PATH stubs that
+# log every call; the log must stay empty. pgrep must be a stub: `kill` is built
+# into bash, so without it a broken guard would stop real processes here.
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -10,7 +11,7 @@ setup() {
     unset TMUX TMUX_TMPDIR
     STUBS="$BATS_TEST_TMPDIR/bin"; mkdir -p "$STUBS"
     CALLS="$BATS_TEST_TMPDIR/calls"; : >"$CALLS"
-    for t in tmux pkill kill lsof nohup docker colima herd open fzf jq curl; do
+    for t in tmux pgrep pkill lsof ps nohup docker colima herd open fzf jq curl; do
         printf '#!/bin/sh\necho "%s $*" >>"%s"\nexit 1\n' "$t" "$CALLS" >"$STUBS/$t"
         chmod +x "$STUBS/$t"
     done
@@ -27,7 +28,7 @@ SCRIPTS=(
     logging/kill-logs.sh
 )
 
-@test "--help prints usage, exits 0 and acts on nothing" {
+@test "ws scripts: --help -> usage, exit 0, and nothing is called" {
     local s
     for s in "${SCRIPTS[@]}"; do
         run env PATH="$STUBS:$PATH" bash "$P/$s" --help
@@ -37,7 +38,7 @@ SCRIPTS=(
     done
 }
 
-@test "any argument exits 2 and acts on nothing" {
+@test "ws scripts: any argument -> exit 2, and nothing is called" {
     local s a
     for s in "${SCRIPTS[@]}"; do
         for a in --dry-run foo -x; do

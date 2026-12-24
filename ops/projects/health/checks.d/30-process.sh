@@ -8,7 +8,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib.sh"
 
 ids="$(proj_health_for_each_project process)" || exit 1
-for id in $ids; do
+[[ -n "$ids" ]] || exit 0
+mapfile -t id_list <<<"$ids"
+for id in "${id_list[@]}"; do
   PROJ_CHECK_NAME="${id}-process"
   unit="$(proj_field "$id" service.unit)"
   if [[ -n "$unit" && "$unit" != null ]]; then

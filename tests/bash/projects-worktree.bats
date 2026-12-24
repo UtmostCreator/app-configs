@@ -70,12 +70,6 @@ sync_main() {
     run bash "$REPO_ROOT/ops/projects/github/sync-main.sh" "$@"
 }
 
-@test "sync-main.sh does not skip a linked worktree" {
-    sync_main wt
-    [[ "$output" != *"skip wt (no .git"* ]]
-    [[ "$output" == *"=== wt ==="* ]]
-}
-
 @test "sync-main: feature worktree, main checked out nowhere -> main ref fast-forwarded" {
     git -C "$MAIN" switch -q -c other
     local wt_before new

@@ -50,6 +50,19 @@ WS_SCRIPT_STOP_FRONTEND="$WS_SCRIPTS_DIR/frontend/stop.sh"
 WS_SCRIPT_FRONTEND_DEBUG="$WS_SCRIPTS_DIR/frontend/debug.sh"
 WS_SCRIPT_LOG_CAPTURE="$WS_LOGGING_SCRIPTS_DIR/capture.sh"
 
+# ws_is_frontend_process <pid>: it works in the web-frontend folder. A name, a
+# PID or a port alone can belong to any other program or project.
+ws_is_frontend_process() {
+	local app cwd
+	app="$(cd "$WS_FRONTEND_APP_DIR" 2>/dev/null && pwd -P)" || return 1
+	if [[ -d /proc/$$ ]]; then
+		cwd="$(readlink "/proc/$1/cwd" 2>/dev/null)" || return 1
+	else
+		cwd="$(lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -n 1)" || return 1
+	fi
+	[[ -n "$cwd" && ( "$cwd" == "$app" || "$cwd" == "$app"/* ) ]]
+}
+
 # ws_offer_fix <fix>: ask, then run a fix that ws-verify suggests. The ws-* names
 # are aliases of the interactive shell, so they are defined here as functions.
 # A fix that starts with "by hand:" is an instruction and is only shown.

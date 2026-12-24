@@ -7,6 +7,8 @@
 #
 # Run:  bats tests/bash/projects-lib.bats
 
+bats_require_minimum_version 1.5.0
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     command -v yq >/dev/null 2>&1 || skip "yq not installed"
@@ -41,8 +43,15 @@ EOF
     [ "$output" = $'api\ncms' ]
 }
 
-@test "config template passes project_order through to the rendered file" {
-    grep -q 'hasKey . "project_order"' "$REPO_ROOT/home/dot_config/projects/config.yaml.tmpl"
+@test "config template: keeps project_order, and leaves private values out of the file" {
+    # The file is readable for every user of the computer.
+    : >"$BATS_TEST_TMPDIR/c.toml"
+    HOME="$BATS_TEST_TMPDIR" chezmoi execute-template --config "$BATS_TEST_TMPDIR/c.toml" --source "$REPO_ROOT/home" \
+        --override-data '{"project_order":["b","a"],"projects":{"a":{"dir":"~/a"},"b":{"dir":"~/b"}},"name":"Private Name","email":"private@example.test","signingKey":"PRIVATEKEY"}' \
+        --file "$REPO_ROOT/home/dot_config/projects/config.yaml.tmpl" >"$PROJECTS_CONFIG"
+    run ids
+    [ "$output" = $'b\na' ]
+    run ! grep -i private "$PROJECTS_CONFIG"
 }
 
 field() {
@@ -131,21 +140,27 @@ projects:
   api: {dir: ~/a}
 EOF2
     run field api 'dir | env'
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
+    run field api dir
+    [ "$output" = "~/a" ]
 }
 
 @test "proj_yq returns non-zero on malformed YAML" {
     printf 'projects: [unclosed\n' >"$PROJECTS_CONFIG"
     run lib proj_yq '.projects'
     [ "$status" -ne 0 ]
+    [[ "$output" == *"Error: bad file"* ]]
     run field api dir
     [ "$status" -ne 0 ]
+    [[ "$output" == *"Error: bad file"* ]]
 }
 
 @test "proj_field_default does not substitute the default after a read failure" {
     printf 'projects: [unclosed\n' >"$PROJECTS_CONFIG"
     run lib proj_field_default api dir fallback
     [ "$status" -ne 0 ]
+    [[ "$output" == *"Error: bad file"* ]]
     [[ "$output" != *fallback* ]]
 }
 
@@ -213,5 +228,6 @@ EOF2
     fake_tmux
     TMUX=/sock,1,0 run lib proj_tmux_attach dev 1
     [ "$status" -eq 0 ]
+    [[ "$output" == *"'dev' started in detached mode"* ]]
     [ ! -s "$TMUX_LOG" ]
 }

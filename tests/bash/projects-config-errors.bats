@@ -1,7 +1,8 @@
 #!/usr/bin/env bats
 # A broken or empty projects config must fail loudly instead of looking like
-# "zero projects, all healthy", and a configured `false` must survive
-# proj_field_default.
+# "zero projects, all healthy".
+
+bats_require_minimum_version 1.5.0
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -17,55 +18,40 @@ lib() { bash -c '. "$1/ops/projects/lib.sh"; shift; "$@"' _ "$REPO_ROOT" "$@"; }
     printf 'projects: [unclosed\n  api: {\n' >"$PROJECTS_CONFIG"
     run lib proj_ids
     [ "$status" -ne 0 ]
+    [[ "$output" == *"Error: bad file"* ]]
 }
 
-@test "proj_ids fails when there is no projects key" {
-    printf 'tmux: {master_session: x}\n' >"$PROJECTS_CONFIG"
-    run lib proj_ids
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"no projects"* ]]
-}
-
-@test "proj_ids fails on an empty projects map" {
-    printf 'projects: {}\n' >"$PROJECTS_CONFIG"
-    run lib proj_ids
-    [ "$status" -ne 0 ]
-}
-
-@test "proj_yq propagates a yq error" {
-    printf 'a: [unclosed\n' >"$PROJECTS_CONFIG"
-    run lib proj_yq '.a'
-    [ "$status" -ne 0 ]
-}
-
-@test "proj_field_default keeps a configured false" {
-    printf 'projects:\n  api: {dir: ~/a, flag: false, other: true}\n' >"$PROJECTS_CONFIG"
-    run lib proj_field_default api flag true
-    [ "$status" -eq 0 ]
-    [ "$output" = "false" ]
-    run lib proj_field_default api missing true
-    [ "$output" = "true" ]
-    run lib proj_field_default api other false
-    [ "$output" = "true" ]
+@test "proj_ids fails when no project is configured" {
+    local config
+    for config in 'tmux: {master_session: x}' 'projects: {}'; do
+        printf '%s\n' "$config" >"$PROJECTS_CONFIG"
+        run lib proj_ids
+        [ "$status" -eq 1 ] || { echo "$config: $status"; return 1; }
+        [[ "$output" == *"no projects configured"* ]] || { echo "$config: $output"; return 1; }
+    done
 }
 
 @test "sync-main exits non-zero on malformed config instead of syncing nothing" {
     printf 'projects: [unclosed\n' >"$PROJECTS_CONFIG"
     run bash "$REPO_ROOT/ops/projects/github/sync-main.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot list projects from $PROJECTS_CONFIG"* ]]
 }
 
 @test "sync-main exits non-zero when no projects are configured" {
     printf 'tmux: {}\n' >"$PROJECTS_CONFIG"
     run bash "$REPO_ROOT/ops/projects/github/sync-main.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot list projects from $PROJECTS_CONFIG"* ]]
 }
 
 @test "health run reports a failure on malformed config" {
     command -v jq >/dev/null || skip "jq not installed"
     printf 'projects: [unclosed\n' >"$PROJECTS_CONFIG"
-    run bash "$REPO_ROOT/ops/projects/health/run.sh" --json
-    [ "$status" -ne 0 ]
+    run --separate-stderr bash "$REPO_ROOT/ops/projects/health/run.sh" --json
+    [ "$status" -eq 1 ]
+    # each of the three checks, none of them left out
+    [ "$(jq -c '[.overall.passed, .overall.failed]' <<<"$output")" = "[0,3]" ]
 }
 
 @test "health run says whether a check stopped, gave nothing or gave a broken result" {
@@ -82,4 +68,23 @@ lib() { bash -c '. "$1/ops/projects/lib.sh"; shift; "$@"' _ "$REPO_ROOT" "$@"; }
     [[ "$output" == *"the check stopped with exit 4"* ]]
     [[ "$output" == *"the check gave no result"* ]]
     [[ "$output" == *"the check gave a result that cannot be read"* ]]
+}
+
+@test "project ids with a space: sync-main and the health checks -> each project once, by its full name" {
+    command -v jq >/dev/null || skip "jq not installed"
+    cat >"$PROJECTS_CONFIG" <<EOF
+projects:
+  'my shop':
+    dir: $BATS_TEST_TMPDIR/none
+    health: { checks: [http, process] }
+EOF
+    run bash "$REPO_ROOT/ops/projects/github/sync-main.sh"
+    [ "$status" -eq 0 ]
+    [ "$output" = "[projects] skip my shop (no .git at $BATS_TEST_TMPDIR/none)" ]
+    local check
+    for check in 20-http 30-process; do
+        run bash "$REPO_ROOT/ops/projects/health/checks.d/$check.sh"
+        [ "$status" -eq 0 ]
+        [ "$(jq -r .section <<<"$output")" = "my shop" ] || { echo "$check: $output"; return 1; }
+    done
 }

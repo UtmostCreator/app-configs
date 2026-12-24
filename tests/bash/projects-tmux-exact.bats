@@ -48,7 +48,7 @@ case "$1" in
 esac'
 }
 
-# Wrapper pinning the real tmux to a private socket; starts session dev-other.
+# isolated_tmux <session>...: the real tmux on a private socket, with these sessions.
 isolated_tmux() {
     command -v tmux >/dev/null 2>&1 || skip "tmux not installed"
     # Short temp path: unix socket paths cap near 108 bytes.
@@ -59,7 +59,11 @@ isolated_tmux() {
     # Hermetic: panes started by the private server must never reach the real
     # ssh, so ssh is a stub on the PATH the server starts with.
     stub ssh 'exit 0'
-    PATH="$STUBS:$PATH" "$REAL_TMUX" -S "$SOCK" -f /dev/null new-session -d -s dev-other
+    # SHELL: not the login shell of this computer.
+    local s
+    for s in "$@"; do
+        SHELL=/bin/sh PATH="$STUBS:$PATH" "$REAL_TMUX" -S "$SOCK" -f /dev/null new-session -d -s "$s"
+    done
 }
 
 @test "ssh.sh --force: kill-session target is exact" {
@@ -71,7 +75,7 @@ isolated_tmux() {
 }
 
 @test "ssh.sh --force: killing absent 'dev' leaves prefix-sharing 'dev-other' alive" {
-    isolated_tmux
+    isolated_tmux dev-other
     printf 'ssh_workspace:\n  hosts: [h1]\n  session: dev\n' >"$PROJECTS_CONFIG"
     "$REAL_TMUX" -S "$SOCK" has-session -t '=dev-other'
     run env PATH="$STUBS:$PATH" bash "$P/tmux/ssh.sh" --detached --force
@@ -79,18 +83,22 @@ isolated_tmux() {
     "$REAL_TMUX" -S "$SOCK" has-session -t '=dev-other'
 }
 
-@test "kill-logs.sh: kill-session target is exact" {
-    stub tmux 'printf "%s\n" "$*" >>"'"$LOG"'"
-if [ "$1" = list-sessions ]; then echo "log-workspace-ws"; fi
-exit 0'
+@test "kill-logs.sh: stops the log sessions and leaves one with a longer name alone" {
+    isolated_tmux log-workspace-ws log-workspace log-workspace-ws-2
     run env PATH="$STUBS:$PATH" bash "$P/logging/kill-logs.sh"
     [ "$status" -eq 0 ]
-    grep -Fxq 'kill-session -t =log-workspace-ws' "$LOG"
+    [ "$("$REAL_TMUX" -S "$SOCK" list-sessions -F '#{session_name}')" = log-workspace-ws-2 ]
+    # Nothing of its own left: it says so, and still stops nothing else.
+    run env PATH="$STUBS:$PATH" bash "$P/logging/kill-logs.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"not running: log-workspace-ws"* ]]
+    "$REAL_TMUX" -S "$SOCK" has-session -t '=log-workspace-ws-2'
 }
 
 @test "master.sh --force: kill-session target is exact" {
     stub_tmux
     run env PATH="$STUBS:$PATH" bash "$P/tmux/master.sh" --force --detached
+    [ "$status" -eq 0 ]
     grep -Fxq 'kill-session -t =ws-dev' "$LOG"
 }
 
@@ -98,6 +106,7 @@ exit 0'
     stub_tmux
     run env PATH="$STUBS:$PATH" HAS=1 TMUX=/fake,1,0 bash "$P/tmux/master.sh" --detached
     [ "$status" -eq 0 ]
+    [[ "$output" == *"ws-dev is already running"* ]]
     run grep -c 'switch-client\|attach-session' "$LOG"
     [ "$output" = "0" ]
 }
@@ -106,6 +115,7 @@ exit 0'
     stub_tmux
     run env PATH="$STUBS:$PATH" TMUX=/fake,1,0 bash "$P/tmux/master.sh" --detached
     [ "$status" -eq 0 ]
+    [[ "$output" == *"ws-dev started in detached mode"* ]]
     run grep -c 'switch-client\|attach-session' "$LOG"
     [ "$output" = "0" ]
 }

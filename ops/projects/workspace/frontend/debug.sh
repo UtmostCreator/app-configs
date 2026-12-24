@@ -68,23 +68,6 @@ process_start() {
   fi
 }
 
-process_cwd() {
-  if [[ -d /proc/$$ ]]; then
-    readlink "/proc/$1/cwd" 2>/dev/null
-  else
-    lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -n 1
-  fi
-}
-
-# is_our_process <pid>: it works in the web-frontend folder. A PID or a port
-# alone can belong to any other program.
-is_our_process() {
-  local app cwd
-  app="$(cd "$APP_DIR" 2>/dev/null && pwd -P)" || return 1
-  cwd="$(process_cwd "$1")" || return 1
-  [[ -n "$cwd" && ( "$cwd" == "$app" || "$cwd" == "$app"/* ) ]]
-}
-
 port_pid() {
   if command -v lsof >/dev/null 2>&1; then
     lsof -tiTCP:"$PORT" -sTCP:LISTEN 2>/dev/null | head -n 1
@@ -96,7 +79,7 @@ running_pid() {
   pid="$(read_pid || true)"
 
   # A new process can get the PID of one that ended: compare the start time too.
-  if is_pid_running "$pid" && is_our_process "$pid"; then
+  if is_pid_running "$pid" && ws_is_frontend_process "$pid"; then
     local saved
     saved="$(sed -n 2p "$PID_FILE")"
     if [[ -z "$saved" || "$saved" == "$(process_start "$pid")" ]]; then
@@ -106,7 +89,7 @@ running_pid() {
   fi
 
   pid="$(port_pid || true)"
-  if is_pid_running "$pid" && is_our_process "$pid"; then
+  if is_pid_running "$pid" && ws_is_frontend_process "$pid"; then
     printf '%s\n' "$pid"
     return 0
   fi
@@ -119,7 +102,7 @@ running_pid() {
 other_program_on_port() {
   local pid name
   pid="$(port_pid || true)"
-  is_pid_running "$pid" && ! is_our_process "$pid" || return 1
+  is_pid_running "$pid" && ! ws_is_frontend_process "$pid" || return 1
   name="$(ps -p "$pid" -o args= 2>/dev/null | cut -c1-100)"
   printf 'Port %s is used by PID %s (%s), which is not %s.' "$PORT" "$pid" "${name:-unknown command}" "$APP_NAME"
 }

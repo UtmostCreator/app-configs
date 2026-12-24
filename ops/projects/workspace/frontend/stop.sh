@@ -28,15 +28,6 @@ is_pid_running() {
     [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null
 }
 
-is_frontend_command() {
-    local command_line="$1"
-
-    [[ "$command_line" == *"$WS_FRONTEND_APP_DIR"* ]] \
-        || [[ "$command_line" == *"netlify dev"* ]] \
-        || [[ "$command_line" == *"frontend dev"* ]] \
-        || [[ "$command_line" == *"nuxi dev"* ]]
-}
-
 collect_frontend_pids() {
     local -a pids=()
     local pattern
@@ -45,6 +36,8 @@ collect_frontend_pids() {
     for pattern in "${PROCESS_PATTERNS[@]}"; do
         while IFS= read -r pid; do
             [[ -n "$pid" ]] || continue
+            # The same dev server can run for another project.
+            ws_is_frontend_process "$pid" || continue
             pids+=("$pid")
         done < <(pgrep -f "$pattern" 2>/dev/null || true)
     done
@@ -117,11 +110,8 @@ kill_frontend_listener_on_port() {
         return 0
     fi
 
-    local listener_cmd
-    listener_cmd="$(ps -p "$listener_pid" -o command= 2>/dev/null || true)"
-
     # Guardrail: only kill listeners that belong to web-frontend processes.
-    if is_frontend_command "$listener_cmd"; then
+    if ws_is_frontend_process "$listener_pid"; then
         kill "$listener_pid" 2>/dev/null || true
     fi
 }
@@ -146,7 +136,10 @@ if (( ${#frontend_pids[@]} > 0 )); then
     kill "${frontend_pids[@]}" 2>/dev/null || true
 
     if ! wait_for_pids_exit "${frontend_pids[@]}"; then
-        kill -9 "${frontend_pids[@]}" 2>/dev/null || true
+        for pid in "${frontend_pids[@]}"; do
+            # The PID can belong to another program by now.
+            if ws_is_frontend_process "$pid"; then kill -9 "$pid" 2>/dev/null || true; fi
+        done
     fi
 fi
 

@@ -27,9 +27,10 @@ proj_health_http_ok() {
 # Walk every project that lists `<check_id>` in its `.health.checks`.
 proj_health_for_each_project() {
   local check_id="$1"
-  local id ids checks
+  local id ids checks id_list
   ids="$(proj_ids)" || return 1
-  for id in $ids; do
+  mapfile -t id_list <<<"$ids"   # one id a line; an id can hold a space
+  for id in "${id_list[@]}"; do
     checks="$(PROJ_ID="$id" proj_yq '.projects[strenv(PROJ_ID)].health.checks // [] | .[]')" || return 1
     if grep -Fxq "$check_id" <<<"$checks"; then
       printf '%s\n' "$id"

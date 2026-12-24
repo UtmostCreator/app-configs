@@ -164,6 +164,8 @@ AC4 is reworded in the AC list above (the clause "contains the full discarded/de
 
 2026-11-21, user: "now create those manifests for installion home/work profiles" accepts ADR-0043. A user-run `winget import` manifest per profile is allowed (`ops/windows/winget/home.json`, `work.json`); no repo script runs winget. Same day: Notepad++ added as a Windows-only second editor ("for windows i think it is also good to include notepad++ latest version as a second editor", ADR-0026), and taskbar pins plus an unpin script for Edge, Copilot and Outlook (ADR-0044, owner-run `ops/windows/taskbar.ps1`).
 
+2026-12-24, user: "add automation of this into my windows home profile" (fish-like suggestions and colours in the Windows terminal), then "i mean fish must be deault on my person windows11 profile worki think i'll configure later if needed". Accepts ADR-0091: fish from MSYS2 is the default shell on the personal PC, set up by the owner-run `ops/windows/terminal.ps1`. The work profile is not changed.
+
 ## Gaps from the ADR review (2026-12-22)
 
 The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.

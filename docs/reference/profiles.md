@@ -52,6 +52,7 @@ Everything that is not listed here is the same in both.
 | Vesktop (Discord), Syncthing, Android Studio, OpenClaw | ✓ | – | Linux desktop |
 | Granola | ✓ | – | macOS |
 | Tailscale, Paint.NET, WizTree | ✓ | – | Windows |
+| [fish as the terminal shell](../platforms/windows/terminal.md), with PowerShell 7 and Starship | ✓ | – | Windows |
 | KeePassXC, Flameshot, TrafficMonitor Lite | ✓ | if IT allows it | Windows |
 
 "Linux desktop" is the host `linux-desktop`. On Niri the profile changes nothing.

@@ -51,6 +51,7 @@ These later records narrow the bans above. Nothing else is allowed.
 - Amended by ADR-0034 (2026-11-16): applying an NVIDIA DRS profile (captured Profile Inspector `.nip`, personal profile, NVIDIA hardware only) outside the ADR-0020 catalogue is permitted under ADR-0034.
 - Exception by [ADR-0043](0043-windows-winget-app-manifests.md) (2026-11-21; owner: "now create those manifests for installion home/work profiles"): the repo holds one `winget import` file per profile. The owner runs it by hand; no script does.
 - Exception by [ADR-0044](0044-windows-taskbar-pins-script.md) (2026-11-21; owner: "add pins for task panel for the apps we install that are avaiable and if we can add script to unpin from it copilot and edge as well as outlook"): an owner-run script sets two HKCU Start layout policy values and unpins those apps.
+- Exception by [ADR-0091](0091-windows-fish-terminal-script.md) (2026-12-24; owner: "add automation of this into my windows home profile" and "fish must be deault on my person windows11 profile"): an owner-run script sets up fish and PowerShell 7 in Windows Terminal on the personal PC.
 
 ## Why
 - Windows work is high-complexity and low-parity: bats does not run there, and ADR-0016 shows how one status line needed a bounded surface and its own guards.

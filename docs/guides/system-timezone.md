@@ -61,8 +61,11 @@ hand-editing that file.
 Override for a one-off host:
 
 ```bash
-SYSTEM_TIMEZONE=Europe/London sudo bash ops/system-setup.sh --apply
+sudo SYSTEM_TIMEZONE=Europe/London bash ops/system-setup.sh --apply
 ```
+
+A later run keeps this zone when you do not give one. Variables go after `sudo`: it
+usually drops the ones before it.
 
 ## Manual module wiring (advanced)
 

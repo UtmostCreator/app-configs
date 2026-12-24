@@ -16,20 +16,21 @@ Source: local
 
 # T-0095: Left over from the test review
 
-Status: open (waits for the owner's choice; nothing here is changed)
+Status: open (the owner chose R1 to R4 and R6 on 2026-12-24, and they are done; the rest waits)
 
 On 2026-12-24 all 2,746 Bats tests were read. 2,625 are left. The commits name each removed test and the test that still finds its fault. Merged tests are only counted, not listed: 132 went into another test, with their checks kept. "Run" means that the fault was reproduced; "Code" means that it was only read.
+
+## Done on the owner's choice, 2026-12-24
+
+- R1, R2, R4: `sys-setup` keeps every setting that is not given, and records the given ones in `app-configs-extra.nix`, so "off" differs from "not given". Not run on a real NixOS computer.
+- R3: stopped before the switch starts, `sys-setup` restores the files. A started switch ends first.
+- R6: the Claude settings merge leaves a damaged file alone and warns, as the VS Code merge does.
 
 ## Needs a choice
 
 | ID | Where | Problem | Choice | How known |
 | --- | --- | --- | --- | --- |
-| R1 | `sys-setup`, second run | A new `SYSTEM_TIMEZONE` and `ENABLE_DOCKER=0` are ignored | Repair both together with R2 | Run |
-| R2 | `sys-setup`, second run | When it writes its file again, a setting that is not given goes back to the default: Docker off on WSL2, the time zone to Europe/London | Keep the earlier values, or say what changes and ask | Run |
-| R3 | `sys-setup`, stopped during the test build | `/etc/nixos` stays changed, without a message | Restore as after a failed build | Run |
-| R4 | `sys-setup`, second run | `DOCKER_GROUP=1` is ignored, and an old copy of the Docker module is never renewed | Treat both as a change to write | Run |
 | R5 | `sys-setup` | A `configuration.nix` that is a symbolic link becomes a normal file | Refuse, or follow the link | Run |
-| R6 | Claude settings merge | A settings file that is not valid JSON, or a missing `jq`, replaces all own settings. The VS Code merge leaves the file alone and warns | Do the same as for VS Code | Test |
 | R7 | Syncthing step | A broken Syncthing `config.xml` reads as "no folders configured" | Stop with a message | Run |
 | R8 | `ai-auth-status` | A login file that cannot be read shows "not signed in" | Say that it could not be read | Code |
 | R9 | `reindex-cbm` | Every failure of `fzf` counts as "cancelled" | Only exit code 130 is a cancel | Code |

@@ -56,7 +56,8 @@ run_setup() {
   [[ "$output" == *'nix.gc = { automatic = true; dates = "weekly"; };'* ]]
   # With the new setting there is nothing left to do.
   # The time zone counts from our module, so this does not depend on the clock here.
-  printf '{ nix.gc = { automatic = true; dates = "weekly"; }; time.timeZone = "Europe/London"; }\n' >"$FIX/app-configs-extra.nix"
+  # run_setup gives these three, and a module of this script has them on record.
+  printf '# Your choices: ENABLE_DOCKER=0 ENABLE_DESKTOP_STABILITY=0 ENABLE_TAILSCALE=0\n{ nix.gc = { automatic = true; dates = "weekly"; }; time.timeZone = "Europe/London"; }\n' >"$FIX/app-configs-extra.nix"
   run_setup "{ $keep }"
   [[ "$output" == *"Nothing to add"* ]]
 }
@@ -430,7 +431,8 @@ STUB
 run_apply() {
   local pin=(ENABLE_DESKTOP_STABILITY=0)
   [ -z "${SS_STABILITY_DEFAULT:-}" ] || pin=()
-  run env "${pin[@]}" HOME="$BATS_TEST_TMPDIR/home" PATH="$BATS_TEST_TMPDIR/stubs:$PATH" REBUILD_LOG="$REBUILD_LOG" \
+  # A parallel Bats run ignores INT, and a script cannot trap a signal that was ignored.
+  run env --default-signal=INT "${pin[@]}" HOME="$BATS_TEST_TMPDIR/home" PATH="$BATS_TEST_TMPDIR/stubs:$PATH" REBUILD_LOG="$REBUILD_LOG" \
     SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" SYSTEM_TIMEZONE=Europe/London \
     SYSTEM_SETUP_USER_EXISTS=0 \
     SYSTEM_SETUP_DOCKER_DESKTOP_DIR="$BATS_TEST_TMPDIR/no-docker-desktop" "$@" \
@@ -1050,6 +1052,124 @@ DESK_CFG='{ pkgs, ... }:
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [[ "$output" == *"All recommended system settings already present."* ]]
   [ "$(state "$FIX")" = "$before" ]
+}
+
+# wsl_run / desk_run [ENV=value ...]: an apply as a person starts it, with only
+# the settings that are given. run_apply pins the zone, so it is emptied here.
+wsl_run() { run_apply HOST_PROFILE=wsl USER_NAME=wsluser SYSTEM_SETUP_USER_EXISTS=1 SYSTEM_TIMEZONE= "$@"; }
+desk_run() { SS_STABILITY_DEFAULT=1 run_apply HOST_PROFILE=linux-desktop USER_NAME=alice SYSTEM_TIMEZONE= "$@"; }
+ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
+
+@test "apply: only a new SYSTEM_TIMEZONE on a WSL2 re-run -> the new zone, and Docker stays on with its options" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  ok_run wsl_run ENABLE_DOCKER=1 DOCKER_GROUP=1 DOCKER_ROOTLESS=1 ENABLE_TAILSCALE=1
+  ok_run wsl_run SYSTEM_TIMEZONE=Asia/Tokyo
+  grep -q 'time.timeZone = lib.mkForce "Asia/Tokyo";' "$FIX/app-configs-extra.nix"
+  grep -q 'myConfig.docker.enable = true;' "$FIX/app-configs-extra.nix"
+  grep -q 'myConfig.docker.user = "wsluser";' "$FIX/app-configs-extra.nix"
+  grep -q 'myConfig.docker.rootless = true;' "$FIX/app-configs-extra.nix"
+  grep -q 'services.tailscale.enable = true;' "$FIX/app-configs-extra.nix"
+  [ -f "$FIX/app-configs-docker.nix" ]
+}
+
+@test "apply: a module of an older version, without recorded choices -> zone, Docker and its options stay on a re-run, and ENABLE_DOCKER=0 still works" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  ok_run wsl_run ENABLE_DOCKER=1 DOCKER_GROUP=1 DOCKER_ROOTLESS=1 SYSTEM_TIMEZONE=Asia/Tokyo
+  sed -i '/^# A later run keeps/d; /^# Your choices/d' "$FIX/app-configs-extra.nix"
+  before="$(state "$FIX")"
+  ok_run wsl_run
+  [ "$(state "$FIX")" = "$before" ]
+  ok_run wsl_run ENABLE_TAILSCALE=1
+  grep -q 'services.tailscale.enable = true;' "$FIX/app-configs-extra.nix"
+  grep -q '"Asia/Tokyo"' "$FIX/app-configs-extra.nix"
+  grep -q 'myConfig.docker.user = "wsluser";' "$FIX/app-configs-extra.nix"
+  grep -q 'myConfig.docker.rootless = true;' "$FIX/app-configs-extra.nix"
+  ok_run wsl_run ENABLE_TAILSCALE=0
+  sed -i '/^# A later run keeps/d; /^# Your choices/d' "$FIX/app-configs-extra.nix"
+  ok_run wsl_run ENABLE_DOCKER=0
+  [ ! -e "$FIX/app-configs-docker.nix" ]
+  run grep -E '^[^#]*docker' "$FIX/app-configs-extra.nix"
+  [ "$status" -eq 1 ]
+}
+
+@test "apply: settings turned off explicitly -> a later plain run, and one with another setting, keep them off" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run ENABLE_DOCKER=0 ENABLE_TAILSCALE=0 ENABLE_DESKTOP_STABILITY=0
+  before="$(state "$FIX")"
+  ok_run desk_run
+  [[ "$output" == *"All recommended system settings already present."* ]]
+  [ "$(state "$FIX")" = "$before" ]
+  ok_run desk_run SYSTEM_TIMEZONE=Asia/Tokyo
+  grep -q 'Asia/Tokyo' "$FIX/app-configs-extra.nix"
+  run grep -E '^[^#]*(docker|tailscale|Stability)' "$FIX/app-configs-extra.nix"
+  [ "$status" -eq 1 ]
+  # Given again, it comes back.
+  ok_run desk_run ENABLE_DOCKER=1
+  grep -q 'myConfig.docker.enable = true;' "$FIX/app-configs-extra.nix"
+  ok_run desk_run
+  grep -q 'myConfig.docker.enable = true;' "$FIX/app-configs-extra.nix"
+}
+
+@test "apply: ENABLE_DOCKER=0 on a desktop re-run -> Docker goes, the earlier zone and Tailscale stay" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run SYSTEM_TIMEZONE=Asia/Tokyo
+  grep -q 'myConfig.docker.enable = true;' "$FIX/app-configs-extra.nix"
+  ok_run desk_run ENABLE_DOCKER=0
+  grep -q 'Asia/Tokyo' "$FIX/app-configs-extra.nix"
+  grep -q 'services.tailscale.enable = true;' "$FIX/app-configs-extra.nix"
+  run grep -E '^[^#]*docker' "$FIX/app-configs-extra.nix"
+  [ "$status" -eq 1 ]
+  [ ! -e "$FIX/app-configs-docker.nix" ]
+}
+
+@test "docker apply: a new DOCKER_GROUP, or a newer module in the repository, on a re-run -> written" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  ok_run wsl_run ENABLE_DOCKER=1
+  grep -q 'myConfig.docker.user = null;' "$FIX/app-configs-extra.nix"
+  ok_run wsl_run DOCKER_GROUP=1
+  grep -q 'myConfig.docker.user = "wsluser";' "$FIX/app-configs-extra.nix"
+  echo '# newer' >> "$R/nix/modules/nixos/docker.nix"
+  ok_run wsl_run
+  cmp "$R/nix/modules/nixos/docker.nix" "$FIX/app-configs-docker.nix"
+}
+
+@test "docker apply: ENABLE_DOCKER=0 while configuration.nix imports the copy itself -> the copy stays" {
+  apply_setup
+  printf '{ ... }:\n{\n  imports = [ ./app-configs-docker.nix ];\n}\n' > "$FIX/configuration.nix"
+  printf '{ }\n' > "$FIX/app-configs-docker.nix"
+  ok_run desk_run ENABLE_DOCKER=0
+  [ -f "$FIX/app-configs-docker.nix" ]
+}
+
+@test "apply: stopped during the test build -> every file is back, exit code of the signal, no switch" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  before="$(state "$FIX")"
+  for sig in TERM:143 INT:130 HUP:129; do
+    : > "$REBUILD_LOG"
+    printf '#!/bin/sh\necho "$1" >> "$REBUILD_LOG"\nkill -%s "$PPID"\n' "${sig%:*}" > "$BATS_TEST_TMPDIR/stubs/nixos-rebuild"
+    wsl_run
+    [ "$status" -eq "${sig#*:}" ] || { echo "$sig: $status $output"; return 1; }
+    [[ "$output" == *"restored every touched file"* ]]
+    [ "$(cat "$REBUILD_LOG")" = dry-build ]
+    [ "$(state "$FIX")" = "$before" ]
+  done
+}
+
+@test "apply: a TERM while the switch runs -> the switch ends first, and the files match the new system" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  printf '#!/bin/sh\necho "$1" >> "$REBUILD_LOG"\n[ "$1" = dry-build ] || kill -TERM "$PPID"\n' > "$BATS_TEST_TMPDIR/stubs/nixos-rebuild"
+  wsl_run
+  [ "$(paste -sd, "$REBUILD_LOG")" = dry-build,switch ]
+  [ -f "$FIX/app-configs-extra.nix" ]
+  grep -q 'app-configs-extra.nix' "$FIX/configuration.nix"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
 @test "wiring: a commented-out app-configs-extra.nix line in configuration.nix -> the real imports list is wired" {

@@ -18,6 +18,10 @@
 #     This classification assumes nixos-rebuild-ng forwards activation exit
 #     codes. A legacy exit 1 takes the file recovery path.
 #   - Print a plan by default. Pass --apply to make changes.
+#   - A setting that is not given stays as an earlier run set it. The settings
+#     you gave are listed at the top of app-configs-extra.nix.
+#   - When it is stopped before the switch starts, restore the files as after a
+#     failed build. A started switch ends first.
 #
 # NixOS-WSL (HOST_PROFILE=wsl, or detect-host says wsl): the same, plus the
 # wsl module (wsl.defaultUser) and programs.nix-ld.enable, Docker and Tailscale OFF by default
@@ -30,12 +34,12 @@
 # Usage:
 #   bash ops/system-setup.sh                 # report only (no sudo needed)
 #   sudo bash ops/system-setup.sh --apply    # apply + nixos-rebuild switch
-#   USER_NAME=youruser sudo bash ops/system-setup.sh --apply
-#   ENABLE_DOCKER=0 sudo bash ops/system-setup.sh --apply   # skip docker daemon
+#   sudo USER_NAME=youruser bash ops/system-setup.sh --apply
+#   sudo ENABLE_DOCKER=0 bash ops/system-setup.sh --apply   # skip docker daemon
 #   sudo ENABLE_TAILSCALE=0 bash ops/system-setup.sh --apply # skip Tailscale (default on only on linux-desktop)
 #   sudo ENABLE_TAILSCALE=1 bash ops/system-setup.sh --apply # opt in on another host
 #   sudo ENABLE_DESKTOP_STABILITY=0 bash ops/system-setup.sh --apply # skip stability baseline
-#   DESKTOP_STABILITY_ZRAM=1 sudo bash ops/system-setup.sh --apply   # also zram swap (opt-in)
+#   sudo DESKTOP_STABILITY_ZRAM=1 bash ops/system-setup.sh --apply   # also zram swap (opt-in)
 #
 # Exit non-zero on failure. NixOS only.
 
@@ -93,8 +97,15 @@ fail() {
   if (( BOOT_STARTED == 1 )); then
     printf '[system-setup:error] a nixos-rebuild boot had started; to drop it from the next boot run: sudo nixos-rebuild boot --rollback\n' >&2
   fi
-  exit 1
+  exit "${EXIT_CODE:-1}"
 }
+
+# A signal ends the run like a failure: files back, then the exit code of the
+# signal. Bash handles it when the running command has ended. rebuild_system
+# lets a started switch end first, so that the files match the system.
+stopped() { trap '' HUP INT TERM; EXIT_CODE="$1"; fail "stopped before it finished"; }
+stop_on_signal() { trap 'stopped 129' HUP; trap 'stopped 130' INT; trap 'stopped 143' TERM; }
+stop_on_signal
 
 # The test seams below point the script at fixtures. Report mode honours them
 # anywhere. --apply honours SYSTEM_SETUP_NIXOS_DIR / SYSTEM_SETUP_ASSUME_NIXOS
@@ -185,71 +196,6 @@ if (( IS_WSL == 1 )) && ! user_exists; then
 fi
 log "Rebuild cmd: nixos-rebuild $REBUILD_VERB ${FLAKE_ARG:-(non-flake)} (validated first with nixos-rebuild dry-build)"
 
-SYSTEM_TIMEZONE="${SYSTEM_TIMEZONE:-Europe/London}"
-# The zone is written into Nix text, so it must look like Area/City (or UTC):
-# letters, digits, _ + - in slash-separated parts, no empty part.
-[[ "$SYSTEM_TIMEZONE" =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ ]] \
-  || fail "invalid SYSTEM_TIMEZONE '$SYSTEM_TIMEZONE' (expected Area/City, for example Europe/London or America/Los_Angeles)"
-cur_timezone="$(bash "$SCRIPT_DIR/detect-timezone.sh")"
-
-# Docker daemon (system service). A NixOS flake in /etc/nixos evaluates in PURE
-# mode, which forbids importing an absolute path outside the flake dir (the repo
-# lives under $HOME). So instead of importing the repo module by absolute path,
-# we COPY the self-contained module into /etc/nixos and import it by RELATIVE
-# path (./). The module (nix/modules/nixos/docker.nix) declares its own
-# myConfig.docker options + config, so a standalone copy is complete.
-# SCRIPT_DIR is <repo>/ops, so the module is one level up.
-DOCKER_MODULE_SRC="$(cd "$SCRIPT_DIR/.." && pwd)/nix/modules/nixos/docker.nix"
-DOCKER_MODULE_NAME="app-configs-docker.nix"     # basename inside /etc/nixos
-DOCKER_MODULE_DST="$NIXOS_DIR/${DOCKER_MODULE_NAME}"
-
-# NixOS-WSL module (nix/modules/nixos/wsl.nix): wsl.defaultUser,
-# copied next to configuration.nix like the Docker module, for the same
-# pure-eval reason, and imported by relative path.
-WSL_MODULE_SRC="$(cd "$SCRIPT_DIR/.." && pwd)/nix/modules/nixos/wsl.nix"
-WSL_MODULE_NAME="app-configs-wsl.nix"
-WSL_MODULE_DST="$NIXOS_DIR/${WSL_MODULE_NAME}"
-
-# On by default here so `sys-setup --apply` provisions docker.service; disable
-# for a host that must not run the daemon with: ENABLE_DOCKER=0 sudo sys-setup --apply
-# Off by default on NixOS-WSL (ENABLE_DOCKER=1 opts in).
-ENABLE_DOCKER="${ENABLE_DOCKER:-$(( IS_WSL == 1 ? 0 : 1 ))}"
-# NixOS-WSL only: DOCKER_GROUP=1 adds the target user to the docker group
-# (default: myConfig.docker.user = null, no group management), DOCKER_ROOTLESS=1
-# runs the daemon rootless. Both are ignored on every other host.
-DOCKER_GROUP="${DOCKER_GROUP:-0}"
-DOCKER_ROOTLESS="${DOCKER_ROOTLESS:-0}"
-
-# Desktop stability baseline (nix/modules/nixos/desktop-stability.nix): fwupd
-# discovery and smartd, all lib.mkDefault so any value in configuration.nix wins;
-# zram swap only with DESKTOP_STABILITY_ZRAM=1. Copied and imported like the
-# Docker module. On by default only on linux-desktop (never on WSL unless
-# ENABLE_DESKTOP_STABILITY=1); ENABLE_DESKTOP_STABILITY=0 removes it.
-STABILITY_MODULE_SRC="$(cd "$SCRIPT_DIR/.." && pwd)/nix/modules/nixos/desktop-stability.nix"
-STABILITY_MODULE_NAME="app-configs-stability.nix"
-STABILITY_MODULE_DST="$NIXOS_DIR/${STABILITY_MODULE_NAME}"
-ENABLE_DESKTOP_STABILITY="${ENABLE_DESKTOP_STABILITY:-$([[ "$HOST_PROFILE" == linux-desktop && "$PROFILE_UNCONFIRMED" == 0 ]] && echo 1 || echo 0)}"
-DESKTOP_STABILITY_ZRAM="${DESKTOP_STABILITY_ZRAM:-0}"
-
-# Tailscale provides the private transport for loopback-only developer tools.
-# The daemon is enabled here; joining a tailnet and configuring `tailscale
-# serve` remain explicit, one-time user actions.
-# Personal-only (ADR-0029): on by default only on a confirmed linux-desktop,
-# never on a work host (linux-cli, WSL). ENABLE_TAILSCALE=1 opts in anywhere;
-# =0 drops it from the managed module on the next run.
-ENABLE_TAILSCALE="${ENABLE_TAILSCALE:-$([[ "$HOST_PROFILE" == linux-desktop && "$PROFILE_UNCONFIRMED" == 0 ]] && echo 1 || echo 0)}"
-
-# Two distinct questions, kept separate to make re-runs idempotent:
-#
-#   need_*  = should this setting be WRITTEN into the module we own ($MODULE)?
-#             True when it is absent from the user's own configuration.nix ($SYS).
-#             We deliberately ignore $MODULE here: $MODULE is fully regenerated
-#             every run, so each managed setting must be re-emitted or it would be
-#             dropped.
-#
-#   have_*  = is this setting ALREADY satisfied on the live system or in $MODULE?
-#             Used only for the "nothing to do" early exit.
-#
 # Approximate active Nix text with a line filter, without parsing strings.
 # lines whose first non-blank character is `#`, and `/* ... */` blocks that
 # START a line, are ignored; everything else counts (so a "/home/*/.cache"
@@ -276,16 +222,102 @@ active_nix() {
 in_text()   { local t; t="$(active_nix "$1")"; grep -Eq "$2" <<<"$t"; }
 in_sys()    { in_text "$SYS" "$1"; }
 in_module() { [[ -f "$MODULE" ]] && in_text "$MODULE" "$1"; }
+
+# Settings the caller gives are recorded in $MODULE as `# Your choices: NAME=value ...`.
+# choose NAME DEFAULT [IN_MODULE]: the value given now, or the recorded one, or
+# what an older $MODULE without a record shows, or the default. So a setting that
+# is not given stays as it is, and "turned off" differs from "not given".
+CHOICES=""
+recorded_choices() { [[ ! -f "$MODULE" ]] || sed -n 's/^# Your choices: //p' "$MODULE" | head -n 1; }
+choose() {
+  local name="$1" default="$2" value="${!1:-}" pair
+  if [[ -z "$value" ]]; then
+    for pair in $(recorded_choices); do [[ "$pair" != "$name="* ]] || value="${pair#*=}"; done
+  fi
+  # The default needs no record, except where it depends on a host profile that is a guess.
+  if [[ -n "$value" ]] && { [[ "$value" != "$default" ]] \
+    || [[ "$PROFILE_UNCONFIRMED" == 1 && "$name" =~ ^ENABLE_(TAILSCALE|DESKTOP_STABILITY)$ ]]; }; then
+    CHOICES+="${CHOICES:+ }$name=$value"
+  fi
+  printf -v "$name" '%s' "${value:-${3:-$default}}"
+}
+module_has() { if in_module "$1"; then echo 1; fi; }
+
+choose SYSTEM_TIMEZONE Europe/London \
+  "$(active_nix "$MODULE" | sed -n 's/.*time\.timeZone[^;"]*"\([^"]*\)".*/\1/p')"
+# The zone is written into Nix text, so it must look like Area/City (or UTC):
+# letters, digits, _ + - in slash-separated parts, no empty part.
+[[ "$SYSTEM_TIMEZONE" =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ ]] \
+  || fail "invalid SYSTEM_TIMEZONE '$SYSTEM_TIMEZONE' (expected Area/City, for example Europe/London or America/Los_Angeles)"
+cur_timezone="$(bash "$SCRIPT_DIR/detect-timezone.sh")"
+
+# Docker daemon (system service). A NixOS flake in /etc/nixos evaluates in PURE
+# mode, which forbids importing an absolute path outside the flake dir (the repo
+# lives under $HOME). So instead of importing the repo module by absolute path,
+# we COPY the self-contained module into /etc/nixos and import it by RELATIVE
+# path (./). The module (nix/modules/nixos/docker.nix) declares its own
+# myConfig.docker options + config, so a standalone copy is complete.
+# SCRIPT_DIR is <repo>/ops, so the module is one level up.
+DOCKER_MODULE_SRC="$(cd "$SCRIPT_DIR/.." && pwd)/nix/modules/nixos/docker.nix"
+DOCKER_MODULE_NAME="app-configs-docker.nix"     # basename inside /etc/nixos
+DOCKER_MODULE_DST="$NIXOS_DIR/${DOCKER_MODULE_NAME}"
+
+# NixOS-WSL module (nix/modules/nixos/wsl.nix): wsl.defaultUser,
+# copied next to configuration.nix like the Docker module, for the same
+# pure-eval reason, and imported by relative path.
+WSL_MODULE_SRC="$(cd "$SCRIPT_DIR/.." && pwd)/nix/modules/nixos/wsl.nix"
+WSL_MODULE_NAME="app-configs-wsl.nix"
+WSL_MODULE_DST="$NIXOS_DIR/${WSL_MODULE_NAME}"
+
+# On by default here so `sys-setup --apply` provisions docker.service; disable
+# for a host that must not run the daemon with: sudo ENABLE_DOCKER=0 sys-setup --apply
+# Off by default on NixOS-WSL (ENABLE_DOCKER=1 opts in).
+choose ENABLE_DOCKER "$(( IS_WSL == 1 ? 0 : 1 ))" "$(module_has "${DOCKER_MODULE_NAME//./\\.}")"
+# NixOS-WSL only: DOCKER_GROUP=1 adds the target user to the docker group
+# (default: myConfig.docker.user = null, no group management), DOCKER_ROOTLESS=1
+# runs the daemon rootless. Both are ignored on every other host.
+choose DOCKER_GROUP 0 "$(module_has 'myConfig\.docker\.user\s*=\s*"')"
+choose DOCKER_ROOTLESS 0 "$(module_has 'myConfig\.docker\.rootless\s*=\s*true')"
+
+# Desktop stability baseline (nix/modules/nixos/desktop-stability.nix): fwupd
+# discovery and smartd, all lib.mkDefault so any value in configuration.nix wins;
+# zram swap only with DESKTOP_STABILITY_ZRAM=1. Copied and imported like the
+# Docker module. On by default only on linux-desktop (never on WSL unless
+# ENABLE_DESKTOP_STABILITY=1); ENABLE_DESKTOP_STABILITY=0 removes it.
+STABILITY_MODULE_SRC="$(cd "$SCRIPT_DIR/.." && pwd)/nix/modules/nixos/desktop-stability.nix"
+STABILITY_MODULE_NAME="app-configs-stability.nix"
+STABILITY_MODULE_DST="$NIXOS_DIR/${STABILITY_MODULE_NAME}"
+choose ENABLE_DESKTOP_STABILITY "$([[ "$HOST_PROFILE" == linux-desktop && "$PROFILE_UNCONFIRMED" == 0 ]] && echo 1 || echo 0)"
+choose DESKTOP_STABILITY_ZRAM 0 "$(module_has 'myConfig\.desktopStability\.zram\.enable\s*=\s*true')"
+
+# Tailscale provides the private transport for loopback-only developer tools.
+# The daemon is enabled here; joining a tailnet and configuring `tailscale
+# serve` remain explicit, one-time user actions.
+# Personal-only (ADR-0029): on by default only on a confirmed linux-desktop,
+# never on a work host (linux-cli, WSL). ENABLE_TAILSCALE=1 opts in anywhere;
+# =0 drops it from the managed module on the next run.
+choose ENABLE_TAILSCALE "$([[ "$HOST_PROFILE" == linux-desktop && "$PROFILE_UNCONFIRMED" == 0 ]] && echo 1 || echo 0)"
+
+# Two distinct questions, kept separate to make re-runs idempotent:
+#
+#   need_*  = should this setting be WRITTEN into the module we own ($MODULE)?
+#             True when it is absent from the user's own configuration.nix ($SYS).
+#             We deliberately ignore $MODULE here: $MODULE is fully regenerated
+#             every run, so each managed setting must be re-emitted or it would be
+#             dropped.
+#
+#   have_*  = is this setting ALREADY satisfied on the live system or in $MODULE?
+#             Used only for the "nothing to do" early exit.
 # Host profile not recorded (source `default`): leave Tailscale and desktop
 # stability as the managed module has them, in report and apply alike. A host
 # file under a custom XDG_CONFIG_HOME is not found under sudo and lands here too.
 if (( PROFILE_UNCONFIRMED == 1 )); then
   log "host profile not recorded; Tailscale/desktop stability left as they are — record it with: sys-install --host <profile>"
-  if [[ -z "$TS_EXPLICIT" ]]; then
+  if [[ -z "$TS_EXPLICIT" && "$CHOICES" != *ENABLE_TAILSCALE=* ]]; then
     ENABLE_TAILSCALE=0
     in_module 'services\.tailscale\.enable\s*=\s*true' && ENABLE_TAILSCALE=1
   fi
-  if [[ -z "$STAB_EXPLICIT" ]]; then
+  if [[ -z "$STAB_EXPLICIT" && "$CHOICES" != *ENABLE_DESKTOP_STABILITY=* ]]; then
     ENABLE_DESKTOP_STABILITY=0
     in_module "${STABILITY_MODULE_NAME//./\\.}" && ENABLE_DESKTOP_STABILITY=1
   fi
@@ -394,16 +426,33 @@ have_fish=0; have_trusted=0; have_gc=0; have_timezone=0; have_docker=1; have_tai
 { in_sys "$(trusted_re)" || in_module "$(trusted_re)"; } && have_trusted=1
 # An older run wrote an age limit into $MODULE; that one must be rewritten.
 { in_sys 'nix\.gc' || { in_module 'nix\.gc' && ! in_module 'delete-older-than'; }; } && have_gc=1
-{ [[ "$cur_timezone" == "$SYSTEM_TIMEZONE" ]] || in_module 'time\.timeZone'; } && have_timezone=1
-# Docker is satisfied when disabled, or the daemon is live, or configuration.nix
-# declares it, or our copied module is imported AND the copied file exists on disk
-# (existence matters: a pure flake fails if the imported ./file is absent).
+# A zone in our module wins over everything else, so it must be the wanted one.
+if in_module 'time\.timeZone'; then
+  in_module "time\\.timeZone[^;]*\"${SYSTEM_TIMEZONE//+/\\+}\"" && have_timezone=1
+elif [[ "$cur_timezone" == "$SYSTEM_TIMEZONE" ]]; then
+  have_timezone=1
+fi
+# A new choice must be recorded, also when it changes nothing else today.
+have_choices=1
+[[ ! -f "$MODULE" || "$(recorded_choices)" == "$CHOICES" ]] || have_choices=0
+# Docker is satisfied when configuration.nix declares it, or our module imports a
+# current copy with the wanted options, or (without either) the daemon is live.
 if (( ENABLE_DOCKER == 1 )); then
   have_docker=0
-  { systemctl is-active docker >/dev/null 2>&1 \
-    || in_sys "$(opt_set virtualisation.docker.enable)" || in_sys "${DOCKER_MODULE_NAME//./\\.}" \
-    || { in_module "${DOCKER_MODULE_NAME//./\\.}" && in_module "$(opt_enabled myConfig.docker.enable)" \
-         && [[ -f "$DOCKER_MODULE_DST" ]]; }; } && have_docker=1
+  if in_sys "$(opt_set virtualisation.docker.enable)" || in_sys "${DOCKER_MODULE_NAME//./\\.}"; then
+    have_docker=1
+  elif in_module "${DOCKER_MODULE_NAME//./\\.}"; then
+    in_module "$(opt_enabled myConfig.docker.enable)" && cmp -s "$DOCKER_MODULE_SRC" "$DOCKER_MODULE_DST" \
+      && { (( IS_WSL == 0 )) \
+           || { [[ "$(module_has 'myConfig\.docker\.user\s*=\s*"')" == "${DOCKER_GROUP/#0/}" ]] \
+                && [[ "$(module_has 'myConfig\.docker\.rootless\s*=\s*true')" == "${DOCKER_ROOTLESS/#0/}" ]]; }; } \
+      && have_docker=1
+  elif systemctl is-active docker >/dev/null 2>&1; then
+    have_docker=1
+  fi
+elif in_module "${DOCKER_MODULE_NAME//./\\.}"; then
+  # Disabled now, but our module still imports it: regenerate to drop it.
+  have_docker=0
 fi
 if (( ENABLE_TAILSCALE == 1 )); then
   have_tailscale=0
@@ -466,6 +515,7 @@ rebuild_system() {
   [[ "$REBUILD_VERB" == switch ]] && SWITCH_STARTED=1
   [[ "$REBUILD_VERB" == boot ]] && BOOT_STARTED=1
   local rc=0
+  trap : HUP INT TERM
   # shellcheck disable=SC2086
   nixos-rebuild "$REBUILD_VERB" $FLAKE_ARG || rc=$?
   if (( rc == 4 || rc == 2 )) && [[ "$REBUILD_VERB" == switch ]]; then
@@ -486,7 +536,7 @@ rebuild_system() {
   SWITCH_STARTED=0; BOOT_STARTED=0
 }
 
-if (( have_fish == 1 && have_trusted == 1 && have_gc == 1 && have_timezone == 1 && have_docker == 1 && have_tailscale == 1 && have_linger == 1 && have_wsl == 1 && have_stability == 1 )); then
+if (( have_fish == 1 && have_trusted == 1 && have_gc == 1 && have_timezone == 1 && have_docker == 1 && have_tailscale == 1 && have_linger == 1 && have_wsl == 1 && have_stability == 1 && have_choices == 1 )); then
   log "All recommended system settings already present."
   if [[ "$MODE" == "apply" ]]; then
     require_apply_env
@@ -504,6 +554,10 @@ SNIPPET="$(mktemp)"
   echo ""
   echo "# ─── Added by app-configs ops/system-setup.sh ───"
   echo "# Module form: merges with your existing configuration."
+  [[ -z "$CHOICES" ]] || {
+    echo "# A later run keeps these. To change one, give it again."
+    echo "# Your choices: $CHOICES"
+  }
   echo "{ config, pkgs, lib, ... }:"
   echo "{"
   # ONE imports list: a second `imports =` in the same attrset is a Nix error.
@@ -657,7 +711,7 @@ if (( ENABLE_DOCKER == 1 )); then
   [[ -f "$DOCKER_MODULE_SRC" ]] || fail "docker module not found at $DOCKER_MODULE_SRC"
   cp --remove-destination "$DOCKER_MODULE_SRC" "$DOCKER_MODULE_DST" || fail "could not write $DOCKER_MODULE_DST"
   log "Copied docker module -> $DOCKER_MODULE_DST"
-elif [[ -e "$DOCKER_MODULE_DST" || -L "$DOCKER_MODULE_DST" ]]; then
+elif ! in_sys "${DOCKER_MODULE_NAME//./\\.}" && [[ -e "$DOCKER_MODULE_DST" || -L "$DOCKER_MODULE_DST" ]]; then
   # Docker disabled this run and $MODULE no longer imports it: drop the stale
   # copy so no orphaned file lingers in /etc/nixos.
   rm -f "$DOCKER_MODULE_DST"

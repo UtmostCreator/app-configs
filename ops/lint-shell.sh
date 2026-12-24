@@ -87,7 +87,7 @@ curated=(
   ops/snapshot-home.sh ops/validate-config.sh ops/update-version-report.sh
   ops/lib/update-facts.sh ops/lib/update-ui.sh ops/lib/profile-conflicts.sh
   ops/lib/heavy-queue.sh ops/lib/selection.sh ops/lib/install-record.sh ops/lib/selection-facts.sh ops/lib/selection-diff.sh ops/lib/selection-preview.sh
-  ops/generate-package-matrix.sh ops/doctor.sh
+  ops/generate-package-matrix.sh ops/doctor.sh ops/flake-check.sh
   ops/ci.sh ops/ci-local.sh ops/ci-release.sh ops/ci-security.sh
   ops/niri/deployment-state.sh
   ops/hooks/pre-push.sh ops/lib/committed-security.sh ops/lib/bootstrap-nix.sh

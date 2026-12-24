@@ -473,7 +473,7 @@ cache — the closure is ~7.7 GiB / ~300 binaries):
 | --- | --- | --- |
 | Nix present (NixOS) or install (other) | skipped on NixOS; ~2–4 min via Determinate elsewhere | 0–4 min |
 | Base tools (`nix profile install`) | chezmoi/mise/home-manager/lefthook | 1–3 min |
-| `nix flake check` | evaluate the flake | 10–60 s |
+| `ops/flake-check.sh` | evaluate every part of the flake, one process each; build the checks | 1–10 min |
 | `chezmoi apply` | snapshot + write ~37 dotfiles | < 30 s |
 | `home-manager switch` | **fetch ~7.7 GiB closure from cache.nixos.org** + activate | **10–30 min** (network-bound) |
 | `mise install` | no-op on NixOS (runtimes from Nix) | < 10 s |

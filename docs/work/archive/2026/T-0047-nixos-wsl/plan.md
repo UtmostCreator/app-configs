@@ -25,7 +25,7 @@ documentation:
 
 - WSL2 on this Windows 11 PC must be reproducible and at parity with the NixOS desktop (CLI/dev).
 - Milestone 1 only. Milestone 2 is listed under Notes and is out of scope.
-- Ticket: `docs/work/active/T-0047-nixos-wsl/ticket.md`. Supersedes T-0034 and T-0039. T-0040 acceptance = Slice 4.
+- Ticket: `docs/work/archive/2026/T-0047-nixos-wsl/ticket.md`. Supersedes T-0034 and T-0039. T-0040 acceptance = Slice 4.
 - Nothing depends on Windows Pro.
 
 ## Decision
@@ -94,7 +94,7 @@ flowchart TD
 ## Tasks
 
 - [x] **Transfer-0** Push/pull: commits A, B and C on Windows, pushed to origin (first step; the one hooks exception). Done: A=1b8ad1f, B=2b44a49, C=03a846a (each an ancestor of origin/main). Verify not recorded as specified: no hook or Linux bats results under evidence/; 2b44a49 carried 3 extra files (see Files); the hand-run hook flow was superseded (evidence/h1-verification-2026-11-15.md:42).
-  - Files: commit A: `docs/work/active/T-0048-cross-os-settings/` (Windows session). Commit B (planned 6 files; actual 2b44a49: 9 files, the 6 below plus docs/platforms/wsl/expected-results.md, evidence/h1-normal-run-2026-11-15.md and evidence/h1-elevated-run-2026-11-15.md): `docs/work/active/T-0047-nixos-wsl/ticket.md`, `docs/work/active/T-0047-nixos-wsl/plan.md`, `docs/work/index.md`, `docs/platforms/wsl/setup.md`, `docs/platforms/wsl/windows-and-wsl.md`, `docs/platforms/windows/setup.md`. Commit C (4 files): docs/platforms/index.md, docs/platforms/base.md, `README.md`, `docs/index.md`. Docs only; T1 files stay untracked.
+  - Files: commit A: `docs/work/active/T-0048-cross-os-settings/` (Windows session). Commit B (planned 6 files; actual 2b44a49: 9 files, the 6 below plus docs/platforms/wsl/expected-results.md, evidence/h1-normal-run-2026-11-15.md and evidence/h1-elevated-run-2026-11-15.md): `docs/work/archive/2026/T-0047-nixos-wsl/ticket.md`, `docs/work/archive/2026/T-0047-nixos-wsl/plan.md`, `docs/work/index.md`, `docs/platforms/wsl/setup.md`, `docs/platforms/wsl/windows-and-wsl.md`, `docs/platforms/windows/setup.md`. Commit C (4 files): docs/platforms/index.md, docs/platforms/base.md, `README.md`, `docs/index.md`. Docs only; T1 files stay untracked.
   - Steps: in order A, B, C. Each: `git pull --ff-only`; stage that commit's files only (T1 files stay out); run `bash ops/hooks/pre-commit.sh`; commit; `git push origin main` right after. Subjects: A `docs(settings): T-0048 Windows settings inventory`; B `docs(wsl): plan T-0047 NixOS-WSL desktop-first`; C `docs(setup): add the setup index and base requirements`. Windows tools: winget ids `twpayne.chezmoi` and `Gitleaks.Gitleaks`, each checked with `command -v`. The pre-commit hook must pass with a working gitleaks scan; a failing hook is never bypassed. The NixOS desktop then runs `git pull --ff-only`.
   - Depends: none. Covers: AC-NEG. Risk: low. Review: yes, a reviewer pass before the commit.
   - Verify: Windows results (the real pre-commit hook, gitleaks scan) recorded here. Linux results, after the `git pull --ff-only` on the NixOS desktop: `bats tests/bash/path-contract.bats` and `bats tests/bash/doc-contracts.bats`, recorded separately under evidence/. Per commit, `git show --stat` lists only that commit's paths.
@@ -194,7 +194,7 @@ flowchart TD
   - Depends: S3-2. Covers: AC-WSL. Risk: medium (shared with T-0010). Review: yes, reviewer pass before its commit.
   - Verify: full bats; D7.
 
-- [ ] **S3-4** Git editor (desktop)
+- [ ] **S3-4** Git editor (desktop; also WSL without `code`, from T-0037: `git commit` without `-m` then has no editor, and readiness does not say so)
   - Files: `home/dot_gitconfig.tmpl:306`, `tests/bash/gitconfig-template.bats` (5 renders; neovim still declared in dev.nix).
   - Depends: S3-3. Covers: AC-WSL, AC-NEG. Risk: low. Review: yes, reviewer pass before its commit.
   - Verify: that bats file; `chezmoi diff`; D7 (`git config core.editor` = `code --wait` on the desktop).
@@ -215,7 +215,7 @@ flowchart TD
   - Steps: the desktop pushes S3 commits to origin main; Windows and the WSL clone `git pull --ff-only` before work and before each commit.
 
 - [ ] **Slice 4** Acceptance, measured (NixOS-WSL and Windows, human)
-  - Files: `docs/work/active/T-0047-nixos-wsl/` (its evidence/ subfolder, new); `docs/plans/migration/followups.md:18-19`.
+  - Files: `docs/work/archive/2026/T-0047-nixos-wsl/` (its evidence/ subfolder, new); `docs/plans/migration/followups.md:18-19`.
   - Depends: Transfer-3. Covers: AC-WSL, AC-NEG. Risk: human-run. Review: n/a.
   - Steps, in order:
     - Re-run sys-install (first step).

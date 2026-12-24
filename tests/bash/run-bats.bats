@@ -216,6 +216,15 @@ echo "brew-rc=$?"'
     [[ "$output" != *"REAL-BREW-RAN"* ]]
 }
 
+@test "run-bats on WSL: the Windows folders are not on the PATH of the tests, similar names stay" {
+    stub bats 'echo "path=$PATH"'
+    run env PATH="$STUB:/mnt/c/Windows/System32:/mnt/d:/mnt/data/bin:/mnt/wsl/bin" bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *":$STUB:/mnt/data/bin:/mnt/wsl/bin"* ]]
+    [[ "$output" != *"/mnt/c"* ]]
+    [[ "$output" != *"/mnt/d:"* ]]
+}
+
 @test "run-bats fails when the host fingerprint changes during the run" {
     stub bats 'mkdir -p "$ISOLATION_TEST_PREFIX/Cellar/tool/2.0"'
     mkdir -p "$BATS_TEST_TMPDIR/prefix/Cellar/tool/1.0" "$BATS_TEST_TMPDIR/prefix/bin"
@@ -275,6 +284,126 @@ XML
     [[ "$output" == *"fixture.bats: known slow case"* ]]
     [[ "$output" != *"at the limit"* ]]
     [[ "$output" != *"skipped slow case"* ]]
+}
+
+# ── slow tests are timed again, alone ────────────────────────────────────────
+
+# retime <fake bats body>: the timing check on a report where "busy case" took
+# 1,265 ms. The body stands for the second run; $out is where its report goes.
+retime() {
+    local d="$BATS_TEST_TMPDIR/retime"
+    mkdir -p "$d/suites" "$d/bin"
+    : >"$d/suites/fixture.bats"
+    printf '<testsuite><testcase classname="fixture.bats" name="busy case (a|b)" time="1.265"/><testcase classname="fixture.bats" name="fast" time="0.1"/></testsuite>' >"$d/report.xml"
+    [ -e "$d/exceptions.tsv" ] || printf '# none\n' >"$d/exceptions.tsv"
+    printf '#!/usr/bin/env bash\necho "$*" >>"%s"\nwhile [ "$1" != --output ]; do shift; done\nout="$2"\n%s\n' "$d/calls" "$1" >"$d/bin/bats"
+    chmod +x "$d/bin/bats"
+    run env PATH="$d/bin:$PATH" python3 "$REPO_ROOT/ops/check-bats-timings.py" --retime "$d/again" \
+        --retime-seconds "${2:-20}" --folder "$d/suites" "$d/report.xml" "$d/exceptions.tsv"
+}
+
+alone_xml() { printf 'printf %%s '\''<testsuite><testcase classname="fixture.bats" name="busy case (a|b)" time="%s">%s</testcase></testsuite>'\'' >"$out/report.xml"' "$1" "${2:-}"; }
+
+@test "retiming: fast alone -> passes, shows both times, runs only that test, once, without jobs" {
+    retime "$(alone_xml 0.826)"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"1265 ms in the full run, 826 ms alone, within 1000 ms — fixture.bats: busy case (a|b)"* ]]
+    [ "$(wc -l <"$BATS_TEST_TMPDIR/retime/calls")" -eq 1 ]
+    grep -qF -- '--filter ^(busy case \(a\|b\))$' "$BATS_TEST_TMPDIR/retime/calls"
+    run grep -c -- '--jobs' "$BATS_TEST_TMPDIR/retime/calls"
+    [ "$output" = 0 ]
+}
+
+@test "retiming: still slow alone -> fails and shows both times" {
+    retime "$(alone_xml 1.133)"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"1265 ms in the full run, 1133 ms alone, exceeds 1000 ms — fixture.bats: busy case (a|b)"* ]]
+}
+
+@test "retiming: a test that fails or is skipped alone never counts as fast" {
+    retime "$(alone_xml 0.1 '<failure/>'); exit 1"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not timed alone (it failed), exceeds 1000 ms"* ]]
+    rm -r "$BATS_TEST_TMPDIR/retime/again"
+    retime "$(alone_xml 0 '<skipped/>')"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not timed alone (it was skipped), exceeds 1000 ms"* ]]
+}
+
+@test "retiming: a missing test, a missing report, a bad exit code and a missing file all fail" {
+    local d="$BATS_TEST_TMPDIR/retime"
+    retime 'printf "<testsuite/>" >"$out/report.xml"'
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not timed alone (no result)"* ]]
+    rm -r "$d/again"
+    retime 'exit 0'
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not timed alone (no usable result, bats exit code 0)"* ]]
+    rm -r "$d/again"
+    retime "$(alone_xml 0.1); exit 3"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not timed alone (bats exit code 3)"* ]]
+    rm -r "$d/again"
+    printf '<testsuite><testcase classname="gone.bats" name="x" time="2"/></testsuite>' >"$d/gone.xml"
+    run python3 "$REPO_ROOT/ops/check-bats-timings.py" --retime "$d/again" --folder "$d/suites" "$d/gone.xml" "$d/exceptions.tsv"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not timed alone (its file was not found)"* ]]
+}
+
+@test "retiming: a second run that hangs is stopped with its children, and fails" {
+    retime 'sleep 60 & echo $! >"$out/child"; wait' 0.4
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not timed alone (stopped after 0.4 s)"* ]]
+    local child
+    child="$(cat "$BATS_TEST_TMPDIR/retime/again/fixture.bats/child")"
+    for _ in $(seq 40); do kill -0 "$child" 2>/dev/null || return 0; sleep 0.05; done
+    return 1
+}
+
+@test "a row with a limit: within it passes, over it is timed again against that limit" {
+    local d="$BATS_TEST_TMPDIR/retime"
+    mkdir -p "$d"
+    printf 'fixture.bats\tbusy case (a|b)\tA reason.\t1300\t1200 ms alone, a computer, a date\n' >"$d/exceptions.tsv"
+    retime 'exit 9'
+    [ "$status" -eq 0 ]
+    [ ! -e "$d/calls" ]
+    printf 'fixture.bats\tbusy case (a|b)\tA reason.\t1100\t1050 ms alone, a computer, a date\n' >"$d/exceptions.tsv"
+    retime "$(alone_xml 1.133)"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"1133 ms alone, exceeds 1100 ms"* ]]
+}
+
+@test "a row with an unlimited, too small or unmeasured limit is refused" {
+    local d="$BATS_TEST_TMPDIR" row
+    printf '<testsuite/>' >"$d/r.xml"
+    for row in 'a\tb\tc\tnone\tm' 'a\tb\tc\t900\tm' 'a\tb\tc\t999999\tm' 'a\tb\tc\t2000' 'a\tb\tc\t2000\t '; do
+        printf "$row\n" >"$d/e.tsv"
+        run python3 "$REPO_ROOT/ops/check-bats-timings.py" "$d/r.xml" "$d/e.tsv"
+        [ "$status" -ne 0 ] || { echo "accepted: $row"; return 1; }
+        [[ "$output" == *"e.tsv:1:"* ]] || return 1
+    done
+}
+
+@test "the real exceptions are readable, and no new row comes without a limit" {
+    local file="$REPO_ROOT/tests/bash-timing-exceptions.tsv" old
+    printf '<testsuite/>' >"$BATS_TEST_TMPDIR/r.xml"
+    run python3 "$REPO_ROOT/ops/check-bats-timings.py" "$BATS_TEST_TMPDIR/r.xml" "$file"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    old="$(grep -v '^#' "$file" | awk -F'\t' 'NF == 3' | wc -l)"
+    # Lower this number when an old row gets a limit or goes away; never raise it.
+    [ "$old" -le 326 ] || { echo "$old rows without a limit; 326 allowed"; return 1; }
+}
+
+@test "the whole suite: slower than its baseline -> a warning, never a failure" {
+    local d="$BATS_TEST_TMPDIR" p
+    printf '<testsuite/>' >"$d/r.xml"; printf '# none\n' >"$d/e.tsv"
+    for p in linux wsl2 macos; do printf '%s\t2\t100\t125\tmeasured here\n' "$p"; done >"$d/b.tsv"
+    run python3 "$REPO_ROOT/ops/check-bats-timings.py" --suite-seconds 126 --jobs 2 --baseline "$d/b.tsv" "$d/r.xml" "$d/e.tsv"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  full suite: 126 s with 2 jobs, over the 125 s expected"* ]]
+    run python3 "$REPO_ROOT/ops/check-bats-timings.py" --suite-seconds 125 --jobs 2 --baseline "$d/b.tsv" "$d/r.xml" "$d/e.tsv"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *WARN* ]]
 }
 
 # ── the summary at the end of a failed run ───────────────────────────────────
@@ -414,7 +543,7 @@ summary_run() {
     summary_run
     [ "$status" -eq 1 ]
     local n=${#lines[@]}
-    [ "${lines[n-3]}" = "FAIL  no test failed, but 2 of 3 tests ran over the 1000 ms limit" ]
+    [ "${lines[n-3]}" = "FAIL  no test failed, but 2 of 3 tests ran over their time limit" ]
     [ "${lines[n-2]}" = "  the run still counts as failed; the slow tests are listed above" ]
     [ "${lines[n-1]}" = "  run: bash ops/run-bats.sh -f '^(slow two|slow one)\$'" ]
 }

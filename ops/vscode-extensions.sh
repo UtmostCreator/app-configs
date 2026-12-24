@@ -18,6 +18,14 @@ done
 
 log() { printf '[vscode-extensions:%s] %s\n' "$MODE" "$*"; }
 
+# On WSL2 `code` is the Windows VS Code command, so an install from here could
+# change the Windows side. Stop before looking for it (T-0037).
+host="${HOST_PROFILE:-$(bash "$(dirname "${BASH_SOURCE[0]}")/detect-host.sh" 2>/dev/null || echo unknown)}"
+if [[ "$host" == wsl ]]; then
+  log "skipped on WSL2: manage extensions in VS Code on Windows (Settings Sync)"
+  exit 0
+fi
+
 find_code() {
   if command -v code >/dev/null 2>&1; then
     command -v code

@@ -86,9 +86,6 @@ in
       difftastic
       codebaseMemoryMcp # structural code graph MCP + embedded browser UI
       docker # CLI only, with the compose and buildx plugins (nixpkgs defaults); daemon source is host-specific
-      opencode
-      # AI coding agent CLI (Linux + aarch64-darwin). Shipped here
-      # so it is reproducible instead of a hand-edited /etc/nixos line.
       gh
       gitleaks
       just
@@ -183,6 +180,14 @@ in
     ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
       pkgs.colima # lightweight container runtime (Docker daemon via VM)
     ]
+    # AI agents of one profile (owner 2026-12-24, ADR-0032). macOS gets Copilot from
+    # its Homebrew cask, by the same rule (darwin/homebrew.nix).
+    ++ lib.optionals (config.myConfig.profile == "personal") [
+      pkgs.opencode
+    ]
+    ++ lib.optionals (pkgs.stdenv.hostPlatform.isLinux && config.myConfig.profile == "work") [
+      pkgs.github-copilot-cli # unfree
+    ]
     ++ lib.optionals (pkgs.stdenv.hostPlatform.system == "x86_64-linux") [
       comby # structural search/replace; nixpkgs build is broken, see packages/comby
     ]
@@ -191,9 +196,8 @@ in
       pkgs.mariadb # provides the `mysql` client; lighter than full mysql-client formula
       # CLIs that macOS gets from Homebrew casks (darwin/homebrew.nix), so
       # Linux and WSL2 match: `op` (NPM_TOKEN, composer wrapper, op-refresh in
-      # fish/zsh) and the GitHub Copilot CLI (`copilot`). Both unfree.
+      # fish/zsh). Unfree. Copilot is below, with the profile.
       pkgs._1password-cli
-      pkgs.github-copilot-cli
       # Reuse an SSH agent across shells. Keys can expire and prompt again.
       # macOS uses the system Keychain instead.
       pkgs.keychain

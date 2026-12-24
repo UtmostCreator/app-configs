@@ -16,7 +16,7 @@ documentation:
 
 **Status: predicted, NOT verified on a Mac.** Each row is a hypothesis to check on the first real-Mac run. Nothing here was run on macOS. Evidence is from reading the repo, mainly `docs/work/active/T-0046-macos-first-run-readiness/ticket.md` ("ticket") and `docs/platforms/macos/setup.md` ("setup"). Rows marked "general macOS knowledge, unverified" have no repo support.
 
-WSL issue numbers refer to `docs/work/active/T-0047-nixos-wsl/findings.md`. A dash means a macOS-only risk with no Windows analogue.
+WSL issue numbers refer to `docs/work/archive/2026/T-0047-nixos-wsl/findings.md`. A dash means a macOS-only risk with no Windows analogue.
 
 | # | Likely issue | Why it may happen (repo evidence) | Mitigation | Check on the Mac | Source WSL issue # |
 |---|--------------|-----------------------------------|------------|------------------|--------------------|

@@ -50,7 +50,6 @@ in
 
       # ── AI and authentication CLIs ───────────────────────
       "1password-cli"
-      "copilot-cli"
 
       # ── Knowledge and productivity ───────────────────────
       "obsidian"
@@ -91,6 +90,7 @@ in
     # Apps of one profile (owner decisions 2026-12-22). Leaving the list does not
     # uninstall an app that is already there: `cleanup` is "none" above.
     ++ lib.optionals (profile == "work") [
+      "copilot-cli"
       "bruno" # API client (ADR-0031)
     ]
     ++ lib.optionals (profile == "personal") [

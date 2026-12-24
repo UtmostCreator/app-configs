@@ -24,7 +24,7 @@
 #   0. doctor.sh --preflight                (prerequisites; must pass)
 #   1. nix          (Determinate Systems installer)
 #   2. chezmoi, mise, home-manager, lefthook   (nix profile install)
-#   3. nix flake check ./nix
+#   3. ops/flake-check.sh ./nix
 #   4. chezmoi init + diff + apply          (snapshot first)
 #   5. home-manager switch  OR darwin-rebuild switch (per host; previewed first)
 #   6. mise install                         (inside the repo)
@@ -224,10 +224,10 @@ fi
 
 # ─── 3. Validate flake ──────────────────────────────────────────────────────
 if [[ "$MODE" == "dry-run" ]]; then
-  log "would: nix flake check $REPO_ROOT/nix"
+  log "would: ops/flake-check.sh $REPO_ROOT/nix"
 else
   log "Validating nix flake (./nix)…"
-  nix flake check --no-update-lock-file --no-write-lock-file "$REPO_ROOT/nix"
+  bash "$REPO_ROOT/ops/flake-check.sh" --no-update-lock-file --no-write-lock-file "$REPO_ROOT/nix"
 fi
 
 # ─── 4. chezmoi ─────────────────────────────────────────────────────────────

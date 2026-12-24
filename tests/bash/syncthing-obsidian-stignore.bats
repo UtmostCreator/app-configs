@@ -92,6 +92,7 @@ run_sys_update() {
   FAKE="$BATS_TEST_TMPDIR/repo"
   mkdir -p "$FAKE/nix" "$FAKE/reference"
   cp -a "$REPO_ROOT/ops" "$FAKE/ops"
+  printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$FAKE/ops/flake-check.sh" # has its own tests (flake-check.bats)
   cp -a "$REPO_ROOT/reference/syncthing" "$FAKE/reference/syncthing"
   printf '{"nodes":{}}\n' > "$FAKE/nix/flake.lock"
   printf '{ outputs = _: { }; }\n' > "$FAKE/nix/flake.nix"

@@ -22,7 +22,7 @@ Read its "Naming a test" section before you add a test.
 - A test must not read this computer: not its time zone, services, `/etc` or real Nix. Set the script's test variable or use a stub. For `ops/install.sh`, set `INSTALL_NIX_DEFAULT_PROFILE` and `INSTALL_ETC_PROFILE_D`, or it finds the real Nix before your stub. `mise run ci:local` hides most of this computer, but not Nix.
 - `! cmd` and `[ a ] && [ b ]` cannot fail a test unless they are its last statement. Use one assertion per line, or `|| return 1`. `tests/bash/test-hygiene.bats` checks this.
 - In a contract test, plant the defect in a copy of the repo and prove the check finds it. Remove an allowlist entry once nothing needs it.
-- Keep each test under 1,000 ms. If it stays slower on an idle machine, add its file, exact title and reason to `tests/bash-timing-exceptions.tsv`. Update that row when you rename the test.
+- Keep each test under 1,000 ms. The runner times a slower one again, alone. If it is still slower on an idle machine, add a row to `tests/bash-timing-exceptions.tsv`: file, exact title, reason, limit in ms, measurement. Update that row when you rename the test.
 - Check what the user gets: the file, link, exit code or message. Check a call log only when the call is the risk: an apply before the yes, a `--force`, the order or the number of calls.
 - Use the real tool when it is fast and works in a temporary folder: Git, jq, files. Otherwise use a stub that answers as the real tool does, exit code included, and fails on a call it does not know. A stub proves nothing about the real tool, so say what still needs a real run.
 - Test the failure too: the tool is missing, fails or is interrupted. "Failed" must never look like "nothing found".

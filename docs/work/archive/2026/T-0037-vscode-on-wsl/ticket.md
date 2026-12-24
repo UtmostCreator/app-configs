@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0037
   kind: ticket
-  status: partly_superseded
+  status: closed
   summary: "VS Code on WSL2: report a missing `code`, skip the extension installer (bug)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0037: VS Code on WSL2: report a missing `code`, skip the extension installer (bug)
 
-Status: partly superseded by T-0047 (code check dropped); extension-installer skip on WSL still open
+Status: closed (2026-12-24: the extension installer skips WSL2, built, reviewed and accepted live; the `code` check was dropped by T-0047)
 Wave: 1
 Depends on: none
 Order: third. Recommended implementation order for the WSL2 work: T-0035, T-0038, T-0037, T-0036, T-0034, T-0045 (Wave 2), T-0039 (its wsl.conf fix may land first), T-0040 last. Full test order and fix-before gates: T-0040. T-0037 must land before T-0040 step 8 (the real install runs the extension step) and step 10 (the `code` check).
@@ -80,3 +80,10 @@ unknown.
 - linux-cli has the same `core.editor` gap (no `code`): follow-up.
 - Once T-0035 lands, a missing `code` makes readiness exit 3 (intended).
 - Only the files listed above. Unrelated findings are reported, not fixed.
+
+## Closure (2026-12-24)
+- AC1: dropped by T-0047 (its plan, "T-0037 part 1"). The editor on a WSL host without `code` moved to T-0093 U06.
+- AC2, AC3, AC4: met. AC3b: `mise.toml` needs no change, because the skip runs before any `code` call.
+- Review found that the script missed WSL when started by its bare name from `ops/`. Fixed in `1fd3de77`; its test fails on the old script.
+- Independent review: PASS WITH NOTES. A WSL kernel that detection cannot name is still treated as unknown (low).
+- Real install: skipped on WSL2, no `code` call. [Evidence](../T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md).

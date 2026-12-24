@@ -51,6 +51,7 @@ STUB
     FAKE="$BATS_TEST_TMPDIR/repo"
     mkdir -p "$FAKE/nix/vars" "$FAKE/home/.chezmoidata" "$FAKE/.git"
     cp -a "$REPO_ROOT/ops" "$FAKE/ops"
+    printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$FAKE/ops/flake-check.sh" # has its own tests (flake-check.bats)
     cp "$REPO_ROOT/nix/vars/default.nix" "$FAKE/nix/vars/"
     : >"$FAKE/home/.chezmoidata/personal.yaml"
     for helper in snapshot-home.sh doctor.sh vscode-extensions.sh install-git-hooks.sh unix/ssh-agent-setup.sh; do
@@ -168,6 +169,19 @@ host_checks() {
     [ "$status" -ne 0 ]
     [[ "$output" == *"WSL1"* ]]
     [[ "$output" == *"wsl --set-version"* ]]
+    [ ! -s "$CALLS" ]
+}
+
+@test "WSL2 without systemd is refused with the wsl.conf fix, before anything else" {
+    printf '6.6.87.2-microsoft-standard-WSL2\n' >"$BATS_TEST_TMPDIR/osrelease"
+    printf 'Linux version 6.6.87.2-microsoft-standard-WSL2 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
+    printf 'init\n' >"$BATS_TEST_TMPDIR/proc1-comm"
+    run env PATH="$STUBS:$PATH" HOST_PROFILE=wsl DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" \
+        DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" PREFLIGHT_PROC1_COMM="$BATS_TEST_TMPDIR/proc1-comm" \
+        bash "$REPO_ROOT/ops/bootstrap.sh" --dry-run
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Systemd is disabled in this WSL distro"* ]]
+    [[ "$output" == *"/etc/wsl.conf"* ]]
     [ ! -s "$CALLS" ]
 }
 

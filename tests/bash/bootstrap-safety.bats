@@ -206,6 +206,7 @@ bs_fixture() {
     : >"$CALLS"
     : >"$FX/mise.toml"
     cp "$REPO_ROOT/ops/bootstrap.sh" "$REPO_ROOT/ops/detect-host.sh" "$FX/ops/"
+    printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$FX/ops/flake-check.sh" # has its own tests (flake-check.bats)
     cp -a "$REPO_ROOT/ops/lib" "$FX/ops/lib"
     # The shared preflight seeds personal.yaml when it is missing; a present one
     # keeps these tests about bootstrap itself.
@@ -273,7 +274,7 @@ mutated() { grep -Eq '^(nix profile|nix flake|chezmoi (init|apply)|mise (trust|i
     if mutated; then return 1; fi
     grep -q 'doctor.sh --preflight' "$CALLS"
     [[ "$output" == *"would: chezmoi init"* ]]
-    [[ "$output" == *"would: nix flake check"* ]]
+    [[ "$output" == *"would: ops/flake-check.sh $FX/nix"* ]]
     [[ "$output" != *"bootstrap complete"* ]]
 }
 

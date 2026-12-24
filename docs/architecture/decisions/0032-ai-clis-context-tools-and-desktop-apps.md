@@ -26,13 +26,13 @@ documentation:
 # ADR-0032: AI command-line tools, context packers and desktop apps
 Status: partly-decided (the packer-removal and dsh-removal decisions are decided-unverified, owner 2026-11-16; the other rows are proposed) · Date: 2026-11-16 · Amends: ADR-0006 (adds macOS and packer rows; Claude and Codex rows unchanged) · Sources: tool-selection design round 3
 
-**Decision:** keep repomix. code2prompt and files-to-prompt were removed on 2026-12-22, after the audit. DeepSeek Harness (`dsh`) is removed for now. The other rows are proposals.
+**Decision:** opencode is on the personal profile only, and GitHub Copilot on the work profile only (owner 2026-12-24). Keep repomix. code2prompt and files-to-prompt were removed on 2026-12-22, after the audit. DeepSeek Harness (`dsh`) is removed for now. The other rows are proposals.
 
 **Why:** three context packers do one job.
 
 **Still open:** the live `dsh` cleanup and the proposed rows.
 
-**Built so far:** `dsh` is gone from the repo. Both packers are removed, after the [packer audit](../../work/active/T-0089-discard-review/findings.md#packer-audit) of 2026-12-22 found no script that needs either one and the owner approved the removal. opencode, promptfoo, Copilot and openclaw are installed ahead of a decision; the owner has not confirmed those rows. Work hosts (macOS, WSL and `linux-cli`) already get opencode and Copilot, and no employer approval is recorded.
+**Built so far:** `dsh` is gone from the repo. Both packers are removed, after the [packer audit](../../work/active/T-0089-discard-review/findings.md#packer-audit) of 2026-12-22 found no script that needs either one and the owner approved the removal. promptfoo and openclaw are installed ahead of a decision; the owner has not confirmed those rows. Work hosts (macOS, WSL and `linux-cli`) already get opencode and Copilot, and no employer approval is recorded.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). The Windows status line is ADR-0016's; Windows built-ins (M365 Copilot) are ADR-0020's.
 
@@ -40,14 +40,18 @@ Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profile
 - Packers: "Remove after audit".
 - "remove deepseek harness for now": the DSH removal (decided-unverified). The repo part is done: removed in 385df077 (T-0056); the live cleanup on the host is pending.
 
+## Owner decision (2026-12-24, quoted)
+- "no opencode must not be installed everywhere work profile copilot ok personal no copilot opencode ok": opencode on personal only, GitHub Copilot on work only. Employer policy still wins on a work PC.
+
 ## Decision
 One status per row.
 
 | Job | Pick | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
 | Claude Code, Codex | ADR-0006 on Linux and WSL. macOS: vendor installers into `~/.local/bin` | brew casks; nixpkgs | P; W: employer | Pr | Deferred (installer not built: T-0047 S3-5) |
-| opencode; openclaw | Nix on every host that imports `dev.nix` (not `linux-niri`); openclaw only on linux-desktop | none | P (W: employer) | Pr | Record |
-| copilot | Nix on Linux and WSL. macOS uses a cask today; moving it to Nix is possible: github-copilot-cli 1.0.108 is available for Linux and aarch64-darwin in the pinned nixpkgs (meta.platforms evaluated, not built) | cask | P; W: employer | Pr | Deferred |
+| opencode | Nix, on the personal profile of every host that imports `dev.nix` (not `linux-niri`) | none | P only | D 2026-12-24 | Built |
+| openclaw | Nix, only on linux-desktop | none | P (W: employer) | Pr | Record |
+| copilot | On the work profile only: Nix on Linux and WSL, a cask on macOS. Moving macOS to Nix is possible: github-copilot-cli 1.0.108 is available for Linux and aarch64-darwin in the pinned nixpkgs (meta.platforms evaluated, not built) | cask | W only | D 2026-12-24 | Built |
 | Packers: remove code2prompt and files-to-prompt | keep repomix. Removed after the [packer audit](../../work/active/T-0089-discard-review/findings.md#packer-audit) | none | P+W | DU | Removed |
 | dsh (DeepSeek Harness) removal | removed from the repo in 385df077 (T-0056); owner live cleanup pending. How to restore it: [T-0056](../../work/active/T-0056-remove-deepseek-harness/ticket.md#restore) | none | P+W | DU | Record; live cleanup pending |
 | promptfoo; stray tools | Nix only (remove the npm copy); inventory qmd, harbor, inspect-ai, phoenix and graphify | none | none | Pr | Deferred |
@@ -61,6 +65,5 @@ One status per row.
 
 | Question | Recommended | Why |
 |---|---|---|
-| Accept the proposed rows (opencode, openclaw, Copilot from Nix on Linux, desktop AI apps by hand)? | Yes | They record what is installed today. |
-| Should opencode and Copilot stay on work hosts without a recorded employer approval? | Only after you check the employer's policy | The proposed rows say that the employer decides there, but both are installed today. |
+| Accept the proposed rows (openclaw, desktop AI apps by hand)? | Yes | They record what is installed today. |
 | Move Copilot on macOS from the Homebrew cask to Nix? | Yes, after a build test on a Mac | The pinned package supports Apple silicon, and one source is easier to maintain. |

@@ -12,9 +12,9 @@
 #                                             when this Nix lacks them (once)
 #   preflight_check_login_user REPO_ROOT      login user == `nix eval` username
 #                                             (enables the features first)
-#   preflight_wsl_check REPO_ROOT PROFILE     refuse WSL1
+#   preflight_wsl_check REPO_ROOT PROFILE     refuse WSL1, and WSL2 without systemd
 #   preflight_host_checks REPO_ROOT PROFILE [MODE]
-#                                             WSL1 refusal + username check. With
+#                                             WSL refusals + username check. With
 #                                             nix: nix eval. Without nix: a sed
 #                                             match; MODE "fail" (default) stops
 #                                             on a mismatch, "warn" only warns,
@@ -132,11 +132,20 @@ preflight_check_login_user() {
   fi
 }
 
-# The wsl profile means WSL2. Refuse WSL1 before installing anything.
+# The wsl profile means WSL2 with systemd. Refuse WSL1, and WSL2 without
+# systemd, before installing anything: managed services and timers need it.
+# A host that is not WSL ("none") may still preview the wsl profile.
+# PREFLIGHT_PROC1_COMM overrides /proc/1/comm for tests.
 preflight_wsl_check() {
-  local repo_root="$1" profile="$2"
-  if [[ "$profile" == wsl && "$(bash "$repo_root/ops/detect-host.sh" --wsl-version)" == 1 ]]; then
+  local repo_root="$1" profile="$2" version
+  [[ "$profile" == wsl ]] || return 0
+  version="$(bash "$repo_root/ops/detect-host.sh" --wsl-version)" || version=""
+  if [[ "$version" == 1 ]]; then
     fail "WSL1 is not supported (no systemd, no real Linux kernel for Nix). Convert from PowerShell: wsl --set-version <distro> 2   (list distros: wsl --list --verbose)"
+  fi
+  [[ "$version" != none ]] || return 0
+  if [[ "$(head -n1 "${PREFLIGHT_PROC1_COMM:-/proc/1/comm}" 2>/dev/null)" != systemd ]]; then
+    fail "Systemd is disabled in this WSL distro. This setup requires it for managed services and timers. Set systemd=true under [boot] in /etc/wsl.conf, save your work in all WSL distros, run wsl --shutdown in PowerShell, reopen the distro and retry."
   fi
 }
 
@@ -145,7 +154,7 @@ preflight_wsl_check() {
 # reads this literal and checks that it matches the vars file exactly once.
 PREFLIGHT_USERNAME_RE='^ *username = "([^"]+)";'
 
-# Combined host preflight (install.sh and bootstrap.sh): WSL1 refusal, then the
+# Combined host preflight (install.sh and bootstrap.sh): WSL refusals, then the
 # login-user check. With Nix installed the user is read with `nix eval`. Without
 # Nix (fresh machine) the authoritative check has to wait until Nix exists, so a
 # best-effort sed match of nix/vars/default.nix runs instead. MODE, the third

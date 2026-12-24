@@ -19,7 +19,7 @@ documentation:
   status: decided-unverified
   summary: "Install both when missing; Claude runs in WSL; the Nix packages on Niri are not confirmed"
   review:
-    approval_ref: "../../work/active/T-0047-nixos-wsl/plan.md#decision"
+    approval_ref: "../../work/archive/2026/T-0047-nixos-wsl/plan.md#decision"
     summary_by: agent
 ---
 
@@ -32,7 +32,7 @@ Status: decided-unverified (update timers and the Niri system and ISO packages a
 
 **Still open:** The installer (T-0047 task S3-5), the sign-in checks, and two owner questions below.
 
-**Approval:** the [recorded user choice](../../work/active/T-0047-nixos-wsl/plan.md#decision) of 2026-11-15 covers keeping both CLIs, the install script and, in the [ticket](../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user), the opt-out key. No recorded words cover the Niri packages.
+**Approval:** the [recorded user choice](../../work/archive/2026/T-0047-nixos-wsl/plan.md#decision) of 2026-11-15 covers keeping both CLIs, the install script and, in the [ticket](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user), the opt-out key. No recorded words cover the Niri packages.
 
 **Laptop checks:** progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Keep interactive sign-in outside installation logs.
 

@@ -11,7 +11,7 @@
 #   1. preflight: required commands present
 #   2. nix          (skipped on NixOS; Determinate installer only on non-NixOS)
 #   3. base tools   (chezmoi, mise, lefthook via nix profile; home-manager comes with the switch)
-#   4. nix flake check ./nix
+#   4. ops/flake-check.sh ./nix (nix flake check, one process for each part)
 #   4b. install selection: a local selection file, --profile, or (on a TTY with
 #       no file) the profile and group prompts; always before chezmoi or a switch
 #   5. chezmoi init + copy existing managed files and symlinks + chezmoi apply --force
@@ -162,10 +162,10 @@ run()  {
   else
     log "+ $*"
     local rc=0
-    # RUN_EXPECT="<duration>" run ...: a long step. Say so first and keep a
+    # [RUN_LABEL="<name>"] RUN_EXPECT="<duration>" run ...: a long step. Say so first and keep a
     # heartbeat going (ops/lib/wait-feedback.sh, T-0050).
     if [[ -n "${RUN_EXPECT:-}" ]]; then
-      local what="$*"
+      local what="${RUN_LABEL:-$*}"
       ((${#what} <= 70)) || what="${what:0:67}..."
       wait_run "$what" "$RUN_EXPECT" "$@" || rc=$?
     else
@@ -512,7 +512,7 @@ fi
 
 # ── 4. flake check ──────────────────────────────────────────────────────────
 step "Validate flake"
-RUN_EXPECT="1-10 minutes on a first install (evaluates every profile)" run nix flake check --no-update-lock-file --no-write-lock-file "$REPO_ROOT/nix"
+RUN_LABEL="flake check" RUN_EXPECT="1-10 minutes on a first install (evaluates every profile)" run bash "$REPO_ROOT/ops/flake-check.sh" --no-update-lock-file --no-write-lock-file "$REPO_ROOT/nix"
 
 # ── 4b. install selection ───────────────────────────────────────────────────
 # Which groups and profile this host installs (nix/profiles/*.toml, the local
@@ -520,6 +520,8 @@ RUN_EXPECT="1-10 minutes on a first install (evaluates every profile)" run nix f
 # any switch, and a selection that does not evaluate stops the install here.
 step "Selection"
 SELECTION_HOST="$HOST_PROFILE"
+# The flake check above has downloaded the inputs (a dry run skips it).
+[[ "$DRY_RUN" == 1 ]] || SEL_FACTS_PARALLEL=1
 SELECTION_WORK="$(mktemp -d)" || fail "cannot create a temp dir"
 CLEANUP+=("$SELECTION_WORK")
 selection_args

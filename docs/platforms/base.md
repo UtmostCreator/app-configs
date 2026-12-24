@@ -70,5 +70,6 @@ bash ops/install-git-hooks.sh   # not `lefthook install`; see "Partial commits" 
 ```bash
 bash ops/validate-config.sh
 bats tests/bash          # Linux / macOS
-nix flake check ./nix    # Linux / macOS
+nix flake check ./nix    # Linux / macOS; needs over 7 GB of memory
+bash ops/flake-check.sh ./nix  # Linux with less memory: the same parts, one by one
 ```

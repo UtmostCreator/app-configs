@@ -20,6 +20,8 @@ setup() {
     # Isolate from the host: no inherited WSL env or WSL filesystem markers.
     unset WSL_DISTRO_NAME
     export DETECT_HOST_WSL_RUN="$BATS_TEST_TMPDIR/no-wsl-run" DETECT_HOST_WSL_INTEROP="$BATS_TEST_TMPDIR/no-wsl-interop"
+    # The WSL preflight reads PID 1's name: systemd is on unless a test says so.
+    export PREFLIGHT_PROC1_COMM="$BATS_TEST_TMPDIR/proc1-comm"; printf 'systemd\n' >"$PREFLIGHT_PROC1_COMM"
     # install.sh asks Nix for the username; the test never runs the real nix.
     # A caller's NIX_CONFIG (ops/ci-local.sh exports one) would leak into the
     # stubs' feature handling and their logs.
@@ -73,6 +75,29 @@ setup() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"Mode:  dry-run"* ]]
     [[ "$output" != *"WSL1"* ]]
+}
+
+@test "WSL2 without systemd is refused with the wsl.conf fix, before Nix" {
+    printf 'Linux version 6.6.87.2-microsoft-standard-WSL2 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
+    printf 'init\n' >"$PREFLIGHT_PROC1_COMM"
+    expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
+    run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl \
+        DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" bash "$REPO_ROOT/ops/install.sh"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"Systemd is disabled in this WSL distro"* ]]
+    [[ "$output" == *"/etc/wsl.conf"* ]]
+    [[ "$output" == *"wsl --shutdown"* ]]
+    [[ "$output" != *"── Nix ──"* ]]
+}
+
+@test "a host that is not WSL can preview the wsl profile without systemd" {
+    printf 'Linux version 6.12.0 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
+    printf 'init\n' >"$PREFLIGHT_PROC1_COMM"
+    expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
+    run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl \
+        DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" bash "$REPO_ROOT/ops/install.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Mode:  dry-run"* ]]
 }
 
 @test "--dry-run is honoured (sys-install passes its args through)" {
@@ -163,6 +188,7 @@ make_repo() {
     LOG="$BATS_TEST_TMPDIR/lefthook.log"
     mkdir -p "$FAKE/ops" "$FAKE/nix/vars" "$FAKE/home/.chezmoidata" "$FAKE/.git" "$STUBS"
     cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/detect-host.sh" "$FAKE/ops/"
+    printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$FAKE/ops/flake-check.sh" # has its own tests (flake-check.bats)
     cp -R "$REPO_ROOT/ops/lib" "$FAKE/ops/lib"
     printf '{\n  username = "%s";\n}\n' "${2:-utmostcreator}" >"$FAKE/nix/vars/default.nix"
     : >"$FAKE/home/.chezmoidata/personal.yaml"
@@ -797,9 +823,9 @@ helpers_present() {
     run --separate-stderr env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli WAIT_HEARTBEAT_SECS=1 \
         NIX_STUB_SLEEP=3 WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" </dev/null
     [ "$status" -eq 0 ]
-    [[ "$stderr" == *"[wait] nix flake check"*"starting, expected"* ]]
-    [[ "$stderr" == *"[wait] nix flake check"*"still running"* ]]
-    [[ "$stderr" == *"[wait] nix flake check"*"done in"*"(exit 0)"* ]]
+    [[ "$stderr" == *"[wait] flake check:"*"starting, expected"* ]]
+    [[ "$stderr" == *"[wait] flake check:"*"still running"* ]]
+    [[ "$stderr" == *"[wait] flake check:"*"done in"*"(exit 0)"* ]]
     # stdout keeps the install log; heartbeats are not on it
     [[ "$output" != *"still running"* ]]
     [[ "$output" != *$'\r'* && "$stderr" != *$'\r'* && "$stderr" != *$'\033'* ]]
@@ -814,6 +840,6 @@ helpers_present() {
         NIX_STUB_SLEEP=2 NIX_STUB_FLAKE_FAIL=3 WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" </dev/null
     [ "$status" -eq 3 ]
     [[ "$stderr" == *"(exit 3)"* ]]
-    [[ "$stderr" == *"[install:error] command failed (exit 3): nix flake check"* ]]
+    [[ "$stderr" == *"[install:error] command failed (exit 3): bash $FAKE/ops/flake-check.sh"* ]]
     if kill -0 "$(cat "$BATS_TEST_TMPDIR/tick.pid")" 2>/dev/null; then return 1; fi
 }

@@ -73,10 +73,10 @@ Rejected:
 
 - Before installing WSL: Windows System Restore point.
 - Needs admin, System Protection on for C:. One per 24h by default.
-- `wsl --export` of NixOS: before setup and before Docker. Restore: `wsl --import`.
-- No export after install (size, secrets).
+- `wsl --export` of NixOS: before setup and before Docker. Restore: `wsl --import`. A `.tar` export failed to import on 2026-12-23; `wsl --export NixOS <file>.vhdx --format vhd` and `wsl --import <name> <folder> <file>.vhdx --vhd` worked ([evidence](../../work/archive/2026/T-0047-nixos-wsl/evidence/wsl-restore-test-2026-12-23.md)). Import it under another name before you rely on it.
+- No routine export after install (size, secrets). Before a risky change, take one and test it.
 - `wsl --unregister`: manual decision, never scripted.
-- Export tars can hold keys and tokens. Keep private.
+- Exports can hold keys and tokens. Keep private.
 
 ## Memory and stability
 

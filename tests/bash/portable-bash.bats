@@ -54,7 +54,7 @@ setup() {
 @test "vscode-extensions matches installed extensions case-insensitively" {
     local bin="$BATS_TEST_TMPDIR/bin"; mkdir -p "$bin"
     printf '#!/bin/sh\necho Anthropic.Claude-Code\n' >"$bin/code"; chmod +x "$bin/code"
-    run env PATH="$bin:$PATH" bash "$REPO_ROOT/ops/vscode-extensions.sh" --dry-run
+    run env PATH="$bin:$PATH" HOST_PROFILE=linux-desktop bash "$REPO_ROOT/ops/vscode-extensions.sh" --dry-run
     [ "$status" -eq 0 ]
     [[ "$output" != *"anthropic.claude-code"* ]]
     [[ "$output" == *"would install"* ]]

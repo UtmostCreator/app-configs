@@ -40,6 +40,7 @@ Implementation contract (catalogue tables, boundary rules, seams, tests): [spec.
 - 2026-11-16, asked "May -MachineWide and the NVIDIA profile step run before T-0047 closes?": "Yes, allow now" (ADR-0010 amended by ADR-0034 and ADR-0035).
 - 2026-11-17, O1 (may step W create a missing HKCU key?): "Refuse, exit 3 (Recommended)". O2 (may ADR-0035 list the read-only reader seams?): "Yes, add them (Recommended)". O1 refined the same day (OQ2): "Skip with notice".
 - 2026-11-17 (T3 review), quoted in ADR-0020 "Owner decisions (2026-11-17)": OQ0 "Verified only" (schema and entries approved for documentation and validation; only source-validated and host-confirmed entries execute; the others are report-only); OQ3 to OQ9 "Adopt all"; Appx removal "Separate opt-in (-RemoveApps)"; work Teams startup "Plan's rule"; OQ2 "Skip with notice". The machine Tags are approved by inference (recorded in ADR-0020 for the owner).
+- 2026-12-24, quoted in ADR-0020 "Owner decisions (2026-12-24)": Edge, OneDrive, KeePassXC, Teams and OfficeHub startup are off by default in both profiles. This supersedes Q3 and the work-profile answers above; `-DisableTeamsStartup` is retired. The owner's PC was changed by hand the same day (KeePassXC, OfficeHub, the OneDrive startup task).
 
 ## Acceptance criteria
 | ID | Criterion |
@@ -59,7 +60,7 @@ Implementation contract (catalogue tables, boundary rules, seams, tests): [spec.
 | AC13 | The drift message prints `-WindowsSnapshot <label>-<yyyymmdd>`. |
 | AC14 | LOCALAPPDATA guard: absolute, existing, outside the repo, else exit 3. |
 | AC-P1 | `-SetupProfile` is required for `-WindowsSettings`; case-sensitive `^(personal\|work)$`; otherwise exit 2 with nothing read. |
-| AC-P2 | Work profile changes no telemetry setting and removes no app without -RemoveApps; with it, only the 17 consumer apps. It changes TeamsTfwStartupTask only with `-DisableTeamsStartup`, only on a device verified unmanaged by the ADR-0035 detection (every check succeeds, none positive), and never when the live State is policy-enforced (3 or 4); otherwise it prints a NOTICE and leaves it unchanged. Edge and OneDrive startup are unchanged in work. Teams, OfficeHub, Outlook, Quick Assist and Get Help stay installed. |
+| AC-P2 | Work profile changes no telemetry setting and removes no app without -RemoveApps; with it, only the 17 consumer apps. It turns off the same five startup items as personal. Teams and OfficeHub startup change only on a device verified unmanaged by the ADR-0035 detection (every check succeeds, none positive), and never when the live State is policy-enforced (3 or 4); otherwise it prints a NOTICE and leaves it unchanged. Teams, OfficeHub, Outlook, Quick Assist and Get Help stay installed. |
 | AC-P3 | With `-RemoveApps`, the personal profile removes the consumer, support and work apps listed in ADR-0020; without it, no profile removes any app. |
 | AC-P4 | Corporate or managed detection (join state, domain, MDM) refuses all personal telemetry entries, fail closed. |
 | AC-P5 | `-MachineWide` is elevated, personal only, single enabled account, restore point first. |
@@ -79,11 +80,11 @@ Sequential; each task starts after the previous is done. Statuses are pending un
 |---|---|---|
 | T1 | Decision records: ADR-0020, ADR-0034, ADR-0035, amendments, this ticket, docs files (this change) | written, awaiting review |
 | T2 | Boundary rules R1 to R10 and seeded tests | BR0-BR10 and BR-real added; in review |
-| T2.x | SCRIPT-STATE checker extension (R5: closed `$script:` reads, no index, member or method mutation on `$script:`/`$global:` roots) and the `-RemoveApps` / `-DisableTeamsStartup` modifier switches in the boundary maps and fixture; before T4 | implemented; awaiting review |
-| T3 | Catalogue `windows-settings.psd1` (72 entries), the pure functions Get-WindowsSettingsTagKeys and Get-WindowsSettingsProtectedAppx, tests W1, W1g, V1 and V2 (T3.0 amendment applied) | implemented; awaiting review |
-| T4 | `-WindowsSnapshot` (all 72 entries, report-only included; Edge value-name redaction; W1 switches to Read-WindowsSettingsCatalogue) | pending |
+| T2.x | SCRIPT-STATE checker extension (R5: closed `$script:` reads, no index, member or method mutation on `$script:`/`$global:` roots) and the `-RemoveApps` modifier switch in the boundary maps and fixture; before T4 | implemented; awaiting review |
+| T3 | Catalogue `windows-settings.psd1` (74 entries), the pure functions Get-WindowsSettingsTagKeys and Get-WindowsSettingsProtectedAppx, tests W1, W1g, V1 and V2 (T3.0 amendment applied) | implemented; awaiting review |
+| T4 | `-WindowsSnapshot` (all 74 entries, report-only included; Edge value-name redaction; W1 switches to Read-WindowsSettingsCatalogue) | pending |
 | T5 | Capture and commit `windows-main` (owner) and test W25 (snapshot covers every entry) | pending |
-| T6 | `-WindowsSettings` with the profile selector, `-RemoveApps`, `-DisableTeamsStartup`, report-only NOTICEs and the absent-key skip | pending |
+| T6 | `-WindowsSettings` with the profile selector, `-RemoveApps`, report-only NOTICEs and the absent-key skip | pending |
 | T7 | `-WindowsRollback` (skips report-only entries; redacted Edge name resolution; re-registration limits printed) | pending |
 | T8 | ADR-0035 detection and `-MachineWide` (S1 and T1-T4 only; Set-MachinePolicyValue deferred until an E entry is promoted) | pending |
 | T9 | Docs (setup.md and the platform notes) | pending |
@@ -94,7 +95,7 @@ Sequential; each task starts after the previous is done. Statuses are pending un
 
 ## Human checks
 - H0 (done): all 19 (17 consumer + 2 support) and the 3 work apps are provisioned on this PC.
-- H1: toggle Edge and OneDrive startup on, run rollback, compare exact bytes (personal path); Teams State 1 (work path, `-DisableTeamsStartup` on a verified unmanaged device).
+- H1: toggle Edge and OneDrive startup on, run rollback, compare exact bytes (personal path); Teams and OfficeHub State 1 (on a verified unmanaged device).
 - H2a, H2b, H2c: defined in [spec.md](spec.md#tests-to-be-built): H2a after an apply, DryRun is a no-op then a real run is a no-op with no undo directory; H2b after toggling Edge and OneDrive on, DryRun exits 3 with the drift message; H2c after rollback DryRun is a no-op again.
 - Visual effects: toggle the five UserPreferencesMask options by hand to confirm the bits, then apply, sign out and compare.
 - H3, H4 and the Verified flips: defined in [spec.md](spec.md#tests-to-be-built). H4 removes and re-registers MSTeams, Outlook and OfficeHub on this PC; their app data is not restored. H4 covers the personal profile only; a work `-RemoveApps` case (17 consumer apps) is optional.

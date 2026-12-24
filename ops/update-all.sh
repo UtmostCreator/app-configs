@@ -1341,7 +1341,7 @@ fi
 if [[ "$STEP_FAILED" == 0 ]]; then
   CHECK_ARGS=("$STAGE/nix")
   [[ "$FULL_CHECK" == 1 ]] && CHECK_ARGS=(--all-systems "${CHECK_ARGS[@]}")
-  if run_step "flake check" nix flake check "${CHECK_ARGS[@]}"; then
+  if run_step "flake check" bash "$REPO_ROOT/ops/flake-check.sh" "${CHECK_ARGS[@]}"; then
     ui_scan_warnings
     if [[ "$MODE" == "apply" ]]; then
       if [[ "$FULL_CHECK" == 1 ]]; then

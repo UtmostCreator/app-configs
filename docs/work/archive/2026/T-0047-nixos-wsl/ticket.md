@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0047
   kind: ticket
-  status: pending_review
+  status: closed
   summary: "WSL2 on NixOS-WSL, desktop-first (feature)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0047: WSL2 on NixOS-WSL, desktop-first (feature)
 
-Status: done, pending human (WSL verified at 531c4d8; owner: personal.yaml (b), Claude/Codex login, tailscale up, SKIP_HOOKS (d); (e) open). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026
+Status: closed (2026-12-24: WSL2 live and accepted on this PC at df66cec1; what is left moved to [T-0093](../../../active/T-0093-wsl-follow-ups/ticket.md)). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026
 Depends on: none to start. Slice 3 items: T-0038, T-0035, T-0045(a).
 Blocks: T-0040 (acceptance = Slice 4 here)
 Supersedes: T-0034 (reports live in bootstrap.ps1 -Report), T-0039 (folded in)
@@ -107,7 +107,7 @@ Order: baseline, tests (D2b, D8 bats), backup + restorability check, dry-activat
 
 (b) is the last user action for the WSL2 setup: the user fills the Git name and email in personal.yaml and runs `chezmoi --source="$HOME/app-configs" apply`. The unticked ACs below stay open as follow-ups; T-0047 closes only when they are met or explicitly deferred. (a) commit test, (c), (d), (e) are follow-ups.
 
-Final design = [ADR-0015](../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md), which supersedes the first D0 design where they differ:
+Final design = [ADR-0015](../../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md), which supersedes the first D0 design where they differ:
 - One host profile `wsl` for both distros. NixOS-WSL is the default path (personal PC); Ubuntu is supported by short manual steps (setup.md, "Alternative: Ubuntu") and is untested on a real distro.
 - One extra Home Manager output, `wsl-nixos` (the wsl home with `targets.genericLinux` forced off). `ops/detect-host.sh --hm-attr` is the only place that chooses it. On the verified host: detect-host prints `wsl`, `--hm-attr` prints `wsl-nixos`.
 - `genericLinux` is NOT dropped from the wsl home, and preflight does NOT refuse a non-NixOS wsl host (the two D0 points ADR-0015 supersedes).
@@ -138,7 +138,7 @@ Earlier T-0047 commits (`git log --oneline --grep T-0047`; 846f7dc is T-0052/ADR
 
 Related commits that do not carry the id in the subject (found by subject, before 846f7dc): f9de009 (NixOS-WSL module and wsl-nixos home output), 6ceea7b (one fail-closed Home Manager output helper), bfa3272 (sys-setup wiring with dry-build and exact restore), 571f1b6 (system tools for install on NixOS-WSL), c87ac4d (ADR-0015, T-0051, T-0050 findings), e9549bf and 2e5511c (T-0051: personal-data guard script, installer in bootstrap step C).
 
-Findings (issues met during the setup, with status and owner): [findings.md](findings.md). Evidence: [evidence/final-run-2026-11-16.md](evidence/final-run-2026-11-16.md) (includes the final health check), with the H1 files it builds on. Commit-message audit of the published commits: [evidence/commit-traceability-audit-2026-11-16.md](evidence/commit-traceability-audit-2026-11-16.md).
+Findings (issues met during the setup, with status and owner): [findings.md](findings.md). Evidence: [evidence/final-run-2026-11-16.md](evidence/final-run-2026-11-16.md) (includes the final health check), with the H1 files it builds on. Commit-message audit of the published commits: [evidence/commit-traceability-audit-2026-11-16.md](evidence/commit-traceability-audit-2026-11-16.md). Restore test: [evidence/wsl-restore-test-2026-12-23.md](evidence/wsl-restore-test-2026-12-23.md). Live acceptance: [evidence/live-acceptance-2026-12-24.md](evidence/live-acceptance-2026-12-24.md).
 
 Open after the final run (details and owners: evidence file, same heading):
 
@@ -175,7 +175,7 @@ Open after the final run (details and owners: evidence file, same heading):
   - The real dry run stops at step 0 without writing only while RebootPending is set.
   - Re-runs do not reinstall or overwrite backups: exports and before reports are once per label; the download is reused when its hash matches.
 - [ ] AC-D: D1-D6 and D8 pass on the real desktop, with evidence (D7 later, per Slice 3 task).
-- [ ] AC-WSL (measured, Slice 4; partial: sys-readiness exit 0, sys-update selection-diff in sync, timezone, per final-run-2026-11-16.md; measured 2026-11-16 ~01:50 UTC, non-elevated; open items need the user):
+- [ ] AC-WSL (measured again 2026-12-24 at df66cec1, [evidence](evidence/live-acceptance-2026-12-24.md): sys-install, flake check, restart, timers and the status line pass; still open: the Claude, Codex and tailnet sign-ins; earlier, Slice 4; partial: sys-readiness exit 0, sys-update selection-diff in sync, timezone, per final-run-2026-11-16.md; measured 2026-11-16 ~01:50 UTC, non-elevated; open items need the user):
   - sys-install, sys-update, nix flake check: report exit 0, flake check passed; sys-install not run. Post-landing at 531c4d8: `update-all.sh` report exit 0; `--apply --yes` exit 0 (26 ok / 1 warning / 0 errors, Home Manager generation 1 to 2); readiness exit 0, ALL SET (45 OK, 1 TODO: no Docker daemon). `nix flake check` not re-run at 531c4d8: unknown.
   - Docker (when enabled): not enabled (n/a)
   - Claude + Codex: OPEN (login only: Claude Code 2.1.325 and Codex 0.169.0 are installed in ~/.local/bin since 2026-11-16; earlier measurement "not installed", findings #40, is superseded. The 531c4d8 apply warned both are not signed in; login is an owner step; subagent spawn and statusline not exercised)
@@ -201,7 +201,7 @@ Transfer-0 (Windows): three commits, order A, B, C (path-contract). Each after `
 | Commit | Files | Subject |
 |--------|-------|---------|
 | A | docs/work/active/T-0048-cross-os-settings/ | `docs(settings): T-0048 Windows settings inventory` |
-| B (planned 6 files; actual 2b44a49: 9 files, adding docs/platforms/wsl/expected-results.md and the two h1 evidence files) | docs/work/active/T-0047-nixos-wsl/{ticket,plan}.md, docs/work/index.md, docs/platforms/wsl/setup.md, docs/platforms/wsl/windows-and-wsl.md, docs/platforms/windows/setup.md | `docs(wsl): plan T-0047 NixOS-WSL desktop-first` |
+| B (planned 6 files; actual 2b44a49: 9 files, adding docs/platforms/wsl/expected-results.md and the two h1 evidence files) | docs/work/archive/2026/T-0047-nixos-wsl/{ticket,plan}.md, docs/work/index.md, docs/platforms/wsl/setup.md, docs/platforms/wsl/windows-and-wsl.md, docs/platforms/windows/setup.md | `docs(wsl): plan T-0047 NixOS-WSL desktop-first` |
 | C | docs/platforms/index.md, docs/platforms/base.md, README.md, docs/index.md | `docs(setup): add the setup index and base requirements` |
 
 - The Windows clone has no hooks installed; run the hook script by hand after staging.
@@ -232,7 +232,7 @@ Validation split, recorded separately in the evidence
 
 ### Laptop delivery progress (moved from ADR-0009)
 
-**Laptop delivery · 23 November 2026 · 33% (1/3) · P0 · medium complexity.** One repository identified. Freeze the clean deployment revision, then verify the offline checkout on the installed laptop. Carry the matching Git bundle and digest with the installation kit. [Decision progress and evidence](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
+**Laptop delivery · 23 November 2026 · 33% (1/3) · P0 · medium complexity.** One repository identified. Freeze the clean deployment revision, then verify the offline checkout on the installed laptop. Carry the matching Git bundle and digest with the installation kit. [Decision progress and evidence](../../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md#laptop-delivery-by-decision)
 
 ## Reboot points
 - R1: the edition upgrade or a pending update. The bootstrap refuses while pending.
@@ -253,7 +253,7 @@ Validation split, recorded separately in the evidence
 
 ## NixOS-WSL and Ubuntu on a work PC: estimates
 
-Moved from [ADR-0042](../../../architecture/decisions/0042-wsl-ubuntu-on-corporate-machines.md). Session estimates of 2026-11-21, not measurements.
+Moved from [ADR-0042](../../../../architecture/decisions/0042-wsl-ubuntu-on-corporate-machines.md). Session estimates of 2026-11-21, not measurements.
 
 | | NixOS-WSL | Ubuntu |
 |---|---|---|
@@ -272,9 +272,13 @@ Time to IT approval is outside these numbers (days to weeks).
 
 ## Gaps from the ADR review (2026-12-22)
 
-The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../../../active/T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| U06 | P0 | The Git editor is not set per host | A failing template test exists first, then the setting | [ADR-0008](../../../architecture/decisions/0008-git-editor-per-host-profile.md) |
-| U07 | P0 | AI command-line tools have no install-only-when-missing script | The script passes and changes nothing on a second run | [ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md) |
+| U06 | P0 | The Git editor is not set per host | A failing template test exists first, then the setting | [ADR-0008](../../../../architecture/decisions/0008-git-editor-per-host-profile.md) |
+| U07 | P0 | AI command-line tools have no install-only-when-missing script | The script passes and changes nothing on a second run | [ADR-0006](../../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md) |
+
+## Closure (2026-12-24)
+
+Closed by the owner. Unticked boxes above stay as they were: they are either historical steps or moved, by name, to [T-0093](../../../active/T-0093-wsl-follow-ups/ticket.md) (AC-B2, AC-T1, AC-D, AC-NEG, the sign-ins of AC-WSL, S3-4, S3-5, (d), (e), WSL-OWN-01, WSL-01, U06, U07). S3-6 is done: the code graph service creates `~/Projects`. Item (b) is done: a Git name and email are set.

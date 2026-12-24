@@ -372,6 +372,19 @@ collide() {
     [[ "$output" == *"\"gremlins/gremlins/.gremlins.yaml\""*"collides"* ]]
 }
 
+@test "rule 12: chezmoi runs without the Windows folders that WSL adds to PATH" {
+    nixmod ok.nix 'xdg.configFile."mimeapps.list".text = "x";'
+    mkdir -p "$R/home/dot_config"
+    printf 'a: 1\n' >"$R/home/dot_config/mimeapps.list"
+    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$PATH" >>"%s"\n' "$BATS_TEST_TMPDIR/paths" >"$STUBS/chezmoi"
+    chmod +x "$STUBS/chezmoi"
+    PATH="$STUBS:$PATH:/mnt/c/Windows:/mnt/data/bin" validate
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    grep -q ':/mnt/data/bin$' "$BATS_TEST_TMPDIR/paths"
+    run grep -c '/mnt/c' "$BATS_TEST_TMPDIR/paths"
+    [ "$output" = 0 ]
+}
+
 @test "rules 11/12: the dedicated Niri home owns KDL only if chezmoi ignores it on that host" {
     mkdir -p "$R/nix/hosts/linux-niri" "$R/home/dot_config/niri"
     touch "$R/home/dot_config/niri/config.kdl"

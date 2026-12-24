@@ -65,6 +65,9 @@ fi
 # staged but gitignored, is still seen.
 TRACKED_FILE="$(mktemp)"
 CHEZ_TMP="" # scratch dir for rendering home/.chezmoiignore (rule 12), made on demand
+# The Windows folders that WSL adds to PATH make every chezmoi start about 0.4 s
+# slower. The hermetic runs below do not need them.
+CHEZ_PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v '^/mnt/[a-zA-Z]\(/\|$\)' | paste -sd: -)"
 cleanup() {
   rm -f "$TRACKED_FILE"
   [[ -n "$CHEZ_TMP" ]] && rm -rf "$CHEZ_TMP"
@@ -710,7 +713,7 @@ managed_on_host() {
   mkdir -p "$sdir/$(dirname "${src#home/}")"
   : >"$sdir/${src#home/}"
   [[ -f home/.chezmoiignore ]] && cp home/.chezmoiignore "$sdir/.chezmoiignore"
-  if ! list="$(HOME="$CHEZ_TMP/home" XDG_CONFIG_HOME="$CHEZ_TMP/home/.config" XDG_CONFIG_DIRS="$CHEZ_TMP/home/xdg" \
+  if ! list="$(PATH="$CHEZ_PATH" HOME="$CHEZ_TMP/home" XDG_CONFIG_HOME="$CHEZ_TMP/home/.config" XDG_CONFIG_DIRS="$CHEZ_TMP/home/xdg" \
         chezmoi managed --source "$sdir" --destination "$CHEZ_TMP/home/dest" --config "$CHEZ_TMP/chezmoi.toml" \
         --no-tty --path-style relative \
         --override-data "{\"chezmoi\":{\"os\":\"$os\",\"hostname\":\"$prof\"},\"hostProfile\":\"$prof\",\"gui\":$gui}" \

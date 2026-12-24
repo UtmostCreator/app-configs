@@ -14,7 +14,7 @@ Source: local
 
 # T-0079: Stop clean-up from deleting safe rollback versions
 
-Status: in progress, P0 (the weekly timers and `sys-cleanup --gc` are fixed in the repository; the installed timers and a guest test are left)
+Status: in progress, P0 (the weekly timers and `sys-cleanup --gc` are fixed in the repository and live on the WSL PC since 2026-12-24; the `linux-desktop` system timer and a guest test are left)
 
 ## Problem
 
@@ -46,7 +46,7 @@ This covers garbage collection without pruning, and a minimum of three versions.
 ## Order of work
 
 1. Done: the owner confirmed the rule, both weekly timers lost their age limit, and the guides are corrected.
-2. Apply the fix to each installed timer. This needs the owner's password: `sudo sys-setup --apply`. Until then, do not rely on stopping the timer: it returns after a restart and runs what it missed. `systemctl mask --runtime` has no effect here, because the installed timer file ranks higher. A link to `/dev/null` in `/etc/systemd/system.control/` or `~/.config/systemd/user.control/` ranks above it and survives a restart. This is a temporary workaround, not the fix. After the fixed timer is installed and checked, remove only that link.
+2. Done on the WSL PC on 2026-12-24: both installed timers run without an age limit, and the versions before them are kept ([evidence](../../archive/2026/T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md)). Left: `linux-desktop`. Apply the fix to each installed timer. This needs the owner's password: `sudo sys-setup --apply`. Until then, do not rely on stopping the timer: it returns after a restart and runs what it missed. `systemctl mask --runtime` has no effect here, because the installed timer file ranks higher. A link to `/dev/null` in `/etc/systemd/system.control/` or `~/.config/systemd/user.control/` ranks above it and survives a restart. This is a temporary workaround, not the fix. After the fixed timer is installed and checked, remove only that link.
    Your own timer on `linux-desktop` was masked by hand until 2026-12-23. The mask stopped a Home Manager switch halfway (`Unit nix-gc.timer is masked`). The mask was removed after the [owner decision](#owner-decision-2026-12-23) of that day, because the new timer deletes no version. The system timer there stays masked: its installed script still has the 14-day limit.
 3. Done: `generation-retention.bats` has the owner's test cases, with made-up versions.
 4. Done: prune by count. The rule is in `ops/lib/generations.sh`.

@@ -19,7 +19,7 @@ documentation:
   status: decided
   summary: "The desktop is prepared first; each machine owns its files"
   review:
-    approval_ref: "../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user"
+    approval_ref: "../../work/archive/2026/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user"
     summary_by: agent
 ---
 
@@ -30,11 +30,11 @@ Status: decided · Date: 2026-11-15 · Sources: T-0047 ticket (Transfer, Coordin
 
 **Why:** The desktop is the real system layer, and fast-forward keeps one history with no silent overwrites.
 
-**Approval:** [T-0047](../../work/active/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user) records that the owner authorised commit and push to origin instead of a Git bundle. It does not cover the other rules here; the owner's words for those were not kept.
+**Approval:** [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user) records that the owner authorised commit and push to origin instead of a Git bundle. It does not cover the other rules here; the owner's words for those were not kept.
 
 **Still open:** The managed Git config breaks this rule today: it rebases on pull. See "Open decisions".
 
-Progress and the per-session file lists are in [T-0047](../../work/active/T-0047-nixos-wsl/ticket.md#coordination-two-sessions).
+Progress and the per-session file lists are in [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#coordination-two-sessions).
 
 ## Decision
 - Changes that affect the NixOS desktop are made and verified there first, then reach WSL and Windows.

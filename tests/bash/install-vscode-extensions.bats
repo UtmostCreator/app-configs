@@ -25,6 +25,7 @@ setup() {
         "$FAKE/.git" "$STUBS" "$HOME" "$MARKS"
 
     cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/detect-host.sh" "$FAKE/ops/"
+    printf '#!/usr/bin/env bash\nexec nix flake check "$@"\n' >"$FAKE/ops/flake-check.sh" # has its own tests (flake-check.bats)
     cp -a "$REPO_ROOT/ops/lib" "$FAKE/ops/lib"
     cp "$REPO_ROOT/nix/vars/default.nix" "$FAKE/nix/vars/default.nix"
     : >"$FAKE/home/.chezmoidata/personal.yaml"
@@ -61,7 +62,7 @@ stub() {
 
 @test "extension provisioning selects Container Tools without the legacy Docker pack" {
     stub "$STUBS/code" '[[ "$1" == --list-extensions ]]'
-    run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/vscode-extensions.sh" --dry-run
+    run env PATH="$STUBS:$PATH" HOST_PROFILE=linux-desktop bash "$REPO_ROOT/ops/vscode-extensions.sh" --dry-run
     [ "$status" -eq 0 ]
     [[ "$output" == *ms-azuretools.vscode-containers* ]]
     [[ "$output" != *ms-azuretools.vscode-docker* ]]

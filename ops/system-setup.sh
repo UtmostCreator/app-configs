@@ -692,28 +692,31 @@ fi
 wired=0
 
 if [[ -n "$FLAKE_ARG" && -f "$FLAKE" ]]; then
-  if grep -q "app-configs-extra.nix" "$FLAKE"; then
+  if in_text "$FLAKE" 'app-configs-extra\.nix'; then
     wired=1; log "flake already imports the module"
-  elif grep -qE 'modules\s*=\s*\[' "$FLAKE"; then
+  elif grep -qE '^[^#]*modules\s*=\s*\[' "$FLAKE"; then
     cp -a "$FLAKE" "${FLAKE}.bak-${STAMP}"
     CREATED_FILES+=("${FLAKE}.bak-${STAMP}")
-    # Insert after the line containing `modules = [`.
-    awk '
-      done==0 && /modules[[:space:]]*=[[:space:]]*\[/ { print; print "        ./app-configs-extra.nix"; done=1; next }
+    # Insert right after the `[` of the first active `modules = [`, which may
+    # close on the same line. cp -p first: the new file keeps the mode and owner.
+    cp -p "$FLAKE" "${FLAKE}.tmp" && awk '
+      /^[[:space:]]*#/ { print; next }
+      done==0 && sub(/modules[[:space:]]*=[[:space:]]*\[/, "& ./app-configs-extra.nix") { done=1 }
       { print }
     ' "$FLAKE" > "${FLAKE}.tmp" && mv "${FLAKE}.tmp" "$FLAKE"
-    grep -q "app-configs-extra.nix" "$FLAKE" && { wired=1; log "Added ./app-configs-extra.nix to flake modules in $FLAKE (backup ${FLAKE}.bak-${STAMP})"; }
+    in_text "$FLAKE" 'app-configs-extra\.nix' && { wired=1; log "Added ./app-configs-extra.nix to flake modules in $FLAKE (backup ${FLAKE}.bak-${STAMP})"; }
   fi
 fi
 
 if [[ "$wired" -eq 0 ]]; then
-  if grep -q "app-configs-extra.nix" "$SYS"; then
+  if in_sys 'app-configs-extra\.nix'; then
     wired=1; log "configuration.nix already imports the module"
   else
     # Multi-line-safe: insert after the first '[' that opens the imports list.
     # The same-line form (`imports = [`, the stock NixOS-WSL one) is handled on
     # its own line; without that rule the awk skipped it and picked a later `[`.
-    awk '
+    # cp -p first: the new file keeps the mode and owner.
+    cp -p "$SYS" "${SYS}.tmp" && awk '
       /^[[:space:]]*#/ { print; next }
       done==0 && /imports[[:space:]]*=/ && /\[/ {
         sub(/\[/, "[ ./app-configs-extra.nix"); done=1; print; next
@@ -724,7 +727,7 @@ if [[ "$wired" -eq 0 ]]; then
       /imports[[:space:]]*=/ { seen_imports=1 }
       { print }
     ' "$SYS" > "${SYS}.tmp" && mv "${SYS}.tmp" "$SYS"
-    grep -q "app-configs-extra.nix" "$SYS" && { wired=1; log "Added ./app-configs-extra.nix to imports in $SYS"; }
+    in_sys 'app-configs-extra\.nix' && { wired=1; log "Added ./app-configs-extra.nix to imports in $SYS"; }
   fi
 fi
 

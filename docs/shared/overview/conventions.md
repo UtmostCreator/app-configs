@@ -82,7 +82,8 @@ used, and what is still open:
 
 ## 5. Commit it
 
-Name the files, look at what is staged, then commit. Replace `FILE` and the message.
+Make one logical change per commit. Name the files, look at what is staged, then
+commit. Replace `FILE` and the message.
 
 ```bash
 git add FILE
@@ -126,11 +127,16 @@ reports and `sys-update --apply` prepares the committed version for the next res
 If it went wrong: [Which undo do I need?](../../reference/glossary.md#which-undo-do-i-need)
 To take the change out of the repository, run `git revert COMMIT` and apply again.
 
-## Rules no tool checks
+## What we hold to
 
-- One tool owns each file and program on a computer. [Who owns what](../../architecture/tool-ownership.md)
-- A new command only reports, unless its name or `--apply` says that it acts.
-- An error says what failed, what may already have changed and what to do next.
-- One logical change per commit.
+1. **One owner.** One tool owns each file and program on a computer. [Who owns what](../../architecture/tool-ownership.md)
+2. **Look first.** A new command only reports, unless its name or `--apply` says that it acts.
+3. **Keep a way back.** Before a risky change, know how to undo it. If something fails, say what failed, what may already have changed and what to do next.
+4. **Test cheaply, report honestly.** Use the cheapest check that can catch the mistake, but never skip a required one. A passed check is not proof on a real computer.
+5. **Everything earns its place.** Tools, scripts, tests and pages stay while they do a real job. A second one needs a reason. The owner decides what goes.
+6. **Write down why, briefly.** A few lines for an ordinary choice, a full record for a real trade-off. A workaround also says when it can be removed.
+7. **Report disagreements.** If a page and the code differ, the code shows what happens now, not what should happen. Report it, then fix whichever is wrong. If it concerns safety, stop first.
+
+The owner approved this list on 2026-12-24 and can change any of these when it stops helping.
 
 The full rules, by task, are in the [rules index](../../../.claude/rules/index.md).

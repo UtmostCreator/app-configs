@@ -1,5 +1,8 @@
 # Agent rules for app-configs
 
+Before you add or remove a tool, script, test or page, read
+[What we hold to](../../docs/shared/overview/conventions.md#what-we-hold-to).
+
 ## Build-affecting changes: validate, then commit when safe
 
 `sys-update` (`ops/update-all.sh`) refuses to run on a dirty worktree or on

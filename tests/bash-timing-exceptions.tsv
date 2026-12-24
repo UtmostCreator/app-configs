@@ -48,8 +48,6 @@ chezmoi-source.bats	T-0009: the library, selection-facts and readiness agree for
 chezmoiignore-selection.bats	AC12 parity: the template's host default profile equals myConfig.profile for every host	Compares the rendered host profile with real Nix evaluations.
 claude-remote-control-watchdog.bats	nix: timer every 5 minutes, --notify service, post-switch activation step	Evaluates the installed service configuration with Nix.
 claude-statusline.bats	every layout fits at 160, 120, 100, 80, 60 and 40 columns, never losing a quota at 85%+	Exercises multiple real shell renders across terminal widths, locales or colour modes.
-claude-statusline.bats	minimal layout drops RC, then effort, then quotas below 85%; the agent tag is shortened and kept to the end	Exercises multiple real shell renders across terminal widths, locales or colour modes.
-claude-statusline.bats	wide: terminal widths 60 to 200 never overflow and always keep the agent tag	Exercises multiple real shell renders across terminal widths, locales or colour modes.
 claude-statusline.bats	width: no line exceeds the terminal from 60 to 200 columns, across the layout breakpoints, in UTF-8 and C locales	Exercises multiple real shell renders across terminal widths, locales or colour modes.
 claude-subagent-statusline.bats	label is added only when the room left after the model padding is at least 8	Renders multiple widths to verify the exact column where a task label becomes visible.
 codex-remote-control-check.bats	nix: 10-minute calendar timer, --notify service, takeover, post-switch step	Evaluates the installed timer and takeover configuration with Nix.

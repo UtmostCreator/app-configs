@@ -30,12 +30,14 @@ It needs Bash 4+, `scc` and `jq`, honours `.repomixignore`, `.ignore` and
 ## Codex status line (opt-in)
 
 `codex-statusline.mjs` mirrors the existing Claude Code footer using the experimental
-Codex MCP status-line API (verified against the v0.171.0 schema). It groups model,
-reasoning, project, branch, permissions, run state, context usage and remaining
-tokens, consumed 5h/7d quotas and reset countdowns, live Git counts and input/output,
-cache and cost metrics. Missing metrics are omitted; Git is read-only, cached for
-five seconds, and bounded by two 200 ms command timeouts. No session log parsing,
-network calls, or third-party packages. Requires Node.js 18+.
+Codex MCP status-line API (verified against the v0.171.0 schema). It shows the project,
+branch, number of changed paths, commits ahead or behind, model, reasoning and context
+used. Two parts show only when they matter: a 5h or 7d quota from 70% used, with its reset
+time, and permissions other than `Workspace` (`Permissions ?` when Codex does not report
+them). For tokens, cost and all quotas run `/status`.
+Missing metrics are omitted; Git is read-only, cached for five seconds, and bounded by one
+200 ms command timeout. No session log parsing, network calls, or third-party packages.
+Requires Node.js 18+.
 
 From the repository root:
 
@@ -51,11 +53,9 @@ conversation, then use `/statusline` → **Choose a status line provider** →
 tables in `~/.codex/config.toml`, replacing the checkout path. Do not duplicate
 TOML tables or overwrite unrelated settings.
 
-The native fallback includes task progress, which the custom snapshot does not
-currently expose. Claude-only agent identity, subagent rows, session duration and
-PR review status are not inferred. Codex wraps the groups rather than reproducing
-Claude's exact width-specific multi-row layout. Both use consumed quota percentages
-in custom renderers; the native Codex fallback uses remaining percentages.
+Claude-only agent identity, subagent rows and PR review status are not inferred. Codex
+wraps between groups on a narrow window. Both custom lines say `used`; the native Codex
+quota items and the warning above the prompt say how much is `left`.
 
 To revert, select the built-in provider in `/statusline` or set
 `tui.status_line_provider = "default"` in the existing configuration. Remove the

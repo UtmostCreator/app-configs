@@ -10,8 +10,8 @@ args = ["/absolute/path/app-configs/scripts/ai/codex-statusline.mjs"]
 [tui]
 status_line_use_colors = true
 status_line_provider = { server = "app_config_statusline", tool = "statusline" }
+# Shown when the provider above is not available.
 status_line = [
-  "model-with-reasoning", "project-name", "git-branch", "permissions",
-  "run-state", "task-progress", "context-used", "five-hour-limit",
-  "weekly-limit", "branch-changes", "used-tokens",
+  "project-name", "git-branch", "model-with-reasoning", "permissions",
+  "context-used", "five-hour-limit", "weekly-limit",
 ]

@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 // Codex v0.171.0 experimental MCP status-line protocol. No external packages.
-// Mirrors the Claude status line's context/quota thresholds and live Git metrics.
+// Shows the same parts as the Claude status line, with the same thresholds:
+//   project ⎇ branch · 49 changed   Model effort   Ctx 42% used   7d 84% used ↻2d22h
+// Quotas show from QUOTA_SHOW percent, permissions only when they are not "Workspace"
+// ("Permissions ?" when Codex does not report them).
+// Left out on purpose: run state (visible in the TUI), token counts, cost and cache (/status).
 import {spawnSync} from "node:child_process";
 import {isAbsolute} from "node:path";
 import {createInterface} from "node:readline";
 
+const QUOTA_SHOW = 70;
 const URI = "ui://app-configs/statusline";
 const TOOL = {"name":"statusline","title":"app-configs · Claude-style status line","description":"Display model, project, Git, context and usage in the Codex footer.","inputSchema":{"type":"object","properties":{}},"_meta":{"openai/ui":{"entrypoints":[{"type":"statusline","resourceUri":"ui://app-configs/statusline"}]}}};
 function clean(value, max=80) {
@@ -22,11 +27,12 @@ function short(value) {
 
 function color(p,warning=75) { return p>=95?"red":p>=85?"#FF9F43":p>=warning?"yellow":"green"; }
 
-function bar(p) { const n=Math.min(10,Math.max(0,Math.round(p/10)));return "█".repeat(n)+"░".repeat(10-n); }
+function segment(value,tone) {return {type:"text",props:{color:tone},children:[value]};}
 
-function segment(value,tone="primary") {return {type:"text",props:{color:tone},children:[value]};}
-
-function row(children,wrap="nowrap") {return {type:"row",props:{gap:1,wrap},children};}
+// One group of the footer. Codex wraps between groups, never needs a gap (from v0.174 the
+// row gap is also put between wrapped lines, as a blank line) and never ends a line on a
+// separator: the space after a group is no-break, because Codex trims ordinary spaces.
+function group(parts) {return {type:"text",children:[...parts,"\u00a0\u00a0\u00a0"]};}
 
 function resetAt(timestamp,now) {
   if (!number(timestamp)||timestamp<=now) return "";
@@ -35,80 +41,57 @@ function resetAt(timestamp,now) {
   return days?`${days}d${hours}h`:hours?`${hours}h${mins}m`:`${mins}m`;
 }
 
-function parseGit(status,diff) {
+function parseGit(status) {
   if(typeof status!=="string")return {};
   const items=status.split("\0"), header=items.shift()??"";
   if(!header.startsWith("## "))return {};
   const head=header.slice(3), branch=head.replace(/^No commits yet on |^Initial commit on /,"").split("...")[0];
-  let staged=0,unstaged=0,untracked=0;
+  let changed=0;
   for(let i=0;i<items.length;i++){
     const entry=items[i];if(entry.length<3)continue;
     const x=entry[0],y=entry[1];
-    if(x==="?"&&y==="?"){untracked++;continue;}
     if(x==="!"&&y==="!")continue;
-    if(x!==" ")staged++;
-    if(y!==" ")unstaged++;
+    changed++;
     if(x==="R"||x==="C"||y==="R"||y==="C")i++;
   }
-  const result={branch,staged,unstaged,untracked,ahead:Number(head.match(/\bahead (\d+)/)?.[1]??0),behind:Number(head.match(/\bbehind (\d+)/)?.[1]??0)};
-  if(typeof diff==="string"){
-    let added=0,removed=0;
-    for(const line of diff.split("\n")){const m=line.match(/^(\d+)\t(\d+)\t/);if(m){added+=Number(m[1]);removed+=Number(m[2]);}}
-    Object.assign(result,{added,removed});
-  }
+  const result={branch,changed,ahead:Number(head.match(/\bahead (\d+)/)?.[1]??0),behind:Number(head.match(/\bbehind (\d+)/)?.[1]??0)};
   return result;
 }
 
 function render(state={},git={},now=Math.floor(Date.now()/1000)) {
-  const t=state.thread??{},m=t.model??{},u=t.usage??{},c=u.context??{},total=u.total??{},groups=[];
-  const identity=[segment(clean(m.display_name)||"Codex","status-model")];
-  if(clean(m.reasoning_level))identity.push(segment(clean(m.reasoning_level),"magenta"));
-  if(clean(m.service_tier_display_name))identity.push(segment(clean(m.service_tier_display_name),"status-mode"));
+  const t=state.thread??{},m=t.model??{},c=t.usage?.context??{},groups=[];
   const cwd=clean(t.workspace?.cwd,1024),project=clean(cwd.split(/[\\/]/).filter(Boolean).pop());
-  if(project)identity.push(segment(project,"status-path"));
-  if(clean(git.branch))identity.push(segment(`⎇ ${clean(git.branch)}${git.staged||git.unstaged||git.untracked?"*":""}`,"status-branch"));
-  if(clean(t.permissions?.display_name))identity.push(segment(clean(t.permissions.display_name),"status-mode"));
-  if(clean(t.agent?.state))identity.push(segment(clean(t.agent.state),"status-state"));
-  groups.push(row(identity));
+  if(project){
+    const where=[segment(project,"status-path")];
+    if(clean(git.branch))where.push(" ",segment(`⎇ ${clean(git.branch)}`,"status-branch"));
+    if(git.changed)where.push(" · ",segment(`${git.changed} changed`,"yellow"));
+    const sync=`${git.ahead?`↑${git.ahead}`:""}${git.behind?`↓${git.behind}`:""}`;
+    if(sync)where.push(" · ",segment(sync,"status-branch"));
+    groups.push(group(where));
+  }
+  const model=[segment(clean(m.display_name)||"Codex","status-model")];
+  if(clean(m.reasoning_level))model.push(" ",segment(clean(m.reasoning_level),"magenta"));
+  if(clean(m.service_tier_display_name))model.push(" ",segment(clean(m.service_tier_display_name),"status-mode"));
+  groups.push(group(model));
+  const access=clean(t.permissions?.display_name);
+  // A level that is not reported must not look like the normal one, which is hidden.
+  if(access!=="Workspace")groups.push(group([segment(access||"Permissions ?","yellow")]));
   const used=c.used_tokens,size=c.context_window_size;
   const p=number(c.used_percentage)?c.used_percentage:number(used)&&number(size)&&size>0?100*used/size:null;
-  if(number(p)){
-    let label=`Ctx ${bar(p)} ${Math.round(p)}% used`;
-    if(number(used)&&number(size)&&size>0)label+=` · ${short(used)}/${short(size)} · ${short(Math.max(0,size-used))} left`;
-    groups.push(row([segment(label,color(p))]));
-  }else if(number(used)){groups.push(row([segment(`Ctx ${short(used)} tokens`,"status-usage")]));}
+  if(number(p))groups.push(group([segment(`Ctx ${Math.round(p)}% used`,color(p))]));
+  else if(number(used))groups.push(group([segment(`Ctx ${short(used)} tokens used`,"status-usage")]));
   const limits=Array.isArray(state.account?.rate_limits)?state.account.rate_limits:[];
   const primary=limits.find(l=>l?.limit_id==="codex")??(limits.length===1?limits[0]:null);
   if(primary){
     const windows=[primary.primary_limit,primary.secondary_limit].filter(Boolean);
     for(const [minutes,label] of [[300,"5h"],[10080,"7d"]]){
       const w=windows.find(x=>x.window_minutes===minutes);
-      if(!w||!number(w.used_percent))continue;
+      if(!w||!number(w.used_percent)||Math.round(w.used_percent)<QUOTA_SHOW)continue;
       const reset=resetAt(w.resets_at,now);
-      groups.push(row([segment(`${label} ${Math.round(w.used_percent)}% used${reset?" ↻ "+reset:""}`,color(w.used_percent,70))]));
+      groups.push(group([segment(`${label} ${Math.round(w.used_percent)}% used`,color(w.used_percent,QUOTA_SHOW)),...(reset?[` ↻${reset}`]:[])]));
     }
   }
-  const changes=[];
-  if(git.staged)changes.push(`●${git.staged}`);
-  if(git.unstaged)changes.push(`✚${git.unstaged}`);
-  if(git.untracked)changes.push(`…${git.untracked}`);
-  if(git.ahead)changes.push(`↑${git.ahead}`);
-  if(git.behind)changes.push(`↓${git.behind}`);
-  const gitRow=[];
-  if(changes.length)gitRow.push(segment(`Git ${changes.join(" ")}`,"status-branch"));
-  if(git.added)gitRow.push(segment(`+${git.added}`,"green"));
-  if(git.removed)gitRow.push(segment(`−${git.removed}`,"red"));
-  if(gitRow.length)groups.push(row(gitRow));
-  const telemetry=[];
-  if(number(total.total_input_tokens))telemetry.push(segment(`In ${short(total.total_input_tokens)}`,"status-usage"));
-  if(number(total.output_tokens))telemetry.push(segment(`Out ${short(total.output_tokens)}`,"status-usage"));
-  if(number(total.cache_read_input_tokens)&&number(total.total_input_tokens)&&total.total_input_tokens>0&&total.cache_read_input_tokens<=total.total_input_tokens){
-    const hit=Math.round(100*total.cache_read_input_tokens/total.total_input_tokens);
-    telemetry.push(segment(`Cache ${hit}%`,hit<50?"red":hit<80?"yellow":"status-metadata"));
-  }
-  if(number(u.cost?.total_cost_usd))telemetry.push(segment(`$${u.cost.total_cost_usd.toFixed(2)}`,"status-usage"));
-  if(telemetry.length)groups.push(row(telemetry));
-  return row(groups.flatMap((g,i)=>i?[segment("│","status-metadata"),g]:[g]),"wrap");
+  return {type:"row",props:{gap:0,wrap:"wrap"},children:groups};
 }
 
 function respond(method,params={},gitFor=()=>({})){
@@ -130,23 +113,30 @@ function respond(method,params={},gitFor=()=>({})){
 
 function runTests(){
  const assert=(ok,msg)=>{if(!ok)throw new Error(msg);};
- const flatten=x=>typeof x==="string"?x:x.children.map(flatten).join(" ");
- const g=parseGit("## feature...origin/feature [ahead 2, behind 1]\0M  a\0 M b\0?? c\0R  d\0old\0","12\t3\ta\n-\t-\tb\n");
- assert(g.staged===2&&g.unstaged===1&&g.untracked===1&&g.ahead===2&&g.behind===1&&g.added===12&&g.removed===3,"git counts");
- assert(Object.keys(parseGit(null,null)).length===0,"non-repo");
- assert(!("added" in parseGit("## main\0",null)),"unavailable diff");
- const state={thread:{model:{display_name:"Model",reasoning_level:"high"},workspace:{cwd:"/work/app-configs"},permissions:{display_name:"Workspace"},agent:{state:"working"},usage:{context:{used_tokens:90000,context_window_size:100000},total:{total_input_tokens:100000,output_tokens:5000,cache_read_input_tokens:90000},cost:{total_cost_usd:1.23}}},account:{rate_limits:[{limit_id:"codex",primary_limit:{window_minutes:300,used_percent:85,resets_at:4600},secondary_limit:{window_minutes:10080,used_percent:20}}]}};
- const s=flatten(render(state,g,1000));
- for(const expected of ["Model","high","app-configs","feature*","Workspace","working","90% used","10k left","5h 85% used ↻ 1h0m","7d 20% used","Cache 90%","$1.23","+12","−3"])assert(s.includes(expected),expected);
- assert(flatten(render({})).trim()==="Codex","missing fields");
+ const flatten=x=>typeof x==="string"?x:x.children.map(flatten).join("");
+ const text=(...args)=>render(...args).children.map(g=>flatten(g).trim()).join(" | ");
+ const g=parseGit("## feature...origin/feature [ahead 2, behind 1]\0MM a\0 M b\0?? c\0R  d\0old\0");
+ assert(g.branch==="feature"&&g.changed===4&&g.ahead===2&&g.behind===1,"git counts");
+ assert(Object.keys(parseGit(null)).length===0,"non-repo");
+ const state={thread:{model:{display_name:"Model",reasoning_level:"high"},workspace:{cwd:"/work/app-configs"},permissions:{display_name:"Workspace"},agent:{state:"ready"},usage:{context:{used_tokens:90000,context_window_size:100000},total:{total_input_tokens:100000,output_tokens:5000,cache_read_input_tokens:90000},cost:{total_cost_usd:1.23}}},account:{rate_limits:[{limit_id:"codex",primary_limit:{window_minutes:300,used_percent:85,resets_at:4600},secondary_limit:{window_minutes:10080,used_percent:69}}]}};
+ assert(text(state,g,1000)==="app-configs ⎇ feature · 4 changed · ↑2↓1 | Model high | Ctx 90% used | 5h 85% used ↻1h0m","full line: "+text(state,g,1000));
+ state.thread.permissions.display_name="Full Access";
+ assert(text(state,{branch:"main"},1000).startsWith("app-configs ⎇ main | Model high | Full Access | "),"unusual permissions");
+ delete state.thread.permissions;
+ assert(text(state,{branch:"main"},1000).startsWith("app-configs ⎇ main | Model high | Permissions ? | "),"permissions not reported");
+ state.thread.permissions={display_name:"Workspace"};
+ assert(text({})==="Codex | Permissions ?","missing fields");
+ // A gap adds blank lines between wrapped rows; a separator of its own can end a row.
+ const tree=render(state,g,1000);
+ assert(tree.props.gap===0&&tree.children.every(x=>x.type==="text"&&!/^\s*[│|]?\s*$/.test(flatten(x))),"layout");
  assert(color(74)==="green"&&color(75)==="yellow"&&color(85)==="#FF9F43"&&color(95)==="red"&&color(70,70)==="yellow","thresholds");
- assert(!flatten(render({account:{rate_limits:[{limit_id:"other",primary_limit:{window_minutes:300,used_percent:50}},{limit_id:"another"}]}})).includes("5h"),"ambiguous limit");
+ assert(!text({account:{rate_limits:[{limit_id:"other",primary_limit:{window_minutes:300,used_percent:90}},{limit_id:"another"}]}}).includes("5h"),"ambiguous limit");
  assert(clean("a\u001bb")==="ab","control characters");
  assert(respond("tools/list").tools[0]._meta["openai/ui"].entrypoints[0].resourceUri===URI,"discovery");
  const read=respond("resources/read",{uri:URI,_meta:{"com.openai/codex-statusline-state":state}},()=>g);
  assert(flatten(JSON.parse(read.contents[0].text)).includes("app-configs"),"resource read");
  assert(respond("initialize").protocolVersion==="2025-06-18","initialize");
- return 10;
+ return 12;
 }
 
 const gitCache = new Map();
@@ -165,8 +155,7 @@ function gitFor(cwd) {
     } catch { return null; }
   };
   const status = git("status", "--porcelain=v1", "-z", "--branch", "--untracked-files=normal");
-  const diff = status === null ? null : git("diff", "--no-ext-diff", "--no-textconv", "--numstat", "HEAD", "--");
-  const value = parseGit(status, diff);
+  const value = parseGit(status);
   if (gitCache.size >= 64) gitCache.delete(gitCache.keys().next().value);
   gitCache.set(cwd, {at:now, value});
   return value;

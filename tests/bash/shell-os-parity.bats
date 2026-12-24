@@ -57,7 +57,11 @@ macos_only='Library/Application Support|/Applications/Herd|/opt/homebrew'
     printf '#!/bin/sh\necho "composer:$*"\n' >"$stubs/composer"; chmod +x "$stubs/composer"
     sed -n '/^function composer/,/^end/p' "$f" >"$BATS_TEST_TMPDIR/composer.fish"
     # PATH has only the stub and fish: no op, so the wrapper must not use it.
-    run env PATH="$stubs:$(dirname "$(command -v fish)")" HOME="$BATS_TEST_TMPDIR" \
+    # The folder fish is installed in will not do: it can hold the real op.
+    ln -s "$(command -v fish)" "$stubs/fish"
+    # The other half of the condition is met, so only the missing op decides.
+    mkdir -p "$BATS_TEST_TMPDIR/.config/1password"; : >"$BATS_TEST_TMPDIR/.config/1password/composer.env"
+    run env PATH="$stubs" HOME="$BATS_TEST_TMPDIR" \
         "$(command -v fish)" --no-config -c "source $BATS_TEST_TMPDIR/composer.fish; composer install --no-dev"
     [ "$status" -eq 0 ]
     [ "$output" = "composer:install --no-dev" ]

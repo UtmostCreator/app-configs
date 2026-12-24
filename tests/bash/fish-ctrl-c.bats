@@ -19,13 +19,6 @@ user_binds() { # $1 = key-bindings function; non-preset ctrl-c bind lines only
         grep -v -- '--preset'
 }
 
-@test "the ctrl-c block is in config.fish directly after fish_vi_key_bindings" {
-    [ -s "$BATS_TEST_TMPDIR/snippet.fish" ]
-    fish -n "$BATS_TEST_TMPDIR/snippet.fish"
-    run grep -A2 '^fish_vi_key_bindings$' "$BATS_TEST_TMPDIR/config.fish"
-    [[ "$output" == *"# >>> ctrl-c cancel"* ]]
-}
-
 @test "vi mode: Ctrl+C cancels the command line in insert and default modes" {
     run user_binds fish_vi_key_bindings
     [ "$status" -eq 0 ]

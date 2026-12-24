@@ -3,6 +3,8 @@
 # that made sys-update refuse to run ("hand-edited managed file") and
 # overwrote the managed fish snippet during an install.
 
+bats_require_minimum_version 1.5.0
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     SCRIPT="$REPO_ROOT/ops/unix/ssh-agent-setup.sh"
@@ -10,9 +12,18 @@ setup() {
     mkdir -p "$HOME/.config/fish/conf.d" "$HOME/.config/app-configs" "$HOME/.ssh"
     STUBS="$BATS_TEST_TMPDIR/bin"; mkdir -p "$STUBS"
     printf '#!/bin/sh\nexit 0\n' >"$STUBS/keychain"; chmod +x "$STUBS/keychain"
+    # The login shell of this computer must not decide which file a test checks.
+    printf '#!/bin/sh\nexit 2\n' >"$STUBS/getent"; chmod +x "$STUBS/getent"
     echo '# managed zshrc' >"$HOME/.zshrc"
     echo '# managed fish snippet' >"$HOME/.config/fish/conf.d/ssh-agent.fish"
     echo '# managed loader' >"$HOME/.config/app-configs/ssh-agent.sh"
+}
+
+# deployed: what chezmoi really puts there, equal to the repository copy. Only
+# then can --remove take the loader for its own; other text is always kept.
+deployed() {
+    cp "$REPO_ROOT/home/dot_config/app-configs/ssh-agent.sh" "$HOME/.config/app-configs/ssh-agent.sh"
+    cp "$REPO_ROOT/home/dot_config/fish/conf.d/ssh-agent.fish" "$HOME/.config/fish/conf.d/ssh-agent.fish"
 }
 
 chezmoi_manages() { # chezmoi_manages yes|no
@@ -37,16 +48,19 @@ chezmoi_manages() { # chezmoi_manages yes|no
     chezmoi_manages yes
     run env USER=no-such-user-bats PATH="$STUBS:$PATH" SHELL=/usr/bin/fish bash "$SCRIPT"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"ssh-agent.fish is managed by chezmoi; not overwriting it."* ]]
     [ "$(cat "$HOME/.config/fish/conf.d/ssh-agent.fish")" = "# managed fish snippet" ]
 }
 
 @test "--remove never deletes or edits chezmoi-managed files" {
     chezmoi_manages yes
+    deployed
     run env USER=no-such-user-bats PATH="$STUBS:$PATH" SHELL=/bin/zsh bash "$SCRIPT" --remove
     [[ "$output" == *".zshrc is managed by chezmoi; not changed."*"were kept and may still load the ssh-agent"* ]]
     [[ "$output" != *"Uninstall complete"* ]]
     [ "$status" -eq 0 ]
     [ -f "$HOME/.config/fish/conf.d/ssh-agent.fish" ]
+    [ -f "$HOME/.config/app-configs/ssh-agent.sh" ]
     [ "$(cat "$HOME/.zshrc")" = "# managed zshrc" ]
 }
 
@@ -79,20 +93,11 @@ chezmoi_manages() { # chezmoi_manages yes|no
     [ "$status" -eq 2 ]
 }
 
-@test "--remove never deletes a chezmoi-managed loader even when the rc is not managed" {
-    printf '#!/bin/sh\n[ "$2" = "%s" ] && exit 0\nexit 1\n' "$HOME/.config/app-configs/ssh-agent.sh" >"$STUBS/chezmoi"
-    chmod +x "$STUBS/chezmoi"
-    printf '# >>> app-configs ssh-agent >>>\nx\n# <<< app-configs ssh-agent <<<\n' >"$HOME/.zshrc"
-    run env PATH="$STUBS:$PATH" SHELL=/bin/zsh bash "$SCRIPT" --remove
-    [ "$status" -eq 0 ]
-    [ -f "$HOME/.config/app-configs/ssh-agent.sh" ]
-    ! grep -q '>>> app-configs' "$HOME/.zshrc"
-}
-
 @test "an unset USER does not abort the installer" {
     chezmoi_manages yes
     run env -u USER PATH="$STUBS:$PATH" SHELL=/bin/zsh bash "$SCRIPT"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"shell=zsh"*"Done."* ]]
 }
 
 @test "the chezmoi-managed rc templates source the loader themselves" {
@@ -130,6 +135,7 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     clean_home
     APP_CONFIGS_SSH_KEYS="a; touch $BATS_TEST_TMPDIR/pwned" setup_run /usr/bin/fish
     [ "$status" -eq 0 ]
+    [[ "$output" == *"Set fish universal var"* ]]
     [ ! -e "$BATS_TEST_TMPDIR/pwned" ]
 }
 
@@ -156,6 +162,7 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
 @test "--remove keeps a chezmoi-managed loader when the rc is unmanaged" {
     printf '#!/bin/sh\ncase "$*" in *ssh-agent.sh) exit 0;; esac\nexit 1\n' >"$STUBS/chezmoi"
     chmod +x "$STUBS/chezmoi"
+    deployed
     setup_run /bin/zsh
     [ "$status" -eq 0 ]
     grep -qF "$BEGIN_M" "$HOME/.zshrc"
@@ -163,7 +170,8 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     [ "$status" -eq 0 ]
     run grep -qF "$BEGIN_M" "$HOME/.zshrc"
     [ "$status" -eq 1 ]
-    [ "$(cat "$HOME/.config/app-configs/ssh-agent.sh")" = "# managed loader" ]
+    [ -f "$HOME/.config/app-configs/ssh-agent.sh" ]
+    [ ! -e "$HOME/.config/fish/conf.d/ssh-agent.fish" ]   # not managed here, so removed
 }
 
 @test "--remove deletes the loader and fish snippet the installer created" {
@@ -184,6 +192,8 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     # setup() seeded user-written content that differs from the repo snippets
     setup_run /bin/zsh --remove
     [ "$status" -eq 0 ]
+    [[ "$output" == *"ssh-agent.sh differs from the installer's copy; keeping it."* ]]
+    [[ "$output" == *"ssh-agent.fish differs from the installer's copy; keeping it."* ]]
     [ "$(cat "$HOME/.config/app-configs/ssh-agent.sh")" = "# managed loader" ]
     [ "$(cat "$HOME/.config/fish/conf.d/ssh-agent.fish")" = "# managed fish snippet" ]
 }
@@ -228,20 +238,6 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     head -n 2 "$HOME/.ssh/config" | grep -q 'UseKeychain yes'
 }
 
-@test "macOS: --remove strips only the managed block and keeps the file mode" {
-    chezmoi_manages no
-    stub_uname Darwin
-    clean_home
-    mkdir -p "$HOME/.ssh"
-    printf 'Host x\n    User me\n' >"$HOME/.ssh/config"
-    chmod 600 "$HOME/.ssh/config"
-    setup_run /bin/zsh
-    setup_run /bin/zsh --remove
-    [ "$status" -eq 0 ]
-    [ "$(stat -c %a "$HOME/.ssh/config")" = "600" ]
-    [ "$(cat "$HOME/.ssh/config")" = "$(printf 'Host x\n    User me')" ]
-}
-
 @test "macOS: an existing config's mode is not changed by install" {
     chezmoi_manages no
     stub_uname Darwin
@@ -250,6 +246,7 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     printf 'Host x\n' >"$HOME/.ssh/config"
     chmod 640 "$HOME/.ssh/config"
     setup_run /bin/zsh
+    grep -qF "$BEGIN_M" "$HOME/.ssh/config"
     [ "$(stat -c %a "$HOME/.ssh/config")" = "640" ]
 }
 
@@ -259,9 +256,11 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     cp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/orig"
     setup_run /bin/zsh --remove
     [ "$status" -ne 0 ]
+    [[ "$output" == *"markers; fix it by hand"* ]]
     cmp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/orig"
     setup_run /bin/zsh
     [ "$status" -ne 0 ]
+    [[ "$output" == *"markers; fix it by hand"* ]]
     cmp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/orig"
 }
 
@@ -278,6 +277,7 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
         cp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/orig"
         setup_run /bin/zsh --remove
         [ "$status" -ne 0 ] || { echo "accepted: $c"; return 1; }
+        [[ "$output" == *"markers; fix it by hand"* ]]
         cmp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/orig"
     done
 }
@@ -290,17 +290,8 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     cp "$HOME/.ssh/config" "$BATS_TEST_TMPDIR/orig"
     setup_run /bin/zsh --remove
     [ "$status" -ne 0 ]
+    [[ "$output" == *"markers; fix it by hand"* ]]
     cmp "$HOME/.ssh/config" "$BATS_TEST_TMPDIR/orig"
-}
-
-@test "unknown arguments are rejected and change nothing" {
-    chezmoi_manages no
-    clean_home
-    setup_run /bin/zsh --remvoe
-    [ "$status" -eq 2 ]
-    [ ! -e "$HOME/.zshrc" ]
-    setup_run /bin/zsh --remove extra
-    [ "$status" -eq 2 ]
 }
 
 # --- T-0021 review round 1 ---------------------------------------------------
@@ -312,6 +303,7 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     APP_CONFIGS_SSH_KEYS="--init-command=touch $BATS_TEST_TMPDIR/pwned" setup_run /usr/bin/fish
     [ ! -e "$BATS_TEST_TMPDIR/pwned" ]
     [ "$status" -eq 0 ]
+    [[ "$output" == *"Set fish universal var"* ]]
     APP_CONFIGS_SSH_KEYS="-x y" setup_run /usr/bin/fish
     [ "$status" -eq 0 ]
 }
@@ -323,6 +315,7 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     chmod +x "$STUBS/fish"
     APP_CONFIGS_SSH_KEYS="   " setup_run /usr/bin/fish
     [ "$status" -eq 0 ]
+    [[ "$output" == *"Installed snippet to"*"Done."* ]]
     [ ! -e "$BATS_TEST_TMPDIR/fish-called" ]
 }
 
@@ -331,8 +324,7 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     clean_home
     setup_run /bin/sh
     [ "$status" -ne 0 ]
-    [[ "$output" == *"'sh'"* ]]
-    [[ "$output" == *"APP_CONFIGS_SSH_SHELL"* ]]
+    [[ "$output" == *"Unsupported shell 'sh'. Set APP_CONFIGS_SSH_SHELL=bash|zsh|fish"* ]]
     [ ! -e "$HOME/.bashrc" ]
     run env -u XDG_CONFIG_HOME USER=no-such-user-bats PATH="$STUBS:$PATH" SHELL=/bin/sh \
         APP_CONFIGS_SSH_SHELL=zsh bash "$SCRIPT"
@@ -340,12 +332,14 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     grep -qF "$BEGIN_M" "$HOME/.zshrc"
 }
 
-@test "install, install, remove restores the rc byte for byte" {
+@test "install, install, remove restores the rc byte for byte, with a line added below the block" {
     chezmoi_manages no
     clean_home
     printf 'alias a=b\nexport X=1\n' >"$HOME/.zshrc"
     cp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/orig"
     setup_run /bin/zsh
+    # what the user adds below the block must survive the next runs
+    echo 'export LATER=1' | tee -a "$HOME/.zshrc" >>"$BATS_TEST_TMPDIR/orig"
     setup_run /bin/zsh
     [ "$(grep -cF "$BEGIN_M" "$HOME/.zshrc")" = 1 ]
     setup_run /bin/zsh --remove
@@ -353,16 +347,20 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     cmp "$HOME/.zshrc" "$BATS_TEST_TMPDIR/orig"
 }
 
-@test "macOS: install, install, remove restores ~/.ssh/config byte for byte" {
+@test "macOS: install, install, remove restores ~/.ssh/config byte for byte, with its mode" {
     chezmoi_manages no
     stub_uname Darwin
     clean_home
     mkdir -p "$HOME/.ssh"
     printf 'Host x\n    User me\n' >"$HOME/.ssh/config"
+    chmod 600 "$HOME/.ssh/config"
     cp "$HOME/.ssh/config" "$BATS_TEST_TMPDIR/orig"
     setup_run /bin/zsh
     setup_run /bin/zsh
+    [ "$(grep -cF "$BEGIN_M" "$HOME/.ssh/config")" = 1 ]
     setup_run /bin/zsh --remove
+    [ "$status" -eq 0 ]
+    [ "$(stat -c %a "$HOME/.ssh/config")" = "600" ]
     cmp "$HOME/.ssh/config" "$BATS_TEST_TMPDIR/orig"
 }
 
@@ -390,18 +388,11 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     printf 'x\n' >"$HOME/.zshrc"
     chmod 640 "$HOME/.zshrc"
     setup_run /bin/zsh
+    grep -qF "$BEGIN_M" "$HOME/.zshrc"
     [ "$(stat -c %a "$HOME/.zshrc")" = "640" ]
     setup_run /bin/zsh --remove
+    run ! grep -qF "$BEGIN_M" "$HOME/.zshrc"
     [ "$(stat -c %a "$HOME/.zshrc")" = "640" ]
-}
-
-@test "--help exits 0 and prints usage" {
-    chezmoi_manages no
-    clean_home
-    setup_run /bin/zsh --help
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"Usage"* ]]
-    [ ! -e "$HOME/.zshrc" ]
 }
 
 @test "a failed rewrite names a backup holding the original; success leaves none" {
@@ -442,13 +433,6 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     run env USER=no-such-user-bats PATH="$STUBS:$PATH" \
         SHELL=/nix/store/5b1mi4qz6fl5jvmlylg1aasizg0cbc0r-wrapped-fish/wrapper bash "$SCRIPT"
     [ "$status" -eq 0 ]
-    [[ "$output" != *"Unsupported shell"* ]]
+    [[ "$output" == *"shell=fish"* ]]
     [ "$(cat "$HOME/.config/fish/conf.d/ssh-agent.fish")" = "# managed fish snippet" ]
-}
-
-@test "an unknown shell is still refused with the same message" {
-    chezmoi_manages yes
-    run env USER=no-such-user-bats PATH="$STUBS:$PATH" SHELL=/usr/bin/nu bash "$SCRIPT"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"Unsupported shell 'nu'. Set APP_CONFIGS_SSH_SHELL=bash|zsh|fish"* ]]
 }

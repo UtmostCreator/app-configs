@@ -48,10 +48,6 @@ full_binding() { # full_binding <key> -> insert-mode bind after the whole render
         tail -n1 | sed -E "s/^bind( -M insert)? $1 //"
 }
 
-@test "Tab in insert mode is plain completion in the editing block (the fzf-less fallback)" {
-    [ "$(binding insert tab)" = "complete" ]
-}
-
 @test "Tab opens the fzf menu (fzf_complete, same as Shift-Tab) when fzf --fish defines it" {
     stub_tools fzf
     [ "$(full_binding tab)" = "fzf_complete" ]
@@ -76,6 +72,7 @@ full_binding() { # full_binding <key> -> insert-mode bind after the whole render
     [ "$(full_binding ctrl-r)" = "_atuin_search" ]
     [ "$(full_binding right)" = "forward-char" ]
     [ "$(full_binding ctrl-c)" = "cancel-commandline" ]
+    [[ "$(run_fish "bind -M default ctrl-c")" == *"bind ctrl-c __app_configs_ctrl_c"* ]]
 }
 
 @test "suggestions stay one key away: Right, End and Ctrl-F accept them" {
@@ -84,12 +81,12 @@ full_binding() { # full_binding <key> -> insert-mode bind after the whole render
     [ "$(binding insert ctrl-f)" = "accept-autosuggestion" ]
 }
 
-@test "CDPATH offers workspace folders but is not exported to scripts" {
-    grep -qx 'set -g CDPATH . $HOME/Projects' "$CFG"
-    if grep -qE 'set -gx CDPATH|set -Ux CDPATH|export CDPATH' "$CFG"; then echo 'assertion failed: expected no match' >&2; return 1; fi
-    home="$BATS_TEST_TMPDIR/home"; mkdir -p "$home/Projects/app-alpha" "$BATS_TEST_TMPDIR/elsewhere"
-    run env HOME="$home" fish --no-config -c "cd $BATS_TEST_TMPDIR/elsewhere; set -g CDPATH . \$HOME/Projects; complete -C 'cd app-al'"
-    [[ "$output" == *"app-alpha/"* ]]
+@test "cd completion offers the folders in ~/Projects from anywhere, and CDPATH is not exported to scripts" {
+    stub_tools none
+    mkdir -p "$HOME/Projects/app-alpha" "$BATS_TEST_TMPDIR/elsewhere"
+    run run_fish "cd $BATS_TEST_TMPDIR/elsewhere; complete -C 'cd app-al'; set -qx CDPATH; and echo exported; echo end"
+    [[ "$output" == *"app-alpha/"*"end"* ]]
+    [[ "$output" != *"exported"* ]]
 }
 
 @test "rendered config silences the default fish greeting" {

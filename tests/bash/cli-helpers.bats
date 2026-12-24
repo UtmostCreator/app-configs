@@ -226,14 +226,22 @@ upstream_commit() {
 }
 
 @test "killport signals only listeners on the port, after showing them" {
-    stub lsof 'case "$*" in *-t*) echo 4242 ;; *) echo "node 4242 LISTEN" ;; esac'
+    # 4343 is a client of that port (a browser): lsof lists it unless asked for
+    # listeners only.
+    stub lsof 'case "$*" in *-iTCP:3000*-sTCP:LISTEN*) c= ;; *) c="4343 " ;; esac
+case "$*" in *-t*) printf "%s\n" $c 4242 ;; *) echo "node 4242 LISTEN" ;; esac'
     stub kill 'echo "kill $*" >>"'"$BATS_TEST_TMPDIR"'/killed"'
     withpath killport 3000
     [ "$status" -eq 0 ]
     [[ "$output" == *"node 4242 LISTEN"* ]]
     [ "$(cat "$BATS_TEST_TMPDIR/killed")" = "kill -s TERM 4242" ]
+}
+
+@test "killport: nothing listens on the port -> exit 1, and nothing is signalled" {
     stub lsof 'exit 1'
+    stub kill 'echo "kill $*" >>"'"$BATS_TEST_TMPDIR"'/killed"'
     withpath killport 3000
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"nothing listens on 3000"* ]]
+    [ ! -e "$BATS_TEST_TMPDIR/killed" ]
 }

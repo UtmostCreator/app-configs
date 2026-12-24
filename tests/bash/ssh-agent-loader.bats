@@ -94,6 +94,7 @@ load_agent() {
     SSH_ADD_L_STATUS=0 run load_agent
     [ "$status" -eq 0 ]
     [ ! -f "$HOME/agent-started" ]
+    [[ "$output" == *"sock=/tmp/live.sock"* ]]
 }
 
 # --- fish loader (home/dot_config/fish/conf.d/ssh-agent.fish) ---------------
@@ -137,6 +138,7 @@ load_agent_fish() {
     SSH_ADD_L_STATUS=0 run load_agent_fish
     [ "$status" -eq 0 ]
     [ ! -f "$HOME/agent-started" ]
+    [[ "$output" == *"sock=/tmp/live.sock"* ]]
 }
 
 @test "fish: starting an agent does not leave the shell with umask 077" {
@@ -166,7 +168,8 @@ load_agent_fish() {
     touch "$HOME/.ssh/present"
     APP_CONFIGS_SSH_KEYS="present missing" run load_agent
     [ "$status" -eq 0 ]
-    # default key lifetime is 8 h, so --timeout 480 (minutes) precedes the keys
+    # default key lifetime is 8 h, so --timeout 480 (minutes) precedes the keys;
+    # no --agents: keychain 3 warns about it in every new shell
     [ "$(cat "$HOME/keychain-args")" = "--eval --quiet --timeout 480 present" ]
 }
 
@@ -276,33 +279,6 @@ KEYCHAIN_WANT=$'arg=--eval\narg=--quiet\narg=--timeout\narg=480\narg=k1\narg=k2'
     [ "$(cat "$HOME/kc.log")" = "$KEYCHAIN_WANT" ]
 }
 
-# keychain 3 deprecates --agents (a warning on every new shell); keychain 2.8+
-# and 3.x are both ssh-only by default for ssh key names.
-@test "bash: keychain is never given the deprecated --agents flag" {
-    stub keychain 'printf "%s\n" "$*" >"$HOME/keychain-args"; echo "export KC_SOURCED=yes"'
-    touch "$HOME/.ssh/present"
-    APP_CONFIGS_SSH_KEYS="present" PATH="$(isolate_path)" \
-        interactive_bash '. "$1"; printf "kc=%s\n" "${KC_SOURCED:-}" >"$HOME/kc-out"' _ "$SCRIPT" 2>/dev/null
-    if grep -q -- '--agents' "$HOME/keychain-args"; then echo 'assertion failed: --agents passed' >&2; return 1; fi
-    grep -q -- '--eval' "$HOME/keychain-args"
-    grep -q 'present' "$HOME/keychain-args"
-    [ "$(cat "$HOME/kc-out")" = "kc=yes" ]
-}
-
-@test "fish: keychain is never given the deprecated --agents flag" {
-    command -v fish >/dev/null || skip "fish not installed"
-    stub keychain 'printf "%s\n" "$*" >"$HOME/keychain-args"; echo "set -gx KC_SOURCED yes"'
-    touch "$HOME/.ssh/present"
-    local fish_script="$REPO_ROOT/home/dot_config/fish/conf.d/ssh-agent.fish"
-    for tool in fish bash cat awk touch chmod; do ln -sf "$(command -v "$tool")" "$STUBS/$tool"; done
-    run env PATH="$STUBS" HOME="$HOME" XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" \
-        "$STUBS/fish" --no-config -i -c 'set -g APP_CONFIGS_SSH_KEYS present; source $argv[1]; echo "kc=$KC_SOURCED"' "$fish_script"
-    if grep -q -- '--agents' "$HOME/keychain-args"; then echo 'assertion failed: --agents passed' >&2; return 1; fi
-    grep -q -- '--eval' "$HOME/keychain-args"
-    grep -q 'present' "$HOME/keychain-args"
-    [[ "$output" == *"kc=yes"* ]]
-}
-
 # --- key lifetime (APP_CONFIGS_SSH_KEY_LIFETIME, hours; default 8) ----------
 #
 # keychain --timeout takes minutes; ssh-add -t takes seconds. 0 or empty means
@@ -339,12 +315,6 @@ no_lifetime_noise() {
         cat "$HOME/stderr" >&2
         return 1
     fi
-}
-
-@test "bash: default lifetime gives keychain --timeout 480 before the keys" {
-    lifetime_keychain_stub
-    run bash_keychain_args
-    [ "$output" = "--eval --quiet --timeout 480 present" ]
 }
 
 @test "bash: APP_CONFIGS_SSH_KEY_LIFETIME=24 gives --timeout 1440" {
@@ -391,21 +361,6 @@ no_lifetime_noise() {
     [ "$output" = "--eval --quiet --timeout 480 present" ]
 }
 
-@test "fish: lifetime boot passes no --timeout" {
-    command -v fish >/dev/null || skip "fish not installed"
-    lifetime_keychain_stub
-    run fish_keychain_args 'set -g APP_CONFIGS_SSH_KEY_LIFETIME boot'
-    [ "$status" -eq 0 ]
-    [ "$output" = "--eval --quiet present" ]
-}
-
-@test "fish: default lifetime gives keychain --timeout 480 before the keys" {
-    command -v fish >/dev/null || skip "fish not installed"
-    lifetime_keychain_stub
-    run fish_keychain_args true
-    [ "$output" = "--eval --quiet --timeout 480 present" ]
-}
-
 @test "fish: APP_CONFIGS_SSH_KEY_LIFETIME=24 gives --timeout 1440" {
     command -v fish >/dev/null || skip "fish not installed"
     lifetime_keychain_stub
@@ -413,22 +368,21 @@ no_lifetime_noise() {
     [ "$output" = "--eval --quiet --timeout 1440 present" ]
 }
 
-@test "fish: lifetime 0 or empty passes no --timeout" {
-    command -v fish >/dev/null || skip "fish not installed"
-    lifetime_keychain_stub
-    run fish_keychain_args 'set -g APP_CONFIGS_SSH_KEY_LIFETIME 0'
-    [ "$output" = "--eval --quiet present" ]
-    run fish_keychain_args 'set -g APP_CONFIGS_SSH_KEY_LIFETIME ""'
-    [ "$output" = "--eval --quiet present" ]
-    run fish_keychain_args 'set -g APP_CONFIGS_SSH_KEY_LIFETIME'
-    [ "$output" = "--eval --quiet present" ]
-}
-
-@test "fish: invalid lifetime (abc, -1) keeps the default, silently" {
+@test "fish: lifetime 0, empty or boot passes no --timeout" {
     command -v fish >/dev/null || skip "fish not installed"
     lifetime_keychain_stub
     local v
-    for v in abc -1; do
+    for v in 0 '""' '' boot; do   # '' sets an empty list
+        run fish_keychain_args "set -g APP_CONFIGS_SSH_KEY_LIFETIME $v"
+        [ "$output" = "--eval --quiet present" ] || { echo "value <$v>: $output"; return 1; }
+    done
+}
+
+@test "fish: invalid lifetime (abc, -1, 1.5, 7 digits) keeps the default, silently" {
+    command -v fish >/dev/null || skip "fish not installed"
+    lifetime_keychain_stub
+    local v
+    for v in abc -1 1.5 1234567; do
         run fish_keychain_args "set -g APP_CONFIGS_SSH_KEY_LIFETIME $v"
         [ "$output" = "--eval --quiet --timeout 480 present" ]
         no_lifetime_noise

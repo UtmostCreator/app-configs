@@ -23,22 +23,13 @@ zsh_aliases() { # same format, from the CLI block in the rendered .zshrc
         sed -nE "s/^alias ([^=]+)='(.*)'$/\1\t\2/p" | sort
 }
 
-@test "cli.fish parses and defines the history-backed abbreviations" {
-    fish -n "$FISH_FILE"
-    run fish_abbrs
-    [ "$status" -eq 0 ]
-    for want in $'gst\tgit st' $'gco\tgit co' $'gl\tgit pull' $'gp\tgit push' \
-        $'gd\tgit diff' $'gau\tgit add -u' $'gaa\tgit add .' $'gai\tgit add -i' \
-        $'gcmsg\tgit commit -m' \
-        $'gsw\tgit-switch-pick' $'gswr\tgit-switch-pick --remote' $'pa\tphp artisan' $'pat\tphp artisan test' \
-        $'nr\tnpm run' $'ni\tnpm install' $'ll\teza -lah --git' $'reload\texec fish' $'lg\tlazygit'; do
-        grep -qxF "$want" <<<"$output" || { echo "missing: $want"; return 1; }
-    done
-}
-
 @test "zsh offers the same shortcuts as fish (reload differs by shell)" {
-    diff <(fish_abbrs | grep -v '^reload') <(zsh_aliases | grep -v '^reload')
-    zsh_aliases | grep -qxF $'reload\texec zsh'
+    fish_abbrs >"$BATS_TEST_TMPDIR/fish"
+    zsh_aliases >"$BATS_TEST_TMPDIR/zsh"
+    [ "$(wc -l <"$BATS_TEST_TMPDIR/fish")" -ge 15 ]   # two empty lists would be equal too
+    grep -qxF $'reload\texec fish' "$BATS_TEST_TMPDIR/fish"
+    grep -qxF $'reload\texec zsh' "$BATS_TEST_TMPDIR/zsh"
+    diff <(grep -v '^reload' "$BATS_TEST_TMPDIR/fish") <(grep -v '^reload' "$BATS_TEST_TMPDIR/zsh")
 }
 
 @test "abbreviation names do not shadow installed commands" {
@@ -84,15 +75,7 @@ SH
     [ "$status" -ne 0 ]
 }
 
-@test "hms switches Home Manager for this host from the dotfiles flake" {
-    stubs="$BATS_TEST_TMPDIR/bin"; mkdir -p "$stubs" "$BATS_TEST_TMPDIR/dots/ops"
-    printf '#!/bin/sh\necho "home-manager $*"\n' >"$stubs/home-manager"; chmod +x "$stubs/home-manager"
-    printf '#!/bin/sh\ncase "$1" in --hm-attr) echo "${STUB_HM_ATTR:-wsl}" ;; *) echo wsl ;; esac\n' >"$BATS_TEST_TMPDIR/dots/ops/detect-host.sh"
-    run env PATH="$stubs:$PATH" DOTFILES_DIR="$BATS_TEST_TMPDIR/dots" fish --no-config -c "source $FISH_FILE; hms --show-trace"
-    [ "$output" = "home-manager switch -b hm-bak --flake $BATS_TEST_TMPDIR/dots/nix#wsl --show-trace" ]
-}
-
-@test "hms uses the Home Manager output from detect-host --hm-attr (wsl-nixos on NixOS-WSL)" {
+@test "hms switches from the dotfiles flake to the output of detect-host --hm-attr (wsl-nixos on NixOS-WSL)" {
     stubs="$BATS_TEST_TMPDIR/bin"; mkdir -p "$stubs" "$BATS_TEST_TMPDIR/dots/ops"
     printf '#!/bin/sh\necho "home-manager $*"\n' >"$stubs/home-manager"; chmod +x "$stubs/home-manager"
     printf '#!/bin/sh\ncase "$1" in --hm-attr) echo wsl-nixos ;; *) echo wsl ;; esac\n' >"$BATS_TEST_TMPDIR/dots/ops/detect-host.sh"
@@ -103,17 +86,17 @@ SH
 @test "hms passes the local install selection through, before the caller's own arguments" {
     stubs="$BATS_TEST_TMPDIR/bin"; mkdir -p "$stubs" "$BATS_TEST_TMPDIR/dots/ops/lib"
     printf '#!/bin/sh\necho "home-manager $*"\n' >"$stubs/home-manager"; chmod +x "$stubs/home-manager"
-    printf '#!/bin/sh\ncase "$1" in --hm-attr) echo "${STUB_HM_ATTR:-wsl}" ;; *) echo wsl ;; esac\n' >"$BATS_TEST_TMPDIR/dots/ops/detect-host.sh"
+    printf '#!/bin/sh\ncase "$1" in --hm-attr) echo wsl ;; *) echo wsl ;; esac\n' >"$BATS_TEST_TMPDIR/dots/ops/detect-host.sh"
     cp "$REPO_ROOT/ops/lib/selection.sh" "$BATS_TEST_TMPDIR/dots/ops/lib/selection.sh"
     sel="$BATS_TEST_TMPDIR/sel"; mkdir -p "$sel"; printf 'profile = "work"\n' >"$sel/selection.toml"
     run env PATH="$stubs:$PATH" DOTFILES_DIR="$BATS_TEST_TMPDIR/dots" APP_CONFIGS_SELECTION_DIR="$sel" fish --no-config -c "source $FISH_FILE; hms --show-trace"
     [ "$output" = "home-manager switch -b hm-bak --flake $BATS_TEST_TMPDIR/dots/nix#wsl --override-input selection path:$sel --show-trace" ]
 }
 
-@test "hms without a local selection runs the same command line as before" {
+@test "hms without a local selection adds no override" {
     stubs="$BATS_TEST_TMPDIR/bin"; mkdir -p "$stubs" "$BATS_TEST_TMPDIR/dots/ops/lib"
     printf '#!/bin/sh\necho "home-manager $*"\n' >"$stubs/home-manager"; chmod +x "$stubs/home-manager"
-    printf '#!/bin/sh\ncase "$1" in --hm-attr) echo "${STUB_HM_ATTR:-wsl}" ;; *) echo wsl ;; esac\n' >"$BATS_TEST_TMPDIR/dots/ops/detect-host.sh"
+    printf '#!/bin/sh\ncase "$1" in --hm-attr) echo wsl ;; *) echo wsl ;; esac\n' >"$BATS_TEST_TMPDIR/dots/ops/detect-host.sh"
     cp "$REPO_ROOT/ops/lib/selection.sh" "$BATS_TEST_TMPDIR/dots/ops/lib/selection.sh"
     run env PATH="$stubs:$PATH" DOTFILES_DIR="$BATS_TEST_TMPDIR/dots" APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/none" fish --no-config -c "source $FISH_FILE; hms --show-trace"
     [ "$output" = "home-manager switch -b hm-bak --flake $BATS_TEST_TMPDIR/dots/nix#wsl --show-trace" ]

@@ -48,6 +48,11 @@ fish_targets() {
     run diff <(zsh_targets) <(fish_targets)
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [ "$(zsh_targets | wc -l)" -ge 15 ]
+    local name script
+    while IFS=$'\t' read -r name script; do
+        script="${script/\$WS_PROJECTS_DIR/$REPO_ROOT/ops/projects}"
+        [ -f "$script" ] || { echo "$name: missing $script"; return 1; }
+    done < <(zsh_targets)
 }
 
 @test "rendered fish file parses and defines ws functions" {
@@ -59,13 +64,6 @@ fish_targets() {
     fish -n "$rendered"
     run fish --no-config -c "source $rendered; functions -q ws ws-health log-errors; and echo ok"
     [ "$output" = "ok" ]
-}
-
-@test "health dashboard is a shared script, not a zsh-only function body" {
-    [ -f "$REPO_ROOT/ops/projects/health/dashboard.sh" ]
-    run bash -n "$REPO_ROOT/ops/projects/health/dashboard.sh"
-    [ "$status" -eq 0 ]
-    ! grep -q 'while true' "$ZSH_TMPL"
 }
 
 @test "log-errors delegates to restsift (res log-errors) in fish and zsh" {
@@ -84,6 +82,8 @@ fish_targets() {
     command -v fish >/dev/null 2>&1 || skip "fish not installed"
     rendered="$BATS_TEST_TMPDIR/ws.fish"
     chezmoi execute-template --source "$REPO_ROOT/home" --file "$FISH_TMPL" >"$rendered"
-    run -127 env PATH="$(dirname "$(command -v fish)")" fish --no-config -c "source $rendered; log-errors x.log"
+    # Only fish: the folder it is installed in can hold res as well.
+    mkdir "$BATS_TEST_TMPDIR/only-fish"; ln -s "$(command -v fish)" "$BATS_TEST_TMPDIR/only-fish/fish"
+    run -127 env PATH="$BATS_TEST_TMPDIR/only-fish" fish --no-config -c "source $rendered; log-errors x.log"
     [[ "$output" == *"restsift"* ]]
 }

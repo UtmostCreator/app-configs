@@ -6,12 +6,14 @@ setup() {
     export HOME="$BATS_TEST_TMPDIR/home"
     export XDG_CONFIG_HOME="$HOME/.config"
     export XDG_CACHE_HOME="$HOME/.cache"
-    # The real limit of 700 ms suits a prompt. On a busy computer it cuts the
-    # module off, so the tests use the same settings with a longer limit.
+    # The real limits (700 ms for a command, 30 ms to read the folder) suit a
+    # prompt. On a busy computer the first cuts the module off, and the second
+    # adds a warning to the output. So the tests use the same settings with
+    # longer limits.
     export STARSHIP_CONFIG="$BATS_TEST_TMPDIR/starship.toml"
-    sed 's/^command_timeout = .*/command_timeout = 30000/' \
+    sed -E 's/^(command|scan)_timeout = .*/\1_timeout = 30000/' \
         "$BATS_TEST_DIRNAME/../../home/dot_config/starship/starship.toml" >"$STARSHIP_CONFIG"
-    grep -qx 'command_timeout = 30000' "$STARSHIP_CONFIG"
+    [ "$(grep -cx '[a-z]*_timeout = 30000' "$STARSHIP_CONFIG")" -eq 2 ]
     export GIT_CONFIG_NOSYSTEM=1
     # Starship prints no prompt when TERM=dumb, which agent shells and CI may set.
     export TERM=xterm-256color
@@ -21,6 +23,7 @@ setup() {
 }
 
 untracked_module() {
+    set -o pipefail   # else the exit code is the one of sed
     starship module custom.untracked | sed $'s/\033\\[[0-9;]*m//g'
 }
 
@@ -104,6 +107,7 @@ untracked_module() {
 @test "the prompt never runs Python files of the repository it is in" {
     printf 'open("%s", "w")\nraise SystemExit(1)\n' "$BATS_TEST_TMPDIR/ran" >subprocess.py
     run untracked_module
+    [ "$status" -eq 0 ]
     [ ! -e "$BATS_TEST_TMPDIR/ran" ]
     [ "$output" = '[UT:1F/2L] ' ]
 }

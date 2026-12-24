@@ -233,3 +233,29 @@ classify_warning() {
   esac
   return 1
 }
+
+# ── NixOS system packages ───────────────────────────────────────────────────
+
+# system_packages_age <system root, normally empty> [now in epoch seconds] -> days
+#
+# How old the packages of the running NixOS system are, where the system has its
+# own lock that sys-update does not update. The running system decides, not the
+# lock: after `nixos-rebuild boot` the lock is new, but the old system runs until
+# the restart. NixOS puts the nixpkgs date in its version (26.11.20260531.331800d).
+# Without one, the date inside the lock counts.
+# Status 1: the age is unknown. Status 2: no such system, nothing to report.
+system_packages_age() {
+  local root="${1:-}" now="${2:-}" lock version="" then=""
+  lock="$root/etc/nixos/flake.lock"
+  [[ -f "$lock" ]] || return 2
+  IFS= read -r version 2>/dev/null < "$root/run/current-system/nixos-version" || true
+  if [[ "$version" =~ \.(20[0-9]{2})([0-9]{2})([0-9]{2})\. ]]; then
+    then="$(date -u -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}" +%s 2>/dev/null)" || then=""
+  fi
+  if [[ -z "$then" ]]; then
+    then="$(jq -r '.nodes as $n | $n[$n[.root].inputs.nixpkgs].locked.lastModified' "$lock" 2>/dev/null)" || then=""
+  fi
+  [[ "$then" =~ ^[0-9]+$ ]] || return 1
+  [[ -n "$now" ]] || now="$(date +%s)"
+  printf '%s\n' "$(( (now - then) / 86400 ))"
+}

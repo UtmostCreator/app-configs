@@ -11,6 +11,7 @@ setup() {
   export NO_COLOR=1
   export HOME="$BATS_TEST_TMPDIR/home"
   export SYS_UPDATE_STATE_DIR="$HOME/.local/state/sys-update"
+  export SYS_UPDATE_SYSTEM_ROOT="$BATS_TEST_TMPDIR/system"   # never read this computer's system
   export HOST_PROFILE=linux-desktop
   export STUB_LOG="$BATS_TEST_TMPDIR/calls.log"
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t

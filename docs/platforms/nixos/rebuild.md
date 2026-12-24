@@ -59,6 +59,79 @@ nh os switch /etc/nixos      # = nixos-rebuild switch, nicer output + diff
 nh os boot   /etc/nixos
 ```
 
+## Update the system packages
+
+`sys-update` updates your programs, not this system: the desktop has its own
+`/etc/nixos/flake.lock`. When the running system is more than 30 days old,
+`sys-update` warns you and names this page.
+
+At the end the computer starts a system built from today's packages, and the old
+one stays in the boot menu.
+
+> **Not tested as a whole yet.** These steps were written on 2026-12-24 and have not
+> been run on the desktop from start to end.
+
+**Before you start:** you need `sudo`, internet access, enough free space for a second
+system, and time to restart. Run no other big build at the same time. Already installed
+the new version? Then only the restart in step 4 is left.
+
+1. Look for passwords, tokens or keys in the file that only root can read. The build
+   copies the whole folder to `/nix/store`, which every user of this computer can read.
+   Stop if you find one.
+
+   ```bash
+   sudo less /etc/nixos/app-configs-extra.nix
+   ```
+
+2. Build the new system in a copy. This changes nothing in `/etc/nixos` or in the running
+   system. The commands need Bash, so start it first and keep this window open.
+
+   ```bash
+   bash
+   ```
+
+   ```bash
+   work=$(mktemp -d) &&
+   sudo cp -rL /etc/nixos/. "$work"/ &&
+   sudo chown -R "$(id -u)" "$work" &&
+   cd "$work" &&
+   nix flake update &&
+   nix build "path:$work#nixosConfigurations.nixos.config.system.build.toplevel" &&
+   nix store diff-closures /run/current-system ./result
+   ```
+
+   The last command lists what changes. Look at the kernel, the NVIDIA driver, GNOME,
+   systemd and everything that is removed. If a command fails, stop: nothing was installed.
+
+3. Install it for the next start. This keeps a copy of the old lock and replaces the
+   real one. The running system does not change yet. If the last command fails, copy
+   `/etc/nixos/flake.lock.before` back.
+
+   ```bash
+   sudo cp /etc/nixos/flake.lock /etc/nixos/flake.lock.before &&
+   sudo cp "$work/flake.lock" /etc/nixos/flake.lock &&
+   sudo nixos-rebuild boot --flake /etc/nixos#nixos
+   ```
+
+4. Restart when you have time to fix a problem. Then check the date in the version, and
+   that no service failed.
+
+   ```bash
+   nixos-version
+   systemctl --failed
+   ```
+
+**If it does not work,** choose the previous version in the boot menu. To keep it, make
+it the default again and put the old lock back:
+
+```bash
+sudo nixos-rebuild switch --rollback
+sudo cp /etc/nixos/flake.lock.before /etc/nixos/flake.lock
+```
+
+This brings back programs and system settings, not your files. Do no clean-up until the
+new version has worked for a few days.
+
 ## When is a system rebuild REQUIRED?
 
 Run `sudo nixos-rebuild switch` after editing `/etc/nixos/*` for any of these.

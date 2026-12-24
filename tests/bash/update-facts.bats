@@ -296,3 +296,56 @@ setup() {
   run classify_warning "[2026-11-14 10:00:01] There are 394 unread and relevant news items."
   [[ "$output" == *"394 unread"* ]]
 }
+
+# ── Age of the system packages ──────────────────────────────────────────────
+
+# system_root <version text> <lock date>: a NixOS system root with its own lock.
+system_root() {
+  ROOT="$BATS_TEST_TMPDIR/root"
+  mkdir -p "$ROOT/run/current-system" "$ROOT/etc/nixos"
+  printf '%s' "$1" > "$ROOT/run/current-system/nixos-version"
+  printf '{"root":"root","nodes":{"root":{"inputs":{"nixpkgs":"pkgs"}},"pkgs":{"locked":{"lastModified":%s}}}}\n' \
+    "$(date -u -d "$2" +%s)" > "$ROOT/etc/nixos/flake.lock"
+}
+
+@test "system age: counted from the date in the running system's version" {
+  system_root 26.11.20260531.331800d 2026-05-31
+  run system_packages_age "$ROOT" "$(date -u -d 2026-12-24 +%s)"
+  [ "$status" -eq 0 ]
+  [ "$output" = 207 ]
+}
+
+@test "system age: a new lock does not hide an old system that was not restarted" {
+  system_root 26.11.20260531.331800d 2026-12-23
+  run system_packages_age "$ROOT" "$(date -u -d 2026-12-24 +%s)"
+  [ "$status" -eq 0 ]
+  [ "$output" = 207 ]
+}
+
+@test "system age: without a date in the version, the date inside the lock counts, not the file's" {
+  system_root 26.11pre-git 2026-12-14
+  touch -d 2020-01-01 "$ROOT/etc/nixos/flake.lock"
+  run system_packages_age "$ROOT" "$(date -u -d 2026-12-24 +%s)"
+  [ "$status" -eq 0 ]
+  [ "$output" = 10 ]
+}
+
+@test "system age: no usable date is unknown, never zero" {
+  system_root 26.11pre-git 2026-12-14
+  printf 'not json\n' > "$ROOT/etc/nixos/flake.lock"
+  run system_packages_age "$ROOT"
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  # Digits that are no calendar date.
+  printf '26.11.20269931.abc1234' > "$ROOT/run/current-system/nixos-version"
+  run system_packages_age "$ROOT"
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+}
+
+@test "system age: a system without its own lock is not measured" {
+  mkdir -p "$BATS_TEST_TMPDIR/other"
+  run system_packages_age "$BATS_TEST_TMPDIR/other"
+  [ "$status" -eq 2 ]
+  [ -z "$output" ]
+}

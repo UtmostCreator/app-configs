@@ -66,6 +66,7 @@ fixture() {
   # Never let the developer's real state directories leak into a run.
   export XDG_STATE_HOME="$HOME/.local/state"
   export NIX_STATE_DIR="$BATS_TEST_TMPDIR/nix-state"
+  export SYS_UPDATE_SYSTEM_ROOT="$BATS_TEST_TMPDIR/system"
   export STUB_LOG="$BATS_TEST_TMPDIR/calls.log"
   : > "$STUB_LOG"
   # The updater commits the new lock; the fake $HOME has no git identity.

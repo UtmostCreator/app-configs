@@ -17,6 +17,8 @@ setup() {
   # decide a result (the second holds a per-user profile directory).
   export XDG_STATE_HOME="$BATS_TEST_TMPDIR/xdg-state"
   export NIX_STATE_DIR="$BATS_TEST_TMPDIR/nix-state"
+  # No NixOS system unless a test makes one: never read this computer's.
+  export SYS_UPDATE_SYSTEM_ROOT="$BATS_TEST_TMPDIR/system"
   mkdir -p "$NIX_STATE_DIR/profiles/per-user/${USER:-$(id -un)}"
   FAKE="$BATS_TEST_TMPDIR/repo"
   mkdir -p "$FAKE"
@@ -401,4 +403,39 @@ host_file_fixture() { # host_file_fixture <value> <hostProfile-line> <gui-line>
   [ "$status" -ne 0 ]
   [[ "$output" == *"nix/extra.nix"* ]]
   [[ "$output" == *"1 edited or deleted since chezmoi wrote them: folder/file name"* ]]
+}
+
+# system_of <YYYYMMDD in the running version> <lock date>
+system_of() {
+  mkdir -p "$SYS_UPDATE_SYSTEM_ROOT/run/current-system" "$SYS_UPDATE_SYSTEM_ROOT/etc/nixos"
+  printf '26.11.%s.abc1234' "$1" > "$SYS_UPDATE_SYSTEM_ROOT/run/current-system/nixos-version"
+  printf '{"root":"root","nodes":{"root":{"inputs":{"nixpkgs":"nixpkgs"}},"nixpkgs":{"locked":{"lastModified":%s}}}}\n' \
+    "$(date -u -d "$2" +%s)" > "$SYS_UPDATE_SYSTEM_ROOT/etc/nixos/flake.lock"
+}
+
+@test "system packages older than 30 days: a warning with the page that says how to update" {
+  system_of "$(date -u -d '40 days ago' +%Y%m%d)" today
+  run bash "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"  WARN  system packages      40 days old; sys-update does not update them
+                             To update: docs/platforms/nixos/rebuild.md"* ]]
+  [ -f "$REPO_ROOT/docs/platforms/nixos/rebuild.md" ]
+}
+
+@test "system packages up to 30 days old, or no NixOS system: nothing is said" {
+  run bash "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"system packages"* ]] || return 1
+  system_of "$(date -u -d '30 days ago' +%Y%m%d)" today
+  run bash "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"system packages"* ]]
+}
+
+@test "system packages without a readable date: the age is unknown, and the check goes on" {
+  system_of unknown today
+  printf 'not json\n' > "$SYS_UPDATE_SYSTEM_ROOT/etc/nixos/flake.lock"
+  run bash "$FAKE/ops/update-all.sh"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"  INFO  system packages      age unknown: no date in the system version or in /etc/nixos/flake.lock"* ]]
 }

@@ -936,6 +936,17 @@ if have chezmoi; then
   fi
 fi
 
+# A NixOS system with its own lock in /etc/nixos falls behind silently: this
+# update never touches it. A warning only; it never stops the update.
+_system_age_rc=0
+_system_age="$(system_packages_age "${SYS_UPDATE_SYSTEM_ROOT:-}")" || _system_age_rc=$?
+if [[ "$_system_age_rc" == 1 ]]; then
+  ui_info "system packages" "age unknown: no date in the system version or in /etc/nixos/flake.lock"
+elif [[ "$_system_age_rc" == 0 ]] && (( _system_age > 30 )); then
+  ui_warn "system packages" "$_system_age days old; sys-update does not update them"
+  printf '%29s%s\n' "" "To update: docs/platforms/nixos/rebuild.md"
+fi
+
 # Disk. A Nix update that runs out of space mid-build is a bad afternoon.
 DISK_TARGET="/nix"; [[ -d "$DISK_TARGET" ]] || DISK_TARGET="$HOME"
 DISK_FREE_KB="$(df -Pk "$DISK_TARGET" 2>/dev/null | awk 'NR==2 {print $4}')"

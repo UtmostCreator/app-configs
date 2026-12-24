@@ -124,18 +124,29 @@ no_mutation() {
     host_dir_clean
     [[ "$output" == *"Host:  linux-desktop"* ]]
     [[ "$output" == *"Source: "* ]]
+    [[ "$output" != *"HOST_PROFILE_DEFAULT"* ]]   # it is not set, so it is not named as the reason
 }
 
-@test "the default comes from DISPLAY, and from XDG_SESSION_TYPE x11, wayland or mir" {
-    local env
-    for env in DISPLAY=:0 XDG_SESSION_TYPE=x11 XDG_SESSION_TYPE=wayland XDG_SESSION_TYPE=mir; do
-        rm -rf "$(dirname "$HF")"
+# offers <default> <NAME=value>...: each of these alone makes the host question
+# offer that default. q stops at the question; the Enter tests show that the
+# default is what gets written.
+offers() {
+    local want="$1" env; shift
+    for env in "$@"; do
         HENV=("$env")
-        hinst_tty '\n'
-        [ "$status" -eq 0 ] || { echo "$env: status $status"; return 1; }
-        [[ "$output" == *"[linux-desktop]"* ]] || { echo "$env: $output"; return 1; }
-        [ "$(cat "$HF")" = linux-desktop ]
+        hinst_tty 'q\n'
+        [ "$status" -eq 1 ] || { echo "$env: status $status"; return 1; }
+        [[ "$output" == *"[$want]"* ]] || { echo "$env: $output"; return 1; }
     done
+}
+
+@test "host question: DISPLAY or XDG_SESSION_TYPE x11, wayland or mir -> linux-desktop is offered" {
+    offers linux-desktop DISPLAY=:0 XDG_SESSION_TYPE=x11 XDG_SESSION_TYPE=wayland XDG_SESSION_TYPE=mir
+}
+
+@test "host question: no display -> graphical.target offers linux-desktop; multi-user.target or a tty session offers linux-cli" {
+    offers linux-desktop STUB_DEFAULT_TARGET=graphical.target
+    offers linux-cli STUB_DEFAULT_TARGET=multi-user.target XDG_SESSION_TYPE=tty
 }
 
 @test "no display signal, no graphical target: default linux-cli; Enter writes it" {
@@ -144,26 +155,6 @@ no_mutation() {
     [[ "$output" == *"[linux-cli]"* ]]
     [ "$(cat "$HF")" = linux-cli ]
     host_dir_clean
-}
-
-@test "XDG_SESSION_TYPE=tty is not a display signal" {
-    HENV=(XDG_SESSION_TYPE=tty)
-    hinst_tty '\n'
-    [[ "$output" == *"[linux-cli]"* ]]
-}
-
-@test "no display signal but systemctl get-default is graphical.target: default linux-desktop" {
-    HENV=(STUB_DEFAULT_TARGET=graphical.target)
-    hinst_tty '\n'
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"[linux-desktop]"* ]]
-    [ "$(cat "$HF")" = linux-desktop ]
-}
-
-@test "systemctl multi-user.target is not graphical" {
-    HENV=(STUB_DEFAULT_TARGET=multi-user.target)
-    hinst_tty '\n'
-    [[ "$output" == *"[linux-cli]"* ]]
 }
 
 @test "an explicit answer beats the heuristic" {
@@ -191,6 +182,7 @@ no_mutation() {
 @test "end of input at the host prompt exits 1 before any mutation and writes nothing" {
     hinst_tty ''
     [ "$status" -eq 1 ]
+    [[ "$output" == *"cancelled at the host question"* ]]
     no_host_file
     no_mutation
 }
@@ -273,8 +265,29 @@ no_mutation() {
     [ -z "$(ls -A "$BATS_TEST_TMPDIR/realdir")" ]
 }
 
-@test "the host file's temp file is registered for cleanup right after mktemp" {
-    grep -A1 'tmp="$(mktemp "$dir/.host.XXXXXX")"' "$REPO_ROOT/ops/install.sh" | grep -q 'CLEANUP+=("$tmp")'
+@test "--host: the host file cannot be written, or the install is stopped while writing it -> no temp file, no later step" {
+    # mv fails (disk full), or the install gets TERM while mv runs.
+    local real how; real="$(command -v mv)"
+    for how in "exit 1" 'kill -TERM "$PPID"; exit 0'; do
+        printf '#!/bin/sh\ncase "$*" in *.host.*) %s ;; esac\nexec %s "$@"\n' "$how" "$real" >"$STUBS/mv"; chmod +x "$STUBS/mv"
+        hinst --host linux-cli
+        [ "$status" -ne 0 ] || { echo "$how: exit 0"; return 1; }
+        [ -z "$(ls -A "$(dirname "$HF")")" ] || { echo "$how:"; ls -A "$(dirname "$HF")"; return 1; }
+        [[ "$output" != *"wrote"* ]]
+        no_mutation
+        [ "$how" != "exit 1" ] || [[ "$status" -eq 1 && "$output" == *"cannot write the host file $HF"* ]]
+    done
+}
+
+@test "install.sh: a valid option before an unknown one -> exit 2, no host file, no selection, no step" {
+    rm -r "$APP_CONFIGS_SELECTION_DIR"
+    hinst --host linux-cli --profile work --bogus
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"unknown argument: --bogus"* ]]
+    [[ "$output" != *"Preflight"* ]]
+    no_host_file
+    [ ! -e "$APP_CONFIGS_SELECTION_DIR" ]
+    [ ! -s "$STUB_LOG" ]
 }
 
 @test "a valid HOST_PROFILE_DEFAULT is the prompt's default, and the reason line says so" {
@@ -284,12 +297,6 @@ no_mutation() {
     [[ "$output" == *"[linux-cli]"* ]]
     [[ "$output" == *"default from HOST_PROFILE_DEFAULT"* ]]
     [ "$(cat "$HF")" = linux-cli ]
-}
-
-@test "without HOST_PROFILE_DEFAULT the reason line does not claim it" {
-    HENV=(WAYLAND_DISPLAY=wayland-1)
-    hinst_tty '\n'
-    [[ "$output" != *"HOST_PROFILE_DEFAULT"* ]]
 }
 
 @test "--host --dry-run writes nothing and says what it would write" {
@@ -399,36 +406,19 @@ niri_storage_fixture() {
     no_host_file
 }
 
-@test "--host on a detected WSL2 host exits 2 before any step and writes nothing" {
-    kernel 6.6.87.2-microsoft-standard-WSL2
-    hinst --host linux-cli
-    [ "$status" -eq 2 ]
-    [[ "$output" == *"plain Linux only"* ]]
-    [[ "$output" != *"Preflight"* ]]
-    no_host_file
-}
-
-@test "--host X with HOST_PROFILE=X is still refused on WSL2 and on macOS (the probe always runs)" {
-    HENV=(HOST_PROFILE=linux-cli)
-    kernel 6.6.87.2-microsoft-standard-WSL2
-    hinst --host linux-cli
-    [ "$status" -eq 2 ]
-    [[ "$output" == *"plain Linux only"* ]]
-    no_host_file
-    kernel 6.18.33
-    printf '#!/bin/sh\necho Darwin\n' >"$STUBS/uname"
-    hinst --host linux-cli
-    [ "$status" -eq 2 ]
-    [[ "$output" == *"plain Linux only"* ]]
-    no_host_file
-}
-
-@test "--host on a detected macOS host exits 2 and writes nothing" {
-    printf '#!/bin/sh\necho Darwin\n' >"$STUBS/uname"
-    hinst --host linux-cli
-    [ "$status" -eq 2 ]
-    [[ "$output" == *"plain Linux only"* ]]
-    no_host_file
+@test "--host on WSL2 and macOS exits 2 before any step and writes nothing, also with the same HOST_PROFILE" {
+    local host env
+    for host in wsl2 macos; do
+        if [ "$host" = wsl2 ]; then kernel 6.6.87.2-microsoft-standard-WSL2
+        else kernel 6.18.33; printf '#!/bin/sh\necho Darwin\n' >"$STUBS/uname"; fi
+        for env in "" HOST_PROFILE=linux-cli; do
+            HENV=(${env:+"$env"})
+            hinst --host linux-cli
+            [ "$status" -eq 2 ] || { echo "$host [$env]: status $status"; return 1; }
+            [[ "$output" == *"plain Linux only"* && "$output" != *"Preflight"* ]] || { echo "$host [$env]: $output"; return 1; }
+            no_host_file
+        done
+    done
 }
 
 # -- HOST_PROFILE, WSL, macOS never ask -------------------------------------------
@@ -446,6 +436,7 @@ niri_storage_fixture() {
 @test "WSL2 never asks and never writes, with --reconfigure too" {
     kernel 6.6.87.2-microsoft-standard-WSL2
     hinst_tty '\n\n\n\na\n' --reconfigure --dry-run
+    [ "$status" -eq 0 ]
     [[ "$output" != *"remembered host"* ]]
     [[ "$output" != *"linux-desktop|linux-cli"* ]]
     [[ "$output" == *"Host:  wsl"* ]]
@@ -513,12 +504,6 @@ niri_storage_fixture() {
 
 # -- usage -------------------------------------------------------------------------------
 
-@test "the install.sh usage text documents --host" {
-    run bash "$REPO_ROOT/ops/install.sh" --help
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"--host"* ]]
-}
-
 @test "under bats a host file outside the test scratch directory is refused (exit 3), nothing written" {
     local outside="$BATS_RUN_TMPDIR/outside-host-$BATS_TEST_NUMBER"
     HENV=(APP_CONFIGS_HOST_FILE="$outside")
@@ -547,18 +532,15 @@ drift() { # drift <repo> <profile>: run the library function, capture its lines
     run bash -c 'source "$1/ops/lib/preflight.sh"; preflight_host_data_drift "$2" "$3"' _ "$REPO_ROOT" "$FAKE" "$2"
 }
 
-@test "drift: consistent linux-cli prints nothing and returns 0" {
-    pyaml 'hostProfile: "linux-cli"' 'gui: false'
-    drift x linux-cli
-    [ "$status" -eq 0 ]
-    [ -z "$output" ]
-}
-
-@test "drift: consistent linux-desktop prints nothing" {
-    pyaml 'hostProfile: "linux-desktop"' 'gui: true'
-    drift x linux-desktop
-    [ "$status" -eq 0 ]
-    [ -z "$output" ]
+@test "drift: values that agree with the host print nothing (quoted, unquoted, with a trailing comment)" {
+    local case profile gui want
+    for case in 'hostProfile: "linux-cli"|gui: false|linux-cli' 'hostProfile: "linux-desktop"|gui: true|linux-desktop' \
+        'hostProfile: linux-cli   # note|gui: false # none|linux-cli'; do
+        IFS='|' read -r profile gui want <<<"$case"
+        pyaml "$profile" "$gui"
+        drift x "$want"
+        [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "$case: exit $status, $output"; return 1; }
+    done
 }
 
 @test "drift: a missing hostProfile counts as linux-desktop (the chezmoiignore default)" {
@@ -606,13 +588,6 @@ drift() { # drift <repo> <profile>: run the library function, capture its lines
     [ "$(sha256sum "$FAKE/home/.chezmoidata/personal.yaml")" = "$before" ]
 }
 
-@test "drift: unquoted values and trailing comments are read" {
-    pyaml 'hostProfile: linux-cli   # note' 'gui: false # none'
-    drift x linux-cli
-    [ "$status" -eq 0 ]
-    [ -z "$output" ]
-}
-
 @test "drift: no personal.yaml means nothing to compare" {
     rm -f "$FAKE/home/.chezmoidata/personal.yaml"
     drift x linux-cli
@@ -645,17 +620,23 @@ drift() { # drift <repo> <profile>: run the library function, capture its lines
     [[ "$output" == *"detected host: linux-cli"* ]]
 }
 
-@test "install: no warning when personal.yaml agrees, or when the host did not come from the file" {
+@test "install: personal.yaml agrees with the host file -> no warning" {
+    pyaml 'hostProfile: "linux-cli"' 'gui: false'
     mkdir -p "$(dirname "$HF")"; echo linux-cli >"$HF"
+    hinst --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Host:  linux-cli"* && "$output" != *"detected host"* ]]
+}
+
+@test "install: the host did not come from the host file -> no warning about personal.yaml" {
     pyaml 'hostProfile: "linux-cli"' 'gui: false'
-    hinst
-    [[ "$output" != *"detected host"* ]]
-    rm -f "$HF"
-    pyaml 'hostProfile: "linux-cli"' 'gui: false'
-    hinst
-    [[ "$output" != *"detected host"* ]]
+    # no file: the default linux-desktop, which personal.yaml contradicts
+    hinst --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Host:  linux-desktop"* && "$output" != *"detected host"* ]] || { echo "no file: $output"; return 1; }
+    mkdir -p "$(dirname "$HF")"; echo linux-cli >"$HF"
     HENV=(HOST_PROFILE=linux-desktop)
-    mkdir -p "$(dirname "$HF")"; echo linux-cli >"$HF"
-    hinst
-    [[ "$output" != *"detected host"* ]]
+    hinst --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Host:  linux-desktop"* && "$output" != *"detected host"* ]] || { echo "HOST_PROFILE: $output"; return 1; }
 }

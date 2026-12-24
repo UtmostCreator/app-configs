@@ -3,6 +3,8 @@
 # (update-all, install, bootstrap, the codebase-memory-mcp updater) goes
 # through it, so the conflict check and -b hm-bak cannot be skipped by one.
 
+bats_require_minimum_version 1.5.0
+
 # `! cmd` in the middle of a bats test does not fail it (set -e ignores a
 # negated command), so assert absence explicitly.
 refute_grep() { if grep -q "$@"; then echo "unexpected match: $*" >&2; return 1; fi; }
@@ -35,16 +37,10 @@ add_conflict() {
         "$BATS_TEST_TMPDIR/parallel" >"$HOME/.nix-profile/manifest.json"
 }
 
-@test "a clean profile switches with -b hm-bak after the check" {
-    run hm_switch /repo/nix linux-desktop
-    [ "$status" -eq 0 ]
-    grep -qx 'home-manager switch -b hm-bak --flake /repo/nix#linux-desktop' "$CALLS"
-}
-
 @test "a colliding nix-profile entry stops before the switch, naming the fix" {
     add_conflict
     run hm_switch /repo/nix linux-desktop
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"nix profile remove parallel"* ]]
     refute_grep '^home-manager' "$CALLS"
 }
@@ -52,6 +48,7 @@ add_conflict() {
 @test "with neither jq nor nix the check is an error, not an empty conflict list" {
     local empty="$BATS_TEST_TMPDIR/empty"; mkdir -p "$empty"
     run env PATH="$empty" "$BASH" -c "source '$REPO_ROOT/ops/lib/hm-switch.sh'; hm_check_conflicts /repo/nix p; echo status=\$?; echo \"\$HM_CHECK_MSG\""
+    [ "$status" -eq 0 ]
     [[ "$output" == *"status=2"* ]]
     [[ "$output" == *"neither jq nor nix"* ]]
 }
@@ -70,7 +67,7 @@ add_conflict() {
 @test "a profile without a manifest is an error" {
     rm "$HOME/.nix-profile/manifest.json"
     run hm_switch /repo/nix linux-desktop
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"manifest.json is missing"* ]]
     refute_grep '^home-manager' "$CALLS"
 }
@@ -85,19 +82,15 @@ add_conflict() {
 @test "an activation package that cannot be built is an error" {
     printf '#!/usr/bin/env bash\nexit 1\n' >"$STUBS/nix"
     run hm_switch /repo/nix linux-desktop
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"could not build"* ]]
     refute_grep '^home-manager' "$CALLS"
 }
 
 @test "a failed switch explains the existing .hm-bak abort" {
     FAIL_SWITCH=1 run hm_switch_raw /repo/nix linux-desktop
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *".hm-bak file already exists"* ]]
-}
-
-@test "hm_switch_describe prints the exact switch command line" {
-    [ "$(hm_switch_describe /repo/nix wsl)" = "home-manager switch -b hm-bak --flake /repo/nix#wsl" ]
 }
 
 @test "no script, mise task or switch doc runs a bare 'home-manager switch --flake'" {
@@ -130,13 +123,53 @@ mk_selection() {
     [ "${SELECTION_ARGS[*]}" = "--override-input selection path:$(cd "$SEL" && pwd -P)" ]
 }
 
-@test "selection: the default directory is under XDG_CONFIG_HOME, else HOME/.config" {
-    unset APP_CONFIGS_SELECTION_DIR
-    XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" run selection_dir
-    [ "$output" = "$BATS_TEST_TMPDIR/xdg/app-configs/selection" ]
-    unset XDG_CONFIG_HOME
-    run selection_dir
-    [ "$output" = "$HOME/.config/app-configs/selection" ]
+@test "selection_dir: HOME/.config, or XDG_CONFIG_HOME unless it is a Windows drive; APP_CONFIGS_SELECTION_DIR always wins" {
+    # XDG_CONFIG_HOME | APP_CONFIGS_SELECTION_DIR | the directory, with HOME=/home/x
+    local case xdg own want
+    for case in '||/home/x/.config/app-configs/selection' '/home/x/cfg||/home/x/cfg/app-configs/selection' \
+        '/mnt/c/Users/x/AppData||/home/x/.config/app-configs/selection' '/mnt/d||/home/x/.config/app-configs/selection' \
+        '/mnt/wsl/foo||/mnt/wsl/foo/app-configs/selection' '/home/x/cfg|/mnt/c/scratch|/mnt/c/scratch'; do
+        IFS='|' read -r xdg own want <<<"$case"
+        HOME=/home/x XDG_CONFIG_HOME="$xdg" APP_CONFIGS_SELECTION_DIR="$own" run selection_dir
+        [ "$status" -eq 0 ] && [ "$output" = "$want" ] || { echo "$case: exit $status, $output"; return 1; }
+    done
+}
+
+@test "S6: the /mnt note is printed once per process, not on every call" {
+    run --separate-stderr env -u APP_CONFIGS_SELECTION_DIR HOME=/home/x XDG_CONFIG_HOME=/mnt/c/Users/x/AppData \
+        bash -c 'source "$1/ops/lib/selection.sh"; selection_args; selection_args; selection_args; selection_dir >/dev/null' _ "$REPO_ROOT"
+    [ "$status" -eq 0 ]
+    [[ "$stderr" == *"XDG_CONFIG_HOME"* ]]
+    [[ "$stderr" == *"/mnt/c"* ]]
+    [ "$(grep -c 'XDG_CONFIG_HOME' <<<"$stderr")" -eq 1 ]
+}
+
+@test "S6: no note when XDG_CONFIG_HOME is not on a drive" {
+    run --separate-stderr env -u APP_CONFIGS_SELECTION_DIR HOME=/home/x XDG_CONFIG_HOME=/home/x/cfg \
+        bash -c 'source "$1/ops/lib/selection.sh"; selection_args' _ "$REPO_ROOT"
+    [ "$status" -eq 0 ]
+    [ -z "$stderr" ]
+}
+
+@test "T6: the selection facts evaluate homeConfigurations.wsl-nixos on NixOS-WSL and .wsl otherwise" {
+    source "$REPO_ROOT/ops/lib/selection.sh"
+    source "$REPO_ROOT/ops/lib/selection-facts.sh"
+    SELECTION_REPO_ROOT="$REPO_ROOT" SELECTION_HOST=wsl
+    export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-NIXOS" DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release"
+    [ "$(_sel_attr_state)" = homeConfigurations.wsl.config ]
+    [ "$(_sel_attr_members)" = homeConfigurations.wsl ]
+    [ "$(_sel_attr_check)" = homeConfigurations.wsl.config.myConfig ]
+    : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
+    [ "$(_sel_attr_state)" = homeConfigurations.wsl-nixos.config ]
+    [ "$(_sel_attr_members)" = homeConfigurations.wsl-nixos ]
+    [ "$(_sel_attr_check)" = homeConfigurations.wsl-nixos.config.myConfig ]
+    SELECTION_HOST=linux-cli
+    [ "$(_sel_attr_state)" = homeConfigurations.linux-cli.config ]
+}
+
+@test "the committed selection file exists and is empty (no selection)" {
+    [ -f "$REPO_ROOT/nix/selection/selection.toml" ]
+    [ ! -s "$REPO_ROOT/nix/selection/selection.toml" ]
 }
 
 @test "selection: with a local file the pre-check build and the switch both carry the override" {
@@ -147,12 +180,12 @@ mk_selection() {
     grep -qx "home-manager switch -b hm-bak --flake /repo/nix#linux-desktop --override-input selection path:$SEL" "$CALLS"
 }
 
-@test "selection: without a local file the command lines are unchanged" {
+@test "hm_switch: clean profile, no local selection -> the check build, then the switch with -b hm-bak, without an override" {
     export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/none"
     run hm_switch /repo/nix linux-desktop
     [ "$status" -eq 0 ]
-    grep -qx 'nix build --no-link --print-out-paths /repo/nix#homeConfigurations.linux-desktop.activationPackage' "$CALLS"
-    grep -qx 'home-manager switch -b hm-bak --flake /repo/nix#linux-desktop' "$CALLS"
+    [ "$(cat "$CALLS")" = "nix build --no-link --print-out-paths /repo/nix#homeConfigurations.linux-desktop.activationPackage
+home-manager switch -b hm-bak --flake /repo/nix#linux-desktop" ]
     [ "$(hm_switch_describe /repo/nix linux-desktop)" = 'home-manager switch -b hm-bak --flake /repo/nix#linux-desktop' ]
 }
 
@@ -166,7 +199,7 @@ mk_selection() {
     mk_selection
     printf '#!/usr/bin/env bash\nprintf "nix %%s\\n" "$*" >> "$CALLS"\ncase "$*" in *--override-input*) exit 1 ;; esac\nprintf "%%s\\n" "$BATS_TEST_TMPDIR/out"\n' >"$STUBS/nix"
     run hm_switch /repo/nix linux-desktop
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"--override-input selection path:$SEL"* ]]
     refute_grep '^home-manager' "$CALLS"
 }
@@ -188,15 +221,12 @@ mk_selection() {
     printf 'profile = "work"\n' >"$SEL/selection.toml"
     export APP_CONFIGS_SELECTION_DIR="$SEL"
     selection_args
-    abs="$(cd "$SEL" && pwd -P)"
+    [ "${#SELECTION_ARGS[@]}" -eq 3 ]
     [ "${SELECTION_ARGS[1]}" = selection ]
-    enc="${abs//%/%25}"; enc="${enc// /%20}"; enc="${enc//\?/%3F}"; enc="${enc//#/%23}"
-    [ "${SELECTION_ARGS[2]}" = "path:$enc" ]
-    [[ "${SELECTION_ARGS[2]}" != *" "* && "${SELECTION_ARGS[2]}" != *"?"* && "${SELECTION_ARGS[2]}" != *"#"* ]]
-    # %20 in the name stays %2520, so it cannot select a directory with a space
-    [[ "${SELECTION_ARGS[2]}" == *"%2520x" ]]
+    # %20 in the name becomes %2520, so it cannot select a directory with a space
+    [ "${SELECTION_ARGS[2]}" = "path:$(cd "$BATS_TEST_TMPDIR" && pwd -P)/we%20ird%3Fd%23r%2520x" ]
     # the printed form has no raw space either, so it can be pasted into a shell
-    [[ "$(selection_args_text)" != *"we ird"* ]]
+    [[ "$(selection_args_text)" == *"/we%20ird%3Fd%23r%2520x" ]]
 }
 
 # -- the wsl profile builds the wsl-nixos output on NixOS-WSL -----------------
@@ -220,6 +250,7 @@ mk_selection() {
 @test "NixOS does not change another profile's attribute" {
     : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
     run hm_switch /repo/nix linux-cli
+    [ "$status" -eq 0 ]
     grep -qx 'home-manager switch -b hm-bak --flake /repo/nix#linux-cli' "$CALLS"
 }
 
@@ -227,7 +258,7 @@ mk_selection() {
 
 @test "hm_attr: an unresolvable profile stops with a message, for every profile" {
     run hm_attr no-such-profile
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"cannot choose the Home Manager output for host profile 'no-such-profile'"* ]]
     run hm_attr wsl
     [ "$status" -eq 0 ]
@@ -236,21 +267,21 @@ mk_selection() {
 
 @test "hm_switch with a failing resolver stops before any build or switch" {
     run hm_switch /repo/nix no-such-profile
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"cannot choose the Home Manager output"* ]]
     [ ! -s "$CALLS" ]
 }
 
 @test "hm_switch_describe with a failing resolver names no attribute and fails" {
     run hm_switch_describe /repo/nix no-such-profile
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"#<unknown>"* ]]
 }
 
 @test "a colliding package still blocks activation without Bash 4 builtins" {
     add_conflict
     run bash -c 'enable -n mapfile readarray; source "$1/ops/lib/hm-switch.sh"; hm_switch /repo/nix linux-desktop' _ "$REPO_ROOT"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"nix profile remove parallel"* ]]
     refute_grep '^home-manager' "$CALLS"
 }
@@ -258,7 +289,7 @@ mk_selection() {
 @test "a malformed profile stops Home Manager before switching" {
     printf '{' >"$HOME/.nix-profile/manifest.json"
     run hm_switch /repo/nix linux-desktop
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"cannot check nix-profile conflicts"* ]]
     refute_grep '^home-manager' "$CALLS"
 }

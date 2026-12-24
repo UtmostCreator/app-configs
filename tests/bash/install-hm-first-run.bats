@@ -110,7 +110,7 @@ refute_remove() { if grep -q 'profile remove' "$CALLS"; then echo "unexpected re
     jq --arg p "$STORE/parallel" '.elements.parallel={originalUrl:"flake:nixpkgs",storePaths:[$p]}' "$HM_PROFILE_MANIFEST" >"$HM_PROFILE_MANIFEST.new" && mv "$HM_PROFILE_MANIFEST.new" "$HM_PROFILE_MANIFEST"
     : >"$CALLS"
     run hm_switch /repo/nix wsl
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"parallel"* ]]
     manifest_has parallel
     manifest_has home-manager
@@ -124,14 +124,9 @@ refute_remove() { if grep -q 'profile remove' "$CALLS"; then echo "unexpected re
     touch "$STORE/parallel/bin/parallel" "$OUT/home-path/bin/parallel"
     jq --arg p "$STORE/parallel" '.elements.parallel={originalUrl:"flake:nixpkgs",storePaths:[$p]}' "$HM_PROFILE_MANIFEST" >"$HM_PROFILE_MANIFEST.new" && mv "$HM_PROFILE_MANIFEST.new" "$HM_PROFILE_MANIFEST"
     run hm_switch /repo/nix wsl
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [ "$(printf '%s\n' "$output" | grep -c 'parallel')" -ge 1 ]
     printf '%s\n' "$output" | grep -qE "^  parallel: 4 file\(s\)"
     [[ "$output" != *" ships "* ]]
     [[ "$output" == *"nix profile remove parallel"* ]]
-}
-
-@test "the install base-tools step no longer profile-installs home-manager" {
-    run grep -nE 'for t in chezmoi mise home-manager lefthook' "$REPO_ROOT/ops/install.sh"
-    [ "$status" -eq 1 ]
 }

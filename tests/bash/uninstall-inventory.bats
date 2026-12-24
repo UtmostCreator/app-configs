@@ -35,11 +35,12 @@ STUB
     [[ "$output" != *"not-a-snapshot-dir"* ]]
 }
 
-@test "an empty snapshot directory lists nothing and still succeeds" {
+@test "an empty snapshot directory counts 0, names no snapshot and still succeeds" {
     rm -r "$DOTFILES_SNAPSHOT_ROOT"; mkdir "$DOTFILES_SNAPSHOT_ROOT"
     run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/uninstall.sh"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"Existing snapshots"* ]]
+    [[ "$output" == *"Existing snapshots in $DOTFILES_SNAPSHOT_ROOT: 0"* ]]
+    if grep -E '^ +(only|oldest|newest):' <<<"$output"; then return 1; fi
 }
 
 # apply_copy: a repo copy inside the test dir with stubbed tools.
@@ -53,12 +54,13 @@ apply_copy() {
     done
 }
 
-@test "apply: a failed home-manager uninstall is reported and exits non-zero" {
+@test "apply: a failed home-manager uninstall -> exit 1, reported, its packages listed as staying" {
     apply_copy
     run env FAIL_TOOL=home-manager PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
     [ "$status" -eq 1 ]
     [[ "$output" == *"home-manager uninstall failed"* ]]
     [[ "$output" != *"done."* ]]
+    [[ "${output#*Stays on this computer:}" == *"Home Manager's packages and files (the uninstall failed)"* ]]
 }
 
 @test "apply: never runs chezmoi forget, which deletes the repository's source files" {
@@ -143,6 +145,19 @@ repo_with_hooks() {
     [ "$(git -C "$R" config --local core.hooksPath)" = "$HOOKS" ]
 }
 
+@test "apply: no terminal and no --yes, or --yes before an unknown argument -> exit 1, nothing removed" {
+    apply_copy; real_like_hm; repo_with_hooks
+    local args
+    for args in "--apply" "--apply --yes --bogus"; do
+        run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" $args </dev/null
+        [ "$status" -eq 1 ] || { echo "$args: exit $status"; return 1; }
+        [ ! -s "$CALLS" ] || { echo "$args:"; cat "$CALLS"; return 1; }
+        [ -d "$HOOKS" ]
+        [ "$(git -C "$R" config --local core.hooksPath)" = "$HOOKS" ]
+        [[ "$args" == *bogus && "$output" == *"unknown arg: --bogus"* ]] || [[ "$output" == *"pass --yes to confirm"* ]]
+    done
+}
+
 @test "apply: ends with what stays on the computer, then the result" {
     apply_copy; repo_with_hooks
     mkdir -p "$R/home/.chezmoidata"; : >"$R/home/.chezmoidata/personal.yaml"
@@ -157,13 +172,6 @@ repo_with_hooks() {
     done
     [[ "$stays" != *"Home Manager's packages"* ]]
     [[ "${lines[${#lines[@]}-1]}" == *"done."* ]]
-}
-
-@test "apply: a failed home-manager uninstall -> its packages are listed as staying" {
-    apply_copy
-    run env FAIL_TOOL=home-manager PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
-    [ "$status" -eq 1 ]
-    [[ "${output#*Stays on this computer:}" == *"Home Manager's packages and files (the uninstall failed)"* ]]
 }
 
 @test "apply: hooks that cannot be removed -> exit 1, listed, no done" {
@@ -207,27 +215,18 @@ no_hm_path() {
     [ "${#lines[@]}" -lt 40 ]
 }
 
-@test "apply: the question names programs and configuration that exist, and what stays" {
-    apply_copy; real_like_hm; repo_with_hooks
-    apply_on_tty n
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"This will remove:"* ]]
-    [[ "$output" == *"programs:"*"Home Manager"* ]]
-    [[ "$output" == *"configuration:"*"Git hooks"* ]]
-    [[ "$output" == *"These stay: application data and settings"*"snapshots (2, not touched)"* ]]
-    [[ "$output" == *"Remove the items above? [y/N]"* ]]
-}
-
 @test "apply: parts that are not there are left out of the question" {
     apply_copy; repo_with_hooks; rm "$STUBS/home-manager"; no_hm_path
     local keep_path="$PATH"; PATH="$NOHM"
     apply_on_tty n
     PATH="$keep_path"
+    [ "$status" -eq 1 ]
     [[ "$output" == *"configuration:"* ]]
     [[ "$output" != *"programs:"* ]]
     rm -rf "$HOOKS"; git -C "$R" config --local --unset core.hooksPath
     real_like_hm
     apply_on_tty n
+    [ "$status" -eq 1 ]
     [[ "$output" == *"programs:"* ]]
     [[ "$output" != *"configuration:"* ]]
 }

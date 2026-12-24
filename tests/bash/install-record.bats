@@ -99,7 +99,7 @@ EOF
     grep -qx 'repo_dirty=unknown' "$REC"
 }
 
-@test "write: atomic: a temp file in the target dir, mv, and nothing left behind; the file is private" {
+@test "write: a first and a second write leave only the record, readable by its owner alone" {
     rec install_record_write sys-update linux-desktop home-manager "$BATS_TEST_TMPDIR/profiles/home-manager" "$REPO"
     [ "$status" -eq 0 ]
     [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = installed.meta ]
@@ -108,30 +108,40 @@ EOF
     [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = installed.meta ]
 }
 
-@test "write: a failed write warns, returns non-zero, leaves no temp file and keeps the old record" {
+@test "write: the temp file cannot be made, or cannot replace the record -> warns, returns 1, no temp file, the old record stays" {
     good_record
     cp "$REC" "$BATS_TEST_TMPDIR/before"
     chmod 500 "$APP_CONFIGS_STATE_DIR"
     rec install_record_write sys-update linux-desktop home-manager "$BATS_TEST_TMPDIR/profiles/home-manager" "$REPO"
     chmod 700 "$APP_CONFIGS_STATE_DIR"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"applied-state record"* ]]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"applied-state record: cannot write in $APP_CONFIGS_STATE_DIR"* ]]
+    [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = installed.meta ]
+    cmp "$REC" "$BATS_TEST_TMPDIR/before"
+    mkdir "$BATS_TEST_TMPDIR/bin"; printf '#!/bin/sh\nexit 1\n' >"$BATS_TEST_TMPDIR/bin/mv"; chmod +x "$BATS_TEST_TMPDIR/bin/mv"
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" rec install_record_write sys-update linux-desktop home-manager "$BATS_TEST_TMPDIR/profiles/home-manager" "$REPO"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"applied-state record: cannot replace $REC"* ]]
     [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = installed.meta ]
     cmp "$REC" "$BATS_TEST_TMPDIR/before"
 }
 
 @test "write: a generation that cannot be resolved writes nothing" {
     rec install_record_write sys-update linux-desktop home-manager "$BATS_TEST_TMPDIR/nowhere" "$REPO"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot resolve the generation"* ]]
     [ ! -e "$REC" ]
 }
 
 @test "write: a bad writer, host or kind is refused" {
-    rec install_record_write nobody linux-desktop home-manager "$BATS_TEST_TMPDIR/profiles/home-manager" "$REPO"
-    [ "$status" -ne 0 ]
-    rec install_record_write sys-update linux-desktop spaceship "$BATS_TEST_TMPDIR/profiles/home-manager" "$REPO"
-    [ "$status" -ne 0 ]
-    [ ! -e "$REC" ]
+    local case writer host kind want
+    for case in "nobody|linux-desktop|home-manager|unknown writer 'nobody'" "sys-update|linux desktop|home-manager|bad host 'linux desktop'" \
+        "sys-update||home-manager|bad host ''" "sys-update|linux-desktop|spaceship|unknown generation kind 'spaceship'"; do
+        IFS='|' read -r writer host kind want <<<"$case"
+        rec install_record_write "$writer" "$host" "$kind" "$BATS_TEST_TMPDIR/profiles/home-manager" "$REPO"
+        [ "$status" -eq 1 ] && [[ "$output" == *"$want"* ]] || { echo "$case: exit $status, $output"; return 1; }
+        [ ! -e "$REC" ]
+    done
 }
 
 @test "write: the default location is XDG_STATE_HOME/app-configs, else HOME/.local/state/app-configs" {

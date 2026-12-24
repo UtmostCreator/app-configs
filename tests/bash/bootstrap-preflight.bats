@@ -5,15 +5,18 @@
 #
 # Apply tests use scratch copies and prepend selected tool stubs to PATH.
 
-# `! cmd` in the middle of a bats test does not fail it (set -e ignores a
-# negated command), so assert absence explicitly.
-refute_grep() { if grep -q "$@"; then echo "unexpected match: $*" >&2; return 1; fi; }
-
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
     export CALLS="$BATS_TEST_TMPDIR/calls"; : >"$CALLS"
     export NIX_PATH_REFRESH=0
+    # Nothing from this computer: no selection file, and plain Linux unless a test says so.
+    export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/no-selection"
+    unset WSL_DISTRO_NAME HOST_PROFILE_DEFAULT
+    export DETECT_HOST_WSL_RUN="$BATS_TEST_TMPDIR/no-wsl-run" DETECT_HOST_WSL_INTEROP="$BATS_TEST_TMPDIR/no-wsl-interop"
+    export DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/plain-version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/plain-osrelease"
+    printf 'Linux version 6.18.33 (b@h) (gcc) #1 SMP\n' >"$DETECT_HOST_PROC_VERSION"
+    printf '6.18.33\n' >"$DETECT_HOST_OSRELEASE"
     # A caller's NIX_CONFIG (ops/ci-local.sh exports one) would enable
     # nix-command in the stub and hide whether the lib exports it itself.
     unset NIX_CONFIG
@@ -109,21 +112,21 @@ host_checks() {
     nonix_path
     run env PATH="$NONIX" USER=someone-else HOST_PROFILE=linux-desktop \
         bash "$REPO_ROOT/ops/bootstrap.sh" --dry-run
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"login user 'someone-else' does not match username '$NIX_USER'"* ]]
     [[ "$output" != *"would: nix profile install"* ]]
 }
 
 @test "without nix, the default mode of preflight_host_checks fails on a user mismatch" {
     host_checks
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL: login user 'someone-else' does not match username '$NIX_USER'"* ]]
     [[ "$output" != *"returned 0"* ]]
 }
 
 @test "without nix, fail mode fails and warn mode only warns" {
     host_checks fail
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL: login user 'someone-else' does not match"* ]]
     host_checks warn
     [ "$status" -eq 0 ]
@@ -147,7 +150,7 @@ host_checks() {
 
 @test "an unexpected preflight_host_checks mode fails closed, before any check" {
     host_checks warm
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL: preflight_host_checks: unknown mode 'warm'"* ]]
     # Also with a matching user: a typo in MODE is a caller bug, not a pass.
     nonix_path
@@ -156,7 +159,7 @@ host_checks() {
         warn() { :; }
         source "$REPO/ops/lib/preflight.sh"
         preflight_host_checks "$REPO" linux-desktop warm; echo returned 0'
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" != *"returned 0"* ]]
 }
 
@@ -166,7 +169,7 @@ host_checks() {
     run env PATH="$STUBS:$PATH" HOST_PROFILE=wsl DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" \
         DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" \
         bash "$REPO_ROOT/ops/bootstrap.sh" --dry-run
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"WSL1"* ]]
     [[ "$output" == *"wsl --set-version"* ]]
     [ ! -s "$CALLS" ]
@@ -179,7 +182,7 @@ host_checks() {
     run env PATH="$STUBS:$PATH" HOST_PROFILE=wsl DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" \
         DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" PREFLIGHT_PROC1_COMM="$BATS_TEST_TMPDIR/proc1-comm" \
         bash "$REPO_ROOT/ops/bootstrap.sh" --dry-run
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"Systemd is disabled in this WSL distro"* ]]
     [[ "$output" == *"/etc/wsl.conf"* ]]
     [ ! -s "$CALLS" ]
@@ -188,7 +191,7 @@ host_checks() {
 @test "a login user that does not match the nix username is refused" {
     run env PATH="$STUBS:$PATH" USER=someone-else HOST_PROFILE=linux-desktop \
         bash "$REPO_ROOT/ops/bootstrap.sh" --dry-run
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"someone-else"* ]]
     [[ "$output" == *"nix/vars/default.nix"* ]]
     [ ! -s "$CALLS" ]
@@ -209,17 +212,6 @@ host_checks() {
     apply
     [ "$status" -eq 0 ]
     [ -f "$FAKE/home/.chezmoidata/personal.yaml" ]
-}
-
-@test "apply switches Home Manager with -b hm-bak" {
-    apply
-    [ "$status" -eq 0 ]
-    grep -qx "home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop" "$CALLS"
-}
-
-@test "the dry-run preview of the switch carries -b hm-bak too" {
-    dry_run
-    [[ "$output" == *"home-manager switch -b hm-bak --flake $REPO_ROOT/nix#linux-desktop"* ]]
 }
 
 @test "test path guard refuses symlink escapes and accepts new files inside scratch" {

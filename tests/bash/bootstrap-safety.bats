@@ -96,7 +96,7 @@ wsl_chezmoi_stub() {
     mkdir -p "$HOME/.local/bin"
     printf 'DOTFILES_DIR="%s/gone"\n' "$BATS_TEST_TMPDIR" >"$HOME/.local/bin/sys-update"
     PATH="$STUBS:$PATH" run bash "$REPO_ROOT/nix/modules/home/scripts/codebase-memory-mcp-update.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"cannot locate the repo"* ]]
 }
 
@@ -125,12 +125,18 @@ wsl_chezmoi_stub() {
     [ "$(body repo-audit.sh)" = "$(body codebase-memory-mcp-update.sh)" ]
 }
 
-@test "MCP update unit fails loudly when chezmoi is missing" {
-    export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
+@test "MCP update unit: chezmoi missing or failing, and no wrapper -> exit 1 and 'cannot locate the repo'" {
+    local unit="$REPO_ROOT/nix/modules/home/scripts/codebase-memory-mcp-update.sh"
+    export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME" "$BATS_TEST_TMPDIR/only"
+    ln -s "$(command -v bash)" "$BATS_TEST_TMPDIR/only/bash"
+    run env PATH="$BATS_TEST_TMPDIR/only" bash "$unit"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot locate the repo"* ]]
     printf '#!/bin/sh\nexit 1\n' >"$STUBS/chezmoi"
     chmod +x "$STUBS/chezmoi"
-    PATH="$STUBS:$PATH" run bash "$REPO_ROOT/nix/modules/home/scripts/codebase-memory-mcp-update.sh"
-    [ "$status" -ne 0 ]
+    PATH="$STUBS:$PATH" run bash "$unit"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot locate the repo"* ]]
 }
 
 # ── first install (dry run on a fresh copy without personal.yaml) ───────────
@@ -253,17 +259,18 @@ bs() { # bs <args...>: non-TTY stdin
 }
 
 bs_tty() { # bs_tty <answer> <args...>: stdin and stdout on a pty
-    local answer="$1" # several answers: "y\ny"
+    # Several answers: "y\ny". "" types nothing, so a prompt nobody expects gets no answer.
+    local answer="${1:+$1\n}"
     shift
     # script(1) runs the command with $SHELL: pin bash so a login fish never
     # starts (it writes its own state into the suite HOME).
-    run env SHELL="$(command -v bash)" bash -c 'printf "%b\n" "$1" | timeout 30 script -qec "$2" /dev/null' _ "$answer" \
+    run env SHELL="$(command -v bash)" bash -c 'printf "%b" "$1" | timeout 30 script -qec "$2" /dev/null' _ "$answer" \
         "env HOME=$HOME_T PATH=$BPATH HOST_PROFILE=${BS_HOST:-linux-cli} bash $FX/ops/bootstrap.sh $*"
 }
 
 mutated() { grep -Eq '^(nix profile|nix flake|chezmoi (init|apply)|mise (trust|install)|home-manager switch|install-git-hooks|sudo [^-]|snapshot-home|unix/ssh-agent)' "$CALLS"; }
 
-@test "bootstrap dry-run is strictly read-only: plans only, creates nothing" {
+@test "bootstrap: --dry-run -> prints the plan, changes no file, calls only the preflight" {
     bs_fixture
     local before after
     before="$(find "$HOME_T" "$FX" | sort | xargs stat -c '%n %Y %s')"
@@ -272,18 +279,20 @@ mutated() { grep -Eq '^(nix profile|nix flake|chezmoi (init|apply)|mise (trust|i
     [ "$status" -eq 0 ]
     [ "$before" = "$after" ]
     if mutated; then return 1; fi
+    # Not even a read-only chezmoi call, flake check or switch preview.
+    run grep -E '^(chezmoi|nix flake|home-manager|install-git-hooks)' "$CALLS"
+    [ "$status" -eq 1 ]
     grep -q 'doctor.sh --preflight' "$CALLS"
-    [[ "$output" == *"would: chezmoi init"* ]]
-    [[ "$output" == *"would: ops/flake-check.sh $FX/nix"* ]]
-    [[ "$output" != *"bootstrap complete"* ]]
 }
 
-@test "bootstrap dry-run runs no chezmoi, flake check or switch preview" {
+@test "bootstrap: --dry-run -> names chezmoi, the flake check and the hook install, and claims no result" {
     bs_fixture
     bs --dry-run
     [ "$status" -eq 0 ]
-    run grep -Eq '^(chezmoi|nix flake|home-manager)' "$CALLS"
-    [ "$status" -eq 1 ]
+    [[ "$output" == *"would: chezmoi init"* ]]
+    [[ "$output" == *"would: ops/flake-check.sh $FX/nix"* ]]
+    [[ "$output" == *"would: bash ops/install-git-hooks.sh (then --check)"* ]]
+    [[ "$output" != *"bootstrap complete"* ]]
 }
 
 @test "bootstrap is dry-run by default and ignores the MODE env var" {
@@ -302,7 +311,7 @@ mutated() { grep -Eq '^(nix profile|nix flake|chezmoi (init|apply)|mise (trust|i
         : >"$CALLS"
         run env CI="$ci" HOME="$HOME_T" PATH="$BPATH" HOST_PROFILE=linux-cli \
             bash "$FX/ops/bootstrap.sh" --apply </dev/null
-        [ "$status" -ne 0 ]
+        [ "$status" -eq 1 ]
         [[ "$output" == *"--yes"* ]]
         if mutated; then return 1; fi
     done
@@ -347,17 +356,8 @@ STUB
     bs_fixture
     printf '#!/usr/bin/env bash\necho "install-git-hooks.sh $*" >>"%s"\n[ "${1:-}" = --check ] && exit 1\nexit 0\n' "$CALLS" >"$FX/ops/install-git-hooks.sh"
     bs --yes
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" != *"bootstrap complete"* ]]
-}
-
-@test "bootstrap dry-run only announces the git hook install" {
-    bs_fixture
-    bs --dry-run
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"would: bash ops/install-git-hooks.sh (then --check)"* ]]
-    run grep -c '^install-git-hooks' "$CALLS"
-    [ "$output" = 0 ]
 }
 
 @test "bootstrap with a local selection: preview and switch carry the override (linux)" {
@@ -405,7 +405,7 @@ STUB
 @test "bootstrap --apply on a TTY asks, and declining mutates nothing" {
     bs_fixture
     bs_tty n --apply
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"[y/N]"* ]]
     if mutated; then return 1; fi
 }
@@ -431,7 +431,7 @@ STUB
 @test "bootstrap prompts on stderr, so redirected stdout does not hide them" {
     bs_fixture
     bs_tty n --apply '>/dev/null'
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"[y/N]"* ]]
 }
 
@@ -439,8 +439,10 @@ STUB
     bs_fixture
     bs --dry-run --dry-run
     [ "$status" -eq 0 ]
+    [[ "$output" == *"[bootstrap:dry-run]"* ]]
     bs --apply --yes
     [ "$status" -eq 0 ]
+    [[ "$output" == *"bootstrap complete"* ]]
 }
 
 @test "bootstrap prefers freshly installed ~/.nix-profile/bin tools" {
@@ -460,7 +462,7 @@ STUB
 @test "bootstrap macOS apply checks sudo up front: no TTY uses sudo -n, nothing mutated" {
     bs_fixture
     STUB_FAIL="sudo -n" BS_HOST=macos bs --yes
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"needs sudo"* ]]
     grep -q '^sudo -n true' "$CALLS"
     if mutated; then return 1; fi
@@ -469,7 +471,7 @@ STUB
 @test "bootstrap macOS apply on a TTY validates sudo with sudo -v before mutating" {
     bs_fixture
     STUB_FAIL="sudo -v" BS_HOST=macos bs_tty "" --yes
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"needs sudo"* ]]
     grep -q '^sudo -v' "$CALLS"
     if mutated; then return 1; fi
@@ -478,6 +480,10 @@ STUB
 @test "bootstrap rejects unknown args and conflicting mode flags" {
     bs_fixture
     bs --bogus
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"unknown arg: --bogus"* ]]
+    # The approval comes first: nothing may start before every argument is read.
+    bs --yes --bogus
     [ "$status" -eq 1 ]
     [[ "$output" == *"unknown arg: --bogus"* ]]
     bs --yes --dry-run
@@ -501,7 +507,7 @@ STUB
 @test "bootstrap fails when chezmoi diff fails and never applies" {
     bs_fixture
     STUB_FAIL="chezmoi diff" bs --yes
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     grep -q '^chezmoi init' "$CALLS"
     run grep -q '^chezmoi apply' "$CALLS"
     [ "$status" -eq 1 ]
@@ -512,7 +518,7 @@ STUB
 @test "bootstrap fails when the switch preview fails and never switches" {
     bs_fixture
     STUB_FAIL="home-manager switch" bs --yes
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [ "$(grep -c '^home-manager switch' "$CALLS")" -eq 1 ]
     grep -q '^home-manager switch.*--dry-run' "$CALLS"
     [[ "$output" != *"bootstrap complete"* ]]
@@ -522,17 +528,17 @@ STUB
     bs_fixture
     rm "$FX/ops/doctor.sh"
     bs --dry-run
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"doctor.sh"* ]]
     bs --yes
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     if mutated; then return 1; fi
 }
 
 @test "bootstrap fails when doctor --preflight fails, before mutating" {
     bs_fixture
     STUB_FAIL="doctor.sh" bs --yes
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     if mutated; then return 1; fi
 }
 
@@ -581,7 +587,7 @@ STUB
     run env -u HOST_PROFILE HOME="$HOME_T" PATH="$BPATH" \
         DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/proc" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osr" \
         bash "$FX/ops/bootstrap.sh" --dry-run </dev/null
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *WSL1* ]]
     if mutated; then return 1; fi
 }

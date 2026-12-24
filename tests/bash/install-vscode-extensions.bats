@@ -11,7 +11,8 @@ setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     # install.sh prepends the Nix default profile to PATH; point it (and the
     # NixOS markers) at scratch paths so a host's real nix cannot shadow the stub.
-    unset NIX_CONFIG
+    unset NIX_CONFIG WSL_DISTRO_NAME
+    export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/no-selection"
     export INSTALL_NIX_DEFAULT_PROFILE="$BATS_TEST_TMPDIR/no-nix-profile" \
         INSTALL_ETC_PROFILE_D="$BATS_TEST_TMPDIR/no-profile.d" \
         INSTALL_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-nixos-marker" \

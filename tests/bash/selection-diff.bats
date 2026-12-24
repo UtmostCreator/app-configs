@@ -144,13 +144,18 @@ refute_log() {
 
 # ── the exit matrix ─────────────────────────────────────────────────────────
 
-@test "in sync: exit 0, RESULT: IN SYNC, nothing listed as pending" {
+@test "in sync: exit 0, RESULT: IN SYNC, nothing listed as pending, no directory created" {
     install_gen committed
     sd --selection-diff
     [ "$status" -eq 0 ]
     [[ "$output" == *"read-only: nothing is built, written or applied"* ]]
     [[ "$output" == *"RESULT: IN SYNC"* ]]
     [[ "$output" != *"REMOVE ("* && "$output" != *"ADD ("* && "$output" != *"CHANGE ("* ]]
+    # no state, record or selection directory is made, and no temp file stays
+    [ ! -e "$STATE" ]
+    [ ! -e "$RECDIR" ]
+    [ ! -e "$APP_CONFIGS_SELECTION_DIR" ]
+    [ -z "$(ls -A "$TMPDIR")" ]
 }
 
 @test "a package the selection adds: exit 10, ADD lists it" {
@@ -248,13 +253,17 @@ refute_log() {
     [[ "$output" == *"assessment incomplete"* ]]
     [[ "$output" != *"Packages: keep"* ]]
     sd --selection-diff --json
+    [ "$status" -eq 11 ]
+    [[ "$output" == *'"outcome": "action-required"'* ]]
+    [[ "$output" == *'"operation": "unknown"'* ]]
+    [[ "$output" == *'"unknown": 2'* ]]
     [[ "$output" == *'"installed": {"state": "unknown"'* ]]
     [[ "$output" == *'"packages": {"status": "unknown", "reason": "generation_unreadable"}'* ]]
     [[ "$output" == *'"hm_files": {"status": "unknown", "reason": "generation_unreadable"}'* ]]
     [[ "$output" == *'"keep": 0'* ]]
 }
 
-@test "chezmoi status fails: exit 11 with the source unknown" {
+@test "chezmoi status fails: exit 11, chezmoi is listed as an error with its reason" {
     install_gen committed
     export STUB_CHEZMOI_STATUS_FAIL="timeout obtaining persistent state lock"
     sd --selection-diff
@@ -308,7 +317,7 @@ mac_personal() {
     [[ "$output" == *"the profile is personal but declares no personal-only packages"* ]]
 }
 
-@test "macOS: brew fails: exit 11, the cask source is unknown" {
+@test "macOS: brew fails: exit 11, the casks are listed as an error" {
     HP=macos; with_brew
     install_gen mac-committed
     export STUB_BREW_FAIL=1
@@ -343,24 +352,6 @@ mac_personal() {
     [[ "$output" == *"MANUAL (2)"* ]]
 }
 
-@test "the declared state does not evaluate: exit 1, the Nix error on stderr, nothing on stdout" {
-    install_gen committed
-    export STUB_NIX_EVAL_FAIL=1
-    sd --selection-diff
-    [ "$status" -eq 1 ]
-    [[ "$stderr" == *"stub: evaluation failure"* ]]
-    [ -z "$output" ]
-}
-
-@test "an evaluation failure wins over a conflict and over pending changes (1 > 11 > 10)" {
-    install_gen work-nomedia
-    write_sel 'profile = "work"\n'
-    chz 'MM .zshrc\n'
-    export STUB_NIX_EVAL_FAIL=1
-    sd --selection-diff
-    [ "$status" -eq 1 ]
-}
-
 @test "an invalid selection file is an evaluation failure: exit 1, no lenient fallback" {
     install_gen committed
     write_sel 'bogus = 1\n'
@@ -393,7 +384,7 @@ SH
     rm "$STUBS/nix"
     sd --selection-diff
     [ "$status" -eq 1 ]
-    [[ "$stderr" == *"nix"* ]]
+    [[ "$stderr" == *"nix is not installed, so the declared state cannot be evaluated"* ]]
 }
 
 # ── arguments ───────────────────────────────────────────────────────────────
@@ -415,8 +406,11 @@ SH
     install_gen committed
     sd --selection-diff --yes --no-pull --verbose
     [ "$status" -eq 0 ]
+    [[ "$output" == *"RESULT: IN SYNC"* ]]
     sd -y -v --selection-diff
     [ "$status" -eq 0 ]
+    [[ "$output" == *"RESULT: IN SYNC"* ]]
+    refute_log '^(home-manager|darwin-rebuild)|^chezmoi( --source=[^ ]+)? apply( |$)'
 }
 
 @test "usage: --json alone, and rollback, --force, --gc, --allow-dirty, --skip-verify, --full-check, --no-cleanup with --selection-diff exit 2" {
@@ -463,16 +457,6 @@ SH
     after="$(tree_sum "$FAKE"; tree_sum "$STATE"; tree_sum "$APP_CONFIGS_SELECTION_DIR"; tree_sum "$RECDIR")"
     [ "$before" = "$after" ]
     [ -z "$(find "$FAKE" "$BATS_TEST_TMPDIR" -maxdepth 2 -name 'result*' -type l)" ]
-    [ -z "$(ls -A "$TMPDIR")" ]
-}
-
-@test "read-only: no state, record or selection directory is created when none existed" {
-    install_gen committed
-    sd --selection-diff
-    [ "$status" -eq 0 ]
-    [ ! -e "$STATE" ]
-    [ ! -e "$RECDIR" ]
-    [ ! -e "$APP_CONFIGS_SELECTION_DIR" ]
     [ -z "$(ls -A "$TMPDIR")" ]
 }
 
@@ -559,6 +543,7 @@ last_run() { # last_run <meta text>
     last_run 'run_id=r1\nstatus=done\nexit_code=0\n'
     sd --selection-diff
     [ "$status" -eq 0 ]
+    [[ "$output" == *"RESULT: IN SYNC"* ]]
 }
 
 # ── output shape ────────────────────────────────────────────────────────────
@@ -596,7 +581,7 @@ last_run() { # last_run <meta text>
 
 # ── --json ──────────────────────────────────────────────────────────────────
 
-@test "--json: stdout is exactly the golden envelope, for a path with a space, a quote and a backslash" {
+@test "--json: stdout is exactly the golden envelope (keys in order, entries sorted), for a path with a space, a quote and a backslash" {
     install_gen work
     export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/sel dir \"q\" back\\slash"
     write_sel 'profile = "work"\n\n[groups]\nmedia = false\n'
@@ -605,17 +590,8 @@ last_run() { # last_run <meta text>
     [ "$status" -eq 10 ]
     printf '%s\n' "${output//"$BATS_TEST_TMPDIR"/@TMP@}" >"$BATS_TEST_TMPDIR/actual.json"
     diff "$BATS_TEST_DIRNAME/fixtures/selection-diff/expected.json" "$BATS_TEST_TMPDIR/actual.json"
-}
-
-@test "--json: stdout holds only JSON, diagnostics go to stderr, and it parses" {
-    command -v python3 >/dev/null || skip "python3 not installed"
-    install_gen work
-    write_sel 'profile = "work"\n\n[groups]\nmedia = false\n'
-    sd --selection-diff --json
-    [ "$status" -eq 10 ]
-    [[ "$stderr" == *"evaluating"* ]]
-    [[ "$output" == "{"* && "$output" == *"}" ]]
-    printf '%s' "$output" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); assert d["exit_code"]==10 and d["outcome"]=="changes-pending" and d["applied"] is False and d["check"] is True'
+    [[ "$stderr" == *"evaluating"* ]]   # progress is not on stdout
+    if command -v python3 >/dev/null; then printf '%s' "$output" | python3 -I -c 'import json, sys; json.load(sys.stdin)'; fi
 }
 
 @test "--json: a control character in a name is escaped and the envelope still parses" {
@@ -628,17 +604,6 @@ last_run() { # last_run <meta text>
     printf '%s' "$output" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); assert d["entries"][0]["name"] == "a\x01b\x1fc\"d\\e", d["entries"][0]["name"]'
 }
 
-@test "--json: key order is stable and entries are sorted" {
-    install_gen work
-    write_sel 'profile = "work"\n\n[groups]\nmedia = false\n'
-    chz ' A z\n A a\n'
-    sd --selection-diff --json
-    local keys
-    keys="$(printf '%s\n' "$output" | grep -oE '^  "[a-z_]+"' | tr -d ' "' | tr '\n' ' ')"
-    [ "$keys" = "schema_version command check applied outcome exit_code host repo selection applied_selection installed record causes complete checks counts entries limitations notes " ]
-    [ "$(printf '%s\n' "$output" | grep -o '"name": "[^"]*"' | head -n2 | tr '\n' ' ')" = '"name": "a" "name": "z" ' ]
-}
-
 @test "--json: unchanged items appear only as counts" {
     install_gen committed
     sd --selection-diff --json
@@ -646,16 +611,6 @@ last_run() { # last_run <meta text>
     [[ "$output" == *'"entries": []'* ]]
     [[ "$output" == *'"outcome": "in-sync"'* ]]
     [[ "$output" == *'"keep": '[1-9]* ]]
-}
-
-@test "--json: unknown sources are entries, not zero counts" {
-    install_gen committed
-    export STUB_NIX_STORE_FAIL=1
-    sd --selection-diff --json
-    [ "$status" -eq 11 ]
-    [[ "$output" == *'"outcome": "action-required"'* ]]
-    [[ "$output" == *'"operation": "unknown"'* ]]
-    [[ "$output" == *'"unknown": 2'* ]]
 }
 
 # ── fail closed, tab-safe, failed envelope ──────────────────────────────────
@@ -695,9 +650,12 @@ last_run() { # last_run <meta text>
     printf '%s' "$output" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); e=d["entries"][0]; assert e["name"] == "a\\tb" and e["by_apply"] is True and e["operation"] == "add", e'
 }
 
-@test "--json: an early failure prints a minimal failed envelope, and the human output stays empty" {
+@test "the declared state does not evaluate -> exit 1 also with a conflict and pending changes, a minimal --json envelope, no human output" {
     command -v python3 >/dev/null || skip "python3 not installed"
-    install_gen committed
+    # a conflict and a pending change are there too: 1 > 11 > 10
+    install_gen work-nomedia
+    write_sel 'profile = "work"\n'
+    chz 'MM .zshrc\n'
     export STUB_NIX_EVAL_FAIL=1
     sd --selection-diff --json
     [ "$status" -eq 1 ]
@@ -705,6 +663,7 @@ last_run() { # last_run <meta text>
     printf '%s' "$output" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); assert d == {"schema_version": 1, "command": "selection-diff", "check": True, "applied": False, "outcome": "failed", "exit_code": 1, "error": d["error"]} and d["error"], d'
     sd --selection-diff
     [ "$status" -eq 1 ]
+    [[ "$stderr" == *"stub: evaluation failure"* ]]
     [ -z "$output" ]
 }
 
@@ -880,13 +839,17 @@ rec_env() { export APP_CONFIGS_STATE_DIR="$RECDIR"; }
     [[ "$output" != *"Limitations"*"applied-state record is"* ]]
 }
 
-@test "record ok: a repo that moved since is a cause" {
+@test "record ok: a new commit since the last apply is a cause" {
     real_git
     rec_env
     install_gen committed
     write_record
-    printf 'more\n' >>"$FAKE/nix/vars/default.nix"
+    # a new commit: both sides are clean, only the revision differs
+    printf '# more\n' >>"$FAKE/nix/vars/default.nix"
+    "$REAL_GIT" -C "$FAKE" -c user.name=t -c user.email=t@e.t -c commit.gpgsign=false commit -qam more
     sd --selection-diff --json
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'", "dirty": "no"}'* ]]
     [[ "$output" == *'"repo_changed": "yes"'* ]]
 }
 

@@ -20,6 +20,10 @@ setup() {
     # Isolate from the host: no inherited WSL env or WSL filesystem markers.
     unset WSL_DISTRO_NAME
     export DETECT_HOST_WSL_RUN="$BATS_TEST_TMPDIR/no-wsl-run" DETECT_HOST_WSL_INTEROP="$BATS_TEST_TMPDIR/no-wsl-interop"
+    # A plain Linux kernel unless a test writes another one.
+    export DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/plain-version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/plain-osrelease"
+    printf 'Linux version 6.18.33 (b@h) (gcc) #1 SMP\n' >"$DETECT_HOST_PROC_VERSION"
+    printf '6.18.33\n' >"$DETECT_HOST_OSRELEASE"
     # The WSL preflight reads PID 1's name: systemd is on unless a test says so.
     export PREFLIGHT_PROC1_COMM="$BATS_TEST_TMPDIR/proc1-comm"; printf 'systemd\n' >"$PREFLIGHT_PROC1_COMM"
     # install.sh asks Nix for the username; the test never runs the real nix.
@@ -38,36 +42,19 @@ setup() {
     export PATH="$STUBS:$PATH"
 }
 
-@test "mismatched user fails before anything is installed" {
-    run env USER=someone-else DRY_RUN=1 HOST_PROFILE=wsl bash "$REPO_ROOT/ops/install.sh"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"someone-else"* ]]
-    [[ "$output" == *"nix/vars/default.nix"* ]]
-    [[ "$output" != *"── Nix ──"* ]]
-}
-
-@test "matching user passes the username check" {
-    expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
-    run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl bash "$REPO_ROOT/ops/install.sh"
-    # A crash would also print no "does not match": require a real dry run.
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"Mode:  dry-run"* ]]
-    [[ "$output" != *"does not match"* ]]
-}
-
 @test "WSL1 kernel is refused with the conversion command" {
     printf 'Linux version 4.4.0-19041-Microsoft (Microsoft@Microsoft.com) (gcc version 5.4.0) #1237-Microsoft\n' \
         >"$BATS_TEST_TMPDIR/version"
     expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
     run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl \
         DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" bash "$REPO_ROOT/ops/install.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"WSL1"* ]]
     [[ "$output" == *"wsl --set-version"* ]]
     [[ "$output" != *"── Nix ──"* ]]
 }
 
-@test "WSL2 kernel passes the WSL version check" {
+@test "a WSL2 kernel and the matching login user pass the preflight" {
     printf 'Linux version 6.6.87.2-microsoft-standard-WSL2 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
     expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
     run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl \
@@ -75,6 +62,7 @@ setup() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"Mode:  dry-run"* ]]
     [[ "$output" != *"WSL1"* ]]
+    [[ "$output" != *"does not match"* ]]   # the login user is the one in nix/vars/default.nix
 }
 
 @test "WSL2 without systemd is refused with the wsl.conf fix, before Nix" {
@@ -83,7 +71,7 @@ setup() {
     expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
     run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl \
         DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" bash "$REPO_ROOT/ops/install.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"Systemd is disabled in this WSL distro"* ]]
     [[ "$output" == *"/etc/wsl.conf"* ]]
     [[ "$output" == *"wsl --shutdown"* ]]
@@ -103,15 +91,9 @@ setup() {
 @test "--dry-run is honoured (sys-install passes its args through)" {
     expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
     run env -u DRY_RUN USER="$expected" HOST_PROFILE=wsl bash "$REPO_ROOT/ops/install.sh" --dry-run
+    [ "$status" -eq 0 ]
     [[ "$output" == *"Mode:  dry-run"* ]]
     [[ "$output" == *"[install:dry-run] would run"* ]]
-}
-
-@test "--help prints usage and changes nothing" {
-    run bash "$REPO_ROOT/ops/install.sh" --help
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"Usage:"* ]]
-    [[ "$output" != *"Preflight"* ]]
 }
 
 @test "unknown arguments stop before anything runs" {
@@ -173,7 +155,10 @@ case \"\$1\" in
   profile)
     # \`nix profile install\` makes every <tool>.pending stub appear as <tool>.
     for f in \"\$STUBS\"/*.pending; do [ ! -e \"\$f\" ] || mv \"\$f\" \"\${f%.pending}\"; done ;;
-  flake) [ -z \"\${NIX_STUB_SLEEP:-}\" ] || sleep \"\$NIX_STUB_SLEEP\"
+  flake)
+    # Runs until the heartbeat is in the install's stderr (at most 15 s).
+    i=0; while [ -n \"\${NIX_STUB_HEARTBEAT_IN:-}\" ] && [ \$i -lt 150 ] \\
+      && ! grep -q 'still running' \"\$NIX_STUB_HEARTBEAT_IN\"; do sleep 0.1; i=\$((i + 1)); done
     [ -z \"\${NIX_STUB_FLAKE_FAIL:-}\" ] || exit \"\$NIX_STUB_FLAKE_FAIL\" ;;
   --version) echo \"\${NIX_STUB_VERSION:-nix (stub) 0}\" ;;
   --extra-experimental-features) echo 'Version: 2.34.5' ;;
@@ -192,38 +177,25 @@ make_repo() {
     cp -R "$REPO_ROOT/ops/lib" "$FAKE/ops/lib"
     printf '{\n  username = "%s";\n}\n' "${2:-utmostcreator}" >"$FAKE/nix/vars/default.nix"
     : >"$FAKE/home/.chezmoidata/personal.yaml"
-    for tool in chezmoi home-manager mise; do stub_tool "$tool"; done
+    for tool in chezmoi home-manager mise lefthook; do stub_tool "$tool"; done
     # The hook installer is a stub that records how it was called: its own
     # behaviour is tested in githooks.bats.
-    stub "$STUBS/lefthook" 'exit 0'
     stub "$FAKE/ops/install-git-hooks.sh" "printf 'argv=%s script=%s\n' \"\$*\" \"\$0\" >>'$LOG'"
     for s in snapshot-home doctor; do stub "$FAKE/ops/$s.sh" 'exit 0'; done
     stub "$FAKE/ops/detect-timezone.sh" 'echo Europe/London'
 }
 
-@test "username mismatch message names the value from nix/vars/default.nix" {
+@test "a login user that does not match nix/vars/default.nix stops before the Nix step, naming both users" {
     make_repo repo zed-user
     run env USER=someone-else DRY_RUN=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 1 ]
     [[ "$output" == *"login user 'someone-else' does not match username 'zed-user' in nix/vars/default.nix"* ]]
     [[ "$output" == *"Log in as 'zed-user'"* ]]
     [[ "$output" != *"utmostcreator"* ]]
+    [[ "$output" != *"── Nix ──"* ]]   # before anything is installed
 }
 
-@test "the hook installer then --check run once each in a repo path with spaces and an apostrophe" {
-    make_repo "it's a repo"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    echo "$output"
-    [ "$status" -eq 0 ]
-    [ "$(wc -l <"$LOG")" -eq 2 ]
-    [ "$(sed -n 1p "$LOG")" = "argv= script=$FAKE/ops/install-git-hooks.sh" ]
-    [ "$(sed -n 2p "$LOG")" = "argv=--check script=$FAKE/ops/install-git-hooks.sh" ]
-    # lefthook install is never used (T-0051).
-    run grep -E '^[^#]*lefthook install' "$REPO_ROOT/ops/install.sh"
-    [ "$status" -eq 1 ]
-}
-
-@test "a crafted repo path cannot inject commands into the git hooks step" {
+@test "git hooks step: a repo path with a space, quotes and a command -> the installer and --check run once each, nothing is injected" {
     mkdir -p "$BATS_TEST_TMPDIR/work"
     make_repo "x';touch pwned-marker;'"
     cd "$BATS_TEST_TMPDIR/work"
@@ -234,13 +206,17 @@ make_repo() {
     [ "$(wc -l <"$LOG")" -eq 2 ]
     [ "$(sed -n 1p "$LOG")" = "argv= script=$FAKE/ops/install-git-hooks.sh" ]
     [ "$(sed -n 2p "$LOG")" = "argv=--check script=$FAKE/ops/install-git-hooks.sh" ]
+    # lefthook install is never used (T-0051).
+    if grep -q '^lefthook .*args=install' "$STUB_LOG"; then return 1; fi
 }
 
 @test "a failing --check fails the install" {
     make_repo repo
     stub "$FAKE/ops/install-git-hooks.sh" '[ "${1:-}" = --check ] && exit 1; exit 0'
     run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"[install:error] command failed (exit 1): bash $FAKE/ops/install-git-hooks.sh --check"* ]]
+    [[ "$output" != *"Install complete"* ]]
 }
 
 @test "dry-run does not invoke the hook installer" {
@@ -283,11 +259,11 @@ make_repo() {
 
 # ── username comes from nix eval ────────────────────────────────────────────
 
-@test "a failing nix eval of the username is an error, not a skipped check" {
+@test "a failing nix eval of the username is an error with Nix's own reason, not a skipped check" {
     make_repo repo
     run env USER=utmostcreator NIX_STUB_EVAL_FAIL=1 DRY_RUN=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"[install:error] cannot read username from nix/vars/default.nix"* ]]
+    [[ "$output" == *"[install:error] cannot read username from nix/vars/default.nix"*"stub eval failure"* ]]
     [[ "$output" != *"── Nix ──"* ]]
 }
 
@@ -314,7 +290,7 @@ make_repo() {
     make_repo repo
     stub "$FAKE/ops/snapshot-home.sh" 'echo "snapshot boom" >&2; exit 1'
     run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"[install:error]"*"snapshot-home.sh"* ]]
     ! grep -q 'args=.* apply' "$STUB_LOG"
 }
@@ -370,7 +346,7 @@ real_chezmoi() {
     make_repo repo
     rm "$FAKE/ops/snapshot-home.sh"
     run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"[install:error] ops/snapshot-home.sh missing"* ]]
     ! grep -q 'args=.* apply' "$STUB_LOG"
 }
@@ -421,7 +397,6 @@ restricted_path() {
 
 @test "only the missing base tools are installed" {
     make_repo repo
-    stub "$STUBS/lefthook" 'exit 0'
     mv "$STUBS/mise" "$STUBS/mise.pending"
     restricted_path
     run env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
@@ -434,11 +409,13 @@ restricted_path() {
 
 @test "home-manager is never profile-installed (Home Manager ships it; a copy collides with the first switch)" {
     make_repo repo
-    stub "$STUBS/lefthook" 'exit 0'
     mv "$STUBS/home-manager" "$STUBS/home-manager.pending"
     restricted_path
     run env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     echo "$output"
+    [ "$status" -eq 0 ]
+    # the first switch runs the locked package instead
+    grep -q "args=run --no-update-lock-file --no-write-lock-file path:$FAKE/nix#home-manager -- switch " "$STUB_LOG"
     if grep -q 'profile install.*home-manager' "$STUB_LOG"; then return 1; fi
 }
 
@@ -491,22 +468,28 @@ EOF
     NONIXOS="INSTALL_NIXOS_MARKER=$BATS_TEST_TMPDIR/none INSTALL_OS_RELEASE=$BATS_TEST_TMPDIR/none"
 }
 
-@test "a failed Nix installer download stops the install before the installer runs" {
+@test "a failed Nix installer download stops before the installer runs and leaves no temp file" {
     no_nix_host
-    run env $NONIXOS USER=utmostcreator STUB_FAIL_CURL=22 PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    T="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$T"
+    run env $NONIXOS USER=utmostcreator TMPDIR="$T" STUB_FAIL_CURL=22 PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 22 ]
     [[ "$output" == *"[install:error] command failed (exit 22): bootstrap_install_nix"* ]]
     [[ "$output" != *"nix still not on PATH"* ]]
+    grep -q "^curl $T/" "$STUB_LOG"
+    [ -z "$(ls -A "$T")" ]
     ! grep -q '^installer' "$STUB_LOG"
 }
 
-@test "the downloaded Nix installer is run as a file, then the install continues" {
+@test "the downloaded Nix installer is run as a file and removed, then the install continues" {
     no_nix_host
-    run env $NONIXOS USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    T="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$T"
+    run env $NONIXOS USER=utmostcreator TMPDIR="$T" PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     echo "$output"
     [ "$status" -eq 0 ]
     grep -q '^installer install --no-confirm$' "$STUB_LOG"
     [[ "$output" != *"| sh"* ]]
+    grep -q "^curl $T/" "$STUB_LOG"
+    [ -z "$(ls -A "$T")" ]
 }
 
 @test "dry-run without Nix shows the download step and defers the user check" {
@@ -522,12 +505,14 @@ EOF
 
 # ── NixOS system-layer advisory ─────────────────────────────────────────────
 
-# nixos_host: install.sh believes it runs on NixOS; systemctl reports
-# nix-optimise.timer active and nix-gc.timer active only when STUB_GC_ACTIVE is set.
+# nixos_host: install.sh believes it runs on NixOS with fish as the login shell
+# (STUB_LOGIN_SHELL) and Europe/London; systemctl reports nix-optimise.timer
+# active and nix-gc.timer active only when STUB_GC_ACTIVE is set.
 nixos_host() {
     make_repo repo
     : >"$BATS_TEST_TMPDIR/NIXOS"
     NIXOS="INSTALL_NIXOS_MARKER=$BATS_TEST_TMPDIR/NIXOS"
+    stub "$STUBS/getent" 'echo "u:x:1000:100::/home/u:${STUB_LOGIN_SHELL:-/run/current-system/sw/bin/fish}"'
     stub "$STUBS/systemctl" '[ "$1" = is-active ] || exit 0
 case "$2" in
   nix-gc.timer) [ -n "${STUB_GC_ACTIVE:-}" ] ;;
@@ -536,26 +521,28 @@ case "$2" in
 esac'
 }
 
-@test "the NixOS advisory never suggests adding the user to trusted-users" {
+@test "NixOS advisory: only nix-optimise.timer active -> the GC warning and the sys-setup command, no trusted-users" {
     nixos_host
     run env $NIXOS USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 0 ]
     [[ "$output" == *"NixOS system layer"* ]]
+    [[ "$output" == *"nix-gc.timer is not active"* ]]
+    [[ "$output" == *"sudo bash $FAKE/ops/system-setup.sh --apply"* ]]
     [[ "$output" != *"trusted-users"* ]]
 }
 
-@test "nix-optimise.timer alone does not satisfy the GC timer check" {
+@test "NixOS advisory: fish, GC timer and time zone in place -> already active; another login shell -> a rebuild" {
     nixos_host
-    run env $NIXOS USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"nix-gc.timer is not active"* ]]
-}
-
-@test "an active nix-gc.timer passes the GC timer check" {
-    nixos_host
+    helpers_present
     run env $NIXOS USER=utmostcreator STUB_GC_ACTIVE=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"System layer already active"* ]]
+    [[ "$output" == *"Install complete"* ]]
     [[ "$output" != *"nix-gc.timer is not active"* ]]
+    run env $NIXOS USER=utmostcreator STUB_GC_ACTIVE=1 STUB_LOGIN_SHELL=/bin/bash HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"fish is not yet the system login shell (now: /bin/bash)"* ]]
+    [[ "$output" == *"degraded: system layer"* ]]
 }
 
 # ── OS gating and the completion message ────────────────────────────────────
@@ -573,6 +560,7 @@ helpers_present() {
     helpers_present
     run env USER=utmostcreator DRY_RUN=1 HOST_PROFILE=macos bash "$FAKE/ops/install.sh"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"skipped (Linux-only helper; host is macOS)"* ]]
     [[ "$output" != *"syncthing-obsidian-stignore"* ]]
 }
 
@@ -647,13 +635,6 @@ helpers_present() {
     grep -q '^nix .*nixcfg=\[extra-experimental-features = nix-command flakes\] args=eval ' "$STUB_LOG"
 }
 
-@test "a failing username eval keeps the reason from nix in the error" {
-    make_repo repo
-    run env USER=utmostcreator NIX_STUB_EVAL_FAIL=1 DRY_RUN=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"cannot read username from nix/vars/default.nix"*"stub eval failure"* ]]
-}
-
 @test "without Nix a mismatched login user is warned about before personal.yaml is seeded" {
     no_nix_host
     rm "$FAKE/home/.chezmoidata/personal.yaml"
@@ -703,27 +684,6 @@ helpers_present() {
     run env USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh"
     [ "$status" -eq 0 ]
     grep -q "^sudo cwd=.* args=darwin-rebuild switch --flake $FAKE/nix#macos --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
-}
-
-@test "linux with a local selection: the Home Manager switch carries the override" {
-    make_repo repo
-    export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/sel"
-    mkdir -p "$APP_CONFIGS_SELECTION_DIR"; printf 'profile = "work"\n' >"$APP_CONFIGS_SELECTION_DIR/selection.toml"
-    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -eq 0 ]
-    grep -q "^home-manager cwd=.* args=switch -b hm-bak --flake $FAKE/nix#linux-cli --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
-    # a dry run prints the same command line and prompts for nothing
-    run env USER=utmostcreator DRY_RUN=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" </dev/null
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"home-manager switch -b hm-bak --flake $FAKE/nix#linux-cli --override-input selection path:$APP_CONFIGS_SELECTION_DIR"* ]]
-}
-
-@test "linux without a local selection: the Home Manager switch line is unchanged" {
-    make_repo repo
-    export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/none"
-    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -eq 0 ]
-    grep -q "^home-manager cwd=.* args=switch -b hm-bak --flake $FAKE/nix#linux-cli\$" "$STUB_LOG"
 }
 
 @test "macOS without usable sudo stops before anything is installed or changed" {
@@ -785,24 +745,6 @@ helpers_present() {
     [ -z "$(ls -A "$T")" ]
 }
 
-@test "the Nix installer temp file is removed on success" {
-    no_nix_host
-    T="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$T"
-    run env $NONIXOS USER=utmostcreator TMPDIR="$T" PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -eq 0 ]
-    grep -q "^curl $T/" "$STUB_LOG"
-    [ -z "$(ls -A "$T")" ]
-}
-
-@test "the Nix installer temp file is removed when the download fails" {
-    no_nix_host
-    T="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$T"
-    run env $NONIXOS USER=utmostcreator TMPDIR="$T" STUB_FAIL_CURL=22 PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -eq 22 ]
-    grep -q "^curl $T/" "$STUB_LOG"
-    [ -z "$(ls -A "$T")" ]
-}
-
 @test "the bats HOME guard rejects a path that climbs out with .." {
     make_repo repo
     run env -u DRY_RUN HOME="$BATS_TEST_TMPDIR/home/../../outside-$$" USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
@@ -810,23 +752,28 @@ helpers_present() {
     [ ! -e "$LOG" ]
 }
 
-@test "--help documents the degraded summary and every exit code" {
+@test "install.sh --help -> every option, exit code and the degraded summary, and no install step" {
     run bash "$REPO_ROOT/ops/install.sh" --help
     [ "$status" -eq 0 ]
-    [[ "$output" == *"degraded"* ]]
-    [[ "$output" == *"1 "*"required-step failure"* ]]
-    [[ "$output" == *"2 "*"bad argument"* ]]
-    [[ "$output" == *"3 "*"bats"* ]]
-    [[ "$output" == *"sudo"* ]]
+    [[ "$output" != *"Preflight"* ]]
+    local want
+    for want in "Usage:" --profile --reconfigure "--host linux-cli" "linux-desktop or" "--host-file" degraded sudo \
+        "1 *required-step failure" "2 *bad argument" "3 *bats"; do
+        [[ "$output" == *$want* ]] || { echo "missing from --help: $want"; return 1; }
+    done
 }
 
 @test "a slow step announces itself, heartbeats on stderr, and leaves plain output and no ticker (non-TTY)" {
     make_repo repo
-    stub "$STUBS/lefthook" 'exit 0'
     restricted_path
-    run --separate-stderr env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli WAIT_HEARTBEAT_SECS=1 \
-        NIX_STUB_SLEEP=3 WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" </dev/null
+    local err="$BATS_TEST_TMPDIR/stderr" stderr
+    slow_install() {
+        env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli WAIT_HEARTBEAT_SECS=1 NIX_STUB_HEARTBEAT_IN="$err" \
+            WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" </dev/null 2>"$err"
+    }
+    run slow_install
     [ "$status" -eq 0 ]
+    stderr="$(cat "$err")"
     [[ "$stderr" == *"[wait] flake check:"*"starting, expected"* ]]
     [[ "$stderr" == *"[wait] flake check:"*"still running"* ]]
     [[ "$stderr" == *"[wait] flake check:"*"done in"*"(exit 0)"* ]]
@@ -836,14 +783,13 @@ helpers_present() {
     if kill -0 "$(cat "$BATS_TEST_TMPDIR/tick.pid")" 2>/dev/null; then return 1; fi
 }
 
-@test "a failing slow step still ends with the install error line and no ticker" {
+@test "a failing step run under wait_run still ends with the install error line and no ticker" {
     make_repo repo
-    stub "$STUBS/lefthook" 'exit 0'
     restricted_path
-    run --separate-stderr env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli WAIT_HEARTBEAT_SECS=1 \
-        NIX_STUB_SLEEP=2 NIX_STUB_FLAKE_FAIL=3 WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" </dev/null
+    run --separate-stderr env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli \
+        NIX_STUB_FLAKE_FAIL=3 WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" </dev/null
     [ "$status" -eq 3 ]
-    [[ "$stderr" == *"(exit 3)"* ]]
+    [[ "$stderr" == *"[wait] flake check:"*"(exit 3)"* ]]
     [[ "$stderr" == *"[install:error] command failed (exit 3): bash $FAKE/ops/flake-check.sh"* ]]
     if kill -0 "$(cat "$BATS_TEST_TMPDIR/tick.pid")" 2>/dev/null; then return 1; fi
 }

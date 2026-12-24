@@ -3,7 +3,8 @@
 # files and the myConfig.groups option, checked from the evaluated flake. A
 # fixture directory stands in for the local selection and is passed the way the
 # scripts will pass it: --override-input selection path:<dir>. Nothing is built
-# or activated.
+# or activated. The pure Bash side (which directory, which arguments) is tested
+# in hm-switch.bats, without Nix.
 
 bats_require_minimum_version 1.5.0
 
@@ -61,6 +62,7 @@ setup_file() {
     # 2,000 MB of free memory (one eval was seen at almost 1 GB, still growing), or
     # SELECTION_EVAL_JOBS when set.
     local h k f began=$SECONDS
+    sha256sum <"$REPO_ROOT/nix/flake.lock" >"$BATS_FILE_TMPDIR/flake.lock.sha256"
     SEL_EVAL_JOBS="$(bg_cap 8 "${SELECTION_EVAL_JOBS:-}" 2000)"
     for h in linux-cli linux-desktop; do
         record_bg "drv-default-$h" "err-drv-default-$h" drv "$h" default
@@ -178,11 +180,6 @@ recorded() {
     printf '%s' "$v"
 }
 
-@test "the committed selection file exists and is empty (no selection)" {
-    [ -f "$REPO_ROOT/nix/selection/selection.toml" ]
-    [ ! -s "$REPO_ROOT/nix/selection/selection.toml" ]
-}
-
 @test "each profile file is named for a profile and lists exactly the declared groups" {
     run --separate-stderr nix eval --json --impure --expr '
       let
@@ -201,21 +198,6 @@ recorded() {
     [ "$status" -eq 0 ]
 }
 
-@test "empty selection file via override: identical drvPath to no override" {
-    [ -n "$(recorded default-linux-cli)" ]
-    [ "$(recorded empty-linux-cli)" = "$(recorded default-linux-cli)" ]
-}
-
-@test "all-on fixture (work): same drvPath as the default on linux-cli" {
-    [ -n "$(recorded default-linux-cli)" ]
-    [ "$(recorded all-on-work-linux-cli)" = "$(recorded default-linux-cli)" ]
-}
-
-@test "all-on fixture (personal): same drvPath as the default on linux-desktop" {
-    [ -n "$(recorded default-linux-desktop)" ]
-    [ "$(recorded all-on-personal-linux-desktop)" = "$(recorded default-linux-desktop)" ]
-}
-
 @test "a selection profile overrides the host profile" {
     run --separate-stderr hmjson linux-desktop profile-only-personal myConfig.profile
     [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
@@ -225,54 +207,14 @@ recorded() {
     [ "$output" = '"work"' ]
 }
 
-@test "group deltas override the profile defaults" {
-    run --separate-stderr hmjson linux-cli media-go-off myConfig.groups
-    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
-    run jq -e '. == {go: false, macInput: true, media: false, security: true}' <<<"$output"
-    [ "$status" -eq 0 ]
-}
-
-@test "an unknown group fails evaluation and names the key" {
-    run hmjson linux-cli unknown-group myConfig.groups
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"unknown group 'bogus'"* ]]
-}
-
-@test "an unknown profile fails evaluation and names the key" {
-    run hmjson linux-cli unknown-profile myConfig.groups
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"unknown profile 'nope'"* ]]
-}
-
-@test "an unknown top-level key fails evaluation and names the key" {
-    run hmjson linux-cli bare-group-key myConfig.groups
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"unknown key 'media'"* ]]
-    run hmjson linux-cli typo-profile-key myConfig.groups
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"unknown key 'profle'"* ]]
-}
-
-@test "groups without a profile fail evaluation and name the key" {
-    run hmjson linux-cli groups-without-profile myConfig.groups
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"'profile' is missing"* ]]
-}
-
 # Package names (pname) each group gates. Keep in step with the lib.optionals
 # blocks in nix/modules/home/cli.nix and dev.nix.
 MEDIA='["ffmpeg","imagemagick","viu","yt-dlp"]'
 SECURITY='["osv-scanner","trivy"]'
 GO='["delve","go","go-arch-lint","gofumpt","golangci-lint","gopls","goreleaser","gotestsum","gotools","govulncheck","gremlins","mockgen"]'
 
+# pk <fixture>: the recorded linux-cli packages.
 pk() { cat "$BATS_FILE_TMPDIR/pkgs-$1.json"; }
-
-@test "default packages include every gated package" {
-    [ -s "$BATS_FILE_TMPDIR/pkgs-default.json" ] || { cat "$BATS_FILE_TMPDIR/err-pkgs-default" >&2; return 1; }
-    run jq -e --argjson g "$MEDIA" --argjson s "$SECURITY" --argjson o "$GO" \
-        '($g + $s + $o) - . == []' "$BATS_FILE_TMPDIR/pkgs-default.json"
-    [ "$status" -eq 0 ]
-}
 
 # Owner decisions 2026-12-22: ADR-0026 (Android Studio), ADR-0031 (Bruno) and
 # T-0089 (LocalSend, Granola). Double Commander stays on both until a stronger
@@ -321,14 +263,6 @@ pk() { cat "$BATS_FILE_TMPDIR/pkgs-$1.json"; }
     [ "$status" -eq 0 ]
 }
 
-@test "media=false and go=false: ffmpeg and go are gone, core tools stay" {
-    [ -s "$BATS_FILE_TMPDIR/pkgs-media-go-off.json" ]
-    run jq -e '((["ffmpeg","go"] - . == ["ffmpeg","go"])
-         and (["fish","ripgrep","fd","jq","git"] - . == [])
-         and (["trivy","osv-scanner"] - . == []))' "$BATS_FILE_TMPDIR/pkgs-media-go-off.json"
-    [ "$status" -eq 0 ]
-}
-
 @test "media=false and go=false remove exactly the media and go packages" {
     run jq -e --slurpfile off "$BATS_FILE_TMPDIR/pkgs-media-go-off.json" \
         --argjson g "$MEDIA" --argjson o "$GO" \
@@ -349,18 +283,13 @@ pk() { cat "$BATS_FILE_TMPDIR/pkgs-$1.json"; }
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
-@test "an evaluation with a local selection leaves nix/flake.lock byte-identical" {
-    local before after
-    before="$(sha256sum "$REPO_ROOT/nix/flake.lock")"
-    run hmjson linux-cli media-go-off myConfig.groups
-    [ "$status" -eq 0 ]
-    run hmjson linux-cli all-on-work myConfig.profile
-    [ "$status" -eq 0 ]
-    after="$(sha256sum "$REPO_ROOT/nix/flake.lock")"
-    [ "$before" = "$after" ]
+@test "the evaluations with a selection left nix/flake.lock byte-identical" {
+    # setup_file took the hash before its evaluations, most of which override the selection.
+    [ -s "$BATS_FILE_TMPDIR/pkgs-media-go-off.json" ]
+    [ "$(cat "$BATS_FILE_TMPDIR/flake.lock.sha256")" = "$(sha256sum <"$REPO_ROOT/nix/flake.lock")" ]
 }
 
-@test "a selection directory with a space, ? and # in its path works with a real --override-input" {
+@test "group choices override the profile defaults, from a directory with a space, ? and # in its path" {
     local dir="$BATS_TEST_TMPDIR/my sel?x#y%z"
     mkdir -p "$dir"
     cp "$BATS_TEST_DIRNAME/fixtures/selection/media-go-off/selection.toml" "$dir/"
@@ -396,7 +325,7 @@ validate_fixture() {
 
 @test "selection_validate rejects each invalid fixture and shows the line that names the key" {
     local case_ fixture expect
-    for case_ in "unknown-group|unknown group 'bogus'" "unknown-profile|unknown profile" \
+    for case_ in "unknown-group|unknown group 'bogus'" "unknown-profile|unknown profile 'nope'" \
         "groups-without-profile|'profile' is missing" "typo-profile-key|unknown key 'profle'" \
         "bare-group-key|unknown key 'media'"; do
         fixture="${case_%%|*}"
@@ -458,27 +387,19 @@ validate_fixture() {
 
 # ── Phase 2: macInput and the darwin outputs (AC11) ──
 
-@test "AC11: the macos Home Manager output is the same for no selection, an empty file and all groups on" {
-    [ -n "$(recorded default-macos)" ]
-    [ "$(recorded empty-macos)" = "$(recorded default-macos)" ]
-    [ "$(recorded all-on-work-macos)" = "$(recorded default-macos)" ]
-}
-
-@test "AC11: darwinConfigurations.macos.system is the same for no selection, an empty file and all groups on" {
-    [ -n "$(recorded default-darwin)" ]
-    [ "$(recorded empty-darwin)" = "$(recorded default-darwin)" ]
-    [ "$(recorded all-on-work-darwin)" = "$(recorded default-darwin)" ]
-}
-
-@test "linux-desktop with an empty selection file is the same as no selection" {
-    [ -n "$(recorded default-linux-desktop)" ]
-    [ "$(recorded empty-linux-desktop)" = "$(recorded default-linux-desktop)" ]
+@test "no selection, an empty file and every group on -> the same drvPath, on every host (AC11 for the Mac)" {
+    local case host fixture default
+    for case in linux-cli:empty linux-cli:all-on-work linux-desktop:empty linux-desktop:all-on-personal \
+        macos:empty macos:all-on-work darwin:empty darwin:all-on-work; do
+        host="${case%:*}"; fixture="${case#*:}"
+        default="$(recorded "default-$host")"
+        [ -n "$default" ] || { echo "$host: no default drvPath"; return 1; }
+        [ "$(recorded "$fixture-$host")" = "$default" ] || { echo "$case differs from the default"; return 1; }
+    done
 }
 
 @test "AC11: macInput is on by default and gates exactly karabiner-elements and linearmouse, in place" {
-    run --separate-stderr casks default
-    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
-    local on="$output"
+    local on; on="$(cat "$BATS_FILE_TMPDIR/casks-work.json")"   # the default selection
     run jq -e 'index("karabiner-elements") != null and index("linearmouse") != null
         and (index("betterdisplay") + 1 == index("karabiner-elements"))
         and (index("karabiner-elements") + 1 == index("linearmouse"))' <<<"$on"
@@ -521,95 +442,25 @@ validate_fixture() {
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
-# selection_dir with a WSL-style environment. The directory must come from the
-# Linux $HOME; a Windows drive mount (/mnt/<letter>) is never a home for it.
-wsl_dir() {
-    env -u APP_CONFIGS_SELECTION_DIR -u XDG_CONFIG_HOME "$@" bash -c 'source "$1/ops/lib/selection.sh"; selection_dir' _ "$REPO_ROOT"
-}
-
-@test "AC15: selection_dir resolves under the Linux HOME" {
-    run --separate-stderr wsl_dir HOME=/home/x
-    [ "$status" -eq 0 ]
-    [ "$output" = /home/x/.config/app-configs/selection ]
-}
-
-@test "AC15: an XDG_CONFIG_HOME inside the Linux HOME is honoured" {
-    run --separate-stderr wsl_dir HOME=/home/x XDG_CONFIG_HOME=/home/x/cfg
-    [ "$status" -eq 0 ]
-    [ "$output" = /home/x/cfg/app-configs/selection ]
-}
-
-@test "AC15: an XDG_CONFIG_HOME under /mnt/c is ignored in favour of HOME/.config" {
-    run --separate-stderr wsl_dir HOME=/home/x XDG_CONFIG_HOME=/mnt/c/Users/x/AppData
-    [ "$status" -eq 0 ]
-    [ "$output" = /home/x/.config/app-configs/selection ]
-}
-
-@test "S6: the /mnt note is printed once per process, not on every call" {
-    run --separate-stderr env -u APP_CONFIGS_SELECTION_DIR HOME=/home/x XDG_CONFIG_HOME=/mnt/c/Users/x/AppData \
-        bash -c 'source "$1/ops/lib/selection.sh"; selection_args; selection_args; selection_args; selection_dir >/dev/null' _ "$REPO_ROOT"
-    [ "$status" -eq 0 ]
-    [[ "$stderr" == *"XDG_CONFIG_HOME"* ]]
-    [[ "$stderr" == *"/mnt/c"* ]]
-    [ "$(grep -c 'XDG_CONFIG_HOME' <<<"$stderr")" -eq 1 ]
-}
-
-@test "S6: no note when XDG_CONFIG_HOME is not on a drive" {
-    run --separate-stderr env -u APP_CONFIGS_SELECTION_DIR HOME=/home/x XDG_CONFIG_HOME=/home/x/cfg \
-        bash -c 'source "$1/ops/lib/selection.sh"; selection_args' _ "$REPO_ROOT"
-    [ "$status" -eq 0 ]
-    [ -z "$stderr" ]
-}
-
-@test "AC15: any drive letter and the bare mount point are treated as Windows paths" {
-    run --separate-stderr wsl_dir HOME=/home/x XDG_CONFIG_HOME=/mnt/d
-    [ "$output" = /home/x/.config/app-configs/selection ]
-    run --separate-stderr wsl_dir HOME=/home/x XDG_CONFIG_HOME=/mnt/wsl/foo
-    [ "$output" = /mnt/wsl/foo/app-configs/selection ]
-}
-
-@test "AC15: APP_CONFIGS_SELECTION_DIR stays an explicit override" {
-    run --separate-stderr env HOME=/home/x APP_CONFIGS_SELECTION_DIR=/mnt/c/scratch bash -c 'source "$1/ops/lib/selection.sh"; selection_dir' _ "$REPO_ROOT"
-    [ "$output" = /mnt/c/scratch ]
-}
-
 # ── S2: a wrong-typed group fails every host build, not only install.sh ──
 
 @test "S2: a wrong-type macInput fails the linux-cli build and names the option" {
     run drv linux-cli wrong-type-macinput
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"myConfig.groups.macInput"* ]]
 }
 
 @test "S2: a wrong-type dualPane fails the linux-cli build, which does not offer it, and names the group" {
     run drv linux-cli wrong-type-dualpane
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"guiGroupDefaults.dualPane"* ]]
 }
 
 @test "S2: a wrong-type macInput fails the macos and darwin builds too" {
     run drv macos wrong-type-macinput
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"myConfig.groups.macInput"* ]]
     run drvd wrong-type-macinput
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"myConfig.groups.macInput"* ]]
-}
-
-# -- wsl: the evaluated output follows the host (wsl-nixos on NixOS) ----------
-
-@test "T6: the selection facts evaluate homeConfigurations.wsl-nixos on NixOS-WSL and .wsl otherwise" {
-    source "$REPO_ROOT/ops/lib/selection.sh"
-    source "$REPO_ROOT/ops/lib/selection-facts.sh"
-    SELECTION_REPO_ROOT="$REPO_ROOT" SELECTION_HOST=wsl
-    export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-NIXOS" DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release"
-    [ "$(_sel_attr_state)" = homeConfigurations.wsl.config ]
-    [ "$(_sel_attr_members)" = homeConfigurations.wsl ]
-    [ "$(_sel_attr_check)" = homeConfigurations.wsl.config.myConfig ]
-    : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
-    [ "$(_sel_attr_state)" = homeConfigurations.wsl-nixos.config ]
-    [ "$(_sel_attr_members)" = homeConfigurations.wsl-nixos ]
-    [ "$(_sel_attr_check)" = homeConfigurations.wsl-nixos.config.myConfig ]
-    SELECTION_HOST=linux-cli
-    [ "$(_sel_attr_state)" = homeConfigurations.linux-cli.config ]
 }

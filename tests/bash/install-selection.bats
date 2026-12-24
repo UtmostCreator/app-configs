@@ -139,20 +139,15 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 
 # ── AC6: no TTY ─────────────────────────────────────────────────────────────
 
-@test "AC6: --reconfigure without a TTY exits 1 before any mutation and writes nothing" {
-    inst --reconfigure
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"--reconfigure needs a terminal"* ]]
-    [[ "$output" != *"Preflight"* ]]
-    [ ! -s "$STUB_LOG" ]
-    no_sel_file
-}
-
-@test "AC6: --reconfigure --dry-run without a TTY also exits 1" {
-    inst --reconfigure --dry-run
-    [ "$status" -eq 1 ]
-    [ ! -s "$STUB_LOG" ]
-    no_sel_file
+@test "AC6: --reconfigure without a TTY, with or without --dry-run, exits 1 before any mutation and writes nothing" {
+    local extra
+    for extra in "" --dry-run; do
+        inst --reconfigure $extra
+        [ "$status" -eq 1 ] || { echo "--reconfigure $extra: exit $status"; return 1; }
+        [[ "$output" == *"--reconfigure needs a terminal"* && "$output" != *"Preflight"* ]] || { echo "--reconfigure $extra: $output"; return 1; }
+        [ ! -s "$STUB_LOG" ] || { echo "--reconfigure $extra:"; cat "$STUB_LOG"; return 1; }
+        no_sel_file
+    done
 }
 
 @test "AC6: --dry-run without a TTY and without a local file prompts for nothing, writes nothing, uses the default" {
@@ -171,7 +166,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     write_sel 'profile = "work"\n'
     inst --dry-run
     [ "$status" -eq 0 ]
-    [[ "$output" == *"--override-input selection path:$APP_CONFIGS_SELECTION_DIR"* ]]
+    [[ "$output" == *"home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop --override-input selection path:$APP_CONFIGS_SELECTION_DIR"* ]]
     [[ "$output" != *"[Y/n]"* ]]
     [ "$(sel_text)" = 'profile = "work"' ]
 }
@@ -187,7 +182,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 
 # ── a local file: one line, no prompt, validated before any change ──────────
 
-@test "a plain apply with a local file prints one line, asks nothing and prints no preview" {
+@test "a plain apply with a local file prints one line, asks nothing, and validates the file before chezmoi and the switch" {
     write_sel 'profile = "work"\n'
     inst
     [ "$status" -eq 0 ]
@@ -196,12 +191,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [[ "$output" != *"Preview (nothing applied)"* ]]
     [[ "$output" != *"Present state"* ]]
     grep -q "^home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
-}
-
-@test "a plain apply with a local file validates it before chezmoi and the switch" {
-    write_sel 'profile = "work"\n'
-    inst
-    [ "$status" -eq 0 ]
+    # the file is validated before chezmoi and the switch
     local v c h
     v="$(grep -n "^nix eval .*--override-input selection" "$STUB_LOG" | head -n1 | cut -d: -f1)"
     c="$(grep -n '^chezmoi' "$STUB_LOG" | head -n1 | cut -d: -f1)"
@@ -224,13 +214,14 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 
 # ── --profile ───────────────────────────────────────────────────────────────
 
-@test "AC7: --profile writes only profile, previews and continues without asking" {
+@test "AC7: --profile writes only profile, previews, continues without asking and leaves no temp dir" {
     inst --profile work
     [ "$status" -eq 0 ]
     [ "$(sel_text)" = 'profile = "work"' ]
     [[ "$output" == *"Preview (nothing applied): profile personal -> work"* ]]
     [[ "$output" != *"[a]pply"* ]]
     grep -q "^home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
+    [ -z "$(ls -A "$TMPDIR")" ]
 }
 
 @test "AC7: --profile drops the group overrides and the preview says they are replaced" {
@@ -242,7 +233,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 }
 
 @test "AC7: --profile on a TTY asks nothing either" {
-    inst_tty '\n' --profile work
+    inst_tty '' --profile work
     [ "$status" -eq 0 ]
     [[ "$output" != *"[a]pply"* ]]
     [[ "$output" != *"[Y/n]"* ]]
@@ -320,7 +311,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 
 @test "AC7f: q writes nothing, runs no chezmoi and no switch, and says what was not done" {
     inst_tty 'work\n\nn\n\nq\n'
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     no_sel_file
     no_mutation
     [[ "$output" == *"cancelled at the selection step: no selection saved, no dotfiles applied, no switch run; what earlier steps did (Nix, base tools, preflight seeding of personal.yaml) remains"* ]]
@@ -329,7 +320,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 
 @test "AC7f: q at the profile prompt also cancels" {
     inst_tty 'q\n'
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     no_sel_file
     no_mutation
     [[ "$output" == *"cancelled at the selection step"* ]]
@@ -337,7 +328,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 
 @test "AC7f: EOF at a prompt cancels the same way" {
     inst_tty 'work\n\n'
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     no_sel_file
     no_mutation
     [[ "$output" == *"cancelled at the selection step: no selection saved, no dotfiles applied, no switch run"* ]]
@@ -345,33 +336,35 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 
 @test "AC7f: EOF at the a/c/q prompt cancels and writes nothing" {
     inst_tty 'work\n\n\n\n'
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     no_sel_file
     no_mutation
+    [[ "$output" == *"[a]pply"*"cancelled at the selection step"* ]]
 }
 
-@test "AC7f: a dry-run on a TTY prompts, previews and on a only says what it would write" {
+@test "AC7f: a dry-run on a TTY prompts, previews and on a only says what it would write and pass to the switch" {
     inst_tty 'work\n\nn\n\na\n' --dry-run
     [ "$status" -eq 0 ]
     [[ "$output" == *"dry run: would write $APP_CONFIGS_SELECTION_DIR/selection.toml"* ]]
+    [[ "$output" == *"the real run then passes --override-input selection path:$APP_CONFIGS_SELECTION_DIR"* ]]
     [ ! -e "$APP_CONFIGS_SELECTION_DIR" ]
 }
 
 @test "AC7f: q in a dry-run on a TTY stops, and does not claim earlier steps ran" {
     inst_tty 'q\n' --dry-run
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"cancelled at the selection step"* ]]
     [[ "$output" != *"earlier steps"* ]]
 }
 
-@test "AC7: a second run with the file present asks nothing" {
-    inst_tty 'work\n\nn\n\na\n'
-    [ "$status" -eq 0 ]
-    inst_tty '\n'
+@test "AC7: on a TTY with a selection file present nothing is asked" {
+    write_sel 'profile = "work"\n\n[groups]\nmedia = false\n'
+    inst_tty ''
     [ "$status" -eq 0 ]
     [[ "$output" != *"[Y/n]"* ]]
     [[ "$output" != *"[a]pply"* ]]
     [[ "$output" == *"Selection: $APP_CONFIGS_SELECTION_DIR/selection.toml (profile work)"* ]]
+    [ "$(sel_text)" = "$(printf 'profile = "work"\n\n[groups]\nmedia = false')" ]
 }
 
 @test "prompts go to stderr and the preview to stdout" {
@@ -406,6 +399,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 @test "AC7e: the present-state table prints before the first prompt, with installed n/m against the current generation" {
     install_gen committed
     inst_tty 'q\n'
+    [ "$status" -eq 1 ]
     local before="${output%%Profile (*}"
     [[ "$before" == *"Present state"* ]]
     [[ "$before" == *"media"*"installed 4/4"*"ffmpeg imagemagick viu yt-dlp"* ]]
@@ -415,6 +409,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 @test "AC7e: on a first install the table shows 0/m and annotates what is on PATH, not from Home Manager" {
     printf '#!/bin/sh\nexit 0\n' >"$STUBS/ffmpeg"; chmod +x "$STUBS/ffmpeg"
     inst_tty 'work\n\n\n\nq\n'
+    [ "$status" -eq 1 ]
     [[ "$output" == *"No Home Manager generation yet (first install)"* ]]
     local before="${output%%Profile (*}"
     [[ "$before" == *"media"*"installed 0/4"* ]]
@@ -424,54 +419,49 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 
 # ── the preview ─────────────────────────────────────────────────────────────
 
-@test "personal -> work on linux-desktop lists the removal of the personal apps" {
+@test "preview, personal -> work: the personal apps are removed (groups, packages with versions, files and user units), the rest is kept" {
     install_gen committed
     inst --profile work --dry-run
     [ "$status" -eq 0 ]
-    local s
-    s="$(section 'Outcome by group')"
+    local s n
+    s="$(section 'Outcome by group')"; echo "$s"
     [[ "$s" == *"personal apps"*"remove 7"* ]]
-    local n
     for n in openclaw syncthing sync-open sync-start sync-stop telegram-desktop vesktop; do
-        [[ "$s" == *"$n"* ]] || { echo "missing $n"; echo "$s"; return 1; }
+        [[ "$s" == *"$n"* ]] || { echo "missing $n"; return 1; }
     done
-    [[ "$output" == *"Note: deselected packages leave PATH at the next switch; files in \$HOME and app data stay"* ]]
-}
-
-@test "outcome by group says keep, add, remove and stays off from installed and proposed" {
-    install_gen committed
-    write_sel 'profile = "personal"\n'
-    inst --profile work --dry-run
-    local s
-    s="$(section 'Outcome by group')"
-    [[ "$s" == *"media"*"keep 4"* ]]
-    [[ "$s" == *"go"*"keep 2"* ]]
-    # media off: removed; go stays kept
-    write_sel 'profile = "work"\n'
-    : >"$STUB_LOG"
-    install_gen work
-    inst --profile personal --dry-run
-    s="$(section 'Outcome by group')"
-    [[ "$s" == *"personal apps"*"add 7"* ]]
-    # a group that is off now and stays off
-    install_gen work-nomedia
-    write_sel 'profile = "work"\n\n[groups]\nmedia = false\n'
-    inst --profile work --dry-run
-    [ "$status" -eq 0 ]
-    s="$(section 'Outcome by group')"
-    [[ "$s" == *"media"*"add 4"* ]]
-}
-
-@test "AC7: the preview lists additions and removals with versions" {
-    install_gen committed
-    inst --profile work --dry-run
-    local s
-    s="$(section 'Packages, from your selection')"
+    grep -q '^  media .*keep 4' <<<"$s"
+    grep -q '^  go .*keep 2' <<<"$s"
+    s="$(section 'Packages, from your selection')"; echo "$s"
     [[ "$s" == *"- 7 removed"* ]]
     [[ "$s" == *"REMOVED"* ]]
     [[ "$s" == *"vesktop"*"1.5.3"* ]]
     [[ "$s" == *"telegram-desktop"*"5.1.7"* ]]
     [[ "$s" != *"ADDED"* ]]
+    s="$(section 'Home Manager files and services, from your selection')"; echo "$s"
+    [[ "$s" == *"removed"*".config/systemd/user/syncthing.service (user unit)"* ]]
+    [[ "$s" == *"removed"*".openclaw/openclaw.json"* ]]
+    [[ "$s" != *".openclaw/openclaw.json (user unit)"* ]]
+    [[ "$s" == *"changed"*".config/fish/config.fish"* ]]
+    [[ "$s" != *"nix-gc.timer"* ]]
+    [[ "$output" == *"Note: deselected packages leave PATH at the next switch; files in \$HOME and app data stay"* ]]
+}
+
+@test "outcome by group: a group that is off and stays off says stays off" {
+    install_gen work-nomedia
+    write_sel 'profile = "work"\n\n[groups]\nmedia = false\n'
+    inst_tty '\n\n\n\na\n' --reconfigure --dry-run
+    [ "$status" -eq 0 ]
+    section 'Outcome by group'
+    section 'Outcome by group' | grep -Eq '^  media +stays off 4$'
+}
+
+@test "outcome by group: a group that is off and is selected again says add" {
+    install_gen work-nomedia
+    write_sel 'profile = "work"\n\n[groups]\nmedia = false\n'
+    inst --profile work --dry-run
+    [ "$status" -eq 0 ]
+    section 'Outcome by group'
+    section 'Outcome by group' | grep -q '^  media .*add 4'
 }
 
 @test "AC7a: package rows compare installed with proposed, split into your selection and pending changes" {
@@ -514,25 +504,14 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [[ "$output" != *"dummy-xdg-mime-dirs"* ]]
 }
 
-@test "AC7b: Home Manager files and units: removed, annotated as user units" {
-    install_gen committed
-    inst --profile work --dry-run
-    [ "$status" -eq 0 ]
-    local s
-    s="$(section 'Home Manager files and services, from your selection')"
-    [[ "$s" == *"removed"*".config/systemd/user/syncthing.service (user unit)"* ]]
-    [[ "$s" == *"removed"*".openclaw/openclaw.json"* ]]
-    [[ "$s" != *".openclaw/openclaw.json (user unit)"* ]]
-    [[ "$s" == *"changed"*".config/fish/config.fish"* ]]
-    [[ "$s" != *"nix-gc.timer"* ]]
-}
-
-@test "AC7b: Home Manager files and units: added" {
+@test "preview, work -> personal: the personal apps are added, with their files and user units" {
     write_sel 'profile = "work"\n'
     install_gen work
     inst --profile personal --dry-run
     [ "$status" -eq 0 ]
     local s
+    s="$(section 'Outcome by group')"
+    grep -q '^  personal apps .*add 7' <<<"$s"
     s="$(section 'Home Manager files and services, from your selection')"
     [[ "$s" == *"added"*".config/systemd/user/syncthing.service (user unit)"* ]]
     [[ "$s" == *"added"*".config/systemd/user/default.target.wants/syncthing.service (user unit)"* ]]
@@ -670,14 +649,17 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     grep -q '^brew list --cask -1$' "$STUB_LOG"
 }
 
-@test "AC13: on macOS the prompt offers macInput, and n lists both input casks as staying installed" {
+@test "AC13, S1: on macOS the prompt names the input casks, and n shows both as staying installed (group row and cask section)" {
     with_brew
     printf 'rectangle\nkarabiner-elements\nlinearmouse\n' >"$BATS_TEST_TMPDIR/casks"
     export STUB_BREW_CASKS="$BATS_TEST_TMPDIR/casks"
     HP=macos inst_tty 'work\n\nn\n\n\na\n' --dry-run
     [ "$status" -eq 0 ]
-    [[ "$output" == *"macInput"* ]]
-    local s
+    [[ "$output" == *"Install group macInput (karabiner-elements linearmouse)?"* ]] || { echo "$output"; return 1; }
+    local s row
+    row="$(section 'Outcome by group' | grep '^  macInput')"
+    [[ "$row" == *"stays installed 2: karabiner-elements linearmouse"* ]] || { echo "$row"; return 1; }
+    [[ "$row" != *"no members"* ]]
     s="$(section 'macOS casks')"
     [[ "$s" == *"karabiner-elements: stays installed (Homebrew cleanup = none); remove by hand: brew uninstall --cask karabiner-elements"* ]]
     [[ "$s" == *"linearmouse: stays installed (Homebrew cleanup = none); remove by hand: brew uninstall --cask linearmouse"* ]]
@@ -695,7 +677,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [[ "$row" == *"installed 1/2 karabiner-elements"* ]] || { echo "$row"; return 1; }
 }
 
-@test "S1: without brew the macOS present-state row names the casks and says the state is unknown" {
+@test "S1, AC7d: without brew the macOS present-state row names the casks, and row and cask section say the state is unknown" {
     HP=macos inst --dry-run --profile work
     [ "$status" -eq 0 ]
     local row
@@ -703,28 +685,12 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [[ "$row" == *"karabiner-elements linearmouse"* ]] || { echo "$row"; return 1; }
     [[ "$row" == *"cask state unknown"* ]]
     [[ "$row" != *"0/0"* ]]
-}
-
-@test "S1: the macOS prompt label for macInput names the casks" {
-    with_brew
-    HP=macos inst_tty 'work\n\n\n\n\nq\n' --dry-run
-    [[ "$output" == *"Install group macInput (karabiner-elements linearmouse)?"* ]] || { echo "$output"; return 1; }
-}
-
-@test "S1: the outcome row says deselected input casks stay installed" {
-    with_brew
-    printf 'rectangle\nkarabiner-elements\nlinearmouse\n' >"$BATS_TEST_TMPDIR/casks"
-    export STUB_BREW_CASKS="$BATS_TEST_TMPDIR/casks"
-    HP=macos inst_tty 'work\n\nn\n\n\na\n' --dry-run
-    [ "$status" -eq 0 ]
-    local row
-    row="$(section 'Outcome by group' | grep '^  macInput')"
-    [[ "$row" == *"stays installed 2: karabiner-elements linearmouse"* ]] || { echo "$row"; return 1; }
-    [[ "$row" != *"no members"* ]]
+    [[ "$(section 'macOS casks')" == *"cask state unknown"* ]]
 }
 
 @test "S1: the outcome row without brew names the casks and says the state is unknown" {
     HP=macos inst_tty 'work\n\nn\n\n\na\n' --dry-run
+    [ "$status" -eq 0 ]
     local row
     row="$(section 'Outcome by group' | grep '^  macInput')"
     [[ "$row" == *"karabiner-elements linearmouse"* ]] || { echo "$row"; return 1; }
@@ -735,12 +701,6 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     inst_tty 'work\n\n\n\na\n' --dry-run
     [ "$status" -eq 0 ]
     [[ "$output" != *"macInput"* ]]
-}
-
-@test "AC7d: macOS without brew says cask state unknown" {
-    HP=macos inst --dry-run --profile work
-    [ "$status" -eq 0 ]
-    [[ "$(section 'macOS casks')" == *"cask state unknown"* ]]
 }
 
 @test "AC7d: Linux prints no cask section and never calls brew" {
@@ -791,19 +751,17 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [ -z "$(ls -A "$TMPDIR")" ]
 }
 
-@test "AC7h: a real apply leaves no temp dir either" {
-    inst --profile work
-    [ "$status" -eq 0 ]
-    [ -z "$(ls -A "$TMPDIR")" ]
-}
-
 # ── T-0043: the applied-state record ────────────────────────────────────────
 
 @test "T-0043: a real install writes the applied-state record after the switch" {
     export APP_CONFIGS_STATE_DIR="$BATS_TEST_TMPDIR/app-state"
     install_gen work
+    printf '#!/usr/bin/env bash\nprintf "home-manager %%s\\n" "$*" >>"$STUB_LOG"\n[ ! -e "$APP_CONFIGS_STATE_DIR/installed.meta" ] || echo record-before-switch >>"$STUB_LOG"\nexit 0\n' >"$STUBS/home-manager"
     inst --profile work
     [ "$status" -eq 0 ]
+    # it does not exist yet when the switch runs
+    grep -q '^home-manager switch' "$STUB_LOG"
+    [ "$(calls record-before-switch)" -eq 0 ]
     local rec="$APP_CONFIGS_STATE_DIR/installed.meta"
     [ -f "$rec" ]
     grep -qx 'written_by=install' "$rec"
@@ -813,17 +771,6 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     grep -qx 'selection_file=present' "$rec"
     grep -qx "selection_sha256=$(sha256sum <"$APP_CONFIGS_SELECTION_DIR/selection.toml" | cut -d' ' -f1)" "$rec"
     [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = installed.meta ]
-}
-
-@test "T-0043: the record does not exist yet when the switch runs" {
-    export APP_CONFIGS_STATE_DIR="$BATS_TEST_TMPDIR/app-state"
-    install_gen work
-    printf '#!/usr/bin/env bash\nprintf "home-manager %%s\\n" "$*" >>"$STUB_LOG"\n[ ! -e "$APP_CONFIGS_STATE_DIR/installed.meta" ] || echo record-before-switch >>"$STUB_LOG"\nexit 0\n' >"$STUBS/home-manager"
-    inst --profile work
-    [ "$status" -eq 0 ]
-    grep -q '^home-manager switch' "$STUB_LOG"
-    [ "$(grep -c record-before-switch "$STUB_LOG" || true)" -eq 0 ]
-    [ -f "$APP_CONFIGS_STATE_DIR/installed.meta" ]
 }
 
 @test "T-0043: a dry run writes no record" {
@@ -839,7 +786,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     install_gen work
     printf '#!/usr/bin/env bash\nexit 3\n' >"$STUBS/home-manager"
     inst --profile work
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 3 ]
     [ ! -e "$APP_CONFIGS_STATE_DIR" ]
 }
 
@@ -1038,10 +985,10 @@ record_sourcers() {
 
 @test "AC7g: sourcing selection.sh or hm-switch.sh does not load the preview code" {
     run env -i PATH="$TPATH" bash -c 'source "$1/ops/lib/selection.sh"; declare -F package_delta render_package_delta nix_toplevel_packages selection_preview selection_write selection_facts selection_prompt_loop selection_validate selection_propose' _ "$REPO_ROOT"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [ -z "$output" ]
     run env -i PATH="$TPATH" bash -c 'source "$1/ops/lib/hm-switch.sh"; declare -F render_package_delta selection_preview selection_write selection_prompt_loop' _ "$REPO_ROOT"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [ -z "$output" ]
 }
 
@@ -1100,28 +1047,7 @@ record_sourcers() {
     grep -q "^nix eval .*--override-input selection path:$BATS_TEST_TMPDIR/my%20sel " "$STUB_LOG"
 }
 
-@test "the existing install.sh usage text documents --profile and --reconfigure" {
-    run bash "$REPO_ROOT/ops/install.sh" --help
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"--profile"* ]]
-    [[ "$output" == *"--reconfigure"* ]]
-}
-
 # ── review round 1 ──────────────────────────────────────────────────────────
-
-@test "the Nix error shown for an invalid selection is the end of a long error, with the key (plain run, dry run, --profile)" {
-    write_sel 'bogus = 1\n'
-    inst
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"unknown key 'bogus'"* ]]
-    inst --dry-run
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"unknown key 'bogus'"* ]]
-    export STUB_NIX_FAIL_OVERRIDE=1
-    inst --profile work
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"stub: evaluating the proposed selection failed"* ]]
-}
 
 @test "N1: an empty --profile value is a usage error" {
     inst --profile ""
@@ -1131,12 +1057,6 @@ record_sourcers() {
     [ "$status" -eq 2 ]
     [ ! -s "$STUB_LOG" ]
     no_sel_file
-}
-
-@test "N2: after a in a dry run the output says the real run then passes the override" {
-    inst_tty 'work\n\n\n\na\n' --dry-run
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"the real run then passes --override-input selection path:$APP_CONFIGS_SELECTION_DIR"* ]]
 }
 
 @test "N4: on a first install the selection comparison lists no removals of what was never installed" {
@@ -1152,6 +1072,7 @@ record_sourcers() {
 @test "N6: the Selection line shows the profile of single-quoted and empty files" {
     write_sel "profile = 'work'\n"
     inst
+    [ "$status" -eq 0 ]
     [[ "$output" == *"Selection: $APP_CONFIGS_SELECTION_DIR/selection.toml (profile work)"* ]]
     write_sel ''
     inst
@@ -1192,6 +1113,9 @@ no_mapfile() {
     write_sel 'profile = "work"\n'
     inst
     [ "$status" -eq 0 ]
+    write_sel 'bogus = 1\n'
     inst_tty '\n\n\n\na\n' --reconfigure
     [ "$status" -eq 0 ]
+    [[ "$output" == *"unknown key 'bogus'"* ]]
+    [ "$(sel_text)" = 'profile = "personal"' ]
 }

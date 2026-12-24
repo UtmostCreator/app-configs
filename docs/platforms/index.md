@@ -12,7 +12,7 @@ documentation:
 
 # Setup
 
-For the fresh Niri laptop start with [Claude and install preparation](nixos/niri-install.md). For the other hosts, start with [`base.md`](base.md), then your platform. Scope: [project scope](../architecture/project-scope.md).
+For the fresh Niri laptop start with [Claude and install preparation](nixos/niri-install.md). For the other hosts, start with [`base.md`](base.md), then your platform. Scope: [project scope](../architecture/project-scope.md). What each system gets: [comparison](../reference/profiles.md).
 
 | Platform | Doc | Notes |
 |----------|-----|-------|

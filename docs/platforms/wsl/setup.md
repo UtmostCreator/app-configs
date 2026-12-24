@@ -14,12 +14,12 @@ documentation:
 
 NixOS-WSL is the default distro (ADR-0001, ADR-0015), installed by the Windows bootstrap (see [`../windows/setup.md`](../windows/setup.md), T-0047). Ubuntu is the supported alternative (section "Alternative: Ubuntu").
 
-Runbook for the path verified on a real PC (2026-11-16): NixOS-WSL on Windows 11, set up by `ops/windows/bootstrap.ps1`.
+Runbook for the path verified on a real PC: NixOS-WSL on Windows 11, set up by `ops/windows/bootstrap.ps1` (2026-11-16), then updated, restarted and accepted (2026-12-24). What is still open: [verification status](#verification-status).
 
 - Distro choice: [ADR-0015](../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md) (NixOS-WSL by default, Ubuntu supported; one `wsl` profile).
 - Run output and success criteria: [`expected-results.md`](expected-results.md).
 - Edition, where to run Claude, Docker, reboots, restore points: [`windows-and-wsl.md`](windows-and-wsl.md).
-- Evidence: [`final-run-2026-11-16.md`](../../work/archive/2026/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md).
+- Evidence: [first run](../../work/archive/2026/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md), [acceptance](../../work/archive/2026/T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md).
 - Issues met during the setup, with status and owner: [`findings.md`](../../work/archive/2026/T-0047-nixos-wsl/findings.md).
 
 Profile `wsl`: the shared CLI and dev modules (`nix/modules/common`, `nix/modules/home`); no GUI module, no Windows-side management. macOS and WSL share one `flake.lock` (same tool versions once both pull the same commit). Home Manager output: `wsl-nixos` on NixOS-WSL (`ops/detect-host.sh --hm-attr`), `wsl` on Ubuntu.
@@ -178,7 +178,7 @@ The Ubuntu path is untested on a real distro. It is covered only by detect-host,
 
 ## What matches macOS
 
-Shared: fish (default) and zsh configs, starship, atuin, fzf, zoxide, tmux, git config and aliases, neovim, yazi, every tool in `nix/modules/home/{cli,dev}.nix`, same versions from one `flake.lock`. CLIs that macOS gets from Homebrew come from Nix on WSL2: 1Password `op` (so `NPM_TOKEN`, the composer token wrapper and `op-refresh` work), GitHub Copilot `copilot`, `mysql` (MariaDB client), `docker compose`.
+Shared: fish (default) and zsh configs, starship, atuin, fzf, zoxide, tmux, git config and aliases, neovim, yazi, every tool in `nix/modules/home/{cli,dev}.nix`, same versions from one `flake.lock`. CLIs that macOS gets from Homebrew come from Nix on WSL2: 1Password `op` (so `NPM_TOKEN`, the composer token wrapper and `op-refresh` work), GitHub Copilot `copilot` (`work` profile only), `mysql` (MariaDB client), `docker compose`.
 
 ## What differs from macOS
 
@@ -198,8 +198,8 @@ Do not run Colima inside WSL (a VM inside the WSL VM). NixOS-WSL: use the engine
 
 ## Verification status
 
-- NixOS-WSL: verified on a real PC, 2026-11-16 (evidence above).
-- T-0047 acceptance: pending the personal git identity (ticket item (b)). The Windows test commit (item (a)) is a follow-up.
+- NixOS-WSL: accepted by the owner on 2026-12-24 (evidence above). A `.vhdx` export was restored the day before.
+- Not tried on WSL: Docker, the tailnet, sign-in to Claude and Codex, and copy, links and login notices through Windows. What is left: [T-0093](../../work/active/T-0093-wsl-follow-ups/ticket.md).
 - Ubuntu: untested on a real distro.
 - Other open items: `docs/plans/migration/followups.md` ("WSL validation").
 

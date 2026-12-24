@@ -32,10 +32,11 @@ preview before you use it.
 | NixOS with GNOME | Home Manager, plus `sys-setup` for the system | In daily use | [NixOS](docs/platforms/nixos/install.md) |
 | NixOS with Niri | One NixOS system that includes the home | Installed; [acceptance still open](docs/work/active/T-0032-niri-trial-session/ticket.md) | [Niri](docs/platforms/nixos/niri-install.md) |
 | Other Linux, desktop or CLI | Home Manager | Automated checks only | [Install](docs/getting-started/install.md) |
-| WSL2 | Home Manager, CLI only | NixOS-WSL on a real PC; Ubuntu not yet | [WSL2](docs/platforms/wsl/setup.md) |
+| WSL2 | A Windows script, then Home Manager; command line only | NixOS-WSL installed, updated and restarted on a real PC, restore tested (December 2026). Ubuntu not yet | [WSL2](docs/platforms/wsl/setup.md) |
 | macOS (Apple Silicon) | nix-darwin, Home Manager, Homebrew | **Never run on a real Mac.** [Open work](docs/work/active/T-0046-macos-first-run-readiness/ticket.md) | [macOS](docs/platforms/macos/setup.md) |
 
 On Windows itself, only [a small WSL setup](docs/architecture/project-scope.md) is automated.
+What differs between the systems, and between work and personal: [comparison](docs/reference/profiles.md).
 
 ## Quick start
 
@@ -43,7 +44,9 @@ On Windows itself, only [a small WSL setup](docs/architecture/project-scope.md) 
 > The installer replaces existing dotfiles, after copying the ones it manages.
 > Read the preview before you answer `a` for apply.
 
-These steps are for Linux, WSL2 and an existing NixOS. For a new Niri laptop use
+These steps are for Linux, an existing NixOS, and a WSL2 that already runs. On a
+Windows PC without it, start with the [WSL2 guide](docs/platforms/wsl/setup.md): its
+script installs NixOS for you. For a new Niri laptop use
 the [USB walkthrough](docs/platforms/nixos/kingston-install-walkthrough.md); once it
 is installed, the [first-login guide](docs/platforms/nixos/niri-first-boot-handoff.md). On a
 Mac, read the [macOS guide](docs/platforms/macos/setup.md) first.

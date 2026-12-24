@@ -12,7 +12,7 @@ documentation:
 
 # Windows and WSL2: choices
 
-The WSL distro = NixOS-WSL, the same path as the NixOS desktop (sys-setup + standalone HM). Plan: T-0047. Items marked (planned) are not built.
+The WSL distro = NixOS-WSL, the same path as the NixOS desktop (sys-setup + standalone HM). Installed and accepted on a real PC (T-0047, closed 2026-12-24); what is left is in [T-0093](../../work/active/T-0093-wsl-follow-ups/ticket.md). Items marked (planned) are not built.
 
 ## Windows edition
 

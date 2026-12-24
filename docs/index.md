@@ -43,7 +43,7 @@ with [Install and maintain](getting-started/install.md). Otherwise pick a topic.
 | Which apps are installed on which system | [App catalogue](reference/app-catalog.md) |
 | Packages that are different or missing on NixOS, and what replaces them | [Nix package replacements](reference/nix-package-replacements.md) |
 | Which app opens a file or link | [Default apps](reference/default-apps.md) |
-| What the personal and work profiles include | [Profiles](reference/profiles.md) |
+| What differs between the systems, and between work and personal | [Systems and profiles](reference/profiles.md) |
 | Clock or time zone is wrong | [System time zone](guides/system-timezone.md) |
 | Windows clean-up with WinUtil | [WinUtil](platforms/windows/winutil.md) |
 | VS Code extensions | [`vscode-extensions.md`](../repo-docs/vscode-extensions.md) |

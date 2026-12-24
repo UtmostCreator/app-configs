@@ -293,6 +293,18 @@ pk() { cat "$BATS_FILE_TMPDIR/pkgs-$1.json"; }
     [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/casks-personal.json"; return 1; }
 }
 
+# Owner decision 2026-12-24: ADR-0032.
+@test "AI agents follow the profile: opencode on personal only, Copilot on work only" {
+    run jq -e 'index("opencode") != null and index("github-copilot-cli") == null' "$BATS_FILE_TMPDIR/pkgs-desktop-personal.json"
+    [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/pkgs-desktop-personal.json"; return 1; }
+    run jq -e 'index("opencode") == null and index("github-copilot-cli") != null' "$BATS_FILE_TMPDIR/pkgs-desktop-work.json"
+    [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/pkgs-desktop-work.json"; return 1; }
+    run jq -e 'index("copilot-cli") != null' "$BATS_FILE_TMPDIR/casks-work.json"
+    [ "$status" -eq 0 ]
+    run jq -e 'index("copilot-cli") == null' "$BATS_FILE_TMPDIR/casks-personal.json"
+    [ "$status" -eq 0 ]
+}
+
 @test "dualPane=false removes only the dual-pane file manager, on Linux and on the Mac" {
     run jq -e --slurpfile off "$BATS_FILE_TMPDIR/pkgs-desktop-nopane.json" '. - $off[0] == ["doublecmd"]' "$BATS_FILE_TMPDIR/pkgs-desktop-personal.json"
     [ "$status" -eq 0 ]

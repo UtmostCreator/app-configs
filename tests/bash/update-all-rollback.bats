@@ -53,6 +53,29 @@ updated_once() {
   [ "$output" = 0 ]
 }
 
+@test "with no earlier version recorded a rollback changes nothing, fails and names the active version" {
+  rm "$HOME/.local/state/nix/profiles/home-manager"
+  updated_once
+  local before; before="$(git -C "$FAKE" rev-parse HEAD)"
+  for flag in --dry-run --yes; do
+    run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback "$flag"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"no earlier version was recorded; nothing was rolled back"* ]]
+    [[ "$output" == *"Still active: "*"hm-out"* ]]
+    [[ "$output" != *"rollback"*"done"* ]]
+  done
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+  [ "$(git -C "$FAKE" rev-parse HEAD)" = "$before" ]
+  [ "$(meta_value status)" != rolled-back ]
+  run grep -c '^activate\|^nix-env' "$STUB_LOG"
+  [ "$output" = 0 ]
+  # An active version that cannot be found is not claimed.
+  rm "$HOME/.local/state/nix/profiles/home-manager"
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"No active version was found"* && "$output" != *"Still active"* ]]
+}
+
 @test "S35b: a run that stopped while preparing has nothing to roll back" {
   export FAIL_HOST_BUILD=1
   run_update

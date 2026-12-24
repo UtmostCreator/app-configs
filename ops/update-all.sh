@@ -596,9 +596,22 @@ do_rollback() {
   if [[ "$full" == 0 ]]; then
     ui_info "home-manager" "nothing was activated by this run"
   elif [[ "$host" == macos ]]; then
-    ui_info "darwin" "${darwin_path:-no system generation was recorded}"
+    ui_info "darwin" "${darwin_path:-none recorded}"
   elif [[ -n "$hm_path" ]]; then
     ui_info "home-manager" "generation ${gen:-?} ($hm_path)"
+  fi
+  # With no earlier version to return to, restoring only the files would leave
+  # them describing other programs than the active ones. So nothing is done.
+  if [[ "$full" == 1 && ( ( "$host" == macos && -z "$darwin_path" ) || ( "$host" != macos && -z "$hm_path" ) ) ]]; then
+    local link="$hm_profile" active
+    [[ "$host" != macos ]] || link="${SYS_UPDATE_DARWIN_SYSTEM_LINK:-/run/current-system}"
+    active="$(readlink -f -- "$link" 2>/dev/null)"
+    printf '\n'
+    ui_err "rollback" "no earlier version was recorded; nothing was rolled back"
+    if [[ -n "$active" && -e "$active" ]]; then printf '  Still active: %s\n' "$(tilde "$active")"
+    else printf '  No active version was found at %s\n' "$(tilde "$link")"; fi
+    printf '  nix/flake.lock and the Brave release file were left as they are.\n'
+    exit 1
   fi
   [[ -n "$(meta_get "$meta" flake_lock_backup)" ]] && ui_info "flake.lock" "$(tilde "$(meta_get "$meta" flake_lock_backup)")"
   [[ -n "$snapshot" && "$full" == 1 ]] && ui_info "dotfiles" "$(tilde "$snapshot") (restored manually, see below)"
@@ -632,11 +645,7 @@ do_rollback() {
   if [[ "$host" == macos ]]; then
     # No automated darwin rollback: the previous system is only rooted by path.
     rollback_restore_files "$meta"
-    if [[ -n "$darwin_path" ]]; then
-      ui_err "darwin" "not rolled back automatically; switch back by hand: sudo $darwin_path/activate"
-    else
-      ui_err "darwin" "not rolled back automatically, and no previous system generation was recorded"
-    fi
+    ui_err "darwin" "not rolled back automatically; switch back by hand: sudo $darwin_path/activate"
     [[ -n "$snapshot" && -d "$snapshot" ]] && ui_info "dotfiles" "restore with: cp -a $snapshot/. \$HOME/"
     exit 1
   fi
@@ -660,9 +669,7 @@ do_rollback() {
   else
     dirty_before=("${cand[@]}")
   fi
-  if [[ -z "$hm_path" ]]; then
-    ui_skip "home-manager" "no previous generation was recorded"
-  elif [[ ! -d "$hm_path" ]]; then
+  if [[ ! -d "$hm_path" ]]; then
     ui_err "home-manager" "the previous generation is gone from the store ($hm_path)"
     failed=1
   elif profile_on_target "$hm_profile" "$hm_path"; then

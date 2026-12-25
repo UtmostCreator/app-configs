@@ -158,6 +158,25 @@ A routine backup never loses protection while it waits: it is checked, restored 
 
 **P1 tests:** a good run without a terminal asks nothing; a missing answer stops it; each setting names its source.
 
+## Tried with the Kopia commands, 2026-12-25
+
+`mise run test:guests backup` runs the [commands above](#kopia-commands) in two virtual machines with made-up files, on separate virtual disks with ext4 and exFAT. It tests Kopia and these commands. `sys-backup` itself still makes no backup.
+
+| Situation | Result |
+| --- | --- |
+| First backup, full check, restore into a new folder | Same SHA-256, permissions, dates and links as the originals, compared without Kopia. The originals did not change. A database opens; a Git project keeps its stash and its new files |
+| Wrong password | Refused. No file of the repository changed |
+| Restore over a file that exists | Refused. The file did not change |
+| Power cut during a backup | Nothing unfinished is listed as complete. The approved backup passes the full check and gives the same files. The next backup works |
+| Disk pulled out during a backup | Kopia stops with an error, but only after about a minute. After that, the same as above |
+| The folder of the disk is there, the disk is not | Refused, and nothing is written into the empty folder. Making a new connection there did leave a file in an earlier test, so K4 stays |
+| Full disk | The backup fails; the approved one is good |
+| Damaged data | The full check fails and names the damaged piece. The restore fails. The other disk is not affected |
+| 14 more backups, then clean-up | With `--keep-*=100000`, nothing was deleted |
+| Another computer with only the disk and the password | Same files |
+
+Not tried: a real USB disk and its cable, a disk that lies about what it wrote, macOS, the disk ID check (K4), and very large folders.
+
 ## Order of work
 
 1. Done for the report and the Git check: the owner agreed to the [output](output.md) with corrections. They have not yet seen situations 2, 3, 4, 7 and 8 in their corrected form.

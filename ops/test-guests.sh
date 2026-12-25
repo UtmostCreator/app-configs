@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Body of `mise run test:guests`: install, update, interrupt, roll back and clean
 # up for real, in virtual machines without a network (nix/tests/home-acceptance.*), and
-# `sys-setup --apply` in two more (nix/tests/system-setup-guest.*).
+# `sys-setup --apply` in two more (nix/tests/system-setup-guest.*). `backup` tests the
+# Kopia commands of T-0090 on made-up data (nix/tests/backup-guest.*).
 #
-#   bash ops/test-guests.sh [update] [interruption] [recovery] [system] [system-recovery]    (default: all, side by side)
+#   bash ops/test-guests.sh [update] [interruption] [recovery] [system] [system-recovery] [backup]    (default: all, side by side)
 #
 # It tests the files Git knows, uncommitted changes included. Nothing on this
 # computer changes. Each run is a new one, never a stored result.
@@ -16,12 +17,12 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 parts=()
 for arg in "$@"; do
   case "$arg" in
-    -h | --help) printf 'Usage: test-guests.sh [update] [interruption] [recovery] [system] [system-recovery]\nTest install, update, power cuts, rollback and clean-up in virtual machines. Changes nothing here.\n'; exit 0 ;;
-    update | interruption | recovery | system | system-recovery) parts+=("$arg") ;;
-    *) printf 'test-guests: unknown guest: %s (update, interruption, recovery, system or system-recovery)\n' "$arg" >&2; exit 2 ;;
+    -h | --help) printf 'Usage: test-guests.sh [update] [interruption] [recovery] [system] [system-recovery] [backup]\nTest install, update, power cuts, rollback and clean-up in virtual machines. Changes nothing here.\n'; exit 0 ;;
+    update | interruption | recovery | system | system-recovery | backup) parts+=("$arg") ;;
+    *) printf 'test-guests: unknown guest: %s (update, interruption, recovery, system, system-recovery or backup)\n' "$arg" >&2; exit 2 ;;
   esac
 done
-((${#parts[@]})) || parts=(update interruption recovery system system-recovery)
+((${#parts[@]})) || parts=(update interruption recovery system system-recovery backup)
 limit="${TEST_GUESTS_LIMIT:-900}"
 logs="${XDG_STATE_HOME:-$HOME/.local/state}/app-configs/guest-tests"
 mkdir -p "$logs"

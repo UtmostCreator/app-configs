@@ -18,7 +18,7 @@ Source: local
 
 Status: open (the standalone Home Manager setup and a NixOS system change are covered; macOS and WSL2 are not)
 
-The Bash tests use stubs. They cannot show what is on the disk after a power cut. `mise run test:guests` runs the real scripts in five virtual machines without a network.
+The Bash tests use stubs. They cannot show what is on the disk after a power cut. `mise run test:guests` runs the real scripts in five virtual machines without a network. A sixth part, `backup`, tests the Kopia commands and is described in [T-0090](../T-0090-sys-backup/ticket.md#tried-with-the-kopia-commands-2026-12-25).
 
 ## What must hold after a power cut
 
@@ -91,6 +91,13 @@ Result on 2026-12-25: all scenarios passed. `system` and `system-recovery` ran o
 | Power cut in a Git commit | Git's lock files stayed. The next update switched the programs and could then not commit the pins | G3b |
 
 ## Still open
+
+The owner accepted the `sys-setup` rewrite and the protection against power cuts on 2026-12-25 as implemented and tested on this kind of computer, **not** as proven in daily use. Before anything is switched on for real:
+
+- Measure how much longer a whole, usual update takes with `fsync-store-paths` (P1).
+- Have a backup that was restored and compared ([T-0090](../T-0090-sys-backup/ticket.md)). NixOS and WSL2 come after it, macOS later.
+
+Also open:
 
 - `sys-setup --apply` on NixOS-WSL, and a real rebuild of a flake in `/etc/nixos`.
 - macOS and WSL2.

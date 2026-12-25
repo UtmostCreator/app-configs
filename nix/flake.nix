@@ -370,6 +370,10 @@
           inherit inputs;
           part = "system-recovery";
         };
+        # Backup and recovery with Kopia, on made-up data.
+        home-acceptance-backup-test = import ./tests/backup-guest.nix {
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        };
         niri-ext4-rehearsal-test = import ./tests/niri-storage-rehearsal.nix {
           host = self.nixosConfigurations.linux-niri;
           inherit vars;

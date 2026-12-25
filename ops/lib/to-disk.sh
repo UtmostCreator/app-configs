@@ -26,8 +26,11 @@ GIT_TO_DISK=(git -c "core.fsync=added,reference")
 
 # nix_to_disk: from here on, Nix waits for the disk with every new store path
 # before it uses it. Not for the build of an update: that is thousands of files.
-# Only a user that Nix trusts may ask for it; for others Nix prints a warning each time.
+# On NixOS the system asks for it already (nix/modules/nixos/system-setup.nix), for
+# every user. Elsewhere only a user that Nix trusts may; for others Nix prints a
+# warning each time.
 nix_to_disk() {
+  [[ "$(nix config show fsync-store-paths 2>/dev/null)" != true ]] || return 0
   [[ "$(nix store info --json 2>/dev/null)" == *'"trusted":true'* ]] || return 0
   export NIX_CONFIG="${NIX_CONFIG:+$NIX_CONFIG$'\n'}fsync-store-paths = true"
 }

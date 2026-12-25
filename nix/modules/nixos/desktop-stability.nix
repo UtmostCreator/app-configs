@@ -23,6 +23,8 @@
 let
   cfg = config.myConfig.desktopStability;
   selected = cfg.smartDevice != null;
+  # 1100: a value in configuration.nix replaces it, also one with lib.mkDefault.
+  ours = lib.mkOverride 1100;
 in
 {
   options.myConfig.desktopStability = {
@@ -51,24 +53,24 @@ in
       # Firmware update DISCOVERY via LVFS. Nothing is flashed automatically:
       # check with `fwupdmgr get-updates`, then flash explicitly with
       # `fwupdmgr update` after reading the release notes.
-      services.fwupd.enable = lib.mkDefault true;
+      services.fwupd.enable = ours true;
 
       # The desktop baseline reports to the journal and sends wall
       # messages (the module default) and as desktop notifications through
       # systembus-notify. Upstream notes that any local user could then
       # spam notifications; acceptable on a single-user desktop.
-      services.smartd.notifications.systembus-notify.enable = lib.mkDefault true;
+      services.smartd.notifications.systembus-notify.enable = ours true;
     })
 
     (lib.mkIf (cfg.enable || selected) {
       services.smartd = {
-        enable = lib.mkDefault true;
-        autodetect = lib.mkDefault (!selected);
+        enable = ours true;
+        autodetect = ours (!selected);
         # smartd exits non-zero when it finds no SMART device (a VM, or a
         # disk behind a controller that hides SMART), which would fail
         # activation. `-q nodev0` makes it exit 0 instead (evaluated against
         # smartmontools 7.5; the option needs a release that knows nodev0).
-        extraOptions = lib.mkDefault (
+        extraOptions = ours (
           [
             "-q"
             "nodev0"
@@ -82,12 +84,12 @@ in
     })
 
     (lib.mkIf selected {
-      services.smartd.devices = lib.mkDefault [
+      services.smartd.devices = ours [
         {
           device = cfg.smartDevice;
           # -a includes attribute tracking. -R reports raw ATA changes
           # without elevating a lifetime count to a critical alert.
-          options = lib.mkDefault "-d removable -R 5 -R 170 -R 187 -R 192 -R 196 -R 199 -R 231 -W 5";
+          options = ours "-d removable -R 5 -R 170 -R 187 -R 192 -R 196 -R 199 -R 231 -W 5";
         }
       ];
       assertions = [
@@ -102,8 +104,8 @@ in
         }
       ];
       systemd.services.smartd.serviceConfig = {
-        StateDirectory = lib.mkDefault "smartmontools";
-        StateDirectoryMode = lib.mkDefault "0700";
+        StateDirectory = ours "smartmontools";
+        StateDirectoryMode = ours "0700";
       };
     })
 
@@ -113,9 +115,9 @@ in
       # before the disk swap partition (priority -2). Per-cgroup
       # MemorySwapMax limits still count zram usage.
       zramSwap = {
-        enable = lib.mkDefault true;
-        memoryPercent = lib.mkDefault 25;
-        priority = lib.mkDefault 100;
+        enable = ours true;
+        memoryPercent = ours 25;
+        priority = ours 100;
       };
     })
   ];

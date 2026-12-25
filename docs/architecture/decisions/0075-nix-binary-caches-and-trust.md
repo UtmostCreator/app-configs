@@ -40,15 +40,15 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0066](0066-immutable-nix-ver
 | That module is imported by `linux-desktop-pilot` through `nix/modules/nixos`, not by `linux-niri` | `nix/hosts/linux-desktop-pilot/system.nix` |
 | That module sets both `extra-substituters` (both caches are used by default) and `extra-trusted-substituters` (a normal user may ask for them) | `nix/modules/nixos/substituters.nix` |
 | `linux-niri` sets no extra cache and no trusted user, so it already fits this proposal | `nix/hosts/linux-niri/system.nix` |
-| `sys-setup` prints this setting, and writes it with `--apply`: the login user joins `trusted-users`. This includes NixOS-WSL | `ops/system-setup.sh` |
-| `sys-readiness` lists a user who is **not** trusted as a TODO and says to run `sudo sys-setup --apply` | `ops/readiness.sh` |
+| `sys-setup` adds the login user to `trusted-users` only with `TRUST_USER=1`. It keeps an entry that a version before 2026-12-25 wrote, and says how to remove it | `ops/system-setup.sh` |
+| `sys-readiness` tells a trusted user that this equals root, and how to stop it | `ops/readiness.sh` |
 | The installer neither checks nor recommends `trusted-users`, but it sends the user to `sys-setup --apply` for other settings | `ops/install.sh` |
-| The guides tell the user to join `trusted-users` | [rebuild](../../platforms/nixos/rebuild.md), [shell setup](../../guides/shell-setup.md) |
+| The guide says when it is needed and what it means | [rebuild](../../platforms/nixos/rebuild.md#do-you-need-to-be-a-trusted-user) |
 | The daemon settings are not managed here. The proposal is a manual check of the system's own Nix settings | macOS (`nix.enable = false`), Ubuntu on WSL, `linux-cli` |
 
-So a computer that follows this proposal is told today to break it. The live settings of each computer were not read for this record.
+Until 2026-12-25 `sys-setup` added the user by itself, and `sys-readiness` asked for it. The live settings of each computer were not read for this record.
 
-**Checked on 2026-12-22:** a search found nothing in this repository that needs the user in `trusted-users` ([details](../../work/active/T-0089-discard-review/findings.md#what-needs-trusted-users)). It was not tested in a run. Deleting the line in `ops/system-setup.sh` is not enough: computers that are already set up keep the old entry.
+**Checked on 2026-12-22:** a search found nothing in this repository that needs the user in `trusted-users` ([details](../../work/active/T-0089-discard-review/findings.md#what-needs-trusted-users)). On 2026-12-25 install, update, rollback and power cuts passed in guests with a user who is not trusted. Computers that are already set up keep the old entry until `TRUST_USER=0`.
 
 A **substituter** is a server that provides ready-made builds. Nix accepts a build only when it is signed by a trusted key. The signature proves who built it, not that the build is safe.
 

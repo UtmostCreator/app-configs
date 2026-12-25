@@ -164,6 +164,12 @@ print("not the real thing here: nix store optimise (left out), nix-collect-garba
 run(f"git clone -q /srv/origin.git {REPO}")
 run("git config user.name Alice; git config user.email a@example.invalid; nix flake lock ./nix && git add -A && git commit -qm lock && git push -q")
 
+with scenario("the guest itself: who Nix trusts, and whether it waits for the disk"):
+    trusted = part == "recovery"
+    equal('"trusted":true' in run("nix store info --json"), trusted, "alice is trusted")
+    equal(run("nix config show fsync-store-paths"), "false" if trusted else "true", "fsync-store-paths")
+    equal(run("nix config show fsync-metadata"), "true", "fsync-metadata")
+
 with scenario("install: works, and keeps a copy of a file it replaces"):
     print(run("bash ops/install.sh"))
     if part == "interruption":

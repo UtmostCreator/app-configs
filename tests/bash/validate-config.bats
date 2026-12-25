@@ -224,6 +224,21 @@ nixmod() {
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
+@test "rule 6: fish and nix-ld are allowed in the module of sys-setup only" {
+    mkdir -p "$R/nix/modules/nixos"
+    printf '{ ... }:\n{\n  programs.fish.enable = true;\n  programs.nix-ld.enable = true;\n}\n' >"$R/nix/modules/nixos/system-setup.nix"
+    validate
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    mv "$R/nix/modules/nixos/system-setup.nix" "$R/nix/modules/nixos/other.nix"
+    validate
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"programs.fish.enable"* && "$output" == *"programs.nix-ld.enable"* ]]
+    printf '{ ... }:\n{\n  programs.git.enable = true;\n}\n' >"$R/nix/modules/nixos/system-setup.nix"
+    rm "$R/nix/modules/nixos/other.nix"
+    validate
+    [ "$status" -ne 0 ]
+}
+
 @test "rule 6: programs.<x>.enable in a NixOS module still fails" {
     mkdir -p "$R/nix/modules/nixos"
     printf '{ ... }:\n{\n  programs.niri.enable = true;\n}\n' >"$R/nix/modules/nixos/niri.nix"

@@ -171,7 +171,7 @@ system, and Home Manager writes client settings only.**
 | Host | Owns the Nix package and daemon settings | User `nix.conf` | Garbage collection |
 |------|------------------------------------------|-----------------|--------------------|
 | NixOS (linux-niri) | The [Niri host](../../nix/hosts/linux-niri/system.nix) configures Nix and flake support. | Integrated home uses the system package set. | Keep the boot-tested generation during installation and recovery. |
-| NixOS (linux-desktop) | The system configuration (`ops/system-setup.sh`: `trusted-users`, `nix.gc`, `nix.optimise.automatic`; `nix/modules/nixos/substituters.nix`). | Home Manager writes `extra-experimental-features = nix-command flakes` (`nix/modules/common/nix-settings.nix`), which appends to the system value. | System `nix.gc` timer (`ops/system-setup.sh`) plus the Home Manager user timer. |
+| NixOS (linux-desktop) | The system configuration (`ops/system-setup.sh`: `nix.gc`, `nix.optimise.automatic`; `nix/modules/nixos/substituters.nix`). | Home Manager writes `extra-experimental-features = nix-command flakes` (`nix/modules/common/nix-settings.nix`), which appends to the system value. | System `nix.gc` timer (`ops/system-setup.sh`) plus the Home Manager user timer. |
 | Other Linux desktop, linux-cli, WSL | `/etc/nix/nix.conf` for daemon settings; Home Manager keeps `nix.package` (`nix-settings.nix`). | Home Manager, as above. | Home Manager user timer. |
 | macOS | Determinate Nix. nix-darwin sets `nix.enable = false` (`nix/hosts/macos/darwin.nix`). | None: `myConfig.nixSystemManaged = true` (`nix/hosts/macos/home.nix`, option at `nix-settings.nix`) leaves `nix.package` null. | Determinate Nix. Home Manager sets no GC on macOS. |
 
@@ -213,7 +213,7 @@ Follow-ups:
 ## NixOS system layer
 
 `ops/system-setup.sh` and the NixOS modules in `nix/modules/nixos` own system
-services, users and system packages: login shell, `trusted-users`, the GC
+services, users and system packages: login shell, the GC
 timer, time zone, Docker daemon and Tailscale (`ops/system-setup.sh`).
 Standalone Home Manager cannot set these and must not try.
 

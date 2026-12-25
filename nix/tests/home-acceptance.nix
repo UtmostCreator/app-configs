@@ -77,9 +77,15 @@ pkgs.testers.runNixOSTest {
         "flakes"
       ];
       substituters = lib.mkForce [ ];
-      # As ops/system-setup.sh sets it up.
-      trusted-users = [ "alice" ];
-    };
+    }
+    // (
+      if part == "recovery" then
+        # A computer without the disk setting: sys-update asks for it, as a trusted user.
+        { trusted-users = [ "alice" ]; }
+      else
+        # The system waits for the disk, and Nix does not trust alice (T-0081).
+        { fsync-store-paths = true; }
+    );
     environment.systemPackages = with pkgs; [
       git
       jq

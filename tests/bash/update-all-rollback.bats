@@ -15,14 +15,6 @@ lock_is_free() { flock -n "$SYS_UPDATE_STATE_DIR/lock" true && [ ! -e "$SYS_UPDA
 
 do_rollback_cmd() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes; }
 
-# An update that succeeded, so there is a run to roll back; the stub log is
-# emptied so the rollback's own calls are all that is left in it.
-updated_once() {
-  run_update
-  [ "$status" -eq 0 ]
-  : > "$STUB_LOG"
-}
-
 @test "S32: a rollback whose activate leaves the profile elsewhere sets the profile itself" {
   updated_once
   export STUB_ACTIVATE_NO_RELINK=1
@@ -238,7 +230,7 @@ rollback_fails_then_works() {
 
 @test "with no earlier version recorded a rollback changes nothing, fails and names the active version" {
   rm "$HOME/.local/state/nix/profiles/home-manager"
-  updated_once
+  own_update
   local before; before="$(git -C "$FAKE" rev-parse HEAD)"
   for flag in --dry-run --yes; do
     run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback "$flag"
@@ -252,7 +244,11 @@ rollback_fails_then_works() {
   [ "$(meta_value status)" != rolled-back ]
   run grep -c '^activate\|^nix-env' "$STUB_LOG"
   [ "$output" = 0 ]
-  # An active version that cannot be found is not claimed.
+}
+
+@test "with no earlier version recorded and no active one found, a rollback does not claim one" {
+  rm "$HOME/.local/state/nix/profiles/home-manager"
+  own_update
   rm "$HOME/.local/state/nix/profiles/home-manager"
   do_rollback_cmd
   [ "$status" -eq 1 ]
@@ -462,7 +458,7 @@ HOOK
   cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
   ln -s "$STUB_HM_OUT" "$BATS_TEST_TMPDIR/current-system"
   export SYS_UPDATE_DARWIN_SYSTEM_LINK="$BATS_TEST_TMPDIR/current-system"
-  updated_once
+  own_update
   do_rollback_cmd
   [ "$status" -eq 1 ]
   [[ "$output" == *"not rolled back automatically"* ]]
@@ -480,6 +476,14 @@ HOOK
   [ "$status" -eq 1 ]
   [ "$(git -C "$FAKE" status --porcelain)" = " M nix/flake.lock" ]
   [[ "$output" == *"now differ from HEAD"*"commit --only"*"-- nix/flake.lock"*"checkout HEAD -- nix/flake.lock"* ]] || { echo "$output"; return 1; }
+}
+
+@test "sys-update rollback: during the activation Nix waits for the disk" {
+  updated_once
+  trust true
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  grep -A1 '^activation: cores = 1' "$STUB_LOG" | grep -qx 'fsync-store-paths = true'
 }
 
 @test "sys-update rollback: --verbose -> the output of the activation is shown" {

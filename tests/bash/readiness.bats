@@ -302,6 +302,17 @@ timer_stub() {
     printf 'esac\nexit 3\n' >>"$S/systemctl"; chmod +x "$S/systemctl"
 }
 
+@test "readiness: Nix trusts the user -> says it equals root and how to stop it; not trusted -> nothing to do" {
+    local list
+    for list in 'root @admins' "root ${USER:-$(id -un)}"; do
+        printf '#!/bin/sh\necho "trusted-users = %s"\n' "$list" >"$S/nix"; chmod +x "$S/nix"
+        READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
+        [[ "$output" != *"not in nix trusted-users"* ]] || return 1
+        if [[ "$list" == *@admins ]]; then [[ "$output" != *"equal to root"* ]]
+        else [[ "$output" == *"[INFO] Nix trusts your user, which is equal to root"*"sudo TRUST_USER=0 sys-setup --apply"* ]]; fi || { echo "$list: $output"; return 1; }
+    done
+}
+
 @test "readiness timers: an active optimise timer is not reported as an active clean-up timer" {
     timer_stub nix-optimise.timer
     READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"

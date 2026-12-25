@@ -139,13 +139,11 @@ The repo install (`ops/install.sh`) does **not** do these automatically
 because they are system-level and need `sudo`:
 
 1. **Make fish the login shell** (recommended after install — see below).
-2. **Silence the `auto-optimise-store` warning** by adding yourself to
-   `nix.settings.trusted-users`.
-3. **System-level garbage collection / store optimise timer**
+2. **System-level garbage collection / store optimise timer**
    (`nix.gc.automatic`, `nix.optimise.automatic`).
-4. **Kernel, drivers, bootloader, file systems** → use `boot`, then reboot.
-5. **System services / daemons** (docker daemon, ssh, networking).
-6. **New users or user shell changes.**
+3. **Kernel, drivers, bootloader, file systems** → use `boot`, then reboot.
+4. **System services / daemons** (docker daemon, ssh, networking).
+5. **New users or user shell changes.**
 
 You do **not** need a system rebuild for: installing/removing the CLI/GUI apps
 this repo manages, or changing dotfiles — those are `home-manager switch` +
@@ -153,8 +151,8 @@ this repo manages, or changing dotfiles — those are `home-manager switch` +
 
 ## Recommended system snippet for this setup
 
-Add to `/etc/nixos/configuration.nix` (inside the top-level attrset), then
-rebuild. This wires the three things this repo recommends at the system level:
+`sudo sys-setup --apply` sets all of this for you. To do it by hand instead, add this to
+`/etc/nixos/configuration.nix` (inside the top-level attrset), then rebuild:
 
 > The weekly clean-up has no age limit, so it never deletes a rollback version ([ADR-0063](../../architecture/decisions/0063-nixos-recovery-retention.md)).
 
@@ -164,16 +162,15 @@ rebuild. This wires the three things this repo recommends at the system level:
   programs.fish.enable = true;
   users.users.utmostcreator.shell = pkgs.fish;
 
-  # 2. Trust your user so client Nix settings (auto-optimise-store) apply
-  #    without the warning seen during home-manager switch.
-  nix.settings.trusted-users = [ "root" "utmostcreator" ];
-
-  # 3. Declarative, scheduled, NON-destructive store maintenance.
+  # 2. Declarative, scheduled, NON-destructive store maintenance.
   nix.gc = {
     automatic = true;
     dates = "weekly";
   };
   nix.optimise.automatic = true;
+
+  # 3. After a power cut, a new program is complete or not there.
+  nix.settings.fsync-store-paths = true;
 }
 ```
 
@@ -184,6 +181,52 @@ sudo nixos-rebuild switch --flake /etc/nixos#nixos    # flake system
 # or, non-flake systems:
 sudo nixos-rebuild switch
 ```
+
+### Who owns which file
+
+| File in `/etc/nixos` | Owner |
+| --- | --- |
+| `configuration.nix` | You. `sys-setup` only adds one import, when your system does not load its file yet |
+| `flake.nix` and every file with another name | You. `sys-setup` never changes them |
+| `app-configs-*.nix` | `sys-setup`. The first line says so, and the next run replaces the file |
+
+Put your own settings in `configuration.nix` or in a file with a name of your own. Did you
+write an `app-configs-*.nix` yourself? The report names it. `--apply` first compares its backup
+with it, then replaces it and prints where the backup is.
+
+### Which value counts
+
+A value in your own files replaces ours, also one with `lib.mkDefault`. Exceptions:
+
+- **Lists that Nix joins**, such as `trusted-users` and `environment.systemPackages`: both parts count.
+- **The time zone:** the NixOS installer already writes one, so ours is stronger. Yours needs
+  `lib.mkForce`, or use `sudo SYSTEM_TIMEZONE=Area/City sys-setup --apply`.
+- **Two values of yours that differ:** NixOS refuses to build, and `sys-setup` puts every file back.
+
+### Do you need to be a trusted user?
+
+No. Installing, updating, rolling back and cleaning up work without it. A user in
+`trusted-users` can do everything that root can, without a password
+([Nix manual](https://nix.dev/manual/nix/latest/command-ref/conf-file.html#conf-trusted-users)).
+
+It is needed when a command of yours changes a protected setting of Nix. An example is a
+download server whose signature your system does not know. If you need that often, add its key
+to the system instead. To allow it for your user:
+
+```bash
+sudo TRUST_USER=1 sys-setup --apply    # TRUST_USER=0 takes it back
+```
+
+Versions before 2026-12-25 always added your user. `sys-setup` keeps that entry and names it,
+until you turn it off.
+
+### What the power-cut protection costs
+
+With `fsync-store-paths`, Nix waits for the disk with every new package, also in downloads and
+builds. Copying 420 MB to an SSD took about 4.5 seconds, and 0.8 without it (5.6 times as long).
+Most of that work comes later anyway: with a full write to disk at the end it was 4.5 to 7.3
+against 3.8 to 4.5 seconds. A whole update has not been measured. To turn it off, set
+`nix.settings.fsync-store-paths = false;` in `configuration.nix`.
 
 ## Do I need to reboot?
 

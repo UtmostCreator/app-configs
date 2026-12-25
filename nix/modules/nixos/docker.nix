@@ -47,9 +47,11 @@ in
     lib.mkMerge [
       {
         virtualisation.docker = {
-          enable = !cfg.rootless;
+          # 1100: a value in the host's own configuration wins without a conflict.
+          enable = lib.mkOverride 1100 (!cfg.rootless);
 
-          rootless = lib.mkIf cfg.rootless {
+          # Never next to the normal daemon, which the host may have turned on itself.
+          rootless = lib.mkIf (cfg.rootless && !config.virtualisation.docker.enable) {
             enable = true;
             setSocketVariable = true;
           };

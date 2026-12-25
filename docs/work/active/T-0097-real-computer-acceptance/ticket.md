@@ -16,9 +16,9 @@ Source: local
 
 # T-0097: Does it safely set up, update and repair a real computer?
 
-Status: open (the standalone Home Manager setup is covered; a NixOS system change, macOS and WSL2 are not)
+Status: open (the standalone Home Manager setup and a NixOS system change are covered; macOS and WSL2 are not)
 
-The Bash tests use stubs. They cannot show what is on the disk after a power cut. `mise run test:guests` runs the real scripts in three virtual machines without a network.
+The Bash tests use stubs. They cannot show what is on the disk after a power cut. `mise run test:guests` runs the real scripts in five virtual machines without a network.
 
 ## What must hold after a power cut
 
@@ -41,7 +41,7 @@ Order of an update: build, copy and record (G1), new pins and dotfiles, switch (
 ## Not promised
 
 - A disk that says "written" when it is not.
-- A user that Nix does not trust: Nix ignores `fsync-store-paths` from that user, so G2 has a gap of some seconds in the switch. `sys-update` then names the damaged list and prints the commands that repair it. `sys-setup` makes you a trusted user.
+- A user that Nix does not trust, on a computer where the system does not set `fsync-store-paths`: Nix ignores it from that user, so G2 has a gap of some seconds in the switch. `sys-update` then names the damaged list and prints the commands that repair it. On NixOS `sys-setup --apply` sets it for the whole system.
 - A file that `git pull` was writing. The next update sees a change and refuses.
 - That every moment is safe. The power is cut at the points below and nowhere else.
 
@@ -61,16 +61,25 @@ Order of an update: build, copy and record (G1), new pins and dotfiles, switch (
 | recovery | A power cut in a rollback, and again in the next one; the third finishes |
 | recovery | A full disk before the update, and in the switch |
 | recovery | A damaged list of programs, repaired with the printed commands |
+| system | `sys-setup`: the report changes nothing. A configuration that does not build, or an import in the wrong place, puts every file back |
+| system | `sudo sys-setup --apply`: the settings are active, and a second run changes no file and no system |
+| system | Trust on request: a download without a known signature is refused, works with `TRUST_USER=1`, and `TRUST_USER=0` takes the right back |
+| system | A desktop flake that loads the file of the version before: upgraded, your values stay, later choices count, `flake.nix` unchanged. The rebuild is left out |
+| system | Three other shapes of `flake.nix`: unchanged, and Nix shows that our module is loaded. A system that does not use `configuration.nix`: stop, and change nothing |
+| system | The Nix daemon waits for the disk, also for a user who is not trusted |
+| system-recovery | Your own values win and are named. A rollback brings the earlier system back |
+| system-recovery | A power cut right after the new system was recorded, while `sys-setup` still runs; the next run finishes the work |
 
 After each one the test compares the active program, the managed file, the pins, the Git repository, every file of the installed programs with what Nix recorded, and the user's own files.
 
-Result on 2026-12-24: all scenarios passed in all three machines, each run once on the final scripts. A power cut can hit another moment the next time, so one pass is evidence and no proof.
+Result on 2026-12-25: all scenarios passed. `system` and `system-recovery` ran on the final files. `update`, `interruption` and `recovery` ran before the last changes to `sys-setup`, which they do not use; the updater did not change after them. A power cut can hit another moment the next time, so one pass is evidence and no proof.
 
 ## What is not the real thing
 
 - The machine has its own small `nix/flake.nix` with a few packages. The flake check proves that the real profiles build.
 - `nix store optimise` is left out, and the clean-up deletes only store files that the machine made itself. Nix still decides what is unused. The reason: the machine sees the store of the host, read-only.
 - After a commit, a small wrapper around the real Git waits, so that the power can be cut at that moment.
+- The `system` machines have no boot loader: QEMU starts the kernel. After a power cut they start with their first system again, and not with the newest one.
 - The virtual disk keeps what the guest was told is written. A power cut stops the machine at once; it is no shutdown.
 
 ## Found so far, 2026-12-24
@@ -83,7 +92,7 @@ Result on 2026-12-24: all scenarios passed in all three machines, each run once 
 
 ## Still open
 
-- A real NixOS change with `sys-setup --apply` and its rollback. It belongs to the simpler `sys-setup` (T-0096).
+- `sys-setup --apply` on NixOS-WSL, and a real rebuild of a flake in `/etc/nixos`.
 - macOS and WSL2.
 - Uninstall, and restoring the copies of your files.
 - A second install in the same machine: it must change nothing that it does not name.

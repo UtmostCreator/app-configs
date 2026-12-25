@@ -12,11 +12,9 @@
 # The copy is standalone and cannot import nix/vars: the username below is a
 # literal kept equal to nix/vars/default.nix by tests/bash/nix-identity.bats.
 #
-# nix-ld (prebuilt binaries such as the claude and codex CLIs) is NOT here:
-# ops/validate-config.sh forbids programs.<x>.enable under nix/modules, so
-# ops/system-setup.sh emits `programs.nix-ld.enable = true;` in its generated
-# module for a wsl host, like programs.fish.enable.
-
+# nix-ld (prebuilt binaries such as the claude and codex CLIs) is in
+# system-setup.nix.
+#
 # wsl-mnt-guard.service: WSL itself generates it (/run/systemd/generator) with
 # ExecStart=/bin/true, and NixOS-WSL 2605.7.2 does not create /bin/true, so the
 # unit failed with 203/EXEC and `nixos-rebuild switch` exited 4. NixOS-WSL master

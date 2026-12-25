@@ -105,7 +105,7 @@ These can lose a version to go back to, or change the wrong thing.
 
 `sys-setup` searches `configuration.nix` and `flake.nix` as text, to see what they set and where its import belongs. Each round found another way to write the same Nix that it misread. The owner agreed to replace this, and no more text searches are added. Two changes remove the cause:
 
-- Write our settings with a lower priority (`lib.mkOverride 900`). A value in `configuration.nix` then wins, whatever its form, and nothing has to be left out.
+- Write our settings with a lower priority (`lib.mkOverride 1100`, weaker than `lib.mkDefault`). A value in `configuration.nix` then replaces ours. Lists that Nix joins and the time zone are exceptions, see below.
 - After the wiring and before the switch, ask Nix whether the system that is built loads `app-configs-extra.nix`. If not, restore and stop.
 
 Tried on 2026-12-25 with the NixOS modules of the pinned nixpkgs, evaluated and not built:
@@ -113,25 +113,110 @@ Tried on 2026-12-25 with the NixOS modules of the pinned nixpkgs, evaluated and 
 | Question | Result |
 | --- | --- |
 | Does a value in `configuration.nix` win over ours, without a conflict? | Yes: as a literal, in block form, with `mkIf`, from another option, and when it is the same value |
-| Does ours win over a `lib.mkDefault`? | Yes |
+| And a `lib.mkDefault` in `configuration.nix`? | Also replaces ours. The first draft used 900, which was stronger: a person's `lib.mkDefault false` had no effect, and in the desktop module it stopped the build |
 | Can Nix tell whether the module is loaded? | Yes, with a marker option in our module. It answers "no" for an import inside `/* */` on the same line and for an import in another host, where a plain text search finds the name. It works with and without a flake |
 
 Three settings need more than the lower priority:
 
-- `nix.settings.trusted-users` is a list. It stays at the normal priority, so that Nix joins both lists. With a lower one, a list in `configuration.nix` would remove the user from it.
+- `nix.settings.trusted-users` is a list that Nix joins. Our entry is only there with `TRUST_USER=1`.
 - The login shell needs `lib.mkIf config.programs.fish.enable`. Otherwise fish turned off in `configuration.nix` leaves fish as the login shell.
-- `time.timeZone` keeps `lib.mkForce`. The stock installer writes a zone, and that one would win.
+- `time.timeZone` is stronger than a plain value (`lib.mkOverride 90`). The stock installer writes a zone, and that one would win. `lib.mkForce` in `configuration.nix` replaces ours.
 
-Still open: the change itself, and a run on a real NixOS machine with `--apply`, a rebuild and a rollback.
+Built on 2026-12-25. The settings are in `nix/modules/nixos/system-setup.nix`. The script has 606 lines, before 1,026, and searches only its own file as text. It adds its import to `configuration.nix` and never changes `flake.nix`. An import that is already in `flake.nix` keeps working.
+
+Checked:
+
+| Where | What |
+| --- | --- |
+| `system-setup-module` in the Nix check | 20 combinations of your settings and ours, with real NixOS modules |
+| `tests/bash/system-setup.bats` | Files, backup, restore, signals, choices of an earlier run, and what the script does with an answer from Nix |
+| `mise run test:guests` (`system`, `system-recovery`) | `sys-setup --apply` in a NixOS machine: see [T-0097](../T-0097-real-computer-acceptance/ticket.md#scenarios) |
+
+With a flake in `/etc/nixos`, one of them for a GNOME desktop, real Nix evaluates the finished settings, but no system is built from it.
+
+Not checked: that build, NixOS-WSL, and a computer with a boot loader.
+
+#### Tests that went away
+
+35 tests checked how the script read your files. It does not read them any more. The owner approved this on 2026-12-25, if the new checks hold what the old tests promised.
+
+**Which value wins (30 tests).** The Nix check now asks NixOS itself. 17 faults were put into the modules one at a time. It named 12 wrong values, and 5 stopped the evaluation with an error.
+
+| What the old tests promised | Held now by |
+| --- | --- |
+| A value of yours is not replaced: on, off, in block form, forced, from another option, in part | Nix check: "the same values", "turned off", "block form, a condition and another option", "forced, and through config", "only the clean-up or only the tidy-up is yours" |
+| Your own date or option leaves the weekly clean-up on; never an age limit | Nix check: "only the date of the clean-up is yours", "forced, and through config" |
+| Comments, strings and Home Manager's settings are not your system settings | Nix check: the two cases with these names |
+| Trusted users: your list stays | Nix check: two cases. New: nobody is added without `TRUST_USER=1` |
+| Docker: the group, rootless, and the normal one turned on | Nix check: three cases, and "options of ours, set by you" |
+| WSL: `nix-ld` and the experimental features | Nix check: two cases |
+| A copied module that you also import | Nix check: "a copied module imported twice" |
+| Your line goes away: our value is back | The generated file always holds every choice, so nothing has to be put back. `system-setup.bats`: repeated runs, changed choices |
+| A second run changes nothing | `system-setup.bats`, and the guest `system` |
+
+One result differs. When you turned the clean-up off, the store tidy-up (`nix.optimise`) stayed on a computer that was set up before, but was not set on a new one. Now it goes off with the clean-up on both. Set `nix.optimise.automatic = true;` to keep it.
+
+- `commented-out settings do not count as configured`
+- `explicitly disabled settings are user-owned: noticed, never overridden`
+- `nix.gc = { automatic = false; } block form is also user-owned`
+- `user-defined nix.optimise.automatic is not overridden when gc is emitted`
+- `trusted-users naming only another user does not satisfy the target user`
+- `wsl report: an experimental-features setting in configuration.nix is user-owned`
+- `stability report: options set in configuration.nix are reported as user-owned and still win`
+- `wsl apply: nix-ld removed from configuration.nix -> a re-run adds it to our module`
+- `apply: a setting of our module now set in configuration.nix -> our module no longer defines it`
+- `apply: configuration.nix now sets one part of a setting -> the parts that only our module has stay`
+- `apply: nix.gc.automatic set in configuration.nix next to an old age limit in our module -> the limit goes`
+- `wsl apply: rootless Docker, and configuration.nix now turns the normal one on -> our module gives Docker up`
+- `apply: a setting removed from configuration.nix while it still runs -> our module sets it`
+- `report: a setting that configuration.nix turns off or sets in block form -> not defined a second time`
+- `apply: an option of a copied module now set in configuration.nix -> our module no longer defines it, and a second run changes nothing`
+- `apply: myConfig.docker.user removed from configuration.nix again -> our module adds the user to the docker group again`
+- `wsl apply: myConfig.docker.rootless = false now in configuration.nix -> our module gives rootless up, and sets it again without that line`
+- `apply: nix.gc = { ... } without automatic now in configuration.nix -> the weekly clean-up stays on`
+- `apply: an option of a copied module now set in block form in configuration.nix -> our module no longer defines it`
+- `report: fish set for Home Manager in configuration.nix -> the system still gets fish and the login shell`
+- `report: a home-manager.users part of configuration.nix -> its fish and clean-up settings do not count for the system`
+- `active settings for the target user suppress re-emitting them`
+- `a glob, a /* or a # inside a string does not hide the settings after it`
+- `nix.optimise.automatic = false does not disable nix.gc detection`
+- `trusted-users naming the target user on a line of its own, or @wheel, is recognised`
+- `non-literal assignments (mkForce false, config refs) are user-owned`
+- `wsl report: a nix-ld assignment in configuration.nix is user-owned`
+- `stability report: a configuration.nix that imports the copy itself owns it`
+- `apply: fish and the login shell now both set in configuration.nix -> our module defines neither`
+- `apply: only nix.gc.dates set in configuration.nix -> a second run changes nothing`
+
+**The right list in `flake.nix` (4 tests).** The script does not edit `flake.nix`. In the guest `system`, four shapes of `flake.nix` stay as they are. For each, Nix evaluates the finished system and shows that our module is loaded and its value counts; where it cannot be loaded, the script stops and puts every file back.
+
+- `wiring: flake.nix with a commented-out entry or list, or a one-line modules list -> the real list is wired`
+- `wiring: flake.nix with another modules list first -> the list of the system that is built is wired`
+- `wiring: flake.nix with one helper that builds the hosts -> the list in the helper is wired`
+- `wiring: flake.nix with a home configuration first -> the list that builds the system is wired, not the home one`
+
+**A file with our name that you wrote (1 test).** The rule changed: an `app-configs-*.nix` belongs to `sys-setup`. New tests: a file of yours is announced, its backup is compared and written to the disk before it is replaced, and a backup that differs stops the run.
+
+- `stability apply: a copy imported by configuration.nix itself is never removed`
 
 ### Disk settings
 
 The owner approved this on 2026-12-25. The system's Nix configuration becomes the only owner of `fsync-store-paths`. It makes damage by a power cut less likely; it is no full protection. Done when, in a virtual machine:
 
-- `fsync-store-paths` and `fsync-metadata` are on, shown by what the Nix daemon does and not only by its configuration file
-- a user who is not trusted updates with the protection on
-- the extra time is measured against the settings of today
-- only then the setting for each command in `ops/lib/to-disk.sh` goes, for computers that have the new one
+- [x] `fsync-store-paths` and `fsync-metadata` are on, shown by what the Nix daemon does and not only by its configuration file
+- [x] a user who is not trusted updates with the protection on
+- [x] the extra time is measured against the settings of today
+- [x] only then the setting for each command in `ops/lib/to-disk.sh` goes, for computers that have the new one
+
+Results on 2026-12-25:
+
+| Question | Result |
+| --- | --- |
+| Does the daemon wait for the disk? | A user who is not trusted built one small package. The daemon called `fsync` 0 times before `sys-setup --apply` and 4 times after it |
+| Do updates work? | The guests `update` and `interruption` now have a user who is not trusted, and the system setting. Every scenario passed, power cuts included. `recovery` keeps a trusted user without the system setting |
+| What does it cost? | Copying 97 store paths (420 MB) to an SSD took 4.4 to 7.0 seconds with it and 0.8 to 1.5 without, 4 runs each. Most of that is work that the disk does later anyway: with a full write to disk at the end it was 4.5 to 7.3 against 3.8 to 4.5 seconds |
+| What changes against today? | `sys-update` asked for it only in the switch and the rollback. Now every download and build pays it too. A whole update is not measured yet |
+
+`sys-update` asks Nix first. It sets the option itself only where the system does not have it and Nix trusts the user, for example on another Linux.
 
 ## Not verified
 

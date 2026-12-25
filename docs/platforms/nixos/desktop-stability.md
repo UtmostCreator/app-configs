@@ -385,7 +385,7 @@ limits from the invocation. The enclosing slice still supplies its budget.
 
 ## Needs sudo
 
-`--apply` does more than this baseline. It also (re)manages docker, tailscale, the time zone (`mkForce`), trusted-users and Nix GC, then runs `nixos-rebuild switch`. Read the report first.
+`--apply` does more than this baseline. It also (re)manages docker, tailscale, the time zone and Nix GC, then runs `nixos-rebuild switch`. Read the report first.
 
 ```bash
 sudo bash ops/system-setup.sh       # 1. report only; sudo lets it read the current module
@@ -397,7 +397,7 @@ sudo nixos-rebuild switch --rollback   # if the new generation misbehaves
 - A dry-build failure restores every file. A switch that activates but has failed units keeps the files and prints the rollback command.
 - The script has no non-persistent mode. `sudo nixos-rebuild test --flake /etc/nixos#nixos` only checks the config already in `/etc/nixos`, not the new module.
 - `ENABLE_DESKTOP_STABILITY=0` skips the module. `DESKTOP_STABILITY_ZRAM=1` adds zram.
-- Every value is `lib.mkDefault`, so `configuration.nix` wins (the report names any option you already set).
+- Every value has a low priority, so a value in `configuration.nix` replaces it. `--apply` names what you turned off yourself.
 - Firmware: `fwupdmgr get-updates`, read the notes, then flash explicitly with `fwupdmgr update`.
 
 openclaw (the gateway is stopped; a state backup was taken while it was stopped):

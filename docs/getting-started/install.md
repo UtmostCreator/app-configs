@@ -30,14 +30,14 @@ sys-readiness        # or: bash ops/readiness.sh
 
 It verifies core tooling, all apps/CLI, dotfiles, git aliases, health checks,
 and the NixOS system layer. The system-layer check reads the **live activated
-system** (your actual login shell, `nix show-config` trusted-users, and the
+system** (your actual login shell, time zone, and the
 `nix-gc`/`nix-optimise` systemd timers) — not a specific config file — so it is
 accurate no matter whether settings live in `configuration.nix` or in the
 `app-configs-extra.nix` module that `sys-setup` writes. Verdict + exit code:
 
 - **`ALL SET`** (exit 0) — **you are fully set up; nothing else to run.**
 - **`User environment READY, system rebuild pending`** (exit 2) — apps +
-  dotfiles done; the NixOS system layer (fish login shell, trusted-users, GC
+  dotfiles done; the NixOS system layer (fish login shell, GC
   timer, Europe/London time zone) is not active yet. Run
   **`sudo sys-setup --apply`** (below).
 - **`User environment READY, N TODO item(s) left`** (exit 3) — nothing
@@ -54,7 +54,7 @@ You are **done** exactly when `sys-readiness` prints `ALL SET` and exits 0.
 ### Do I need `nixos-rebuild switch`?
 
 Yes, **once**, only for the NixOS **system** layer (fish as login shell,
-trusted-users, declarative GC, Europe/London time zone) — Home Manager cannot set these. Everything else
+declarative GC, Europe/London time zone) — Home Manager cannot set these. Everything else
 (every app, CLI tool, dotfile) is already applied by `sys-install`/`sys-update`
 without sudo. Automate the system step:
 
@@ -62,11 +62,15 @@ without sudo. Automate the system step:
 sudo sys-setup --apply      # or: sudo bash ops/system-setup.sh --apply
 ```
 
-This idempotently writes `/etc/nixos/app-configs-extra.nix` (backing up your
-config first), imports it, and runs `nixos-rebuild switch --flake /etc/nixos#nixos`.
-It writes `time.timeZone = lib.mkForce "Europe/London";` so the shipped default
-wins over the stock installer line in `/etc/nixos/configuration.nix` without
-hand-editing that file.
+This backs up your files, writes `/etc/nixos/app-configs-extra.nix` and the modules it
+imports, and runs `nixos-rebuild switch`. A second run changes nothing.
+
+A value in your `configuration.nix` replaces ours, and the command names it. Lists and the
+time zone work differently: [which value counts](../platforms/nixos/rebuild.md#which-value-counts).
+
+Before the build, Nix checks that your system loads the new file. If it does not, the
+command puts every file back and says what to add. It never changes your `flake.nix`.
+
 Preview first without sudo: `sys-setup` (report only). After it finishes, open a
 **new terminal** (you'll land in fish); reboot only if a kernel/driver changed.
 Details: `docs/platforms/nixos/rebuild.md`.
@@ -85,8 +89,7 @@ Notes:
 - Every step is **idempotent** — safe to re-run; it only changes what's not
   already in the desired state.
 - After step 2 succeeds you'll see `nix-gc.timer` / `nix-optimise.timer`
-  started and the `auto-optimise-store` warnings disappear (trusted-users took
-  effect). That is expected and means the system layer is active.
+  started. That is expected and means the system layer is active.
 - When step 4 prints `ALL SET`, **nothing else is needed.** Day-to-day you only
   run `sys-update` (keep current) and `sys-cleanup` (reclaim disk).
 - A reboot is **not** required for this stack; it only matters if a later
@@ -722,8 +725,6 @@ regardless. To run GC declaratively at the system level on NixOS, add to
 ```nix
 nix.gc = { automatic = true; dates = "weekly"; };  # no age limit: ADR-0063
 nix.optimise.automatic = true;
-nix.settings.trusted-users = [ "root" "utmostcreator" ];  # silences the
-                                                          # auto-optimise warning
 ```
 
 then `sudo nixos-rebuild switch`.
@@ -844,7 +845,7 @@ The list, with what each one changes, is in [maintenance commands](../reference/
   dotfiles): owned by **Home Manager + chezmoi**. Applied by **`sys-install`** or
   **`sys-update`** (both run `home-manager switch` + `chezmoi apply`). A change to a
   `nix/modules/home/*.nix` file is NOT live until one of these runs.
-- **System layer** (fish as login shell, `nix.settings.trusted-users`, GC timers,
+- **System layer** (fish as login shell, GC timers,
   timezone): owned by **`sudo sys-setup --apply`** (`nixos-rebuild`). This is a
   separate, root-only layer and does NOT apply user-layer keybinding/layout changes.
 
@@ -854,7 +855,7 @@ First-time or after pulling repo changes:
 
 ```
 sys-install                 # or: sys-update   (applies user layer: apps, dotfiles, keybindings, layout)
-sudo sys-setup --apply      # only if the system layer changed (login shell / trusted-users / GC / timezone)
+sudo sys-setup --apply      # only if the system layer changed (login shell / GC / timezone)
 sys-cleanup                 # optional: reclaim disk, keeps all rollbacks
 ```
 

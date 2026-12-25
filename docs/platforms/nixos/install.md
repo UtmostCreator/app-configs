@@ -151,8 +151,8 @@ bash ops/validate-config.sh
 - **Fix:** leave the option `false`. Nothing in this repo sets
   `auto-optimise-store` system-wide. `ops/system-setup.sh` adds
   `nix.optimise.automatic = true` (a periodic store deduplication timer, a
-  different mechanism from the inline `auto-optimise-store` setting) and
-  `trusted-users`. If you want inline optimisation, set
+  different mechanism from the inline `auto-optimise-store` setting).
+  If you want inline optimisation, set
   `nix.settings.auto-optimise-store = true` in `/etc/nixos/configuration.nix`
   yourself. On non-NixOS hosts neither is set unless you edit
   `/etc/nix/nix.conf`.

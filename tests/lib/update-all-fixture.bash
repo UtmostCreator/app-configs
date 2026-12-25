@@ -27,6 +27,23 @@ setup_file() {
   # One pack instead of hundreds of loose objects: every test copies this folder.
   git -C "$FAKE" repack -adq
 
+  if grep -q '^  fake_upstream_with_new_updater$' "$BATS_TEST_FILENAME"; then
+    mkdir -p "$BATS_FILE_TMPDIR/upstream"
+    make_upstream "$FAKE" "$BATS_FILE_TMPDIR/upstream" || return 1
+  fi
+
+  # The same update for every test that starts with updated_once.
+  if grep -q '^  updated_once$' "$BATS_TEST_FILENAME"; then
+    (
+      BATS_TEST_TMPDIR="$BATS_FILE_TMPDIR/updated"
+      mkdir -p "$BATS_TEST_TMPDIR"
+      fixture
+      run_update
+      [ "$status" -eq 0 ] || { echo "$output" >&2; exit 1; }
+      : > "$STUB_LOG"
+    )
+  fi
+
   # One update with the default fixture, for the tests tagged default-run: they
   # only read its output, log, record and repository.
   grep -q '^# bats test_tags=default-run' "$BATS_TEST_FILENAME" || return 0
@@ -110,7 +127,7 @@ JSON
   # Never ask this computer about its services or logins.
   printf '#!/usr/bin/env bash\n[[ "$*" == "--user is-system-running" ]] && echo running\nexit 0\n' > "$STUBS/systemctl"
   printf '#!/usr/bin/env bash\necho ok\n' > "$STUBS/ai-auth-status"
-  # Nor wait for its disk.
+  # Nor wait for its disk; run-bats.sh says the same to Git.
   printf '#!/usr/bin/env bash\nexit 0\n' > "$STUBS/sync"
   chmod +x "$STUBS/systemctl" "$STUBS/ai-auth-status" "$STUBS/sync"
   for tool in nix chezmoi home-manager mise lefthook; do
@@ -240,6 +257,47 @@ STUB
 
 run_update() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup --skip-verify "$@"; }
 
+# trust ANSWER: whether Nix trusts this user; what it is asked is logged.
+trust() {
+  mv "$STUBS/nix" "$STUBS/nix.real"
+  cat >"$STUBS/nix" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  "store info --json") echo "{\"trusted\":$TRUSTED}" ;;
+  "config show fsync-store-paths") echo "${NIX_WAITS:-false}" ;;
+  *) exec "$0.real" "$@" ;;
+esac
+STUB
+  mv "$STUBS/home-manager" "$STUBS/home-manager.real"
+  printf '#!/usr/bin/env bash\n[[ "$*" != *switch* ]] || echo "switch: $NIX_CONFIG" >>"$STUB_LOG"\nexec "$0.real" "$@"\n' >"$STUBS/home-manager"
+  chmod +x "$STUBS/nix" "$STUBS/home-manager"
+  sed -i '2i echo "activation: $NIX_CONFIG" >>"$STUB_LOG"' "$GEN_DIR/activate"
+  export NIX_CONFIG='cores = 1' TRUSTED="$1"
+}
+
+# An update that succeeded, so there is a run to roll back; the stub log is
+# emptied so the rollback's own calls are all that is left in it. It is a copy of
+# one real run with the paths of this test. Call it before you change the fixture;
+# to change something before the update, use own_update.
+updated_once() {
+  local from="$BATS_FILE_TMPDIR/updated" file target
+  chmod -R u+w "$BATS_TEST_TMPDIR"
+  find "$BATS_TEST_TMPDIR" -mindepth 1 -delete
+  cp -a "$from/." "$BATS_TEST_TMPDIR"
+  grep -rlIZF --exclude-dir=.git "$from" "$BATS_TEST_TMPDIR" | xargs -0 sed -i "s|$from|$BATS_TEST_TMPDIR|g"
+  while IFS= read -r -d '' file; do
+    target="$(readlink "$file")"
+    [[ "$target" != "$from"* ]] || ln -sfn "$BATS_TEST_TMPDIR${target#"$from"}" "$file"
+  done < <(find "$BATS_TEST_TMPDIR" -type l -print0)
+  if grep -rqF "$from" "$BATS_TEST_TMPDIR"; then echo "a path of the shared update is left" >&2; return 1; fi
+}
+
+own_update() {
+  run_update
+  [ "$status" -eq 0 ]
+  : > "$STUB_LOG"
+}
+
 # Put the lock back to "old" so the next run has an input to update again.
 reset_repo() {
   git -C "$FAKE" reset -q --hard "$(git -C "$FAKE" rev-list --max-parents=0 HEAD)"
@@ -305,13 +363,20 @@ STUB
 # new updater announces itself in $STUB_LOG, so a run of it is observable.
 fake_upstream_with_new_updater() {
   local branch; branch="$(git -C "$FAKE" branch --show-current)"
-  git init -q --bare "$BATS_TEST_TMPDIR/origin.git"
+  cp -a "$BATS_FILE_TMPDIR/upstream/." "$BATS_TEST_TMPDIR"
+  git -C "$BATS_TEST_TMPDIR/other" remote set-url origin "$BATS_TEST_TMPDIR/origin.git"
   git -C "$FAKE" remote add origin "$BATS_TEST_TMPDIR/origin.git"
-  git -C "$FAKE" push -q origin "$branch"
+  # As after a push of the first commit.
+  git -C "$FAKE" update-ref "refs/remotes/origin/$branch" HEAD
   git -C "$FAKE" branch -q --set-upstream-to="origin/$branch" "$branch"
-  git clone -q "$BATS_TEST_TMPDIR/origin.git" "$BATS_TEST_TMPDIR/other"
+}
+
+# make_upstream REPO DIR: origin.git and a clone of it, one commit newer than REPO.
+make_upstream() {
+  git clone -q --bare "$1" "$2/origin.git"
+  git clone -q "$2/origin.git" "$2/other"
   sed -i '0,/^set -uo pipefail$/s//set -uo pipefail\nprintf "updater-version=2 reexec=%s\\n" "${SYS_UPDATE_REEXEC-unset}" >> "$STUB_LOG"/' \
-    "$BATS_TEST_TMPDIR/other/ops/update-all.sh"
-  git -C "$BATS_TEST_TMPDIR/other" -c user.email=t@t -c user.name=t commit -q -am "newer updater"
-  git -C "$BATS_TEST_TMPDIR/other" push -q origin "$branch"
+    "$2/other/ops/update-all.sh"
+  git -C "$2/other" -c user.email=t@t -c user.name=t commit -q -am "newer updater"
+  git -C "$2/other" push -q origin HEAD
 }

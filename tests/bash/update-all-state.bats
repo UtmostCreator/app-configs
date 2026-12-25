@@ -725,30 +725,19 @@ log_fsync() {
 
 # The activation makes a new profile and its list of programs active. When a power
 # cut left that list empty, neither a rollback nor an update could repair it.
-# trust ANSWER: whether Nix trusts this user; what it is asked is logged.
-trust() {
-  mv "$STUBS/nix" "$STUBS/nix.real"
-  cat >"$STUBS/nix" <<'STUB'
-#!/usr/bin/env bash
-case "$*" in
-  "store info --json") echo "{\"trusted\":$TRUSTED}" ;;
-  *) exec "$0.real" "$@" ;;
-esac
-STUB
-  mv "$STUBS/home-manager" "$STUBS/home-manager.real"
-  printf '#!/usr/bin/env bash\n[[ "$*" != *switch* ]] || echo "switch: $NIX_CONFIG" >>"$STUB_LOG"\nexec "$0.real" "$@"\n' >"$STUBS/home-manager"
-  chmod +x "$STUBS/nix" "$STUBS/home-manager"
-  sed -i '2i echo "activation: $NIX_CONFIG" >>"$STUB_LOG"' "$GEN_DIR/activate"
-  export NIX_CONFIG='cores = 1' TRUSTED="$1"
-}
-
-@test "sys-update: during the switch and the rollback Nix waits for the disk" {
+@test "sys-update: during the switch Nix waits for the disk" {
   trust true
   run_update
   [ "$status" -eq 0 ]
   grep -A1 '^switch: cores = 1' "$STUB_LOG" | grep -qx 'fsync-store-paths = true'
-  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes
-  grep -A1 '^activation: cores = 1' "$STUB_LOG" | grep -qx 'fsync-store-paths = true'
+}
+
+@test "sys-update: Nix waits for the disk by its own configuration -> it is not asked again" {
+  trust true
+  NIX_WAITS=true run_update
+  [ "$status" -eq 0 ]
+  grep -q '^switch: cores = 1' "$STUB_LOG"
+  run grep -c fsync "$STUB_LOG"; [ "$output" = 0 ]
 }
 
 @test "sys-update: Nix does not trust this user -> it is not asked to wait, which would only print warnings" {
@@ -775,8 +764,7 @@ STUB
 
 # As after a power cut just before the commit.
 unfinished_update() {
-  run_update
-  [ "$status" -eq 0 ]
+  updated_once
   git -C "$FAKE" reset -q HEAD~1
   echo status=verified >>"$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
 }

@@ -483,7 +483,8 @@ fi
 #      inside mkMerge lists) is a violation unless its value is literally
 #      `false`. services.* is only checked in Home Manager files; NixOS and
 #      nix-darwin modules legitimately enable system services. Shared NixOS
-#      modules may enable programs.niri; only the Niri home may enable swayidle.
+#      modules may enable programs.niri; only the Niri home may enable swayidle;
+#      only nix/modules/nixos/system-setup.nix may enable programs.fish and nix-ld.
 #   7. mise, chezmoi, home-manager, lefthook (bootstrap-installed) must not be
 #      in home.packages or after any `with pkgs;` (scanned up to the end of the
 #      enclosing bracket or the next `;`, so `with pkgs; mise` is caught too).
@@ -513,6 +514,8 @@ if ((${#nix_dirs[@]} > 0)); then
     allowed_programs="$ALLOWED_PROGRAMS"
     allowed_services="$ALLOWED_SERVICES"
     case "$f" in
+      # The login shell and nix-ld of the system, which Home Manager cannot set.
+      nix/modules/nixos/system-setup.nix) allowed_programs+=" fish nix-ld" ;;
       nix/modules/nixos/*) allowed_programs+=" niri" ;;
       nix/hosts/linux-niri/home.nix) allowed_services+=" swayidle" ;;
     esac

@@ -88,7 +88,7 @@ fish is installed and is the interactive shell via the `.bashrc` exec, but the
 persistent *login* shell is set at the system level:
 
 ```bash
-sudo sys-setup --apply             # adds fish login shell + trusted-users + GC + Europe/London time zone, then nixos-rebuild
+sudo sys-setup --apply             # adds fish login shell + GC + Europe/London time zone, then nixos-rebuild
 ```
 
 See `docs/platforms/nixos/rebuild.md` for what this does and `docs/platforms/nixos/install.md` for

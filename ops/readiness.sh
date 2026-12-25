@@ -158,8 +158,8 @@ if is_nixos; then
   else note "login shell is $cur_shell, not fish — run: sudo sys-setup --apply"; rebuild_needed=1; fi
 
   if nix show-config 2>/dev/null | grep -qE "trusted-users\s*=.*\b${cur_user}\b"; then
-    ok "user in nix trusted-users"
-  else note "user not in nix trusted-users — run: sudo sys-setup --apply"; rebuild_needed=1; fi
+    printf '  [INFO] Nix trusts your user, which is equal to root. Nothing here needs it; to stop: sudo TRUST_USER=0 sys-setup --apply\n'
+  fi
 
   # This whole block is NixOS-only, hence Linux-only (systemd timers).
   # nix-optimise only joins identical files; it never removes unused ones.

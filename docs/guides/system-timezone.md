@@ -40,11 +40,11 @@ or from the repository checkout:
 sudo bash ops/system-setup.sh --apply
 ```
 
-That helper writes `/etc/nixos/app-configs-extra.nix`, wires it into the system
-flake when needed, sets:
+That helper writes `/etc/nixos/app-configs-extra.nix`, adds it to the imports of
+`configuration.nix` when your system does not load it yet, sets:
 
 ```nix
-time.timeZone = lib.mkForce "Europe/London";
+time.timeZone = lib.mkOverride 90 "Europe/London";
 ```
 
 and runs:
@@ -53,7 +53,7 @@ and runs:
 sudo nixos-rebuild switch --flake /etc/nixos#nixos
 ```
 
-`lib.mkForce` is intentional: the stock installer line in
+The priority 90 is intentional, and only `lib.mkForce` in your own file is stronger: the stock installer line in
 `/etc/nixos/configuration.nix` may still say `America/New_York`, but the shipped
 app-configs system module wins so the live system becomes Europe/London without
 hand-editing that file.
@@ -69,8 +69,8 @@ usually drops the ones before it.
 
 ## Manual module wiring (advanced)
 
-Import the module from `/etc/nixos`. Add this to `/etc/nixos/app-configs-extra.nix`
-(the file already imported by `/etc/nixos/flake.nix`):
+Import the module from `/etc/nixos`. Add this to `/etc/nixos/configuration.nix`
+(not to `app-configs-extra.nix`: `sys-setup` replaces that file):
 
    ```nix
    imports = [ /home/utmostcreator/Projects/app-configs/nix/modules/nixos ];

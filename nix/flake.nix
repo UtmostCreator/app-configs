@@ -221,6 +221,16 @@
           )
         ) (nixpkgs.lib.filterAttrs (_: profile: profile.system == system) vars.profiles)
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+          # What a computer gets when configuration.nix and `sys-setup` differ.
+          system-setup-module =
+            let
+              wrong = import ./tests/system-setup-module.nix {
+                inherit nixpkgs;
+                modules = ./modules/nixos;
+              };
+            in
+            assert nixpkgs.lib.assertMsg (wrong == "") wrong;
+            nixpkgs.legacyPackages.${system}.writeText "system-setup-module" "";
           niri-config =
             let
               host = self.nixosConfigurations.linux-niri;
@@ -348,6 +358,17 @@
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
           inherit inputs;
           part = "recovery";
+        };
+        # `sys-setup --apply` in a NixOS machine.
+        home-acceptance-system-test = import ./tests/system-setup-guest.nix {
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          inherit inputs;
+          part = "system";
+        };
+        home-acceptance-system-recovery-test = import ./tests/system-setup-guest.nix {
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          inherit inputs;
+          part = "system-recovery";
         };
         niri-ext4-rehearsal-test = import ./tests/niri-storage-rehearsal.nix {
           host = self.nixosConfigurations.linux-niri;

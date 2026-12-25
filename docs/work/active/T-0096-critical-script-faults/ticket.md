@@ -230,9 +230,13 @@ A box is ticked when a test failed on the old script and passes on the new one. 
 - [x] a failed run is a failure, whatever the caller has exported (`EXIT_CODE`)
 - [x] nothing is written through a link of yours (`configuration.nix.tmp`)
 - [x] a typing error in `--replace=` is refused
-- [ ] an upgrade from a module without a record names what it turns on again (Docker, Tailscale, the desktop module)
+- [x] an upgrade from a module without a record keeps Docker, Tailscale and the desktop module off when they are off now, and says how to turn them on
+- [x] a run that was killed is noticed by the next one, which names the copies of your files
+- [x] a module of ours with a line of yours in it is not replaced until you name it
 - [ ] the question to Nix is tried with real Nix on NixOS-WSL
-- [ ] a power cut while files are being put back
+- [x] a power cut while files are being put back: seen in a virtual machine (`system-recovery`), on ext4 with its default options
+- [x] an edit that you make during a build that fails is not lost: nothing is put back over it
+- [x] a link of yours stays a link (`configuration.nix`, and a module name)
 
 `sys-install`, compared with `bootstrap.sh`:
 
@@ -244,6 +248,28 @@ A box is ticked when a test failed on the old script and passes on the new one. 
 - [x] `--yes` answers the questions and skips no check
 - [x] a folder of yours is never replaced by a file. chezmoi does that also without `--force`, so `sys-update` and `mise run sync:apply` did it too
 - [x] a saved choice that is a broken link stops it (C30)
+
+Reopened again on 2026-12-25, for `sys-install`, `sys-update`, its rollback, `mise run apply`, `sync:apply` and `hms`. `--yes`, or a `y` at the question, could replace a file you had edited, and Home Manager moved files away without asking. "A backup does not constitute permission to overwrite."
+
+- [x] a file you wrote or changed stops them; every file is named, with the command that allows it
+- [x] only the files named with `--replace=PATH` are replaced, and a copy is kept
+- [x] a name that fits no such file is refused
+- [x] it is checked again right before the change
+- [x] a rollback follows the same rule
+- [x] a merged settings file (Claude, VS Code) stops them when the merge would change a value in it or drop a line. Nobody can tell who wrote a value, you or an earlier merge, so a setting that the repository changes stops them once too
+- [x] `mise run apply` and `sync:apply` check and write the same repository, and check again after the `y`
+- [x] a folder that you made private is named; only its rights change when you allow it, not the files in it
+- [x] a command that failed halfway can be repeated with the same names
+- [x] a `.stignore` of yours, and lines of yours in our block in `~/.ssh/config`, stay
+
+A second agent found the last five, and the two edits during `sys-setup` above. It then checked the repairs three times and found faults in them twice; those are repaired too, each with a test that failed first.
+
+Open, for the owner:
+
+- Is adding our block to `~/.ssh/config`, or our line to `configuration.nix`, part of an ordinary install? It adds lines and changes none of yours.
+- `mimeapps.list`: our default programs win over yours. A copy is kept.
+- A first `sys-setup` with the new version stops at the old `app-configs-extra.nix` until it is named. `ops/windows/bootstrap.ps1` cannot name it, so on an older WSL2 install that step stops.
+- [ ] seen on macOS and on WSL2
 
 ## Not verified
 

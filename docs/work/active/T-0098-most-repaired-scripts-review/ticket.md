@@ -16,7 +16,7 @@ Source: local
 
 # T-0098: Do the tests of the most repaired scripts find real faults?
 
-Status: open (faults 1 to 11, 13, 15, 20 and 21 and most test repairs are done, on the owner's approval of 2026-12-25; the rest is listed below)
+Status: open (faults 1 to 11, 13 to 15, 20, 21 and 24 to 27 and most test repairs are done, on the owner's approval of 2026-12-25; the rest is ranked below)
 
 On 2026-12-25 every test of the scripts with the most fixes was read and judged against the known ways a test goes wrong. Many were also tried: a fault was put in a copy of the script, and the test had to notice it. State: commit `e8170cd7`.
 
@@ -28,14 +28,6 @@ On 2026-12-25 every test of the scripts with the most fixes was read and judged 
 | Installer | 155 | 131 | 9 | 5 | 8 | 2 |
 | Installer: choice and record | 123 | 101 | 9 | 10 | 2 | 1 |
 | Test runner, readiness, sys-setup | 189 | 135 | 17 | 11 | 20 | 6 |
-| 21 | `sys-update` | When the free disk space cannot be read, it says nothing | Run | Repaired: it warns |
-| 22 | `sys-update` | Stopped while the pins are committed: the programs are active and the message does not name the next step. The next update does | Run | Open |
-| 23 | `sys-update`, rollback | With no room for a temporary file it blames the step, which never ran | Run | Open |
-| 24 | `sys-setup` | Killed between replacing a file of yours and the switch, the next run does not say that your file is only in the first backup | Run | Open |
-| 25 | `sys-setup` | An own `app-configs-extra.nix` is still read for the user, the zone and trust | Run | Open |
-| 26 | `sys-setup` | An empty `app-configs-docker.nix`, as a power cut can leave it, counts as yours, so the next run stops until you name it | Run | Open |
-| 27 | `sys-setup` | Our own `docker.nix` with a line of yours added is replaced without a warning; a copy is kept | Run | Open |
-| 28 | `sys-install` | WSL1 is not refused when `HOST_PROFILE` names another profile | Run | Open |
 | **Total** | **832** | **675** | **57** | **41** | **44** | **15** |
 
 Every test that needs work, with its repair: [the list](evidence/tests.md).
@@ -59,13 +51,43 @@ Every test that needs work, with its repair: [the list](evidence/tests.md).
 | 11 | `sys-update rollback` | On macOS it does not check that the earlier system still exists | Run, on Linux with macOS commands replaced | Repaired |
 | 12 | `sys-update` | A good run can end as "updated with warnings", because notes are counted | Run | Open |
 | 13 | `sys-setup` | It writes through a link named `configuration.nix.tmp`: the file behind it is overwritten | Run | Repaired |
-| 14 | `sys-setup` | An upgrade from a module older than `7f40a910` turns Docker, Tailscale and the desktop module on again without naming the change | Run | Open |
+| 14 | `sys-setup` | An upgrade from a module older than `7f40a910` turns Docker, Tailscale and the desktop module on again without naming the change | Run | Repaired: they stay off, and it says how to turn them on |
 | 15 | `sys-setup` | A typing error in `--replace=` is accepted | Run | Repaired |
 | 16 | `sys-install` | `--reconfigure` is ignored next to `--profile`; two different `--profile` values are accepted; `curl` is not checked before the Nix step | Run; `curl` only read | `curl` repaired; the rest open |
 | 17 | `sys-readiness` | Only the time zone Europe/London counts as right; a trusted user whose name only begins with yours counts as you | Run | Open |
 | 18 | `sys-update` | Without `flock`, an updater that cannot restart leaves its lock behind; the printed repair commands do not quote paths | Run | Open |
 | 19 | `sys-install` | A dry run without Nix asks other questions than the real run, also about the groups `macInput` and `dualPane` on Linux | Run | Open |
 | 20 | `openclaw-telegram.md`, `ora4-audio.md` | They switch without a backup name | Code | Repaired |
+| 21 | `sys-update` | When the free disk space cannot be read, it says nothing | Run | Repaired: it warns |
+| 22 | `sys-update` | Stopped while the pins are committed: the programs are active and the message does not name the next step. The next update does | Run | Open |
+| 23 | `sys-update`, rollback | With no room for a temporary file it blames the step, which never ran | Run | Open |
+| 24 | `sys-setup` | Killed between replacing a file of yours and the switch, the next run does not say that your file is only in the first backup | Run | Repaired: the next run names the copies |
+| 25 | `sys-setup` | An own `app-configs-extra.nix` is still read for the user, the zone and trust | Run | Repaired: only a file of ours is read |
+| 26 | `sys-setup` | An empty `app-configs-docker.nix`, as a power cut can leave it, counts as yours, so the next run stops until you name it | Run | Repaired: files are written whole; an empty one is replaced |
+| 27 | `sys-setup` | Our own `docker.nix` with a line of yours added is replaced without a warning; a copy is kept | Run | Repaired: it stops until you name the file |
+| 28 | `sys-install` | WSL1 is not refused when `HOST_PROFILE` names another profile | Run | Open |
+
+One more fault, found while repairing these: `--yes`, or a `y` at the question, let `sys-install` replace a file you had edited, and Home Manager moved files away without asking. Now each file must be named with `--replace=PATH` ([ADR-0074](../../../architecture/decisions/0074-command-names-and-safe-defaults.md#owner-decisions)).
+
+### The 13 faults that were left, by what they do to you
+
+Ranked on 2026-12-25. The first five are repaired; the others are open, in the order to repair them.
+
+| Rank | # | What it does to you | Loses data? | Mends itself? |
+| --- | --- | --- | --- | --- |
+| Repaired | 27 | A line that you wrote in our file is gone from the system; only a copy has it | Yes, unless you find the copy | No |
+| Repaired | 24 | After a power cut you do not learn where your original file is | Hidden, not lost | No |
+| Repaired | 14 | Docker or Tailscale that you turned off runs again: a safety change without a word | No | No |
+| Repaired | 25 | A file of yours decides who Nix trusts, though it was never meant to | No | No |
+| Repaired | 26 | The next run stops at an empty file that you never made | No | No |
+| 1 | 16 | Two different `--profile` values: one of them is installed without a word. Another set of programs, and it can be changed back | No | No |
+| 2 | 18 | On a computer without `flock` (macOS), a lock can stay behind and the next update may refuse until a restart. A printed repair command is wrong when the path has a space | No | No |
+| 3 | 28 | On WSL1 with `HOST_PROFILE` set, the install starts and fails later, with a less clear message | No | No |
+| 4 | 17 | Outside the time zone Europe/London, `sys-readiness` always asks for a rebuild. The report on trust can be about another user | No | No |
+| 5 | 22 | After a stop at one moment the message lacks the next step | No | Yes, with the next update |
+| 6 | 23 | The message blames the wrong step when the disk is full. It still stops | No | Yes, with room on the disk |
+| 7 | 19 | The preview without Nix shows other questions than the install | No | Yes, the install asks the right ones |
+| 8 | 12 | A good run says "updated with warnings" | No | Not needed |
 
 C37 in [T-0096](../T-0096-critical-script-faults/ticket.md) was confirmed too: `sys-install` checked for colliding packages after it had replaced the dotfiles. Repaired: it builds and checks first.
 
@@ -83,9 +105,16 @@ C37 in [T-0096](../T-0096-critical-script-faults/ticket.md) was confirmed too: `
 | F | The other weak, misleading and fragile tests | Done, except those listed below |
 | G | The 15 duplicates | All kept. One goes only when it is shown that nothing is lost with it, and the owner agrees |
 
-**A broken script cannot reach the computer.** The runner puts every test in a box (bubblewrap on Linux, the existing sandbox on macOS). The box sees the system and the repository read-only, an empty home folder, no network, no services and a Nix store of its own. Without a box the runner refuses, except on GitHub's throw-away machines. Plain `bats` refuses too. `test-isolation.bats` tries to write to each of these places.
+**What the box protects.** The runner puts every test in a box (bubblewrap on Linux, the existing sandbox on macOS). This ticket said before that a broken script cannot reach the computer. That was wrong. A review by a second agent on 2026-12-25 found five ways out of the first version: a file handle that could still write, control over the programs of the session, one kind of socket, the real home folder in two situations, and a report that could be a link. A second round confirmed those repairs and found four more cases, the main one a service with a socket beside your programs or in the repository. Each has a test that failed first, and a repair. [The test box](../../../shared/overview/test-box.md) says what the kernel enforces, what only the test helpers do, and what is not verified.
 
-Repaired, but no fault was planted to prove it: `update-all-state.bats` S46, `update-all-recovery.bats` "rollback commits restored files", `update-all-apply.bats` "sudo refuses", `install-vscode-extensions.bats` "failed extension install".
+Four repaired tests had no planted fault as proof. They have now, on 2026-12-25; each test failed for the right reason and passes on the real script:
+
+| Test | Planted fault |
+| --- | --- |
+| `update-all-state.bats` S46 | The Git hooks are installed after the commit; and, separately, the path is put in a command string |
+| `update-all-recovery.bats` "rollback commits the restored files" | Only the first file is committed |
+| `update-all-apply.bats` "when sudo refuses" | The refusal is only a warning |
+| `install-vscode-extensions.bats` "a failed VS Code extension install" | The failure ends the install |
 
 Left as they are:
 

@@ -24,19 +24,30 @@ Three trust choices were made without a review. `sys-setup --apply` puts your us
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| S04 | P0 | `sys-setup --apply` adds your user to `trusted-users`, which is equal to root | The owner decides; updates still work without it, or the risk is accepted in ADR-0075 | [ADR-0075](../../../architecture/decisions/0075-nix-binary-caches-and-trust.md) |
+| S04 | P0 | `sys-setup --apply` adds your user to `trusted-users`, which is equal to root | The owner decides; updates still work without it, or the risk is accepted in ADR-0075. The conditions are [below](#before-the-user-loses-the-right) | [ADR-0075](../../../architecture/decisions/0075-nix-binary-caches-and-trust.md) |
 | C11 | P0 | Two extra Nix caches have no measured benefit | They are measured, and only useful ones stay | [ADR-0075](../../../architecture/decisions/0075-nix-binary-caches-and-trust.md) |
 | C12 | P0 | Pins for GitHub Actions, the installer and the WSL image have no owner or review date | The owner accepts an interval | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
 | D18 | P0 | The system follows `nixpkgs-unstable`, which does not wait for the NixOS boot and install tests | The owner chooses. Recommended: try `nixos-unstable`, which does wait. macOS and WSL share this input, so every host is evaluated first, and `sys-update` writes the lock | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
+| V01 | P0 | Nothing reports known vulnerabilities in the installed programs. Fixed older inputs (`nixpkgs-last-good`) can keep one for ever | An existing report (`sys-readiness` or the audit) names the affected packages, the computer, and which nixpkgs revision each one comes from. "Not known" and "none found" are two different results. It only reports and never upgrades | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
 | I02 | P1 | A bad dependency update is noticed only when `sys-update` runs | A scheduled check builds newer inputs in a temporary copy and only reports. It never writes the lock | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
+
+## Before the user loses the right
+
+The owner approved these conditions on 2026-12-25. No live computer changes before all of them hold.
+
+- The system's own Nix configuration sets `fsync-store-paths` ([T-0096](../T-0096-critical-script-faults/ticket.md#disk-settings)). Today `sys-update` asks for it in each command, and Nix accepts that only from a trusted user.
+- In a virtual machine, a user who is not trusted updates and rolls back, and the protection works.
+- No other right that equals root replaces this one.
 
 ## Order of work
 
+0. Wait for the disk settings in T-0096 and for the first restored backup ([T-0090](../T-0090-sys-backup/ticket.md)).
 1. Test in a guest that `sys-update` works with only `root` trusted.
 2. If it does, and the owner agrees, stop adding the user. Change `ops/system-setup.sh`, `ops/readiness.sh` (it asks for the user today), `tests/bash/system-setup.bats` and the guides (`rebuild.md`, `shell-setup.md`, `wsl/setup.md`) together. Computers that are already set up need the old entry removed.
 3. Measure what each extra cache provides for the locked packages. Remove one that provides nothing. Fill in the cache table in ADR-0075.
 4. Set the review interval for the other pins, including the fixed flake inputs and our own packages.
-5. Add the report-only check of newer inputs.
+5. Add the report of known vulnerabilities (V01).
+6. Add the report-only check of newer inputs.
 
 ## Not included
 

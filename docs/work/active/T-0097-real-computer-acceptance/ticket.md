@@ -86,3 +86,6 @@ Result on 2026-12-24: all scenarios passed in all three machines, each run once 
 - A real NixOS change with `sys-setup --apply` and its rollback. It belongs to the simpler `sys-setup` (T-0096).
 - macOS and WSL2.
 - Uninstall, and restoring the copies of your files.
+- A second install in the same machine: it must change nothing that it does not name.
+- `sys-readiness` does not say which version is running, which one was started, which one is configured and which one was last verified. These are four facts, and each can be "not known".
+- No test notices a changed `system.stateVersion` or `home.stateVersion`. A changed value can damage the data of a service.

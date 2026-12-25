@@ -124,6 +124,15 @@ Three settings need more than the lower priority:
 
 Still open: the change itself, and a run on a real NixOS machine with `--apply`, a rebuild and a rollback.
 
+### Disk settings
+
+The owner approved this on 2026-12-25. The system's Nix configuration becomes the only owner of `fsync-store-paths`. It makes damage by a power cut less likely; it is no full protection. Done when, in a virtual machine:
+
+- `fsync-store-paths` and `fsync-metadata` are on, shown by what the Nix daemon does and not only by its configuration file
+- a user who is not trusted updates with the protection on
+- the extra time is measured against the settings of today
+- only then the setting for each command in `ops/lib/to-disk.sh` goes, for computers that have the new one
+
 ## Not verified
 
 - Every fix was tested with made-up data and stubs. No real install, switch, rollback, NixOS rebuild or uninstall was run.

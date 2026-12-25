@@ -783,3 +783,15 @@ update_with_template() {
   [[ "$output" == *"flake.lock"*"restore failed"* ]]
   [ "$(ls "$FAKE/nix")" = "$before" ]
 }
+
+@test "sys-update rollback: the result is written to the disk after its commit" {
+  recorded_update
+  printf '#!/usr/bin/env bash\ngit -C "$FAKE" log -1 --format="sync %%s" >>"$STUB_LOG"\n' > "$STUBS/sync"
+  mkdir -p "$FAKE/.git/hooks"
+  printf '#!/bin/sh\necho "commit fsync=$(git config core.fsync)" >>"$STUB_LOG"\n' >"$FAKE/.git/hooks/post-commit"; chmod +x "$FAKE/.git/hooks/post-commit"
+  chmod +x "$STUBS/sync"; export FAKE
+  do_rollback_cmd
+  [ "$status" -eq 0 ]
+  grep -qx 'sync chore(nix): roll back flake inputs' "$STUB_LOG"
+  grep -qx 'commit fsync=added,reference' "$STUB_LOG"
+}

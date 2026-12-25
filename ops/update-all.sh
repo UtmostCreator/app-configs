@@ -125,6 +125,8 @@ source "$REPO_ROOT/ops/lib/update-facts.sh"
 source "$REPO_ROOT/ops/lib/preflight.sh"
 # shellcheck source=ops/lib/state-lock.sh
 source "$REPO_ROOT/ops/lib/state-lock.sh"
+# shellcheck source=ops/lib/to-disk.sh
+source "$REPO_ROOT/ops/lib/to-disk.sh"
 # hm-switch.sh also sources profile-conflicts.sh (profile_hm_conflicts).
 # shellcheck source=ops/lib/hm-switch.sh
 source "$REPO_ROOT/ops/lib/hm-switch.sh"
@@ -284,6 +286,25 @@ hm_generation() {
 # rollback handle that does not exist.
 meta_put() { [[ "$RUN_META_OWNED" == 1 && -n "${RUN_META:-}" ]] || return 1; printf '%s=%s\n' "$1" "$2" >> "$RUN_META"; }
 meta_get() { sed -n "s/^$2=//p" "$1" | tail -1; }
+# to_disk: the snapshot, the run record, Git objects and new programs must
+# survive a power cut.
+# Where it is called, and why: before the first change (the way back exists),
+# before the switch (so do the new programs), before the commit, and before
+# success is reported (it is still true after a restart).
+to_disk() { files_to_disk "$HOME" "$STATE_DIR" "$REPO_ROOT" /nix/store || ui_warn "disk" "the latest files are not yet on the disk; do not cut the power now"; }
+# damaged_profile_hint: after a power cut, the newest nix profile can have an
+# empty list of programs. Nix still calls it valid and would use it again, so it
+# must go. Printed, not done: it deletes a version.
+damaged_profile_hint() {
+  local link="$HOME/.nix-profile" bad number
+  [[ -f "$link/manifest.json" && ! -s "$link/manifest.json" ]] || return 0
+  bad="$(readlink -f -- "$link")"; link="$(readlink -- "$link")"
+  number="$(readlink -- "$link" | sed -n 's/.*-\([0-9]*\)-link$/\1/p')"
+  printf '      the list of programs in ~/.nix-profile is empty, probably after a power cut.\n'
+  [[ -n "$number" ]] || return 0
+  printf '      To go back to the one before it, run these, then sys-update again:\n'
+  printf '        nix profile rollback\n        nix-env --profile %q --delete-generations %s\n        nix-store --delete %q\n' "$link" "$number" "$bad"
+}
 meta_failed() {
   ui_err "metadata" "cannot write '$1' to $(tilde "$RUN_META") — refusing to apply without a rollback record"
   exit 1
@@ -295,6 +316,28 @@ GIT_KEPT="$(readlink -f -- "$(command -v git)" 2>/dev/null)"
 
 # set_status <value>: the run's phase marker, read by rollback.
 set_status() { meta_put status "$1"; }
+# update_file_key <repo-relative path>: the run-record key of the hash this
+# run recorded after writing that file.
+update_file_key() {
+  case "$1" in
+    nix/flake.lock) echo flake_lock_hash_written ;;
+    nix/packages/brave/release.json) echo brave_release_hash_written ;;
+  esac
+}
+# left_by_unfinished_update: true when every changed file is a pin, exactly as the
+# last update wrote it before it was cut off, so before its commit.
+left_by_unfinished_update() {
+  local meta file changed=()
+  meta="$(cat "$STATE_DIR/last-run" 2>/dev/null)" && [[ -f "$meta" ]] || return 1
+  [[ "$(meta_get "$meta" repo)" -ef "$REPO_ROOT" ]] || return 1
+  case "$(meta_get "$meta" status)" in prepared | activating | activated | verified | verify-skipped) ;; *) return 1 ;; esac
+  while IFS= read -r file; do changed+=("${file:3}"); done < <(git -C "$REPO_ROOT" status --porcelain --untracked-files=all)
+  ((${#changed[@]})) || return 1
+  for file in "${changed[@]}"; do
+    case "$file" in nix/flake.lock | nix/packages/brave/release.json) ;; *) return 1 ;; esac
+    [[ "$(meta_get "$meta" "$(update_file_key "$file")")" == "$(git hash-object -- "$REPO_ROOT/$file" 2>/dev/null)" ]] || return 1
+  done
+}
 
 # restore_guarded <meta> <label> <file> <backup> <hash key> <started key>
 #
@@ -726,11 +769,13 @@ do_rollback() {
     if [[ -x "$hm_path/activate" ]]; then
       # Not a reason to stop: this may be the only way back.
       local recorded=1
+      nix_to_disk
       printf 'rollback_activation=started\n' 2>/dev/null >> "$meta" || { recorded=0; ui_warn "metadata" "could not record rollback_activation"; }
       if run_step "home-manager" "$hm_path/activate"; then
         printf 'rollback_activation=done\n' >> "$meta" 2>/dev/null || ui_warn "metadata" "could not record rollback_activation"
       else
         ui_err "home-manager" "activate returned non-zero"
+        damaged_profile_hint
         [[ "$recorded" == 1 ]] || ui_err "metadata" "a second rollback would not repeat it; run: $hm_path/activate"
         failed=1
       fi
@@ -790,7 +835,7 @@ do_rollback() {
       ui_warn "locks" "not committed (a file was left in place, settle it first): ${ROLLBACK_RESTORED[*]}"
     elif [[ "$restored_dirty" == 1 ]]; then
       ui_warn "locks" "not committed (they had local edits before the rollback): ${ROLLBACK_RESTORED[*]}"
-    elif run_step "locks" git -C "$REPO_ROOT" commit --only -m "chore(nix): roll back flake inputs" -- "${ROLLBACK_RESTORED[@]}"; then
+    elif run_step "locks" "${GIT_TO_DISK[@]}" -C "$REPO_ROOT" commit --only -m "chore(nix): roll back flake inputs" -- "${ROLLBACK_RESTORED[@]}"; then
       ui_ok "locks" "committed ($(git -C "$REPO_ROOT" rev-parse --short HEAD))"
     else
       ui_warn "locks" "restored but the commit failed; commit them before the next sys-update"
@@ -805,6 +850,7 @@ do_rollback() {
   if [[ "$failed" == 0 ]]; then
     rollback_repo_hint "$meta"
     printf 'status=rolled-back\n' >> "$meta" 2>/dev/null || ui_warn "metadata" "could not record status=rolled-back"
+    to_disk
     if [[ "$ROLLBACK_KEPT" == 1 ]]; then ui_ok "rollback" "done (files that changed since the update were left in place)"
     else ui_ok "rollback" "done"; fi
     exit 0
@@ -976,6 +1022,24 @@ if [[ "$HOST_PROFILE" == "macos" ]]; then
   fi
 fi
 
+# Git makes these files while it writes. After a power cut they stay, and each
+# later commit fails. A Git that runs now needs them, so they are only named.
+GIT_LOCKS=()
+git_locks() {
+  local path branch
+  branch="$(git -C "$REPO_ROOT" symbolic-ref -q HEAD)" || branch=HEAD
+  GIT_LOCKS=()
+  while IFS= read -r path; do
+    [[ ! -e "$path" ]] || GIT_LOCKS+=("$path")
+  done < <(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-path index.lock --git-path HEAD.lock --git-path "$branch.lock" 2>/dev/null)
+  ((${#GIT_LOCKS[@]}))
+}
+if [[ "$MODE" == apply && "$GIT_STATE" != no-repo ]] && git_locks; then
+  # An editor or a prompt holds one for a moment.
+  for ((_i = 0; _i < ${SYS_UPDATE_GIT_WAIT:-20}; _i++)); do sleep 0.1; git_locks || break; done
+  if ((${#GIT_LOCKS[@]})); then precheck_fail "git lock" "Git is running in this repository, or was cut off: ${GIT_LOCKS[*]##*/}"; fi
+fi
+
 # Home Manager's profile directory (not used on macOS, which has no HM profile).
 if [[ "$HM_PROFILE_DIR_OK" == 0 && "$HOST_PROFILE" != "macos" ]]; then
   if [[ "$MODE" == "apply" ]]; then
@@ -1054,12 +1118,19 @@ fi
 
 if [[ "$PRECHECK_FAILED" == 1 ]]; then
   printf '\n%sUpdate stopped before package updates or activation.%s\n\n' "$UI_C_BOLD" "$UI_C_OFF"
+  if ((${#GIT_LOCKS[@]})); then
+    printf '  Git lock:  if no Git command and no editor is working in this repository, run:\n            '
+    printf ' %q' rm -- "${GIT_LOCKS[@]}"; printf '\n\n'
+  fi
   if [[ "$GIT_STATE" == "dirty" && "$ALLOW_DIRTY" != 1 ]]; then
     # Name the files: a bare count sends people to --allow-dirty instead of
     # committing (or porting) the actual change.
     printf '  Changed:\n'
     git -C "$REPO_ROOT" status --short --untracked-files=all 2>/dev/null |
       awk 'NR <= 10 {print "    " $0} END {if (NR > 10) printf "    … and %d more\n", NR - 10}'
+    if left_by_unfinished_update; then
+      printf '  This is from an update that did not finish.\n  Go back:   sys-update rollback\n  Or keep it:\n'
+    fi
     printf '  Resolve:   git -C %s status\n' "$REPO_ROOT"
     printf '             git -C %s add -- <your files> && git -C %s commit -m "chore(config): local changes" -- <your files>\n' "$REPO_ROOT" "$REPO_ROOT"
     printf '             git -C %s diff --binary HEAD -- <your files> > <private dir>/wip.patch && git -C %s restore --staged --worktree -- <your files>\n' "$REPO_ROOT" "$REPO_ROOT"
@@ -1117,7 +1188,7 @@ if [[ "$MODE" == "apply" && "$DO_PULL" == 1 ]]; then
   PHASE=pull
   ui_section "Repository"
   HEAD_BEFORE="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || true)"
-  if run_step "git pull" git -C "$REPO_ROOT" pull --ff-only; then
+  if run_step "git pull" "${GIT_TO_DISK[@]}" -C "$REPO_ROOT" pull --ff-only; then
     HEAD_AFTER="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || true)"
     if [[ "$HEAD_BEFORE" == "$HEAD_AFTER" ]]; then
       ui_ok "git pull" "already current"
@@ -1311,15 +1382,6 @@ elif [[ "$DO_PULL" != 1 && "$GIT_STATE" != "no-repo" ]]; then
   ui_skip "git pull" "$_pull_why"
 fi
 
-# update_file_key <repo-relative path>: the run-record key of the hash this
-# run recorded after writing that file.
-update_file_key() {
-  case "$1" in
-    nix/flake.lock) echo flake_lock_hash_written ;;
-    nix/packages/brave/release.json) echo brave_release_hash_written ;;
-  esac
-}
-
 # chezmoi_plan: sets CHEZMOI_LIST (what chezmoi would write now, or "unknown")
 # and CHEZMOI_SEEN, that list with a hash of the contents, to notice a change.
 # Only the hash is kept: the contents can be private.
@@ -1457,6 +1519,7 @@ if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
   elif [[ "$HOST_PROFILE" != macos ]]; then
     if ! hm_collect_conflicts "$HOME/.nix-profile/manifest.json" "$BUILD_OUT/home-path"; then
       step_fail "nix profile" "cannot check nix-profile conflicts: inspect the manifest with nix profile list"
+      damaged_profile_hint
     elif ((${#HM_CONFLICTS[@]})); then
       step_fail "nix profile" "${#HM_CONFLICT_PKGS[@]} hand-installed package(s) collide with Home Manager: ${HM_CONFLICTS[*]//$'\t'/ ships }"
       printf '  Fix:       nix profile remove %s   (Home Manager now provides it), then sys-update\n' "${HM_CONFLICT_PKGS[*]}"
@@ -1560,6 +1623,7 @@ if [[ "$MODE" == "apply" ]]; then
   # The build can outlast the sudo login (5 minutes by default). During the
   # switch the question would be hidden, with the dotfiles already written.
   if [[ "$HOST_PROFILE" == macos ]]; then macos_sudo_check step_fail; fi
+  to_disk
   if [[ "$STEP_FAILED" == 0 ]]; then write_pins; fi
   if [[ "$STEP_FAILED" == 1 ]]; then update_failed "Nothing was activated."; exit 1; fi
   prune_old_runs
@@ -1625,6 +1689,7 @@ if [[ "$STEP_FAILED" == 0 ]]; then
     # is no switch then. The other two only save it an activation.
     record_hm_switch() { [[ "$MODE" != apply ]] || meta_put hm_switch "$1"; }
     record_hm_switch started || meta_failed hm_switch
+    [[ "$MODE" != apply ]] || { nix_to_disk; to_disk; }
     _packages_before="$(profile_target "$HOME/.nix-profile")"
     if run_step "home-manager" hm_switch_raw "$REPO_ROOT/nix" "$HM_ATTR"; then
       record_hm_switch "done" || ui_warn "metadata" "could not record hm_switch"
@@ -1743,6 +1808,7 @@ fi
 
 if [[ "$MODE" == "apply" ]]; then
   PHASE=commit
+  to_disk   # the commit says that these versions are active
   COMMIT_STATE=commit-skipped
   if [[ "$GIT_STATE" != "no-repo" ]] \
     && ! git -C "$REPO_ROOT" diff --quiet HEAD -- "${UPDATE_FILES[@]}" 2>/dev/null; then
@@ -1764,7 +1830,7 @@ if [[ "$MODE" == "apply" ]]; then
       ui_warn "flake.lock" "not committed: ${FOREIGN_EDITS[*]} changed during the update by something else"
       ui_note warn git "${FOREIGN_EDITS[*]} changed during the update by something else; it was not committed"
     # --only commits the changed flake lock and Brave pin independently of other staged files.
-    elif run_step "flake.lock" git -C "$REPO_ROOT" commit --only "${COMMIT_ARGS[@]}" -- "${UPDATE_FILES[@]}"; then
+    elif run_step "flake.lock" "${GIT_TO_DISK[@]}" -C "$REPO_ROOT" commit --only "${COMMIT_ARGS[@]}" -- "${UPDATE_FILES[@]}"; then
       ui_ok "flake.lock" "committed ($(git -C "$REPO_ROOT" rev-parse --short HEAD))"
       COMMIT_STATE=committed
     else
@@ -1995,6 +2061,9 @@ if [[ "$MODE" == "apply" ]]; then
   [[ -f "$LOCK_BACKUP" ]] && ui_info "flake.lock" "saved"
   ui_info "command" "sys-update rollback"
 
+  meta_put status "done" || ui_warn "metadata" "could not record status=done"
+  # Again: nix profile, mise and Homebrew came after the commit.
+  to_disk
   printf '\n'
   if (( UI_COUNT_WARN > 0 || ${#UI_NOTES[@]} > 0 )); then
     ui_warn "updated" "with warnings · $(ui_counts_line)"
@@ -2004,7 +2073,6 @@ if [[ "$MODE" == "apply" ]]; then
     ui_ok "updated" "and verified · $(ui_counts_line)"
   fi
   printf '  %sfull log: %s%s\n' "$UI_C_DIM" "$(tilde "$RUN_LOG")" "$UI_C_OFF"
-  meta_put status "done" || ui_warn "metadata" "could not record status=done"
 else
   ui_notes_report
   if [[ "$DRY_RUN" == 1 ]]; then _report_end="Dry run: nothing was changed."

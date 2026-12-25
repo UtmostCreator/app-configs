@@ -27,6 +27,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=ops/lib/chezmoi-source.sh
 source "$ROOT_DIR/ops/lib/chezmoi-source.sh"
+# shellcheck source=ops/lib/to-disk.sh
+source "$ROOT_DIR/ops/lib/to-disk.sh"
 
 PRINT_DIR=0
 if [[ $# -gt 1 ]]; then
@@ -139,6 +141,8 @@ find "$SNAPSHOT_DIR" -depth -type d -print0 | while IFS= read -r -d '' dir; do
     || fail "copy failed: $live"
   chmod "$mode" "$dir" || fail "copy failed: $live"
 done
+
+files_to_disk "$SNAPSHOT_DIR" || log "WARN  the copies are not yet on the disk; do not cut the power now"
 
 log "Snapshot complete: $copied_count copied, $missing_count not present yet."
 log "Manifest: $MANIFEST"

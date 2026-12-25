@@ -178,6 +178,8 @@ run()  {
 
 # shellcheck source=ops/lib/wait-feedback.sh
 source "$REPO_ROOT/ops/lib/wait-feedback.sh"
+# shellcheck source=ops/lib/to-disk.sh
+source "$REPO_ROOT/ops/lib/to-disk.sh"
 
 # This marker belongs to the installed NixOS generation. The legacy bootstrap
 # writes a standalone HM profile and would advise changing /etc/nixos.
@@ -844,6 +846,8 @@ if is_nixos; then
   log "Safe cleanup (keep rollbacks): bash $REPO_ROOT/ops/cleanup.sh --apply   (new terminal: sys-cleanup)"
   log "See docs/getting-started/install.md and docs/platforms/nixos/rebuild.md."
 fi
+
+if [[ "$DRY_RUN" != 1 ]]; then files_to_disk "$HOME" "$REPO_ROOT" /nix/store || warn "the new files are not yet on the disk; do not cut the power now"; fi
 
 # ── Summary ─────────────────────────────────────────────────────────────────
 # Printed last, after every step and the NixOS advisory, so "complete" is only

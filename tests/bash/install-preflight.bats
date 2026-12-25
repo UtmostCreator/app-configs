@@ -41,6 +41,8 @@ setup() {
     export STUB_LOG="$BATS_TEST_TMPDIR/calls.log"
     stub_nix
     export PATH="$STUBS:$PATH"
+    # No test waits for the disk of this computer.
+    stub "$STUBS/sync" "exit 0"
 }
 
 @test "WSL1 kernel is refused with the conversion command" {

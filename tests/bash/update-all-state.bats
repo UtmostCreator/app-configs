@@ -653,3 +653,168 @@ STUB
   run env --default-signal=PIPE PATH="$STUBS:$PATH" bash -c 'bash "$1" 2>/dev/null | { read -r _; }; exit "${PIPESTATUS[0]}"' _ "$FAKE/ops/update-all.sh"
   [ "$status" -eq 141 ]
 }
+
+# In a guest, a power cut in the switch left the snapshot, the run record and the
+# saved lock empty, and the last commit damaged: none of it was on the disk yet.
+@test "sys-update: everything is written to the disk before the first change, before the switch and before the commit" {
+  printf '#!/usr/bin/env bash\necho "sync commits=$(git -C "$FAKE" rev-list --count HEAD) pins=$(grep -o "old\\|new" "$FAKE/nix/flake.lock")" >>"$STUB_LOG"\n' > "$STUBS/sync"
+  chmod +x "$STUBS/sync"; export FAKE
+  run_update
+  [ "$status" -eq 0 ]
+  run bash -c 'grep -oE "^(sync .*|chezmoi apply|home-manager switch)" "$1" | uniq' _ "$STUB_LOG"
+  [[ "$output" == *"sync commits=1 pins=old"$'\n'"chezmoi apply"$'\n'"sync commits=1 pins="*$'\n'"home-manager switch"$'\n'"sync commits=1 "*$'\n'"sync commits=2 "* ]] || { echo "$output"; return 1; }
+}
+
+# The tools of nix profile and mise are upgraded after the commit.
+@test "sys-update: the last thing written to the disk is the finished run" {
+  printf '#!/usr/bin/env bash\ntail -qn 1 "$SYS_UPDATE_STATE_DIR"/runs/*.meta >"$FAKE.synced"\n' > "$STUBS/sync"
+  chmod +x "$STUBS/sync"; export FAKE
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(cat "$FAKE.synced")" = status=done ]
+}
+
+@test "sys-update: files cannot be written to the disk -> a warning, and the update goes on" {
+  printf '#!/usr/bin/env bash\nexit 1\n' > "$STUBS/sync"; chmod +x "$STUBS/sync"
+  run_update
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN"*"not yet on the disk"* ]] || { echo "$output"; return 1; }
+}
+
+# After a power cut the owner file is empty. No program outlives a restart, and
+# the boot id says without a clock that there was one.
+@test "sys-update: the lock was made before this start of the computer -> it is taken over, also without an owner" {
+  [ -r /proc/sys/kernel/random/boot_id ] || skip "only Linux has a boot id"
+  mkdir -p "$SYS_UPDATE_STATE_DIR/lock.d"
+  : > "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+  : > "$SYS_UPDATE_STATE_DIR/lock.d/boot-11111111-2222-3333-4444-555555555555"
+  run_update
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
+}
+
+@test "sys-update: a lock without an owner, made since the start or at an unknown time -> refused and left alone" {
+  local mark
+  for mark in "boot-$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)" unknown; do
+    mkdir -p "$SYS_UPDATE_STATE_DIR/lock.d"
+    : > "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+    [ "$mark" = unknown ] || : > "$SYS_UPDATE_STATE_DIR/lock.d/$mark"
+    # An old date is no proof: a clock can jump.
+    touch -d 2001-01-01 "$SYS_UPDATE_STATE_DIR/lock.d"
+    run_update
+    [ "$status" -eq 5 ] || { echo "$mark: $output"; return 1; }
+    [ -e "$SYS_UPDATE_STATE_DIR/lock.d/owner" ]
+    rm -r "$SYS_UPDATE_STATE_DIR/lock.d"
+  done
+}
+
+# By default Git does not wait for the disk with new objects: in a guest, a power
+# cut left the last commit empty and the repository unusable.
+log_fsync() {
+  local hook="$FAKE/.git/hooks/post-commit"
+  mkdir -p "${hook%/*}"
+  printf '#!/bin/sh\necho "commit fsync=$(git config core.fsync)" >>"$STUB_LOG"\n' >"$hook"; chmod +x "$hook"
+}
+
+@test "sys-update: Git waits for the disk with the commit of the update" {
+  log_fsync
+  run_update
+  [ "$status" -eq 0 ]
+  [ "$(grep '^commit fsync' "$STUB_LOG")" = "commit fsync=added,reference" ]
+}
+
+# The activation makes a new profile and its list of programs active. When a power
+# cut left that list empty, neither a rollback nor an update could repair it.
+# trust ANSWER: whether Nix trusts this user; what it is asked is logged.
+trust() {
+  mv "$STUBS/nix" "$STUBS/nix.real"
+  cat >"$STUBS/nix" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  "store info --json") echo "{\"trusted\":$TRUSTED}" ;;
+  *) exec "$0.real" "$@" ;;
+esac
+STUB
+  mv "$STUBS/home-manager" "$STUBS/home-manager.real"
+  printf '#!/usr/bin/env bash\n[[ "$*" != *switch* ]] || echo "switch: $NIX_CONFIG" >>"$STUB_LOG"\nexec "$0.real" "$@"\n' >"$STUBS/home-manager"
+  chmod +x "$STUBS/nix" "$STUBS/home-manager"
+  sed -i '2i echo "activation: $NIX_CONFIG" >>"$STUB_LOG"' "$GEN_DIR/activate"
+  export NIX_CONFIG='cores = 1' TRUSTED="$1"
+}
+
+@test "sys-update: during the switch and the rollback Nix waits for the disk" {
+  trust true
+  run_update
+  [ "$status" -eq 0 ]
+  grep -A1 '^switch: cores = 1' "$STUB_LOG" | grep -qx 'fsync-store-paths = true'
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes
+  grep -A1 '^activation: cores = 1' "$STUB_LOG" | grep -qx 'fsync-store-paths = true'
+}
+
+@test "sys-update: Nix does not trust this user -> it is not asked to wait, which would only print warnings" {
+  trust false
+  run_update
+  [ "$status" -eq 0 ]
+  grep -q '^switch: cores = 1' "$STUB_LOG"
+  run grep -c fsync "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "sys-update: a list of programs that a power cut left empty is named, with the commands that repair it" {
+  local profiles="$HOME/.local/state/nix/profiles"
+  rm -r "$HOME/.nix-profile"
+  mkdir "$BATS_TEST_TMPDIR/damaged-profile"; : >"$BATS_TEST_TMPDIR/damaged-profile/manifest.json"
+  ln -s "$BATS_TEST_TMPDIR/damaged-profile" "$profiles/profile-7-link"
+  ln -s profile-7-link "$profiles/profile"; ln -s "$profiles/profile" "$HOME/.nix-profile"
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Nothing was activated"* ]]
+  [[ "$output" == *"the list of programs in ~/.nix-profile is empty"* ]]
+  [[ "$output" == *"nix profile rollback"*"--delete-generations 7"*"nix-store --delete $BATS_TEST_TMPDIR/damaged-profile"* ]] || { echo "$output"; return 1; }
+  run grep -c '^home-manager switch' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+# As after a power cut just before the commit.
+unfinished_update() {
+  run_update
+  [ "$status" -eq 0 ]
+  git -C "$FAKE" reset -q HEAD~1
+  echo status=verified >>"$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+}
+
+@test "sys-update: the changed files are those of an update that did not finish -> it says so and names the rollback" {
+  unfinished_update
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"from an update that did not finish"*"sys-update rollback"*"Resolve:"* ]] || { echo "$output"; return 1; }
+}
+
+@test "sys-update: somebody edited the files of an update that did not finish -> they are not called its own" {
+  unfinished_update
+  echo >>"$FAKE/nix/flake.lock"
+  run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Resolve:"* && "$output" != *"did not finish"* ]]
+}
+
+# A power cut leaves the lock files of Git. Every commit then fails, but only after
+# the switch. They can also belong to a Git that is running, so nothing removes them.
+@test "sys-update: Git is locked -> refused before any change, with the files and the command" {
+  mkdir -p "$FAKE/.git/refs/heads"
+  local branch; branch="$(git -C "$FAKE" symbolic-ref --short HEAD)"
+  : >"$FAKE/.git/index.lock"; : >"$FAKE/.git/refs/heads/$branch.lock"
+  SYS_UPDATE_GIT_WAIT=0 run_update
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL"*"git lock"* ]]
+  [[ "$output" == *"no Git command"*"rm -- "*"index.lock"*"$branch.lock"* ]] || { echo "$output"; return 1; }
+  [ -e "$FAKE/.git/index.lock" ]
+  run grep -cE '^(nix flake update|home-manager switch|chezmoi apply)' "$STUB_LOG"; [ "$output" = 0 ]
+}
+
+@test "sys-update: a Git command that ends soon is waited for" {
+  : >"$FAKE/.git/index.lock"
+  # The other Git ends during the first wait.
+  printf '#!/usr/bin/env bash\nrm -f "%s"\nexec "%s" "$@"\n' "$FAKE/.git/index.lock" "$(command -v sleep)" >"$STUBS/sleep"
+  chmod +x "$STUBS/sleep"
+  run_update
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}

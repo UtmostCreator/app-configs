@@ -197,7 +197,11 @@ if part == "system":
         run(f"cp {repository}/nix/modules/nixos/desktop-stability.nix /etc/nixos/app-configs-stability.nix")
         same = "cd /etc/nixos && sha256sum flake.nix configuration.nix"
         before = run(same)
-        said = run(f"{STUB} bash ops/system-setup.sh --apply")
+        # A file of the version before could hold lines of yours: it asks, and changes nothing.
+        old = files()
+        has(run(f"{STUB} bash ops/system-setup.sh --apply", 1), "you did not allow it to replace: app-configs-extra.nix.")
+        equal(files(), old, "/etc/nixos")
+        said = run(f"{STUB} bash ops/system-setup.sh --apply --replace=app-configs-extra.nix")
         has(said, "Your own value stays for: services.fwupd.enable")
         has(said, "rebuild switch --flake /etc/nixos#nixos")
         equal(effective("services.fwupd.enable"), "false", "your value")
@@ -278,9 +282,72 @@ if part == "system-recovery":
         machine.start()
         machine.wait_for_unit("multi-user.target")
         run("nix-store --verify-path $(nix-store -qR /nix/var/nix/profiles/system)")
-        has(run(APPLY), "Done")
+        said = run(APPLY)
+        has(said, "an earlier run did not end")
+        has(said, "Finished what an earlier run began")
+        run("test ! -e /etc/nixos.app-configs-unfinished")
         has(shell("alice"), "fish")
         equal(run("cat /etc/marker"), "2", "a setting of configuration.nix")
+
+    MINE = ("app-configs-extra.nix", "app-configs-system.nix")
+    REPLACE = APPLY + "".join(f" --replace={name}" for name in MINE)
+
+    def cut_at(shims):
+        """Start a run, and cut the power when one of these stand-in programs is reached."""
+        run("rm -rf /srv/cut && mkdir -p /srv/cut")
+        for name, text in shims.items():
+            run(f"cat > /srv/cut/{name} <<'SH'\n#!/bin/sh\n{text}\nSH\nchmod +x /srv/cut/{name}")
+        # Only what was there before the run is made safe here. The rest is up to sys-setup.
+        run("sync")
+        path = run('bash -lc "echo $NIX_PATH"')
+        machine.succeed(
+            f"systemd-run --unit=cut --setenv=HOME=/root --setenv=NIX_PATH={path}"
+            f" --setenv=PATH=/srv/cut:/run/current-system/sw/bin bash -c '{REPLACE}'"
+        )
+        machine.wait_until_succeeds("test -e /run/reached || systemctl is-failed cut", timeout=300)
+        run("test -e /run/reached || { journalctl -u cut --no-pager | tail -40; false; }")
+        machine.crash()
+        machine.start()
+        machine.wait_for_unit("multi-user.target")
+
+    def originals_are_named():
+        """The next report names your files, and they are whole. No file is cut short."""
+        said = run(SETUP)
+        has(said, "an earlier run did not end")
+        backup = run("head -n 1 /etc/nixos.app-configs-unfinished")
+        for name in MINE:
+            equal(run(f"sha256sum < {backup}/files/{name}"), mine[name], f"your {name} in the backup")
+        run("cd /etc/nixos && for f in app-configs-*.nix configuration.nix; do test -s $f && nix-instantiate --parse $f >/dev/null || exit 1; done")
+        return said, backup
+
+    STOP = "touch /run/reached; exec sleep infinity"
+    mine = {}
+
+    with scenario("a power cut after the files were written, before the switch: your files are named, and whole"):
+        configure("environment.etc.marker.text = \"3\";")
+        run("echo '# my own line' >> /etc/nixos/app-configs-extra.nix; printf '# mine\\n{ }\\n' > /etc/nixos/app-configs-system.nix")
+        mine = {name: run(f"sha256sum < /etc/nixos/{name}") for name in MINE}
+        profile = "readlink -f /nix/var/nix/profiles/system"
+        before = run(profile)
+        cut_at({"nixos-rebuild": STOP})
+        said, original = originals_are_named()
+        for name in MINE:
+            has(said, f"/etc/nixos/{name} as it was before: {original}/files/{name}")
+        equal(run(profile), before, "the recorded system: nothing was switched")
+
+    with scenario("a power cut while the files are put back: the first originals stay named, and a run ends the work"):
+        for name in MINE:
+            run(f"cp {original}/files/{name} /etc/nixos/{name}")
+        cut_at({
+            "nixos-rebuild": "exit 1",
+            "mv": 'PATH=${PATH#*:}; mv "$@" || exit\ncase "$*" in *.restore-*) ' + STOP + ";; esac",
+        })
+        _, named = originals_are_named()
+        equal(named, original, "the first backup")
+        has(run(REPLACE), "Finished what an earlier run began")
+        run("test ! -e /etc/nixos.app-configs-unfinished")
+        equal(run("cat /etc/marker"), "3", "a setting of configuration.nix")
+        has(run(APPLY), "Nothing to add")
 
 if problems:
     raise Exception(f"{len(problems)} scenarios failed: {problems}")

@@ -60,7 +60,8 @@ same_module() {
     cmp <(tail -n +2 "$FIX/app-configs-$1.nix") "$2"
 }
 # old_module FILE: what the version of 2026-12-24 wrote.
-old_module() { cp "$BATS_TEST_DIRNAME/fixtures/system-setup-old-module.golden" "$1"; }
+# It has no checksum, so it could hold lines of yours: the tests of an upgrade name it.
+old_module() { cp "$BATS_TEST_DIRNAME/fixtures/system-setup-old-module.golden" "$1"; APPLY_ARGS=--replace=app-configs-extra.nix; }
 # shown SECTION NAME: the same, in the module that a report prints.
 shown() { sed 's/^    //' <<<"$output" > "$BATS_TEST_TMPDIR/shown"; value "$1" "$2" "$BATS_TEST_TMPDIR/shown"; }
 
@@ -93,6 +94,7 @@ run_setup() {
   sed 's|dates = "weekly";|& options = "--delete-older-than 14d";|' "$BATS_TEST_DIRNAME/fixtures/system-setup-old-module.golden" > "$FIX/app-configs-extra.nix"
   grep -q 'nix\.gc.*options' "$FIX/app-configs-extra.nix"
   apply_setup
+  APPLY_ARGS=--replace=app-configs-extra.nix
   ok_run desk_run
   # No options at all: `-d` would delete every old generation.
   run grep -r 'nix\.gc.*options' "$FIX"
@@ -467,6 +469,7 @@ state() {
 # state to preserve: modes, a symlinked docker copy or none, an old extra module,
 # a flake.nix with a modules list and no flake.lock.
 prepare_existing() {
+  APPLY_ARGS="--replace=app-configs-extra.nix --replace=app-configs-docker.nix"
   printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"; chmod 640 "$FIX/configuration.nix"
   printf '{\n  outputs = { ... }: {\n    nixosConfigurations.nixos = x {\n      modules = [\n        ./configuration.nix\n      ];\n    };\n  };\n}\n' > "$FIX/flake.nix"
   chmod 644 "$FIX/flake.nix"
@@ -492,6 +495,7 @@ prepare_existing() {
   [ ! -e "$FIX/flake.lock" ]
   [ "$(cat "$REBUILD_LOG")" = "dry-build --flake $FIX#nixos" ]
   [[ "$output" == *"restored every touched file under $FIX to its recorded state"* ]]
+  [[ "$output" == *"flake.lock changed during the run; the changed one is $FIX.app-configs-backup-"* ]]
   [[ "$output" != *"--rollback"* ]]
 }
 
@@ -559,6 +563,101 @@ prepare_existing() {
   [ ! -L "$FIX/app-configs-docker.nix" ]
   [ ! -L "$FIX/app-configs-extra.nix" ]
   same_module docker "$REPO_ROOT/nix/modules/nixos/docker.nix"
+}
+
+@test "a link named like a module of ours, to an unchanged copy of it -> yours, so it is named first" {
+  apply_setup
+  printf '{ imports = [ ]; }\n' > "$FIX/configuration.nix"
+  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DOCKER=1
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  mkdir "$BATS_TEST_TMPDIR/mine"
+  mv "$FIX/app-configs-docker.nix" "$BATS_TEST_TMPDIR/mine/docker.nix"
+  ln -s "$BATS_TEST_TMPDIR/mine/docker.nix" "$FIX/app-configs-docker.nix"
+  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DOCKER=1
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"--replace=app-configs-docker.nix"* ]] || { echo "$output"; return 1; }
+  [ -L "$FIX/app-configs-docker.nix" ]
+}
+
+@test "configuration.nix is a link to your dotfiles -> it stays a link, and you are told which line to add" {
+  apply_setup
+  mkdir "$BATS_TEST_TMPDIR/mine"
+  printf '{ imports = [ ]; }\n' > "$BATS_TEST_TMPDIR/mine/configuration.nix"
+  ln -s "$BATS_TEST_TMPDIR/mine/configuration.nix" "$FIX/configuration.nix"
+  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"configuration.nix is a link"*"(if builtins.pathExists $FIX/app-configs-extra.nix then $FIX/app-configs-extra.nix else { })"* ]] || { echo "$output"; return 1; }
+  [ "$(readlink "$FIX/configuration.nix")" = "$BATS_TEST_TMPDIR/mine/configuration.nix" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/mine/configuration.nix")" = '{ imports = [ ]; }' ]
+  [ ! -e "$FIX/app-configs-extra.nix" ]
+  # With the line there, the run works and the link stays.
+  local line="${output##*run this again: }"
+  printf '{ imports = [ %s ]; }\n' "${line%%$'\n'*}" > "$BATS_TEST_TMPDIR/mine/configuration.nix"
+  # Our file is not there now. The line must not stop Nix: on NixOS-WSL it is asked first.
+  local real; real="$(PATH="${PATH#"$BATS_TEST_TMPDIR/nix-stubs:"}" command -v nix-instantiate)" || skip "nix-instantiate not installed"
+  [ "$("$real" --eval --strict --json -E "(import $BATS_TEST_TMPDIR/mine/configuration.nix).imports")" = '[{}]' ]
+  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ -L "$FIX/configuration.nix" ]
+}
+
+@test "configuration.nix is a link inside a flake -> the line to add starts at the real file" {
+  apply_setup
+  mkdir -p "$FIX/hosts"
+  printf '{ imports = [ ]; }\n' > "$FIX/hosts/pc.nix"
+  ln -s hosts/pc.nix "$FIX/configuration.nix"
+  printf '{ outputs = { ... }: { nixosConfigurations.nixos = x { modules = [ ./configuration.nix ]; }; }; }\n' > "$FIX/flake.nix"
+  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"(if builtins.pathExists ./../app-configs-extra.nix then ./../app-configs-extra.nix else { })"* ]] || { echo "$output"; return 1; }
+}
+
+@test "a stop signal right after a module of yours was replaced -> yours is put back" {
+  apply_setup
+  printf '{ imports = [ ]; }\n' > "$FIX/configuration.nix"
+  printf '# mine\n' > "$FIX/app-configs-docker.nix"
+  printf '#!/bin/sh\n%s "$@"; rc=$?\ncase "$*" in *" %s") [ -e "%s" ] || { : > "%s"; kill -TERM "$PPID"; } ;; esac\nexit $rc\n' \
+    "$(command -v mv)" "$FIX/app-configs-docker.nix" "$BATS_TEST_TMPDIR/sent" "$BATS_TEST_TMPDIR/sent" > "$BATS_TEST_TMPDIR/stubs/mv"
+  chmod +x "$BATS_TEST_TMPDIR/stubs/mv"
+  APPLY_ARGS=--replace=app-configs-docker.nix run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DOCKER=1
+  [ "$status" -ne 0 ]
+  [ -e "$BATS_TEST_TMPDIR/sent" ]
+  [ "$(cat "$FIX/app-configs-docker.nix")" = "# mine" ] || { echo "$output"; return 1; }
+}
+
+# edited_during_build LINE FILE: the rebuild takes minutes; meanwhile you add a line. Then it fails.
+edited_during_build() {
+  mv "$BATS_TEST_TMPDIR/stubs/nixos-rebuild" "$BATS_TEST_TMPDIR/stubs/nixos-rebuild.real"
+  printf '#!/bin/sh\n[ "$1" = dry-build ] || echo "%s" >> "%s"\nexec "$0.real" "$@"\n' "$1" "$2" > "$BATS_TEST_TMPDIR/stubs/nixos-rebuild"
+  chmod +x "$BATS_TEST_TMPDIR/stubs/nixos-rebuild"
+}
+
+@test "you edit configuration.nix during a build that fails -> your edit stays; what the run wrote goes back" {
+  apply_setup
+  printf '{ imports = [ ]; }\n' > "$FIX/configuration.nix"
+  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  cp "$FIX/app-configs-extra.nix" "$BATS_TEST_TMPDIR/extra.before"
+  edited_during_build "# mine" "$FIX/configuration.nix"
+  # This run changes only the module, not configuration.nix.
+  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice SYSTEM_TIMEZONE=Europe/Paris STUB_FAIL_REAL=1
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"restored every touched file"* ]]   # so this run did write
+  [ "$(tail -n 1 "$FIX/configuration.nix")" = "# mine" ] || { cat "$FIX/configuration.nix"; echo "$output"; return 1; }
+  cmp "$FIX/app-configs-extra.nix" "$BATS_TEST_TMPDIR/extra.before"
+}
+
+@test "you edit a file that the run wrote, during a build that fails -> nothing is put back over it, and the originals are named" {
+  apply_setup
+  printf '{ imports = [ ]; }\n' > "$FIX/configuration.nix"
+  edited_during_build "# mine" "$FIX/configuration.nix"
+  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice STUB_FAIL_REAL=1
+  [ "$status" -eq 1 ]
+  [ "$(tail -n 1 "$FIX/configuration.nix")" = "# mine" ]
+  # Together they still work: configuration.nix imports the module.
+  [ -e "$FIX/app-configs-extra.nix" ]
+  [[ "$output" == *"NOT put back"*"$FIX/configuration.nix"*"the originals are in $FIX.app-configs-backup-"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"restored every touched file"* ]]
 }
 
 @test "F2: --help prints the whole header, up to the exit-status line" {
@@ -750,6 +849,7 @@ prepare_existing() {
 
 @test "AC1: an outdated or missing stability copy is never skipped by the early exit" {
   apply_setup
+  APPLY_ARGS=--replace=app-configs-stability.nix
   printf '{ pkgs, ... }:\n{\n  imports = [ ./hardware-configuration.nix ];\n}\n' > "$FIX/configuration.nix"
   run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DESKTOP_STABILITY=1
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
@@ -829,6 +929,7 @@ DESK_CFG='{ pkgs, ... }:
 
 @test "AC2: regenerating for a stale stability copy keeps every managed setting and import" {
   apply_setup
+  APPLY_ARGS=--replace=app-configs-stability.nix
   printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
   run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DESKTOP_STABILITY=1 ENABLE_TAILSCALE=1
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
@@ -854,6 +955,7 @@ DESK_CFG='{ pkgs, ... }:
 
 @test "AC3: a failure restores an existing stability copy exactly" {
   apply_setup
+  APPLY_ARGS=--replace=app-configs-stability.nix
   printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
   printf '# nix/modules/nixos/desktop-stability.nix\n# previous copy\n{ ... }: { }\n' > "$FIX/app-configs-stability.nix"; chmod 600 "$FIX/app-configs-stability.nix"
   before="$(state "$FIX")"
@@ -962,6 +1064,14 @@ DESK_CFG='{ pkgs, ... }:
   [ "$(state "$FIX")" = "$before" ]
 }
 
+# forget_choices: our module as if no setting was ever given, with a checksum that fits.
+forget_choices() {
+  local f="$FIX/app-configs-extra.nix" text
+  text="$(tail -n +2 "$f" | sed '/^# A later run keeps/d; /^# Your choices/d')"
+  { head -n 1 "$f" | sed "s/[0-9a-f]*$/$(sha256sum <<<"$text" | cut -d' ' -f1)/"; echo "$text"; } > "$f.new"
+  mv "$f.new" "$f"
+}
+
 # wsl_run / desk_run [ENV=value ...]: an apply as a person starts it, with only
 # the settings that are given. run_apply pins the zone, so it is emptied here.
 wsl_run() { run_apply HOST_PROFILE=wsl USER_NAME=wsluser SYSTEM_SETUP_USER_EXISTS=1 SYSTEM_TIMEZONE= "$@"; }
@@ -985,7 +1095,7 @@ ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
   apply_setup
   printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
   ok_run wsl_run ENABLE_DOCKER=1 DOCKER_GROUP=1 DOCKER_ROOTLESS=1 SYSTEM_TIMEZONE=Asia/Tokyo
-  sed -i '/^# A later run keeps/d; /^# Your choices/d' "$FIX/app-configs-extra.nix"
+  forget_choices
   before="$(state "$FIX")"
   ok_run wsl_run
   [ "$(state "$FIX")" = "$before" ]
@@ -995,7 +1105,7 @@ ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
   [ "$(value docker user)" = '"wsluser"' ]
   [ "$(value docker rootless)" = 'true' ]
   ok_run wsl_run ENABLE_TAILSCALE=0
-  sed -i '/^# A later run keeps/d; /^# Your choices/d' "$FIX/app-configs-extra.nix"
+  forget_choices
   ok_run wsl_run ENABLE_DOCKER=0
   [ "$(value docker enable)" = false ]
 }
@@ -1003,6 +1113,7 @@ ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
 # The fixture is what the script before 7f40a910 wrote for Docker with its group, rootless.
 @test "apply: a WSL module of an older version -> Docker, its group, rootless and the zone stay" {
   apply_setup
+  APPLY_ARGS=--replace=app-configs-extra.nix
   printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
   cp "$BATS_TEST_DIRNAME/fixtures/system-setup-old-wsl-module.golden" "$FIX/app-configs-extra.nix"
   ok_run wsl_run
@@ -1055,6 +1166,7 @@ ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
 
 @test "docker apply: ENABLE_DOCKER=0 while configuration.nix imports the copy itself -> the copy stays" {
   apply_setup
+  APPLY_ARGS=--replace=app-configs-docker.nix
   printf '{ ... }:\n{\n  imports = [ ./app-configs-docker.nix ];\n}\n' > "$FIX/configuration.nix"
   printf '# nix/modules/nixos/docker.nix\n{ }\n' > "$FIX/app-configs-docker.nix"
   ok_run desk_run ENABLE_DOCKER=0
@@ -1360,7 +1472,7 @@ CASES
   apply_setup
   printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
   ok_run desk_run SYSTEM_TIMEZONE=America/New_York
-  sed -i '/^# A later run keeps/d; /^# Your choices/d' "$FIX/app-configs-extra.nix"
+  forget_choices
   sed -i 's|^}$|  time.timeZone = "America/New_York";\n}|' "$FIX/configuration.nix"
   # Something else is outdated, so our module is written again.
   echo '# newer' >> "$R/nix/modules/nixos/docker.nix"
@@ -1643,5 +1755,131 @@ STUB
   APPLY_ARGS=--replace=app-configs-dokcer.nix run_apply HOST_PROFILE=wsl USER_NAME=alice
   [ "$status" -eq 1 ]
   [[ "$output" == *"app-configs-dokcer.nix"*"app-configs-docker.nix"* ]]
+  [ "$(state "$FIX")" = "$before" ]
+}
+
+# ── what is yours, and runs that did not end (T-0098: 14, 24 to 27) ─────────
+
+# old_run ARGS...: a desktop run on a module of the version before, which you name.
+old_run() { APPLY_ARGS=--replace=app-configs-extra.nix desk_run "$@"; }
+
+@test "upgrade: Docker, Tailscale and the stability part were off in an old module without a record -> they stay off, and it says how to turn them on" {
+  apply_setup
+  printf '{ imports = [ ./app-configs-extra.nix ]; }\n' > "$FIX/configuration.nix"
+  old_module "$FIX/app-configs-extra.nix"
+  sed -i '/^  imports = /d; /myConfig\./d; /services.tailscale/d' "$FIX/app-configs-extra.nix"
+  ok_run old_run
+  [ "$(value docker enable) $(value systemSetup tailscale) $(value desktopStability enable)" = "false false false" ]
+  local name
+  for name in ENABLE_DOCKER ENABLE_TAILSCALE ENABLE_DESKTOP_STABILITY; do
+    [[ "$output" == *"stays off, as it is now. To turn it on: sudo $name=1 sys-setup --apply"* ]] || { echo "$name: $output"; return 1; }
+  done
+  # Recorded, so a later run keeps it too; asked for, it comes.
+  ok_run desk_run
+  [ "$(value docker enable) $(value systemSetup tailscale) $(value desktopStability enable)" = "false false false" ]
+  ok_run desk_run ENABLE_DOCKER=1
+  [ "$(value docker enable) $(value systemSetup tailscale)" = "true false" ]
+}
+
+@test "ownership: a line of yours in a file of ours -> --apply stops until you name it, and the file is kept" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ok_run desk_run
+  echo '# my own line' | tee -a "$FIX/app-configs-docker.nix" >> "$FIX/app-configs-extra.nix"
+  local before f; before="$(state "$FIX")"; : > "$REBUILD_LOG"
+  APPLY_ARGS=--replace=app-configs-docker.nix desk_run
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"$FIX/app-configs-extra.nix was changed after sys-setup wrote it"*"you did not allow it to replace: app-configs-extra.nix"* ]] || { echo "$output"; return 1; }
+  [ "$(state "$FIX")" = "$before" ]
+  [ ! -s "$REBUILD_LOG" ]
+  APPLY_ARGS='--replace=app-configs-docker.nix --replace=app-configs-extra.nix' ok_run desk_run
+  for f in docker extra; do
+    grep -q 'my own line' "$(ls -d "$FIX".app-configs-backup-* | tail -n 1)/files/app-configs-$f.nix"
+    [ "$(grep -c 'my own line' "$FIX/app-configs-$f.nix")" = 0 ]
+  done
+}
+
+@test "ownership: app-configs-extra.nix of yours -> nothing in it counts as an earlier choice" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  printf '{ x = { user = "mallory"; timeZone = "Asia/Tokyo"; trusted = true; }; }\n# Your choices: TRUST_USER=1 SYSTEM_TIMEZONE=Asia/Tokyo\n' > "$FIX/app-configs-extra.nix"
+  APPLY_ARGS=--replace=app-configs-extra.nix ok_run desk_run
+  [ "$(trusted_user) $(value systemSetup timeZone)" = '"alice" false "Europe/London"' ]
+}
+
+# killed_run ARGS...: as in a power cut in the test build: nothing is put back.
+killed_run() {
+  cp "$BATS_TEST_TMPDIR/stubs/nixos-rebuild" "$BATS_TEST_TMPDIR/rebuild.good"
+  printf '#!/bin/sh\nkill -KILL "$PPID"\n' > "$BATS_TEST_TMPDIR/stubs/nixos-rebuild"
+  "$@"
+  [ "$status" -eq 137 ] || { echo "$status $output"; return 1; }
+  cp "$BATS_TEST_TMPDIR/rebuild.good" "$BATS_TEST_TMPDIR/stubs/nixos-rebuild"
+}
+
+@test "a run that did not end -> every later run names your original files, until one ends" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  printf '# mine\n{ }\n' > "$FIX/app-configs-stability.nix"
+  killed_run own_run --apply --replace=app-configs-stability.nix
+  local first="$(ls -d "$FIX".app-configs-backup-*)" where
+  where="$FIX/app-configs-stability.nix as it was before: $first/files/app-configs-stability.nix"
+  # A report, and it changes nothing.
+  own_run
+  [[ "$output" == *"WARN an earlier run did not end"*"$where"* ]] || { echo "$output"; return 1; }
+  [ -s "$FIX.app-configs-unfinished" ]
+  # Even when the power cut damaged your configuration.
+  mv "$FIX/configuration.nix" "$BATS_TEST_TMPDIR/c"
+  own_run --apply
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"$FIX/configuration.nix as it was before: $first/files/configuration.nix"* ]] || { echo "$output"; return 1; }
+  # An edit of yours since then stays; a second failed run does not take the place of the first.
+  { cat "$BATS_TEST_TMPDIR/c"; echo '# edited later'; } > "$FIX/configuration.nix"
+  desk_run STUB_FAIL_DRY=1
+  [ "$status" -eq 1 ]
+  [ "$(cat "$FIX.app-configs-unfinished")" = "$first" ]
+  ok_run desk_run
+  [[ "$output" == *"Finished what an earlier run began"*"$where"* ]] || { echo "$output"; return 1; }
+  grep -q '# edited later' "$FIX/configuration.nix"
+  [ ! -e "$FIX.app-configs-unfinished" ]
+  ok_run desk_run
+  [[ "$output" != *"did not end"* ]]
+}
+
+@test "a power cut while the files are put back -> the next run names them, and ends the work" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  printf '# mine\n{ }\n' > "$FIX/app-configs-stability.nix"
+  # The first file is back; then everything stops.
+  cat > "$BATS_TEST_TMPDIR/stubs/mv" <<STUB
+#!/usr/bin/env bash
+$(command -v mv) "\$@" || exit
+[[ "\$*" != *.restore-* ]] || kill -KILL "\$PPID"
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/stubs/mv"
+  own_run_env() { APPLY_ARGS=--replace=app-configs-stability.nix desk_run STUB_FAIL_DRY=1; }
+  own_run_env
+  [ "$status" -eq 137 ] || { echo "$status $output"; return 1; }
+  rm "$BATS_TEST_TMPDIR/stubs/mv"
+  local first; first="$(ls -d "$FIX".app-configs-backup-*)"
+  ok_run desk_run
+  [[ "$output" == *"did not end"*"$FIX/app-configs-stability.nix as it was before: $first/files/app-configs-stability.nix"* ]] || { echo "$output"; return 1; }
+  [ "$(cat "$first/files/app-configs-stability.nix")" = "$(printf '# mine\n{ }')" ]
+  [ ! -e "$FIX.app-configs-unfinished" ]
+}
+
+@test "a file of ours is never half written: it appears in one step, after it is on the disk" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  # The disk is full after the first bytes: no file with our name may be there, empty or cut.
+  cat > "$BATS_TEST_TMPDIR/stubs/sync" <<STUB
+#!/usr/bin/env bash
+[[ "\$*" != *app-configs-docker.nix.* ]] || exit 1
+exec $(command -v sync) "\$@"
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/stubs/sync"
+  before="$(state "$FIX")"
+  desk_run
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"could not write $FIX/app-configs-docker.nix"* ]] || { echo "$output"; return 1; }
   [ "$(state "$FIX")" = "$before" ]
 }

@@ -1,4 +1,4 @@
-    # Written by ops/system-setup.sh of app-configs. The next run replaces this file.
+    # Written by ops/system-setup.sh of app-configs. The next run replaces it. Checksum: 2bf5b6a9f492ae1b1f26c9105ecb20862c75e0ce5c4920674bbb9282247c1447
     # Your own settings belong in configuration.nix, or in a file with another name.
     { lib, ... }:
     {

@@ -11,8 +11,11 @@
 #     /etc/nixos. They are weaker than a value in your configuration.nix. Exceptions:
 #     Nix joins some lists, and your own time zone needs lib.mkForce.
 #   - Each app-configs-*.nix in /etc/nixos belongs to this script and says so in its
-#     first line. One without that line is yours: --apply stops, until you name
-#     that file with --replace=NAME. Its backup is compared with it first.
+#     first line, with a checksum of the rest. A file without that line is yours, and so
+#     is one of ours that was changed since, or that is too old to tell: --apply stops,
+#     until you name that file with --replace=NAME. Its backup is compared with it first.
+#   - Docker, Tailscale and the desktop stability part stay off when they are off in
+#     app-configs-extra.nix, also when they are on by default.
 #   - Nix does not trust your user, unless you ask: TRUST_USER=1 (equal to root).
 #     An older version did it always; that entry stays until TRUST_USER=0.
 #   - Before the build, Nix says whether your system really loads them. If it does
@@ -31,6 +34,8 @@
 #     you gave are listed at the top of app-configs-extra.nix.
 #   - When it is stopped before the switch starts, restore the files as after a
 #     failed build. A started switch ends first.
+#   - <nixos dir>.app-configs-unfinished names the backups of runs that did not end,
+#     for example after a power cut. The next run says where your original files are.
 #
 # NixOS-WSL (HOST_PROFILE=wsl, or detect-host says wsl): the same, plus the
 # wsl module (wsl.defaultUser) and programs.nix-ld.enable, Docker and Tailscale OFF by default
@@ -78,6 +83,7 @@ log()  { printf '[system-setup:%s] %s\n' "$MODE" "$*"; }
 # globals are filled in by snapshot_state; until then restore_state does nothing.
 BACKUP_DIR=""
 CREATED_FILES=()
+WROTE=()   # "checksum path" of each file that this run put in place
 SWITCH_STARTED=0
 BOOT_STARTED=0
 EXIT_CODE=1   # of a failure; set here, so that one from the caller does not count
@@ -88,23 +94,69 @@ NEW=""   # directory with the files as this run would write them
 # when its copy is complete: on a full disk the current one stays.
 restore_state() {
   [[ -n "$BACKUP_DIR" && -f "$BACKUP_DIR/manifest.tsv" ]] || return 0
-  local bd="$BACKUP_DIR" p st mode own name tgt f failed=()
+  local bd="$BACKUP_DIR" p st mode own name tgt f failed=() where edited=() ours
+  # A build takes minutes. What you changed meanwhile is yours, and the files belong
+  # together: then none goes back.
+  for f in ${WROTE[@]+"${WROTE[@]}"}; do
+    [[ ! -L "${f#* }" && "$(checksum <"${f#* }" 2>/dev/null)" == "${f%% *}" ]] \
+      || still_as_saved "${f#* }" || edited+=("${f#* }")
+  done
   BACKUP_DIR=""
+  if (( ${#edited[@]} )); then
+    for f in "${CREATED_FILES[@]+"${CREATED_FILES[@]}"}"; do rm -f -- "$f"; done
+    printf '[system-setup:error] NOT put back, because this was changed during the run: %s\n[system-setup:error] the files of this run stay in %s; the originals are in %s\n' \
+      "${edited[*]}" "$NIXOS_DIR" "$bd/files" >&2
+    return 0
+  fi
   while IFS=$'\t' read -r p st mode own name tgt; do
+    # Only what this run wrote. Nix writes the lock file.
+    ours=0
+    for f in ${WROTE[@]+"${WROTE[@]}"}; do [[ "${f#* }" != "$p" ]] || ours=1; done
+    (( ours == 1 )) || [[ "$p" == */flake.lock ]] || continue
+    if [[ "$p" == */flake.lock && -f "$p" && ! -L "$p" ]] && ! cmp -s -- "$p" "$bd/files/flake.lock"; then
+      cp -a -- "$p" "$bd/files/flake.lock.of-this-run" || { failed+=("$p"); continue; }
+      printf '[system-setup:error] flake.lock changed during the run; the changed one is %s\n' "$bd/files/flake.lock.of-this-run" >&2
+    fi
     case "$st" in
       file | symlink)
         rm -f -- "$p.restore-$$"
-        { cp -a -- "$bd/files/$name" "$p.restore-$$" && mv -fT -- "$p.restore-$$" "$p"; } \
+        { cp -a -- "$bd/files/$name" "$p.restore-$$" && file_to_disk "$p.restore-$$" && mv -fT -- "$p.restore-$$" "$p"; } \
           || { rm -f -- "$p.restore-$$"; failed+=("$p"); } ;;
       *) rm -f -- "$p" || failed+=("$p") ;;
     esac
   done < "$bd/manifest.tsv"
   for f in "${CREATED_FILES[@]+"${CREATED_FILES[@]}"}"; do rm -f -- "$f"; done
+  # The mark stays until the old files are on the disk.
+  files_to_disk "$NIXOS_DIR" || failed+=("$NIXOS_DIR (not yet on the disk)")
   if (( ${#failed[@]} == 0 )); then
+    if where="$(grep -vxF -- "$bd" "$UNFINISHED")"; then put_file "$UNFINISHED" <<<"$where"; else rm -f -- "$UNFINISHED"; fi
     printf '[system-setup:error] restored every touched file under %s to its recorded state (backup kept in %s)\n' "$NIXOS_DIR" "$bd" >&2
   else
     printf '[system-setup:error] RESTORE FAILED for: %s; the originals are in %s\n' "${failed[*]}" "$bd/files" >&2
   fi
+}
+
+# writes NEW FILE: remember, before the move, that this run puts NEW there. A signal can
+# come right after the move.
+writes() { WROTE+=("$(checksum <"$1") $2"); }
+
+# still_as_saved FILE: it is what the backup holds, or absent as it was then.
+still_as_saved() {
+  local saved="$BACKUP_DIR/files/${1##*/}"
+  if [[ -L "$1" || -L "$saved" ]]; then [[ "$(readlink "$1")" == "$(readlink "$saved")" ]]
+  elif [[ -e "$1" || -e "$saved" ]]; then cmp -s -- "$1" "$saved"; fi
+}
+
+# file_to_disk FILE: wait until it is written. A link has nothing to wait for.
+file_to_disk() { [[ -L "$1" ]] || sync -- "$1"; }
+
+# put_file PATH: writes its input there. After a power cut the file is the old one or
+# the new one, never half of it. A link of yours is replaced, not written through.
+# Readable without root under every umask: it holds no secret, and a report reads it.
+put_file() {
+  local new
+  new="$(mktemp "$1.XXXXXX")" || return 1
+  { cat >"$new" && chmod 0644 "$new" && file_to_disk "$new" && mv -fT -- "$new" "$1"; } || { rm -f -- "$new"; return 1; }
 }
 
 fail() {
@@ -198,6 +250,31 @@ NIXOS_DIR="${SYSTEM_SETUP_NIXOS_DIR:-/etc/nixos}"
 SYS="$NIXOS_DIR/configuration.nix"
 MODULE="$NIXOS_DIR/app-configs-extra.nix"
 FLAKE="$NIXOS_DIR/flake.nix"
+# One line for each run that did not end: the folder with the files as they were before it.
+UNFINISHED="${NIXOS_DIR%/}.app-configs-unfinished"
+OLDEST_BACKUP=""
+[[ ! -s "$UNFINISHED" ]] || OLDEST_BACKUP="$(head -n 1 "$UNFINISHED")"
+
+# name_originals: the files that differ from those before the first run that did not end.
+name_originals() {
+  local p st mode own name tgt n=0
+  if [[ ! -r "$OLDEST_BACKUP/manifest.tsv" ]]; then
+    log "Your files as they were before it: $OLDEST_BACKUP/files (only root can read it)"; return
+  fi
+  while IFS=$'\t' read -r p st mode own name tgt; do
+    case "$st" in
+      file) cmp -s -- "$p" "$OLDEST_BACKUP/files/$name" && [[ ! -L "$p" ]] && continue ;;
+      symlink) [[ "$(readlink "$p")" != "$tgt" ]] || continue ;;
+      *) continue ;;
+    esac
+    n=$((n + 1)); log "  $p as it was before: $OLDEST_BACKUP/files/$name"
+  done < "$OLDEST_BACKUP/manifest.tsv"
+  (( n )) || log "  no file of that time was changed"
+}
+if [[ -n "$OLDEST_BACKUP" ]]; then
+  log "WARN an earlier run did not end, or not cleanly (a power cut, failed units). Your files as they were before it:"
+  name_originals
+fi
 [[ -f "$SYS" ]] || fail "$SYS not found"
 # An unreadable file would look like "nothing is configured" and produce a wrong
 # list of missing settings. Older runs wrote $MODULE readable by root only.
@@ -206,8 +283,26 @@ for _f in "$SYS" "$MODULE" "$FLAKE" "$NIXOS_DIR"/app-configs-{system,docker,wsl,
 done
 
 # What an earlier run wrote. Only our own file is searched as text, never yours.
+OURS="# Written by ops/system-setup.sh of app-configs"
+# has_our_name FILE: this script wrote it once. Older versions copied a module as it is, and
+# the first lines of $MODULE named the script.
+has_our_name() {
+  head -n 3 "$1" 2>/dev/null | grep -Eq "^$OURS|Added by app-configs ops/system-setup\.sh|^# nix/modules/nixos/(docker|wsl|desktop-stability)\.nix$"
+}
+checksum() { sha256sum | cut -d' ' -f1; }
+# is_ours FILE [SOURCE]: and nobody changed it since. Older versions wrote no checksum;
+# then only a copy that equals its source in the repository is certain.
+is_ours() {
+  local sum
+  # A link is one that you made, whatever it points to.
+  [[ -f "$1" && ! -L "$1" ]] && has_our_name "$1" || return 1
+  sum="$(sed -n '1s/.* Checksum: \([0-9a-f]*\)$/\1/p' "$1")"
+  if [[ -n "$sum" ]]; then [[ "$(tail -n +2 "$1" | checksum)" == "$sum" ]]; return; fi
+  [[ -n "${2:-}" ]] && { cmp -s "$1" "$2" || tail -n +2 "$1" | cmp -s - "$2"; }
+}
+# A file of yours with that name says nothing about our settings.
 MODULE_TEXT=""
-[[ ! -f "$MODULE" ]] || MODULE_TEXT="$(grep -v '^[[:space:]]*#' "$MODULE" | tr -s ' \n' ' ')"
+! has_our_name "$MODULE" || MODULE_TEXT="$(grep -v '^[[:space:]]*#' "$MODULE" | tr -s ' \n' ' ')"
 module_has() { if grep -Eq "$1" <<<"$MODULE_TEXT"; then echo 1; fi; }
 module_value() { sed -nE "s/.*$1.*/\\1/p" <<<"$MODULE_TEXT"; }
 # Files from before 2026-12-25 list each setting, and import only what is turned on.
@@ -273,18 +368,30 @@ LOADED=0 WSL=0 DOCKER_DESKTOP=0 YOURS=""
 # what an older $MODULE without a record shows, or the default. So a setting that
 # is not given stays as it is, and "turned off" differs from "not given".
 CHOICES=""
-recorded_choices() { [[ ! -f "$MODULE" ]] || sed -n 's/^# Your choices: //p' "$MODULE" | head -n 1; }
+NOT_CHOSEN=""
+recorded_choices() { [[ -z "$MODULE_TEXT" ]] || sed -n 's/^# Your choices: //p' "$MODULE" | head -n 1; }
 choose() {
   local name="$1" default="$2" value="${!1:-}" pair
   if [[ -z "$value" ]]; then
     for pair in $(recorded_choices); do [[ "$pair" != "$name="* ]] || value="${pair#*=}"; done
   fi
+  [[ -n "$value" ]] || NOT_CHOSEN+=" $name "
   # The default needs no record, except where it depends on a host profile that is a guess.
   if [[ -n "$value" ]] && { [[ "$value" != "$default" ]] \
     || [[ "$PROFILE_UNCONFIRMED" == 1 && "$name" =~ ^ENABLE_(TAILSCALE|DESKTOP_STABILITY)$ ]]; }; then
     CHOICES+="${CHOICES:+ }$name=$value"
   fi
   printf -v "$name" '%s' "${value:-${3:-$default}}"
+}
+
+# stays_off NAME PATTERN WHAT: off in the module of an earlier run, and on by default. It
+# stays off, and that is recorded. An old module does not say if you chose it.
+STAYS_OFF=()
+stays_off() {
+  [[ -n "$MODULE_TEXT" && "${!1}" == 1 && "$NOT_CHOSEN" == *" $1 "* && -z "$(module_has "$2")" ]] || return 0
+  printf -v "$1" 0
+  CHOICES+="${CHOICES:+ }$1=0"
+  STAYS_OFF+=("$3 stays off, as it is now. To turn it on: sudo $1=1 sys-setup --apply")
 }
 
 choose SYSTEM_TIMEZONE Europe/London "$(module_value 'timeZone[^;"]*"([^"]*)"')"
@@ -317,6 +424,7 @@ done
 # for a host that must not run the daemon with: sudo ENABLE_DOCKER=0 sys-setup --apply
 # Off by default on NixOS-WSL (ENABLE_DOCKER=1 opts in).
 choose ENABLE_DOCKER "$(( IS_WSL == 1 ? 0 : 1 ))" "$(if (( OLD_MODULE )); then module_has 'app-configs-docker\.nix'; else module_has 'docker = \{ enable = true'; fi)"
+stays_off ENABLE_DOCKER "$(if (( OLD_MODULE )); then echo 'app-configs-docker\.nix'; else echo 'docker = \{ enable = true'; fi)" Docker
 # NixOS-WSL only: DOCKER_GROUP=1 adds the target user to the docker group
 # (default: myConfig.docker.user = null, no group management), DOCKER_ROOTLESS=1
 # runs the daemon rootless. Both are ignored on every other host.
@@ -329,6 +437,7 @@ choose DOCKER_ROOTLESS 0 "$(module_has 'rootless = true')"
 # Docker module. On by default only on linux-desktop (never on WSL unless
 # ENABLE_DESKTOP_STABILITY=1); ENABLE_DESKTOP_STABILITY=0 removes it.
 choose ENABLE_DESKTOP_STABILITY "$([[ "$HOST_PROFILE" == linux-desktop && "$PROFILE_UNCONFIRMED" == 0 ]] && echo 1 || echo 0)"
+stays_off ENABLE_DESKTOP_STABILITY "$(if (( OLD_MODULE )); then echo 'app-configs-stability\.nix'; else echo 'desktopStability = \{ enable = true'; fi)" "The desktop stability part"
 choose DESKTOP_STABILITY_ZRAM 0 "$(module_has 'zram\.enable = true')"
 
 # Tailscale provides the private transport for loopback-only developer tools.
@@ -338,6 +447,8 @@ choose DESKTOP_STABILITY_ZRAM 0 "$(module_has 'zram\.enable = true')"
 # never on a work host (linux-cli, WSL). ENABLE_TAILSCALE=1 opts in anywhere;
 # =0 drops it from the managed module on the next run.
 choose ENABLE_TAILSCALE "$([[ "$HOST_PROFILE" == linux-desktop && "$PROFILE_UNCONFIRMED" == 0 ]] && echo 1 || echo 0)"
+
+stays_off ENABLE_TAILSCALE 'tailscale(\.enable)? = true' Tailscale
 
 # Host profile not recorded (source `default`): leave Tailscale and desktop
 # stability as the managed module has them, in report and apply alike. A host
@@ -366,24 +477,17 @@ if (( IS_WSL == 1 )); then
   fi
 fi
 
-OURS="# Written by ops/system-setup.sh of app-configs"
-# is_ours FILE: written by this script. Older versions copied a module as it is, and
-# the first lines of $MODULE named the script.
-is_ours() {
-  head -n 3 "$1" 2>/dev/null | grep -Eq "^$OURS|Added by app-configs ops/system-setup\.sh|^# nix/modules/nixos/(docker|wsl|desktop-stability)\.nix$"
-}
-
 # The files as they should be.
 NEW="$(mktemp -d)" || fail "could not make a temporary directory"
 for m in "${MODULES[@]}"; do
-  { echo "$OURS, from nix/modules/nixos/${m#*:}. The next run replaces this file."
+  sum="$(checksum <"$MODULES_SRC/${m#*:}")" || fail "could not read $MODULES_SRC/${m#*:}"
+  { echo "$OURS, from nix/modules/nixos/${m#*:}. The next run replaces it. Checksum: $sum"
     cat "$MODULES_SRC/${m#*:}"; } >"$NEW/${m%%:*}" || fail "could not copy $MODULES_SRC/${m#*:}"
 done
 yes_no() { if (( $1 )); then echo true; else echo false; fi; }
 docker_user="\"$USER_NAME\""
 (( IS_WSL == 0 )) || [[ "$DOCKER_GROUP" == 1 ]] || docker_user=null
-{
-  echo "$OURS. The next run replaces this file."
+text="$({
   echo "# Your own settings belong in configuration.nix, or in a file with another name."
   [[ -z "$CHOICES" ]] || {
     echo "# A later run keeps these. To change one, give it again."
@@ -414,13 +518,18 @@ docker_user="\"$USER_NAME\""
   echo "    };"
   echo "  };"
   echo "}"
-} >"$NEW/${MODULE##*/}" || fail "could not write to $NEW"
+})"
+{ echo "$OURS. The next run replaces it. Checksum: $(checksum <<<"$text")"
+  echo "$text"; } >"$NEW/${MODULE##*/}" || fail "could not write to $NEW"
 CHANGED=()
 YOUR_FILES=()
 for f in "$NEW"/*; do
   f="${f##*/}"
-  cmp -s "$NEW/$f" "$NIXOS_DIR/$f" || CHANGED+=("$f")
-  [[ ! -e "$NIXOS_DIR/$f" && ! -L "$NIXOS_DIR/$f" ]] || is_ours "$NIXOS_DIR/$f" || YOUR_FILES+=("$f")
+  [[ -L "$NIXOS_DIR/$f" ]] || ! cmp -s "$NEW/$f" "$NIXOS_DIR/$f" || continue
+  CHANGED+=("$f")
+  source=""
+  for m in "${MODULES[@]}"; do [[ "${m%%:*}" != "$f" ]] || source="$MODULES_SRC/${m#*:}"; done
+  [[ ! -e "$NIXOS_DIR/$f" && ! -L "$NIXOS_DIR/$f" ]] || is_ours "$NIXOS_DIR/$f" "$source" || YOUR_FILES+=("$f")
 done
 
 # Apply-mode environment. A real run needs root. The bats fixture run (APPLY_SEAM)
@@ -482,6 +591,13 @@ rebuild_system() {
   done
 }
 
+# finish: this run ended, so nothing is unfinished any more.
+finish() {
+  [[ -e "$UNFINISHED" ]] || return 0
+  if [[ -n "$OLDEST_BACKUP" ]]; then log "Finished what an earlier run began. Your files as they were before it:"; name_originals; fi
+  { files_to_disk "$NIXOS_DIR" && rm -f -- "$UNFINISHED"; } || log "WARN $UNFINISHED could not be removed; the next run will name those files again"
+}
+
 trust_note() {
   (( TRUST_USER == 0 )) || log "NOTE Nix trusts $USER_NAME, which is equal to root. Nothing here needs it; to stop: sudo TRUST_USER=0 sys-setup --apply"
 }
@@ -499,6 +615,7 @@ if (( ${#CHANGED[@]} == 0 && LOADED == 1 )); then
     require_apply_env
     log "Running nixos-rebuild to ensure system is current…"
     rebuild_system
+    finish
   fi
   rm -rf -- "$NEW"
   log "Nothing to add. Done."
@@ -517,9 +634,12 @@ fi
 
 REFUSED=()
 for f in "${YOUR_FILES[@]+"${YOUR_FILES[@]}"}"; do
-  log "WARN $NIXOS_DIR/$f was not written by sys-setup. Give your file another name, or let sys-setup replace it: --apply --replace=$f"
+  if has_our_name "$NIXOS_DIR/$f"; then
+    log "WARN $NIXOS_DIR/$f was changed after sys-setup wrote it, or is too old to tell. Move your own lines to configuration.nix, then let sys-setup replace it: --apply --replace=$f"
+  else log "WARN $NIXOS_DIR/$f was not written by sys-setup. Give your file another name, or let sys-setup replace it: --apply --replace=$f"; fi
   [[ "$REPLACE" == *" $f "* ]] || REFUSED+=("$f")
 done
+for f in "${STAYS_OFF[@]+"${STAYS_OFF[@]}"}"; do log "$f"; done
 trust_note
 if [[ "$MODE" != "apply" ]]; then
   log "Report only. Re-run with: sudo bash ops/system-setup.sh --apply"
@@ -566,6 +686,8 @@ snapshot_state() {
   done
   # Before the first change: a power cut must not take the original and its copy.
   files_to_disk "$BACKUP_DIR" || fail "the backup in $BACKUP_DIR is not on the disk; nothing was changed"
+  { put_file "$UNFINISHED" < <([[ ! -e "$UNFINISHED" ]] || cat "$UNFINISHED"; echo "$BACKUP_DIR") && files_to_disk "$UNFINISHED"; } \
+    || fail "could not write $UNFINISHED; nothing was changed"
   log "Recorded the state of every touched file in $BACKUP_DIR"
 }
 
@@ -577,9 +699,9 @@ cp -a "$SYS" "${SYS}.bak-${STAMP}" || fail "backup failed"
 CREATED_FILES+=("${SYS}.bak-${STAMP}")
 log "Backed up $SYS -> ${SYS}.bak-${STAMP}"
 for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
-  # --remove-destination: never write through a symlink to somewhere else.
-  # Readable without root under every umask: it holds no secret, and a report reads it.
-  { cp --remove-destination "$NEW/$f" "$NIXOS_DIR/$f" && chmod 0644 "$NIXOS_DIR/$f"; } || fail "could not write $NIXOS_DIR/$f"
+  still_as_saved "$NIXOS_DIR/$f" || fail "$NIXOS_DIR/$f was changed while this ran; run it again"
+  writes "$NEW/$f" "$NIXOS_DIR/$f"
+  put_file "$NIXOS_DIR/$f" <"$NEW/$f" || fail "could not write $NIXOS_DIR/$f"
   if [[ " ${YOUR_FILES[*]-} " == *" $f "* ]]; then log "Replaced your $NIXOS_DIR/$f; the old one is $BACKUP_DIR/files/$f"
   else log "Wrote $NIXOS_DIR/$f"; fi
 done
@@ -590,6 +712,12 @@ rm -rf -- "$NEW"; NEW=""
 # configuration.nix and ask again: a wrong place is then found here.
 ask_nix || fail "Nix could not evaluate $NIXOS_DIR with the new files (see the error above)"
 if (( LOADED == 0 )); then
+  if [[ -L "$SYS" ]]; then
+    linked="$(readlink -f "$SYS")"; entry="$MODULE"
+    # A flake may read only its own folder, so the path starts at your file.
+    [[ -z "$FLAKE_ARG" ]] || entry="./$(realpath --relative-to="${linked%/*}" "$MODULE")"
+    fail "$SYS is a link, so it is not changed. Add this to the imports in $linked yourself, then run this again: (if builtins.pathExists $entry then $entry else { })"
+  fi
   # Comment lines are left alone. A `;` before the list ends an `imports` that has none.
   # A new name, so that no file or link of yours is written to. cp -p first: the
   # new file keeps the mode and owner.
@@ -614,13 +742,16 @@ if (( LOADED == 0 )); then
       print before rest
     }
   ' "$SYS" > "$wired" || fail "could not write $SYS"
-  mv "$wired" "$SYS" || fail "could not write $SYS"
+  still_as_saved "$SYS" || fail "$SYS was changed while this ran; run it again"
+  writes "$wired" "$SYS"
+  { file_to_disk "$wired" && mv "$wired" "$SYS"; } || fail "could not write $SYS"
   ask_nix || fail "Nix could not evaluate $NIXOS_DIR with ./${MODULE##*/} in the imports of configuration.nix (see the error above)"
   (( LOADED == 1 )) || fail "your system does not load ./${MODULE##*/}: add it yourself to the imports or modules list that builds this computer, then run this again"
   log "Added ./${MODULE##*/} to imports in $SYS"
 fi
 
 rebuild_system
+finish
 
 log "Done. Open a NEW terminal to land in fish."
 log "Confirm: nixos-rebuild list-generations | head ; systemctl --failed"

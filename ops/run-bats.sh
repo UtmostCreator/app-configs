@@ -2,9 +2,9 @@
 # Body of `mise run test:bash`: run the bats suite, and fail (not skip) when
 # bats is missing so the task never reports success without running tests.
 #
-# The tests run in a box (tests/lib/isolation.sh), so a broken script or test
-# cannot change this computer. This script itself runs outside it on Linux: it
-# only reads the results and saves the history of the runs.
+# This script starts itself again in a box (tests/lib/isolation.sh), so a broken
+# script or test cannot change this computer. Outside the box only the part before
+# "In the box" runs. It uses no program and no setting that a test can write.
 # HOME, XDG paths, the Git configuration and tmux sockets point to scratch space.
 #
 # Files and tests run in parallel (bats --jobs) when GNU parallel is
@@ -50,48 +50,93 @@ source "$ROOT_DIR/tests/lib/isolation.sh"
 unset GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT # from `git -c`
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_PREFIX
 
+# History for `mise run test:overview`. It never changes the result of the run.
+# save_start COMPLETE, save_finish ARGUMENT...
+runs_dir="$HOME/.local/state/app-configs/test-runs" run_id=""
+save_start() {
+    local commit
+    commit="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+    [[ -z "$(git status --porcelain 2>/dev/null)" ]] || commit+="+changes"
+    run_id="$(python3 -I ops/test-runs.py --dir "$runs_dir" start --commit "$commit" --complete "$1")" \
+        || echo "[test:bash] this run is not saved for the overview" >&2
+}
+save_finish() {
+    [[ -z "$run_id" ]] || timeout 60 python3 -I ops/test-runs.py --dir "$runs_dir" finish "$run_id" "$@" \
+        || echo "[test:bash] the result of this run is not saved for the overview" >&2
+}
+
+# A runner that a test starts makes its own folder, and removes only that one. Only in the
+# box may the caller name it: outside, this script would delete a folder of yours.
+if isolation_boxed; then scratch="${RUN_BATS_SCRATCH:-}"; else scratch=""; fi
+unset RUN_BATS_SCRATCH
+if [[ -z "$scratch" ]] || isolation_on_mac; then
+    [[ -n "$scratch" ]] || scratch="$(mktemp -d "${TMPDIR:-/tmp}/run-bats.XXXXXX")"
+    # The folders of a Nix store are read-only, so rm needs the chmod.
+    trap 'chmod -R u+rwX "$scratch" 2>/dev/null; rm -rf "$scratch"' EXIT
+fi
+
+if ! isolation_boxed; then
+    refuse() {
+        printf '[test:bash] %s\n' "$1" >&2
+        echo "[test:bash] refusing to run the tests without a box: they could change this computer." >&2
+        exit 1
+    }
+    [[ "$EUID" -ne 0 ]] || refuse "started as root"
+    export APP_CONFIGS_TEST_REAL_HOME="$HOME" RUN_BATS_SCRATCH="$scratch"
+    unset ISOLATION_BOX_MARK APP_CONFIGS_TEST_SCRATCH
+    if isolation_on_mac; then
+        command -v sandbox-exec >/dev/null 2>&1 || refuse "sandbox-exec is missing"
+        export APP_CONFIGS_TEST_SANDBOXED=1 TMPDIR="$scratch/tmp"
+        trap - EXIT
+        isolation_close_files
+        exec sandbox-exec -p "$(isolation_sandbox_profile "$HOME" "$scratch")" bash "$0" "$@" 255>&-
+    fi
+    command -v bwrap >/dev/null 2>&1 || refuse "bwrap (bubblewrap) is not installed; sys-update installs it"
+    export RUN_BATS_RESULT="$scratch/result"
+    isolation_box "$scratch" "$ROOT_DIR" "$HOME"
+    why="$("${ISOLATION_BOX[@]}" true 2>&1 9<"$scratch/seccomp" 255>&-)" || refuse "cannot start the test box: $why"
+    if [[ "${RUN_BATS_PROFILE:-1}" == 1 && -z "${APP_CONFIGS_TEST_MODE:-}" ]]; then
+        # A complete run has no arguments and starts at the first test.
+        if (($#)) || [[ "${RUN_BATS_START_FROM:-1}" != 1 ]]; then save_start 0; else save_start 1; fi
+    fi
+    status=0
+    # A test that has your log file open could read or change the lines before its own.
+    exec 7>&1 8>&2
+    copies=()
+    if [[ -f /dev/fd/1 ]]; then exec 7> >(isolation_close_files; exec cat); copies+=("$!"); fi
+    if [[ -f /dev/fd/2 ]]; then exec 8> >(isolation_close_files; exec cat >&2); copies+=("$!"); fi
+    set -m   # its own process group, so that Ctrl-C ends this script, which ends the box
+    (exec >&7 2>&8; isolation_close_files; exec "${ISOLATION_BOX[@]}" bash "$ROOT_DIR/ops/run-bats.sh" "$@" </dev/null 9<"$scratch/seccomp" 255>&-) &
+    box_pid=$!
+    set +m
+    trap 'kill -TERM "$box_pid" 2>/dev/null || true; wait "$box_pid" || true; exit 130' INT TERM HUP
+    wait "$box_pid" || status=$?
+    exec 7>&- 8>&-
+    for pid in ${copies[@]+"${copies[@]}"}; do wait "$pid" || true; done
+    trap - INT TERM HUP
+    # Written in the box, so only numbers and known words count.
+    timings="$scratch/timings"
+    if result="$(isolation_result "$RUN_BATS_RESULT")"; then
+        read -r tests_status performance seconds report <<<"$result" || true
+        if [[ "$tests_status" =~ ^[0-9]{1,3}$ && "$performance" =~ ^[a-z_]+$ && "$seconds" =~ ^[0-9]{1,6}$ ]]; then
+            saved=(--status "$tests_status" --performance "${performance//_/ }" --seconds "$seconds")
+            # A link would make this part read a file of yours, and a pipe would make it wait.
+            if [[ "$report" == yes && -d "$timings" && ! -L "$timings" && -f "$timings/report.xml" && ! -L "$timings/report.xml" ]] \
+                && (($(stat -c %s "$timings/report.xml") < 50000000)); then
+                saved+=(--report "$timings/report.xml")
+            fi
+            save_finish "${saved[@]}"
+        fi
+    elif ((status == 0)); then
+        echo "[test:bash] the box gave no result: nothing shows that a test ran" >&2
+        status=1
+    fi
+    exit "$status"
+fi
+
+# ── In the box ──────────────────────────────────────────────────────────────
 REAL_HOME="${APP_CONFIGS_TEST_REAL_HOME:-$HOME}"
 fingerprint_before="$(isolation_fingerprint "$ROOT_DIR" 2>/dev/null)"
-
-# RUN_BATS_SCRATCH: only from the exec below. A runner that a test starts makes
-# its own folder, and removes only that one.
-scratch="${RUN_BATS_SCRATCH:-$(mktemp -d "${TMPDIR:-/tmp}/run-bats.XXXXXX")}"
-unset RUN_BATS_SCRATCH
-# The folders of a Nix store are read-only, so rm needs the chmod.
-trap 'chmod -R u+w "$scratch" 2>/dev/null; rm -rf "$scratch"' EXIT
-
-if [[ "${OSTYPE:-}" == darwin* && "${APP_CONFIGS_TEST_SANDBOXED:-0}" != 1 ]]; then
-    if ! command -v sandbox-exec >/dev/null 2>&1; then
-        echo "[test:bash] sandbox-exec is missing: refusing to run the suite unsandboxed on macOS." >&2
-        echo "[test:bash] Run it on a Linux host or in a disposable VM." >&2
-        exit 1
-    fi
-    trap - EXIT
-    exec env APP_CONFIGS_TEST_SANDBOXED=1 RUN_BATS_SCRATCH="$scratch" \
-        APP_CONFIGS_TEST_REAL_HOME="$REAL_HOME" TMPDIR="$scratch/tmp" \
-        sandbox-exec -p "$(isolation_sandbox_profile "$REAL_HOME" "$scratch")" \
-        bash "$0" "$@"
-fi
-
-# Linux. A runner that a test starts is in the box already.
-box=()
-if [[ "${OSTYPE:-}" != darwin* ]] && ! isolation_boxed; then
-    if ! command -v bwrap >/dev/null 2>&1; then
-        why="bwrap (bubblewrap) is not installed; sys-update installs it"
-    else
-        isolation_box "$scratch" "$ROOT_DIR" "$REAL_HOME"
-        box=("${ISOLATION_BOX[@]}")
-        why="$("${box[@]}" true 2>&1)" && why=""
-    fi
-    if [[ -n "$why" && "${GITHUB_ACTIONS:-}" == true ]]; then
-        echo "[test:bash] no test box here ($why); this computer is thrown away after the run" >&2
-        box=()
-    elif [[ -n "$why" ]]; then
-        echo "[test:bash] cannot start the test box: $why" >&2
-        echo "[test:bash] refusing to run the tests without it: they could change this computer." >&2
-        exit 1
-    fi
-fi
 export APP_CONFIGS_TEST_SCRATCH="$scratch"
 
 nested="${APP_CONFIGS_TEST_MODE:-${BATS_TEST_TMPDIR:-}}"   # a runner that a test starts saves no run
@@ -118,13 +163,15 @@ export HOME="$scratch/home"
 # give themselves their own HOME expect ~/.config and friends to follow it.
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME GIT_CONFIG_GLOBAL
 # Your settings for the scripts under test. A test that wants one sets it.
-unset HOST_PROFILE HOST_PROFILE_DEFAULT USER_NAME SYSTEM_TIMEZONE DRY_RUN EXIT_CODE NIX_CONFIG NIX_USER_CONF_FILES \
+unset HOST_PROFILE HOST_PROFILE_DEFAULT USER_NAME SYSTEM_TIMEZONE DRY_RUN EXIT_CODE NIX_CONFIG \
     TRUST_USER ENABLE_DOCKER ENABLE_TAILSCALE ENABLE_DESKTOP_STABILITY DESKTOP_STABILITY_ZRAM DOCKER_GROUP DOCKER_ROOTLESS \
     KEEP_DAYS NO_CLEANUP NO_COLOR DOTFILES_SNAPSHOT_ROOT DOTFILES_DIR HM_BIN HM_PROFILE_MANIFEST \
     APP_CONFIGS_STATE_DIR APP_CONFIGS_HOST_FILE APP_CONFIGS_SELECTION_DIR SYS_UPDATE_STATE_DIR
 # Except the cache: GNU parallel (bats --jobs) exports XDG_CACHE_HOME="" when
 # it is unset, and Nix then writes its eval/fetcher caches to ./nix/ in the
 # repository. A cache shared by the whole run is harmless.
+# In the box on Linux this one is ours (tests/lib/isolation.sh).
+! isolation_on_mac || unset NIX_USER_CONF_FILES
 export XDG_CACHE_HOME="$HOME/.cache"
 export XDG_RUNTIME_DIR="$scratch/runtime"
 export TMUX_TMPDIR="$scratch/tmux"
@@ -214,7 +261,7 @@ fi
 if [ "$start_from" != 1 ]; then
     # Use Bats' discovery order, including the slow files moved to the front.
     plan="$scratch/resume-plan"
-    total="$(${box[@]+"${box[@]}"} bats --count --tempdir "$plan" --no-tempdir-cleanup "${files[@]}")"
+    total="$(bats --count --tempdir "$plan" --no-tempdir-cleanup "${files[@]}")"
     if ((${#start_from} > ${#total} || start_from > total)); then
         echo "[test:bash] Test $start_from is outside the $total-test suite." >&2
         exit 2
@@ -265,7 +312,7 @@ if len(names) != int(sys.argv[2]):
 print("^(" + "|".join(map(re.escape, names)) + ")$")
 PY
 )"
-        remaining="$(${box[@]+"${box[@]}"} bats --count --negative-filter "$filter" "${files[@]}")"
+        remaining="$(bats --count --negative-filter "$filter" "${files[@]}")"
         if [ "$remaining" -ne "$((count - start_from + 1))" ]; then
             echo "[test:bash] Could not select the exact suffix. Try starting at a test-file boundary." >&2
             exit 2
@@ -309,15 +356,11 @@ started="$(mktemp "$scratch/started.XXXXXX")"
 status=0
 whole=0
 if (( ! ${#named[@]} )) && [[ "$start_from" == 1 && $# == 0 ]]; then whole=1; fi
-# History for `mise run test:overview`. It never changes the result of the run.
-# Not on macOS: the sandbox forbids writes to the real HOME.
-runs_dir="$REAL_HOME/.local/state/app-configs/test-runs" run_id=""
-if [[ -n "$timings_dir" && -z "$nested" && "${OSTYPE:-}" != darwin* ]]; then
-    commit="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
-    [[ -z "$(git status --porcelain 2>/dev/null)" ]] || commit+="+changes"
-    run_id="$(python3 -I ops/test-runs.py --dir "$runs_dir" start --commit "$commit" --complete "$whole")" \
-        || echo "[test:bash] this run is not saved for the overview" >&2
-fi
+# A runner that a test starts, without one outside its box, saves its own run.
+result_file="${RUN_BATS_RESULT:-}"
+unset RUN_BATS_RESULT
+runs_dir="$REAL_HOME/.local/state/app-configs/test-runs"
+if [[ -n "$timings_dir" && -z "$nested" && -z "$result_file" ]] && ! isolation_on_mac; then save_start "$whole"; fi
 limit="${RUN_BATS_LIMIT:-1800}"
 [[ "$limit" =~ ^[0-9]*\.?[0-9]*[1-9][0-9]*$ ]] || { echo "[test:bash] RUN_BATS_LIMIT must be a number of seconds." >&2; exit 2; }
 unset RUN_BATS_LIMIT
@@ -325,14 +368,14 @@ suite_started=$SECONDS
 # Not BATS_TEST_TIMEOUT: with bats 1.14 every failed test then takes the whole limit.
 if command -v timeout >/dev/null 2>&1; then
     set -m   # its own process group, in which Ctrl-C keeps its normal meaning for the tests
-    timeout -k 5 "$limit" ${box[@]+"${box[@]}"} bats "${args[@]}" "$@" "${timing_args[@]}" </dev/null &
+    timeout -k 5 "$limit" bats "${args[@]}" "$@" "${timing_args[@]}" </dev/null &
     suite_pid=$!
     set +m
     trap 'kill -TERM "$suite_pid" 2>/dev/null || true; wait "$suite_pid" || true; exit 130' INT TERM HUP
     wait "$suite_pid" || status=$?
     trap - INT TERM HUP
 else
-    ${box[@]+"${box[@]}"} bats "${args[@]}" "$@" "${timing_args[@]}" || status=$?
+    bats "${args[@]}" "$@" "${timing_args[@]}" || status=$?
 fi
 suite_seconds=$((SECONDS - suite_started))
 if [[ "$status" == 124 ]]; then
@@ -356,7 +399,7 @@ if [[ "$profile" == 1 && -n "$timings_dir" && "$status" == 0 ]]; then
         [[ "${args[0]}" == --jobs ]] || jobs=1
         retime_args+=(--suite-seconds "$suite_seconds" --jobs "$jobs" --baseline tests/bash-suite-baseline.tsv)
     fi
-    ${box[@]+"${box[@]}"} python3 ops/check-bats-timings.py "$timings_dir/report.xml" tests/bash-timing-exceptions.tsv \
+    python3 ops/check-bats-timings.py "$timings_dir/report.xml" tests/bash-timing-exceptions.tsv \
         "${retime_args[@]}" 2>"$scratch/timing.log" || timing_status=$?
     # printf, not cat: the script also runs with a near-empty PATH.
     printf '%s' "$(<"$scratch/timing.log")" >&2
@@ -408,7 +451,7 @@ if (( status != 0 )); then
         # A report can be complete XML and still miss tests (a killed file).
         if (( bats_status != 0 && bats_status < 128 )); then
             echo "[test:bash] counting the tests, to check that every one ran" >&2
-            planned="$(${box[@]+"${box[@]}"} bats --count "${args[@]}" "$@" 2>/dev/null)" || planned=""
+            planned="$(bats --count "${args[@]}" "$@" 2>/dev/null)" || planned=""
             [[ ! "$planned" =~ ^[0-9]+$ ]] || summary+=(--planned "$planned")
         fi
     fi
@@ -423,13 +466,14 @@ if (( status != 0 )); then
         printf '  cause not known; investigate: the output above\n' >&2
     fi
 fi
-if [[ -n "$run_id" ]]; then
-    # The result of the tests, without their speed.
-    tests_status="$bats_status"
-    if (( ${#also[@]} )); then tests_status="$status"; fi
-    saved=(--status "$tests_status" --performance "$performance" --seconds "$suite_seconds")
-    [[ -z "$report" ]] || saved+=(--report "$report")
-    python3 -I ops/test-runs.py --dir "$runs_dir" finish "$run_id" "${saved[@]}" \
-        || echo "[test:bash] the result of this run is not saved for the overview" >&2
+# The result of the tests, without their speed.
+tests_status="$bats_status"
+if (( ${#also[@]} )); then tests_status="$status"; fi
+if [[ -n "$result_file" ]]; then
+    printf '%s %s %s %s\n' "$tests_status" "${performance// /_}" "$suite_seconds" \
+        "$([[ "$report" != "$scratch/timings/report.xml" ]] || echo yes)" >"$result_file"
 fi
+saved=(--status "$tests_status" --performance "$performance" --seconds "$suite_seconds")
+[[ -z "$report" ]] || saved+=(--report "$report")
+save_finish "${saved[@]}"
 exit "$status"

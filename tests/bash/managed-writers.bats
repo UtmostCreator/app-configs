@@ -29,6 +29,7 @@ setup() {
 # run-bats.sh exports HOME=<scratch dir> before it writes the test identity,
 # so $HOME/.gitconfig is never the user's chezmoi-managed file.
 ops/run-bats.sh | .gitconfig | writes into the scratch HOME it just created
+ops/run-bats.sh | $result_file | a file in the scratch folder that this run made
 # ops/windows/bootstrap.ps1 embeds WSL bash in here-strings that writes to temp and report files,
 # and prints advice text containing "->" and "<dir>" that the redirect regex reads as writes.
 # The scanner cannot resolve those variable targets, and it reports unresolved ones once the file

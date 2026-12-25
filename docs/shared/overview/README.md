@@ -22,6 +22,7 @@ What this project is and how to work on it. To change something, start with
 | What is this, which computers does it cover, where does it start? | [Project context](project-context.md) |
 | What is it built with? | [Stack](project-stack.md) |
 | Does it depend on other projects? | [Project interaction](project-interaction.md) |
+| Can a broken test damage this computer? | [The test box](test-box.md) |
 
 Everything else is in the [documentation index](../../index.md). Keep these pages
 short, and link to the page that owns a detail. Blank copies are in the

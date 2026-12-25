@@ -34,6 +34,9 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+      # Ubuntu forbids the box that the Bash tests need. Without it they do not run.
+      - name: Allow the test box
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Run CI checks (clean env, pinned tools)
         run: bash ops/ci-local.sh
 

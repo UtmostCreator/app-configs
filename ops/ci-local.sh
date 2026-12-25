@@ -5,7 +5,7 @@
 # ops/ci-box.sh hides what only this computer has (time zone, services, your
 # files). GitHub's own computer needs no such box.
 # Extra arguments run instead of ops/ci.sh,
-# e.g. `bash ops/ci-local.sh bats tests/bash/clipcopy.bats`.
+# e.g. `bash ops/ci-local.sh bash ops/run-bats.sh tests/bash/clipcopy.bats`.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

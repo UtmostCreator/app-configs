@@ -40,6 +40,19 @@ On 2026-12-24, 12 critical scripts were searched for faults. After each round th
 
 It cost 20 minutes. Repeating the 29 results without a named test took 23 more: stopping at the first failure hides its name, so a next run should not do that. The faults were a sample: 664 places could be changed. The number says how good the tests are, not that `sys-update` is free of faults.
 
+## Planted faults in the other critical scripts, 2026-12-24
+
+With `python3 ops/plant-faults.py run`, seed 1. It names the failing test for each fault, and it is no release gate.
+
+| Script | Planted | Noticed | Now covered by a new test | Left |
+| --- | --- | --- | --- | --- |
+| `ops/lib/generations.sh` | 40 of 56 | 38 | 1: no NixOS entry in the boot folder | 1 unverified (line 184) |
+| `ops/cleanup.sh` | 40 of 98 | 35 | 2: `--gc` on by itself, exit code of an unknown option | 3 unverified (lines 156, 356 and 405) |
+| `ops/backup.sh` | 40 of 94 | 33 | 3: only the first new project was reported (two faults), an empty list counted as success | 4 unverified (lines 68, 71, 79 and 278) |
+| `ops/install.sh` | 32 of 194 | 24 | 2: a host file that could not be written | 6 unverified (lines 455, 456, 494, 534, 566 and 605) |
+
+The lines are those of commit `1961ee7a`. The run of `install.sh` was cut off after 32 of 40 faults, so its result was not saved. "Unverified" means that nobody tested whether the fault does harm.
+
 ## Decide first
 
 These can lose a version to go back to, or change the wrong thing.

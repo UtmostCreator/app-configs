@@ -280,6 +280,23 @@ offers() {
     done
 }
 
+@test "--host: the folder of the host file cannot be made or written -> it stops, and never says it wrote the file" {
+    [ "$(id -u)" -ne 0 ] || skip "root can write every folder"
+    local dir; dir="$(dirname "$HF")"
+    rm -rf "$dir"; mkdir -p "$(dirname "$dir")"; echo mine >"$dir"
+    hinst --host linux-cli
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot write the host file $HF"* && "$output" != *"wrote"* ]]
+    no_mutation
+    [ "$(cat "$dir")" = mine ]
+    rm "$dir"; mkdir "$dir"; chmod 500 "$dir"
+    hinst --host linux-cli
+    chmod 700 "$dir"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot write the host file $HF"* && "$output" != *"wrote"* ]]
+    no_mutation
+}
+
 @test "install.sh: a valid option before an unknown one -> exit 2, no host file, no selection, no step" {
     rm -r "$APP_CONFIGS_SELECTION_DIR"
     hinst --host linux-cli --profile work --bogus
@@ -436,6 +453,7 @@ niri_storage_fixture() {
 
 @test "WSL2 never asks and never writes, with --reconfigure too" {
     kernel 6.6.87.2-microsoft-standard-WSL2
+    echo systemd >"$BATS_TEST_TMPDIR/pid1"; export PREFLIGHT_PROC1_COMM="$BATS_TEST_TMPDIR/pid1"
     hinst_tty '\n\n\n\na\n' --reconfigure --dry-run
     [ "$status" -eq 0 ]
     [[ "$output" != *"remembered host"* ]]

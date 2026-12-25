@@ -150,6 +150,21 @@ local_only() {
     [ ! -e "$RAN" ]
 }
 
+@test "projects: every new project is reported, not only the first" {
+    project shop; project tools; project notes
+    list 'search ~/Projects'
+    check
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"WARN  shop"* && "$output" == *"WARN  tools"* && "$output" == *"WARN  notes"* ]]
+}
+
+@test "projects: a list that names nothing to check is not a success" {
+    list '# nothing yet'
+    check
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"names no project to check"* ]]
+}
+
 @test "projects: a submodule is reported as new, listed and ignored projects are not" {
     project main
     project part

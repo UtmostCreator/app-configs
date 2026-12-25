@@ -571,3 +571,28 @@ last_update() {
   says "without sudo"
   [ ! -s "$STUB_LOG" ]
 }
+
+@test "without --gc no version and no store file is removed" {
+  six
+  run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/cleanup.sh" --apply --yes
+  [ "$status" -eq 0 ]
+  nothing_removed; no_gc
+}
+
+@test "an unknown option is refused, and nothing is run" {
+  six
+  run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/cleanup.sh" --apply --yes --cg
+  [ "$status" -eq 1 ]
+  says "unknown arg: --cg"
+  [ ! -s "$STUB_LOG" ]
+}
+
+@test "a boot folder without any NixOS entry: the versions have none, and store files stay" {
+  versions "$SYS" 20 17 18 19 20
+  record system 17 protected; record system 18 verified; record system 19 verified
+  mkdir -p "$APP_CONFIGS_BOOT_DIR/loader/entries"
+  gc --apply --yes
+  [ "$status" -eq 1 ]
+  says "has no boot entry"
+  no_gc
+}

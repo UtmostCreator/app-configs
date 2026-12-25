@@ -103,6 +103,7 @@ Open or proposed. T-0001 only groups other tickets.
 | [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | open (the owner chose R1 to R4 and R6 on 2026-12-24, and they are done; the rest waits) | 2026-12-24 |
 | [T-0096: Choices left over from the fault search](active/T-0096-critical-script-faults/ticket.md) | open (C1 to C4 are done and C7 is approved; the other rows wait for the owner) | 2026-12-24 |
 | [T-0097: Does it safely set up, update and repair a real computer?](active/T-0097-real-computer-acceptance/ticket.md) | open (the Home Manager setup is covered; a NixOS system change, macOS and WSL2 are not) | 2026-12-24 |
+| [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | open (the review is done; nothing in it is repaired, the owner chooses) | 2026-12-25 |
 | [T-0061: Karabiner docs say Right Cmd, the config uses Left Cmd (docs)](active/T-0061-karabiner-left-cmd-docs/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
 | [T-0063: Install and bootstrap docs disagree on the first-run command (docs)](active/T-0063-unify-first-run-install-docs/ticket.md) | open (verified 2026-11-21; not started) | 2026-11-21 |
 | [T-0065: Disposable development VM for unfamiliar repositories](active/T-0065-disposable-development-vm/ticket.md) | open (design and manual workflow drafted) | 2026-11-30 |

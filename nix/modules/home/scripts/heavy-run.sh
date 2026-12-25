@@ -225,7 +225,8 @@ announced=0
 while kill -0 "$client" 2>/dev/null; do
   state=$(systemctl --user show -p ActiveState --value "$unit" 2>/dev/null) || state=
   if [[ -n $state && $state != inactive ]]; then break; fi
-  if ((SECONDS >= deadline)); then
+  # > and not >=, as in the wait for memory.
+  if ((SECONDS > deadline)); then
     stop_job
     die 75 "still in the queue after ${queue_timeout}s; the job did not run"
   fi

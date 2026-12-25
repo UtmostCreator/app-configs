@@ -15,6 +15,7 @@ setup_file() {
     mkdir -p "$BATS_FILE_TMPDIR/real"
     # Runs for over a second: here, next to the others.
     slow_part >"$BATS_FILE_TMPDIR/slow.out" 2>&1 &
+    next_second_part >"$BATS_FILE_TMPDIR/next-second.out" 2>&1 &
     if [ "$(uname -s)" = Linux ] && command -v nix >/dev/null; then
         local c
         for c in good added throws string system-broken build-fails no-checks unknown; do
@@ -72,6 +73,17 @@ slow_part() {
     FLAKE_CHECK_TIMEOUT=1 PATH="$STUB/bin:$PATH" bash "$REPO_ROOT/ops/flake-check.sh" /flake || rc=$?
     echo "exit $rc"
     if kill -0 "$(cat "$STUB/pid")" 2>/dev/null; then echo "still running"; else echo "stopped"; fi
+}
+
+# A part that starts just before a new second and ends just after it.
+next_second_part() {
+    [ "$(uname -s)" = Linux ] || return 0
+    make_stub "$BATS_FILE_TMPDIR/next-second"
+    # shellcheck disable=SC2016
+    echo 'for ((s = EPOCHSECONDS; s == EPOCHSECONDS; )); do sleep 0.01; done; sleep 0.2' >"$STUB/do/checks.x86_64-linux.one"
+    local rc=0
+    FLAKE_CHECK_TIMEOUT=1 PATH="$STUB/bin:$PATH" bash "$REPO_ROOT/ops/flake-check.sh" /flake || rc=$?
+    echo "exit $rc"
 }
 
 # real_case NAME: write the flake, then record both verdicts in real/NAME.*
@@ -172,6 +184,11 @@ verdicts() {
     grep -qF 'checks.x86_64-linux.one did not evaluate (no result after 1 s)' "$BATS_FILE_TMPDIR/slow.out"
     grep -qx 'exit 1' "$BATS_FILE_TMPDIR/slow.out"
     grep -qx 'stopped' "$BATS_FILE_TMPDIR/slow.out"
+}
+
+@test "a part gets its whole time limit, also when a new second begins at once" {
+    linux_only
+    grep -qx 'exit 0' "$BATS_FILE_TMPDIR/next-second.out" || { cat "$BATS_FILE_TMPDIR/next-second.out"; return 1; }
 }
 
 @test "a part without a result fails the check" {

@@ -96,6 +96,15 @@ heavy() { timeout 20 bash "$SCRIPT" "$@"; }
     grep -q '^--user stop heavy-run-' "$FIXTURE/ctl-calls"
 }
 
+@test "a job that leaves the queue in time runs, also when a new second begins at once" {
+    sed -i '2i until [[ -e $FIXTURE/free ]]; do sleep 0.01; done' "$FIXTURE/bin/systemd-run"
+    # The first answer comes just after a new second, and the place is free then.
+    sed -i '2i if [[ $* == *ActiveState* && ! -e $FIXTURE/free ]]; then for ((s = EPOCHSECONDS; s == EPOCHSECONDS; )); do sleep 0.01; done; touch "$FIXTURE/free"; echo inactive; exit; fi' "$FIXTURE/bin/systemctl"
+    run heavy --queue-timeout 1 echo ran
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ "$output" = ran ]
+}
+
 @test "terminating heavy-run stops the job and reports the signal" {
     touch "$FIXTURE/hold"
     bash "$SCRIPT" sleep 60 3>&- &

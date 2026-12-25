@@ -112,7 +112,8 @@ reap() {
     for i in "${running[@]}"; do
       WHY=""
       if kill -0 "${pids[i]}" 2>/dev/null; then
-        ((SECONDS - started[i] >= limit)) || continue
+        # > and not >=: whole seconds, so a limit of 1 could end at once.
+        ((SECONDS - started[i] > limit)) || continue
         WHY="no result after $limit s"
         DONE=$i
         return 0   # still listed as running: failed() stops it

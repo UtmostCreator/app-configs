@@ -105,12 +105,15 @@ if bash "$REPO_ROOT/ops/validate-config.sh" >/dev/null 2>&1; then ok "validate-c
 
 if [[ "$HOST_PROFILE" == wsl ]]; then
   hdr "WSL2"
+  # No answer is not a good answer.
+  wsl_lines="$(bash "$REPO_ROOT/ops/wsl-check.sh" 2>/dev/null)" && [[ -n "$wsl_lines" ]] \
+    || wsl_lines="${wsl_lines:+$wsl_lines$'\n'}TODO the WSL2 check did not finish (run: bash ops/wsl-check.sh)"
   while read -r level msg; do
     case "$level" in
       OK) ok "$msg" ;;
       *) note "$msg" ;;
     esac
-  done < <(bash "$REPO_ROOT/ops/wsl-check.sh")
+  done <<<"$wsl_lines"
 fi
 
 # The CBM UI unit exists only where Home Manager installed it (Linux with a

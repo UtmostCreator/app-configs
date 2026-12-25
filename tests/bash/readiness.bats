@@ -324,3 +324,14 @@ timer_stub() {
     [[ "$output" == *"[OK]   store clean-up timer (nix-gc) active"* ]]
     [[ "$output" != *"is not active; unused"* ]]
 }
+
+@test "readiness WSL2: the WSL check fails, is missing or prints nothing -> a TODO, never ALL SET" {
+    local body
+    for body in 'echo "OK WSL2 kernel"; exit 1' ':' missing; do
+        verdict_env "$body"
+        [ "$body" != missing ] || rm "$W/ops/wsl-check.sh"
+        HOST_PROFILE=wsl READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
+        [ "$status" -eq 3 ] || { echo "$body: $output"; return 1; }
+        [[ "$output" == *"[TODO] "*"ops/wsl-check.sh"* && "$output" != *"ALL SET"* ]] || { echo "$body: $output"; return 1; }
+    done
+}

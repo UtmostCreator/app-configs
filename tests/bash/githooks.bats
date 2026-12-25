@@ -5,7 +5,7 @@
 # check (ops/hooks/) is tested in git-hooks.bats. Run hooks in scratch repositories. Most
 # cases stub lefthook. Separate integration tests use real lefthook.
 #
-# Run:  bats tests/bash/githooks.bats
+# Run:  bash ops/run-bats.sh tests/bash/githooks.bats
 
 bats_require_minimum_version 1.5.0
 
@@ -939,4 +939,29 @@ EOF_HOOK
     [ "$status" -eq 0 ]
     [[ "$output" != *fixture-marker* ]]
     [ "$(cat "$FRAME_CALLS")" = called ]
+}
+
+@test "installer and uninstall --apply with GIT_DIR of another repository -> only this repository's hooks change" {
+    local other before t
+    mkrepo other; other="$COMMON"
+    git -C "$R" config core.hooksPath "$other/its-own-hooks"
+    before="$(cd "$other" && find . -type f -exec cksum {} + | sort)"
+    mkrepo
+    mkdir -p "$R/ops/lib"
+    cp "$REPO_ROOT/ops/uninstall.sh" "$R/ops/"
+    cp "$REPO_ROOT/ops/lib/preflight.sh" "$R/ops/lib/"
+
+    for t in chezmoi home-manager darwin-rebuild mise; do printf '#!/bin/sh\nexit 0\n' >"$STUBS/$t"; chmod +x "$STUBS/$t"; done
+
+    export GIT_DIR="$other"
+    run install_hooks
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ "$(env -u GIT_DIR git -C "$R" config core.hooksPath)" = "$DEST" ]
+    [ -x "$DEST/pre-commit" ]
+
+    run bash "$R/ops/uninstall.sh" --apply --yes
+    [ ! -e "$DEST" ] || { echo "$output"; return 1; }
+    run env -u GIT_DIR git -C "$R" config --local core.hooksPath
+    [ "$status" -ne 0 ]
+    [ "$(cd "$other" && find . -type f -exec cksum {} + | sort)" = "$before" ]
 }

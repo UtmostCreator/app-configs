@@ -174,9 +174,12 @@ wait_for_source() {
 
 monitor_sources() {
   local pid="$1"
+  # Finish a write before it stops: a killed one could still replace a newer state.
+  trap 'exit 0' TERM
   while kill -0 "$pid" 2>/dev/null; do
     refresh_state
-    sleep "$POLL_INTERVAL"
+    sleep "$POLL_INTERVAL" &
+    wait "$!"
   done
 }
 
@@ -238,6 +241,7 @@ run_lnav() {
   fi
 
   if [[ "$status" == "134" || "$status" == "139" ]]; then
+    stop_monitor
     DEGRADED_REASON="lnav without time cutoff"
     set_title "DEGRADED" "retrying without time cutoff"
     start_monitor

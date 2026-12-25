@@ -371,10 +371,15 @@ pid_is_gone() {
     '#!/usr/bin/env bash' \
     'if [[ ! -e "$FAKE_LNAV_MARKER" ]]; then' \
     '  : >"$FAKE_LNAV_MARKER"' \
-    '  exit 134' \
+    '  sleep 0.05; exit 134' \
     'fi' \
     'exec sleep 10' >"$fake_bin/lnav"
-  chmod +x "$fake_bin/lnav"
+  # The check from before the crash is still writing "FOLLOWING" when lnav crashes.
+  printf '%s\n' '#!/usr/bin/env bash' \
+    'if grep -q FOLLOWING "${@: -2:1}"; then sleep 0.1; fi' \
+    'cut -f1,4 "${@: -2:1}" >>"$FAKE_LNAV_MARKER.states"' \
+    "exec '$(command -v mv)' \"\$@\"" >"$fake_bin/mv"
+  chmod +x "$fake_bin/lnav" "$fake_bin/mv"
 
   env PATH="$fake_bin:$PATH" FAKE_LNAV_MARKER="$marker" \
     bash "$VIEWER" --role integration --instance retry --state-dir "$TEST_STATE" \
@@ -384,7 +389,10 @@ pid_is_gone() {
 
   wait_for test -e "$marker"
   wait_for health_has_state retry integration DEGRADED
-  grep -Eq '(retrying|lnav) without time cutoff' "$TEST_STATE/health/retry.integration"
+  sleep 0.15
+  grep -Eq '^DEGRADED.*(retrying|lnav) without time cutoff' "$TEST_STATE/health/retry.integration"
+  run sed '0,/^DEGRADED/d; /^DEGRADED/d' "$marker.states"
+  [ -z "$output" ] || { cat "$marker.states"; return 1; }
   kill "$viewer_pid"
   wait "$viewer_pid" || true
 }

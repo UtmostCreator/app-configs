@@ -332,6 +332,23 @@
           iso = self.packages.x86_64-linux.niri-btrfs-installer-iso;
           inherit vars;
         };
+        # Real install, update, power cut and rollback of the Home Manager setup;
+        # run them with `mise run test:guests`.
+        home-acceptance-update-test = import ./tests/home-acceptance.nix {
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          inherit inputs;
+          part = "update";
+        };
+        home-acceptance-interruption-test = import ./tests/home-acceptance.nix {
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          inherit inputs;
+          part = "interruption";
+        };
+        home-acceptance-recovery-test = import ./tests/home-acceptance.nix {
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          inherit inputs;
+          part = "recovery";
+        };
         niri-ext4-rehearsal-test = import ./tests/niri-storage-rehearsal.nix {
           host = self.nixosConfigurations.linux-niri;
           inherit vars;

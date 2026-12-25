@@ -1,0 +1,88 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0097
+  kind: ticket
+  status: open
+  summary: "Install, update, power cut, rollback and clean-up tested in virtual machines, and what they promise"
+  relations:
+    related: [T-0096]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
+Source: local
+
+# T-0097: Does it safely set up, update and repair a real computer?
+
+Status: open (the standalone Home Manager setup is covered; a NixOS system change, macOS and WSL2 are not)
+
+The Bash tests use stubs. They cannot show what is on the disk after a power cut. `mise run test:guests` runs the real scripts in three virtual machines without a network.
+
+## What must hold after a power cut
+
+These are the promises. A disk step that keeps none of them does not belong in the scripts.
+
+| ID | Promise | How it is kept |
+| --- | --- | --- |
+| G1 | Before the first change, the way back is on the disk: the copies of your files, the old pins and the record of the run | `sys-update` waits for the disk before it writes the new pins |
+| G2 | The version from before the update can always be started again | It stays pinned. During the switch, Nix waits for the disk with each new store path (`fsync-store-paths`), so its list of programs cannot be left empty |
+| G3 | The Git repository stays whole. The last commit is there or not there, never half | `core.fsync=added,reference` (new objects, the index and branches) for the pull and the commits that `sys-update` makes |
+| G3b | Git's own lock files from before a power cut never stop an update halfway | `sys-update` refuses before any change, names them and prints the command. It never removes them: a Git that is running may need them |
+| G4 | A commit of new pins says that they are active | Wait for the disk before the commit |
+| G5 | "Updated" is still true after a restart | Wait for the disk before the last message |
+| G6 | One update at a time, but no lock for ever | A lock is taken over only when it has the id of an earlier start of the computer. Its date is never used, because a clock can jump. In every other case `sys-update` refuses and prints the command |
+| G7 | A repair that was interrupted can be repeated | The record says "started" until the rollback has ended |
+| G8 | Your own files keep their content and permissions | Checked in every scenario |
+
+Order of an update: build, copy and record (G1), new pins and dotfiles, switch (G2), commit (G3, G4), other tools, "updated" (G5).
+
+## Not promised
+
+- A disk that says "written" when it is not.
+- A user that Nix does not trust: Nix ignores `fsync-store-paths` from that user, so G2 has a gap of some seconds in the switch. `sys-update` then names the damaged list and prints the commands that repair it. `sys-setup` makes you a trusted user.
+- A file that `git pull` was writing. The next update sees a change and refuses.
+- That every moment is safe. The power is cut at the points below and nowhere else.
+
+## Scenarios
+
+| Machine | Scenario |
+| --- | --- |
+| all | The machine itself: files are on a real disk, the host cannot be written, there is no network, and a file that was not written to the disk is lost in the power cut |
+| all | A first install, with a copy of a file it replaces |
+| update | Update, rollback, update again |
+| update | An activation that fails, at two points, then a rollback |
+| update | Clean-up of old versions, with a power cut before the store files go; protected versions stay, and a rollback works after it |
+| interruption | An update that is stopped by a signal, at two points, while a second one is refused; the next one finishes the work |
+| interruption | A power cut right after "updated" |
+| interruption | A power cut at two points of the switch, then a rollback, then an update |
+| recovery | A power cut right after the commit; if the commit is not there, `sys-update` says that the change is from an update that did not finish, and names the rollback |
+| recovery | A power cut in a rollback, and again in the next one; the third finishes |
+| recovery | A full disk before the update, and in the switch |
+| recovery | A damaged list of programs, repaired with the printed commands |
+
+After each one the test compares the active program, the managed file, the pins, the Git repository, every file of the installed programs with what Nix recorded, and the user's own files.
+
+Result on 2026-12-24: all scenarios passed in all three machines, each run once on the final scripts. A power cut can hit another moment the next time, so one pass is evidence and no proof.
+
+## What is not the real thing
+
+- The machine has its own small `nix/flake.nix` with a few packages. The flake check proves that the real profiles build.
+- `nix store optimise` is left out, and the clean-up deletes only store files that the machine made itself. Nix still decides what is unused. The reason: the machine sees the store of the host, read-only.
+- After a commit, a small wrapper around the real Git waits, so that the power can be cut at that moment.
+- The virtual disk keeps what the guest was told is written. A power cut stops the machine at once; it is no shutdown.
+
+## Found so far, 2026-12-24
+
+| Fault | Before | Now |
+| --- | --- | --- |
+| Power cut in or shortly after an update | The copies of your files, the run record and the last commit were empty files, and the lock refused every later update | G1, G3, G5, G6 |
+| Power cut within seconds of the switch | Nix's list of programs was empty. Neither a rollback nor an update could repair it | G2 |
+| Power cut in a Git commit | Git's lock files stayed. The next update switched the programs and could then not commit the pins | G3b |
+
+## Still open
+
+- A real NixOS change with `sys-setup --apply` and its rollback. It belongs to the simpler `sys-setup` (T-0096).
+- macOS and WSL2.
+- Uninstall, and restoring the copies of your files.

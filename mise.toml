@@ -41,6 +41,10 @@ run = "python3 -I ops/test-runs.py overview"
 description = "Compare the speed of the main commands with an older revision (default: HEAD)"
 run = "bash ops/compare-speed.sh"
 
+[tasks."test:guests"]
+description = "Install, update, cut the power, roll back and clean up in virtual machines"
+run = "bash ops/test-guests.sh"
+
 [tasks.ci]
 description = "Run fast CI checks including shell lint, Bats and Nix checks"
 run = "bash ops/ci.sh"

@@ -31,6 +31,9 @@ repo-docs/migration-*.md | *               | historical record, kept as written
 # Reference-only docs of a dev stack whose Compose files, scripts and tests
 # are not in this repository (each page says so in a banner).
 ops/dev-stack/docs/* | *                   | reference-only, stack files not in this repo
+# The flake of the virtual machine: both paths are made inside it.
+nix/tests/home-acceptance.nix | ./selection | exists only in the virtual machine
+nix/tests/home-acceptance.nix | ./acceptance.nix | exists only in the virtual machine
 EOF
 }
 

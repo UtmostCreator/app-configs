@@ -82,12 +82,13 @@ hm_switch_users() {
 # match, so `cmd || fail "..."` is still judged on `cmd`. Comment lines and
 # quoted continuation lines are skipped. Not covered on purpose: validators and
 # CI, which evaluate the committed default (validate-config.sh, flake-check.sh, ci.sh,
-# ci-local.sh), and vicinae-extension.sh (a hint). Prints path:line:text.
+# ci-local.sh), test-guests.sh (a guest with its own small flake), and
+# vicinae-extension.sh (a hint). Prints path:line:text.
 selection_sites() {
     local root="$1" f n text stripped
     while IFS= read -r -d '' f; do
         case "$f" in
-            ops/validate-config.sh | ops/flake-check.sh | ops/ci.sh | ops/ci-local.sh | ops/vicinae-extension.sh | ops/projects/*) continue ;;
+            ops/validate-config.sh | ops/flake-check.sh | ops/ci.sh | ops/ci-local.sh | ops/test-guests.sh | ops/vicinae-extension.sh | ops/projects/*) continue ;;
         esac
         while IFS= read -r line; do
             n="${line%%:*}"; text="${line#*:}"

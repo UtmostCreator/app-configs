@@ -249,9 +249,9 @@ verdicts() {
     [ "$(cat "$STUB/calls")" = "flake check --no-update-lock-file --no-write-lock-file /a b/nix" ]
 }
 
-@test "the installer, the bootstrap and sys-update use this script; CI keeps the original command" {
+@test "the installer and sys-update use this script; CI keeps the original command" {
     local f
-    for f in install bootstrap update-all; do
+    for f in install update-all; do
         grep -qF 'bash "$REPO_ROOT/ops/flake-check.sh"' "$REPO_ROOT/ops/$f.sh"
         if grep -vE '^[[:space:]]*#' "$REPO_ROOT/ops/$f.sh" | grep -E '(^|[^"])nix flake check'; then return 1; fi
     done

@@ -27,22 +27,6 @@ audit.bats	--live systemd: historical transient OOM scopes warn, but recent and 
 audit.bats	T-0009: --live chezmoi on an unconfigured host passes --source=<repo>, so status does not fail	Executes the audit and its feature probes against an isolated host fixture.
 audit.bats	no flag runs ci, deep and live; missing restsift only warns	Executes the audit and its feature probes against an isolated host fixture.
 audit.bats	the whole audit never writes into the repository	Executes the audit and its feature probes against an isolated host fixture.
-bootstrap-preflight.bats	a login user that does not match the nix username is refused	Exercises the bootstrap preflight and install path with an isolated host fixture.
-bootstrap-preflight.bats	an apply run seeds a missing personal.yaml	Exercises the bootstrap preflight and install path with an isolated host fixture.
-bootstrap-safety.bats	bootstrap --apply on a TTY asks again after chezmoi diff; declining applies nothing	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap --apply without a TTY and without --yes fails, whatever CI is	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap --yes does not prompt on a TTY	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap --yes installs the git hooks, then checks them; lefthook install is never run	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap installs a missing tool using the locked flake	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap is dry-run by default and ignores the MODE env var	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap macOS apply on a TTY validates sudo with sudo -v before mutating	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap macOS first run: sudo nix run pinned darwin-rebuild, preview via nix build	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap macOS with darwin-rebuild on PATH uses sudo darwin-rebuild	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap reports a degraded ssh-agent step instead of plain success	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap stays quiet when personal.yaml agrees, or HOST_PROFILE is set	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap with a local selection: macOS preview build and both sudo forms carry it	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap with a local selection: preview and switch carry the override (linux)	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
-bootstrap-safety.bats	bootstrap without a local selection: switch lines are unchanged	Runs the bootstrap in a temporary checkout with isolated tools or a pseudo-terminal.
 cbm-ui-wrapper.bats	cbm ui wrapper: creates CBM_ALLOWED_ROOT with mkdir -p before it runs the binary	Evaluates and exercises the packaged Nix wrapper.
 chezmoi-source.bats	T-0009: the library, selection-facts and readiness agree for configured and unconfigured sources	Runs several consumers against the same isolated chezmoi fixture.
 chezmoiignore-selection.bats	AC12 parity: the template's host default profile equals myConfig.profile for every host	Compares the rendered host profile with real Nix evaluations.

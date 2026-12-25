@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
-# Preflight checks shared by install.sh, bootstrap.sh, update-all.sh and the
+# Preflight checks shared by install.sh, update-all.sh and the
 # other mutating ops scripts. Each caller must invoke the relevant guards.
 #
 # Contract for callers: define fail "<message>" (print and exit non-zero) and
@@ -13,12 +13,9 @@
 #   preflight_check_login_user REPO_ROOT      login user == `nix eval` username
 #                                             (enables the features first)
 #   preflight_wsl_check REPO_ROOT PROFILE     refuse WSL1, and WSL2 without systemd
-#   preflight_host_checks REPO_ROOT PROFILE [MODE]
-#                                             WSL refusals + username check. With
+#   preflight_host_checks REPO_ROOT PROFILE   WSL refusals + username check. With
 #                                             nix: nix eval. Without nix: a sed
-#                                             match; MODE "fail" (default) stops
-#                                             on a mismatch, "warn" only warns,
-#                                             anything else fails closed.
+#                                             match that only warns.
 #   preflight_personal_yaml REPO_ROOT PROFILE RUNNER...
 #                                             seed personal.yaml when missing
 #   preflight_host_data_drift REPO_ROOT PROFILE  warning lines on stdout (exit 1) when
@@ -154,19 +151,13 @@ preflight_wsl_check() {
 # reads this literal and checks that it matches the vars file exactly once.
 PREFLIGHT_USERNAME_RE='^ *username = "([^"]+)";'
 
-# Combined host preflight (install.sh and bootstrap.sh): WSL refusals, then the
+# Combined host preflight (install.sh): WSL refusals, then the
 # login-user check. With Nix installed the user is read with `nix eval`. Without
 # Nix (fresh machine) the authoritative check has to wait until Nix exists, so a
-# best-effort sed match of nix/vars/default.nix runs instead. MODE, the third
-# argument, says what a mismatch does there: "fail" (the default, bootstrap)
-# stops; "warn" (install.sh, which re-checks after its Nix step) only warns.
-# Any other MODE is a caller bug and fails closed.
+# best-effort sed match of nix/vars/default.nix warns instead; install.sh checks
+# again after its Nix step.
 preflight_host_checks() {
-  local repo_root="$1" profile="$2" mode="${3:-fail}"
-  case "$mode" in
-    fail | warn) ;;
-    *) fail "preflight_host_checks: unknown mode '$mode' (use fail or warn)" ;;
-  esac
+  local repo_root="$1" profile="$2"
   preflight_wsl_check "$repo_root" "$profile"
   if command -v nix >/dev/null 2>&1; then
     preflight_check_login_user "$repo_root"
@@ -175,11 +166,7 @@ preflight_host_checks() {
   local early_user login_user="${USER:-$(id -un)}"
   early_user="$(sed -nE "s/${PREFLIGHT_USERNAME_RE}.*/\\1/p" "$repo_root/nix/vars/default.nix" 2>/dev/null || true)"
   [[ -n "$early_user" && "$login_user" != "$early_user" ]] || return 0
-  if [[ "$mode" == warn ]]; then
-    warn "login user '$login_user' differs from username '$early_user' in nix/vars/default.nix (best-effort early warning; the authoritative check runs once Nix is installed)"
-  else
-    fail "login user '$login_user' does not match username '$early_user' in nix/vars/default.nix. Log in as '$early_user' (WSL: create that user and set it as [user] default in /etc/wsl.conf), or change username and homeDirectory there."
-  fi
+  warn "login user '$login_user' differs from username '$early_user' in nix/vars/default.nix (best-effort early warning; the authoritative check runs once Nix is installed)"
 }
 
 # Personal data must exist (chezmoi + flake need it). Create it from the

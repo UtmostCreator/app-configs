@@ -36,7 +36,7 @@ Verified by reading the files unless marked.
   pkgs/nix-tools/darwin-rebuild.sh around lines 149-152; read by the
   researcher and re-read by the round-1 review). `ops/update-all.sh:1218` and `mise.toml:115`
   (check) and `mise.toml:186` (switch) run it without sudo. `ops/install.sh:424,426`
-  and `ops/bootstrap.sh:248,250` use sudo, and bats pins that (`mise.toml:115`
+  and `bootstrap.sh:248,250` use sudo, and bats pins that (`mise.toml:115`
   is the `sync:dry-run` preview, so adding sudo there makes a preview need
   root). So
   `sys-update --apply` on a Mac would fail at the switch after chezmoi apply
@@ -46,7 +46,7 @@ Verified by reading the files unless marked.
   cask is installed. Then `nix/modules/home/default-browser-macos.nix` runs
   `nix/modules/home/scripts/set-default-browser-macos.sh`, which exits 1
   ("Brave Beta is missing", line 7). Nothing in `ops/install.sh` or
-  `ops/bootstrap.sh` checks for brew (`ops/install.sh:201-207` checks sudo only).
+  `bootstrap.sh` checks for brew (`ops/install.sh:201-207` checks sudo only).
   (Behaviour of nix-darwin: researcher, unverified on a Mac.)
 - BLOCKER (inferred): the cask `aerospace` (`nix/modules/darwin/homebrew.nix:61`)
   is not in homebrew-cask (404 from the formulae.brew.sh API on 2026-11-15; no
@@ -132,7 +132,7 @@ Fix 1 gates `sys-update --apply` (step 9). Fix 4 gates a clean step 8.
    - Note: `mise.toml:115` is `sync:dry-run`; sudo there makes a preview need
      root (see the open question).
 2. Homebrew preflight (BLOCKER).
-   - Add a macOS preflight to ops/install.sh and ops/bootstrap.sh that fails,
+   - Add a macOS preflight to ops/install.sh and bootstrap.sh that fails,
      before any mutation, when /opt/homebrew/bin/brew is missing, with a
      pointer to https://brew.sh and to the macOS setup doc.
    - AC: bats tests with a stubbed PATH: brew missing fails with that message;

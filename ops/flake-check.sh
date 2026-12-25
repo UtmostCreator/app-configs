@@ -6,7 +6,7 @@
 # on a computer with 8 GB (WSL2). This evaluates each part in its own process, so
 # the memory is free again after each part. The largest part needs 2.5 GB.
 #
-# Used by ops/install.sh, ops/bootstrap.sh and ops/update-all.sh. CI runs the
+# Used by ops/install.sh and ops/update-all.sh. CI runs the
 # original command. On macOS, and with --all-systems, this runs it too.
 #
 # It checks what `nix flake check` checks in this flake:

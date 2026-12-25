@@ -90,7 +90,7 @@ Known exceptions to the rule, all follow-ups:
 | **NixOS system layer** (`ops/system-setup.sh`, `nix/modules/nixos`) | System services, users, system packages, daemon settings. | User dotfiles, user packages. |
 | **Lefthook** | Git hooks. | Anything outside the git lifecycle. |
 | **GitHub Actions** (`.github/workflows/ci.yml`) | Running `ops/ci-local.sh` on pushes to `main` and pull requests. | Building or activating hosts (sys-update does that). |
-| **bootstrap.sh / install.sh** | Initial setup (see Lifecycle). | Day-to-day updates. |
+| **install.sh** | Initial setup (see Lifecycle). | Day-to-day updates. |
 
 ## Home Manager allowlist
 
@@ -316,8 +316,7 @@ the mechanism and why.
 
 | Command | Meaning |
 |---------|---------|
-| `bash ops/bootstrap.sh` | Initial setup of a machine. Dry-run by default; must stay safe to re-run. |
-| `bash ops/install.sh` | First install and repair. On a first run it asks what to install. Safe to run again: it installs only what is missing and applies the declared state again. |
+| `bash ops/install.sh` | First install and repair; `--dry-run` shows the plan. On a first run it asks what to install. Safe to run again: it installs only what is missing and applies the declared state again. |
 | `mise run sync` / `mise run sync:apply` | `sync` is an alias for `sync:dry-run`. `sync:apply` applies the **current declared config**: snapshot, chezmoi, Home Manager or darwin-rebuild, `mise install`, VS Code extensions (`ops/vscode-extensions.sh`), lefthook. They do not update flake inputs. |
 | `bash ops/update-all.sh` | Report mode; changes nothing. |
 | `bash ops/update-all.sh --apply` | Full update: flake inputs, chezmoi, Home Manager, Homebrew, `mise upgrade` and more. `bash ops/update-all.sh --help` lists the steps. |

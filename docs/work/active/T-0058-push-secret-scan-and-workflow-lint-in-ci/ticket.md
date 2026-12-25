@@ -34,7 +34,7 @@ Written 2026-11-21 against main 0b09964 from a read-only verification of an exte
 - Independent review PASS; one conventional commit per logical change; no AI attribution trailers.
 
 ## Progress
-- 2026-11-21: `docs/getting-started/bootstrap.md` now describes the pre-push scan (it said pre-commit) and names the local bypasses and this ticket. When the CI backstop lands, document it there too.
+- 2026-11-21: the old bootstrap page now describes the pre-push scan (it said pre-commit) and names the local bypasses and this ticket. When the CI backstop lands, document it there too.
 
 - 2026-12-13: Added an independent push/PR workflow and shared committed-history checks. The workflow scans the PR merge candidate separately, has no cancellation group, and runs on a GitHub-hosted runner. The pre-push fallback walks each pushed commit and the linters check committed snapshots. [ADR-0066](../../../architecture/decisions/0066-immutable-nix-verification.md) amends ADR-0005.
 

@@ -20,7 +20,6 @@ NixOS handling.
 - App inventory (per OS): `docs/reference/app-catalog.md`
 - NixOS specifics & failure modes: `docs/platforms/nixos/install.md`
 - macOS setup and first-run status: `docs/platforms/macos/setup.md`
-- Cold-start runbook (manual, step-by-step): `docs/getting-started/bootstrap.md`
 
 ## 0. "Am I all set?" — check in one command
 
@@ -167,20 +166,19 @@ blocks, and prints a hint to run `sys-install --host linux-cli`. `q` or end of
 input at the question exits 1 before anything changes. `--dry-run` asks but
 writes nothing and prints `dry run: would write <file> (<value>)`. `--host` is a
 usage error (exit 2, nothing written) with a conflicting `HOST_PROFILE` or on a
-detected macOS or WSL2 host. Bootstrap and `sys-update` never ask and never write
+detected macOS or WSL2 host. `sys-update` never asks and never writes
 the file.
 
 **Drift warning.** chezmoi renders from `home/.chezmoidata/personal.yaml`
 (`hostProfile`, `gui`), not from the host file. When the host came from the host
-file and `personal.yaml` disagrees, `install.sh`, `bootstrap.sh` and `sys-update`
+file and `personal.yaml` disagrees, `install.sh` and `sys-update`
 (report and apply) warn before any `chezmoi apply`, showing the detected host,
 the configured `hostProfile` and `gui`, and the fix: set `hostProfile: "<p>"` and
 `gui: true|false` in `personal.yaml`, then run `chezmoi apply`. The warning only
 reads those two keys and never edits `personal.yaml`.
 
-> Difference vs `ops/bootstrap.sh`: bootstrap defaults to a dry-run and
-> prompts before applying. `install.sh` is the non-interactive, NixOS-aware
-> "set and forget" path.
+> `install.sh` applies right away. To see the plan first, run
+> `bash ops/install.sh --dry-run`: it changes nothing.
 
 ### Choose what to install (install selection)
 
@@ -807,6 +805,11 @@ worktree** after pulling changes to `ops/githooks/`.
 worktrees are refused; they share the result). Until then `ops/doctor.sh`
 warns and `ops/readiness.sh` shows `[MISS]`. `sys-update` runs the installer
 itself before it commits.
+
+**First push from a new computer:** the `pre-push` hook blocks a push when
+neither `gitleaks` nor `trufflehog` is installed yet. Finish the install first.
+If you must push before that, `APP_CONFIGS_ALLOW_MISSING_SCANNER=1 git push`
+lets it through with a warning: that push is not scanned on your computer.
 
 To commit only part of a file without a stash (your own changes only; never
 touch another session's work):

@@ -237,7 +237,7 @@ Fixes are specified in the ticket. Numbers match its fix tasks.
 1. **BLOCKER, `sys-update --apply` fails at the switch.** Recent nix-darwin
    refuses `darwin-rebuild switch|check` unless run as root. `ops/update-all.sh:1218`
    and `mise.toml:115` and `mise.toml:186` run it without `sudo`. `install.sh`
-   and `bootstrap.sh` use `sudo`. The failure comes after `chezmoi apply`, with
+   uses `sudo`. The failure comes after `chezmoi apply`, with
    no automatic darwin rollback.
 2. **BLOCKER, Homebrew absent is not detected.** See Prerequisites. The
    default-browser script then exits 1 if Brave is missing.

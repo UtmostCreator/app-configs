@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # The one way this repo switches Home Manager. Sourced by update-all.sh,
-# install.sh and bootstrap.sh, so they cannot drift apart again (only update-all.sh used to check for profile conflicts,
+# install.sh and mise.toml, so they cannot drift apart again (only update-all.sh used to check for profile conflicts,
 # and several callers lacked -b).
 #
 #   hm_check_conflicts FLAKE_DIR PROFILE   0 clean, 1 conflicts, 2 cannot check
@@ -42,7 +42,7 @@ HM_CONFLICTS=()
 HM_BACKUP_EXT="hm-bak"
 
 # The flake output for a host profile: the ONE fail-closed resolver every build,
-# check and switch site uses (update-all, bootstrap, hm_switch, the selection
+# check and switch site uses (update-all, install, hm_switch, the selection
 # facts, audit; the fish `hms` function asks detect-host.sh --hm-attr directly).
 # ops/detect-host.sh owns the mapping (--hm-attr; HOST_PROFILE=<profile> pins the
 # profile, and wsl on NixOS is wsl-nixos). Prints the attribute and returns 0.

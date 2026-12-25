@@ -56,11 +56,6 @@ refused() {
     [ "$status" -eq 0 ]
 }
 
-@test "bootstrap.sh --yes refuses an outside repo" {
-    run env PATH="$STUBS:$PATH" HOST_PROFILE=linux-desktop bash "$OUTSIDE/ops/bootstrap.sh" --yes
-    refused
-}
-
 @test "cleanup.sh --apply refuses a HOME outside the test dir" {
     # cleanup never writes the repository; what it mutates hangs off HOME.
     mkdir -p "$OUTSIDE/home"
@@ -89,4 +84,25 @@ refused() {
     cp -a "$REPO_ROOT/ops" "$BATS_TEST_TMPDIR/inside/ops"
     run env PATH="$STUBS:$PATH" HOME="$OUTSIDE" bash "$BATS_TEST_TMPDIR/inside/ops/cleanup.sh" --apply --yes
     refused
+}
+
+@test "test path guard refuses symlink escapes and accepts new files inside scratch" {
+    mkdir -p "$BATS_TEST_TMPDIR/inside" "$BATS_FILE_TMPDIR/outside"
+    ln -s "$BATS_FILE_TMPDIR/outside" "$BATS_TEST_TMPDIR/escape"
+    ln -s "$BATS_FILE_TMPDIR/outside/absent" "$BATS_TEST_TMPDIR/dangling"
+    ln -s ../escape "$BATS_TEST_TMPDIR/inside/hop"
+    ln -s inside/hop "$BATS_TEST_TMPDIR/nested"
+    for path in escape/new/file dangling nested/missing/file; do
+        run bash -c 'source "$1"; preflight_bats_path_guard test target "$2"' \
+            _ "$BATS_TEST_DIRNAME/../../ops/lib/preflight.sh" "$BATS_TEST_TMPDIR/$path"
+        [ "$status" -eq 3 ]
+    done
+    run bash -c 'source "$1"; HOME="$2"; preflight_bats_guard test apply "$3"' \
+        _ "$BATS_TEST_DIRNAME/../../ops/lib/preflight.sh" "$BATS_TEST_TMPDIR/escape" "$BATS_TEST_TMPDIR/inside"
+    [ "$status" -eq 3 ]
+    ln -s inside "$BATS_TEST_TMPDIR/link"
+    ln -s "$BATS_TEST_TMPDIR" "$BATS_FILE_TMPDIR/alias-$BATS_TEST_NUMBER"
+    run bash -c 'source "$1"; preflight_bats_path_guard test target "$2"' \
+        _ "$BATS_TEST_DIRNAME/../../ops/lib/preflight.sh" "$BATS_FILE_TMPDIR/alias-$BATS_TEST_NUMBER/link/new/file"
+    [ "$status" -eq 0 ]
 }

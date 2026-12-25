@@ -4,7 +4,7 @@
 # One decision for every plain `chezmoi` call in ops/: does it need
 # --source=<repo>?
 #
-# `chezmoi init --source=<repo>` (ops/install.sh, ops/bootstrap.sh) does not
+# `chezmoi init --source=<repo>` (ops/install.sh) does not
 # persist sourceDir. On a host without ~/.local/share/chezmoi (NixOS-WSL) every
 # later plain `chezmoi apply|diff|status|verify|managed` then fails with
 # "stat ~/.local/share/chezmoi: no such file". The decision is the one
@@ -37,7 +37,7 @@
 # The array form is bash 3.2 safe (no bash 4 builtins, and the ${a[@]+...} spelling
 # survives an empty array under set -u).
 # Defines functions and variables only. Sourced by ops/lib/selection-facts.sh,
-# ops/update-all.sh, ops/audit.sh, ops/bootstrap.sh, ops/readiness.sh,
+# ops/update-all.sh, ops/audit.sh, ops/readiness.sh,
 # ops/snapshot-home.sh and ops/unix/ssh-agent-setup.sh.
 
 CHEZMOI_SOURCE_ARGS=()

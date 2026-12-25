@@ -3,10 +3,10 @@
 # T-0009: ops/lib/chezmoi-source.sh is the one decision for "does this plain
 # chezmoi call need --source=<repo>?" (chezmoi init --source does not persist
 # sourceDir). ops/lib/selection-facts.sh, ops/readiness.sh, ops/update-all.sh,
-# ops/audit.sh, ops/bootstrap.sh, ops/snapshot-home.sh and
+# ops/audit.sh, ops/snapshot-home.sh and
 # ops/unix/ssh-agent-setup.sh must all reach the same answer, for a configured,
 # an unconfigured and a symlinked source. The per-script behaviour is in
-# update-all-apply.bats, audit.bats, bootstrap-safety.bats and readiness.bats.
+# update-all-apply.bats, audit.bats and readiness.bats.
 
 bats_require_minimum_version 1.5.0
 
@@ -155,7 +155,7 @@ lib_state() {
 
 @test "T-0009: every consumer sources the library and decides before its chezmoi calls" {
     local f
-    for f in ops/lib/selection-facts.sh ops/readiness.sh ops/update-all.sh ops/audit.sh ops/bootstrap.sh ops/snapshot-home.sh ops/unix/ssh-agent-setup.sh; do
+    for f in ops/lib/selection-facts.sh ops/readiness.sh ops/update-all.sh ops/audit.sh ops/snapshot-home.sh ops/unix/ssh-agent-setup.sh; do
         grep -Eq '^[[:space:]]*source .*chezmoi-source\.sh' "$REPO_ROOT/$f" || { echo "$f does not source chezmoi-source.sh"; return 1; }
         grep -q 'chezmoi_source_set\|_sel_chezmoi_is_configured_source' "$REPO_ROOT/$f" || { echo "$f never decides"; return 1; }
     done

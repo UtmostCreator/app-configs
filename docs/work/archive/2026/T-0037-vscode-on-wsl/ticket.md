@@ -40,7 +40,7 @@ unknown.
   otherwise `git commit` without `-m` cannot start an editor.
 - VERIFIED: `ops/vscode-extensions.sh:21-37` uses any `code` on PATH (on WSL,
   the Windows shim under /mnt/c). `ops/install.sh` calls it and degrades on failure.
-- VERIFIED (callers): `ops/vscode-extensions.sh` (around lines 101-103) exits 0 when `code` is missing, in apply and `--dry-run` mode, so a missing `code` is not a failure. The real risk is the opposite case: `code` IS on PATH (the Windows shim) and a `--install-extension` call fails. The script runs under `set -euo pipefail` (line 5; install loop around line 131), so it stops at the first failure. Callers: `mise.toml` sync:dry-run (around lines 141-144); sync:apply (around line 197, unguarded, running with errexit per `mise.toml` around lines 152-154, so it stops before `lefthook install` at line 198); the vscode:extensions tasks (around lines 203 and 207); `ops/bootstrap.sh` (around lines 286-291, unguarded, also `set -euo pipefail`); and `ops/install.sh` (around lines 451-462, degrade-only). `ops/update-all.sh` does NOT call it, so `sys-update` is not affected.
+- VERIFIED (callers): `ops/vscode-extensions.sh` (around lines 101-103) exits 0 when `code` is missing, in apply and `--dry-run` mode, so a missing `code` is not a failure. The real risk is the opposite case: `code` IS on PATH (the Windows shim) and a `--install-extension` call fails. The script runs under `set -euo pipefail` (line 5; install loop around line 131), so it stops at the first failure. Callers: `mise.toml` sync:dry-run (around lines 141-144); sync:apply (around line 197, unguarded, running with errexit per `mise.toml` around lines 152-154, so it stops before `lefthook install` at line 198); the vscode:extensions tasks (around lines 203 and 207); `bootstrap.sh` (around lines 286-291, unguarded, also `set -euo pipefail`); and `ops/install.sh` (around lines 451-462, degrade-only). `ops/update-all.sh` does NOT call it, so `sys-update` is not affected.
 - VERIFIED: `home/.chezmoiignore` already ignores `.config/Code` on wsl; `ops/wsl-check.sh` still has no `code` check and `ops/vscode-extensions.sh` still has no WSL skip.
 - UNKNOWN: whether `code --install-extension` run from WSL targets the Windows
   client or the WSL server. `docs/platforms/wsl/setup.md:103` says Windows-side
@@ -66,7 +66,7 @@ unknown.
   and names WSL2. Same with `--dry-run`.
 - AC3: With `HOST_PROFILE=linux-desktop` and the stub, the installer behaves as
   before (lists, then installs missing).
-- AC3b: with `HOST_PROFILE=wsl` and a recording stub `code` whose `--install-extension` fails, sync:apply, `ops/bootstrap.sh` and the installer no longer stop on the extension step, because the skip runs before any `code` call (covered by AC2). Decide whether mise.toml itself needs a change (outside this ticket's owned files: record the decision here).
+- AC3b: with `HOST_PROFILE=wsl` and a recording stub `code` whose `--install-extension` fails, sync:apply, `bootstrap.sh` and the installer no longer stop on the extension step, because the skip runs before any `code` call (covered by AC2). Decide whether mise.toml itself needs a change (outside this ticket's owned files: record the decision here).
 - AC4: existing `wsl-check.bats` and `install-vscode-extensions.bats` pass.
 - Regression tests fail on the old code and pass on the new; independent review
   PASS; one conventional commit per logical change; no AI attribution trailers.

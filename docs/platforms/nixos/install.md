@@ -19,7 +19,7 @@ For a target disk with an earlier I/O failure, use the [Linux storage read and w
 For project, screenshot, and scratch paths, see the [proposed NixOS and Niri home layout](../../architecture/decisions/0050-nixos-niri-home-layout.md).
 
 NixOS is **not** one of the four officially supported host profiles
-(`macos`, `linux-desktop`, `linux-cli`, `wsl` — see `docs/getting-started/bootstrap.md`).
+(`macos`, `linux-desktop`, `linux-cli`, `wsl` — see [Install](../../getting-started/install.md#remember-linux-desktop-or-linux-cli)).
 This document records the **NixOS-safe install order** and the failure
 modes encountered when installing the chezmoi + mise + Nix/Home-Manager +
 Lefthook stack onto a NixOS host, so the next person does not re-hit them.
@@ -27,13 +27,12 @@ Lefthook stack onto a NixOS host, so the next person does not re-hit them.
 Verified host: **NixOS 26.11 (Zokor)**, `x86_64-linux`, host profile
 `linux-desktop`, standalone Home Manager (not nixos-rebuild integration).
 
-## TL;DR — why you cannot just run `bootstrap.sh --yes`
+## TL;DR: run `bash ops/install.sh`
 
-`ops/bootstrap.sh` step 1 runs the **Determinate Systems Nix
-installer**. On NixOS, Nix is owned by the OS (`/run/current-system/sw/bin/nix`),
-so that step is wrong and must be **skipped**. Run the remaining steps
-manually in the order below. Everything after step 1 works on NixOS with
-two adaptations (node and `vars/default.nix`, both noted below).
+On NixOS, Nix belongs to the system (`/run/current-system/sw/bin/nix`).
+`ops/install.sh` sees that and never runs the Nix installer: when `nix` is not on
+`PATH` it stops and asks you to open a login shell. The steps below do the same by
+hand, for when you need to repeat one of them.
 
 ## Prerequisites already true on NixOS
 
@@ -53,8 +52,7 @@ two adaptations (node and `vars/default.nix`, both noted below).
 
 ## NixOS-safe install order
 
-Run from the repo root. This is `bootstrap.sh` steps 2–9 **minus** the Nix
-installer.
+Run from the repo root. `ops/install.sh` does these steps for you.
 
 ```bash
 # 0. identity file (gitignored) — only if not already present
@@ -95,13 +93,11 @@ bash ops/validate-config.sh
 
 ## Failure modes on NixOS (and how each was resolved)
 
-### 1. Determinate Systems Nix installer (bootstrap step 1)
+### 1. Determinate Systems Nix installer
 
-- **Symptom:** `bootstrap.sh --yes` would try to install Nix over the
-  OS-owned Nix.
-- **Cause:** the repo targets non-NixOS hosts; NixOS already ships Nix.
-- **Fix:** skip step 1. Use the manual order above. (Do not run
-  `bootstrap.sh --yes` unmodified on NixOS.)
+- **Symptom:** a Nix installer would put a second Nix over the one of the system.
+- **Cause:** NixOS already ships Nix.
+- **Fix:** none needed with `ops/install.sh`, which skips the installer on NixOS.
 
 ### 2. mise compiles node 22 from source ("infinite loop")
 

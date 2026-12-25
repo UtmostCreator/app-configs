@@ -35,8 +35,8 @@ Base 972422f, Nix 2.34.7. Source of the arguments: ops/lib/selection.sh (the onl
 | ops/install.sh, darwin-rebuild branch | passes SELECTION_ARGS after the switch arguments |
 | ops/install.sh, nix run darwin-rebuild fallback | SELECTION_ARGS after the `--`, so darwin-rebuild receives it |
 | ops/install.sh, Linux switch | through hm_switch and hm_switch_describe |
-| ops/bootstrap.sh, SWITCH_CMD (darwin-rebuild, nix run fallback, home-manager), DRY_CMD (darwin nix build; Linux dry run reuses SWITCH_CMD) | all four carry SELECTION_ARGS; selection_args runs once before the branch, before sudo |
-| ops/bootstrap.sh, real Linux switch | through hm_switch |
+| bootstrap.sh, SWITCH_CMD (darwin-rebuild, nix run fallback, home-manager), DRY_CMD (darwin nix build; Linux dry run reuses SWITCH_CMD) | all four carry SELECTION_ARGS; selection_args runs once before the branch, before sudo |
+| bootstrap.sh, real Linux switch | through hm_switch |
 | ops/update-all.sh, host build and the print-out-paths build | both pass SELECTION_ARGS; selection_args runs in the host build step |
 | ops/update-all.sh, darwin-rebuild switch | passes SELECTION_ARGS |
 | ops/update-all.sh, Linux switch | through hm_switch_raw (calls selection_args itself) |

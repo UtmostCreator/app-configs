@@ -34,7 +34,7 @@ Workflow:
    plain template.
 
 2. Extensions themselves are installed by `ops/vscode-extensions.sh` during
-   `bash ops/bootstrap.sh --yes`, `bash ops/install.sh`, and
+   `bash ops/install.sh` and
    `mise run sync:apply` when the `code` CLI is available. The script is
    idempotent and skips already-installed extensions.
 

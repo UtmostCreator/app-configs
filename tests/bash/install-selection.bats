@@ -9,7 +9,7 @@
 # here (tests/bash/selection.bats evaluates the real flake), the PATH holds only
 # the stubs and a few symlinked system tools, and the selection directory is
 # always pinned with APP_CONFIGS_SELECTION_DIR. TTY flows run under script(1),
-# like tests/bash/bootstrap-safety.bats.
+# like tests/bash/install-fresh-copy.bats.
 
 # Prepare immutable inputs once. Each test gets a writable copy of all
 # scripts, stubs and symlinks, so fixture mutations stay local to that case.
@@ -835,18 +835,18 @@ preview_sourcers() {
     grep -q 'selection_preview' "$REPO_ROOT/ops/install.sh"
 }
 
-@test "AC7g: only install.sh sources selection-preview.sh; update-all, bootstrap, hm-switch and audit never do" {
+@test "AC7g: only install.sh sources selection-preview.sh; update-all, hm-switch and audit never do" {
     run preview_sourcers "$REPO_ROOT"
     [ -z "$output" ] || { echo "$output"; return 1; }
     grep -Eq '^source "\$REPO_ROOT/ops/lib/selection-preview\.sh"' "$REPO_ROOT/ops/install.sh"
     local f
-    for f in ops/update-all.sh ops/bootstrap.sh ops/lib/hm-switch.sh ops/audit.sh; do
+    for f in ops/update-all.sh ops/lib/hm-switch.sh ops/audit.sh; do
         run grep -n 'selection-preview' "$REPO_ROOT/$f"
         [ "$status" -eq 1 ] || { echo "$f names selection-preview"; return 1; }
     done
 }
 
-@test "AC7g: seeded: a call from update-all.sh, bootstrap.sh or hm-switch.sh is caught" {
+@test "AC7g: seeded: a call from update-all.sh, hm-switch.sh or selection.sh is caught" {
     local copy="$BATS_TEST_TMPDIR/seed"
     mkdir -p "$copy/ops/lib"
     cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-all.sh" "$copy/ops/"
@@ -897,31 +897,31 @@ facts_sourcers() {
     [ "$(grep -cE '^[[:space:]]*source .*(selection-facts|selection-diff)\.sh' "$f")" -eq 2 ]
 }
 
-@test "T-0043: only install.sh and update-all.sh source selection-facts.sh; bootstrap, hm-switch and audit never do" {
+@test "T-0043: only install.sh and update-all.sh source selection-facts.sh; hm-switch and audit never do" {
     run facts_sourcers "$REPO_ROOT"
     [ -z "$output" ] || { echo "$output"; return 1; }
     grep -Eq '^source "\$REPO_ROOT/ops/lib/selection-facts\.sh"' "$REPO_ROOT/ops/install.sh"
     local f
-    for f in ops/bootstrap.sh ops/lib/hm-switch.sh ops/audit.sh; do
+    for f in ops/lib/hm-switch.sh ops/audit.sh; do
         run grep -n 'selection-facts' "$REPO_ROOT/$f"
         [ "$status" -eq 1 ] || { echo "$f names selection-facts"; return 1; }
     done
 }
 
-@test "T-0043: seeded: a facts call from hm-switch.sh, bootstrap.sh or update-all.sh is caught, install.sh is not" {
+@test "T-0043: seeded: a facts call from hm-switch.sh, audit.sh or update-all.sh is caught, install.sh is not" {
     local copy="$BATS_TEST_TMPDIR/seed"
     mkdir -p "$copy/ops/lib"
-    cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-all.sh" "$REPO_ROOT/ops/bootstrap.sh" "$copy/ops/"
+    cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-all.sh" "$REPO_ROOT/ops/audit.sh" "$copy/ops/"
     cp "$REPO_ROOT/ops/lib/selection.sh" "$REPO_ROOT/ops/lib/selection-facts.sh" "$REPO_ROOT/ops/lib/selection-preview.sh" "$REPO_ROOT/ops/lib/hm-switch.sh" "$copy/ops/lib/"
     run facts_callers "$copy"
     [ -z "$output" ]
     printf '\nselection_facts\n' >>"$copy/ops/lib/hm-switch.sh"
-    printf '\nselection_hm_profile\n' >>"$copy/ops/bootstrap.sh"
+    printf '\nselection_hm_profile\n' >>"$copy/ops/audit.sh"
     printf '\n_sel_eval x y z w\n' >>"$copy/ops/lib/selection.sh"
     printf '\nselection_facts\n' >>"$copy/ops/update-all.sh"
     run facts_callers "$copy"
     [[ "$output" == *"ops/lib/hm-switch.sh"* ]]
-    [[ "$output" == *"ops/bootstrap.sh"* ]]
+    [[ "$output" == *"ops/audit.sh"* ]]
     [[ "$output" == *"ops/lib/selection.sh"* ]]
     [[ "$output" == *"ops/update-all.sh"* ]]
     [[ "$output" != *"ops/install.sh"* ]]
@@ -967,7 +967,7 @@ record_sourcers() {
         lib="${helper#*:}"; helper="${helper%%:*}"
         local copy="$BATS_TEST_TMPDIR/seed-$lib"
         mkdir -p "$copy/ops/lib"
-        cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-all.sh" "$REPO_ROOT/ops/bootstrap.sh" "$copy/ops/"
+        cp "$REPO_ROOT/ops/install.sh" "$REPO_ROOT/ops/update-all.sh" "$copy/ops/"
         cp "$REPO_ROOT/ops/lib/"{selection,hm-switch,selection-preview,selection-facts,selection-diff,install-record}.sh "$copy/ops/lib/"
         run "$helper" "$copy"
         [ -z "$output" ] || { echo "$helper: clean copy flagged: $output"; return 1; }

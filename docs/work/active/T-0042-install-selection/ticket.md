@@ -65,7 +65,7 @@ identical: both profiles start all-true and packages are spliced in place with
 - nix/modules/darwin/homebrew.nix (phase 2; karabiner-elements and linearmouse lines only)
 - ops/lib/selection.sh (new), ops/lib/hm-switch.sh
 - ops/install.sh (args, the new selection step, darwin switch lines)
-- ops/bootstrap.sh (switch lines), ops/update-all.sh (host build/switch lines), ops/audit.sh (eval line)
+- bootstrap.sh (switch lines), ops/update-all.sh (host build/switch lines), ops/audit.sh (eval line)
 - home/.chezmoiignore (phase 2)
 - tests/bash/selection.bats, tests/bash/install-selection.bats,
   tests/bash/chezmoiignore-selection.bats (new); tests/bash/fixtures/selection/** (new);
@@ -86,7 +86,7 @@ Line numbers must be re-checked at implementation time (T-0010 changed update-al
   and `path:` refs, and the lock gains only a `selection` node.
 - VERIFIED: host build/switch call sites: ops/lib/hm-switch.sh (used by install,
   bootstrap, update-all, update-codebase-memory-mcp), ops/install.sh darwin switch,
-  ops/bootstrap.sh switch, ops/update-all.sh host build/switch, ops/audit.sh eval.
+  bootstrap.sh switch, ops/update-all.sh host build/switch, ops/audit.sh eval.
   Validators and CI evaluate the committed default and should keep doing so.
 - VERIFIED: install.sh says it is non-interactive by design; a TTY prompt changes that
   on a first run only (open question).

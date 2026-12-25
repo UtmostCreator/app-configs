@@ -58,10 +58,10 @@ one safeguard.
 - ops/detect-host.sh (reads the file; `--host-file`, `--source`)
 - ops/install.sh (`--host`, the question, `host_choice_write`, the hint)
 - ops/lib/preflight.sh (`preflight_host_data_drift`, `preflight_bats_path_guard`)
-- ops/bootstrap.sh and ops/update-all.sh (one drift call each, nothing else)
+- bootstrap.sh and ops/update-all.sh (one drift call each, nothing else)
 - tests/bash/detect-host.bats, ops-script-args.bats, single-owner.bats,
   install-host.bats (new), bootstrap-safety.bats, update-all-preflight.bats
-- docs/getting-started/install.md, docs/getting-started/bootstrap.md,
+- docs/getting-started/install.md, the old bootstrap page,
   docs/architecture/tool-ownership.md, docs/work/index.md
 
 ## Design

@@ -96,7 +96,7 @@ profiles:
             Zero Windows-side management
 ```
 
-WSL2 caveats (documented in `docs/getting-started/bootstrap.md`):
+WSL2 caveats (documented in the old bootstrap page):
 - Windows VS Code (Remote-WSL) reads settings from Windows side; not managed here
 - Windows SSH agent bridge: do it manually with `wsl2-ssh-agent` if you want it
 - Windows Terminal / Windows package managers: out of scope
@@ -683,9 +683,9 @@ run = "git diff --check"
 description = "Shell syntax and ShellCheck for migration scripts"
 run = """
 set -e
-bash -n ops/bootstrap.sh ops/detect-host.sh ops/snapshot-home.sh ops/validate-config.sh ops/check-source-of-truth.sh ops/generate-package-matrix.sh
+bash -n bootstrap.sh ops/detect-host.sh ops/snapshot-home.sh ops/validate-config.sh ops/check-source-of-truth.sh ops/generate-package-matrix.sh
 if command -v shellcheck >/dev/null 2>&1; then
-  shellcheck ops/bootstrap.sh ops/detect-host.sh ops/snapshot-home.sh ops/validate-config.sh ops/check-source-of-truth.sh ops/generate-package-matrix.sh
+  shellcheck bootstrap.sh ops/detect-host.sh ops/snapshot-home.sh ops/validate-config.sh ops/check-source-of-truth.sh ops/generate-package-matrix.sh
 else
   echo "missing: shellcheck (skip lint; install via Nix per package matrix)"
 fi
@@ -696,8 +696,8 @@ description = "Validate dotfiles architecture invariants"
 run = "bash ops/validate-config.sh"
 
 [tasks.bootstrap]
-description = "Cold-start: ops/bootstrap.sh"
-run = "bash ops/bootstrap.sh"
+description = "Cold-start: bootstrap.sh"
+run = "bash bootstrap.sh"
 
 [tasks."nix:check"]
 description = "Validate Nix flake"
@@ -1109,7 +1109,7 @@ esac
 chmod +x ops/detect-host.sh
 ```
 
-### `ops/bootstrap.sh`
+### `bootstrap.sh`
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -1122,7 +1122,7 @@ for arg in "$@"; do
     --yes|--apply) MODE="apply" ;;
     --help|-h)
       cat <<EOF
-Usage: ops/bootstrap.sh [--dry-run|--yes]
+Usage: bootstrap.sh [--dry-run|--yes]
 
   --dry-run   Check only, install nothing (default)
   --yes       Actually install and apply
@@ -1285,25 +1285,25 @@ log "Done. Mode: $MODE"
 [ "$MODE" = "dry-run" ] && log "Re-run with --yes to apply"
 ```
 ```bash
-chmod +x ops/bootstrap.sh
+chmod +x bootstrap.sh
 ```
 
 ## Validation
 - [ ] Shell syntax passes:
   ```bash
-  bash -n ops/bootstrap.sh ops/detect-host.sh ops/snapshot-home.sh ops/validate-config.sh
+  bash -n bootstrap.sh ops/detect-host.sh ops/snapshot-home.sh ops/validate-config.sh
   ```
 - [ ] ShellCheck passes once available:
   ```bash
-  shellcheck ops/bootstrap.sh ops/detect-host.sh ops/snapshot-home.sh ops/validate-config.sh
+  shellcheck bootstrap.sh ops/detect-host.sh ops/snapshot-home.sh ops/validate-config.sh
   ```
 - [ ] Dry-run on your current machine (default — must mutate nothing):
   ```bash
-  bash ops/bootstrap.sh
+  bash bootstrap.sh
   ```
 - [ ] Apply on throwaway VM/WSL:
   ```bash
-  HOST_PROFILE=wsl bash ops/bootstrap.sh --yes
+  HOST_PROFILE=wsl bash bootstrap.sh --yes
   ```
 - [ ] Verify post-apply:
   ```bash
@@ -1318,7 +1318,7 @@ chmod +x ops/bootstrap.sh
 - [ ] Snapshot was created before `chezmoi apply` and the apply failed if snapshot creation failed
 - [ ] Idempotency dry-run after apply reports no pending mutations; run this as a validation step, not as a recursive self-call inside bootstrap:
   ```bash
-  bash ops/bootstrap.sh --dry-run
+  bash bootstrap.sh --dry-run
   mise run sync
   ```
 
@@ -1328,7 +1328,7 @@ chmod +x ops/bootstrap.sh
 
 ## Commit
 ```bash
-git add ops/bootstrap.sh ops/detect-host.sh
+git add bootstrap.sh ops/detect-host.sh
 git commit -m "feat: bootstrap.sh with --dry-run default and --yes opt-in
 
 - Zero mutations without explicit --yes
@@ -1472,7 +1472,7 @@ Codify the rules from this plan's "Architecture summary" section. Explicitly sta
 - bootstrap.sh: cold start once; `mise run sync` previews updates; `mise run sync:apply` applies updates
 - Dependency update procedure: update `nix/flake.lock` separately from package-owner changes, verify exact Nix/cask names against the Phase 3 matrix, run `nix flake check ./nix`, then preview with `mise run sync` before `mise run sync:apply`.
 
-### `docs/getting-started/bootstrap.md`
+### the old bootstrap page
 Cold-start procedure + per-OS notes.
 
 **Secrets handling guidance (mandatory):**
@@ -1516,7 +1516,7 @@ CI is optional/deferred because this repository already has AI workflows and a c
 - shell syntax/lint for migration scripts
 - `bash ops/validate-config.sh`
 - `nix flake check ./nix` only when `nix/` exists and Nix is available in the runner
-- `bash ops/bootstrap.sh --dry-run`
+- `bash bootstrap.sh --dry-run`
 
 PHP tests remain optional/out-of-scope unless AI/PHP workflow files are edited.
 
@@ -1533,7 +1533,7 @@ PHP tests remain optional/out-of-scope unless AI/PHP workflow files are edited.
 - [ ] Secrets handling and dependency update procedure are documented
 - [ ] `ops/uninstall.sh` exists and defaults to non-destructive recovery guidance
 - [ ] Lefthook blocks staged `home/.chezmoidata/personal.yaml`; optional pre-push validator runs only after the script exists
-- [ ] Fresh-clone walkthrough of `docs/getting-started/bootstrap.md` succeeds on a VM (without you intervening)
+- [ ] Fresh-clone walkthrough of the old bootstrap page succeeds on a VM (without you intervening)
 
 ## Commit
 ```bash
@@ -1600,7 +1600,7 @@ git commit -m "chore: remove migrated legacy source folders"
 | `php --version` reports 8.4 | ✅ | ✅ | ✅ | ✅ |
 | `defaults read com.apple.dock autohide` matches | ✅ Phase 8 | n/a | n/a | n/a |
 | Homebrew casks installed | ✅ Phase 8 | n/a | n/a | n/a |
-| `bash ops/bootstrap.sh` (dry-run) reports no pending changes after `--yes` already ran | ✅ | ✅ | ✅ | ✅ |
+| `bash bootstrap.sh` (dry-run) reports no pending changes after `--yes` already ran | ✅ | ✅ | ✅ | ✅ |
 | `mise run sync` previews only; `mise run sync:apply` applies after confirmation | ✅ | ✅ | ✅ | ✅ |
 
 ---
@@ -1650,7 +1650,7 @@ Don't compress. Validation between phases on real machines.
 # Definition of done
 
 - [ ] Cross-OS matrix passes on primary host
-- [ ] Fresh clone + `bash ops/bootstrap.sh --yes` succeeds on a clean VM
+- [ ] Fresh clone + `bash bootstrap.sh --yes` succeeds on a clean VM
 - [ ] `chezmoi diff` empty
 - [ ] `nix flake check ./nix` passes
 - [ ] `bash ops/validate-config.sh` and `mise run repo:validate` pass
@@ -1659,15 +1659,15 @@ Don't compress. Validation between phases on real machines.
 - [ ] `mise run repo:check` passes
 - [ ] `mise run sync` is a clean preview and never mutates; `mise run sync:apply` is idempotent after a clean preview (running twice in a row makes no changes)
 - [ ] `home/.chezmoidata/personal.yaml` is ignored and blocked by Lefthook from being staged
-- [ ] `docs/getting-started/bootstrap.md` and/or `docs/architecture/tool-ownership.md` include secrets handling and dependency update procedure
+- [ ] the old bootstrap page and/or `docs/architecture/tool-ownership.md` include secrets handling and dependency update procedure
 - [ ] `ops/doctor.sh` reflects the new tree and passes
 - [ ] `backup-sanitized/` and `configs/` deleted
 - [ ] `docs/architecture/tool-ownership.md` accurate
-- [ ] `docs/getting-started/bootstrap.md` includes WSL2 caveats section
+- [ ] the old bootstrap page includes WSL2 caveats section
 - [ ] No `.chezmoiops/` directory exists
 - [ ] `repo-docs/migration-source-of-truth.md` and `repo-docs/migration-package-ownership.md` committed as audit trail
 
-When all boxes ticked, merge to `main` and run `bash ops/bootstrap.sh --yes` on each real machine, then run `mise run sync` as a preview and `mise run sync:apply` only if needed.
+When all boxes ticked, merge to `main` and run `bash bootstrap.sh --yes` on each real machine, then run `mise run sync` as a preview and `mise run sync:apply` only if needed.
 
 ---
 

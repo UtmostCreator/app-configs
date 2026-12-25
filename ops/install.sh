@@ -181,8 +181,8 @@ source "$REPO_ROOT/ops/lib/wait-feedback.sh"
 # shellcheck source=ops/lib/to-disk.sh
 source "$REPO_ROOT/ops/lib/to-disk.sh"
 
-# This marker belongs to the installed NixOS generation. The legacy bootstrap
-# writes a standalone HM profile and would advise changing /etc/nixos.
+# This marker belongs to the installed NixOS generation. A standalone install
+# writes its own Home Manager profile and would advise changing /etc/nixos.
 if [[ -e /etc/app-configs/linux-niri && "$OPT_HOST" != linux-niri ]]; then
   fail "linux-niri uses integrated Home Manager. Use --host linux-niri to build the system; see docs/platforms/nixos/niri-install.md"
 fi
@@ -381,7 +381,7 @@ have()     { command -v "$1" >/dev/null 2>&1; }
 
 # Optional steps may fail without aborting; each failure is recorded here and
 # listed in the final summary, so a partial install never ends in "Install
-# complete" (same idea as DEGRADED in ops/bootstrap.sh).
+# complete".
 DEGRADED=()
 degrade() { DEGRADED+=("$1"); warn "$2"; }
 
@@ -436,8 +436,8 @@ case "$HOST_PROFILE" in
   macos|linux-desktop|linux-cli|wsl) ;;
   *) fail "unsupported HOST_PROFILE: $HOST_PROFILE" ;;
 esac
-# macOS switches via sudo: fail now, before any mutation, not halfway through
-# (same check as ops/bootstrap.sh). A dry run never asks.
+# macOS switches via sudo: fail now, before any mutation, not halfway through.
+# A dry run never asks.
 if [[ "$DRY_RUN" != 1 && "$HOST_PROFILE" == macos ]]; then
   if [[ -t 0 ]]; then
     sudo -v || fail "macOS switch needs sudo; authentication failed"
@@ -445,9 +445,9 @@ if [[ "$DRY_RUN" != 1 && "$HOST_PROFILE" == macos ]]; then
     sudo -n true || fail "macOS switch needs sudo; run on a TTY or configure sudo"
   fi
 fi
-# WSL1 refusal and the login-user check live in ops/lib/preflight.sh (shared
-# with bootstrap). Nix may not be installed yet (fresh machine): the
-# authoritative user check then runs right after the Nix step, once Nix exists.
+# WSL1 refusal and the login-user check live in ops/lib/preflight.sh. Nix may
+# not be installed yet (fresh machine): the authoritative user check then runs
+# right after the Nix step, once Nix exists.
 # Until then the sed check only warns. A host choice may already be saved.
 USER_CHECKED=0
 # Nix can be installed but not on PATH: in the terminal of the first install, or
@@ -457,7 +457,7 @@ if have nix; then
   preflight_ensure_nix_features
   USER_CHECKED=1
 fi
-preflight_host_checks "$REPO_ROOT" "$HOST_PROFILE" warn
+preflight_host_checks "$REPO_ROOT" "$HOST_PROFILE"
 log "Repo:  $REPO_ROOT"
 log "Host:  $HOST_PROFILE"
 log "Source: $HOST_SOURCE"
@@ -672,7 +672,7 @@ fi
 # ── 6. Home Manager / nix-darwin ────────────────────────────────────────────
 step "Home Manager / nix-darwin switch"
 if [[ "$HOST_PROFILE" == "macos" ]]; then
-  # Same approach as ops/bootstrap.sh: the switch needs root, and darwin-rebuild
+  # The switch needs root, and darwin-rebuild
   # does not exist on a first run, so use the pinned flake output instead.
   # sudo resets the environment, so NIX_CONFIG (the features enabled earlier)
   # does not reach it: pass the features on the command line. darwin-rebuild

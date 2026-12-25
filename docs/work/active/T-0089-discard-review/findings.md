@@ -65,7 +65,7 @@ Not checked: macOS, Windows and WSL as running systems, `uninstall.sh --apply`, 
 | Two scripts can install Tailscale | Later: check the host that uses it first |
 | Nine suggested `sys-*` names and twelve suggested tasks | None needed; existing commands do these jobs |
 
-**Must stay:** the recovery commands, `ops/bootstrap.sh`, `ops/niri/*.sh`, everything started by Git or a timer, and `ws-stop-logs` next to `kill-logs`, which stop different things.
+**Must stay:** the recovery commands, `bootstrap.sh`, `ops/niri/*.sh`, everything started by Git or a timer, and `ws-stop-logs` next to `kill-logs`, which stop different things.
 
 ## Cleanup
 

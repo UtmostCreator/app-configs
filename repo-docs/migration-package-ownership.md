@@ -54,7 +54,7 @@ manually verified** against <https://search.nixos.org/packages> and
 | `lazygit` | Nix | `nix/modules/home/dev.nix` | |
 | `lnav` | Nix | `nix/modules/home/dev.nix` | |
 | `lychee` | Nix | `nix/modules/home/dev.nix` | nixpkgs attribute is `lychee`. |
-| `mise` | nix-profile | `ops/bootstrap.sh` | Chicken-and-egg. Not in Home Manager. |
+| `mise` | nix-profile | `ops/install.sh` | Chicken-and-egg. Not in Home Manager. |
 | `mysql-client` | Nix | `nix/modules/home/dev.nix` | nixpkgs attribute is `mariadb-client` (provides `mysql`) or `mysql_client` per channel — verify before commit. |
 | `neovim` | Nix | `nix/modules/home/dev.nix` | Config tree under chezmoi (`home/dot_config/nvim/`). |
 | `pnpm` | Nix | `nix/modules/home/dev.nix` | Same version on every host; projects may still pin their own through mise. |
@@ -64,7 +64,7 @@ manually verified** against <https://search.nixos.org/packages> and
 | `shellcheck` | Nix | `nix/modules/home/dev.nix` | |
 | `shfmt` | Nix | `nix/modules/home/dev.nix` | |
 | `starship` | Nix | `nix/modules/home/cli.nix` | Config via chezmoi. |
-| `stripe/stripe-cli/stripe` | manual | — | Stripe CLI installs via official script or `brew install stripe/stripe-cli/stripe`; not in nixpkgs at time of writing. Phase 6 documents in `docs/getting-started/bootstrap.md` only. |
+| `stripe/stripe-cli/stripe` | manual | — | Stripe CLI installs via official script or `brew install stripe/stripe-cli/stripe`; not in nixpkgs at time of writing. Phase 6 documented it in the old bootstrap page only. |
 | `tlrc` | Nix | `nix/modules/home/cli.nix` | nixpkgs attribute `tlrc` (verified on the pinned nixpkgs); binary `tldr`. |
 | `tmux` | Nix | `nix/modules/home/cli.nix` | |
 | `watchexec` | Nix | `nix/modules/home/dev.nix` | |

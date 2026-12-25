@@ -4,7 +4,7 @@
 # arguments. Every host build, switch and eval call site passes SELECTION_ARGS,
 # so a selection is never applied by one script and dropped by the next.
 #
-# Sourced by ops/lib/hm-switch.sh, ops/install.sh, ops/bootstrap.sh,
+# Sourced by ops/lib/hm-switch.sh, ops/install.sh,
 # ops/update-all.sh and ops/audit.sh; by the mise sync tasks (mise.toml); and by
 # `bash -c` in the fish function hms (home/dot_config/fish/conf.d/cli.fish).
 # ops/install.sh also sources ops/lib/selection-facts.sh (the shared facts; the

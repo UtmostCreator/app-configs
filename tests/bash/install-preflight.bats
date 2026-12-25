@@ -892,3 +892,108 @@ helpers_present() {
     [[ "$stderr" == *"[install:error] command failed (exit 3): bash $FAKE/ops/flake-check.sh"* ]]
     if kill -0 "$(cat "$BATS_TEST_TMPDIR/tick.pid")" 2>/dev/null; then return 1; fi
 }
+
+# ── a first install on a fresh computer, and stops before anything changes ──
+
+@test "a real install writes a missing personal.yaml for this host" {
+    make_repo repo
+    rm "$FAKE/home/.chezmoidata/personal.yaml"
+    cp "$REPO_ROOT/home/personal.yaml.example" "$FAKE/home/"
+    cp "$REPO_ROOT/ops/seed-personal-yaml.sh" "$FAKE/ops/"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -eq 0 ]
+    grep -qx 'hostProfile: "linux-cli"' "$FAKE/home/.chezmoidata/personal.yaml"
+    grep -qx 'gui: false' "$FAKE/home/.chezmoidata/personal.yaml"
+}
+
+@test "fresh computer: a matching login user gets no warning before Nix exists" {
+    no_nix_host
+    run env $NONIXOS USER=utmostcreator DRY_RUN=1 PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"differs from username"* ]]
+}
+
+@test "fresh computer: a wrong login user stops right after the Nix step, before the base tools" {
+    no_nix_host
+    run env -u DRY_RUN $NONIXOS USER=someone-else PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -eq 1 ]
+    grep -q '^installer install --no-confirm$' "$STUB_LOG"
+    [[ "$output" == *"login user 'someone-else' does not match username 'utmostcreator'"* ]]
+    [[ "$output" != *"── Base tools"* ]]
+}
+
+@test "NixOS without nix on PATH stops and downloads nothing" {
+    no_nix_host
+    : >"$BATS_TEST_TMPDIR/NIXOS"
+    run env -u DRY_RUN INSTALL_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS" USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"NixOS but 'nix' not on PATH"* ]]
+    if grep -q '^curl\|^installer' "$STUB_LOG"; then return 1; fi
+}
+
+@test "tools in ~/.nix-profile/bin are used, also when it is not on PATH" {
+    make_repo repo
+    mkdir -p "$HOME/.nix-profile/bin"
+    stub "$HOME/.nix-profile/bin/chezmoi" 'printf "from-nix-profile %s\n" "$*" >>"$STUB_LOG"'
+    # No manifest: hm-switch.bats covers the package check.
+    export HM_PROFILE_MANIFEST="$BATS_TEST_TMPDIR/no-profile/manifest.json"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -eq 0 ]
+    grep -q '^from-nix-profile .*apply' "$STUB_LOG"
+}
+
+@test "a failing chezmoi status stops the install before apply and before the switch" {
+    make_repo repo
+    stub "$STUBS/chezmoi" 'printf "chezmoi args=%s\n" "$*" >>"$STUB_LOG"
+[[ " $* " != *" status "* ]] || { echo "chezmoi: template error" >&2; exit 1; }'
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -ne 0 ]
+    [[ "$output" != *"Install complete"* ]]
+    grep -q '^chezmoi args=.*status' "$STUB_LOG"
+    if grep -Eq '^chezmoi args=.*apply|^home-manager .*switch' "$STUB_LOG"; then return 1; fi
+}
+
+@test "a nix-profile package that collides with Home Manager stops the install before the switch and names the fix" {
+    make_repo repo
+    local store="$BATS_TEST_TMPDIR/store/parallel" out="$BATS_TEST_TMPDIR/activation"
+    mkdir -p "$store/bin" "$out/home-path/bin" "$HOME/.nix-profile"
+    touch "$store/bin/parallel" "$out/home-path/bin/parallel"
+    export HM_PROFILE_MANIFEST="$HOME/.nix-profile/manifest.json"
+    printf '{"elements":{"parallel":{"originalUrl":"flake:nixpkgs","storePaths":["%s"]}}}\n' "$store" >"$HM_PROFILE_MANIFEST"
+    mv "$STUBS/nix" "$STUBS/nix-base"
+    stub "$STUBS/nix" "[ \"\$1\" = build ] || exec '$STUBS/nix-base' \"\$@\"; echo '$out'"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"nix profile remove parallel"* ]]
+    [[ "$output" != *"Install complete"* ]]
+    if grep -q '^home-manager .*switch' "$STUB_LOG"; then return 1; fi
+}
+
+@test "a failing doctor fails the install" {
+    make_repo repo
+    stub "$FAKE/ops/doctor.sh" 'exit 1'
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"[install:error] command failed (exit 1): "*"doctor.sh"* ]]
+    [[ "$output" != *"Install complete"* ]]
+}
+
+@test "macOS on a terminal: a failed sudo -v stops before anything is written" {
+    command -v script >/dev/null || skip "script not installed"
+    make_repo repo
+    rm "$FAKE/home/.chezmoidata/personal.yaml"
+    stub_tool sudo
+    run env -u DRY_RUN USER=utmostcreator STUB_FAIL_SUDO=1 HOST_PROFILE=macos timeout 30 \
+        script -qec "bash $FAKE/ops/install.sh" /dev/null
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"[install:error] macOS switch needs sudo; authentication failed"* ]]
+    grep -q '^sudo .*args=-v$' "$STUB_LOG"
+    [ ! -e "$FAKE/home/.chezmoidata/personal.yaml" ]
+    if grep -q '^chezmoi\|^nix .*profile' "$STUB_LOG"; then return 1; fi
+}

@@ -39,7 +39,7 @@ Any operation that makes the user wait must say what it is doing before it waits
 - The step-6 message still mentions git bundle.
 
 ## Audit task
-List every wait in ops/install.sh, ops/update-all.sh, ops/system-setup.sh, ops/bootstrap.sh and the Windows bootstrap. Mark each as has-feedback or silent. Fix the silent ones.
+List every wait in ops/install.sh, ops/update-all.sh, ops/system-setup.sh, bootstrap.sh and the Windows bootstrap. Mark each as has-feedback or silent. Fix the silent ones.
 
 ## Acceptance criteria
 - [ ] AC-1: no silent wait over 2 s in the Windows bootstrap (tests assert a log line precedes each seam call that can block).

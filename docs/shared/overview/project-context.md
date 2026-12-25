@@ -48,7 +48,7 @@ host name of the computer you are on.
 
 | To follow | Start in |
 | --- | --- |
-| A first install | `ops/install.sh`; `ops/bootstrap.sh` is the lower-level way |
+| A first install | `ops/install.sh` |
 | An update | `ops/update-all.sh`. On the Niri laptop, `nix/hosts/linux-niri/maintenance.sh` |
 | "Is this computer ready?" | `ops/readiness.sh` |
 | What a host installs | `nix/flake.nix`, then `nix/hosts/<host>/` |

@@ -384,7 +384,7 @@ niri_storage_fixture() {
     no_host_file
 }
 
-@test "the linux-niri system marker refuses legacy bootstrap even with a desktop override" {
+@test "the linux-niri system marker refuses a standalone install even with a desktop override" {
     # Exercise the fixed system path against an isolated copy of the installer.
     sed "s|/etc/app-configs/linux-niri|$BATS_TEST_TMPDIR/installed-niri|g" "$REPO_ROOT/ops/install.sh" >"$FAKE/ops/install.sh"
     touch "$BATS_TEST_TMPDIR/installed-niri"

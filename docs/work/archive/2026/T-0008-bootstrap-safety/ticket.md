@@ -19,10 +19,10 @@ Wave: 2
 Depends on: T-0003, T-0013, T-0015, T-0016
 
 ## Summary
-ops/bootstrap.sh applies or mutates in situations the user did not authorise.
+bootstrap.sh applies or mutates in situations the user did not authorise.
 
 ## Owned files (write boundary)
-- ops/bootstrap.sh
+- bootstrap.sh
 - tests/bash/bootstrap-safety.bats
 
 ## Findings

@@ -8,7 +8,7 @@
 # - Writes a manifest at <snapshot>/MANIFEST.txt listing every copied file
 #   and the snapshot location.
 # - Exits non-zero if chezmoi is missing or if any copy fails. Callers
-#   (ops/bootstrap.sh, mise run sync:apply) must treat that as fatal.
+#   (ops/install.sh, mise run sync:apply) must treat that as fatal.
 #
 # - Fails closed: if `chezmoi managed` fails, nothing is claimed as backed up.
 #   An empty managed list is a legitimate success.

@@ -85,7 +85,7 @@ These can lose a version to go back to, or change the wrong thing.
 | C32 | `sys-install` | Files from the person's own chezmoi repository are replaced without being named; a copy is kept | Name them | Run |
 | C33 | `sys-install` | Another time zone than Europe/London always ends as "degraded" (see T-0094 N12) | Compare with the recorded zone | Run |
 | C34 | `bootstrap.sh` | It does not refuse when chezmoi belongs to another checkout | Refuse, as `sys-update` does | Run |
-| C35 | `bootstrap.sh` | The check of the switch comes after the dotfiles are written | Check first | Run |
+| C35 | `bootstrap.sh` | Gone: the script was removed on 2026-12-25 (C37 stays open). It was: the check of the switch comes after the dotfiles are written | Check first | Run |
 | C36 | `bootstrap.sh` | "No" to the second question leaves the declined computer type in a new `personal.yaml` | Remove a file that this run created | Run |
 | C37 | `sys-install` | The check for colliding packages comes after the dotfiles are written (as C35) | Check first | Code |
 | C40 | `sys-uninstall` | After the checkout was moved, the old hook setting stays | Unset it | Run |

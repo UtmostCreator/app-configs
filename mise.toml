@@ -91,7 +91,7 @@ description = "Apply chezmoi changes only (no Nix/mise/lefthook side effects)"
 run = """
 set -e
 if ! command -v chezmoi >/dev/null 2>&1; then
-  echo 'missing: chezmoi (install via nix profile or ops/bootstrap.sh --yes)'
+  echo 'missing: chezmoi (install via nix profile or ops/install.sh)'
   exit 1
 fi
 chezmoi diff

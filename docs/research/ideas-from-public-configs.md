@@ -76,7 +76,7 @@ From five more configurations, the tools they use, and the books on NixOS in pro
 | Take `comby` from nixpkgs. Ours contained a library without security support | 59 | The program as built by its author. It needs about 350 MB more disk space | Done |
 | Delete the old installer of the migration, its report script and its test | 794 | A possible macOS fallback | Done |
 | Run `validate-config.sh --eval` in the full check. Later, drop the reader of Nix text that we wrote ourselves | 0, later about 320 | Later: these mistakes are no longer found at commit, only in the full check | First part recommended |
-| One installer: retire `bootstrap.sh` | 362 + 969 | The step-by-step alternative that T-0063 keeps | Needs a decision |
+| One installer: retire `bootstrap.sh` | 362 + 969 | The step-by-step alternative that T-0063 kept | Done |
 | Drop `sys-update --selection-diff` | 1,090 + 1,220 | An answer without building anything, that the owner asked for (T-0043) | Only if nobody uses it |
 
 No tool replaces `sys-update`, `sys-setup` or `sys-cleanup`: `nh`, for example, deletes old versions by age and number, and does not know which one was verified.

@@ -17,7 +17,7 @@ Canonical list of every CLI tool and GUI app this repo installs, with the
 current host:
 
 ```bash
-bash ops/bootstrap.sh --yes
+bash ops/install.sh
 ```
 
 On **NixOS** run the NixOS-safe order instead (see `docs/platforms/nixos/install.md`);

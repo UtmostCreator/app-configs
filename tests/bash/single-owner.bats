@@ -1,15 +1,15 @@
 #!/usr/bin/env bats
 # bats file_tags=component:repo
 # One implementation per cross-cutting step (bug type 10, "orchestration
-# ordering", and the twin drift between install / bootstrap / update-all /
+# ordering", and the twin drift between install / update-all /
 # system-setup). Fixing a step in one copy while its twin keeps the old
 # behaviour is how a failed switch once removed home-manager-path and how
 # only update-all.sh checked for profile conflicts.
 #
 # 1. Check direct home-manager switch calls against the exceptions below.
 #   2. The WSL1 refusal, nix-username check and bats real-HOME guard live in
-#      ops/lib/preflight.sh; install.sh and bootstrap.sh call them, they do not
-#      carry their own copy.
+#      ops/lib/preflight.sh; install.sh calls them, it does not carry its
+#      own copy.
 # 3. Check APPLY_SCRIPTS for guard references. Check host commands for local
 # selection arguments, excluding validators, CI and documented hints.
 #   4. fish and zsh twins: see tests/bash/ws-shell-parity.bats (ws-* names and
@@ -48,7 +48,6 @@ hm_switch_users() {
     while IFS= read -r line; do
         case "$line" in
             # --- finding: direct calls that skip the profile-conflict check
-            ops/bootstrap.sh:*) ;;   # builds SWITCH_CMD for the dry-run line and --dry-run call; the real switch uses hm_switch
             home/dot_config/fish/conf.d/cli.fish:*) ;;  # hms: interactive wrapper, passes extra args (--show-trace) through
             mise.toml:*"--dry-run"*) ;; # sync:dry-run only previews; sync:apply uses hm_switch
             *) unexpected+="$line"$'\n' ;;
@@ -57,9 +56,9 @@ hm_switch_users() {
     [ -z "$unexpected" ] || { printf 'home-manager switch outside ops/lib/hm-switch.sh:\n%s' "$unexpected"; return 1; }
 }
 
-@test "the real switches go through hm_switch (install, bootstrap, update-all, mise sync:apply)" {
+@test "the real switches go through hm_switch (install, update-all, mise sync:apply)" {
     local f
-    for f in ops/install.sh ops/bootstrap.sh ops/update-all.sh; do
+    for f in ops/install.sh ops/update-all.sh; do
         grep -qE 'hm_switch(_raw)?[ "]' "$REPO_ROOT/$f" || { echo "$f does not call hm_switch"; return 1; }
         grep -q 'ops/lib/hm-switch.sh' "$REPO_ROOT/$f" || { echo "$f does not source hm-switch.sh"; return 1; }
     done
@@ -111,7 +110,7 @@ selection_sites() {
 
 @test "the scripts that use SELECTION_ARGS source ops/lib/selection.sh themselves" {
     local f
-    for f in ops/install.sh ops/bootstrap.sh ops/update-all.sh ops/audit.sh ops/lib/hm-switch.sh; do
+    for f in ops/install.sh ops/update-all.sh ops/audit.sh ops/lib/hm-switch.sh; do
         grep -q 'SELECTION_ARGS' "$REPO_ROOT/$f" || { echo "$f does not pass SELECTION_ARGS"; return 1; }
         grep -q 'lib/selection.sh' "$REPO_ROOT/$f" || { echo "$f does not source selection.sh"; return 1; }
     done
@@ -203,13 +202,13 @@ inline_guards() {
     grep -q 'BATS_TEST_TMPDIR' "$REPO_ROOT/ops/lib/preflight.sh"
 }
 
-@test "install.sh and bootstrap.sh call preflight and carry no inline copy of its guards" {
+@test "install.sh calls preflight and carries no inline copy of its guards" {
     local f
-    for f in ops/install.sh ops/bootstrap.sh; do
+    for f in ops/install.sh; do
         grep -q 'preflight_host_checks' "$REPO_ROOT/$f" || { echo "$f: no preflight_host_checks"; return 1; }
         grep -q 'preflight_bats_guard' "$REPO_ROOT/$f" || { echo "$f: no preflight_bats_guard"; return 1; }
     done
-    run inline_guards "$REPO_ROOT" ops/install.sh ops/bootstrap.sh
+    run inline_guards "$REPO_ROOT" ops/install.sh
     [ -z "$output" ] || { echo "inline guard copies:"; echo "$output"; return 1; }
 }
 
@@ -226,17 +225,17 @@ inline_guards() {
 @test "seeded: an inline WSL1 refusal or username check in install.sh is caught" {
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
     printf '\n[[ "$(bash ops/detect-host.sh --wsl-version)" == 1 ]] && exit 1\n' >>"$copy/ops/install.sh"
-    printf '\nnix_user="$(sed -nE '"'"'s/^ *username = "(.*)";/\\1/p'"'"' nix/vars/default.nix)"\n' >>"$copy/ops/bootstrap.sh"
-    run inline_guards "$copy" ops/install.sh ops/bootstrap.sh
+    printf '\nnix_user="$(sed -nE '"'"'s/^ *username = "(.*)";/\\1/p'"'"' nix/vars/default.nix)"\n' >>"$copy/ops/install.sh"
+    run inline_guards "$copy" ops/install.sh
     [[ "$output" == *"ops/install.sh:"*"--wsl-version"* ]]
-    [[ "$output" == *"ops/bootstrap.sh:"*"username"* ]]
+    [[ "$output" == *"ops/install.sh:"*"username"* ]]
 }
 
 # -- 3. bats real-HOME guard on every apply mode ------------------------------
 
 # Scripts with an apply mode that must refuse a real run from a bats test.
 APPLY_SCRIPTS=(
-    ops/install.sh ops/bootstrap.sh ops/update-all.sh ops/cleanup.sh
+    ops/install.sh ops/update-all.sh ops/cleanup.sh
     ops/uninstall.sh ops/system-setup.sh ops/tailscale-setup.sh
 )
 
@@ -315,7 +314,7 @@ host_file_path_users() {
 
 @test "every host consumer asks ops/detect-host.sh, so the host file reaches all of them" {
     local f
-    for f in ops/update-all.sh ops/bootstrap.sh ops/install.sh ops/readiness.sh ops/audit.sh \
+    for f in ops/update-all.sh ops/install.sh ops/readiness.sh ops/audit.sh \
         mise.toml home/dot_config/fish/conf.d/cli.fish; do
         grep -q 'ops/detect-host.sh' "$REPO_ROOT/$f" || { echo "$f does not call ops/detect-host.sh"; return 1; }
     done

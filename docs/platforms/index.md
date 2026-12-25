@@ -17,7 +17,7 @@ For the fresh Niri laptop start with [Claude and install preparation](nixos/niri
 | Platform | Doc | Notes |
 |----------|-----|-------|
 | Base (all systems) | [`base.md`](base.md) | Git, SSH key, commit tooling, rules |
-| Linux / macOS (generic) | [`install.md`](../getting-started/install.md), [`bootstrap.md`](../getting-started/bootstrap.md), [`unix-quickstart.md`](../getting-started/unix-quickstart.md) | `ops/install.sh` does the rest; SSH agent |
+| Linux / macOS (generic) | [`install.md`](../getting-started/install.md), [`unix-quickstart.md`](../getting-started/unix-quickstart.md) | `ops/install.sh` does the rest; SSH agent |
 | NixOS + Niri laptop | [Install and recover linux-niri](nixos/niri-install.md) | Locked system and home, Disko, UEFI rehearsal and laptop acceptance |
 | Niri desktop parts and gaps | [Niri desktop register](nixos/niri-desktop-register.md) | Which program owns each job, and what is still missing |
 | Existing NixOS desktop | [`nixos/install.md`](nixos/install.md), [`nixos/rebuild.md`](nixos/rebuild.md), [`nixos/desktop-stability.md`](nixos/desktop-stability.md) | System layer, when to rebuild, crash/OOM audit |

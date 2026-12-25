@@ -42,7 +42,7 @@ home/dot_config/fish/conf.d/
 
 ops/unix/
     ssh-agent-setup.sh           # idempotent installer (install / --remove);
-                                 # also re-used by ops/bootstrap.sh step 8.
+                                 # also re-used by ops/install.sh.
 
 docs/getting-started/unix-quickstart.md   # 1-command runbook
 docs/guides/ssh-agent-setup.md            # this file

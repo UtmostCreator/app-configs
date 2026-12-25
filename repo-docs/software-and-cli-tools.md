@@ -219,7 +219,7 @@ Wrapper scripts that drive this stack live in the consuming repo
 ## Cross-platform install matrix (one-script goal)
 
 This maps each tool to **who installs it** so a single
-`bash ops/bootstrap.sh --yes` (plus the NixOS rule below) installs the
+`bash ops/install.sh` (plus the NixOS rule below) installs the
 whole set on either OS. The owner of record is
 `repo-docs/migration-package-ownership.md`; this table is the practical summary.
 
@@ -264,14 +264,14 @@ cask bridge. Either way it is one apply command per host.
 > **Preferred path on every host (macOS / Linux desktop / Linux CLI / WSL2):**
 >
 > ```bash
-> bash ops/bootstrap.sh --yes
+> bash ops/install.sh
 > ```
 >
-> Bootstrap installs Nix, then `nix profile install chezmoi mise home-manager
-> lefthook`, validates the flake, runs chezmoi apply, runs `home-manager switch`
+> It installs Nix when it is missing, then the missing ones of `chezmoi`, `mise`
+> and `lefthook`, validates the flake, runs chezmoi apply, runs `home-manager switch`
 > (or `darwin-rebuild switch` on macOS), then `mise install` and the git hooks
 > (`bash ops/install-git-hooks.sh`, never `lefthook install`). Daily updates go through `mise run sync` (preview) and
-> `mise run sync:apply` (mutate). See [`bootstrap.md`](../docs/getting-started/bootstrap.md) and
+> `mise run sync:apply` (mutate). See the [install guide](../docs/getting-started/install.md) and
 > [`migration-package-ownership.md`](migration-package-ownership.md) for the
 > per-tool owner.
 >

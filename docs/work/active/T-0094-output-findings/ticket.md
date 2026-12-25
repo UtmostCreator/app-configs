@@ -27,7 +27,7 @@ Found on 2026-12-24 while fixing [T-0088](../T-0088-output-standard/ticket.md). 
 | N1 | `sys-update`, failed switch | Says that the previous version is still active, but not that the new dotfiles are already written and that a rollback leaves them | Seen |
 | N2 | `sys-update` summary | Offers `sys-update rollback` right after it said that a rollback is not possible | Seen |
 | N3 | `mise run sync:apply` | Asks after a dotfile preview only, and looks for Home Manager after the dotfiles are replaced | Code |
-| N4 | `ops/bootstrap.sh` | A yes to the chezmoi changes also starts the program switch | Code |
+| N4 | `bootstrap.sh` | Gone: the script was removed on 2026-12-25. It was: a yes to the chezmoi changes also starts the program switch | Code |
 | N5 | Uninstall | Says "packages"; linked files and user services go too | Code |
 | N6 | `ws-verify` | The fix for one tmux pane ends the whole session | Code |
 | N7 | macOS memory guard | The warning does not say that it will stop the largest program | Code |

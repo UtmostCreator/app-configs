@@ -48,7 +48,9 @@
 #   --allow-dirty     update even though the worktree has local changes
 #   --no-pull         never fast-forward the repo from its upstream
 #   --full-check      nix flake check --all-systems (every platform)
-#   --force           chezmoi apply --force (overwrite local edits to targets)
+#   --replace=PATH    replace this file of yours, such as --replace=~/.profile. Once
+#                     for each file. A file that you wrote or edited is never
+#                     replaced without it, also not with --yes. A copy is kept
 #   --gc              also remove old Home Manager versions, by count and only
 #                     when verified ones are recorded (ops/cleanup.sh --help)
 #   --no-cleanup      skip the cleanup phase (same as NO_CLEANUP=1)
@@ -62,7 +64,7 @@
 #                     no update lock, skips pull, install and cleanup, and overrides --apply
 #                     (so `sys-update --selection-diff` is a diff, although the
 #                     wrapper adds --apply). --yes, --no-pull and --verbose are
-#                     accepted and ignored; rollback, --force, --gc,
+#                     accepted and ignored; rollback, --replace, --gc,
 #                     --allow-dirty, --skip-verify, --full-check and
 #                     --no-cleanup are usage errors with it.
 #   --json            with --selection-diff only: one JSON envelope on stdout
@@ -149,7 +151,6 @@ ASSUME_YES=0
 ALLOW_DIRTY=0
 DO_PULL=1
 FULL_CHECK=0
-CHEZMOI_FORCE=0
 DO_GC=0
 DO_CLEANUP=1
 DO_VERIFY=1
@@ -508,7 +509,12 @@ for arg in "$@"; do
     --allow-dirty) ALLOW_DIRTY=1; DIFF_INCOMPATIBLE+=("$arg") ;;
     --no-pull)     DO_PULL=0 ;;
     --full-check)  FULL_CHECK=1; DIFF_INCOMPATIBLE+=("$arg") ;;
-    --force)       CHEZMOI_FORCE=1; DIFF_INCOMPATIBLE+=("$arg") ;;
+    --replace=*)
+      yours_allow "${arg#--replace=}" || { printf 'sys-update: %s is not a file in your home; example: --replace=~/.profile\n' "$arg" >&2; exit 2; }
+      DIFF_INCOMPATIBLE+=("$arg") ;;
+    --force)
+      printf 'sys-update: --force is gone: it replaced every file you had edited. Name each file: --replace=~/.profile\n  without it, sys-update names each file and changes none\n' >&2
+      exit 2 ;;
     --gc)          DO_GC=1; DIFF_INCOMPATIBLE+=("$arg") ;;
     --no-cleanup)  DO_CLEANUP=0; DIFF_INCOMPATIBLE+=("$arg") ;;
     --skip-verify) DO_VERIFY=0; DIFF_INCOMPATIBLE+=("$arg") ;;
@@ -727,6 +733,20 @@ do_rollback() {
   [[ -n "$(meta_get "$meta" flake_lock_backup)" ]] && ui_info "flake.lock" "$(tilde "$(meta_get "$meta" flake_lock_backup)")"
   [[ -n "$snapshot" && "$full" == 1 ]] && ui_info "dotfiles" "$(tilde "$snapshot") (restored manually, see below)"
 
+  # Before the first change: files of yours where the earlier version has its own.
+  if [[ "$full" == 1 && "$host" != macos && -d "$hm_path" ]]; then
+    if ! hm_collect_yours "$hm_path"; then
+      ui_err "home-manager" "cannot read which files the earlier version holds ($hm_path); nothing was rolled back"
+      exit 1
+    fi
+    yours_blocked ${HM_YOURS[@]+"${HM_YOURS[@]}"}
+    if ((${#YOURS_BLOCKED[@]})); then
+      ui_err "home-manager" "${#YOURS_BLOCKED[@]} file(s) of yours are in the way of the earlier version; nothing was rolled back"
+      yours_say "sys-update rollback" "${YOURS_BLOCKED[@]}"
+      exit 1
+    fi
+  fi
+
   if [[ "$DRY_RUN" == 1 ]]; then
     printf '\nDry run: nothing was changed.\n'
     exit 0
@@ -787,7 +807,7 @@ do_rollback() {
       local recorded=1
       nix_to_disk
       printf 'rollback_activation=started\n' 2>/dev/null >> "$meta" || { recorded=0; ui_warn "metadata" "could not record rollback_activation"; }
-      if run_step "home-manager" env HOME_MANAGER_BACKUP_EXT=hm-bak "$hm_path/activate"; then # as in hm_switch
+      if run_step "home-manager" hm_with_files "$hm_path" "$hm_path/activate"; then
         printf 'rollback_activation=done\n' >> "$meta" 2>/dev/null || ui_warn "metadata" "could not record rollback_activation"
       else
         ui_err "home-manager" "activate returned non-zero"
@@ -1095,13 +1115,17 @@ if have chezmoi; then
     :   # already reported above
   elif [[ "${#CHEZMOI_CONFLICTS[@]}" -eq 0 ]]; then
     ui_ok "managed files" "no conflicting local edits"
-  elif [[ "$CHEZMOI_FORCE" == 1 ]]; then
-    ui_warn "managed files" "${#CHEZMOI_CONFLICTS[@]} hand-edited, will be overwritten (--force): ${CHEZMOI_CONFLICTS[*]}"
-    [[ "$MODE" != apply ]] || ui_note warn chezmoi "overwrote local edits to: ${CHEZMOI_CONFLICTS[*]}"
-  elif [[ "$MODE" == "apply" ]]; then
-    precheck_fail "managed files" "${#CHEZMOI_CONFLICTS[@]} edited or deleted since chezmoi wrote them: ${CHEZMOI_CONFLICTS[*]}"
   else
-    ui_warn "managed files" "${#CHEZMOI_CONFLICTS[@]} edited or deleted since chezmoi wrote them: ${CHEZMOI_CONFLICTS[*]}"
+    yours_blocked "${CHEZMOI_CONFLICTS[@]}"
+    if [[ "${#YOURS_BLOCKED[@]}" -eq 0 ]]; then
+      ui_warn "managed files" "${#CHEZMOI_CONFLICTS[@]} of yours will be replaced, as you asked: ${CHEZMOI_CONFLICTS[*]}"
+      [[ "$MODE" != apply ]] || ui_note warn chezmoi "replaced your files, as you asked: ${CHEZMOI_CONFLICTS[*]}"
+    elif [[ "$MODE" == "apply" ]]; then
+      precheck_fail "managed files" "${#YOURS_BLOCKED[@]} of yours, edited, deleted or never written by chezmoi: ${YOURS_BLOCKED[*]}"
+    else
+      ui_warn "managed files" "${#YOURS_BLOCKED[@]} of yours, edited, deleted or never written by chezmoi: ${YOURS_BLOCKED[*]}"
+      yours_say "sys-update" "${YOURS_BLOCKED[@]}"
+    fi
   fi
 fi
 
@@ -1156,11 +1180,14 @@ if [[ "$PRECHECK_FAILED" == 1 ]]; then
     printf '             (never git stash: it is shared by every worktree; untracked files must be moved aside or committed by hand)\n'
     printf '  Override:  sys-update --allow-dirty\n\n'
   fi
-  if [[ "${#CHEZMOI_CONFLICTS[@]}" -gt 0 && "$CHEZMOI_FORCE" != 1 ]]; then
-    _conflict_paths="$(printf ' ~/%q' "${CHEZMOI_CONFLICTS[@]}")"
+  yours_blocked ${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"}
+  if [[ "${#YOURS_BLOCKED[@]}" -gt 0 ]]; then
+    _conflict_paths="$(printf ' ~/%q' "${YOURS_BLOCKED[@]}")"
     printf '  Inspect:   chezmoi %sdiff%s\n' "$(chezmoi_source_hint)" "$_conflict_paths"
     printf '  Keep:      port the edit into the repo source, then: chezmoi %sapply%s\n' "$(chezmoi_source_hint)" "$_conflict_paths"
-    printf '  Discard:   sys-update --force   (the repo version wins)\n\n'
+    printf '  Replace:   sys-update'
+    printf ' --replace=~/%q' ${YOURS_ALLOWED[@]+"${YOURS_ALLOWED[@]}"} "${YOURS_BLOCKED[@]}"
+    printf '\n             (the repo version wins; keep only the files you want replaced; a copy is kept)\n\n'
   fi
   exit 1
 fi
@@ -1414,6 +1441,31 @@ chezmoi_plan() {
   CHEZMOI_SEEN="$CHEZMOI_LIST $seen"
 }
 
+# home_files_check: files of yours where the new version puts its own, and a --replace
+# that names no such file: a wrong name must not look like it worked.
+HOME_VERSION=""
+home_files_check() {
+  HOME_VERSION="$BUILD_OUT"
+  if [[ "$HOST_PROFILE" == macos ]]; then
+    HOME_VERSION="$(nix-store -qR "$BUILD_OUT" 2>/dev/null | grep -- '-home-manager-generation$' | tail -n1)" || HOME_VERSION=""
+  fi
+  if ! hm_collect_yours "$HOME_VERSION"; then
+    step_fail "home files" "cannot read which files the new version holds, so files of yours could be in the way"
+    return
+  fi
+  yours_blocked ${HM_YOURS[@]+"${HM_YOURS[@]}"}
+  if ((${#YOURS_BLOCKED[@]})); then
+    step_fail "home files" "${#YOURS_BLOCKED[@]} of yours are in the way of Home Manager"
+    yours_say "sys-update" "${YOURS_BLOCKED[@]}"
+    return
+  fi
+  if ((${#HM_YOURS[@]})); then ui_warn "home files" "${#HM_YOURS[@]} of yours will be moved to <file>.hm-bak, as you asked: ${HM_YOURS[*]}"; fi
+  chezmoi_yours_unknown "$HOME_VERSION" ${HM_YOURS[@]+"${HM_YOURS[@]}"} ${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"}
+  if ((${#YOURS_UNUSED[@]})); then
+    step_fail "--replace" "not a file of yours that this update would replace: ${YOURS_UNUSED[*]}"
+  fi
+}
+
 # flake inputs --------------------------------------------------------------
 lock_inputs() {
   [[ -f "$1" ]] && have jq || return 0
@@ -1560,10 +1612,12 @@ if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
     # The build takes long enough for an edit by hand since Preflight. chezmoi
     # would stop at that file, with the ones before it already written.
     chezmoi_collect_conflicts "$CHEZMOI_LIST"
-    if [[ "${#CHEZMOI_CONFLICTS[@]}" -gt 0 && "$CHEZMOI_FORCE" != 1 ]]; then
-      step_fail "managed files" "${#CHEZMOI_CONFLICTS[@]} edited or deleted since chezmoi wrote them: ${CHEZMOI_CONFLICTS[*]}"
+    yours_blocked ${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"}
+    if [[ "${#YOURS_BLOCKED[@]}" -gt 0 ]]; then
+      step_fail "managed files" "${#YOURS_BLOCKED[@]} of yours, edited, deleted or never written by chezmoi: ${YOURS_BLOCKED[*]}"
     fi
   fi
+  home_files_check
   ui_info "not listed" "new versions from mise and nix profile$([[ "$HOST_PROFILE" == macos ]] && echo ' and Homebrew'); they come after this step"
 elif [[ "$MODE" == report ]]; then
   ui_info "removals" "not known in this preview; to see them, run: sys-update --selection-diff"
@@ -1626,6 +1680,8 @@ write_pins() {
     fi
     record_written_hash "$key" "$REPO_ROOT/$file"
   done
+  home_files_check
+  [[ "$STEP_FAILED" == 0 ]] || return
   # The same files give the same build. If others were edited meanwhile, ask Nix.
   selection_args || { step_fail "selection" "changed while the update was prepared. Run sys-update again"; return; }
   [[ "$(selection_seen)" == "$SELECTION_SEEN" ]] || recheck=1
@@ -1681,15 +1737,18 @@ if [[ "$STEP_FAILED" == 0 ]] && have chezmoi; then
   CHEZMOI_ARGS=()
   [[ "${#CHEZMOI_SOURCE_ARGS[@]}" -gt 0 ]] && CHEZMOI_ARGS+=("${CHEZMOI_SOURCE_ARGS[@]}")
   CHEZMOI_ARGS+=(apply --no-tty)
-  [[ "$CHEZMOI_FORCE" == 1 ]] && CHEZMOI_ARGS+=(--force)
   # Log which files change before applying them, not their contents: those can
   # be private, and a log gets shared. "chezmoi diff" shows them before a run.
   [[ "$MODE" == "apply" ]] && { ui_log_only ""; ui_log_only "\$ chezmoi status"; ui_log_only "$_pending_files"; }
-  if run_step "chezmoi" chezmoi "${CHEZMOI_ARGS[@]}"; then
+  # The files of yours that you named, and then the rest without --force: chezmoi
+  # stops at one that was edited meanwhile.
+  _named_ok=1
+  if [[ "$MODE" == apply && "${#CHEZMOI_CONFLICTS[@]}" -gt 0 ]]; then
+    run_step "chezmoi --replace" chezmoi_apply_named || _named_ok=0
+  fi
+  if [[ "$_named_ok" == 1 ]] && run_step "chezmoi" chezmoi "${CHEZMOI_ARGS[@]}"; then
     [[ "$MODE" == "apply" ]] && ui_ok "chezmoi" "$(case "$PENDING" in unknown) echo 'applied; how many files changed is unknown (chezmoi status failed)' ;; 0) echo 'already in sync' ;; *) echo "$PENDING file(s) applied" ;; esac)"
   else
-    # Without --force chezmoi stops at a target that was edited by hand; that
-    # is a conflict worth surfacing, not something to steamroll.
     step_fail "chezmoi" "not all dotfiles were applied; see what differs: chezmoi $(chezmoi_source_hint)diff"
   fi
 fi
@@ -1697,15 +1756,15 @@ fi
 # home-manager / darwin-rebuild ---------------------------------------------
 if [[ "$STEP_FAILED" == 0 ]]; then
   if [[ "$HOST_PROFILE" == "macos" ]]; then
-    if run_step "darwin-rebuild" sudo darwin-rebuild switch --flake "$REPO_ROOT/nix#macos" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}; then
+    if run_step "darwin-rebuild" hm_with_files "$HOME_VERSION" sudo darwin-rebuild switch --flake "$REPO_ROOT/nix#macos" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}; then
       ui_scan_warnings
       if [[ "$MODE" == "apply" ]] && check_activated_target; then ui_ok "darwin-rebuild" "switched"; fi
     else
       step_fail "darwin-rebuild" "switch failed"
     fi
   else
-    # hm_switch_raw is the shared `home-manager switch -b hm-bak`
-    # (ops/lib/hm-switch.sh); the conflict check already ran above.
+    # hm_switch_raw is the shared `home-manager switch` (ops/lib/hm-switch.sh);
+    # the conflict check already ran above.
     # record_hm_switch <started|done|unchanged>: a rollback activates again after
     # "started". Without that word it could miss a half-finished switch, so there
     # is no switch then. The other two only save it an activation.
@@ -1713,7 +1772,7 @@ if [[ "$STEP_FAILED" == 0 ]]; then
     record_hm_switch started || meta_failed hm_switch
     [[ "$MODE" != apply ]] || { nix_to_disk; to_disk; }
     _packages_before="$(profile_target "$HOME/.nix-profile")"
-    if run_step "home-manager" hm_switch_raw "$REPO_ROOT/nix" "$HM_ATTR"; then
+    if run_step "home-manager" hm_switch_raw "$REPO_ROOT/nix" "$HM_ATTR" "$BUILD_OUT"; then
       record_hm_switch "done" || ui_warn "metadata" "could not record hm_switch"
       ui_scan_warnings
       if [[ "$MODE" == "apply" ]] && check_activated_target; then
@@ -1947,6 +2006,10 @@ if [[ "$STEP_FAILED" == 0 && -x "$REPO_ROOT/ops/syncthing-obsidian-stignore.sh" 
       fi
       # The helper only reports conflict files; it never deletes them.
       SYNC_CONFLICTS="$(grep -oE '[0-9]+ conflict file\(s\) left in place' "$UI_LAST_LOG" | tail -1 | grep -oE '^[0-9]+')"
+      SYNC_YOURS="$(grep -c '^\[stignore\]\[WARN\] left as it is' "$UI_LAST_LOG")"
+      if [[ "${SYNC_YOURS:-0}" -gt 0 ]]; then
+        ui_warn "syncthing" "${SYNC_YOURS} .stignore of yours without our rules, left as it is (bash ops/syncthing-obsidian-stignore.sh shows how to add them)"
+      fi
       if [[ "${SYNC_CONFLICTS:-0}" -gt 0 ]]; then
         ui_warn "syncthing" "${SYNC_CONFLICTS} conflict file(s) kept — resolve by hand (bash ops/syncthing-obsidian-stignore.sh lists them)"
       fi

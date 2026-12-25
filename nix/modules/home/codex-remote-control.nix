@@ -45,20 +45,6 @@ let
     export CODEX_BIN=${codexBin}
     exec ${pkgs.bash}/bin/bash ${pkgs.writeText "codex-remote-control-check.sh" (builtins.readFile ./scripts/codex-remote-control-check.sh)} "$@"
   '';
-
-  # The units used to be hand-made files in ~/.config/systemd/user. Let Home
-  # Manager replace them instead of aborting activation on "file in the way".
-  takeOver =
-    lib.genAttrs
-      [
-        "systemd/user/codex-remote-control.service"
-        "systemd/user/codex-remote-control.timer"
-        "systemd/user/default.target.wants/codex-remote-control.service"
-        "systemd/user/timers.target.wants/codex-remote-control.timer"
-      ]
-      (_: {
-        force = true;
-      });
 in
 lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
   home.packages = [ check ];
@@ -89,8 +75,6 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     };
     Install.WantedBy = [ "timers.target" ];
   };
-
-  xdg.configFile = takeOver;
 
   home.activation.codexRemoteControl = lib.hm.dag.entryAfter [ "reloadSystemd" ] ''
     if [ -x "${codexBin}" ] && [ -z "''${DRY_RUN:-}" ]; then

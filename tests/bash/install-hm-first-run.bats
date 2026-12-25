@@ -21,7 +21,7 @@ setup() {
     export STORE="$BATS_TEST_TMPDIR/store"
     export OUT="$BATS_TEST_TMPDIR/out"
     export STUBS="$BATS_TEST_TMPDIR/bin"
-    mkdir -p "$HOME/.nix-profile" "$STUBS" "$OUT/home-path/bin" "$STORE/home-manager/bin"
+    mkdir -p "$HOME/.nix-profile" "$STUBS" "$OUT/home-path/bin" "$OUT/home-files" "$STORE/home-manager/bin"
     : >"$CALLS"
     touch "$OUT/home-path/bin/home-manager"
     printf '#!/usr/bin/env bash\nprintf "hm-bin %%s\\n" "$*" >>"$CALLS"\nexit 0\n' >"$STORE/home-manager/bin/home-manager"
@@ -74,7 +74,7 @@ bootstrap_profile_install() { nix profile install nixpkgs#chezmoi nixpkgs#home-m
     manifest_has chezmoi
     manifest_has mise
     grep -qx 'nix profile remove home-manager' "$CALLS"
-    grep -qx 'hm-bin switch -b hm-bak --flake /repo/nix#wsl-nixos' "$CALLS"
+    grep -qx 'hm-bin switch --flake /repo/nix#wsl-nixos' "$CALLS"
     # The real switch refuses a colliding element, so the removal comes first.
     [ "$(grep -nx 'nix profile remove home-manager' "$CALLS" | cut -d: -f1)" -lt "$(grep -n '^hm-bin switch' "$CALLS" | cut -d: -f1)" ]
     # the saved binary did the switch: not PATH (removed with the element), not nix run
@@ -99,13 +99,13 @@ refute_remove() { if grep -q 'profile remove' "$CALLS"; then echo "unexpected re
     run hm_switch /repo/nix wsl
     echo "$output"
     [ "$status" -eq 0 ]
-    grep -qx 'nix run --no-update-lock-file --no-write-lock-file path:/repo/nix#home-manager -- switch -b hm-bak --flake /repo/nix#wsl-nixos' "$CALLS"
+    grep -qx 'nix run --no-update-lock-file --no-write-lock-file path:/repo/nix#home-manager -- switch --flake /repo/nix#wsl-nixos' "$CALLS"
     no manifest_has home-manager
 }
 
 @test "the Home Manager fallback accepts a prefixed path with spaces" {
     rm "$STUBS/home-manager"
-    run hm_switch_raw 'path:/repo with space/nix' wsl-nixos
+    run hm_switch_raw 'path:/repo with space/nix' wsl-nixos "$OUT"
     [ "$status" -eq 0 ]
     grep -Fq 'nix run --no-update-lock-file --no-write-lock-file path:/repo%20with%20space/nix#home-manager -- switch' "$CALLS"
 }

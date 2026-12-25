@@ -52,7 +52,7 @@ load ../lib/update-all-fixture.bash
 }
 
 # bats test_tags=default-run
-@test "sys-update: chezmoi is applied -> with --no-tty, so it never prompts, and without --force unless asked for" {
+@test "sys-update: chezmoi is applied -> with --no-tty, so it never prompts, and without --force" {
   default_run
   grep -qx 'chezmoi apply --no-tty' "$STUB_LOG"
 }
@@ -156,7 +156,7 @@ STUB
   [[ "$output" == *".gitconfig"* ]]
   # names a way to inspect the edit and a way past it
   [[ "$output" == *"chezmoi --source="*" diff"* ]]
-  [[ "$output" == *"--force"* ]]
+  [[ "$output" == *"sys-update --replace=~/.gitconfig"* ]]
   if grep -q 'nix flake update' "$STUB_LOG"; then echo 'assertion failed: expected no match' >&2; return 1; fi
   if grep -q 'chezmoi apply' "$STUB_LOG"; then echo 'assertion failed: expected no match' >&2; return 1; fi
   [ "$(commits)" -eq 1 ]
@@ -169,13 +169,43 @@ STUB
   grep -q 'chezmoi apply --no-tty' "$STUB_LOG"
 }
 
-@test "--force turns a hand-edited managed file into a warning and overwrites it" {
+@test "sys-update: a file of yours that you named is replaced, and only that one with --force" {
   export CHEZMOI_STATUS='MM .gitconfig'
+  echo mine > "$HOME/.gitconfig"
+  run_update '--replace=~/.gitconfig'
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"replaced your files, as you asked: .gitconfig"* ]] || { echo "$output"; return 1; }
+  grep -q "^chezmoi apply --no-tty --force --recursive=false --parent-dirs -- $HOME/.gitconfig\$" "$STUB_LOG"
+  grep -qx 'chezmoi apply --no-tty' "$STUB_LOG"
+}
+
+@test "sys-update: --yes, another name or the old --force -> a file of yours stays" {
+  export CHEZMOI_STATUS=$'MM .gitconfig\n M .never'
+  echo mine > "$HOME/.gitconfig"; echo mine > "$HOME/.never"   # chezmoi never wrote the second one
+  local args
+  for args in --yes '--replace=~/.gitconfig'; do
+    run_update "$args"
+    [ "$status" -eq 1 ] || { echo "$args: $output"; return 1; }
+    [[ "$output" == *"never written by chezmoi: "*".never"* ]] || { echo "$args: $output"; return 1; }
+  done
   run_update --force
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"overwritten"* ]]
-  [[ "$output" == *"overwrote local edits to: .gitconfig"* ]]
-  grep -q 'chezmoi apply --no-tty --force' "$STUB_LOG"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"--replace=~/.profile"* ]]
+  run_update --replace=/etc/passwd
+  [ "$status" -eq 2 ]
+  if grep -q 'chezmoi apply' "$STUB_LOG"; then return 1; fi
+}
+
+@test "sys-update: a file of yours in the way of Home Manager, or a name that fits nothing -> stops before anything is applied" {
+  mkdir -p "$STUB_HM_OUT/home-files"; echo new > "$STUB_HM_OUT/home-files/.tool"; echo mine > "$HOME/.tool"
+  run_update --yes
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL  home files"*"~/.tool"*"--replace=~/.tool"*"Nothing was activated."* ]] || { echo "$output"; return 1; }
+  run_update '--replace=~/.tool' '--replace=~/.tolo'
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL  --replace"*".tolo"* ]] || { echo "$output"; return 1; }
+  if grep -q 'chezmoi apply\|home-manager switch' "$STUB_LOG"; then return 1; fi
+  [ "$(cat "$HOME/.tool")" = mine ]
 }
 
 # bats test_tags=default-run

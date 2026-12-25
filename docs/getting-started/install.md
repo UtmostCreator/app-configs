@@ -103,13 +103,15 @@ bash ops/install.sh
 
 It asks twice: before its first change, and again before it replaces dotfiles and
 switches. The second question comes after the new version is built and after it
-has shown what changes in your files. Any answer but `y` stops it. A first run
+has shown what changes in your files. Any answer but `y` stops it. A `y` does not
+cover files of yours: it lists those and stops until you name each one. A first run
 also asks what to install (see "Choose what to install" below).
 
 | You run | What happens |
 | --- | --- |
 | `bash ops/install.sh` | Asks twice. Without a terminal it refuses and changes nothing |
-| `bash ops/install.sh --yes` | Does not ask these two questions. Every check stays: it still stops at a failed check or build, or at a folder of yours where a dotfile belongs |
+| `bash ops/install.sh --yes` | Does not ask these two questions. Every check stays: it still stops at a failed check or build, or at a file of yours that is in the way |
+| `bash ops/install.sh --replace=~/.bashrc` | Also allows this one file of yours to be replaced. Repeat it for each file. A copy is kept |
 | `bash ops/install.sh --dry-run` | Shows the plan, changes nothing |
 
 Running it again is safe. In this order it:
@@ -122,8 +124,8 @@ Running it again is safe. In this order it:
 - Validates the flake, resolves the install selection (below), and builds the
   new version. When that fails, your dotfiles are still yours.
 - **Copies the dotfiles it will replace**, shows the changes, asks, then runs
-  `chezmoi apply --force`. A folder of yours where the repository has a file is
-  never replaced: it names the folder and stops.
+  `chezmoi apply`. A file of yours stops it until you name it. A folder of yours
+  where the repository has a file is never replaced: it names the folder and stops.
 - Runs `home-manager switch` (or `darwin-rebuild switch` on macOS).
 - Runs `mise install`, installs the git hooks with
   `ops/install-git-hooks.sh` (then `--check`; see "Partial commits" below), the
@@ -350,7 +352,7 @@ update runs), and never recovers an interrupted run. Both `sys-update` wrappers
 (the command and the fish function) add `--apply`; `--selection-diff` always
 overrides it, in either argument order, so `sys-update --selection-diff` is a
 diff, never an apply. `--yes`, `--no-pull` and `--verbose` are accepted and
-ignored; `rollback`, `--force`, `--gc`, `--allow-dirty`, `--skip-verify`,
+ignored; `rollback`, `--replace`, `--gc`, `--allow-dirty`, `--skip-verify`,
 `--full-check` and `--no-cleanup` are usage errors with it, and `--json` is only
 valid with it (exit 2).
 
@@ -596,8 +598,8 @@ NO_CLEANUP=1 bash ops/update-all.sh --apply
 ```
 
 Useful flags: `--full-check` (`nix flake check --all-systems`, every platform
-rather than this host), `--force` (`chezmoi apply --force`, overwrite local
-edits to managed files), `--no-pull`, `--skip-verify`, `--gc` (also remove
+rather than this host), `--replace=~/.bashrc` (allow the update to replace this
+file of yours; name each file), `--no-pull`, `--skip-verify`, `--gc` (also remove
 old Home Manager versions, see [clean up](#3-clean-up-safely-non-destructive-by-default)).
 
 ### What the package summary reports
@@ -903,6 +905,6 @@ See [maintenance commands](../reference/commands.md).
 | The shell is not fish | Open a new terminal. On NixOS run `sudo sys-setup --apply` |
 | `sys-readiness` says `system rebuild pending` | On NixOS run `sudo sys-setup --apply` |
 | `sys-readiness` says `NOT READY` | Run `sys-install`, then `sys-readiness` |
-| `sys-update` stops at a file you edited | Make the same change in `home/`. `sys-update --force` deletes your edit |
+| `sys-install` or `sys-update` stops at a file of yours | Make the same change in `home/`. Then allow that file: `--replace=~/.bashrc`. A copy is kept |
 | Mac apps are missing | Check Homebrew and nix-darwin: [macOS guide](../platforms/macos/setup.md) |
 | No windows or desktop apps on WSL2 | Expected: WSL2 is command line only here |

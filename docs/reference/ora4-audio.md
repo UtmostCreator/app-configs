@@ -78,7 +78,7 @@ On a 24-bit stream the low-level headroom tradeoff is inaudible.
 Apply on this host (flake setup — bare `home-manager switch` will NOT work):
 
 ```bash
-home-manager switch -b hm-bak --flake ~/Projects/app-configs/nix#linux-desktop
+home-manager switch --flake ~/Projects/app-configs/nix#linux-desktop
 systemctl --user restart wireplumber pipewire pipewire-pulse
 ```
 

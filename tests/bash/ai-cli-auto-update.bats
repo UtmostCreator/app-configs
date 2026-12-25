@@ -182,11 +182,7 @@ setup_file() {
       let hm = (builtins.getFlake "path:${builtins.getEnv "REPO_NIX"}").homeConfigurations.linux-desktop.config;
       in {
         timers = [ hm.systemd.user.timers.claude-auto-update.Timer hm.systemd.user.timers.codex-auto-update.Timer ];
-        force = builtins.map (n: hm.xdg.configFile."systemd/user/${n}".force) [
-          "claude-auto-update.service" "claude-auto-update.timer"
-          "codex-auto-update.service" "codex-auto-update.timer"
-          "timers.target.wants/claude-auto-update.timer"
-          "timers.target.wants/codex-auto-update.timer" ];
+        force = builtins.attrNames (builtins.listToAttrs (builtins.filter (f: f.value) (builtins.map (n: { name = n; value = hm.home.file.${n}.force; }) (builtins.attrNames hm.home.file))));
       }' >"$HM_JSON" 2>"$BATS_FILE_TMPDIR/hm.err" || true
 }
 
@@ -203,8 +199,9 @@ hm_value() {
                     and (has("OnUnitActiveSec") | not))' <<<"$output"
 }
 
-@test "units: Home Manager may replace the old hand-made unit files" {
+@test "Home Manager replaces no file without asking, except the two whose contents are merged first" {
     run hm_value force
     [ "$status" -eq 0 ]
-    jq -e 'length == 6 and all(. == true)' <<<"$output"
+    # Some names are full paths.
+    [ "$(jq -r '.[]' <<<"$output" | sed 's|^/home/[^/]*/||' | paste -sd' ')" = ".config/mimeapps.list .local/share/applications/mimeapps.list" ] || { echo "$output"; return 1; }
 }

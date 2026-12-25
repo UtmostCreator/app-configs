@@ -33,7 +33,7 @@ chezmoiignore-selection.bats	AC12 parity: the template's host default profile eq
 claude-remote-control-watchdog.bats	nix: timer every 5 minutes, --notify service, post-switch activation step	Evaluates the installed service configuration with Nix.
 claude-statusline.bats	width: no line exceeds the terminal from 60 to 200 columns, across the layout breakpoints, in UTF-8 and C locales	Exercises multiple real shell renders across terminal widths, locales or colour modes.
 claude-subagent-statusline.bats	label is added only when the room left after the model padding is at least 8	Renders multiple widths to verify the exact column where a task label becomes visible.
-codex-remote-control-check.bats	nix: 10-minute calendar timer, --notify service, takeover, post-switch step	Evaluates the installed timer and takeover configuration with Nix.
+codex-remote-control-check.bats	nix: 10-minute calendar timer, --notify service, post-switch step	Evaluates the installed timer configuration with Nix.
 git-hooks.bats	pre-push blocks, and says so, when the secret scan exceeds its time budget	Executes the Git hook with real repository history or a scanner deadline.
 gitconfig-template.bats	useGitDelta=false omits all delta configuration	Checks aliases with real Git repositories and refs.
 githooks.bats	--check fails after HEAD moved a dispatcher blob, and says to re-run the installer	Exercises real Git hooks and index operations in isolated repositories.
@@ -176,7 +176,7 @@ system-setup.bats	stability: zram is opt-in (DESKTOP_STABILITY_ZRAM=1), and togg
 system-setup.bats	tailscale apply: ENABLE_TAILSCALE=0 drops the entry from the managed module and keeps linger	Exercises multiple system setup and activation paths against isolated command fixtures.
 unit-suites.bats	health runner Python tests pass (ops/projects/health/test_health.py)	Runs the complete health Python unit suite through Bats.
 update-all-apply-steps.bats	--allow-dirty commits only the lock and leaves other changes alone	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	--force turns a hand-edited managed file into a warning and overwrites it	Exercises an updater transaction with a writable repository and isolated tools.
+update-all-apply.bats	sys-update: a file of yours that you named is replaced, and only that one with --force	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply-steps.bats	Brave metadata failure stops before configuration is applied	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply-steps.bats	Brave updates are committed with the flake lock and the next run stays clean	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-rollback.bats	F-01: rolling back a failed run does not claim a restore of a file it kept	Exercises an updater transaction with a writable repository and isolated tools.

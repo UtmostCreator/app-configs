@@ -95,12 +95,12 @@ fixture() {
   # What `nix build --print-out-paths` yields: the conflict check needs a real
   # activation package with a home-path (an empty answer is an error).
   export STUB_HM_OUT="$BATS_TEST_TMPDIR/hm-out-default"
-  mkdir -p "$STUB_HM_OUT/home-path/bin"
+  mkdir -p "$STUB_HM_OUT/home-path/bin" "$STUB_HM_OUT/home-files"
 
   # A previous Home Manager generation, so the rollback handle has something
   # real to point at.
   GEN_DIR="$BATS_TEST_TMPDIR/hm-generation-1"
-  mkdir -p "$GEN_DIR"
+  mkdir -p "$GEN_DIR/home-files"
   cat > "$GEN_DIR/activate" <<'ACT'
 #!/usr/bin/env bash
 printf 'activate %s
@@ -189,7 +189,7 @@ case "$tool \$*" in
                           fi ;;
   "chezmoi diff"*)        echo "diff --git a/.thing b/.thing" ;;
   # Known, and nothing to say.
-  "chezmoi verify"|"chezmoi "*source-path*|"chezmoi target-path"*|"nix profile "*|"nix eval "*|"nix config show "*|"nix store info "*) ;;
+  "chezmoi verify"|"chezmoi "*source-path*|"chezmoi target-path"*|"chezmoi state "*|"nix profile "*|"nix eval "*|"nix config show "*|"nix store info "*) ;;
   "mise ls "*|"mise upgrade"|"home-manager --version"|"lefthook "*) ;;
   # A misspelt or new call must not look like a success.
   *)                      echo "$tool: the fixture has no answer for: \$*" >&2; exit 97 ;;
@@ -229,6 +229,8 @@ while (($#)); do
     --realise) target="$2"; shift ;;
     --add-root) root="$2"; shift ;;
     -q) exit 0 ;;
+    # On macOS the version of Home Manager is one part of the system.
+    -qR) ln -sfn "$2" "$BATS_TEST_TMPDIR/x-home-manager-generation"; echo "$BATS_TEST_TMPDIR/x-home-manager-generation"; exit 0 ;;
   esac
   shift
 done

@@ -154,10 +154,11 @@ _sd_classify_files() {
 # _sd_classify_chezmoi CONFLICTS < `chezmoi status` output. Columns X (the destination
 # changed since chezmoi last wrote it) and Y (what an apply would do):
 #   X blank, Y A / M / D   add / change / remove
+#   X blank, Y M / D       conflict when CONFLICTS lists it: chezmoi never wrote it
 #   X blank, Y R           change (a script runs)
 #   X set, Y blank         keep (a local edit only; an apply leaves it)
 #   X set, Y set           conflict when CONFLICTS lists it (an apply without
-#                          --force stops), else change (a modify_ script merges
+#                          --replace stops), else change (a modify_ script merges
 #                          the live file)
 # CONFLICTS: one target per line, from chezmoi_collect_conflicts, so this
 # preview and the update itself use the same rule.
@@ -170,14 +171,15 @@ _sd_classify_chezmoi() {
       x = substr($0, 1, 1); y = substr($0, 2, 1); p = substr($0, 4)
       stop = (p in stops)
       gsub(/\t/, "\\t", p)
-      if (x == " ") {
+      if (x == " " && stop) print "chezmoi", p, "conflict", "a file of yours is in the way; sys-update stops until you name it with --replace", "", "", "", "false"
+      else if (x == " ") {
         if (y == "A") print "chezmoi", p, "add", "chezmoi apply creates it", "", "", "", "true"
         else if (y == "M") print "chezmoi", p, "change", "chezmoi apply updates it", "", "", "", "true"
         else if (y == "D") print "chezmoi", p, "remove", "chezmoi apply removes it", "", "", "", "true"
         else if (y == "R") print "chezmoi", p, "change", "chezmoi apply runs the script", "", "", "", "true"
       } else if (y == " ") keep++
       else if (!stop) print "chezmoi", p, "change", "chezmoi apply merges it and keeps your edits", "", "", "", "true"
-      else print "chezmoi", p, "conflict", "chezmoi apply stops: edited here and in the repo (--force overwrites the local edit)", "", "", "", "false"
+      else print "chezmoi", p, "conflict", "chezmoi apply stops: edited here and in the repo (--replace=PATH lets the repo version win)", "", "", "", "false"
     }
     END { printf "%d\n", keep > "/dev/stderr" }
   '

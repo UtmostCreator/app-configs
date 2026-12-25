@@ -106,25 +106,6 @@ let
     };
   };
 
-  # These units used to be hand-made files in ~/.config/systemd/user. Let Home
-  # Manager replace them instead of aborting activation on "file in the way".
-  takeOver =
-    lib.genAttrs
-      (lib.concatMap
-        (n: [
-          "systemd/user/${n}.service"
-          "systemd/user/${n}.timer"
-          "systemd/user/timers.target.wants/${n}.timer"
-        ])
-        [
-          "claude-auto-update"
-          "codex-auto-update"
-        ]
-      )
-      (_: {
-        force = true;
-      });
-
   # claude-remote-control@.service is a hand-installed template (not managed
   # here) with Restart=always, RestartSec=10s and no start limit. When a
   # project's session could not start it looped every 10s, thousands of times.
@@ -160,5 +141,5 @@ in
 lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
   home.packages = [ aiAuthStatus ];
   systemd.user = lib.mkMerge (updaters ++ [ authCheck ]);
-  xdg.configFile = takeOver // remoteControlBackoff // agentMemoryLimits;
+  xdg.configFile = remoteControlBackoff // agentMemoryLimits;
 }

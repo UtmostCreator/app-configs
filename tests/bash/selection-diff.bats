@@ -438,7 +438,7 @@ SH
     [[ "$output" == *"--selection-diff"* && "$output" == *"--json"* ]]
     printf '%s\n' "$output" | grep -Eq '^ *10 +changes pending'
     printf '%s\n' "$output" | grep -Eq '^ *11 +action required'
-    head -n 80 "$REPO_ROOT/ops/update-all.sh" | grep -Eq '^# +10 +changes pending'
+    head -n 90 "$REPO_ROOT/ops/update-all.sh" | grep -Eq '^# +10 +changes pending'
 }
 
 # ── read-only, lock-free, prompt-free ───────────────────────────────────────

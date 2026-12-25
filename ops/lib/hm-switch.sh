@@ -2,10 +2,13 @@
 # shellcheck shell=bash
 # The one way this repo switches Home Manager. Sourced by update-all.sh,
 # install.sh and mise.toml, so they cannot drift apart again (only update-all.sh used to check for profile conflicts,
-# and several callers lacked -b).
+# and callers treated a file in the way differently).
 #
 #   hm_check_conflicts FLAKE_DIR PROFILE   0 clean, 1 conflicts, 2 cannot check
-#   hm_switch_raw FLAKE_DIR PROFILE        the switch itself (-b hm-bak)
+#   hm_collect_yours GENERATION            sets HM_YOURS: files of yours in its way (yours.sh)
+#   hm_with_files GENERATION COMMAND...    moves the ones you named to <file>.hm-bak, runs
+#                                          the command, and puts them back when it fails
+#   hm_switch_raw FLAKE_DIR PROFILE GENERATION   the switch itself, by hm_with_files
 #   hm_ready FLAKE_DIR PROFILE             can hm_switch start? changes nothing
 #   hm_switch FLAKE_DIR PROFILE            the same check, then switch
 #   hm_attr PROFILE                        the flake output for a host profile
@@ -30,6 +33,10 @@
 # installs it; with no home-manager on PATH the switch runs the repository's
 # locked Home Manager package.
 
+# shellcheck source=ops/lib/yours.sh
+source "${BASH_SOURCE[0]%/*}/yours.sh"
+# With one of these Home Manager moves or overwrites files without asking.
+unset HOME_MANAGER_BACKUP_EXT HOME_MANAGER_BACKUP_COMMAND HOME_MANAGER_BACKUP_OVERWRITE
 # shellcheck source=ops/lib/profile-conflicts.sh
 source "${BASH_SOURCE[0]%/*}/profile-conflicts.sh"
 # shellcheck source=ops/lib/selection.sh
@@ -77,10 +84,10 @@ hm_switch_describe() {
   # Display only: with no answer it names no attribute (#<unknown>) and fails;
   # hm_switch itself stops before any build or switch.
   attr="$(hm_attr "$2")" || {
-    printf 'home-manager switch -b %s --flake %s#<unknown>%s\n' "$HM_BACKUP_EXT" "$ref" "$(selection_args_text)"
+    printf 'home-manager switch --flake %s#<unknown>%s\n' "$ref" "$(selection_args_text)"
     return 1
   }
-  printf 'home-manager switch -b %s --flake %s#%s%s\n' "$HM_BACKUP_EXT" "$ref" "$attr" "$(selection_args_text)"
+  printf 'home-manager switch --flake %s#%s%s\n' "$ref" "$attr" "$(selection_args_text)"
 }
 
 # A missing manifest (or no way to run jq) is an error here, not "no conflicts": the plain
@@ -90,7 +97,7 @@ hm_switch_describe() {
 hm_check_conflicts() {
   local flake_dir="$1" profile="$2"
   local manifest="${HM_PROFILE_MANIFEST:-$HOME/.nix-profile/manifest.json}"
-  HM_CHECK_MSG=""; HM_CHECK_FIX=""; HM_CONFLICTS=()
+  HM_CHECK_MSG=""; HM_CHECK_FIX=""; HM_CONFLICTS=(); HM_GENERATION=""
 
   if [[ ! -e "$manifest" && ! -e "$(dirname "$manifest")" ]]; then
     return 0
@@ -135,6 +142,9 @@ hm_check_conflicts() {
     return 2
   fi
 
+  # shellcheck disable=SC2034 # read by hm_ready and hm_switch
+  HM_GENERATION="$out"
+
   if ! hm_collect_conflicts "$manifest" "$out/home-path"; then
     HM_CHECK_MSG="cannot check nix-profile conflicts: invalid or unreadable $manifest"
     HM_CHECK_FIX="nix profile list"
@@ -151,11 +161,78 @@ hm_check_conflicts() {
   return 0
 }
 
-# -b: a file Home Manager would clobber is moved to <file>.<ext> instead of
-# failing the switch. Home Manager aborts when that backup already exists, so
-# the failure message names the way out.
+# hm_build_generation FLAKE_DIR ATTR: sets HM_GENERATION, the built version, without the check above.
+hm_build_generation() {
+  selection_args || return 1
+  HM_GENERATION="$(nix build --no-link --print-out-paths "$(_hm_flake_ref "$1")#homeConfigurations.$2.activationPackage" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null | tail -n1)"
+  [[ -n "$HM_GENERATION" ]]
+}
+
+# hm_collect_yours GENERATION: sets HM_YOURS, what stands where a file of this version
+# must come and is not from Home Manager, and HM_IN_WAY, the same with the files that
+# chezmoi wrote and nobody edited (they moved to Home Manager in the repository).
+# Returns 1 when the version has no list of its files: then nothing is known.
+hm_collect_yours() {
+  local dir="$1/home-files" file target here link sum
+  HM_YOURS=(); HM_IN_WAY=()
+  [[ -d "$dir" ]] || return 1
+  # With the slash: home-files is a link to a folder.
+  while IFS= read -r -d '' file; do
+    target="${file#"$dir"}"
+    while [[ "$target" == /* ]]; do target="${target#/}"; done
+    here="$HOME/$target"
+    [[ -e "$here" || -L "$here" ]] || continue
+    link="$(readlink "$here" 2>/dev/null)" || link=""
+    [[ "$link" != */*-home-manager-files/* ]] || continue
+    [[ -L "$here" ]] || ! cmp -s -- "$file" "$here" || continue
+    # The activation merges what is in these two before it links them (default-apps.nix).
+    case "$target" in .config/mimeapps.list | .local/share/applications/mimeapps.list) [[ -L "$here" ]] || continue ;; esac
+    HM_IN_WAY+=("$target")
+    if [[ "${CHEZMOI_STATE_OURS:-1}" == 1 && -f "$here" && ! -L "$here" ]] && command -v chezmoi >/dev/null 2>&1; then
+      sum="$(chezmoi state get --bucket=entryState --key="$here" </dev/null 2>/dev/null | sed -n 's/.*"contentsSHA256": *"\([0-9a-f]*\)".*/\1/p')"
+      if [[ -n "$sum" ]] && { sha256sum "$here" 2>/dev/null || shasum -a 256 "$here"; } | grep -q "^$sum "; then continue; fi
+    fi
+    HM_YOURS+=("$target")
+  done < <(find "$dir/" \( -type f -o -type l \) -print0)
+}
+
+# hm_stop_at_yours GENERATION [COMMAND]: fails when a file of yours is in the way that you did
+# not name, and lists them, with the command that allows them.
+hm_stop_at_yours() {
+  hm_collect_yours "$1" || { printf >&2 'cannot read which files %s holds; nothing was switched\n' "$1"; return 1; }
+  yours_blocked ${HM_YOURS[@]+"${HM_YOURS[@]}"}
+  ((${#YOURS_BLOCKED[@]})) || return 0
+  printf >&2 'these files of yours are in the way of Home Manager; nothing was switched:\n'
+  # shellcheck disable=SC2088 # for a person to read
+  if [[ -n "${2:-}" ]]; then yours_say "$2" "${YOURS_BLOCKED[@]}" >&2; else printf >&2 '  ~/%s\n' "${YOURS_BLOCKED[@]}"; fi
+  return 1
+}
+
+# hm_with_files GENERATION COMMAND...: Home Manager stops at a file in its way, so a file
+# that appears after this check stays too.
+hm_with_files() {
+  local generation="$1" one to rc=0 i; shift
+  local from=() moved=()
+  hm_stop_at_yours "$generation" || return 1
+  for one in ${HM_IN_WAY[@]+"${HM_IN_WAY[@]}"}; do
+    to="$HOME/$one.$HM_BACKUP_EXT"; i=1
+    while [[ -e "$to" || -L "$to" ]]; do i=$((i + 1)); to="$HOME/$one.$HM_BACKUP_EXT.$i"; done
+    if ! mv -- "$HOME/$one" "$to"; then rc=1; break; fi
+    from+=("$HOME/$one"); moved+=("$to")
+    printf >&2 'moved your %s to %s\n' "$HOME/$one" "$to"
+  done
+  ((rc)) || "$@" || rc=$?
+  if ((rc)); then
+    # Back in place, unless the new version is already there.
+    for ((i = 0; i < ${#moved[@]}; i++)); do
+      [[ -e "${from[i]}" || -L "${from[i]}" ]] || mv -- "${moved[i]}" "${from[i]}" || printf >&2 'could not put back %s; it is %s\n' "${from[i]}" "${moved[i]}"
+    done
+  fi
+  return "$rc"
+}
+
 hm_switch_raw() {
-  local flake_dir="$1" profile="$2" rc=0 hm package_ref ref
+  local flake_dir="$1" profile="$2" hm package_ref ref
   ref="$(_hm_flake_ref "$flake_dir")"
   selection_args || return 1
   # HM_BIN: a binary hm_switch resolved before removing the profile element that
@@ -168,14 +245,7 @@ hm_switch_raw() {
     package_ref="path:$(selection_url_path "${flake_dir#path:}")#home-manager"
     hm=(nix run --no-update-lock-file --no-write-lock-file "$package_ref" --)
   fi
-  "${hm[@]}" switch -b "$HM_BACKUP_EXT" --flake "$ref#$profile" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} || rc=$?
-  if ((rc == 0)); then
-    return 0
-  fi
-  printf >&2 '%s\n' \
-    "home-manager switch failed. If it reports that a *.$HM_BACKUP_EXT file already exists," \
-    "Home Manager refuses to overwrite that earlier backup: move or delete it and re-run."
-  return "$rc"
+  hm_with_files "$3" "${hm[@]}" switch --flake "$ref#$profile" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
 }
 
 # True when every colliding element is the bootstrap "home-manager" (see the
@@ -194,9 +264,12 @@ hm_ready() {
   # The check builds the whole activation package: minutes on a first run.
   wait_run "checking nix-profile conflicts (builds the Home Manager configuration)" \
     "1-10 minutes on a first install, seconds when cached" hm_check_conflicts "$1" "$attr" || status=$?
-  if ((status == 1)) && _hm_only_bootstrap_conflicts; then return 0; fi
-  if ((status)); then
+  if ((status)) && ! { ((status == 1)) && _hm_only_bootstrap_conflicts; }; then
     printf >&2 '%s\n  Fix: %s\n' "$HM_CHECK_MSG" "$HM_CHECK_FIX"
+    return 1
+  fi
+  if { [[ -z "$HM_GENERATION" ]] && ! hm_build_generation "$1" "$attr"; } || ! hm_collect_yours "$HM_GENERATION"; then
+    printf >&2 'cannot tell which files of yours are in the way: the new version cannot be read\n'
     return 1
   fi
 }
@@ -221,5 +294,5 @@ hm_switch() {
     }
   fi
   wait_run "Home Manager switch (builds and activates; its progress is shown below)" \
-    "2-15 minutes on a first install, under a minute when nothing changed" hm_switch_raw "$1" "$attr"
+    "2-15 minutes on a first install, under a minute when nothing changed" hm_switch_raw "$1" "$attr" "$HM_GENERATION"
 }

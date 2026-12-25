@@ -64,7 +64,7 @@ These must be regular files. OpenClaw rejects a symlinked `tokenFile`.
 ### 3. Apply
 
 ```sh
-home-manager switch -b hm-bak --flake ~/Projects/app-configs/nix#linux-desktop
+home-manager switch --flake ~/Projects/app-configs/nix#linux-desktop
 systemctl --user status openclaw-gateway
 ```
 

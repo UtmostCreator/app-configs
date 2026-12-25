@@ -142,7 +142,7 @@ locations resolve to the intended document and media directories.
 home-manager generations
 dconf read /org/freedesktop/tracker/miner/files/index-recursive-directories
 dconf read /org/freedesktop/tracker/miner/files/index-single-directories
-home-manager switch -b hm-bak --flake ./nix#linux-desktop
+home-manager switch --flake ./nix#linux-desktop
 ```
 
 Save work before switching or restarting Vicinae. Launch a fresh app from
@@ -222,7 +222,7 @@ switching or rebuilding the database.
 From the repo root, on the existing standalone `linux-desktop` installation:
 
 ```bash
-home-manager switch -b hm-bak --flake ./nix#linux-desktop
+home-manager switch --flake ./nix#linux-desktop
 ```
 
 On an already installed Niri system with integrated Home Manager, run

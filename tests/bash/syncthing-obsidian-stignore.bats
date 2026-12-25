@@ -77,6 +77,24 @@ all_survive() {
   [ ! -e "$OTHER/.stignore" ]
 }
 
+@test "a .stignore of yours -> without --folder it stays and is named; with --folder a link and its rights stay" {
+  mkdir -p "$HOME/.config/syncthing"
+  printf '<configuration><folder id="a" path="%s"/><folder id="b" path="%s"/></configuration>\n' "$FOLDER" "$OTHER" >"$HOME/.config/syncthing/config.xml"
+  printf 'my-own-rule\n' >"$HOME/rules"; chmod 640 "$HOME/rules"
+  ln -s "$HOME/rules" "$FOLDER/.stignore"
+  run bash "$SCRIPT" --apply
+  [ "$status" -eq 0 ]
+  [ "$(cat "$HOME/rules")" = my-own-rule ]
+  [[ "$output" == *"left as it is"*"$FOLDER/.stignore"*"--apply --folder $FOLDER"* ]] || { echo "$output"; return 1; }
+  [ -f "$OTHER/.stignore" ]
+  run bash "$SCRIPT" --apply --folder "$FOLDER"
+  [ "$status" -eq 0 ]
+  [ -L "$FOLDER/.stignore" ]
+  [ "$(stat -c %a "$HOME/rules")" = 640 ]
+  grep -qx my-own-rule "$HOME/rules"
+  grep -q 'BEGIN app-configs' "$HOME/rules"
+}
+
 # Run the real sys-update apply path with Syncthing folders given as arguments.
 run_sys_update() {
   export SYS_UPDATE_STATE_DIR="$HOME/.local/state/sys-update"
@@ -114,7 +132,7 @@ run_sys_update() {
   done
   # PREPARE fails closed unless `nix build --print-out-paths` names a directory,
   # and ACTIVATE fails unless the switch leaves the profile on that directory.
-  mkdir -p "$BATS_TEST_TMPDIR/hm-out"
+  mkdir -p "$BATS_TEST_TMPDIR/hm-out/home-files"
   printf '#!/usr/bin/env bash\nln -sfn "%s" "%s/nix/profiles/home-manager"\nexit 0\n' \
     "$BATS_TEST_TMPDIR/hm-out" "$XDG_STATE_HOME" > "$STUBS/home-manager"
   cat > "$STUBS/nix" <<NIX

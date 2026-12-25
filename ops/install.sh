@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Idempotent installer for chezmoi, mise, Nix, Home Manager and Lefthook.
 # It asks before its first change, and again, with the changes shown, before it
-# replaces dotfiles and switches. --yes answers these two questions; without a
+# writes dotfiles and switches. --yes answers these two questions; without a
 # terminal it is needed. No check is skipped by it. First runs can also ask for
 # the host and the profile. On NixOS it uses the Nix of the system.
 #
@@ -17,7 +17,7 @@
 #   4b. install selection: a local selection file, --profile, or (on a TTY with
 #       no file) the profile and group prompts; always before chezmoi or a switch
 #   4c. build the new version and check it for package conflicts; nothing is switched yet
-#   5. chezmoi init + copy existing managed files and symlinks, the second question, chezmoi apply --force
+#   5. chezmoi init + copy existing managed files and symlinks, the second question, chezmoi apply
 #   6. home-manager switch  OR  darwin-rebuild switch  (per host)
 #   7. mise trust + mise install   (runtimes come from Nix on NixOS; near no-op)
 #   8. VS Code extensions (if code CLI is present)
@@ -29,6 +29,9 @@
 # Usage:
 #   bash ops/install.sh                 # install, with selection prompts if needed
 #   bash ops/install.sh --yes           # do not ask for approval (needed without a terminal)
+#   bash ops/install.sh --replace=~/.profile   # replace this file of yours; once for each
+#                                       # file. Without it the install stops at a file that
+#                                       # you wrote or edited, also with --yes. A copy is kept
 #   bash ops/install.sh --dry-run       # preview only, may use temp files and caches
 #   DRY_RUN=1 bash ops/install.sh       # same as --dry-run (DRY_RUN must be 0 or 1)
 #   HOST_PROFILE=linux-cli bash ops/install.sh
@@ -86,6 +89,7 @@ OPT_PROFILE_SET=0
 OPT_RECONFIGURE=0
 OPT_HOST=""
 OPT_HOST_SET=0
+OPT_REPLACE=()
 REPO_ROOT="$(CDPATH='' cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Arguments. sys-install passes "$@" through; before this parser existed,
@@ -94,6 +98,11 @@ while (($#)); do
   case "$1" in
     -n | --dry-run) DRY_RUN=1 ;;
     -y | --yes) ASSUME_YES=1 ;;
+    --replace=*) OPT_REPLACE+=("${1#--replace=}") ;;
+    --replace)
+      printf '[install:error] --replace needs a file, such as --replace=~/.profile (try --help)\n' >&2
+      exit 2
+      ;;
     --profile)
       if (($# < 2)); then
         printf '[install:error] --profile needs a profile name (try --help)\n' >&2
@@ -210,43 +219,59 @@ source "$REPO_ROOT/ops/lib/selection-facts.sh"
 # shellcheck source=ops/lib/selection-preview.sh
 source "$REPO_ROOT/ops/lib/selection-preview.sh"
 
-# show_replaced_files <snapshot dir>: name the files with your own content that
-# the forced apply replaces: edited since chezmoi wrote them, or never written
-# by chezmoi. Stops when one of them has no copy.
-show_replaced_files() {
-  local snapshot="$1" status line target pending="" links=() files=() i
-  # shellcheck disable=SC2034 # read by chezmoi_collect_conflicts
-  local CHEZMOI_SOURCE_ARGS=(--source="$REPO_ROOT")
-  status="$(chezmoi --source="$REPO_ROOT" status)" \
+for one in ${OPT_REPLACE[@]+"${OPT_REPLACE[@]}"}; do
+  yours_allow "$one" || { printf '[install:error] --replace=%s is not a file in your home; example: --replace=~/.profile\n' "$one" >&2; exit 2; }
+done
+
+# collect_yours: every file of yours that the dotfiles or Home Manager would replace,
+# in CHEZMOI_CONFLICTS and HM_YOURS.
+collect_yours() {
+  local status target kept=()
+  status="$(chezmoi --source="$REPO_ROOT" status --no-tty)" \
     || fail "chezmoi status failed, so the files to replace are unknown; none was replaced"
-  while IFS= read -r line; do
-    target="${line:3}"
-    # " D": the repository has nothing for this computer, so apply deletes it.
-    # Before this repository's first install, what chezmoi wrote came from
-    # another repository, so it is yours too.
-    if [[ "$line" == " M "* || "$line" == " D "* ]] \
-      && [[ ! -e "$(install_record_path)" || -z "$(chezmoi --source="$REPO_ROOT" state get --bucket=entryState --key="$HOME/$target" </dev/null 2>/dev/null)" ]]; then
-      line="M${line:1}"
-    fi
-    # A link to a file that chezmoi merges into: the text stays, the link does not.
-    if [[ -L "$HOME/$target" && "${line:0:1}" != " " && "${line:1:1}" != " " ]]; then
-      links+=("$target")
-      continue
-    fi
-    pending+="$line"$'\n'
-  done <<<"$status"
-  chezmoi_collect_conflicts "$pending"
-  for target in ${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"} ${links[@]+"${links[@]}"}; do
-    [[ -f "$HOME/$target" || -L "$HOME/$target" ]] || continue
+  CHEZMOI_SOURCE_ARGS=(--source="$REPO_ROOT")
+  # Before this repository's first install, what chezmoi wrote came from another one.
+  chezmoi_state_read
+  chezmoi_collect_conflicts "$status"
+  # You deleted it: nothing to replace, and an install writes it again.
+  DELETED=()
+  for target in ${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"}; do
+    if [[ -e "$HOME/$target" || -L "$HOME/$target" ]]; then kept+=("$target"); else DELETED+=("$HOME/$target"); fi
+  done
+  CHEZMOI_CONFLICTS=(${kept[@]+"${kept[@]}"})
+  HM_YOURS=()
+  if [[ -n "$NEW_HOME" ]]; then
+    hm_collect_yours "$NEW_HOME" || fail "cannot read which files the new version holds; no dotfile was changed"
+  fi
+}
+
+# stop_at_yours: a y at the question or --yes does not cover a file of yours; its name does.
+stop_at_yours() {
+  local one all=()
+  for one in ${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"} ${HM_YOURS[@]+"${HM_YOURS[@]}"}; do
+    _yours_in "$one" ${all[@]+"${all[@]}"} || all+=("$one")
+  done
+  yours_blocked ${all[@]+"${all[@]}"}
+  if ((${#YOURS_BLOCKED[@]})); then
+    if [[ "$DRY_RUN" == 1 ]]; then warn "these files of yours are in the way (${#YOURS_BLOCKED[@]}); the install will stop at them:"
+    else printf '[install:error] these files of yours are in the way (%s); no dotfile was changed and nothing was switched\n' "${#YOURS_BLOCKED[@]}" >&2; fi
+    yours_say "sys-install$( ((!ASSUME_YES)) || echo ' --yes')" "${YOURS_BLOCKED[@]}" >&2
+    [[ "$DRY_RUN" == 1 ]] || exit 1
+  fi
+  chezmoi_yours_unknown "$NEW_HOME" ${all[@]+"${all[@]}"}
+  ((${#YOURS_UNUSED[@]} == 0)) || fail "--replace: not a file of yours that the install would replace: ${YOURS_UNUSED[*]}. No dotfile was changed"
+}
+
+# check_copies SNAPSHOT: each file that you named has a copy, before it is replaced.
+check_copies() {
+  local snapshot="$1" target
+  for target in ${CHEZMOI_CONFLICTS[@]+"${CHEZMOI_CONFLICTS[@]}"}; do
+    if _yours_in "$target" ${CHEZMOI_RIGHTS[@]+"${CHEZMOI_RIGHTS[@]}"}; then continue; fi
     # A linked folder: the snapshot holds the files in it, not the link.
     [[ -n "$snapshot" && ( -L "$snapshot/$target" || ( -e "$snapshot/$target" && ! -L "$HOME/$target" ) ) ]] \
       || fail "no copy of ~/$target was made; no dotfile was replaced"
-    files+=("$target")
   done
-  (( ${#files[@]} )) || return 0
-  warn "these files of yours will be replaced (${#files[@]}); copies are in $snapshot"
-  for ((i = 0; i < ${#files[@]} && i < 10; i++)); do printf '    ~/%s\n' "${files[i]}" >&2; done
-  ((${#files[@]} <= 10)) || printf '    and %d more\n' "$((${#files[@]} - 10))" >&2
+  ((${#CHEZMOI_CONFLICTS[@]} == 0)) || warn "replacing ${#CHEZMOI_CONFLICTS[@]} files of yours, as you asked; copies are in $snapshot"
 }
 
 # approve QUESTION: a change needs a y at the terminal, or --yes.
@@ -680,6 +705,15 @@ RUN_EXPECT="1-30 minutes on a first install, seconds when cached" run nix build 
 if [[ "$HOST_PROFILE" != macos && "$DRY_RUN" != 1 ]]; then
   hm_ready "$REPO_ROOT/nix" "$HOST_PROFILE" || fail "the switch would fail (see above); no dotfile was changed"
 fi
+# The version to switch to, for the files it brings. A preview has not built it.
+NEW_HOME=""
+if [[ "$DRY_RUN" != 1 ]]; then
+  if [[ "$HOST_PROFILE" == macos ]]; then
+    NEW_HOME="$(nix build --no-link --print-out-paths "$(_hm_flake_ref "$REPO_ROOT/nix")#$build_target" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} | tail -n1)" \
+      && NEW_HOME="$(nix-store -qR "$NEW_HOME" | grep -- '-home-manager-generation$' | tail -n1)" && [[ -n "$NEW_HOME" ]] \
+      || fail "cannot find the Home Manager part of the new version; no dotfile was changed"
+  else NEW_HOME="$HM_GENERATION"; fi
+fi
 
 # ── 5. chezmoi ──────────────────────────────────────────────────────────────
 step "chezmoi (init + snapshot + apply)"
@@ -691,10 +725,15 @@ step "chezmoi (init + snapshot + apply)"
 [[ ! -e "$REPO_ROOT/.git" ]] || run chezmoi init --source="$REPO_ROOT"
 if [[ "$DRY_RUN" == 1 ]]; then
   run sh -c 'chezmoi --source="$1" diff || true' sh "$REPO_ROOT"
-  log "would: snapshot \$HOME then chezmoi apply --force"
+  # Before the first `chezmoi init` it cannot say which files it would write.
+  if have nix && have chezmoi && chezmoi --source="$REPO_ROOT" status --no-tty >/dev/null 2>&1; then collect_yours; stop_at_yours
+  else log "not known in this preview: files of yours in the way. The install names them and stops before it replaces one"; fi
+  log "would: snapshot \$HOME then chezmoi apply"
 else
   [[ -x "$REPO_ROOT/ops/snapshot-home.sh" ]] \
     || fail "ops/snapshot-home.sh missing or not executable"
+  collect_yours
+  stop_at_yours
   # snapshot-home.sh runs `chezmoi managed` itself, so give it a chezmoi that
   # always carries --source. The shim text is constant; the paths travel in
   # the environment, never inside the script.
@@ -707,14 +746,22 @@ else
   snapshot_dir="$(INSTALL_REAL_CHEZMOI="$(command -v chezmoi)" INSTALL_REPO_ROOT="$REPO_ROOT" PATH="$chezmoi_shim:$PATH" \
     bash "$REPO_ROOT/ops/snapshot-home.sh" --print-dir)" \
     || fail "ops/snapshot-home.sh failed, so there is no copy of your dotfiles; none was replaced"
-  show_replaced_files "$snapshot_dir"
+  check_copies "$snapshot_dir"
   if [[ "$ASSUME_YES" != 1 ]]; then
     run chezmoi --source="$REPO_ROOT" diff
     approve "Write these dotfiles and switch to the new version?" \
       || fail "not approved; no dotfile was changed and nothing was switched. The tools installed above stay"
   fi
-  # --force: approved above, or by --yes. The snapshot is the way back.
-  run chezmoi --source="$REPO_ROOT" apply --force
+  # Again: the question can wait for hours. After this chezmoi itself stops at a file that
+  # was edited since it wrote it.
+  collect_yours
+  stop_at_yours
+  check_copies "$snapshot_dir"
+  # --force only for the files that you named, and for those you had deleted.
+  chezmoi_apply_named || fail "a file that you named could not be written; nothing was switched"
+  ((${#DELETED[@]} == 0)) || run chezmoi --source="$REPO_ROOT" apply --no-tty --force --parent-dirs -- "${DELETED[@]}"
+  run chezmoi --source="$REPO_ROOT" apply --no-tty
+  chezmoi_state_mark || warn "could not write $(install_record_path).dotfiles"
 fi
 
 # ── 6. Home Manager / nix-darwin ────────────────────────────────────────────
@@ -728,16 +775,18 @@ if [[ "$HOST_PROFILE" == "macos" ]]; then
   # The selection directory is made absolute here, before sudo changes HOME
   # (ops/lib/selection.sh); the override goes after `--` for darwin-rebuild.
   selection_args || fail "the saved choice of groups cannot be read: $SELECTION_DIR/selection.toml"
+  with=()
+  [[ "$DRY_RUN" == 1 ]] || with=(hm_with_files "$NEW_HOME")
   if have darwin-rebuild; then
-    RUN_EXPECT="2-15 minutes on a first install" run sudo darwin-rebuild switch --flake "$REPO_ROOT/nix#macos" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
+    RUN_EXPECT="2-15 minutes on a first install" run ${with[@]+"${with[@]}"} sudo darwin-rebuild switch --flake "$REPO_ROOT/nix#macos" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
   else
-    RUN_EXPECT="5-30 minutes on a first install (builds darwin-rebuild, then the system)" run sudo nix --extra-experimental-features 'nix-command flakes' run "$REPO_ROOT/nix#darwin-rebuild" -- switch --flake "$REPO_ROOT/nix#macos" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
+    RUN_EXPECT="5-30 minutes on a first install (builds darwin-rebuild, then the system)" run ${with[@]+"${with[@]}"} sudo nix --extra-experimental-features 'nix-command flakes' run "$REPO_ROOT/nix#darwin-rebuild" -- switch --flake "$REPO_ROOT/nix#macos" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
   fi
 else
   if [[ "$DRY_RUN" == 1 ]]; then
     run "$(hm_switch_describe "$REPO_ROOT/nix" "$HOST_PROFILE")"
   else
-    # Conflict check, then `home-manager switch -b hm-bak` (ops/lib/hm-switch.sh).
+    # Conflict check, then `home-manager switch` (ops/lib/hm-switch.sh).
     log "+ $(hm_switch_describe "$REPO_ROOT/nix" "$HOST_PROFILE")"
     # The switch's own exit code is kept, like run() does for the other steps.
     hm_rc=0
@@ -762,6 +811,8 @@ if [[ "$DRY_RUN" != 1 ]]; then
   else
     warn "applied-state record not written: no Home Manager profile found"
   fi
+  # The record says it now.
+  [[ ! -s "$(install_record_path)" ]] || rm -f "$(install_record_path).dotfiles"
 fi
 
 # ── 7. mise ─────────────────────────────────────────────────────────────────

@@ -7,7 +7,7 @@ platforms: [cross]
 domain: governance
 areas: [commands, mise, shell, naming]
 permits: [preview-by-default, typing-aliases, compatibility-names]
-forbids: [second-task-runner, short-names-for-destructive-commands, renaming-widely-used-commands]
+forbids: [second-task-runner, short-names-for-destructive-commands, overwriting-user-files-with-yes, renaming-widely-used-commands]
 amends: []
 supersedes: []
 superseded_by: []
@@ -43,7 +43,7 @@ Behaviour in the source on 2026-12-22:
 | `sys-update` | Applies after a prompt | Reports; `--apply` changes |
 | `sys-cleanup` | Applies after a prompt | Reports; `--apply` changes |
 | `sys-cleanup --gc` | Asks, then removes aged generations | Refused with exit 2 |
-| `sys-install` | Applies after two prompts | Builds the system |
+| `sys-install` | Applies after two prompts; without a terminal it needs `--yes` | Builds the system |
 | any of the first two with `--dry-run` | Reports | Reports |
 
 The mise tasks that repeated these commands are gone. Each `sys-*` command is one script in `home/dot_local/bin`, the same in fish, zsh and bash.
@@ -59,6 +59,12 @@ On 2026-12-22 the owner pasted a review as their answer. It says "I would approv
 The owner was then asked directly whether that was their yes. The answer they sent says: "Yes, I explicitly confirm approval for adding `--dry-run`, removing duplicate command names and removing `cleanup:gc`". It also says: "Show me the eight ADR-0074 naming rules before treating them as fully approved."
 
 After seeing them, the owner answered: "All eight are sensible", with two additions, now in rules 3 and 5, and "No further command renaming is necessary."
+
+On 2026-12-25 the owner set what an approval covers:
+
+> Interactive installation previews changes and requires confirmation. Non-interactive installation requires explicit --yes. Neither mode authorises overwriting conflicting user-owned files.
+
+And: "`--yes` authorises the ordinary installation workflow, not overwriting user-authored or locally modified files. Conflicting paths must be named and explicitly authorised. Apply this consistently across installation, updating, rollback and system setup. A backup does not constitute permission to overwrite." The option for it is `--replace=PATH`, once for each file; the option name is the agent's choice.
 
 The owner had also asked to "possibly start command imolementation changes where we identified stronger command stack list and names". That starts the work. It does not answer the open questions below.
 
@@ -78,7 +84,7 @@ The owner had also asked to "possibly start command imolementation changes where
    The first two rows never change managed files, settings or the repository.
 
 4. **Preview by default.** A new command without an acting verb only reports. `--apply` or `:apply` makes the change.
-5. **Prompts.** `--apply` asks once and shows the target. (Existing gap: `sys-update --apply` on `linux-niri` asks nothing. [T-0088](../../work/active/T-0088-output-standard/ticket.md#order-of-work), group 7, decides.) `--yes` skips the question, and the description says "no prompt". It never skips a safety check and never means `--apply`.
+5. **Prompts.** `--apply` asks once and shows the target. (Existing gap: `sys-update --apply` on `linux-niri` asks nothing. [T-0088](../../work/active/T-0088-output-standard/ticket.md#order-of-work), group 7, decides.) `--yes` skips the question, and the description says "no prompt". It never skips a safety check, never means `--apply`, and never covers a file that you wrote or changed. Such a file is replaced only when it is named with `--replace=PATH`.
 6. **Help.** A new command with options accepts `--help` and rejects unknown flags. Help gives the purpose, the default mode, one example and the undo command.
 7. **One full name.** Docs, tests and scripts use it. Short aliases are for typing and only for frequent, safe actions. Never shorten a destructive command.
 8. **Check for a clash first.** Run `type -a NAME` on each platform before adding a name.

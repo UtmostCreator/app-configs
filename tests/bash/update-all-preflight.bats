@@ -188,21 +188,21 @@ STUB
 @test "a hand-edited plain managed file is reported as a conflict" {
   export CHEZMOI_STATUS='MM .gitconfig'
   run bash "$FAKE/ops/update-all.sh"
-  [[ "$output" == *"1 edited or deleted since chezmoi wrote them: .gitconfig"* ]]
+  [[ "$output" == *"1 of yours, edited, deleted or never written by chezmoi: .gitconfig"* ]]
 }
 
 @test "a modify_ target is not a conflict: chezmoi merges it without prompting" {
   export CHEZMOI_STATUS='MM .claude/settings.json'
   export CHEZMOI_MODIFY_TARGETS='.claude/settings.json'
   run bash "$FAKE/ops/update-all.sh"
-  [[ "$output" != *"edited or deleted since chezmoi wrote them"* ]]
+  [[ "$output" != *"of yours, edited, deleted"* ]]
   [[ "$output" == *"managed files"*"no conflicting local edits"* ]]
 }
 
 @test "a managed file deleted by hand is a conflict: chezmoi apply would stop there" {
   export CHEZMOI_STATUS='DA .gitconfig'
   run bash "$FAKE/ops/update-all.sh"
-  [[ "$output" == *"1 edited or deleted since chezmoi wrote them: .gitconfig"* ]]
+  [[ "$output" == *"1 of yours, edited, deleted or never written by chezmoi: .gitconfig"* ]]
 }
 
 # On macOS chezmoi manages files under "Library/Application Support".
@@ -226,8 +226,8 @@ STUB
   export CHEZMOI_STATUS=$'MM .claude/settings.json\nMM .gitconfig\nMM .config/Code/User/settings.json'
   export CHEZMOI_MODIFY_TARGETS='.claude/settings.json .config/Code/User/settings.json'
   run bash "$FAKE/ops/update-all.sh"
-  [[ "$output" == *"1 edited or deleted since chezmoi wrote them: .gitconfig"* ]]
-  [[ "$output" != *"wrote them: .claude"* ]]
+  [[ "$output" == *"1 of yours, edited, deleted or never written by chezmoi: .gitconfig"* ]]
+  [[ "$output" != *"by chezmoi: .claude"* ]]
   [[ "$output" != *"Code/User/settings.json"*"edited"* ]]
 }
 
@@ -414,7 +414,7 @@ host_file_fixture() { # host_file_fixture <value> <hostProfile-line> <gui-line>
   run env BASH_ENV="$BATS_TEST_TMPDIR/old-bash" bash "$FAKE/ops/update-all.sh" --allow-dirty
   [ "$status" -eq 1 ]
   [[ "$output" == *"nix/extra.nix"* ]]
-  [[ "$output" == *"1 edited or deleted since chezmoi wrote them: folder/file name"* ]]
+  [[ "$output" == *"1 of yours, edited, deleted or never written by chezmoi: folder/file name"* ]]
 }
 
 # system_of <YYYYMMDD in the running version> <lock date>

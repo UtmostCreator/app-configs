@@ -2,7 +2,7 @@
 # bats file_tags=component:install,risk:critical
 # ops/lib/hm-switch.sh: the one shared Home Manager switch. Every caller
 # (update-all, install, sync:apply) goes
-# through it, so the conflict check and -b hm-bak cannot be skipped by one.
+# through it, so the conflict check and the rule for files of yours cannot be skipped by one.
 
 bats_require_minimum_version 1.5.0
 
@@ -18,7 +18,7 @@ setup() {
     export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/no-selection"
     export CALLS="$BATS_TEST_TMPDIR/calls"
     STUBS="$BATS_TEST_TMPDIR/bin"
-    mkdir -p "$HOME/.nix-profile" "$STUBS" "$BATS_TEST_TMPDIR/out/home-path/bin"
+    mkdir -p "$HOME/.nix-profile" "$STUBS" "$BATS_TEST_TMPDIR/out/home-path/bin" "$BATS_TEST_TMPDIR/out/home-files"
     : >"$CALLS"
     printf '#!/usr/bin/env bash\nprintf "nix %%s\\n" "$*" >> "$CALLS"\nprintf "%%s\\n" "$BATS_TEST_TMPDIR/out"\n' >"$STUBS/nix"
     printf '#!/usr/bin/env bash\nprintf "home-manager %%s\\n" "$*" >> "$CALLS"\nexit "${FAIL_SWITCH:-0}"\n' >"$STUBS/home-manager"
@@ -112,7 +112,7 @@ STUB
     run hm_switch /repo/nix linux-desktop
     echo "$output"
     [ "$status" -eq 0 ]
-    grep -qx 'home-manager switch -b hm-bak --flake /repo/nix#linux-desktop' "$CALLS"
+    grep -qx 'home-manager switch --flake /repo/nix#linux-desktop' "$CALLS"
 }
 
 @test "a colliding package in a nix-env profile stops before the switch, naming the fix" {
@@ -147,24 +147,75 @@ STUB
     refute_grep '^home-manager' "$CALLS"
 }
 
-@test "a failed switch explains the existing .hm-bak abort" {
-    FAIL_SWITCH=1 run hm_switch_raw /repo/nix linux-desktop
-    [ "$status" -eq 1 ]
-    [[ "$output" == *".hm-bak file already exists"* ]]
+# yours: a file of yours where the new version has its own.
+yours() {
+    mkdir -p "$BATS_TEST_TMPDIR/out/home-files/.config" "$HOME/.config"
+    echo new >"$BATS_TEST_TMPDIR/out/home-files/.config/a b"
+    echo mine >"$HOME/.config/a b"
 }
 
-@test "no script, mise task or guide runs a bare 'home-manager switch --flake'" {
+@test "a file of yours in the way of Home Manager -> no switch, until you name it; then it is kept beside it" {
+    yours
+    echo earlier >"$HOME/.config/a b.hm-bak"
+    run hm_switch /repo/nix linux-desktop
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"files of yours are in the way"*"~/.config/a b"* ]] || { echo "$output"; return 1; }
+    refute_grep '^home-manager' "$CALLS"
+    [ "$(cat "$HOME/.config/a b")" = mine ]
+    # A folder above it, another file, or a setting of Home Manager is not its name.
+    yours_allow '~/.config'; yours_allow '~/.config/other'
+    HOME_MANAGER_BACKUP_EXT=x run hm_switch /repo/nix linux-desktop
+    [ "$status" -eq 1 ]
+    yours_allow '~/.config/a b'
+    run hm_switch /repo/nix linux-desktop
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ "$(cat "$HOME/.config/a b.hm-bak.2")" = mine ]
+    [ "$(cat "$HOME/.config/a b.hm-bak")" = earlier ]
+}
+
+@test "a switch that fails -> your file is back in its place" {
+    yours; yours_allow "$HOME/.config/a b"
+    FAIL_SWITCH=1 run hm_switch /repo/nix linux-desktop
+    [ "$status" -eq 1 ]
+    [ "$(cat "$HOME/.config/a b")" = mine ]
+    [ ! -e "$HOME/.config/a b.hm-bak" ]
+}
+
+@test "what Home Manager or chezmoi wrote and nobody edited, or what is the same, is not yours; a link of yours is" {
+    local new="$BATS_TEST_TMPDIR/out/home-files" f sum
+    mkdir -p "$new"
+    for f in same link linked chezmoi edited dangling; do echo new >"$new/$f"; done
+    echo new >"$HOME/same"; echo written >"$HOME/chezmoi"; echo changed >"$HOME/edited"
+    ln -s /nix/store/x-home-manager-files/link "$HOME/link"
+    ln -s "$new/same" "$HOME/linked"; ln -s "$BATS_TEST_TMPDIR/nowhere" "$HOME/dangling"
+    sum="$(sha256sum <"$HOME/chezmoi" | cut -d' ' -f1)"
+    printf '#!/bin/sh\nprintf "{\\n  \\"contentsSHA256\\": \\"%%s\\"\\n}\\n" %s\n' "$sum" >"$STUBS/chezmoi"; chmod +x "$STUBS/chezmoi"
+    hm_collect_yours "$BATS_TEST_TMPDIR/out"
+    [ "$(printf '%s\n' "${HM_YOURS[@]}" | sort | paste -sd' ')" = "dangling edited linked" ] || { printf '%s\n' "${HM_YOURS[@]}"; return 1; }
+    # Before the first install here, chezmoi wrote it from another repository: yours too.
+    CHEZMOI_STATE_OURS=0 hm_collect_yours "$BATS_TEST_TMPDIR/out"
+    [[ " ${HM_YOURS[*]} " == *" chezmoi "* ]]
+    # A version without a list of files: nothing is known, so nothing is allowed.
+    run hm_collect_yours "$BATS_TEST_TMPDIR/none"
+    [ "$status" -eq 1 ]
+}
+
+@test "--replace takes a file in your home, and nothing wider" {
+    local bad
+    for bad in '' / '~' '~/' "$HOME" "$HOME/" /etc/passwd .bashrc '~/../x' '~/a/../../x' '~/./a' '~//a'; do
+        run yours_allow "$bad"
+        [ "$status" -eq 1 ] || { echo "taken: $bad"; return 1; }
+    done
+    yours_allow '~/.bashrc'; yours_allow "$HOME/a b/"
+    [ "${YOURS_ALLOWED[*]}" = ".bashrc a b" ]
+}
+
+@test "no script, mise task, shell function or guide lets Home Manager move your files away without asking" {
     cd "$REPO_ROOT"
-    # Lines that apply a switch must carry -b hm-bak; --dry-run previews and
-    # prose that merely names the command are exempt.
-    run grep -nE 'home-manager switch.*--flake' \
-        ops/*.sh ops/lib/*.sh ops/unix/*.sh mise.toml \
-        nix/modules/home/scripts/*.sh
-    local found="$output"
-    run grep -rnE 'home-manager switch.*--flake' docs/getting-started docs/guides docs/platforms docs/reference README.md
-    output="$found"$'\n'"$output"
-    bad="$(printf '%s\n' "$output" | grep -v -e 'hm-bak' -e '--dry-run' -e 'hm-switch.sh' || true)"
-    [ -z "$bad" ] || { echo "$bad" >&2; return 1; }
+    # -b and the variable of the same meaning; ADR-0074.
+    run grep -rnE 'home-manager.* switch.* -b |HOME_MANAGER_BACKUP_(EXT|COMMAND)=|backupFileExtension|backupCommand' \
+        ops mise.toml home nix/modules nix/lib nix/hosts docs/getting-started docs/guides docs/platforms docs/reference README.md
+    [ -z "$output" ] || { echo "$output" >&2; return 1; }
 }
 
 # -- local install selection (T-0042): ops/lib/selection.sh is the one source --
@@ -240,22 +291,22 @@ mk_selection() {
     run hm_switch /repo/nix linux-desktop
     [ "$status" -eq 0 ]
     grep -q "^nix build --no-link --print-out-paths /repo/nix#homeConfigurations.linux-desktop.activationPackage --override-input selection path:$SEL\$" "$CALLS"
-    grep -qx "home-manager switch -b hm-bak --flake /repo/nix#linux-desktop --override-input selection path:$SEL" "$CALLS"
+    grep -qx "home-manager switch --flake /repo/nix#linux-desktop --override-input selection path:$SEL" "$CALLS"
 }
 
-@test "hm_switch: clean profile, no local selection -> the check build, then the switch with -b hm-bak, without an override" {
+@test "hm_switch: clean profile, no local selection -> the check build, then the switch, without an override" {
     export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/none"
     run hm_switch /repo/nix linux-desktop
     [ "$status" -eq 0 ]
     [ "$(cat "$CALLS")" = "nix build --no-link --print-out-paths /repo/nix#homeConfigurations.linux-desktop.activationPackage
-home-manager switch -b hm-bak --flake /repo/nix#linux-desktop" ]
-    [ "$(hm_switch_describe /repo/nix linux-desktop)" = 'home-manager switch -b hm-bak --flake /repo/nix#linux-desktop' ]
+home-manager switch --flake /repo/nix#linux-desktop" ]
+    [ "$(hm_switch_describe /repo/nix linux-desktop)" = 'home-manager switch --flake /repo/nix#linux-desktop' ]
 }
 
 @test "selection: the description shows the override" {
     mk_selection
     run hm_switch_describe /repo/nix wsl
-    [ "$output" = "home-manager switch -b hm-bak --flake /repo/nix#wsl --override-input selection path:$SEL" ]
+    [ "$output" = "home-manager switch --flake /repo/nix#wsl --override-input selection path:$SEL" ]
 }
 
 @test "selection: a selection that fails the pre-check build stops before the switch" {
@@ -275,12 +326,13 @@ home-manager switch -b hm-bak --flake /repo/nix#linux-desktop" ]
     export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/none"
     run "$BASH" -u -c "source '$REPO_ROOT/ops/lib/hm-switch.sh'; hm_switch_describe /repo/nix linux-cli"
     [ "$status" -eq 0 ]
-    [ "$output" = 'home-manager switch -b hm-bak --flake /repo/nix#linux-cli' ]
+    [ "$output" = 'home-manager switch --flake /repo/nix#linux-cli' ]
 }
 
 @test "selection: no prompt can run in hm-switch.sh, selection.sh, selection-facts.sh, selection-diff.sh, install-record.sh or selection-preview.sh" {
     run grep -nE '(^|[^[:alnum:]_])read[[:space:]]' "$REPO_ROOT/ops/lib/hm-switch.sh" "$REPO_ROOT/ops/lib/selection.sh" "$REPO_ROOT/ops/lib/selection-facts.sh" "$REPO_ROOT/ops/lib/selection-diff.sh" "$REPO_ROOT/ops/lib/install-record.sh" "$REPO_ROOT/ops/lib/selection-preview.sh"
-    [ "$status" -eq 1 ]
+    # Not a question: a comment, or the list of files that find gives.
+    [ -z "$(grep -vE ':[0-9]+:[[:space:]]*#|while IFS= read -r -d |printf .*cannot read which files' <<<"$output")" ] || { echo "$output"; return 1; }
 }
 
 @test "selection: a directory with a space, ?, # or % is percent-encoded in the URL and the printed form" {
@@ -303,8 +355,8 @@ home-manager switch -b hm-bak --flake /repo/nix#linux-desktop" ]
     echo "$output"
     [ "$status" -eq 0 ]
     [ "$(cat "$CALLS")" = "nix build --no-link --print-out-paths path:/my%20repo/nix#homeConfigurations.linux-desktop.activationPackage
-home-manager switch -b hm-bak --flake path:/my%20repo/nix#linux-desktop" ]
-    [ "$(hm_switch_describe "path:/my repo/nix" linux-desktop)" = 'home-manager switch -b hm-bak --flake path:/my%20repo/nix#linux-desktop' ]
+home-manager switch --flake path:/my%20repo/nix#linux-desktop" ]
+    [ "$(hm_switch_describe "path:/my repo/nix" linux-desktop)" = 'home-manager switch --flake path:/my%20repo/nix#linux-desktop' ]
 }
 
 # -- the wsl profile builds the wsl-nixos output on NixOS-WSL -----------------
@@ -314,22 +366,22 @@ home-manager switch -b hm-bak --flake path:/my%20repo/nix#linux-desktop" ]
     run hm_switch /repo/nix wsl
     [ "$status" -eq 0 ]
     grep -qx 'nix build --no-link --print-out-paths /repo/nix#homeConfigurations.wsl-nixos.activationPackage' "$CALLS"
-    grep -qx 'home-manager switch -b hm-bak --flake /repo/nix#wsl-nixos' "$CALLS"
-    [ "$(hm_switch_describe /repo/nix wsl)" = 'home-manager switch -b hm-bak --flake /repo/nix#wsl-nixos' ]
+    grep -qx 'home-manager switch --flake /repo/nix#wsl-nixos' "$CALLS"
+    [ "$(hm_switch_describe /repo/nix wsl)" = 'home-manager switch --flake /repo/nix#wsl-nixos' ]
 }
 
 @test "wsl without NixOS (Ubuntu-on-WSL) still builds and switches #wsl" {
     run hm_switch /repo/nix wsl
     [ "$status" -eq 0 ]
     grep -qx 'nix build --no-link --print-out-paths /repo/nix#homeConfigurations.wsl.activationPackage' "$CALLS"
-    grep -qx 'home-manager switch -b hm-bak --flake /repo/nix#wsl' "$CALLS"
+    grep -qx 'home-manager switch --flake /repo/nix#wsl' "$CALLS"
 }
 
 @test "NixOS does not change another profile's attribute" {
     : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
     run hm_switch /repo/nix linux-cli
     [ "$status" -eq 0 ]
-    grep -qx 'home-manager switch -b hm-bak --flake /repo/nix#linux-cli' "$CALLS"
+    grep -qx 'home-manager switch --flake /repo/nix#linux-cli' "$CALLS"
 }
 
 # -- one fail-closed resolver: no silent fallback to the plain profile name ----

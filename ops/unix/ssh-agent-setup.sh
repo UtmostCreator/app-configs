@@ -134,6 +134,20 @@ remove_block() {
     rm -f "$tmp" "$bak"
 }
 
+# block_is_there FILE: the marked block is in FILE already, so nothing is written. The new
+# block comes on standard input. One with other lines in it can be yours: it stays, with a word.
+block_is_there() {
+    local f="$1" have want
+    want="$(cat)"
+    grep -qF -e "$MARKER_BEGIN" -e "$MARKER_END" "$f" 2>/dev/null || return 1
+    strip_block "$f" >/dev/null \
+        || die "$f has missing, duplicate or nested app-configs ssh-agent markers; fix it by hand. $f was not changed."
+    have="$(awk -v b="$MARKER_BEGIN" -v e="$MARKER_END" '$0 == b { inb = 1 } inb { print } $0 == e { inb = 0 }' "$f")"
+    [ "$have" = "$want" ] \
+        || warn "the app-configs block in $f differs from ours, so it stays. To get ours: delete that block, then run this again."
+    return 0
+}
+
 # The installer owns only the marked block, never other lines. The directive
 # order matters: IgnoreUnknown must come before UseKeychain so non-Apple ssh
 # builds do not reject the unknown option.
@@ -144,21 +158,16 @@ ensure_macos_ssh_config() {
     if [ ! -f "$cfg" ]; then
         (umask 077; : > "$cfg")
     fi
-    remove_block "$cfg"
+    local block
+    block="$(printf '%s\n' "$MARKER_BEGIN" 'Host *' '    AddKeysToAgent yes' '    IgnoreUnknown UseKeychain' '    UseKeychain yes' "$MARKER_END")"
     # ssh keeps the first IgnoreUnknown it sees; one earlier than our block
     # that does not list UseKeychain would override ours.
     if grep -iE '^[[:space:]]*IgnoreUnknown[[:space:]]' "$cfg" | grep -viq 'UseKeychain'; then
         warn "$cfg has an IgnoreUnknown line without UseKeychain; ssh uses the first one, so add UseKeychain to it."
     fi
+    ! block_is_there "$cfg" <<<"$block" || return 0
     log "Writing managed 'Host *' Keychain block in ~/.ssh/config"
-    {
-        printf '\n%s\n' "$MARKER_BEGIN"
-        printf 'Host *\n'
-        printf '    AddKeysToAgent yes\n'
-        printf '    IgnoreUnknown UseKeychain\n'
-        printf '    UseKeychain yes\n'
-        printf '%s\n' "$MARKER_END"
-    } >> "$cfg"
+    printf '\n%s\n' "$block" >> "$cfg"
 }
 
 remove_macos_ssh_config_block() {
@@ -194,14 +203,23 @@ chezmoi_managed() {
     chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} source-path "$1" >/dev/null 2>&1
 }
 
+# put_loader SOURCE FILE: writes FILE. One that is there and differs can be yours: it stays.
+put_loader() {
+    if [ -e "$2" ] && ! cmp -s "$1" "$2"; then
+        warn "$2 differs from ours, so it stays. To get ours: move it away, then run this again."
+        return 0
+    fi
+    mkdir -p "$(dirname "$2")"
+    install -m 0644 "$1" "$2"
+    log "Installed snippet to $2"
+}
+
 install_posix_snippet() {
     local rc="$1"  # path to ~/.bashrc or ~/.zshrc
     if chezmoi_managed "$DEPLOY_DIR/ssh-agent.sh"; then
         log "$DEPLOY_DIR/ssh-agent.sh is managed by chezmoi; not copying it."
     else
-        mkdir -p "$DEPLOY_DIR"
-        install -m 0644 "$SNIPPET_SH" "$DEPLOY_DIR/ssh-agent.sh"
-        log "Installed snippet to $DEPLOY_DIR/ssh-agent.sh"
+        put_loader "$SNIPPET_SH" "$DEPLOY_DIR/ssh-agent.sh"
     fi
     if chezmoi_managed "$rc"; then
         log "$rc is managed by chezmoi and already sources the loader; not editing it."
@@ -209,12 +227,9 @@ install_posix_snippet() {
     fi
 
     touch "$rc"
-    if grep -qF "$MARKER_BEGIN" "$rc"; then
-        log "Source block already present in $rc; refreshing."
-    fi
-    remove_block "$rc"
-    {
-        printf '\n%s\n' "$MARKER_BEGIN"
+    local block
+    block="$(
+        printf '%s\n' "$MARKER_BEGIN"
         if [ -n "${APP_CONFIGS_SSH_KEYS:-}" ]; then
             printf 'export APP_CONFIGS_SSH_KEYS=%q\n' "$APP_CONFIGS_SSH_KEYS"
         fi
@@ -222,7 +237,9 @@ install_posix_snippet() {
         # shellcheck disable=SC2016
         printf '%s\n' '[ -f "$HOME/.config/app-configs/ssh-agent.sh" ] && . "$HOME/.config/app-configs/ssh-agent.sh"'
         printf '%s\n' "$MARKER_END"
-    } >> "$rc"
+    )"
+    ! block_is_there "$rc" <<<"$block" || return 0
+    printf '\n%s\n' "$block" >> "$rc"
     log "Wired $rc to source the snippet."
 }
 
@@ -262,9 +279,7 @@ install_fish_snippet() {
     if chezmoi_managed "$conf_d/ssh-agent.fish"; then
         log "$conf_d/ssh-agent.fish is managed by chezmoi; not overwriting it."
     else
-        mkdir -p "$conf_d"
-        install -m 0644 "$SNIPPET_FISH" "$conf_d/ssh-agent.fish"
-        log "Installed snippet to $conf_d/ssh-agent.fish"
+        put_loader "$SNIPPET_FISH" "$conf_d/ssh-agent.fish"
     fi
     if [[ "${APP_CONFIGS_SSH_KEYS:-}" =~ [^[:space:]] ]] && command -v fish >/dev/null 2>&1; then
         # The value travels as argv ($argv[1]) and is split on whitespace

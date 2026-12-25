@@ -239,6 +239,23 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     head -n 2 "$HOME/.ssh/config" | grep -q 'UseKeychain yes'
 }
 
+@test "a line of yours inside our block, or in our loader -> it stays, and you are told" {
+    chezmoi_manages no
+    stub_uname Darwin
+    clean_home
+    setup_run /bin/zsh
+    [ "$status" -eq 0 ]
+    sed -i 's/UseKeychain yes/UseKeychain no # mine/' "$HOME/.ssh/config"
+    sed -i "/^$END_M/i export MINE=1" "$HOME/.zshrc"
+    echo '# mine' >>"$HOME/.config/app-configs/ssh-agent.sh"
+    setup_run /bin/zsh
+    [ "$status" -eq 0 ]
+    grep -q '# mine' "$HOME/.ssh/config"
+    grep -q 'MINE=1' "$HOME/.zshrc"
+    grep -q '# mine' "$HOME/.config/app-configs/ssh-agent.sh"
+    [ "$(grep -c 'it stays' <<<"$output")" -eq 3 ] || { echo "$output"; return 1; }
+}
+
 @test "macOS: an existing config's mode is not changed by install" {
     chezmoi_manages no
     stub_uname Darwin

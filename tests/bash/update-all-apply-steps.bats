@@ -177,7 +177,7 @@ STUB
 
 @test "a nix-profile entry that collides with Home Manager stops before the switch" {
   pkg="$BATS_TEST_TMPDIR/parallel-pkg"; mkdir -p "$pkg/bin"; touch "$pkg/bin/parallel"
-  out="$BATS_TEST_TMPDIR/hm-out"; mkdir -p "$out/home-path/bin"; touch "$out/home-path/bin/parallel"
+  out="$BATS_TEST_TMPDIR/hm-out"; mkdir -p "$out/home-path/bin" "$out/home-files"; touch "$out/home-path/bin/parallel"
   cat > "$HOME/.nix-profile/manifest.json" <<JSON
 {"elements":{"parallel":{"active":true,"originalUrl":"flake:nixpkgs","storePaths":["$pkg"]},
              "home-manager-path":{"active":true,"storePaths":["/nix/store/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-home-manager-path"]}}}
@@ -192,9 +192,11 @@ JSON
 }
 
 # bats test_tags=default-run
-@test "home-manager switch backs up files it would clobber" {
+@test "home-manager switch is not allowed to move files of yours away" {
   default_run
-  grep -q '^home-manager switch .*-b hm-bak' "$STUB_LOG"
+  grep -q '^home-manager switch ' "$STUB_LOG"
+  run grep '^home-manager switch .* -b ' "$STUB_LOG"
+  [ "$status" -eq 1 ]
 }
 
 @test "a missing snapshot script stops the apply before anything runs" {

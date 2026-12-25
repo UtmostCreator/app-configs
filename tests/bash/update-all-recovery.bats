@@ -42,10 +42,10 @@ setup() {
   export STUB_LOG="$BATS_TEST_TMPDIR/calls.log"
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
   export STUB_HM_OUT="$BATS_TEST_TMPDIR/hm-out"
-  mkdir -p "$STUB_HM_OUT/home-path/bin" "$HOME/.local/state/nix/profiles" "$HOME/.nix-profile"
+  mkdir -p "$STUB_HM_OUT/home-path/bin" "$STUB_HM_OUT/home-files" "$HOME/.local/state/nix/profiles" "$HOME/.nix-profile"
 
   GEN_DIR="$BATS_TEST_TMPDIR/hm-generation-1"
-  mkdir -p "$GEN_DIR"
+  mkdir -p "$GEN_DIR/home-files"
   # like a real activate, it moves the profile back onto this generation
   printf '#!/usr/bin/env bash\nprintf "activate %%s\\n" "$*" >> "$STUB_LOG"\nln -sfn home-manager-1-link "%s/home-manager"\n' \
     "$HOME/.local/state/nix/profiles" > "$GEN_DIR/activate"

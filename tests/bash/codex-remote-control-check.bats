@@ -214,7 +214,7 @@ recent_full_check() {
     [ ! -s "$CALLS" ]
 }
 
-@test "nix: 10-minute calendar timer, --notify service, takeover, post-switch step" {
+@test "nix: 10-minute calendar timer, --notify service, post-switch step" {
     command -v nix >/dev/null || skip "nix not installed"
     command -v jq >/dev/null || skip "jq not installed"
     host="${CODEX_RC_HOST:-linux-desktop}"
@@ -223,7 +223,6 @@ recent_full_check() {
       exec = c.systemd.user.services.codex-remote-control.Service.ExecStart;
       killMode = c.systemd.user.services.codex-remote-control.Service.KillMode;
       wantedBy = c.systemd.user.services.codex-remote-control.Install.WantedBy;
-      force = c.xdg.configFile."systemd/user/codex-remote-control.service".force;
       after = c.home.activation.codexRemoteControl.after;
     }')"
     [ "$(jq -r .onCalendar <<<"$json")" = "*:0/10" ]
@@ -231,7 +230,6 @@ recent_full_check() {
     [[ "$(jq -r '.exec | if type == "array" then .[0] else . end' <<<"$json")" == */bin/codex-remote-control-check\ --notify ]]
     [ "$(jq -r .killMode <<<"$json")" = "process" ]
     [ "$(jq -r '.wantedBy[0]' <<<"$json")" = "default.target" ]
-    [ "$(jq -r .force <<<"$json")" = "true" ]
     [ "$(jq -r '.after[0]' <<<"$json")" = "reloadSystemd" ]
 }
 

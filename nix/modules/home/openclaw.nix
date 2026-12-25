@@ -80,6 +80,10 @@ in
   #
   # Personal Linux machines only.
   config = lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && config.myConfig.profile == "personal") {
+    # The module of OpenClaw lets Home Manager overwrite this file without asking. A file of
+    # yours there must be named first (ADR-0074).
+    home.file.".openclaw/openclaw.json".force = lib.mkForce false;
+
     programs.openclaw = {
       enable = true;
 

@@ -88,24 +88,7 @@ nix flake check ./nix --no-update-lock-file
 
 [tasks.apply]
 description = "Apply chezmoi changes only (no Nix/mise/lefthook side effects)"
-run = """
-set -e
-if ! command -v chezmoi >/dev/null 2>&1; then
-  echo 'missing: chezmoi (install via nix profile or ops/install.sh)'
-  exit 1
-fi
-chezmoi diff
-printf 'Apply chezmoi changes? [y/N] '
-read -r ans
-[ "$ans" = "y" ] || [ "$ans" = "Y" ] || { echo 'Aborted: nothing was changed.'; exit 1; }
-if [ -x ops/snapshot-home.sh ]; then
-  bash ops/snapshot-home.sh
-else
-  echo 'missing: ops/snapshot-home.sh'
-  exit 1
-fi
-chezmoi apply
-"""
+run = "bash ops/apply-dotfiles.sh"
 
 # ─── Sync semantics: default safe preview, explicit apply path ──────────────
 
@@ -197,18 +180,14 @@ for cmd in chezmoi mise lefthook; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "missing: $cmd"; exit 1; }
 done
 
-chezmoi diff
-printf 'Apply full sync on host=%s? [y/N] ' "$HOST"
-read -r ans
-[ "$ans" = "y" ] || [ "$ans" = "Y" ] || { echo 'Aborted: nothing was changed.'; exit 1; }
-
-if [ -x ops/snapshot-home.sh ]; then
-  bash ops/snapshot-home.sh
-else
-  echo 'missing: ops/snapshot-home.sh'; exit 1
+# Files of yours in the way of Home Manager: found before a dotfile is written.
+. ops/lib/hm-switch.sh
+if [ "$HOST" != macos ]; then
+  command -v home-manager >/dev/null 2>&1 || { echo 'missing: home-manager'; exit 1; }
+  hm_ready ./nix "$HOST" || exit 1
+  hm_stop_at_yours "$HM_GENERATION" sys-install || exit 1
 fi
-
-chezmoi apply
+bash ops/apply-dotfiles.sh --question "Apply full sync on host=$HOST?"
 
 case "$HOST" in
   macos)
@@ -218,9 +197,7 @@ case "$HOST" in
     darwin-rebuild switch --flake ./nix#macos ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
     ;;
   *)
-    command -v home-manager >/dev/null 2>&1 || { echo 'missing: home-manager'; exit 1; }
-    # Conflict check + `home-manager switch -b hm-bak` (shared with sys-update).
-    . ops/lib/hm-switch.sh
+    # Conflict check + `home-manager switch` (shared with sys-update).
     hm_switch ./nix "$HOST"
     ;;
 esac

@@ -24,7 +24,7 @@ mk_selection() {
   [ -n "$stage" ]; [ "$stage" != "$FAKE" ]
   grep -qxF "nix build --no-link $stage/nix#$t --override-input selection path:$SEL" "$STUB_LOG"
   grep -qxF "nix build --no-link --print-out-paths $stage/nix#$t --override-input selection path:$SEL" "$STUB_LOG"
-  grep -qx "home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop --override-input selection path:$SEL" "$STUB_LOG"
+  grep -qx "home-manager switch --flake $FAKE/nix#linux-desktop --override-input selection path:$SEL" "$STUB_LOG"
   # the check stays on the committed default, like CI
   grep -q '^nix flake check' "$STUB_LOG"
   run grep -E '^nix flake .*override-input' "$STUB_LOG"
@@ -40,7 +40,7 @@ mk_selection() {
   [ -n "$stage" ]; [ "$stage" != "$FAKE" ]
   grep -qxF "nix build --no-link $stage/nix#$t" "$STUB_LOG"
   grep -qxF "nix build --no-link --print-out-paths $stage/nix#$t" "$STUB_LOG"
-  grep -qx "home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop" "$STUB_LOG"
+  grep -qx "home-manager switch --flake $FAKE/nix#linux-desktop" "$STUB_LOG"
   run grep -c 'override-input' "$STUB_LOG"
   [ "$output" = 0 ]
 }
@@ -210,13 +210,13 @@ assert_dry_run_acted_on_nothing() {
   done
 }
 
-@test "--dry-run --force does not say that local edits were overwritten" {
+@test "--dry-run --replace does not say that a file was replaced" {
   export CHEZMOI_STATUS='MM .gitconfig'
-  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --force --dry-run
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply '--replace=~/.gitconfig' --dry-run
   [ "$status" -eq 0 ]
-  [[ "$output" == *"will be overwritten (--force): .gitconfig"* ]]
+  [[ "$output" == *"will be replaced, as you asked: .gitconfig"* ]]
   [[ "$output" == *"Dry run: nothing was changed."* ]]
-  [[ "$output" != *"overwrote"* ]]
+  [[ "$output" != *"replaced your"* ]]
 }
 
 @test "--dry-run previews on macOS without sudo, brew or a darwin switch" {
@@ -312,7 +312,7 @@ STUB
   [[ "$output" == *"Will change: 1 upgraded, 0 added, 2 removed"* ]]
   [[ "$output" == *"will remove"*"navi, vim"* ]]
   local log; log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log)"
-  [ "$(grep -n -m1 'Will change:' "$log" | cut -d: -f1)" -lt "$(grep -n -m1 '^\$ sudo darwin-rebuild' "$log" | cut -d: -f1)" ]
+  [ "$(grep -n -m1 'Will change:' "$log" | cut -d: -f1)" -lt "$(grep -n -m1 '^\$ .*sudo darwin-rebuild' "$log" | cut -d: -f1)" ]
 }
 
 # ── the question comes after the build, when the changes are known ──────────
@@ -586,7 +586,7 @@ STUB
   [ "$status" -eq 1 ]
   [ -e "$BATS_TEST_TMPDIR/edited" ]
   nothing_applied
-  [[ "$output" == *"managed files"*"edited or deleted since chezmoi wrote them: dot_edited"* ]]
+  [[ "$output" == *"managed files"*"never written by chezmoi: dot_edited"* ]]
 }
 
 @test "the run log names the dotfiles that change, never their contents" {

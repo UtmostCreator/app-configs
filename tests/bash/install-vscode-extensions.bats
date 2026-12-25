@@ -37,7 +37,9 @@ setup() {
         stub "$STUBS/$tool" 'exit 0'
     done
     # install.sh asks Nix for the username (nix eval --raw -f <file> username).
+    mkdir -p "$BATS_TEST_TMPDIR/new/home-files" "$BATS_TEST_TMPDIR/new/home-path"
     stub "$STUBS/nix" "[ \"\$1\" != eval ] || printf '%s' '$NIX_USER'
+case \"\$*\" in *--print-out-paths*) echo '$BATS_TEST_TMPDIR/new' ;; esac
 exit 0"
     stub "$STUBS/lefthook" 'exit 0'
     stub "$STUBS/sync" 'exit 0'   # no test waits for the disk of this computer

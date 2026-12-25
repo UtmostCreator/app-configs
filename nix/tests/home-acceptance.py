@@ -170,8 +170,12 @@ with scenario("the guest itself: who Nix trusts, and whether it waits for the di
     equal(run("nix config show fsync-store-paths"), "false" if trusted else "true", "fsync-store-paths")
     equal(run("nix config show fsync-metadata"), "true", "fsync-metadata")
 
-with scenario("install: works, and keeps a copy of a file it replaces"):
-    print(run("bash ops/install.sh --yes"))
+with scenario("install: stops at a file of yours, then replaces it when it is named, and keeps a copy"):
+    refused = run("bash ops/install.sh --yes 2>&1", 1)
+    if "--replace=~/.bashrc" not in refused:
+        raise Exception(f"the file is not named: {refused}")
+    equal(run("cat ~/.bashrc"), "# my own line", ".bashrc after a refused install")
+    print(run("bash ops/install.sh --yes --replace=~/.bashrc"))
     if part == "interruption":
         power_cut()
         programs_intact()

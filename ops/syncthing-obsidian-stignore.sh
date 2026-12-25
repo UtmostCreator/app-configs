@@ -16,6 +16,8 @@
 #
 # SAFETY
 # - Dry-run by default. It changes nothing until you pass --apply.
+# - A .stignore that you have is changed only when you name its folder with --folder.
+#   Without it only a missing one is created.
 # - The .stignore install is idempotent and preserves non-managed rules.
 # - The managed block is kept first because Syncthing uses the first matching
 #   rule; this prevents older un-ignore rules from overriding these exclusions.
@@ -50,7 +52,7 @@ while [[ $# -gt 0 ]]; do
     --apply)  APPLY=1; shift ;;
     --folder) EXPLICIT_FOLDERS+=("${2:?--folder needs a path}"); shift 2 ;;
     -h|--help)
-      sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      sed -n '2,34p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0 ;;
     *) fail "unknown argument: $1" ;;
   esac
@@ -188,8 +190,13 @@ while IFS= read -r FOLDER; do
   fi
 
   # --- APPLY ----------------------------------------------------------------
-  if [[ "$stignore_action" != "up-to-date" ]]; then
-    mv "$desired" "$DEST"
+  if [[ "$stignore_action" == update && ${#EXPLICIT_FOLDERS[@]} -eq 0 ]]; then
+    rm -f "$desired"
+    warn "$(printf 'left as it is, because it is yours: %s; to add our rules: bash ops/syncthing-obsidian-stignore.sh --apply --folder %q' "$DEST" "$FOLDER")"
+  elif [[ "$stignore_action" != "up-to-date" ]]; then
+    # Not mv: a link stays a link, and the file keeps its rights.
+    cat "$desired" >"$DEST"
+    rm -f "$desired"
     changed_count=$((changed_count + 1))
     log ".stignore ${stignore_action}d: $DEST"
   else

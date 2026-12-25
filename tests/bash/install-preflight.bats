@@ -167,6 +167,7 @@ case \"\$1\" in
     i=0; while [ -n \"\${NIX_STUB_HEARTBEAT_IN:-}\" ] && [ \$i -lt 150 ] \\
       && ! grep -q 'still running' \"\$NIX_STUB_HEARTBEAT_IN\"; do sleep 0.1; i=\$((i + 1)); done
     [ -z \"\${NIX_STUB_FLAKE_FAIL:-}\" ] || exit \"\$NIX_STUB_FLAKE_FAIL\" ;;
+  build) [[ \"\$*\" != *--print-out-paths* ]] || { mkdir -p '$BATS_TEST_TMPDIR/new/home-path' '$BATS_TEST_TMPDIR/new/home-files'; echo '$BATS_TEST_TMPDIR/new'; } ;;
   --version) echo \"\${NIX_STUB_VERSION:-nix (stub) 0}\" ;;
   --extra-experimental-features) echo 'Version: 2.34.5' >&2 ;; # store info: on stderr, like the real one
 esac
@@ -188,6 +189,8 @@ make_repo() {
     # The hook installer is a stub that records how it was called: its own
     # behaviour is tested in githooks.bats.
     stub "$FAKE/ops/install-git-hooks.sh" "printf 'argv=%s script=%s\n' \"\$*\" \"\$0\" >>'$LOG'"
+    # On macOS the version of Home Manager is one part of the system.
+    stub "$STUBS/nix-store" "[ \"\$1\" = -qR ] || exit 1; ln -sfn '$BATS_TEST_TMPDIR/new' '$BATS_TEST_TMPDIR/x-home-manager-generation'; echo '$BATS_TEST_TMPDIR/x-home-manager-generation'"
     for s in snapshot-home doctor; do stub "$FAKE/ops/$s.sh" 'exit 0'; done
     stub "$FAKE/ops/detect-timezone.sh" 'echo Europe/London'
 }
@@ -319,14 +322,91 @@ real_chezmoi() {
     done
 }
 
-@test "install names the edited files, with the copies, before it replaces them" {
+# install_replacing PATH...: an install without questions, with --replace for each path.
+install_replacing() {
+    local one args=()
+    for one in "$@"; do args+=("--replace=$one"); done
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes ${args[@]+"${args[@]}"}
+}
+
+@test "files of yours are in the way -> --yes is not enough: every file is named, with the command, and nothing changes" {
     real_chezmoi 12
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"these files of yours will be replaced (12); copies are in $HOME/.local/state/dotfiles-snapshots/"*"~/.file1"*"and 2 more"*" apply --force"* ]]
-    [ "$(grep -c '^    ~/\.file' <<<"$output")" -eq 10 ]
+    mkdir -p "$HOME/.folder"; echo keep >"$HOME/.folder/notes"
+    echo repo >"$FAKE/home/dot_folder"   # chezmoi would remove your folder for this file
+    install_replacing
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"these files of yours are in the way (13); no dotfile was changed and nothing was switched"* ]] || { echo "$output"; return 1; }
+    local n
+    for ((n = 1; n <= 12; n++)); do
+        [[ "$output" == *$'\n'"    ~/.file$n"$'\n'* && "$output" == *" --replace=~/.file$n"* ]] || { echo "not named: $n"; return 1; }
+        [ "$(cat "$HOME/.file$n")" = mine ]
+    done
+    [ "$(cat "$HOME/.folder/notes")" = keep ]
+    if grep -q 'args=.* apply\|^home-manager.*switch' "$STUB_LOG"; then return 1; fi
+    # Some of them, or a y at the question, is not all of them.
+    install_replacing '~/.file1'
+    [ "$status" -eq 1 ]
+    [ "$(cat "$HOME/.file1")" = mine ]
+}
+
+@test "files of yours that you named are replaced, and their copies are kept" {
+    real_chezmoi 2
+    install_replacing '~/.file1' "$HOME/.file2"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"replacing 2 files of yours, as you asked; copies are in $HOME/.local/state/dotfiles-snapshots/"* ]]
     [ "$(cat "$HOME/.file1")" = repo ]
     [ "$(cat "$HOME"/.local/state/dotfiles-snapshots/*/.file1)" = mine ]
+}
+
+@test "--replace with a file that the install would not replace -> stops, before a wrong name looks like it worked" {
+    real_chezmoi 1
+    install_replacing '~/.file1' '~/.flie2'
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not a file of yours that the install would replace: .flie2"* ]] || { echo "$output"; return 1; }
+    [ "$(cat "$HOME/.file1")" = mine ]
+    install_replacing /etc/passwd
+    [ "$status" -eq 2 ]
+    [[ "$output" != *Preflight* ]]
+}
+
+@test "the switch fails after the dotfiles were written -> the same command runs again, and what it wrote is not yours" {
+    real_chezmoi 2
+    cp "$STUBS/home-manager" "$BATS_TEST_TMPDIR/hm-works"
+    stub "$STUBS/home-manager" "case \"\$*\" in *switch*) exit 1 ;; esac; exec '$BATS_TEST_TMPDIR/hm-works' \"\$@\""
+    install_replacing '~/.file1' '~/.file2'
+    [ "$status" -ne 0 ]
+    [ "$(cat "$HOME/.file1")" = repo ]
+    [ ! -e "$HOME/.local/state/app-configs/installed.meta" ]
+    # Meanwhile the repository changes: chezmoi's own file is no file of yours.
+    echo newer >"$FAKE/home/dot_file2"
+    cp "$BATS_TEST_TMPDIR/hm-works" "$STUBS/home-manager"
+    install_replacing '~/.file1'
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ "$(cat "$HOME/.file2")" = newer ]
+}
+
+@test "a file of yours in the way of Home Manager -> named before any dotfile is written" {
+    real_chezmoi 1
+    mkdir -p "$BATS_TEST_TMPDIR/new/home-files"; echo new >"$BATS_TEST_TMPDIR/new/home-files/.tool"
+    echo mine >"$HOME/.tool"
+    install_replacing '~/.file1'
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"~/.tool"* ]] || { echo "$output"; return 1; }
+    [ "$(cat "$HOME/.file1") $(cat "$HOME/.tool")" = "mine mine" ]
+    install_replacing '~/.file1' '~/.tool'
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ "$(cat "$HOME/.tool.hm-bak")" = mine ]
+}
+
+@test "a file that you make while the question waits -> it stays, and the install stops" {
+    real_chezmoi 0
+    echo repo >"$FAKE/home/dot_late"
+    cp "$FAKE/ops/snapshot-home.sh" "$FAKE/ops/real-snapshot.sh"
+    stub "$FAKE/ops/snapshot-home.sh" "bash '$FAKE/ops/real-snapshot.sh' \"\$@\" && echo mine >'$HOME/.late'"
+    install_replacing
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"~/.late"* ]] || { echo "$output"; return 1; }
+    [ "$(cat "$HOME/.late")" = mine ]
 }
 
 @test "a later install names a new edit, not a file that only the repository changed" {
@@ -336,16 +416,16 @@ real_chezmoi() {
     echo edited >"$HOME/.file3"
     echo newer >"$FAKE/home/dot_file3"
     echo newer >"$FAKE/home/dot_file4"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"will be replaced (1)"*"~/.file3"* ]]
+    install_replacing
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"are in the way (1)"*"~/.file3"* ]]
     [[ "$output" != *"~/.file4"* ]]
 }
 
 @test "install replaces nothing when an edited file has no copy" {
     real_chezmoi 1
     stub "$FAKE/ops/snapshot-home.sh" "mkdir -p '$BATS_TEST_TMPDIR/snap'; echo '$BATS_TEST_TMPDIR/snap'"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
+    install_replacing '~/.file1'
     [ "$status" -eq 1 ]
     [[ "$output" == *"no copy of ~/.file1 was made; no dotfile was replaced"* ]]
     [ "$(cat "$HOME/.file1")" = mine ]
@@ -362,16 +442,15 @@ real_chezmoi() {
     : >"$FAKE/home/dot_file2"
     cp "$FAKE/ops/snapshot-home.sh" "$BATS_TEST_TMPDIR/real-snapshot"
     stub "$FAKE/ops/snapshot-home.sh" "mkdir -p '$BATS_TEST_TMPDIR/snap'; echo mine >'$BATS_TEST_TMPDIR/snap/.file1'; echo '$BATS_TEST_TMPDIR/snap'"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
+    install_replacing '~/.file1' '~/.zprofile'
     echo "$output"
     [ "$status" -eq 1 ]
     [[ "$output" == *"no copy of ~/.zprofile was made; no dotfile was replaced"* ]]
     [ "$(cat "$HOME/.zprofile")" = mine ]
     cp "$BATS_TEST_TMPDIR/real-snapshot" "$FAKE/ops/snapshot-home.sh"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
+    install_replacing '~/.file1' '~/.zprofile'
     echo "$output"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"will be replaced (2)"*"~/.file1"*"~/.zprofile"* ]]
     [ "$(cat "$HOME"/.local/state/dotfiles-snapshots/*/.zprofile)" = mine ]
 }
 
@@ -382,7 +461,7 @@ real_chezmoi() {
     echo mine >"$HOME/own/init.lua"
     echo mine >"$HOME/own/plugin.lua"
     ln -s "$HOME/own" "$HOME/.config/nvim"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
+    install_replacing '~/.file1' '~/.config/nvim'
     echo "$output"
     [ "$status" -eq 1 ]
     [[ "$output" == *"no copy of ~/.config/nvim was made; no dotfile was replaced"* ]]
@@ -401,11 +480,12 @@ real_chezmoi() {
     done
     ln -s "$HOME/own/linked" "$HOME/.linked"
     echo mine >"$HOME/.plain"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
-    echo "$output"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"these files of yours will be replaced (1)"*"~/.linked"* ]]
+    install_replacing
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"these files of yours are in the way (1)"*"~/.linked"* ]]
     [[ "$output" != *"~/.plain"* ]]   # merged: your text stays in it
+    install_replacing '~/.linked'
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [ "$(cat "$HOME/.plain")" = $'mine\nrepo' ]
     [ "$(readlink "$HOME"/.local/state/dotfiles-snapshots/*/.linked)" = "$HOME/own/linked" ]
 }
@@ -427,11 +507,11 @@ real_chezmoi() {
     run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
-    [ "$(grep -c '^chezmoi ' "$STUB_LOG")" -eq 4 ]   # init, managed (snapshot), status, apply
+    [ "$(grep -c '^chezmoi ' "$STUB_LOG")" -eq 5 ]   # init, status, managed (snapshot), status again, apply
     grep -q "args=init --source=$FAKE\$" "$STUB_LOG"
     grep -q "args=--source=$FAKE managed" "$STUB_LOG"
     grep -q "args=--source=$FAKE status" "$STUB_LOG"
-    grep -q "args=--source=$FAKE apply --force" "$STUB_LOG"
+    grep -q "args=--source=$FAKE apply --no-tty" "$STUB_LOG"
 }
 
 @test "a repository without .git (a downloaded archive) stays without one, or Nix would see none of its files" {
@@ -439,7 +519,7 @@ real_chezmoi() {
     # The folder of the test may be inside a Git checkout; a home folder is not.
     sed -i "s|exec '|case \$1 in init) set -- --working-tree='$FAKE' \"\$@\" ;; esac; exec '|" "$STUBS/chezmoi"
     rmdir "$FAKE/.git"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
+    install_replacing '~/.file1'
     echo "$output"
     [ "$status" -eq 0 ]
     [[ "$output" == *"not a git checkout; skipping git hook install"*"Install complete"* ]]
@@ -480,7 +560,7 @@ real_chezmoi() {
 restricted_path() {
     local bin="$BATS_TEST_TMPDIR/basebin" c
     mkdir -p "$bin"
-    for c in bash sh git sed grep cat cut head tr mktemp mkdir dirname id uname env date cp mv touch wc sort tail basename readlink chmod sleep; do
+    for c in bash sh git sed grep cat cut head tr mktemp mkdir dirname id uname env date cp mv ln touch wc sort tail basename readlink chmod sleep; do
         ln -sf "$(command -v "$c")" "$bin/$c"
     done
     own_rm "$bin"
@@ -1038,7 +1118,7 @@ install_tty() {
         until [ "$(grep -o '\[y/N\]' "$screen" | wc -l)" -ge "$n" ] || [ "$tries" -ge 300 ]; do sleep 0.05; tries=$((tries + 1)); done
         printf '%s\n' "$answer"
     done | env SHELL="$(command -v bash)" TERM=dumb timeout 30 script -qec \
-        "env -u DRY_RUN PAGER=cat USER=utmostcreator HOST_PROFILE=linux-cli bash $FAKE/ops/install.sh" /dev/null >"$screen" 2>&1 \
+        "env -u DRY_RUN PAGER=cat USER=utmostcreator HOST_PROFILE=linux-cli bash $FAKE/ops/install.sh ${INSTALL_ARGS:-}" /dev/null >"$screen" 2>&1 \
         && status=0 || status=$?
     output="$(tr -d '\r' <"$screen")"
 }
@@ -1080,11 +1160,14 @@ nothing_changed() {
     chezmoi --source="$BATS_TEST_TMPDIR/own" apply --force
     echo from-this-repo >"$FAKE/home/dot_own"
     mkdir -p "$APP_CONFIGS_SELECTION_DIR"; printf 'profile = "work"\n' >"$APP_CONFIGS_SELECTION_DIR/selection.toml"
-    install_tty y n
-    echo "$output"
+    # A y does not cover files of yours either: they are named, with the command.
+    install_tty y y
     [ "$status" -eq 1 ]
-    [[ "$output" == *"will be replaced (2)"*"~/.file1"*"-mine"*"+repo"*"[y/N]"*"no dotfile was changed"* ]]
-    [[ "$output" == *"~/.own"*"-from-own-repo"*"+from-this-repo"*"[y/N]"* ]]
+    [[ "$output" == *"files of yours are in the way (2)"*"sys-install --replace=~/.file1 --replace=~/.own"* ]] || { echo "$output"; return 1; }
+    INSTALL_ARGS="--replace=~/.file1 --replace=~/.own" install_tty y n
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"-mine"*"+repo"*"[y/N]"*"no dotfile was changed"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"-from-own-repo"*"+from-this-repo"*"[y/N]"* ]]
     [ "$(cat "$HOME/.file1")" = mine ]
     if grep -q '^home-manager .*switch' "$STUB_LOG"; then return 1; fi
 }
@@ -1092,7 +1175,7 @@ nothing_changed() {
 @test "install on a terminal: y and y -> the dotfiles and the switch" {
     real_chezmoi 1
     mkdir -p "$APP_CONFIGS_SELECTION_DIR"; printf 'profile = "work"\n' >"$APP_CONFIGS_SELECTION_DIR/selection.toml"
-    install_tty y y
+    INSTALL_ARGS="--replace=~/.file1" install_tty y y
     echo "$output"
     [ "$status" -eq 0 ]
     [ "$(cat "$HOME/.file1")" = repo ]
@@ -1130,7 +1213,13 @@ exec '$STUBS/nix.works' \"\$@\""
     run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"a folder of yours"*"~/.file1"* ]]
+    [[ "$output" == *"~/.file1   (a folder of yours: move it away yourself)"* ]]
+    [[ "$output" != *"--replace=~/.file1"* ]]
+    [ "$(cat "$HOME/.file1/notes")" = mine ]
+    # Naming it does not delete it either.
+    install_replacing '~/.file1'
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"a folder of yours is where the repository has a file"* ]] || { echo "$output"; return 1; }
     [ "$(cat "$HOME/.file1/notes")" = mine ]
     if grep -q '^home-manager .*switch' "$STUB_LOG"; then return 1; fi
 }

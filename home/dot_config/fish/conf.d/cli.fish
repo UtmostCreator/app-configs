@@ -167,5 +167,5 @@ function hms --description 'home-manager switch --flake $DOTFILES_DIR/nix#<host>
     set -l host (bash $dots/ops/detect-host.sh --hm-attr); or return
     # The local install selection (ops/lib/selection.sh) is added through bash,
     # the same way sys-update, sys-install and bootstrap add it; extra args follow.
-    bash -c 'f="$1/ops/lib/selection.sh"; [ -f "$f" ] && { . "$f"; selection_args || exit 1; }; exec home-manager switch -b hm-bak --flake "$1/nix#$2" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} "${@:3}"' _ $dots $host $argv
+    bash -c 'f="$1/ops/lib/selection.sh"; [ -f "$f" ] && { . "$f"; selection_args || exit 1; }; exec home-manager switch --flake "$1/nix#$2" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} "${@:3}"' _ $dots $host $argv
 end

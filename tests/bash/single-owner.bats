@@ -122,7 +122,7 @@ selection_sites() {
 @test "seeded: a host build, a switch and an eval without the selection arguments are caught" {
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
     {
-        printf '\nhome-manager switch -b hm-bak --flake "$REPO_ROOT/nix#$HOST_PROFILE"\n'
+        printf '\nhome-manager switch --flake "$REPO_ROOT/nix#$HOST_PROFILE"\n'
         printf 'nix build --no-link "$REPO_ROOT/nix#homeConfigurations.wsl.activationPackage"\n'
         printf 'out="$(nix eval --raw "path:$ROOT/nix#homeConfigurations.wsl.activationPackage.outPath")"\n'
         printf 'sudo darwin-rebuild switch --flake "$REPO_ROOT/nix#macos"\n'

@@ -13,7 +13,7 @@ lock_is_free() { flock -n "$SYS_UPDATE_STATE_DIR/lock" true && [ ! -e "$SYS_UPDA
 
 # ── T-0010 Gate B: rollback (T5) ────────────────────────────────────────────
 
-do_rollback_cmd() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes; }
+do_rollback_cmd() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes "$@"; }
 
 @test "S32: a rollback whose activate leaves the profile elsewhere sets the profile itself" {
   updated_once
@@ -116,7 +116,7 @@ rollback_fails_then_works() {
 # Home Manager takes its packages off PATH and puts the new ones there, also when
 # the version stays the same. The profile then does not move at all.
 @test "sys-update rollback: the switch to the same version stopped after it removed the packages -> the rollback puts them back" {
-  mkdir -p "$GEN_DIR/home-path/bin"
+  mkdir -p "$GEN_DIR/home-path/bin" "$GEN_DIR/home-files"
   export STUB_HM_OUT="$GEN_DIR"
   # As with real Nix, the packages change by moving the link ~/.nix-profile.
   mv "$HOME/.nix-profile" "$HOME/packages"
@@ -364,7 +364,8 @@ ACT
 #!/usr/bin/env bash
 if flock -n "$SYS_UPDATE_STATE_DIR/lock" true; then echo free > "$BATS_TEST_TMPDIR/lock-state"
 else echo held > "$BATS_TEST_TMPDIR/lock-state"; fi
-kill -TERM "$PPID"
+# Its parent is the shell that runs this step; the updater is above that.
+kill -TERM "$(ps -o ppid= -p "$PPID" | tr -d ' ')"
 sleep 0.3
 ACT
   chmod +x "$GEN_DIR/activate"
@@ -725,6 +726,7 @@ started_run_with_new_lock() {
   printf '#!/usr/bin/env bash\n[[ "$*" == "--user is-system-running" ]] && echo running\nexit 0\n' > "$STUBS/systemctl"
   printf '#!/usr/bin/env bash\necho ok\n' > "$STUBS/ai-auth-status"
   # quiet nix and home-manager stubs, so the final verdict carries no warnings
+  mkdir -p "$BATS_TEST_TMPDIR/hm-out/home-files"
   printf '#!/usr/bin/env bash\n[[ "$*" == *--print-out-paths* ]] && echo "%s"\nexit 0\n' "$BATS_TEST_TMPDIR/hm-out" > "$STUBS/nix"
   printf '#!/usr/bin/env bash\nln -sfn "%s" "%s/home-manager-2-link"\nln -sfn home-manager-2-link "%s/home-manager"\nexit 0\n' \
     "$BATS_TEST_TMPDIR/hm-out" "$HOME/.local/state/nix/profiles" "$HOME/.local/state/nix/profiles" > "$STUBS/home-manager"
@@ -847,14 +849,21 @@ update_with_template() {
 
 # ── the way back is blocked, or gone (T-0098) ───────────────────────────────
 
-@test "sys-update rollback: a file of yours is in the way -> the older version may move it to .hm-bak, as an update does" {
+@test "sys-update rollback: a file of yours is in the way -> nothing is rolled back until you name it; then it is kept beside it" {
   recorded_update
+  mkdir -p "$GEN_DIR/home-files"; echo old > "$GEN_DIR/home-files/.tool"; echo mine > "$HOME/.tool"
+  # Home Manager's own rule: it stops at such a file.
   cp "$GEN_DIR/activate" "$BATS_TEST_TMPDIR/activate.works"
-  # Home Manager's own rule: without a backup name it stops at such a file.
-  printf '#!/usr/bin/env bash\n[ "${HOME_MANAGER_BACKUP_EXT:-}" = hm-bak ] || { echo "would be clobbered" >&2; exit 1; }\nbash %q\n' \
+  printf '#!/usr/bin/env bash\n[ -z "${HOME_MANAGER_BACKUP_EXT:-}" ] && [ ! -e "$HOME/.tool" ] || { echo "would be clobbered" >&2; exit 1; }\nbash %q\n' \
     "$BATS_TEST_TMPDIR/activate.works" > "$GEN_DIR/activate"
   do_rollback_cmd
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"~/.tool"*"sys-update rollback --replace=~/.tool"* ]] || { echo "$output"; return 1; }
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+  [ "$(cat "$HOME/.tool")" = mine ]
+  do_rollback_cmd '--replace=~/.tool'
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(cat "$HOME/.tool.hm-bak")" = mine ]
   [ "$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")" = "$(readlink -f "$GEN_DIR")" ]
 }
 

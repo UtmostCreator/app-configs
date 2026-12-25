@@ -161,7 +161,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [[ "$output" != *"[Y/n]"* ]]
     [[ "$output" != *"[a]pply"* ]]
     [[ "$output" != *"dry run: would write"* ]]
-    [[ "$output" == *"home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop"* ]]
+    [[ "$output" == *"home-manager switch --flake $FAKE/nix#linux-desktop"* ]]
     [[ "$output" != *"--override-input"* ]]
     [ ! -e "$APP_CONFIGS_SELECTION_DIR" ]
 }
@@ -170,7 +170,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     write_sel 'profile = "work"\n'
     inst --dry-run
     [ "$status" -eq 0 ]
-    [[ "$output" == *"home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop --override-input selection path:$APP_CONFIGS_SELECTION_DIR"* ]]
+    [[ "$output" == *"home-manager switch --flake $FAKE/nix#linux-desktop --override-input selection path:$APP_CONFIGS_SELECTION_DIR"* ]]
     [[ "$output" != *"[Y/n]"* ]]
     [ "$(sel_text)" = 'profile = "work"' ]
 }
@@ -181,7 +181,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [[ "$output" == *"no local selection"* ]]
     [[ "$output" != *"Preview (nothing applied)"* ]]
     no_sel_file
-    grep -q "^home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop\$" "$STUB_LOG"
+    grep -q "^home-manager switch --flake $FAKE/nix#linux-desktop\$" "$STUB_LOG"
 }
 
 # ── a local file: one line, no prompt, validated before any change ──────────
@@ -194,7 +194,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [[ "$output" == *"Selection: $APP_CONFIGS_SELECTION_DIR/selection.toml (profile work)"* ]]
     [[ "$output" != *"Preview (nothing applied)"* ]]
     [[ "$output" != *"Present state"* ]]
-    grep -q "^home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
+    grep -q "^home-manager switch --flake $FAKE/nix#linux-desktop --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
     # the file is validated before chezmoi and the switch
     local v c h
     v="$(grep -n "^nix eval .*--override-input selection" "$STUB_LOG" | head -n1 | cut -d: -f1)"
@@ -224,7 +224,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [ "$(sel_text)" = 'profile = "work"' ]
     [[ "$output" == *"Preview (nothing applied): profile personal -> work"* ]]
     [[ "$output" != *"[a]pply"* ]]
-    grep -q "^home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
+    grep -q "^home-manager switch --flake $FAKE/nix#linux-desktop --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
     [ -z "$(ls -A "$TMPDIR")" ]
 }
 
@@ -631,7 +631,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [ "$status" -eq 0 ]
     [[ "$output" == *"stub: evaluation failure"* ]]
     [[ "$output" == *"preview unavailable: the committed default could not be evaluated"* ]]
-    [[ "$output" == *"home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop"* ]]
+    [[ "$output" == *"home-manager switch --flake $FAKE/nix#linux-desktop"* ]]
 }
 
 @test "a dry-run with no change shows only the present-state and pending blocks" {
@@ -807,7 +807,8 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     printf '#!/usr/bin/env bash\nexit 3\n' >"$STUBS/home-manager"
     inst --profile work
     [ "$status" -eq 3 ]
-    [ ! -e "$APP_CONFIGS_STATE_DIR" ]
+    # Only the mark that this repository wrote the dotfiles, for the next try.
+    [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = installed.meta.dotfiles ]
 }
 
 @test "T-0043: a record that cannot be written warns and the install still succeeds" {
@@ -1075,7 +1076,7 @@ record_sourcers() {
     inst --profile work
     [ "$status" -eq 0 ]
     [ "$(sel_text)" = 'profile = "work"' ]
-    grep -q "^home-manager switch -b hm-bak --flake $FAKE/nix#linux-desktop --override-input selection path:$BATS_TEST_TMPDIR/my%20sel\$" "$STUB_LOG"
+    grep -q "^home-manager switch --flake $FAKE/nix#linux-desktop --override-input selection path:$BATS_TEST_TMPDIR/my%20sel\$" "$STUB_LOG"
     : >"$STUB_LOG"
     inst
     [ "$status" -eq 0 ]

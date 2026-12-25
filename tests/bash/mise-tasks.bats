@@ -107,7 +107,13 @@ staged_whitespace_repo() {
 @test "sync:apply stops on the Niri laptop before any tool runs, and names sys-update" {
     local body t
     body="$(task_body sync:apply | sed "s|/etc/app-configs/linux-niri|$BATS_TEST_TMPDIR/niri|g")"
+    cp -R "$REPO_ROOT/ops" "$W/ops"; mkdir -p "$W/nix"
     for t in chezmoi mise lefthook home-manager; do logstub "$t"; done
+    # The new version, with one file.
+    mkdir -p "$BATS_TEST_TMPDIR/new/home-files" "$BATS_TEST_TMPDIR/home"
+    echo new >"$BATS_TEST_TMPDIR/new/home-files/.tool"; echo mine >"$BATS_TEST_TMPDIR/home/.tool"
+    export HOME="$BATS_TEST_TMPDIR/home"
+    printf '#!/usr/bin/env bash\ncase "$*" in *--print-out-paths*) echo "%s" ;; *"profile list"*) echo "{}" ;; esac\n' "$BATS_TEST_TMPDIR/new" >"$S/nix"; chmod +x "$S/nix"
     cd "$W"
     touch "$BATS_TEST_TMPDIR/niri"
     run env PATH="$S:$PATH" HOST_PROFILE=linux-desktop bash -c "$body" </dev/null
@@ -116,11 +122,17 @@ staged_whitespace_repo() {
       run: sys-update --apply" ]
     [ ! -s "$LOG" ]
     rm "$BATS_TEST_TMPDIR/niri"
-    # Everywhere else it still reaches the diff and the question.
+    # Everywhere else: a file of yours in the way of Home Manager comes before any dotfile.
+    run env PATH="$S:$PATH" HOST_PROFILE=linux-desktop bash -c "$body" <<<y
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"~/.tool"*"sys-install --replace=~/.tool"* ]] || { echo "$output"; return 1; }
+    if grep -q '^chezmoi.* apply\|switch' "$LOG"; then return 1; fi
+    rm "$HOME/.tool"
+    # Then the diff and the question.
     run env PATH="$S:$PATH" HOST_PROFILE=linux-desktop bash -c "$body" <<<n
     [ "$status" -eq 1 ]
     [[ "$output" == *"Aborted: nothing was changed."* ]]
-    grep -qx 'chezmoi diff' "$LOG"
+    grep -qx "chezmoi --source=$W diff" "$LOG"
 }
 
 @test "sync:dry-run: a broken mise, a failed extension list and an unknown host are not a complete preview" {

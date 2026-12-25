@@ -97,6 +97,8 @@ The owner accepted the `sys-setup` rewrite and the protection against power cuts
 - Measure how much longer a whole, usual update takes with `fsync-store-paths` (P1).
 - Have a backup that was restored and compared ([T-0090](../T-0090-sys-backup/ticket.md)). NixOS and WSL2 come after it, macOS later.
 
+Reopened on 2026-12-25: a full disk while `sys-setup` puts files back, and settings that the caller exported, were never part of these scenarios. See [T-0096](../T-0096-critical-script-faults/ticket.md#reopened-on-2026-12-25-safety).
+
 Also open:
 
 - `sys-setup --apply` on NixOS-WSL, and a real rebuild of a flake in `/etc/nixos`.

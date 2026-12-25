@@ -16,7 +16,7 @@ Source: local
 
 # T-0096: Choices left over from the fault search
 
-Status: open (C1 to C4 are done and C7 is approved; the other rows wait for the owner)
+Status: open (reopened on 2026-12-25 for the safety of `sys-setup` and `sys-install`, see below; the other rows wait for the owner)
 
 On 2026-12-24, 12 critical scripts were searched for faults. After each round that found one, another agent searched the same script. The fixes are in the commits. `install.sh`, `backup.sh`, `update-all.sh` and `system-setup.sh` reached the limit of six rounds. A second search, limited to serious problems in normal use, found nothing more to fix in them, only C8, C18 and C37. "Run" means that the problem was reproduced on made-up data; "Code" means that it was only read.
 
@@ -80,14 +80,14 @@ These can lose a version to go back to, or change the wrong thing.
 | C20 | `sys-update` | `mise upgrade` depends on the folder where it is started | Always run it from the home folder | Run |
 | C21 | Niri `sys-update` | After an unfinished update that renamed the boot entry, a retry waits for a restart | Say so in the message | Run |
 | C22 | Niri `sys-update` | After a rollback, a corrected version cannot be staged | Name the command that clears the staged one | Code |
-| C30 | `sys-install` | A `selection.toml` that links to a missing file counts as "no selection" | Stop, as for the host file | Run |
+| C30 | `sys-install`, `sys-update` | Done on 2026-12-25: a `selection.toml` that links to a missing file stops every install, update and switch | Done | Run |
 | C31 | `sys-install` | It says "will be replaced" for a file that is deleted | "replaced or removed" | Run |
-| C32 | `sys-install` | Files from the person's own chezmoi repository are replaced without being named; a copy is kept | Name them | Run |
+| C32 | `sys-install` | Done on 2026-12-25: before the first install of this repository, files that chezmoi wrote from another repository are named too | Done | Run |
 | C33 | `sys-install` | Another time zone than Europe/London always ends as "degraded" (see T-0094 N12) | Compare with the recorded zone | Run |
 | C34 | `bootstrap.sh` | It does not refuse when chezmoi belongs to another checkout | Refuse, as `sys-update` does | Run |
-| C35 | `bootstrap.sh` | Gone: the script was removed on 2026-12-25 (C37 stays open). It was: the check of the switch comes after the dotfiles are written | Check first | Run |
-| C36 | `bootstrap.sh` | "No" to the second question leaves the declined computer type in a new `personal.yaml` | Remove a file that this run created | Run |
-| C37 | `sys-install` | The check for colliding packages comes after the dotfiles are written (as C35) | Check first | Code |
+| C35 | `bootstrap.sh` | Gone: the script was removed on 2026-12-25. It was: the check of the switch comes after the dotfiles are written | Check first | Run |
+| C36 | `sys-install` | Done on 2026-12-25: `personal.yaml` is written only after the yes | Done | Run |
+| C37 | `sys-install` | Done on 2026-12-25: the new version is built and checked for colliding packages before a dotfile is written | Done | Run |
 | C40 | `sys-uninstall` | After the checkout was moved, the old hook setting stays | Unset it | Run |
 | C41 | `sys-uninstall` | It says "done" while Home Manager is still installed | End with an error code | Run |
 | C50 | `sys-backup` | A search folder that cannot be read gives OK | Warn | Run |
@@ -217,6 +217,33 @@ Results on 2026-12-25:
 | What changes against today? | `sys-update` asked for it only in the switch and the rollback. Now every download and build pays it too. A whole update is not measured yet |
 
 `sys-update` asks Nix first. It sets the option itself only where the system does not have it and Nix trusts the user, for example on another Linux.
+
+## Reopened on 2026-12-25: safety
+
+The owner reopened the acceptance of the `sys-setup` rewrite and of the removal of `bootstrap.sh`. The review in [T-0098](../T-0098-most-repaired-scripts-review/ticket.md) found failures that the earlier checks had never tried, so passing them proved nothing about these. "Retirement must not weaken preview, confirmation or destructive-operation safeguards."
+
+A box is ticked when a test failed on the old script and passes on the new one. That is proof with stand-ins, not on a real computer.
+
+`sys-setup`:
+
+- [x] a file cannot be copied back (full disk): no file in `/etc/nixos` disappears, and the failed files and their copies are named
+- [x] a failed run is a failure, whatever the caller has exported (`EXIT_CODE`)
+- [x] nothing is written through a link of yours (`configuration.nix.tmp`)
+- [x] a typing error in `--replace=` is refused
+- [ ] an upgrade from a module without a record names what it turns on again (Docker, Tailscale, the desktop module)
+- [ ] the question to Nix is tried with real Nix on NixOS-WSL
+- [ ] a power cut while files are being put back
+
+`sys-install`, compared with `bootstrap.sh`:
+
+- [x] asks before the first change; without a terminal it refuses unless `--yes` is given
+- [x] shows the changes in your dotfiles and asks again before it writes them
+- [x] checks the computer first (`doctor.sh --preflight`, with curl)
+- [x] builds the new version and looks for package conflicts before it writes a dotfile (C35, C37)
+- [x] writes `personal.yaml` and the host file only after the yes (C36)
+- [x] `--yes` answers the questions and skips no check
+- [x] a folder of yours is never replaced by a file. chezmoi does that also without `--force`, so `sys-update` and `mise run sync:apply` did it too
+- [x] a saved choice that is a broken link stops it (C30)
 
 ## Not verified
 

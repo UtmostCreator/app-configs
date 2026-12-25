@@ -14,7 +14,7 @@ documentation:
 
 # Tests that need work
 
-Lines are those of commit `e8170cd7`. "Planted" means the fault was put in a copy of the script and the test was run.
+State before the repairs of 2026-12-25; what was done and what was left is in [the ticket](../ticket.md#repairs-to-the-tests). Lines are those of commit `e8170cd7`. "Planted" means the fault was put in a copy of the script and the test was run.
 
 | Word | Meaning |
 | --- | --- |

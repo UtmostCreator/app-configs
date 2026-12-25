@@ -73,7 +73,7 @@ From five more configurations, the tools they use, and the books on NixOS in pro
 | Idea | Lines | What we lose | State |
 | --- | --- | --- | --- |
 | Take `codebase-memory-mcp` from nixpkgs. The version is the same as ours | 345 + 541 | Weekly updates outside `sys-update`. That timer can also apply other unfinished edits, so losing it removes a risk | Recommended |
-| Take `comby` from nixpkgs. Ours contains a library without security support | 59 | The program as built by its author | Recommended, after a test build |
+| Take `comby` from nixpkgs. Ours contained a library without security support | 59 | The program as built by its author. It needs about 350 MB more disk space | Done |
 | Delete the old installer of the migration, its report script and its test | 794 | A possible macOS fallback | [Already proposed](../plans/migration/followups.md) |
 | Run `validate-config.sh --eval` in the full check. Later, drop the reader of Nix text that we wrote ourselves | 0, later about 320 | Later: these mistakes are no longer found at commit, only in the full check | First part recommended |
 | One installer: retire `bootstrap.sh` | 362 + 969 | The step-by-step alternative that T-0063 keeps | Needs a decision |

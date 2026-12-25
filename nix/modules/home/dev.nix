@@ -8,7 +8,6 @@ let
   # One binding for php and composer so the interpreter and the composer
   # package (which embeds its php) cannot diverge.
   phpPkg = pkgs.php84;
-  comby = pkgs.callPackage ../../packages/comby { };
   codebaseMemoryMcp = pkgs.callPackage ../../packages/codebase-memory-mcp { };
   codebaseMemoryMcpUi = pkgs.writeShellScript "codebase-memory-mcp-ui-service" ''
     set -euo pipefail
@@ -189,7 +188,7 @@ in
       pkgs.github-copilot-cli # unfree
     ]
     ++ lib.optionals (pkgs.stdenv.hostPlatform.system == "x86_64-linux") [
-      comby # structural search/replace; nixpkgs build is broken, see packages/comby
+      pkgs.comby # structural search/replace
     ]
     ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       pkgs.bubblewrap # bwrap: preferred Codex CLI Linux sandbox helper

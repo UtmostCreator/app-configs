@@ -80,25 +80,30 @@ BACKUP_DIR=""
 CREATED_FILES=()
 SWITCH_STARTED=0
 BOOT_STARTED=0
+EXIT_CODE=1   # of a failure; set here, so that one from the caller does not count
 NEW=""   # directory with the files as this run would write them
 
 # Attempt to restore recorded files and symlinks with cp -a, remove paths
-# previously absent and clean up this run's .bak files.
+# previously absent and clean up this run's .bak files. A file is replaced only
+# when its copy is complete: on a full disk the current one stays.
 restore_state() {
   [[ -n "$BACKUP_DIR" && -f "$BACKUP_DIR/manifest.tsv" ]] || return 0
-  local bd="$BACKUP_DIR" p st mode own name tgt f rc=0
+  local bd="$BACKUP_DIR" p st mode own name tgt f failed=()
   BACKUP_DIR=""
   while IFS=$'\t' read -r p st mode own name tgt; do
-    rm -f -- "$p"
     case "$st" in
-      file | symlink) cp -a -- "$bd/files/$name" "$p" || rc=1 ;;
+      file | symlink)
+        rm -f -- "$p.restore-$$"
+        { cp -a -- "$bd/files/$name" "$p.restore-$$" && mv -fT -- "$p.restore-$$" "$p"; } \
+          || { rm -f -- "$p.restore-$$"; failed+=("$p"); } ;;
+      *) rm -f -- "$p" || failed+=("$p") ;;
     esac
   done < "$bd/manifest.tsv"
   for f in "${CREATED_FILES[@]+"${CREATED_FILES[@]}"}"; do rm -f -- "$f"; done
-  if (( rc == 0 )); then
+  if (( ${#failed[@]} == 0 )); then
     printf '[system-setup:error] restored every touched file under %s to its recorded state (backup kept in %s)\n' "$NIXOS_DIR" "$bd" >&2
   else
-    printf '[system-setup:error] RESTORE FAILED for at least one file; the originals are in %s\n' "$bd" >&2
+    printf '[system-setup:error] RESTORE FAILED for: %s; the originals are in %s\n' "${failed[*]}" "$bd/files" >&2
   fi
 }
 
@@ -114,7 +119,7 @@ fail() {
   if (( BOOT_STARTED == 1 )); then
     printf '[system-setup:error] a nixos-rebuild boot had started; to drop it from the next boot run: sudo nixos-rebuild boot --rollback\n' >&2
   fi
-  exit "${EXIT_CODE:-1}"
+  exit "$EXIT_CODE"
 }
 
 # A signal ends the run like a failure: files back, then the exit code of the
@@ -302,6 +307,10 @@ MODULES_SRC="$REPO_ROOT/nix/modules/nixos"
 # NAME in /etc/nixos:file in the repository
 MODULES=(app-configs-system.nix:system-setup.nix app-configs-docker.nix:docker.nix app-configs-stability.nix:desktop-stability.nix)
 (( IS_WSL == 0 )) || MODULES+=(app-configs-wsl.nix:wsl.nix)
+for f in $REPLACE; do
+  known=" ${MODULE##*/} ${MODULES[*]%%:*} "
+  [[ "$known" == *" $f "* ]] || fail "--replace=$f: sys-setup writes no such file here; it knows:$known"
+done
 
 # Docker daemon (nix/modules/nixos/docker.nix).
 # On by default here so `sys-setup --apply` provisions docker.service; disable
@@ -533,7 +542,7 @@ snapshot_state() {
   mkdir -m 700 "$BACKUP_DIR" "$BACKUP_DIR/files" 2>/dev/null \
     || { BACKUP_DIR=""; fail "cannot create the backup directory ${NIXOS_DIR%/}.app-configs-backup-${STAMP}"; }
   : > "$manifest"
-  for p in "$SYS" "$MODULE" "${MODULES[@]/#/$NIXOS_DIR/}" "$NIXOS_DIR/flake.lock" "${SYS}.tmp"; do
+  for p in "$SYS" "$MODULE" "${MODULES[@]/#/$NIXOS_DIR/}" "$NIXOS_DIR/flake.lock"; do
     p="${p%%:*}"
     name="$(basename "$p")"; mode="-"; own="-"; tgt="-"
     if [[ -L "$p" ]]; then
@@ -582,8 +591,11 @@ rm -rf -- "$NEW"; NEW=""
 ask_nix || fail "Nix could not evaluate $NIXOS_DIR with the new files (see the error above)"
 if (( LOADED == 0 )); then
   # Comment lines are left alone. A `;` before the list ends an `imports` that has none.
-  # cp -p first: the new file keeps the mode and owner.
-  cp -p "$SYS" "${SYS}.tmp" || fail "could not write $SYS"
+  # A new name, so that no file or link of yours is written to. cp -p first: the
+  # new file keeps the mode and owner.
+  wired="$(mktemp "$SYS.XXXXXX")" || fail "could not write $SYS"
+  CREATED_FILES+=("$wired")
+  cp -p "$SYS" "$wired" || fail "could not write $SYS"
   awk '
     !inblock && /^[[:space:]]*\/\*/ { inblock = 1 }
     inblock { if (index($0, "*/")) inblock = 0; print; next }
@@ -601,8 +613,8 @@ if (( LOADED == 0 )); then
       } else if (open && end) open = 0
       print before rest
     }
-  ' "$SYS" > "${SYS}.tmp" || fail "could not write $SYS"
-  mv "${SYS}.tmp" "$SYS" || fail "could not write $SYS"
+  ' "$SYS" > "$wired" || fail "could not write $SYS"
+  mv "$wired" "$SYS" || fail "could not write $SYS"
   ask_nix || fail "Nix could not evaluate $NIXOS_DIR with ./${MODULE##*/} in the imports of configuration.nix (see the error above)"
   (( LOADED == 1 )) || fail "your system does not load ./${MODULE##*/}: add it yourself to the imports or modules list that builds this computer, then run this again"
   log "Added ./${MODULE##*/} to imports in $SYS"

@@ -1,0 +1,35 @@
+# ─── Added by app-configs ops/system-setup.sh ───
+# Module form: merges with your existing configuration.
+{ config, pkgs, lib, ... }:
+{
+  # Docker daemon via the self-contained module copied next to this file
+  # (./app-configs-docker.nix). Copied rather than imported by absolute path
+  # because a pure-eval flake forbids importing outside /etc/nixos.
+  # myConfig.docker.enable turns on the daemon and adds wsluser to the
+  # docker group. Disable with ENABLE_DOCKER=0 when re-running this script.
+  # NixOS-WSL: wsl.defaultUser from the module copied next to this
+  # file (./app-configs-wsl.nix). wsl.* lines in configuration.nix are never edited.
+  imports = [ ./app-configs-docker.nix ./app-configs-wsl.nix ];
+  myConfig.docker.enable = true;
+  myConfig.docker.user = "wsluser";
+  myConfig.docker.rootless = true;
+  # Lets prebuilt binaries (the claude and codex CLIs) run on NixOS-WSL.
+  programs.nix-ld.enable = true;
+  # A bare NixOS-WSL has no git or curl, which ops/install.sh, ops/doctor.sh and
+  # sys-update need before Home Manager exists.
+  environment.systemPackages = with pkgs; [ git curl ];
+  # Flakes for ops/install.sh and sys-update.
+  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  programs.fish.enable = true;
+  users.users."wsluser".shell = pkgs.fish;
+  nix.settings.trusted-users = [ "root" "wsluser" ];
+  # Removes only store files nothing refers to. No age limit: that would
+  # delete rollback generations (ADR-0063).
+  nix.gc = { automatic = true; dates = "weekly"; };
+  nix.optimise.automatic = true;
+  # Europe/London is the shipped default. mkForce makes this win over
+  # the stock installer line in /etc/nixos/configuration.nix (often
+  # America/New_York) without editing that file by hand. Override by
+  # re-running with SYSTEM_TIMEZONE=Area/City if this host needs a different zone.
+  time.timeZone = lib.mkForce "Asia/Tokyo";
+}

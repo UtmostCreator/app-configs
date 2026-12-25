@@ -25,7 +25,7 @@ setup() {
 
 # A Nix that knows two facts about the fixture: whether it imports our module, and
 # whether it is NixOS-WSL. It skips comments, and that is all it understands. Which
-# value wins is tested with the real Nix in system-setup-module.bats.
+# value wins is tested with the real Nix in nix/tests/system-setup-module.nix.
 # NIX_YOURS: settings where your value is active. NIX_FAILS: the call that fails.
 # NIX_LOADED=0: our module is imported, but not by the system that is built.
 stub_nix() {
@@ -91,10 +91,11 @@ run_setup() {
   # What the version before this one wrote, with the age limit of one still older.
   printf '{ imports = [ ./app-configs-extra.nix ]; }\n' > "$FIX/configuration.nix"
   sed 's|dates = "weekly";|& options = "--delete-older-than 14d";|' "$BATS_TEST_DIRNAME/fixtures/system-setup-old-module.golden" > "$FIX/app-configs-extra.nix"
-  grep -q delete-older-than "$FIX/app-configs-extra.nix"
+  grep -q 'nix\.gc.*options' "$FIX/app-configs-extra.nix"
   apply_setup
   ok_run desk_run
-  run grep -r 'delete-older-than' "$FIX"
+  # No options at all: `-d` would delete every old generation.
+  run grep -r 'nix\.gc.*options' "$FIX"
   [ "$status" -eq 1 ] || { echo "$output"; return 1; }
 }
 
@@ -251,7 +252,25 @@ sudo_report() {
   [ "$status" -eq 1 ]
 }
 
-@test "wsl report: the wsl module, git, curl and flakes; no docker, tailscale, linger, stability, dual-boot or browser policies" {
+# The stub above accepts any question that mentions the right words.
+@test "wsl guard: the script's question, answered by the real nix-instantiate -> only wsl.enable = true is accepted" {
+  local real
+  real="$(PATH="${PATH#"$BATS_TEST_TMPDIR/nix-stubs:"}" command -v nix-instantiate)" || skip "nix-instantiate not installed"
+  ln -sf "$real" "$BATS_TEST_TMPDIR/nix-stubs/nix-instantiate"
+  # A nixpkgs whose "system" is configuration.nix itself: no module system, no download.
+  mkdir -p "$BATS_TEST_TMPDIR/nixpkgs/nixos"
+  echo '{ ... }: { config = import <nixos-config>; }' > "$BATS_TEST_TMPDIR/nixpkgs/nixos/default.nix"
+  export NIX_PATH="nixpkgs=$BATS_TEST_TMPDIR/nixpkgs"
+  WSL_CFG='{ wsl.enable = true; }' run_wsl
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"Would write"* ]]
+  WSL_CFG='{ wsl.enable = false; }' run_wsl
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"not a NixOS-WSL system"* ]] || { echo "$output"; return 1; }
+}
+
+# Git, curl and flakes of that module: nix/tests/system-setup-module.nix.
+@test "wsl report: the wsl module is imported and turned on; docker, tailscale, linger and stability are off" {
   run_wsl
   [ "$status" -eq 0 ]
   [[ "$output" == *"imports = [ "*"./app-configs-wsl.nix ];"* ]]
@@ -309,6 +328,7 @@ sudo_report() {
     USER_NAME=alice ENABLE_DOCKER=1 SYSTEM_SETUP_DOCKER_DESKTOP_DIR="$BATS_TEST_TMPDIR/dd" \
     bash "$REPO_ROOT/ops/system-setup.sh"
   [ "$status" -eq 0 ]
+  [ "$(shown docker enable)" = true ]
 }
 
 # -- apply mode against a fixture (test seam: only under bats, only in its temp dir)
@@ -421,6 +441,7 @@ state() {
   before="$(state "$FIX")"
   run_apply HOST_PROFILE=wsl USER_NAME=alice
   [ "$status" -eq 1 ]
+  [[ "$output" == *"not a NixOS-WSL system"* ]] || { echo "$output"; return 1; }
   [ "$(state "$FIX")" = "$before" ]
   [ ! -s "$REBUILD_LOG" ]
 }
@@ -434,6 +455,7 @@ state() {
   [ "$(sed -n 1p "$REBUILD_LOG")" = "dry-build" ]
   [ "$(sed -n 2p "$REBUILD_LOG")" = "switch" ]
   same_module docker "$REPO_ROOT/nix/modules/nixos/docker.nix"
+  same_module system "$REPO_ROOT/nix/modules/nixos/system-setup.nix"
   [ ! -e "$FIX/app-configs-wsl.nix" ]
   grep -q 'imports = .* ./app-configs-docker.nix .*\];' "$FIX/app-configs-extra.nix"
   # Wired into the imports list, not into the systemPackages list.
@@ -479,6 +501,8 @@ prepare_existing() {
   before="$(state "$FIX")"
   run_apply HOST_PROFILE=wsl USER_NAME=alice ENABLE_DOCKER=1 STUB_FAIL_DRY=1 STUB_LOCK_FILE="$FIX/flake.lock"
   [ "$status" -eq 1 ]
+  [[ "$output" == *"stub: dry-build failed"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"restored every touched file"* ]]
   [ "$(state "$FIX")" = "$before" ]
   [ ! -e "$FIX/app-configs-docker.nix" ]
   [ ! -e "$FIX/app-configs-wsl.nix" ]
@@ -499,11 +523,15 @@ prepare_existing() {
 @test "B2: a successful run leaves a stamped backup dir holding the originals" {
   apply_setup
   prepare_existing with-docker
+  cp "$FIX/configuration.nix" "$BATS_TEST_TMPDIR/configuration.before"
+  cp "$FIX/app-configs-extra.nix" "$BATS_TEST_TMPDIR/extra.before"
   run_apply HOST_PROFILE=wsl USER_NAME=alice
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   backup="$(ls -d "$FIX".app-configs-backup-* | head -n1)"
   [ -n "$backup" ]
-  [ "$(cat "$backup/files/configuration.nix" | head -n1)" = "$(printf '%s\n' "$WSL_STOCK" | head -n1)" ]
+  cmp "$backup/files/configuration.nix" "$BATS_TEST_TMPDIR/configuration.before"
+  cmp "$backup/files/app-configs-extra.nix" "$BATS_TEST_TMPDIR/extra.before"
+  [ "$(readlink "$backup/files/app-configs-docker.nix")" = "$BATS_TEST_TMPDIR/elsewhere/docker-old.nix" ]
   grep -q 'app-configs-docker.nix	symlink' "$backup/manifest.tsv"
   grep -q 'flake.lock	absent' "$backup/manifest.tsv"
 }
@@ -543,8 +571,10 @@ prepare_existing() {
 @test "F4: a failed boot restores and prints the boot rollback hint, not the switch one" {
   apply_setup
   prepare_existing no-docker
+  before="$(state "$FIX")"
   run_apply HOST_PROFILE=wsl USER_NAME=no-such-user-for-bats STUB_FAIL_REAL=1
   [ "$status" -eq 1 ]
+  [ "$(state "$FIX")" = "$before" ]
   [[ "$output" == *"sudo nixos-rebuild boot --rollback"* ]]
   [[ "$output" != *"switch --rollback"* ]]
   [ "$(sed -n 2p "$REBUILD_LOG")" = "boot --flake $FIX#nixos" ]
@@ -561,6 +591,7 @@ prepare_existing() {
   run_apply HOST_PROFILE=wsl USER_NAME=wsluser SYSTEM_SETUP_USER_EXISTS=1
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [ "$(value systemSetup wsl)" = true ]
+  same_module system "$REPO_ROOT/nix/modules/nixos/system-setup.nix"
   : > "$REBUILD_LOG"
   run_apply HOST_PROFILE=wsl USER_NAME=wsluser SYSTEM_SETUP_USER_EXISTS=1
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
@@ -667,6 +698,7 @@ prepare_existing() {
   before="$(state "$FIX")"
   run_apply HOST_PROFILE=wsl USER_NAME=no-such-user-for-bats STUB_REAL_RC=4
   [ "$status" -eq 1 ]
+  [ "$(sed -n 2p "$REBUILD_LOG")" = "boot --flake $FIX#nixos" ]
   [ "$(state "$FIX")" = "$before" ]
 }
 
@@ -827,6 +859,8 @@ DESK_CFG='{ pkgs, ... }:
   before="$(state "$FIX")"
   run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DESKTOP_STABILITY=1 STUB_FAIL_REAL=1
   [ "$status" -eq 1 ]
+  [ "$(sed -n 2p "$REBUILD_LOG")" = switch ]
+  [[ "$output" == *"restored every touched file"* ]]
   [ "$(state "$FIX")" = "$before" ]
 }
 
@@ -882,9 +916,9 @@ DESK_CFG='{ pkgs, ... }:
   [ "$(value desktopStability zram.enable)" = true ]
 }
 
-@test "stability module: every assigned value is lib.mkDefault, so configuration.nix always wins" {
+@test "stability module: its values are weaker than a plain value, so configuration.nix always wins" {
   m="$REPO_ROOT/nix/modules/nixos/desktop-stability.nix"
-  grep -q 'lib.mkDefault' "$m"
+  grep -qxF '  ours = lib.mkOverride 1100;' "$m"
   # Literal values (booleans, numbers, strings) assigned under config.
   bad="$(grep -vE '^[[:space:]]*#' "$m" | grep -nE '=[[:space:]]*(true|false|[0-9]+|"[^"]*")[[:space:]]*;' | grep -v 'lib.mkDefault' || true)"
   [ -z "$bad" ] || { echo "$bad"; return 1; }
@@ -898,7 +932,7 @@ DESK_CFG='{ pkgs, ... }:
   run_setup '{ }'
   chmod 600 "$FIX/app-configs-extra.nix"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"cannot read $FIX/app-configs-extra.nix"* ]]
+  [ "$(grep -c "cannot read $FIX/app-configs-extra.nix" <<<"$output")" -eq 1 ] || { echo "$output"; return 1; }
   [[ "$output" == *"sudo"* ]]
   [[ "$output" != *"awk"* ]]
   [[ "$output" != *"Would write"* ]]
@@ -947,7 +981,7 @@ ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
   [ -f "$FIX/app-configs-docker.nix" ]
 }
 
-@test "apply: a module of an older version, without recorded choices -> zone, Docker and its options stay on a re-run, and ENABLE_DOCKER=0 still works" {
+@test "apply: a module without recorded choices -> zone, Docker and its options stay on a re-run, and ENABLE_DOCKER=0 still works" {
   apply_setup
   printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
   ok_run wsl_run ENABLE_DOCKER=1 DOCKER_GROUP=1 DOCKER_ROOTLESS=1 SYSTEM_TIMEZONE=Asia/Tokyo
@@ -964,6 +998,18 @@ ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
   sed -i '/^# A later run keeps/d; /^# Your choices/d' "$FIX/app-configs-extra.nix"
   ok_run wsl_run ENABLE_DOCKER=0
   [ "$(value docker enable)" = false ]
+}
+
+# The fixture is what the script before 7f40a910 wrote for Docker with its group, rootless.
+@test "apply: a WSL module of an older version -> Docker, its group, rootless and the zone stay" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  cp "$BATS_TEST_DIRNAME/fixtures/system-setup-old-wsl-module.golden" "$FIX/app-configs-extra.nix"
+  ok_run wsl_run
+  [ "$(value docker enable)" = true ]
+  [ "$(value docker user)" = '"wsluser"' ]
+  [ "$(value docker rootless)" = true ]
+  [ "$(value systemSetup timeZone)" = '"Asia/Tokyo"' ]
 }
 
 @test "apply: settings turned off explicitly -> a later plain run, and one with another setting, keep them off" {
@@ -1012,7 +1058,7 @@ ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
   printf '{ ... }:\n{\n  imports = [ ./app-configs-docker.nix ];\n}\n' > "$FIX/configuration.nix"
   printf '# nix/modules/nixos/docker.nix\n{ }\n' > "$FIX/app-configs-docker.nix"
   ok_run desk_run ENABLE_DOCKER=0
-  [ -f "$FIX/app-configs-docker.nix" ]
+  same_module docker "$REPO_ROOT/nix/modules/nixos/docker.nix"
 }
 
 @test "apply: stopped during the test build -> every file is back, exit code of the signal, no switch" {
@@ -1100,12 +1146,17 @@ STUB
   apply_setup
   printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
   before="$(state "$FIX")"
-  # The first copy of the restore: INT comes before it, like Ctrl-C at that moment.
-  printf '#!/bin/sh\ncase "$*" in *"/files/configuration.nix $FIX"*) kill -INT "$PPID" ;; esac\nexec %s "$@"\n' "$(command -v cp)" > "$BATS_TEST_TMPDIR/stubs/cp"
+  # The first copy of the restore: the signal comes before it, like Ctrl-C at that moment.
+  printf '#!/bin/sh\ncase "$*" in *"/files/configuration.nix $FIX"*) : > "$SENT"; kill -"$SIG" "$PPID" ;; esac\nexec %s "$@"\n' "$(command -v cp)" > "$BATS_TEST_TMPDIR/stubs/cp"
   chmod +x "$BATS_TEST_TMPDIR/stubs/cp"
-  desk_run FIX="$FIX" STUB_FAIL_DRY=1
-  [ "$(state "$FIX")" = "$before" ] || { echo "$output"; state "$FIX"; return 1; }
-  [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+  local sig
+  for sig in INT TERM HUP; do
+    rm -f "$BATS_TEST_TMPDIR/sent"
+    desk_run FIX="$FIX" STUB_FAIL_DRY=1 SIG="$sig" SENT="$BATS_TEST_TMPDIR/sent"
+    [ -e "$BATS_TEST_TMPDIR/sent" ] || { echo "$sig not sent: $output"; return 1; }
+    [ "$(state "$FIX")" = "$before" ] || { echo "$sig: $output"; state "$FIX"; return 1; }
+    [ "$status" -eq 1 ] || { echo "$sig: $status $output"; return 1; }
+  done
 }
 
 @test "apply: the output goes to a program that ends during the test build -> every file is back, no switch" {
@@ -1259,7 +1310,7 @@ CASES
   ok_run desk_run HOST_PROFILE= ENABLE_TAILSCALE= ENABLE_DESKTOP_STABILITY= APP_CONFIGS_HOST_FILE="$BATS_TEST_TMPDIR/no-host-file"
   [[ "$output" == *"host profile not recorded"* ]] || { echo "$output"; return 1; }
   [ "$(value systemSetup tailscale)" = true ]
-  grep -qF './app-configs-stability.nix' "$FIX/app-configs-extra.nix"
+  [ "$(value desktopStability enable)" = true ]
 }
 
 @test "wiring: a list without a space after its bracket -> our module and the first entry stay two paths" {
@@ -1450,6 +1501,12 @@ own_run() {
   for args in "--apply" "--apply --replace=app-configs-docker.nix" "--apply --replace=configuration.nix" "--apply --replace="; do
     own_run $args
     [ "$status" -eq 1 ] || { echo "$args: $output"; return 1; }
+    case "$args" in
+      --apply) why="you did not allow it to replace: app-configs-docker.nix app-configs-stability.nix" ;;
+      *=app-configs-docker.nix) why="you did not allow it to replace: app-configs-stability.nix" ;;
+      *) why="unknown arg: ${args#--apply }" ;;
+    esac
+    [[ "$output" == *"$why"* ]] || { echo "$args: $output"; return 1; }
     [ "$(state "$FIX")" = "$before" ]
     [ ! -s "$REBUILD_LOG" ]
     run compgen -G "$FIX.app-configs-backup-*"
@@ -1525,4 +1582,66 @@ own_run() {
   ok_run desk_run
   [ "$(state "$FIX")" = "$after" ]
   cmp "$FIX/configuration.nix" "$BATS_TEST_TMPDIR/mine.nix"
+}
+
+# ── recovery itself fails (T-0098) ──────────────────────────────────────────
+
+# full_disk_restore: the disk is full while the files go back. The stub fails
+# each copy out of the backup folder.
+full_disk_restore() {
+  cat > "$BATS_TEST_TMPDIR/stubs/cp" <<STUB
+#!/usr/bin/env bash
+for a in "\$@"; do case "\$a" in *.app-configs-backup-*/files/*) [ "\$a" = "\${*: -1}" ] || { echo 'cp: No space left on device' >&2; exit 1; } ;; esac; done
+exec $(command -v cp) "\$@"
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/stubs/cp"
+}
+
+@test "restore: a file cannot be copied back -> no file in /etc/nixos disappears, and the backup is named" {
+  apply_setup
+  prepare_existing with-docker
+  full_disk_restore
+  run_apply HOST_PROFILE=wsl USER_NAME=alice ENABLE_DOCKER=1 STUB_FAIL_DRY=1
+  [ "$status" -eq 1 ]
+  local f backup
+  for f in configuration.nix app-configs-extra.nix; do
+    [ -s "$FIX/$f" ] || { echo "gone: $f"; echo "$output"; return 1; }
+  done
+  [[ "$output" == *"RESTORE FAILED"*"configuration.nix"* ]]
+  [[ "$output" != *"restored every touched file"* ]]
+  backup="$(echo "$FIX".app-configs-backup-*)"
+  [[ "$output" == *"$backup"* ]]
+  [ "$(cat "$backup/files/configuration.nix")" = "$WSL_STOCK" ]
+  [ -z "$(find "$FIX" -name '*.restore-*')" ]
+}
+
+@test "apply: EXIT_CODE=0 from the shell of the caller, and the test build fails -> exit 1" {
+  apply_setup
+  prepare_existing no-docker
+  run_apply HOST_PROFILE=wsl USER_NAME=alice STUB_FAIL_DRY=1 EXIT_CODE=0
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"dry-build failed"* ]]
+}
+
+@test "wiring: configuration.nix.tmp of yours is a link -> the file behind it and the link stay" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  echo 'my own notes' > "$BATS_TEST_TMPDIR/mine"
+  ln -s "$BATS_TEST_TMPDIR/mine" "$FIX/configuration.nix.tmp"
+  run_apply HOST_PROFILE=wsl USER_NAME=alice
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(cat "$BATS_TEST_TMPDIR/mine")" = 'my own notes' ]
+  [ -L "$FIX/configuration.nix.tmp" ]
+  [ ! -L "$FIX/configuration.nix" ]
+  grep -q './app-configs-extra.nix' "$FIX/configuration.nix"
+}
+
+@test "--replace with a file name that sys-setup does not write -> refused, and the names it knows are listed" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  before="$(state "$FIX")"
+  APPLY_ARGS=--replace=app-configs-dokcer.nix run_apply HOST_PROFILE=wsl USER_NAME=alice
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"app-configs-dokcer.nix"*"app-configs-docker.nix"* ]]
+  [ "$(state "$FIX")" = "$before" ]
 }

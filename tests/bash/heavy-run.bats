@@ -251,6 +251,8 @@ host_memory() {
     run heavy --needs 5G echo small
     [ "$status" -eq 0 ]
     [ "$output" = small ]
+    # The next second begins before the job looks at the memory: it still waits.
+    sed -i '2i for ((s = EPOCHSECONDS; s == EPOCHSECONDS; )); do :; done' "$FIXTURE/bin/systemd-run"
     run heavy --needs 8G --queue-timeout 1 echo large
     [ "$status" -eq 75 ]
     [[ "$output" == *"WAIT  heavy-run  6.0 GB memory free on this computer, this job needs 9.0 GB"* ]]

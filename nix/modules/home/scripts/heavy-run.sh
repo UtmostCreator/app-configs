@@ -182,7 +182,8 @@ while :; do
   elif ((room < needs)); then why="$(gb "$room") memory free $where, this job needs $(gb "$needs")"
   else break
   fi
-  if ((EPOCHSECONDS >= deadline)); then
+  # > and not >=: whole seconds, so one second could end at once.
+  if ((EPOCHSECONDS > deadline)); then
     printf "FAIL  heavy-run  %s; the job did not run\n" "$why" >&2
     exit 75
   fi

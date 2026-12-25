@@ -66,6 +66,27 @@ These are judgements, not measurements.
 | 19 | **Agent notes beside the code they explain**, loaded only there ([addg0][a5]) | One folder needs many special instructions | Medium | Low | Small; our path rules already do most of this |
 | 20 | **A checked list of computers.** One data file names each computer and its properties, and a schema refuses mistakes ([wimpysworld][w3]) | More than about eight computers | Medium | Low | Replaces `nix/vars` |
 
+## Less code for the same result, 2026-12-25
+
+From five more configurations, the tools they use, and the books on NixOS in production and on running services. Nothing here is approved. "Lines" are scripts, then tests; the numbers are what could go, before the new code that replaces them.
+
+| Idea | Lines | What we lose | State |
+| --- | --- | --- | --- |
+| Take `codebase-memory-mcp` from nixpkgs. The version is the same as ours | 345 + 541 | Weekly updates outside `sys-update`. That timer can also apply other unfinished edits, so losing it removes a risk | Recommended |
+| Take `comby` from nixpkgs. Ours contains a library without security support | 59 | The program as built by its author | Recommended, after a test build |
+| Delete the old installer of the migration, its report script and its test | 794 | A possible macOS fallback | [Already proposed](../plans/migration/followups.md) |
+| Run `validate-config.sh --eval` in the full check. Later, drop the reader of Nix text that we wrote ourselves | 0, later about 320 | Later: these mistakes are no longer found at commit, only in the full check | First part recommended |
+| One installer: retire `bootstrap.sh` | 362 + 969 | The step-by-step alternative that T-0063 keeps | Needs a decision |
+| Drop `sys-update --selection-diff` | 1,090 + 1,220 | An answer without building anything, that the owner asked for (T-0043) | Only if nobody uses it |
+
+No tool replaces `sys-update`, `sys-setup` or `sys-cleanup`: `nh`, for example, deletes old versions by age and number, and does not know which one was verified.
+
+Missing, and small to add:
+
+- **No check runs on macOS.** Three of these configurations run theirs there. It needs a job of its own.
+- **The weekly audit looks only at your own services.** A failed system service, such as the weekly clean-up, is not reported.
+- **The Niri laptop does not wait for the disk** when Nix stores files ([S07](../work/active/T-0066-btrfs-niri-storage/findings.md)). Measure the cost first.
+
 ## Do not copy
 
 | Practice | Seen in | Why not here |

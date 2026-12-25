@@ -79,6 +79,16 @@ Open:
    heavy work.
 2. Who moves `advanced-gym` and `restsift` onto `heavy-run`, in their own tickets.
 
+## Open fault: a job that never starts (P1)
+
+Seen on 2026-12-25. Two test runs called `heavy-run` within seconds. systemd refused one job with `start-limit-hit` ("Start request repeated too quickly"), so its command never ran. The log of that run only said that it waited in the queue.
+
+- Why systemd counted too many starts is not established.
+- Until it is fixed: start such jobs one after the other, and never read "waiting in the queue" as a result.
+- Done when: jobs that are started at the same moment all run, or the refused one fails at once, says that it never ran, and has its own exit code.
+
+It does not block the backup work ([T-0090](../T-0090-sys-backup/ticket.md)).
+
 ## Usage
 
 ```bash

@@ -82,6 +82,7 @@ The B rows wait for another session's files and can be done as soon as those are
 | S09 | P0 | Nobody has shown that a backup opens without the password vault | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | [T-0090](../T-0090-sys-backup/ticket.md) |
 | S11 | P0 | No backup is checked, restored or watched | [T-0090](../T-0090-sys-backup/ticket.md) |
+| S14 | P0 | There is no list of what to do when a computer is stolen or an account is taken over | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 
 ### G: Niri laptop
 

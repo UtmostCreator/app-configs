@@ -6,6 +6,8 @@
 #
 # Run:  bash ops/run-bats.sh tests/bash/git-hooks.bats
 
+load ../lib/own-rm
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     HOOKS="$REPO_ROOT/ops/hooks"
@@ -186,9 +188,10 @@ precommit_env() {
     STUB="$BATS_TEST_TMPDIR/bin"
     mkdir -p "$STUB"
     local t
-    for t in bash env git rg grep mktemp rm cat dirname; do
+    for t in bash env git rg grep mktemp cat dirname; do
         ln -sf "$(command -v "$t")" "$STUB/$t"
     done
+    own_rm "$STUB"
 }
 
 run_precommit() { run env PATH="$STUB" "$@" bash "$WORK/ops/hooks/pre-commit.sh"; }
@@ -216,9 +219,10 @@ prepush_env() {
     STUB="$BATS_TEST_TMPDIR/pbin"
     mkdir -p "$STUB"
     local t
-    for t in bash env git grep mktemp rm cat dirname timeout tar sleep; do
+    for t in bash env git grep mktemp cat dirname timeout tar sleep; do
         ln -sf "$(command -v "$t")" "$STUB/$t"
     done
+    own_rm "$STUB"
     ZERO=0000000000000000000000000000000000000000
 }
 

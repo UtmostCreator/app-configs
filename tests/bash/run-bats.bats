@@ -4,6 +4,8 @@
 #
 # Run:  bash ops/run-bats.sh tests/bash/run-bats.bats
 
+load ../lib/own-rm
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     SCRIPT="$REPO_ROOT/ops/run-bats.sh"
@@ -17,9 +19,10 @@ setup() {
     export APP_CONFIGS_TEST_BUSY=0   # judge speed as on a quiet computer
     export APP_CONFIGS_TEST_SANDBOXED=1
     local t
-    for t in bash env dirname mktemp mkdir chmod rm timeout; do
+    for t in bash env dirname mktemp mkdir chmod timeout; do
         ln -sf "$(command -v "$t")" "$STUB/$t"
     done
+    own_rm "$STUB"
 }
 
 # stub <name> <body>: a fake command on the stub PATH.

@@ -1,6 +1,8 @@
 #!/usr/bin/env bats
 # bats file_tags=component:editor
 
+load ../lib/own-rm
+
 bats_require_minimum_version 1.5.0
 
 setup() {
@@ -87,7 +89,8 @@ qmd() { bash "$BATS_TEST_TMPDIR/qmd.sh"; }
 
 @test "vscode mcp: jq is missing -> the user's file comes back unchanged, with a warning" {
     mkdir -p "$BATS_TEST_TMPDIR/nojq"
-    for t in bash cat mktemp rm grep; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/nojq/$t"; done
+    for t in bash cat mktemp grep; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/nojq/$t"; done
+    own_rm "$BATS_TEST_TMPDIR/nojq"
     PATH="$BATS_TEST_TMPDIR/nojq" run --separate-stderr mcp <<<'{"servers":{"mine":{"command":"x"}}}'
     [ "$status" -eq 0 ]
     [ "$output" = '{"servers":{"mine":{"command":"x"}}}' ]

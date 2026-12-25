@@ -11,6 +11,8 @@
 # always pinned with APP_CONFIGS_SELECTION_DIR. TTY flows run under script(1),
 # like tests/bash/install-fresh-copy.bats.
 
+load ../lib/own-rm
+
 # Prepare immutable inputs once. Each test gets a writable copy of all
 # scripts, stubs and symlinks, so fixture mutations stay local to that case.
 setup_file() {
@@ -27,9 +29,10 @@ setup_file() {
     while IFS= read -r p; do
         if [ -x "$p" ]; then links+=("$p"); fi
     done < <(command -v bash env git curl sed awk cat dirname head tail find xargs stat sort grep \
-        uname mkdir tee tr rm cp mv chmod ls readlink basename sleep date wc cut id comm \
+        uname mkdir tee tr cp mv chmod ls readlink basename sleep date wc cut id comm \
         mktemp ln script timeout sh touch diff sha256sum tty stty seq 2>/dev/null)
     ln -sf "${links[@]}" "$SYSBIN/"
+    own_rm "$SYSBIN"
     make_fake
 }
 

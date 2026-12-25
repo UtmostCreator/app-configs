@@ -9,6 +9,8 @@
 # scratch copies with selected installation commands stubbed and host paths
 # redirected where needed.
 
+load ../lib/own-rm
+
 bats_require_minimum_version 1.5.0
 
 setup() {
@@ -478,9 +480,10 @@ real_chezmoi() {
 restricted_path() {
     local bin="$BATS_TEST_TMPDIR/basebin" c
     mkdir -p "$bin"
-    for c in bash sh git sed grep cat cut head tr mktemp rm mkdir dirname id uname env date cp mv touch wc sort tail basename readlink chmod sleep; do
+    for c in bash sh git sed grep cat cut head tr mktemp mkdir dirname id uname env date cp mv touch wc sort tail basename readlink chmod sleep; do
         ln -sf "$(command -v "$c")" "$bin/$c"
     done
+    own_rm "$bin"
     RPATH="$STUBS:$bin"
 }
 

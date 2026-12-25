@@ -11,6 +11,8 @@
 # selection with a pre-written selection.toml, so only the host question is
 # asked (except the --reconfigure test, which answers both).
 
+load ../lib/own-rm
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     FIXD="$BATS_TEST_DIRNAME/fixtures/selection"
@@ -41,9 +43,10 @@ setup() {
     while IFS= read -r p; do
         if [ -x "$p" ]; then links+=("$p"); fi
     done < <(command -v bash env git curl sed awk cat dirname head tail find xargs stat sort grep \
-        mkdir tee tr rm cp mv chmod ls readlink basename sleep date wc cut id comm \
+        mkdir tee tr cp mv chmod ls readlink basename sleep date wc cut id comm \
         mktemp ln script timeout sh touch diff sha256sum tty stty seq paste 2>/dev/null)
     ln -sf "${links[@]}" "$SYSBIN/"
+    own_rm "$SYSBIN"
     printf '#!/bin/sh\necho Linux\n' >"$STUBS/uname"; chmod +x "$STUBS/uname"
     # systemctl get-default answers STUB_DEFAULT_TARGET (empty: no answer, exit 1).
     printf '#!/bin/sh\n[ "$1" = get-default ] && [ -n "${STUB_DEFAULT_TARGET:-}" ] && echo "$STUB_DEFAULT_TARGET" && exit 0\nexit 1\n' >"$STUBS/systemctl"

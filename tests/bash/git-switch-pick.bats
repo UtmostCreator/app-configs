@@ -13,6 +13,8 @@
 #   up      dup (45m)
 #   rem/only and dup have no local branch.
 
+load ../lib/own-rm
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     SCRIPT="$REPO_ROOT/home/dot_local/bin/executable_git-switch-pick"
@@ -128,9 +130,10 @@ head_branch() { git -C "$BATS_TEST_TMPDIR/work" symbolic-ref --short HEAD; }
 
 @test "without fzf it says missing: fzf and fails" {
     bin="$BATS_TEST_TMPDIR/nofzf"; mkdir -p "$bin"
-    for t in git bash env sh awk sed grep cat cut sort head tail dirname basename tr mktemp rm; do
+    for t in git bash env sh awk sed grep cat cut sort head tail dirname basename tr mktemp; do
         p="$(command -v "$t")" && ln -s "$p" "$bin/$t"
     done
+    own_rm "$bin"
     cd "$BATS_TEST_TMPDIR/work"
     run env PATH="$bin" bash "$SCRIPT"
     [ "$status" -eq 1 ]

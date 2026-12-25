@@ -5,6 +5,8 @@
 # VALIDATE_CONFIG_SCRIPT overrides the script under test (used to prove a
 # fixture fails on an older version).
 
+load ../lib/own-rm
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     SCRIPT="${VALIDATE_CONFIG_SCRIPT:-$REPO_ROOT/ops/validate-config.sh}"
@@ -843,7 +845,8 @@ nochezmoi_path() {
     local t
     NOCHEZ="$BATS_TEST_TMPDIR/nochezmoi"
     mkdir -p "$NOCHEZ"
-    for t in git awk tr find sort sed mktemp rm cat mv tail grep wc dirname; do ln -s "$(command -v $t)" "$NOCHEZ/$t"; done
+    for t in git awk tr find sort sed mktemp cat mv tail grep wc dirname; do ln -s "$(command -v $t)" "$NOCHEZ/$t"; done
+    own_rm "$NOCHEZ"
 }
 
 @test "rule 12: a missing chezmoi cannot decide an ownership question, so it fails" {

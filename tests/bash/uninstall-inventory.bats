@@ -4,6 +4,8 @@
 # BSD find (macOS) does not have; with stderr hidden the inventory was just
 # empty. A find without -printf stands in for BSD find here.
 
+load ../lib/own-rm
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
@@ -197,9 +199,10 @@ repo_with_hooks() {
 no_hm_path() {
     NOHM="$BATS_TEST_TMPDIR/nohm"; mkdir -p "$NOHM"
     local t p
-    for t in bash git grep rm dirname cat sed sort printf date head tr wc mkdir env timeout python3 uname id; do
+    for t in bash git grep dirname cat sed sort printf date head tr wc mkdir env timeout python3 uname id; do
         p="$(command -v "$t")" && ln -sf "$p" "$NOHM/$t"
     done
+    own_rm "$NOHM"
     for t in "$STUBS"/*; do ln -sf "$t" "$NOHM/${t##*/}"; done
     rm -f "$NOHM/home-manager" "$NOHM/darwin-rebuild"
 }

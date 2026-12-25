@@ -7,6 +7,8 @@
 #
 # Run:  bash ops/run-bats.sh tests/bash/githooks.bats
 
+load ../lib/own-rm
+
 bats_require_minimum_version 1.5.0
 
 setup() {
@@ -361,7 +363,8 @@ stage_one() { printf 'staged\n' >"$R/a.txt"; git -C "$R" add a.txt; }
     rm "$STUBS/lefthook"
     # Hide any real lefthook too: keep only the tools the hook itself needs.
     mkdir -p "$BATS_TEST_TMPDIR/nolh"
-    for t in bash git env sh cat rm mktemp dirname; do ln -sf "$(command -v "$t")" "$BATS_TEST_TMPDIR/nolh/$t"; done
+    for t in bash git env sh cat mktemp dirname; do ln -sf "$(command -v "$t")" "$BATS_TEST_TMPDIR/nolh/$t"; done
+    own_rm "$BATS_TEST_TMPDIR/nolh"
     run env PATH="$BATS_TEST_TMPDIR/nolh" git -C "$R" commit -q -m "feat: x"
     [ "$status" -ne 0 ]
     [[ "$output" == *"lefthook not found; commit blocked."* ]]
@@ -680,7 +683,8 @@ STUB
     mkrepo
     rm "$STUBS/lefthook"
     mkdir -p "$BATS_TEST_TMPDIR/nolh"
-    for t in bash git env sh cat rm mv mkdir chmod mktemp; do ln -sf "$(command -v "$t")" "$BATS_TEST_TMPDIR/nolh/$t"; done
+    for t in bash git env sh cat mv mkdir chmod mktemp; do ln -sf "$(command -v "$t")" "$BATS_TEST_TMPDIR/nolh/$t"; done
+    own_rm "$BATS_TEST_TMPDIR/nolh"
     run env PATH="$BATS_TEST_TMPDIR/nolh" bash -c "cd '$R' && bash ops/install-git-hooks.sh"
     [ "$status" -ne 0 ]
     [[ "$output" == *"lefthook"* ]]

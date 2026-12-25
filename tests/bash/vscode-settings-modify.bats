@@ -12,6 +12,8 @@
 #
 # Run:  bash ops/run-bats.sh tests/bash/vscode-settings-modify.bats
 
+load ../lib/own-rm
+
 bats_require_minimum_version 1.5.0
 
 setup() {
@@ -178,7 +180,8 @@ modify() { bash "$SCRIPT"; }
 
 @test "without jq an existing file is left unchanged" {
     mkdir -p "$BATS_TEST_TMPDIR/bin"
-    for t in bash cat mktemp rm awk grep; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/bin/$t"; done
+    for t in bash cat mktemp awk grep; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/bin/$t"; done
+    own_rm "$BATS_TEST_TMPDIR/bin"
     run --separate-stderr env PATH="$BATS_TEST_TMPDIR/bin" bash "$SCRIPT" <<<'{"extra": 1}'
     [ "$status" -eq 0 ]
     [ "$output" = '{"extra": 1}' ]
@@ -187,7 +190,8 @@ modify() { bash "$SCRIPT"; }
 
 @test "without jq and no file yet the repo template is written" {
     mkdir -p "$BATS_TEST_TMPDIR/bin"
-    for t in bash cat mktemp rm awk grep; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/bin/$t"; done
+    for t in bash cat mktemp awk grep; do ln -s "$(command -v "$t")" "$BATS_TEST_TMPDIR/bin/$t"; done
+    own_rm "$BATS_TEST_TMPDIR/bin"
     run env PATH="$BATS_TEST_TMPDIR/bin" bash "$SCRIPT" </dev/null
     [ "$status" -eq 0 ]
     [ "$output" = "$(cat "$FULL")" ]

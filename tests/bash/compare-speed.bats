@@ -2,6 +2,8 @@
 # bats file_tags=component:repo
 # Tests for ops/compare-speed.sh (`mise run test:speed`), with a made-up hyperfine.
 
+load ../lib/own-rm
+
 setup() {
   REPO="$BATS_TEST_TMPDIR/repo"
   mkdir -p "$REPO/ops" "$BATS_TEST_TMPDIR/bin"
@@ -64,7 +66,8 @@ STUB
   run bash "$REPO/ops/compare-speed.sh"
   [ "$status" -eq 2 ]
   bare="$BATS_TEST_TMPDIR/bare"; mkdir "$bare"
-  for tool in bash env git python3 dirname mktemp rm mkdir tar cat; do ln -s "$(command -v $tool)" "$bare/$tool"; done
+  for tool in bash env git python3 dirname mktemp mkdir tar cat; do ln -s "$(command -v $tool)" "$bare/$tool"; done
+  own_rm "$bare"
   run env PATH="$bare" bash "$REPO/ops/compare-speed.sh"
   [ "$status" -eq 2 ]
   [[ "$output" == *"hyperfine not found"* ]]

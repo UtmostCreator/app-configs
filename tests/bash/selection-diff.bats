@@ -9,6 +9,8 @@
 # 0 in sync, 1 execution failure, 2 usage, 10 changes pending, 11 manual action
 # required; precedence 1 > 11 > 10 > 0.
 
+load ../lib/own-rm
+
 bats_require_minimum_version 1.5.0
 
 # Prepare immutable inputs once. Each test gets a writable copy of all
@@ -27,9 +29,10 @@ setup_file() {
     while IFS= read -r p; do
         if [ -x "$p" ]; then links+=("$p"); fi
     done < <(command -v bash env git sed awk cat dirname head tail find xargs stat sort grep \
-        uname mkdir tr rm cp mv chmod ls readlink basename sleep date wc cut id comm \
+        uname mkdir tr cp mv chmod ls readlink basename sleep date wc cut id comm \
         mktemp ln timeout sh touch diff sha256sum tty seq flock mkfifo ps fish 2>/dev/null)
     ln -sf "${links[@]}" "$SYSBIN/"
+    own_rm "$SYSBIN"
     rm -f "$SYSBIN/git"
     make_fake
 }

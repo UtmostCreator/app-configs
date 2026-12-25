@@ -8,6 +8,8 @@
 # `home-manager switch` fails like the real one when the manifest still holds a
 # colliding element, and otherwise adds home-manager-path.
 
+load ../lib/own-rm
+
 # `! cmd` mid-test cannot fail a test (set -e ignores it): assert absence explicitly.
 no() { if "$@"; then echo "unexpected success: $*" >&2; return 1; fi; }
 
@@ -48,9 +50,10 @@ STUB
     # Hermetic PATH: the real profile's home-manager must not leak in.
     TOOLS="$BATS_TEST_TMPDIR/tools"; mkdir -p "$TOOLS"
     local t
-    for t in bash jq awk sed cat cut sort paste dirname find tail head readlink mktemp mv rm touch grep tr uniq env mkdir sleep sh; do
+    for t in bash jq awk sed cat cut sort paste dirname find tail head readlink mktemp mv touch grep tr uniq env mkdir sleep sh; do
         ln -sf "$(command -v "$t")" "$TOOLS/$t"
     done
+    own_rm "$TOOLS"
     PATH="$STUBS:$TOOLS"
     : >"$BATS_TEST_TMPDIR/NIXOS"
     export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS" DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release"

@@ -107,7 +107,8 @@ run_sys_update() {
   STUBS="$BATS_TEST_TMPDIR/bin"
   mkdir -p "$STUBS"
   # nix-store and nix-env are stubbed too: the suite must never reach the real ones.
-  for tool in chezmoi home-manager mise lefthook nix-store nix-env; do
+  # sync too: a test does not wait for the disk of this computer.
+  for tool in chezmoi home-manager mise lefthook nix-store nix-env sync; do
     printf '#!/usr/bin/env bash\nexit 0\n' > "$STUBS/$tool"
     chmod +x "$STUBS/$tool"
   done

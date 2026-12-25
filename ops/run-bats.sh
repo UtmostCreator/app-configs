@@ -80,6 +80,10 @@ done <<<"$PATH:"
 PATH="$test_path"
 export PATH="$scratch/guard-bin:$PATH"
 
+# Git's own switch for test suites: a commit does not wait for this computer's disk,
+# which other programs keep busy. The guests (ops/test-guests.sh) use a real disk.
+export GIT_TEST_FSYNC=0
+
 export HOME="$scratch/home"
 # Unset rather than point the XDG base dirs at the scratch HOME: tests that
 # give themselves their own HOME expect ~/.config and friends to follow it.

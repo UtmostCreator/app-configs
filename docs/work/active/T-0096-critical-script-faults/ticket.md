@@ -108,7 +108,21 @@ These can lose a version to go back to, or change the wrong thing.
 - Write our settings with a lower priority (`lib.mkOverride 900`). A value in `configuration.nix` then wins, whatever its form, and nothing has to be left out.
 - After the wiring and before the switch, ask Nix whether the system that is built loads `app-configs-extra.nix`. If not, restore and stop.
 
-Neither was tried yet. Both need a run on a real NixOS computer.
+Tried on 2026-12-25 with the NixOS modules of the pinned nixpkgs, evaluated and not built:
+
+| Question | Result |
+| --- | --- |
+| Does a value in `configuration.nix` win over ours, without a conflict? | Yes: as a literal, in block form, with `mkIf`, from another option, and when it is the same value |
+| Does ours win over a `lib.mkDefault`? | Yes |
+| Can Nix tell whether the module is loaded? | Yes, with a marker option in our module. It answers "no" for an import inside `/* */` on the same line and for an import in another host, where a plain text search finds the name. It works with and without a flake |
+
+Three settings need more than the lower priority:
+
+- `nix.settings.trusted-users` is a list. It stays at the normal priority, so that Nix joins both lists. With a lower one, a list in `configuration.nix` would remove the user from it.
+- The login shell needs `lib.mkIf config.programs.fish.enable`. Otherwise fish turned off in `configuration.nix` leaves fish as the login shell.
+- `time.timeZone` keeps `lib.mkForce`. The stock installer writes a zone, and that one would win.
+
+Still open: the change itself, and a run on a real NixOS machine with `--apply`, a rebuild and a rollback.
 
 ## Not verified
 

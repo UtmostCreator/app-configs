@@ -8,7 +8,6 @@ let
   # One binding for php and composer so the interpreter and the composer
   # package (which embeds its php) cannot diverge.
   phpPkg = pkgs.php84;
-  codebaseMemoryMcp = pkgs.callPackage ../../packages/codebase-memory-mcp { };
   codebaseMemoryMcpUi = pkgs.writeShellScript "codebase-memory-mcp-ui-service" ''
     set -euo pipefail
     export CBM_ALLOWED_ROOT=${lib.escapeShellArg "${config.home.homeDirectory}/Projects"}
@@ -21,7 +20,7 @@ let
     # optional loopback-only graph UI remains available independently of an
     # editor session. Clients must not pass --ui=false: it disables the shared UI.
     ${pkgs.coreutils}/bin/sleep infinity \
-      | ${codebaseMemoryMcp}/bin/codebase-memory-mcp --ui=true --port=9749
+      | ${pkgs.codebase-memory-mcp}/bin/codebase-memory-mcp --ui=true --port=9749
   '';
 
   gremlinsVersion = "0.6.0";
@@ -83,7 +82,7 @@ in
       uv # Python package/project manager (see mise for pinned runtimes)
       delta # git-delta formula -> delta in nixpkgs
       difftastic
-      codebaseMemoryMcp # structural code graph MCP + embedded browser UI
+      pkgs.codebase-memory-mcp # structural code graph MCP + embedded browser UI
       docker # CLI only, with the compose and buildx plugins (nixpkgs defaults); daemon source is host-specific
       gh
       gitleaks
@@ -270,54 +269,4 @@ in
     };
     Install.WantedBy = [ "timers.target" ];
   };
-
-  systemd.user.services.codebase-memory-mcp-update = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-    Unit = {
-      Description = "Update Codebase Memory MCP from the latest verified stable release";
-      # No network-online.target ordering: it is a system-manager target and has
-      # no effect in `systemd --user`. The script retries its downloads (curl
-      # --retry) and the unit is timer-driven (Persistent), so a missed network
-      # fails this run and the next timer fire retries.
-    };
-    Service = {
-      Type = "oneshot";
-      Environment = "PATH=${
-        lib.makeBinPath [
-          pkgs.bash
-          pkgs.coreutils
-          pkgs.curl
-          pkgs.diffutils
-          pkgs.git
-          pkgs.gnugrep
-          pkgs.jq
-          pkgs.nix
-          pkgs.systemd
-          pkgs.util-linux
-        ]
-      }:${config.home.profileDirectory}/bin";
-      # Find the repo through chezmoi's source dir (the sys-* helpers do the
-      # same; on NixOS-WSL, where chezmoi has no sourceDir, the DOTFILES_DIR in
-      # ~/.local/bin/sys-update), not a fixed ~/Projects/app-configs: README installs to
-      # ~/app-configs. chezmoi is on PATH via the profile bin dir above.
-      # Logic in scripts/codebase-memory-mcp-update.sh (tested by
-      # tests/bash/bootstrap-safety.bats).
-      # With --apply the timer can switch the full Home Manager checkout
-      # for a new release or to repair a missing or mismatched installation
-      # even when the pin is unchanged. Other pending edits can apply too.
-      ExecStart = "${pkgs.writeShellScript "codebase-memory-mcp-update" (
-        builtins.readFile ./scripts/codebase-memory-mcp-update.sh
-      )}";
-      TimeoutStartSec = "30min";
-    };
-  };
-  systemd.user.timers.codebase-memory-mcp-update = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
-    Unit.Description = "Weekly Codebase Memory MCP stable updates";
-    Timer = {
-      OnCalendar = "Mon *-*-* 10:00:00";
-      Persistent = true;
-      RandomizedDelaySec = "15min";
-    };
-    Install.WantedBy = [ "timers.target" ];
-  };
-
 }

@@ -41,14 +41,14 @@ STUB
   [ "$(commits)" -eq 1 ]
 }
 
-@test "MCP refuses an active sys-update in flock and mkdir modes" {
-  export STUB_MCP_CONTENDER=1 FAIL_FLAKE_UPDATE=1
+@test "a second sys-update is refused while one runs, in flock and mkdir modes" {
+  export STUB_SECOND_UPDATE=1 FAIL_FLAKE_UPDATE=1
   for mode in 0 1; do
     export SYS_UPDATE_FORCE_MKDIR_LOCK="$mode"
     run_update
     [ "$status" -eq 1 ]
-    grep -q 'Another sys-update' "$BATS_TEST_TMPDIR/mcp-contender"
-    [ "$(tail -n1 "$BATS_TEST_TMPDIR/mcp-contender")" = 1 ]
+    grep -q 'another sys-update' "$BATS_TEST_TMPDIR/second-update"
+    [ "$(tail -n1 "$BATS_TEST_TMPDIR/second-update")" = 5 ]
     [ ! -d "$SYS_UPDATE_STATE_DIR/lock.d" ]
   done
 }

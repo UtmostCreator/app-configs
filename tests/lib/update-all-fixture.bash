@@ -152,10 +152,10 @@ if [[ "$tool" == chezmoi ]]; then
 fi
 printf '%s %s\n' "$tool" "\$*" >> "\$STUB_LOG"
 case "$tool \$*" in
-  "nix flake update"*)    if [[ "\${STUB_MCP_CONTENDER:-0}" == 1 ]]; then
-                            mcp_rc=0
-                            bash "$FAKE/ops/update-codebase-memory-mcp.sh" --apply > "\$BATS_TEST_TMPDIR/mcp-contender" 2>&1 || mcp_rc=\$?
-                            printf '%s\n' "\$mcp_rc" >> "\$BATS_TEST_TMPDIR/mcp-contender"
+  "nix flake update"*)    if [[ "\${STUB_SECOND_UPDATE:-0}" == 1 ]]; then
+                            second_rc=0
+                            bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup --skip-verify > "\$BATS_TEST_TMPDIR/second-update" 2>&1 || second_rc=\$?
+                            printf '%s\n' "\$second_rc" >> "\$BATS_TEST_TMPDIR/second-update"
                           fi
                           [[ "\${FAIL_FLAKE_UPDATE:-0}" == 1 ]] && { echo "error: cannot update inputs" >&2; exit 1; }
                           _flake=""; while ((\$#)); do [[ "\$1" == --flake ]] && _flake="\$2"; shift; done

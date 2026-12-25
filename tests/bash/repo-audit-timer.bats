@@ -4,8 +4,7 @@
 # nix/modules/home/scripts/repo-audit.sh):
 #   - the unit and the timer exist on every Linux Home Manager host and run
 #     the audit through the chezmoi source path (or, on NixOS-WSL where chezmoi
-#     has no sourceDir, the DOTFILES_DIR rendered into ~/.local/bin/sys-update),
-#     like the cbm updater;
+#     has no sourceDir, the DOTFILES_DIR rendered into ~/.local/bin/sys-update);
 #   - a clean or WARN-only audit stays quiet, a FAIL sends one notification,
 #     and the audit output always lands on stderr/stdout (the journal);
 #   - the unit itself never fails because the audit found something, or the
@@ -78,6 +77,38 @@ wsl_chezmoi_stub() { # source-path prints a default dir, rc 0
     printf 'DOTFILES_DIR="%s/gone"\n' "$BATS_TEST_TMPDIR" >"$HOME/.local/bin/sys-update"
     run_unit
     [ "$status" -ne 0 ]
+    [[ "$output" == *"cannot locate the repo"* ]]
+}
+
+@test "the repo is found through a symlinked source dir" {
+    ln -s "$FAKE" "$BATS_TEST_TMPDIR/link"
+    printf '#!/bin/sh\necho "%s/link/home"\n' "$BATS_TEST_TMPDIR" >"$STUBS/chezmoi"
+    run_unit AUDIT_OUT='PASS  chezmoi: ok\n'
+    [ "$status" -eq 0 ]
+    grep -qx 'args: --live' "$CALLS"
+}
+
+# The PATH of a unit has no sed or head.
+@test "the repo is found with no tool but bash and chezmoi on PATH" {
+    wsl_chezmoi_stub
+    render_wrapper "$FAKE"
+    mkdir -p "$BATS_TEST_TMPDIR/only"
+    ln -s "$(command -v bash)" "$BATS_TEST_TMPDIR/only/bash"
+    cp "$STUBS/chezmoi" "$BATS_TEST_TMPDIR/only/chezmoi"
+    run env -i HOME="$HOME" CALLS="$CALLS" AUDIT_OUT='PASS  chezmoi: ok\n' PATH="$BATS_TEST_TMPDIR/only" bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    grep -qx 'args: --live' "$CALLS"
+}
+
+@test "chezmoi missing or failing, and no wrapper -> exit 1, 'cannot locate the repo'" {
+    mkdir -p "$BATS_TEST_TMPDIR/only"
+    ln -s "$(command -v bash)" "$BATS_TEST_TMPDIR/only/bash"
+    run env PATH="$BATS_TEST_TMPDIR/only" bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot locate the repo"* ]]
+    printf '#!/bin/sh\nexit 1\n' >"$STUBS/chezmoi"
+    run_unit
+    [ "$status" -eq 1 ]
     [[ "$output" == *"cannot locate the repo"* ]]
 }
 

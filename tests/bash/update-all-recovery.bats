@@ -11,7 +11,7 @@
 setup_file() {
   local root tpl="$BATS_FILE_TMPDIR/repo" HOME="$BATS_FILE_TMPDIR/home"
   root="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
-  mkdir -p "$HOME" "$tpl/nix/packages/brave" "$tpl/nix/packages/codebase-memory-mcp"
+  mkdir -p "$HOME" "$tpl/nix/packages/brave"
   cp -a "$root/ops" "$tpl/ops"
   # Hook install has its own tests (githooks.bats); here it must not put a
   # guard on the fixture's own commits.
@@ -20,7 +20,6 @@ setup_file() {
   printf '{"nodes":{"nixpkgs":{"locked":{"rev":"old"}}}}\n' > "$tpl/nix/flake.lock"
   printf '{ outputs = _: { }; }\n' > "$tpl/nix/flake.nix"
   printf '{"version":"1.0.0"}\n' > "$tpl/nix/packages/brave/release.json"
-  printf '{"version":"1.0.0"}\n' > "$tpl/nix/packages/codebase-memory-mcp/release.json"
   cat > "$tpl/ops/update-brave.sh" <<'STUB'
 #!/usr/bin/env bash
 echo update-brave >> "$STUB_LOG"
@@ -66,8 +65,7 @@ setup() {
 printf '%s %s\n' "$tool" "\$*" >> "\$STUB_LOG"
 case "$tool \$*" in
   "nix flake update"*)    printf '{"nodes":{"nixpkgs":{"locked":{"rev":"new"}}}}\n' > "\${@: -1}/flake.lock"
-                          [[ "\${FOREIGN_BRAVE:-0}" == 1 ]] && printf '{"version":"3.0.0"}\n' > "$FAKE/nix/packages/brave/release.json"
-                          [[ "\${BUMP_CBM:-0}" == 1 ]] && printf '{"version":"9.9.9"}\n' > "$FAKE/nix/packages/codebase-memory-mcp/release.json" ;;
+                          [[ "\${FOREIGN_BRAVE:-0}" == 1 ]] && printf '{"version":"3.0.0"}\n' > "$FAKE/nix/packages/brave/release.json" ;;
   "nix build"*)          [[ "\${FAIL_HOST_BUILD:-0}" == 1 ]] && exit 1
                           [[ "\$*" == *--print-out-paths* ]] && printf '%s\n' "\$STUB_HM_OUT" ;;
   "chezmoi status"*)      : ;;

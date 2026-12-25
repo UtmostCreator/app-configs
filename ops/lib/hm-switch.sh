@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # The one way this repo switches Home Manager. Sourced by update-all.sh,
-# install.sh, bootstrap.sh and the codebase-memory-mcp updater, so they cannot
-# drift apart again (only update-all.sh used to check for profile conflicts,
+# install.sh and bootstrap.sh, so they cannot drift apart again (only update-all.sh used to check for profile conflicts,
 # and several callers lacked -b).
 #
 #   hm_check_conflicts FLAKE_DIR PROFILE   0 clean, 1 conflicts, 2 cannot check

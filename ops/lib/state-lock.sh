@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
-# sys-update and the Codebase Memory MCP updater share lock.d in the same
-# state directory. When flock and /proc/self/fd are available and mkdir-only
+# Every sys-update takes lock.d in the state directory. When flock and /proc/self/fd are available and mkdir-only
 # mode is disabled, they also take the legacy flock lock on fd 9.
 # Callers release lock.d in their EXIT handler. Flock users can recover a
 # dead flock-mode owner, and any owner from before this start of the computer.

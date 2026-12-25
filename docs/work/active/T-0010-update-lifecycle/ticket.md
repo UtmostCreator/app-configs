@@ -89,7 +89,7 @@ ADR-0069 listed these under ADR-0063 by mistake. ADR-0063 covers recovery genera
 
 ### Shared update lock (P0): done in code
 
-Commit `3bc8e655` (2026-12-20) made both updaters use [state-lock.sh](../../../../ops/lib/state-lock.sh). Every platform takes the same `lock.d` directory, and hosts with `flock` take that lock too. The MCP updater now exits when it cannot get the lock. `tests/bash/update-all-apply.bats` and `tests/bash/update-codebase-memory-mcp-apply.bats` cover both modes.
+Commit `3bc8e655` (2026-12-20) made both updaters use [state-lock.sh](../../../../ops/lib/state-lock.sh). Every platform takes the same `lock.d` directory, and hosts with `flock` take that lock too. The MCP updater now exits when it cannot get the lock. The tests now in `tests/bash/update-all-state.bats` cover both modes. The MCP updater was removed on 2026-12-25.
 
 - [x] sys-update and the MCP updater share one lock, and a mutation stops if the lock is unavailable.
 - [ ] Run the check on a real Mac: each caller blocks the other before mutation. No such run is recorded.

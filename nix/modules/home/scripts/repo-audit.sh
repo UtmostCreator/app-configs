@@ -1,8 +1,7 @@
 # Entry point for the repo-audit user unit (audit.nix): the weekly, read-only
 # `ops/audit.sh --live`. Finds the repo through chezmoi's source dir (or the
-# sys-update wrapper's DOTFILES_DIR on NixOS-WSL), like the
-# codebase-memory-mcp-update unit, so it works for any
-# clone location.
+# sys-update wrapper's DOTFILES_DIR on NixOS-WSL), so it works for any clone
+# location.
 #
 # The audit output goes to the journal. A FAIL also raises one notification
 # (desktop, else a Windows toast on WSL2: the same approach as

@@ -42,7 +42,6 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0052](0052-sys-update-downlo
 | GitHub Actions, pinned by commit | By hand | No owner or interval |
 | Nix installer and its checksums | By hand (`ops/lib/bootstrap-nix.sh`) | No owner or interval |
 | WSL base image | By hand (`ops/windows/bootstrap.ps1`) | No owner or interval |
-| Own package: codebase-memory-mcp | `ops/update-codebase-memory-mcp.sh`, by hand or from its weekly timer | No owner or interval |
 | Temporary hash fix for opencode | By hand in `nix/overlays/default.nix`; it applies to one version only | Nobody removes it |
 
 There is no Renovate or Dependabot configuration. ADR-0052 covers how an update shows its progress, and [ADR-0073](0073-partial-sys-update-runs.md) covers updating only some inputs. Neither says who starts an update.

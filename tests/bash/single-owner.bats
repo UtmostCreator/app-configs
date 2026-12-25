@@ -57,9 +57,9 @@ hm_switch_users() {
     [ -z "$unexpected" ] || { printf 'home-manager switch outside ops/lib/hm-switch.sh:\n%s' "$unexpected"; return 1; }
 }
 
-@test "the real switches go through hm_switch (install, bootstrap, update-all, mise sync:apply, cbm updater)" {
+@test "the real switches go through hm_switch (install, bootstrap, update-all, mise sync:apply)" {
     local f
-    for f in ops/install.sh ops/bootstrap.sh ops/update-all.sh ops/update-codebase-memory-mcp.sh; do
+    for f in ops/install.sh ops/bootstrap.sh ops/update-all.sh; do
         grep -qE 'hm_switch(_raw)?[ "]' "$REPO_ROOT/$f" || { echo "$f does not call hm_switch"; return 1; }
         grep -q 'ops/lib/hm-switch.sh' "$REPO_ROOT/$f" || { echo "$f does not source hm-switch.sh"; return 1; }
     done
@@ -237,8 +237,7 @@ inline_guards() {
 # Scripts with an apply mode that must refuse a real run from a bats test.
 APPLY_SCRIPTS=(
     ops/install.sh ops/bootstrap.sh ops/update-all.sh ops/cleanup.sh
-    ops/uninstall.sh ops/system-setup.sh ops/update-codebase-memory-mcp.sh
-    ops/tailscale-setup.sh
+    ops/uninstall.sh ops/system-setup.sh ops/tailscale-setup.sh
 )
 
 unguarded_apply_scripts() {
@@ -317,7 +316,7 @@ host_file_path_users() {
 @test "every host consumer asks ops/detect-host.sh, so the host file reaches all of them" {
     local f
     for f in ops/update-all.sh ops/bootstrap.sh ops/install.sh ops/readiness.sh ops/audit.sh \
-        ops/update-codebase-memory-mcp.sh mise.toml home/dot_config/fish/conf.d/cli.fish; do
+        mise.toml home/dot_config/fish/conf.d/cli.fish; do
         grep -q 'ops/detect-host.sh' "$REPO_ROOT/$f" || { echo "$f does not call ops/detect-host.sh"; return 1; }
     done
 }

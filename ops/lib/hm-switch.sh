@@ -6,7 +6,8 @@
 #
 #   hm_check_conflicts FLAKE_DIR PROFILE   0 clean, 1 conflicts, 2 cannot check
 #   hm_switch_raw FLAKE_DIR PROFILE        the switch itself (-b hm-bak)
-#   hm_switch FLAKE_DIR PROFILE            check, then switch
+#   hm_ready FLAKE_DIR PROFILE             can hm_switch start? changes nothing
+#   hm_switch FLAKE_DIR PROFILE            the same check, then switch
 #   hm_attr PROFILE                        the flake output for a host profile
 #   hm_switch_describe FLAKE_DIR PROFILE   the command line, for dry-run output
 #
@@ -40,6 +41,7 @@ HM_CHECK_MSG=""
 HM_CHECK_FIX=""
 HM_CONFLICTS=()
 HM_BACKUP_EXT="hm-bak"
+HM_BIN=""   # set by hm_switch only, never taken from the caller's environment
 
 # The flake output for a host profile: the ONE fail-closed resolver every build,
 # check and switch site uses (update-all, install, hm_switch, the selection
@@ -69,7 +71,7 @@ _hm_flake_ref() {
 }
 
 hm_switch_describe() {
-  selection_args
+  selection_args || return 1
   local attr ref
   ref="$(_hm_flake_ref "$1")"
   # Display only: with no answer it names no attribute (#<unknown>) and fails;
@@ -121,7 +123,11 @@ hm_check_conflicts() {
   # An invalid local selection fails this build, before anything is activated.
   local out ref
   ref="$(_hm_flake_ref "$flake_dir")"
-  selection_args
+  if ! selection_args; then
+    HM_CHECK_MSG="the saved choice of groups cannot be read"
+    HM_CHECK_FIX="repair or remove $SELECTION_DIR/selection.toml, then re-run"
+    return 2
+  fi
   out="$(nix build --no-link --print-out-paths "$ref#homeConfigurations.$profile.activationPackage" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null | tail -n1)"
   if [[ -z "$out" || ! -d "$out/home-path" ]]; then
     HM_CHECK_MSG="cannot check nix-profile conflicts: could not build the $profile activation package"
@@ -151,10 +157,10 @@ hm_check_conflicts() {
 hm_switch_raw() {
   local flake_dir="$1" profile="$2" rc=0 hm package_ref ref
   ref="$(_hm_flake_ref "$flake_dir")"
-  selection_args
+  selection_args || return 1
   # HM_BIN: a binary hm_switch resolved before removing the profile element that
   # provided it. A fresh machine runs the locked Home Manager package.
-  if [[ -n "${HM_BIN:-}" ]]; then
+  if [[ -n "$HM_BIN" ]]; then
     hm=("$HM_BIN")
   elif command -v home-manager >/dev/null 2>&1; then
     hm=(home-manager)
@@ -182,13 +188,24 @@ _hm_only_bootstrap_conflicts() {
   return 0
 }
 
-hm_switch() {
+hm_ready() {
   local status=0 attr
   attr="$(hm_attr "$2")" || return 1
   # The check builds the whole activation package: minutes on a first run.
   wait_run "checking nix-profile conflicts (builds the Home Manager configuration)" \
     "1-10 minutes on a first install, seconds when cached" hm_check_conflicts "$1" "$attr" || status=$?
-  if ((status == 1)) && _hm_only_bootstrap_conflicts; then
+  if ((status == 1)) && _hm_only_bootstrap_conflicts; then return 0; fi
+  if ((status)); then
+    printf >&2 '%s\n  Fix: %s\n' "$HM_CHECK_MSG" "$HM_CHECK_FIX"
+    return 1
+  fi
+}
+
+hm_switch() {
+  local attr
+  hm_ready "$1" "$2" || return 1
+  attr="$(hm_attr "$2")" || return 1
+  if ((${#HM_CONFLICTS[@]})); then
     # Only the bootstrap home-manager collides: Home Manager provides it from now
     # on. Keep the binary (its store path stays valid) for this switch, then drop
     # the element so the switch can install home-manager-path.
@@ -202,11 +219,6 @@ hm_switch() {
       printf >&2 '%s\n  Fix: nix profile remove home-manager, then re-run\n' "could not remove the bootstrap home-manager from the nix profile"
       return 1
     }
-    status=0
-  fi
-  if ((status)); then
-    printf >&2 '%s\n  Fix: %s\n' "$HM_CHECK_MSG" "$HM_CHECK_FIX"
-    return 1
   fi
   wait_run "Home Manager switch (builds and activates; its progress is shown below)" \
     "2-15 minutes on a first install, under a minute when nothing changed" hm_switch_raw "$1" "$attr"

@@ -59,7 +59,7 @@ selection_write() {
 # stderr; 2 when there is no nix to ask.
 selection_validate() {
   command -v nix >/dev/null 2>&1 || return 2
-  selection_args
+  selection_args || return 1
   wait_run "checking the local selection (read-only evaluation)" "10-120 seconds" \
     _sel_eval /dev/null "$SELECTION_WORK/validate.err" "$(_sel_attr_check)" "$(_sel_expr_check)" \
     || { _sel_show_err "$SELECTION_WORK/validate.err"; return 1; }
@@ -133,7 +133,7 @@ selection_propose() {
   local dir="$SELECTION_WORK/proposed"
   rm -rf "$dir"
   selection_write "$dir" "$@" || return 1
-  selection_override_args "$dir"
+  selection_override_args "$dir" || return 1
   wait_run "evaluating the proposed selection (read-only)" "10-120 seconds" \
     _sel_eval_for proposed "$SELECTION_WORK/p.tsv" "$SELECTION_WORK/p.err" "$(_sel_attr_state)" "$(_sel_expr_state)" \
     || { _sel_show_err "$SELECTION_WORK/p.err"; return 1; }

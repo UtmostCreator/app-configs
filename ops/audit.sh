@@ -419,7 +419,7 @@ live_nix_profile() {
   if [[ ! -f "$manifest" ]]; then pass "nix-profile: no profile manifest, nothing hand-installed"; return; fi
   # Evaluate, do not build: when the activation package is already in the
   # store (sys-update built it) the check is free, otherwise skip it.
-  selection_args
+  selection_args || { warn "nix-profile: the saved choice of groups cannot be read; conflicts not checked"; return; }
   if ! out="$(nix eval --no-write-lock-file --raw "path:$ROOT/nix#homeConfigurations.$attr.activationPackage.outPath" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null)" || [[ -z "$out" ]]; then
     warn "nix-profile: could not evaluate the $host activation package; conflicts not checked"
     return

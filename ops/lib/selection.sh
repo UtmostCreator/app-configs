@@ -82,11 +82,19 @@ selection_url_path() {
 # selection_override_args DIR: fills SELECTION_OVERRIDE for the selection in DIR
 # (empty when DIR has no selection.toml). The one builder of the flag, used for
 # the local selection and for the proposed one the preview evaluates.
+# A selection that is there but cannot be opened (a link to a drive that is not
+# mounted) is an error, never "no selection": that would install the default.
+# Then it returns 1, and the flag names a path that does not exist, so that Nix
+# stops even for a caller that does not look at the result.
 selection_override_args() {
-  local dir="$1" abs
+  local dir="$1" abs=""
   SELECTION_OVERRIDE=()
-  [[ -f "$dir/selection.toml" ]] || return 0
-  abs="$(cd "$dir" 2>/dev/null && pwd -P)" || return 0
+  [[ -e "$dir/selection.toml" || -L "$dir/selection.toml" || ( -L "$dir" && ! -d "$dir" ) ]] || return 0
+  if [[ ! -f "$dir/selection.toml" || ! -r "$dir/selection.toml" ]] || ! abs="$(cd "$dir" 2>/dev/null && pwd -P)"; then
+    printf 'selection: cannot open %s (a link to something that is not there?); repair or remove it\n' "$dir/selection.toml" >&2
+    SELECTION_OVERRIDE=(--override-input selection "path:$(selection_url_path "$dir")/selection-cannot-be-read")
+    return 1
+  fi
   SELECTION_OVERRIDE=(--override-input selection "path:$(selection_url_path "$abs")")
 }
 
@@ -103,8 +111,10 @@ selection_args() {
     printf 'selection: ignoring XDG_CONFIG_HOME=%s (a Windows drive under /mnt); using %s/.config\n' "$XDG_CONFIG_HOME" "$HOME" >&2
   fi
   SELECTION_DIR="$(selection_dir)"
-  selection_override_args "$SELECTION_DIR"
+  local rc=0
+  selection_override_args "$SELECTION_DIR" || rc=1
   if ((${#SELECTION_OVERRIDE[@]})); then SELECTION_ARGS=("${SELECTION_OVERRIDE[@]}"); fi
+  return "$rc"
 }
 
 selection_args_text() {

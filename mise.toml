@@ -132,7 +132,7 @@ case "$HOST" in
     if command -v nix >/dev/null 2>&1 && [ -d nix ]; then
       # Same local install selection as sync:apply (ops/lib/selection.sh).
       # Preview the Darwin build without root or activation (T-0020).
-      . ops/lib/selection.sh; selection_args
+      . ops/lib/selection.sh; selection_args || exit 1
       nix build --no-link --dry-run --no-update-lock-file ./nix#darwinConfigurations.macos.system ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
       # sync:apply switches with darwin-rebuild; say so now, without failing the preview.
       command -v darwin-rebuild >/dev/null 2>&1 || echo 'note: darwin-rebuild not on PATH yet; sync:apply needs it'
@@ -142,7 +142,7 @@ case "$HOST" in
     ;;
   linux-desktop|linux-cli|wsl)
     if command -v home-manager >/dev/null 2>&1 && [ -d nix ]; then
-      . ops/lib/selection.sh; selection_args
+      . ops/lib/selection.sh; selection_args || exit 1
       home-manager switch --flake "./nix#$HOST" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} --dry-run
     else
       echo 'missing: home-manager or nix/ flake'; missing=$((missing+1))
@@ -214,7 +214,7 @@ case "$HOST" in
   macos)
     command -v darwin-rebuild >/dev/null 2>&1 || { echo 'missing: darwin-rebuild'; exit 1; }
     # The local install selection (ops/lib/selection.sh), like sys-update.
-    . ops/lib/selection.sh; selection_args
+    . ops/lib/selection.sh; selection_args || exit 1
     darwin-rebuild switch --flake ./nix#macos ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
     ;;
   *)

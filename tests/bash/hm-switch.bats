@@ -153,13 +153,16 @@ STUB
     [[ "$output" == *".hm-bak file already exists"* ]]
 }
 
-@test "no script, mise task or switch doc runs a bare 'home-manager switch --flake'" {
+@test "no script, mise task or guide runs a bare 'home-manager switch --flake'" {
     cd "$REPO_ROOT"
     # Lines that apply a switch must carry -b hm-bak; --dry-run previews and
     # prose that merely names the command are exempt.
     run grep -nE 'home-manager switch.*--flake' \
-        ops/*.sh ops/lib/*.sh mise.toml docs/platforms/nixos/*.md docs/reference/profiles.md \
+        ops/*.sh ops/lib/*.sh ops/unix/*.sh mise.toml \
         nix/modules/home/scripts/*.sh
+    local found="$output"
+    run grep -rnE 'home-manager switch.*--flake' docs/getting-started docs/guides docs/platforms docs/reference README.md
+    output="$found"$'\n'"$output"
     bad="$(printf '%s\n' "$output" | grep -v -e 'hm-bak' -e '--dry-run' -e 'hm-switch.sh' || true)"
     [ -z "$bad" ] || { echo "$bad" >&2; return 1; }
 }
@@ -265,6 +268,10 @@ home-manager switch -b hm-bak --flake /repo/nix#linux-desktop" ]
 }
 
 @test "selection: empty SELECTION_ARGS is safe under set -u on this and older bash" {
+    # bash 3.2 (macOS) stops on a bare empty array under set -u; this bash does not.
+    local bare
+    bare="$(cd "$REPO_ROOT/ops" && sed 's/\${SELECTION_ARGS\[@\]+"\${SELECTION_ARGS\[@\]}"}//g' ./*.sh lib/*.sh | grep -F '${SELECTION_ARGS[@]' || true)"
+    [ -z "$bare" ] || { echo "$bare"; return 1; }
     export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/none"
     run "$BASH" -u -c "source '$REPO_ROOT/ops/lib/hm-switch.sh'; hm_switch_describe /repo/nix linux-cli"
     [ "$status" -eq 0 ]
@@ -334,6 +341,16 @@ home-manager switch -b hm-bak --flake path:/my%20repo/nix#linux-desktop" ]
     run hm_attr wsl
     [ "$status" -eq 0 ]
     [ "$output" = wsl ]
+    # The real profile names, with a detect-host.sh that fails: no plain name.
+    mkdir -p "$BATS_TEST_TMPDIR/ops/lib"
+    cp "$REPO_ROOT"/ops/lib/{hm-switch,selection}.sh "$BATS_TEST_TMPDIR/ops/lib/"
+    printf 'exit 1\n' >"$BATS_TEST_TMPDIR/ops/detect-host.sh"
+    local p
+    for p in wsl linux-cli linux-desktop macos; do
+        run bash -c 'source "$1/ops/lib/hm-switch.sh"; hm_attr "$2"' _ "$BATS_TEST_TMPDIR" "$p"
+        [ "$status" -eq 1 ] || { echo "$p: exit $status, $output"; return 1; }
+        [[ "$output" == *"cannot choose the Home Manager output for host profile '$p'"* ]]
+    done
 }
 
 @test "hm_switch with a failing resolver stops before any build or switch" {
@@ -363,4 +380,23 @@ home-manager switch -b hm-bak --flake path:/my%20repo/nix#linux-desktop" ]
     [ "$status" -eq 1 ]
     [[ "$output" == *"cannot check nix-profile conflicts"* ]]
     refute_grep '^home-manager' "$CALLS"
+}
+
+@test "selection.toml is a link to a file that is not there -> an error, and nothing can be built with the default choice" {
+    export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/broken"
+    mkdir -p "$APP_CONFIGS_SELECTION_DIR"
+    ln -s "$BATS_TEST_TMPDIR/not-mounted/selection.toml" "$APP_CONFIGS_SELECTION_DIR/selection.toml"
+    source "$REPO_ROOT/ops/lib/selection.sh"
+    run selection_args
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"$APP_CONFIGS_SELECTION_DIR/selection.toml"* ]]
+    # A caller that ignores the error gets a path that Nix refuses.
+    selection_args 2>/dev/null || true
+    [ "${SELECTION_ARGS[0]}" = --override-input ]
+    [ ! -e "${SELECTION_ARGS[2]#path:}" ]
+}
+
+@test "HM_BIN from the shell of the caller -> not used as Home Manager" {
+    run env HM_BIN=/bin/false bash -c 'source "$1/ops/lib/hm-switch.sh"; echo "[${HM_BIN:-}]"' _ "$REPO_ROOT"
+    [ "$output" = "[]" ]
 }

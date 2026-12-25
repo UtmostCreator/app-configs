@@ -332,7 +332,7 @@ selection_facts() {
   fi
   # shellcheck source=ops/update-version-report.sh
   source "$repo/ops/update-version-report.sh"
-  selection_args
+  selection_args || return 1
   wait_run "$SEL_FACTS_TAG: evaluating the install state (read-only, nothing is built)" \
     "10-120 seconds (the first evaluation of a fresh checkout is the slow one)" _sel_eval_facts || return 1
   SEL_HOST_PROFILE="$(awk -F '\t' '$1 == "H" { print $2; exit }' "$SELECTION_WORK/m.tsv")"

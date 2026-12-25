@@ -312,6 +312,8 @@ system_root() {
 
 @test "system age: counted from the date in the running system's version" {
   system_root 26.11.20260531.331800d 2026-05-31
+  # No date in the lock, so only the version can give the age.
+  printf 'not json\n' > "$ROOT/etc/nixos/flake.lock"
   run system_packages_age "$ROOT" "$(date -u -d 2026-12-24 +%s)"
   [ "$status" -eq 0 ]
   [ "$output" = 207 ]

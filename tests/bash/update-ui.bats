@@ -24,7 +24,8 @@ setup() {
   [[ "$output" != *"noisy build output"* ]]
   [[ "$output" == *"flake inputs"* ]]
   [[ "$output" == *"4 updated"* ]]
-  grep -q "noisy build output" "$UI_LOG_FILE"
+  # The whole line: the log also holds the command that names the text.
+  grep -qx "noisy build output" "$UI_LOG_FILE"
 }
 
 @test "verbose mode mirrors command output to the terminal" {
@@ -34,6 +35,10 @@ setup() {
   ' _ "$REPO_ROOT" "$UI_LOG_FILE"
   [ "$status" -eq 0 ]
   [[ "$output" == *"noisy build output"* ]]
+  # The output goes through a pipe, which must not hide a failure.
+  run bash -c 'source "$1/ops/lib/update-ui.sh"; ui_init "$2" 1; ui_run "host build" sh -c "echo broken; exit 3"' _ "$REPO_ROOT" "$UI_LOG_FILE"
+  [ "$status" -eq 3 ]
+  [[ "$output" == *"broken"* ]]
 }
 
 @test "a failing step reports its status and surfaces the captured output" {
@@ -92,10 +97,13 @@ setup() {
     ui_warn c "needs a look"
     ui_err  d "broken"
     ui_skip e "not applicable"
-    printf "ok=%s warn=%s err=%s skip=%s\n" \
-      "$UI_COUNT_OK" "$UI_COUNT_WARN" "$UI_COUNT_ERR" "$UI_COUNT_SKIP"
+    ui_info f "worth knowing"
+    printf "ok=%s warn=%s err=%s skip=%s info=%s\n" \
+      "$UI_COUNT_OK" "$UI_COUNT_WARN" "$UI_COUNT_ERR" "$UI_COUNT_SKIP" "$UI_COUNT_INFO"
+    ui_counts_line
   ' _ "$REPO_ROOT" "$UI_LOG_FILE"
-  [[ "$output" == *"ok=2 warn=1 err=1 skip=1"* ]]
+  [[ "$output" == *"ok=2 warn=1 err=1 skip=1 info=1"* ]]
+  [[ "$output" == *"2 ok · 1 warning(s) · 1 error(s) · 1 skipped"* ]]
 }
 
 @test "scanning a log turns known warnings into classified notes" {
@@ -184,10 +192,10 @@ WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.
   # warn renders with the warning glyph, source and message intact.
   [[ "$output" == *"WARN  phoenix-cli"*"peer conflict"* ]]
   [[ "$output" == *"INFO  flake"*"macOS outputs not checked on this host"* ]]
-  [[ "$output" != *'\t'* ]]
+  [[ "$output" != *$'\t'* ]]
 }
 
-@test "ui_note renders an error note with the error glyph" {
+@test "an error in a step that passed is shown as WARN, not FAIL" {
   run bash -c '
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"
     ui_note error "log" "builder failed"
@@ -272,7 +280,7 @@ WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.
 
 @test "without a terminal a long step prints a plain line, and leaves nothing running" {
   run --separate-stderr bash -c 'source "$1/ops/lib/update-ui.sh"; ui_init ""; UI_TICK=0.05 UI_HEARTBEAT=0
-    exec 3>&2; ui_run "host build" bash -c "$2" _ "$3" "still running" 2>"$3"; cat "$3" >&3; ui_ok "host build" ready' \
+    exec 3>&2; ui_run "host build" bash -c "$2" _ "$3" "still running" 2>"$3"; [ -z "$(jobs -rp)" ] || exit 9; cat "$3" >&3; ui_ok "host build" ready' \
     _ "$REPO_ROOT" "$WAIT_FOR_TEXT" "$BATS_TEST_TMPDIR/shown"
   [ "$status" -eq 0 ]
   [[ "$stderr" == *"INFO  host build"*"still running, 0:0"* ]]
@@ -282,22 +290,32 @@ WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.
 # A step that ends at once stops its ticker before the ticker has dropped the
 # caller's traps. ops/update-all.sh restores the old lock file in that trap.
 # Many quick steps, on one CPU where possible, make the race likely.
-@test "the caller's exit trap never runs inside a ticker, with or without a terminal" {
-  local ran="$BATS_TEST_TMPDIR/exit-trap-runs" cpu progress
+# exit_trap_runs_once <0 | 1: with a terminal>
+exit_trap_runs_once() {
+  local ran="$BATS_TEST_TMPDIR/exit-trap-runs" signals="$BATS_TEST_TMPDIR/signals" cpu progress="$1"
   local -a pin=()
   if command -v taskset >/dev/null 2>&1; then
     cpu="$(taskset -cp $$ | sed 's/.*: *//; s/[,-].*//')"
     pin=(taskset -c "$cpu")
   fi
-  for progress in 0 1; do
-    : > "$ran"
-    run "${pin[@]}" bash -c '
-      source "$1/ops/lib/update-ui.sh"; ui_init "$2"; UI_PROGRESS=$4
-      trap "echo ran >>\"$3\"; ui_cleanup" EXIT
-      trap "exit 143" TERM
-      for i in $(seq 1 100); do ui_run step true; done
-    ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$ran" "$progress"
-    [ "$status" -eq 0 ]
-    [ "$(wc -l < "$ran")" -eq 1 ] || { echo "progress=$progress: the trap ran $(wc -l < "$ran") times"; return 1; }
-  done
+  : > "$ran"
+  run "${pin[@]}" bash -c '
+    source "$1/ops/lib/update-ui.sh"; ui_init "$2"; UI_PROGRESS=$4
+    trap "echo ran >>\"$3\"; ui_cleanup" EXIT
+    trap "exit 143" TERM
+    for i in $(seq 1 100); do ui_run step true; done
+  ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$ran" "$progress"
+  [ "$status" -eq 0 ]
+  [ "$(wc -l < "$ran")" -eq 1 ] || { echo "progress=$progress: the trap ran $(wc -l < "$ran") times"; return 1; }
+  # The race is rare: also require that a ticker is only ever stopped with KILL.
+  : > "$signals"
+  run bash -c '
+    source "$1/ops/lib/update-ui.sh"; ui_init "$2"; UI_PROGRESS=$4; record=$3
+    kill() { [[ "$1" == -KILL || "$1" == -0 ]] || echo "$*" >> "$record"; builtin kill "$@"; }
+    ui_run step true
+  ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$signals" "$progress"
+  [ "$status" -eq 0 ]
+  [ ! -s "$signals" ] || { echo "progress=$progress: the ticker got: $(cat "$signals")"; return 1; }
 }
+@test "the caller's exit trap never runs inside a ticker, without a terminal" { exit_trap_runs_once 0; }
+@test "the caller's exit trap never runs inside a ticker, with a terminal" { exit_trap_runs_once 1; }

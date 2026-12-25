@@ -16,7 +16,7 @@ lock_is_free() { flock -n "$SYS_UPDATE_STATE_DIR/lock" true && [ ! -e "$SYS_UPDA
 # A run that keeps the VERIFY gate and the CHECKS, with a graphical session.
 # The tools the CHECKS call are stubbed so the real machine is never queried.
 run_verified() {
-  printf '#!/usr/bin/env bash\nif [[ -n "${STUB_FAILED_UNITS:-}" ]]; then echo "$STUB_FAILED_UNITS loaded failed failed x"; fi\nexit 0\n' > "$STUBS/systemctl"
+  printf '#!/usr/bin/env bash\n[[ -n "${STUB_FAILED_UNITS:-}" ]] || exit 0\nif [[ "$*" == *is-system-running ]]; then echo degraded; exit 1; fi\necho "$STUB_FAILED_UNITS loaded failed failed x"\n' > "$STUBS/systemctl"
   printf '#!/usr/bin/env bash\necho "Claude 30d left · Codex signed in"\n' > "$STUBS/ai-auth-status"
   chmod +x "$STUBS/systemctl" "$STUBS/ai-auth-status"
   run env PATH="$STUBS:$PATH" DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland \
@@ -97,7 +97,7 @@ run_verified() {
   export STUB_FAILED_UNITS=broken.service
   run_verified
   [ "$status" -eq 0 ]
-  [[ "$output" == *"broken.service"* ]]
+  [[ "$output" == *"failed: broken.service"* ]]
   [ "$(commits)" -eq 2 ]
   [ "$(statuses)" = "started prepared activating activated verified committed done" ]
 }
@@ -172,7 +172,8 @@ STUB
   run_update
   [ "$status" -eq 0 ]
   grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
-  grep -q '^rc=5$' "$BATS_TEST_TMPDIR/second.out"
+  # One second update, and it was refused.
+  [ "$(grep '^rc=' "$BATS_TEST_TMPDIR/second.out")" = rc=5 ]
 }
 
 @test "S30: mkdir-mode lock ownership survives the re-exec" {
@@ -181,6 +182,10 @@ STUB
   run_update
   [ "$status" -eq 0 ]
   grep -q '^updater-version=2 reexec=1$' "$STUB_LOG"
+  # One run: the restarted updater adds to the log of the first one.
+  local log; log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log)"
+  [ "$(wc -l <<<"$log")" -eq 1 ]
+  grep -q '\[OK\] git pull' "$log"
   [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
 }
 
@@ -337,4 +342,6 @@ stray_restart() {
   run grep -c '^updater-version=2' "$STUB_LOG"
   [ "$output" = 0 ]
   [ -z "$(git -C "$FAKE" log --format=%s | grep -x 'newer updater')" ]
+  # The update itself did run and committed its lock.
+  [ "$(commits)" -eq 2 ]
 }

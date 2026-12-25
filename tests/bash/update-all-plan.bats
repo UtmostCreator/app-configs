@@ -54,10 +54,14 @@ mk_selection() {
   [ "$status" -eq 1 ]
 }
 
-@test "selection: no prompt runs in an update (stdin closed, selection present)" {
+@test "selection: no prompt runs in an update (nothing is read from stdin, selection present)" {
   mk_selection
-  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup --skip-verify </dev/null
+  # A question would take the line that is waiting on stdin.
+  run env PATH="$STUBS:$PATH" bash -c 'echo untouched | { bash "$@"; rc=$?; echo "left=$(cat)"; exit "$rc"; }' _ \
+    "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup --skip-verify
   [ "$status" -eq 0 ]
+  [[ "$output" == *"left=untouched"* ]]
+  [[ "$output" != *"[y/N]"* ]]
   grep -q '^home-manager switch .*--override-input selection' "$STUB_LOG"
   run grep -nE 'selection_(preview|write|prompt)|read -p' "$REPO_ROOT/ops/update-all.sh" "$REPO_ROOT/ops/lib/hm-switch.sh" "$REPO_ROOT/ops/ci.sh"
   [ "$status" -eq 1 ]
@@ -183,6 +187,9 @@ assert_dry_run_acted_on_nothing() {
 
 @test "--dry-run wins over --apply in either order: no pull, lock change, activation or cleanup" {
   local head upstream="$BATS_TEST_TMPDIR/upstream.git"
+  # The clean-up only leaves a mark here, committed so that the tree stays clean.
+  printf '#!/usr/bin/env bash\n: >"$BATS_TEST_TMPDIR/cleanup-ran"\n' > "$FAKE/ops/cleanup.sh"
+  git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -am cleanup-marker
   git clone -q --bare "$FAKE" "$upstream"
   git -C "$FAKE" remote add origin "$upstream"
   git -C "$FAKE" fetch -q origin
@@ -198,6 +205,7 @@ assert_dry_run_acted_on_nothing() {
     [[ "$output" == *"Dry run: nothing was changed."* ]]
     [[ "$output" != *"Proceed"* && "$output" != *"[y/N]"* ]]
     assert_dry_run_acted_on_nothing "$head"
+    [ ! -e "$BATS_TEST_TMPDIR/cleanup-ran" ]
     [ ! -e "$SYS_UPDATE_STATE_DIR" ]
   done
 }
@@ -303,6 +311,8 @@ STUB
   [ "$status" -eq 0 ]
   [[ "$output" == *"Will change: 1 upgraded, 0 added, 2 removed"* ]]
   [[ "$output" == *"will remove"*"navi, vim"* ]]
+  local log; log="$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log)"
+  [ "$(grep -n -m1 'Will change:' "$log" | cut -d: -f1)" -lt "$(grep -n -m1 '^\$ sudo darwin-rebuild' "$log" | cut -d: -f1)" ]
 }
 
 # ── the question comes after the build, when the changes are known ──────────
@@ -321,7 +331,7 @@ planned_changes() {
   touch "$GEN_DIR/home-path/bin/"{git,fzf,navi,docker-buildx} "$STUB_HM_OUT/home-path/bin/"{git,fzf,fd,docker-buildx}
   touch "$GEN_DIR/home-path/bin/.navi-wrapped"
 }
-nothing_applied() { ! grep -qE '^(chezmoi apply|home-manager switch|activate|mise upgrade|nix profile upgrade)' "$STUB_LOG"; }
+nothing_applied() { ! grep -qE '^(chezmoi apply|home-manager switch|activate|mise upgrade|nix profile upgrade|nix-collect-garbage)' "$STUB_LOG"; }
 
 @test "the question follows the plan, is asked once, and names the number of removals" {
   planned_changes
@@ -440,6 +450,13 @@ no_private_copy() {
   [ "$status" -eq 1 ]
   grep -q '"rev":"foreign"' "$FAKE/nix/flake.lock"
   [[ "$output" == *"changed while the update was prepared"* ]]
+  nothing_applied
+  # The same when a person answers the question with yes.
+  reset_repo
+  ask_update y
+  [ "$status" -eq 1 ]
+  grep -q '"rev":"foreign"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"[y/N]"*"changed while the update was prepared"* ]]
   nothing_applied
 }
 

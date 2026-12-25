@@ -138,6 +138,9 @@ rollback_fails_then_works() {
 @test "sys-update rollback: the switch failed before it changed anything -> there is nothing to switch back" {
   mv "$HOME/.nix-profile" "$HOME/packages"
   ln -s "$HOME/packages" "$HOME/.nix-profile"
+  # Only for the version that is active: for another one Home Manager moves the
+  # profile before it finds the file in the way.
+  export STUB_HM_OUT="$GEN_DIR"
   failing_home_manager
   failing_activate
   run_update
@@ -322,6 +325,13 @@ rollback_fails_then_works() {
   [ "$status" -eq 5 ]
   [ "$(cat "$SYS_UPDATE_STATE_DIR/lock.d/owner")" = "$HOLDER 20260101T000000Z-$HOLDER" ]
   grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+  # A finished owner that used flock: only mkdir mode still refuses this one.
+  local gone; true & gone=$!; wait "$gone"
+  printf '%s 20260101T000000Z-%s flock\n' "$gone" "$gone" > "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+  do_rollback_cmd
+  [ "$status" -eq 5 ]
+  [ "$(cat "$SYS_UPDATE_STATE_DIR/lock.d/owner")" = "$gone 20260101T000000Z-$gone flock" ]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
 }
 
 @test "S39: two rollbacks cannot run at once" {
@@ -462,6 +472,7 @@ HOOK
   do_rollback_cmd
   [ "$status" -eq 1 ]
   [[ "$output" == *"not rolled back automatically"* ]]
+  [[ "$output" == *"switch back by hand: sudo $(readlink -f "$STUB_HM_OUT")/activate"* ]]
   grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
 }
 
@@ -680,6 +691,7 @@ started_run_with_new_lock() {
   mkdir -p "$TMPDIR"
   run_update
   [ "$status" -eq 0 ]
+  [ "$(meta_value status)" = done ]
   [ -z "$(ls -A "$TMPDIR")" ]
 }
 
@@ -790,12 +802,68 @@ update_with_template() {
 
 @test "sys-update rollback: the result is written to the disk after its commit" {
   recorded_update
-  printf '#!/usr/bin/env bash\ngit -C "$FAKE" log -1 --format="sync %%s" >>"$STUB_LOG"\n' > "$STUBS/sync"
+  printf '#!/usr/bin/env bash\necho "sync $(git -C "$FAKE" log -1 --format=%%s) | $*" >>"$STUB_LOG"\n' > "$STUBS/sync"
   mkdir -p "$FAKE/.git/hooks"
   printf '#!/bin/sh\necho "commit fsync=$(git config core.fsync)" >>"$STUB_LOG"\n' >"$FAKE/.git/hooks/post-commit"; chmod +x "$FAKE/.git/hooks/post-commit"
   chmod +x "$STUBS/sync"; export FAKE
   do_rollback_cmd
   [ "$status" -eq 0 ]
-  grep -qx 'sync chore(nix): roll back flake inputs' "$STUB_LOG"
+  local paths="-f $HOME $SYS_UPDATE_STATE_DIR $FAKE"
+  [ ! -e /nix/store ] || paths+=" /nix/store"
+  grep -qxF "sync chore(nix): roll back flake inputs | $paths" "$STUB_LOG"
   grep -qx 'commit fsync=added,reference' "$STUB_LOG"
+}
+
+# ── the saved lock cannot be used (T-0098) ──────────────────────────────────
+
+@test "sys-update rollback: the saved lock is empty or cut off -> not put back, the programs go back, and it does not say done" {
+  local bad
+  for bad in '' '{"nodes":{"nixpkgs":'; do
+    [ -z "$bad" ] || updated_once
+    [ -e "$SYS_UPDATE_STATE_DIR/last-run" ] || recorded_update
+    local backup before; backup="$(meta_value flake_lock_backup)"
+    printf '%s' "$bad" > "$backup"
+    before="$(git -C "$FAKE" rev-parse HEAD)"
+    do_rollback_cmd
+    [ "$status" -eq 1 ] || { echo "'$bad': $output"; return 1; }
+    [[ "$output" == *"FAIL  flake.lock"*"not usable"*"incomplete"* ]] || { echo "$output"; return 1; }
+    grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+    [ "$(git -C "$FAKE" rev-parse HEAD)" = "$before" ]
+    [ "$(meta_value status)" != rolled-back ]
+    [ "$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")" = "$(readlink -f "$GEN_DIR")" ]
+  done
+}
+
+@test "sys-update rollback: the recorded lock copy is missing -> says so, and does not report done" {
+  recorded_update
+  rm "$SYS_UPDATE_STATE_DIR/runs/one.flake.lock"
+  do_rollback_cmd
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"FAIL  flake.lock"*"missing"*"incomplete"* ]]
+  [[ "$output" != *"no backup recorded"* ]]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+  [ "$(meta_value status)" != rolled-back ]
+}
+
+# ── the way back is blocked, or gone (T-0098) ───────────────────────────────
+
+@test "sys-update rollback: a file of yours is in the way -> the older version may move it to .hm-bak, as an update does" {
+  recorded_update
+  cp "$GEN_DIR/activate" "$BATS_TEST_TMPDIR/activate.works"
+  # Home Manager's own rule: without a backup name it stops at such a file.
+  printf '#!/usr/bin/env bash\n[ "${HOME_MANAGER_BACKUP_EXT:-}" = hm-bak ] || { echo "would be clobbered" >&2; exit 1; }\nbash %q\n' \
+    "$BATS_TEST_TMPDIR/activate.works" > "$GEN_DIR/activate"
+  do_rollback_cmd
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")" = "$(readlink -f "$GEN_DIR")" ]
+}
+
+@test "sys-update rollback: on macOS the earlier system is gone -> says so, no command that cannot work, the pins stay" {
+  recorded_update
+  export HOST_PROFILE=macos
+  printf '%s\n' host=macos "darwin_system_before=$BATS_TEST_TMPDIR/gone" >> "$SYS_UPDATE_STATE_DIR/runs/one.meta"
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL  darwin"*"gone from the store"* && "$output" != *"gone/activate"* ]] || { echo "$output"; return 1; }
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
 }

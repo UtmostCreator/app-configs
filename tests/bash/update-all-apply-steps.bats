@@ -46,6 +46,7 @@ nix/packages/brave/release.json" ]
   git -C "$FAKE" add nix/flake.nix.note
   run_update --allow-dirty
   [ "$status" -eq 0 ]
+  [[ "$output" == *"updated from a dirty worktree: "* ]]
   [ "$(git -C "$FAKE" diff --name-only HEAD~1 HEAD)" = "nix/flake.lock" ]
   [ "$(git -C "$FAKE" status --porcelain)" = "$(printf 'A  nix/flake.nix.note\n?? untracked')" ]
 }

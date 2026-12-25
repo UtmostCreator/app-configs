@@ -100,7 +100,7 @@ dirty_it() {
   [[ "$output" == *"and 5 more"* ]]
 }
 
-@test "--allow-dirty converts the gate into a recorded warning" {
+@test "--allow-dirty converts the gate into a warning" {
   dirty_it
   run bash "$FAKE/ops/update-all.sh" --allow-dirty
   [ "$status" -eq 0 ]
@@ -137,6 +137,8 @@ dirty_it() {
   run bash "$FAKE/ops/update-all.sh" --apply --yes --allow-dirty
   [ "$status" -eq 1 ]
   [[ "$output" == *"if these are yours, run: git -C "*" add -- nix/modules/new.nix"* ]]
+  [[ "$output" == *"stopped before"* ]]
+  nothing_called
 }
 
 @test "under bats a clean apply against the real HOME is refused before mutation" {

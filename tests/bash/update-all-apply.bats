@@ -32,7 +32,7 @@ load ../lib/update-all-fixture.bash
 }
 
 # bats test_tags=default-run
-@test "a rollback handle is recorded before anything is applied" {
+@test "the run record holds the old lock before the switch begins" {
   default_run
   [ -f "$SYS_UPDATE_STATE_DIR/last-run" ]
   meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
@@ -174,6 +174,7 @@ STUB
   run_update --force
   [ "$status" -eq 0 ]
   [[ "$output" == *"overwritten"* ]]
+  [[ "$output" == *"overwrote local edits to: .gitconfig"* ]]
   grep -q 'chezmoi apply --no-tty --force' "$STUB_LOG"
 }
 
@@ -265,7 +266,8 @@ brew upgrade --cask" ] || { echo "$steps"; return 1; }
   export SYS_UPDATE_BREW_PREFIX="$BATS_TEST_TMPDIR/homebrew"
   mkdir -p "$SYS_UPDATE_BREW_PREFIX/bin"
   mv "$STUBS/brew" "$SYS_UPDATE_BREW_PREFIX/bin/brew"
-  if command -v brew >/dev/null; then skip "this computer has its own brew on PATH"; fi
+  # As if none were on PATH, on a computer that has one of its own.
+  export SYS_UPDATE_BREW=""
   run_update
   [ "$status" -eq 0 ]
   [[ "$output" == *"OK    homebrew"*"$SYS_UPDATE_BREW_PREFIX/bin/brew"* ]]
@@ -274,7 +276,7 @@ brew upgrade --formula
 brew upgrade --cask" ]
 }
 
-@test "macOS apply stops before changing anything when sudo is not available" {
+@test "macOS apply stops before changing anything when sudo refuses" {
   macos_host
   export STUB_SUDO_FAIL=1
   run_update

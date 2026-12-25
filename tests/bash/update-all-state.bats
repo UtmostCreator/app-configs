@@ -165,15 +165,22 @@ STUB
   [ "$status" -eq 1 ]
   [[ "$output" == *"metadata"* ]]
   run grep -c 'nix flake update' "$STUB_LOG"; [ "$output" = 0 ]
+  # Stopped at the first record that failed: no generation is pinned after it.
+  run grep -c '^nix-store' "$STUB_LOG"; [ "$output" = 0 ]
 }
 
-@test "S07: two runs in the same second get distinct run ids" {
+@test "S07: two runs in the same second get distinct run ids, and last-run is replaced, not rewritten" {
   freeze_date
   run_update
   [ "$status" -eq 0 ]
+  # A second name for the same file: it changes only if the pointer is written into.
+  local first; first="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
+  ln "$SYS_UPDATE_STATE_DIR/last-run" "$BATS_TEST_TMPDIR/first-pointer"
   reset_repo
   run_update
   [ "$status" -eq 0 ]
+  [ "$(cat "$BATS_TEST_TMPDIR/first-pointer")" = "$first" ]
+  [ "$(cat "$SYS_UPDATE_STATE_DIR/last-run")" != "$first" ]
   [ "$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.log | wc -l)" -eq 2 ]
   [ "$(ls "$SYS_UPDATE_STATE_DIR"/runs/*.meta | wc -l)" -eq 2 ]
   for m in "$SYS_UPDATE_STATE_DIR"/runs/*.meta; do
@@ -201,7 +208,7 @@ STUB
 }
 
 # bats test_tags=default-run
-@test "S09: the last-run record is complete, atomic and carries the run status" {
+@test "S09: the last-run record is complete and carries the run status" {
   default_run
   [ "$status" -eq 0 ]
   meta="$(cat "$SYS_UPDATE_STATE_DIR/last-run")"
@@ -301,7 +308,7 @@ STUB
   [ "$(sed -n 's/^exit_code=//p' "$meta" | tail -1)" = 129 ]
 }
 
-@test "G-04: a flake.lock backup failure stops before PREPARE and leaves no started record" {
+@test "G-04: a flake.lock backup failure stops before PREPARE and leaves no last-run pointer" {
   # A cp that refuses to write the flake.lock backup; everything else is real.
   cat > "$STUBS/cp" <<'STUB'
 #!/usr/bin/env bash
@@ -450,7 +457,7 @@ make_profile_dir() {
   [ "$(meta_value brave_release_hash_written)" != "$original" ]
 }
 
-@test "S46: the git hooks are installed, then checked, in a repository path containing a quote and a space" {
+@test "S46: the git hooks are installed in a repository path containing a quote and a space" {
   cat > "$STUBS/lefthook" <<'STUB'
 #!/usr/bin/env bash
 printf 'lefthook %s\n' "$*" >> "$STUB_LOG"
@@ -480,7 +487,7 @@ STUB
   git -C "$FAKE" add -A && git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -m hooks-stub
   run_update
   [ "$status" -eq 0 ]
-  [[ "$output" == *"git hook install or check failed"* ]]
+  [[ "$output" == *"git hook install or check failed (run: bash ops/install-git-hooks.sh)"* ]]
 }
 
 @test "sys-update: the commit of the new pins is refused -> a warning, the pins stay, and the record says commit-failed" {
@@ -645,6 +652,7 @@ STUB
 @test "sys-update preview: no update is running -> it does not say that one is" {
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
   [ "$status" -eq 0 ]
+  [[ "$output" == *"Report only"* ]]
   [[ "$output" != *"update is running"* ]]
 }
 
@@ -657,12 +665,15 @@ STUB
 # In a guest, a power cut in the switch left the snapshot, the run record and the
 # saved lock empty, and the last commit damaged: none of it was on the disk yet.
 @test "sys-update: everything is written to the disk before the first change, before the switch and before the commit" {
-  printf '#!/usr/bin/env bash\necho "sync commits=$(git -C "$FAKE" rev-list --count HEAD) pins=$(grep -o "old\\|new" "$FAKE/nix/flake.lock")" >>"$STUB_LOG"\n' > "$STUBS/sync"
+  # run= says whether the rollback pointer exists yet; after it come the paths.
+  printf '#!/usr/bin/env bash\nrun=n; [ ! -f "$SYS_UPDATE_STATE_DIR/last-run" ] || run=y\necho "sync commits=$(git -C "$FAKE" rev-list --count HEAD) pins=$(grep -o "old\\|new" "$FAKE/nix/flake.lock") run=$run $*" >>"$STUB_LOG"\n' > "$STUBS/sync"
   chmod +x "$STUBS/sync"; export FAKE
   run_update
   [ "$status" -eq 0 ]
   run bash -c 'grep -oE "^(sync .*|chezmoi apply|home-manager switch)" "$1" | uniq' _ "$STUB_LOG"
-  [[ "$output" == *"sync commits=1 pins=old"$'\n'"chezmoi apply"$'\n'"sync commits=1 pins="*$'\n'"home-manager switch"$'\n'"sync commits=1 "*$'\n'"sync commits=2 "* ]] || { echo "$output"; return 1; }
+  local paths="-f $HOME $SYS_UPDATE_STATE_DIR $FAKE"
+  [ ! -e /nix/store ] || paths+=" /nix/store"
+  [[ "$output" == *"sync commits=1 pins=old run=y $paths"$'\n'"chezmoi apply"$'\n'"sync commits=1 pins="*$'\n'"home-manager switch"$'\n'"sync commits=1 "*$'\n'"sync commits=2 "* ]] || { echo "$output"; return 1; }
 }
 
 # The tools of nix profile and mise are upgraded after the commit.
@@ -801,8 +812,64 @@ unfinished_update() {
 @test "sys-update: a Git command that ends soon is waited for" {
   : >"$FAKE/.git/index.lock"
   # The other Git ends during the first wait.
-  printf '#!/usr/bin/env bash\nrm -f "%s"\nexec "%s" "$@"\n' "$FAKE/.git/index.lock" "$(command -v sleep)" >"$STUBS/sleep"
+  printf '#!/usr/bin/env bash\n[ "$*" != 0.1 ] || rm -f "%s"\nexec "%s" "$@"\n' "$FAKE/.git/index.lock" "$(command -v sleep)" >"$STUBS/sleep"
   chmod +x "$STUBS/sleep"
   run_update
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(commits)" -eq 2 ]
+}
+
+# ── settings inherited from the caller (T-0098) ─────────────────────────────
+
+@test "sys-update: Git settings of the caller (git -c, GIT_CONFIG_COUNT) -> the hook of this repository runs, not another one" {
+  mkdir -p "$FAKE/.git/hooks" "$BATS_TEST_TMPDIR/foreign"
+  printf '#!/bin/sh\nexit 1\n' > "$FAKE/.git/hooks/pre-commit"
+  printf '#!/bin/sh\necho ran >>%q\n' "$BATS_TEST_TMPDIR/foreign-ran" > "$BATS_TEST_TMPDIR/foreign/pre-commit"
+  chmod +x "$FAKE/.git/hooks/pre-commit" "$BATS_TEST_TMPDIR/foreign/pre-commit"
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$BATS_TEST_TMPDIR/foreign"
+  export GIT_CONFIG_PARAMETERS="'core.hooksPath'='$BATS_TEST_TMPDIR/foreign'"
+  run_update
+  unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ ! -e "$BATS_TEST_TMPDIR/foreign-ran" ]
+  [ "$(commits)" -eq 1 ]
+  [[ "$output" == *"commit failed; the new lock is left uncommitted"* ]]
+}
+
+@test "sys-update: the saved choice is a link to a file that is not there -> it stops before anything is built or switched" {
+  export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/sel"
+  mkdir -p "$APP_CONFIGS_SELECTION_DIR"
+  ln -s "$BATS_TEST_TMPDIR/not-mounted" "$APP_CONFIGS_SELECTION_DIR/selection.toml"
+  run_update
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"FAIL  selection"*"$(basename "$APP_CONFIGS_SELECTION_DIR")/selection.toml"* ]]
+  if grep -Eq '^nix build .*activationPackage|^chezmoi .*apply|^home-manager .*switch' "$STUB_LOG"; then cat "$STUB_LOG"; return 1; fi
+}
+
+# ── a question that got no answer is not good news (T-0098) ─────────────────
+
+# failing_call <tool> <words of the call>: that one call fails, the rest works.
+failing_call() {
+  mv "$STUBS/$1" "$STUBS/$1.works"
+  printf '#!/usr/bin/env bash\n[[ " $* " != *" %s "* ]] || exit 1\nexec %q "$@"\n' "$2" "$STUBS/$1.works" > "$STUBS/$1"
+  chmod +x "$STUBS/$1"
+}
+
+@test "sys-update: chezmoi diff fails, so an edit during the build could not be noticed -> it stops, nothing is applied" {
+  failing_call chezmoi diff
+  run_update
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"FAIL  managed files"*"chezmoi diff failed"* ]]
+  if grep -Eq '^chezmoi apply|^home-manager switch' "$STUB_LOG"; then cat "$STUB_LOG"; return 1; fi
+  grep -q '"rev":"old"' "$FAKE/nix/flake.lock"
+}
+
+@test "sys-update: failed units, installed packages or free space cannot be read -> said so, never 'no failed units' or 0 packages" {
+  failing_call systemctl list-units
+  failing_call nix-store -q
+  printf '#!/bin/sh\nexit 1\n' > "$STUBS/df"; chmod +x "$STUBS/df"
+  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
+  [[ "$output" == *"WARN  package state"* && "$output" != *"0 Home Manager packages recorded"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"WARN  disk"*"unknown"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"WARN  user services"*"not checked"* && "$output" != *"no failed units"* ]] || { echo "$output"; return 1; }
 }

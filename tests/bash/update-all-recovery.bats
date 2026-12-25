@@ -93,7 +93,9 @@ done
 if [[ -n "$root" ]]; then mkdir -p "$(dirname "$root")"; ln -sfn "$target" "$root"; fi
 exit 0
 STUB
-  chmod +x "$STUBS/nix-store"
+  # Never wait for this computer's disk.
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$STUBS/sync"
+  chmod +x "$STUBS/nix-store" "$STUBS/sync"
   PATH="$STUBS:$PATH"
 }
 
@@ -127,6 +129,7 @@ clean() { [ -z "$(git -C "$FAKE" status --porcelain)" ]; }
   [ "$status" -eq 0 ]
   [ "$(commits)" -eq 2 ]
   [[ "$output" == *"not committed"* ]]
+  grep -q '"rev":"mine"' "$FAKE/nix/flake.lock"
 }
 
 # A run restores only a file it recorded writing. On a host that never runs

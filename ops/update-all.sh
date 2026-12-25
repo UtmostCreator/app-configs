@@ -161,7 +161,9 @@ DIFF_INCOMPATIBLE=()   # the flags given that --selection-diff refuses
 [[ "${NO_CLEANUP:-0}" == 1 ]] && DO_CLEANUP=0
 
 # Started from a Git hook or `rebase --exec`, these would send every Git command
-# below, also the one that fills the private copy, to that other repository.
+# below, also the one that fills the private copy, to that other repository. The
+# last two carry the settings of `git -c`: other hooks, other addresses.
+unset GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_PREFIX
 
 STATE_DIR="$(sys_update_state_dir)"
@@ -352,8 +354,9 @@ left_by_unfinished_update() {
 # The safety of this guard rests on the .failed copy of what was replaced, kept
 # next to the backup: other agent sessions may edit this repo concurrently, and
 # the sys-update lock does not stop them.
-# Returns 0 for no backup, a match or a successful restore, 1 when
-# it was kept, 2 when the restore itself failed (including a missing .failed copy),
+# Returns 0 for no recorded backup, a match or a successful restore, 1 when
+# it was kept, 2 when the restore itself failed (including a missing .failed copy
+# and a recorded backup that is missing or not whole),
 # 3 when this run never recorded writing the file (left untouched, not an error).
 # Sets RESTORED=1 only when it put the backup back.
 # shellcheck disable=SC2329  # reached from on_exit
@@ -361,12 +364,21 @@ left_by_unfinished_update() {
 restore_guarded() {
   local meta="$1" label="$2" file="$3" backup="$4" key="$5" started_key="$6" hash cur tmp="$3.tmp.$$"
   RESTORED=0
-  [[ -n "$backup" && -f "$backup" ]] || return 0
+  [[ -n "$backup" ]] || return 0
   cmp -s -- "$backup" "$file" 2>/dev/null && return 0
   hash="$(meta_get "$meta" "$key")"
   if [[ -z "$hash" && -z "$(meta_get "$meta" "$started_key")" ]]; then
     ui_skip "$label" "not restored: this run never wrote it (current content kept)"
     return 3
+  fi
+  local problem=""
+  if [[ ! -f "$backup" ]]; then problem="missing"
+  # Both files are JSON. Without jq only an empty one is noticed.
+  elif [[ ! -s "$backup" ]] || { have jq && ! jq -e 'type == "object"' "$backup" >/dev/null 2>&1; }; then problem="not usable (empty or cut off)"; fi
+  if [[ -n "$problem" ]]; then
+    ui_err "$label" "not restored: its saved copy is $problem: $(tilde "$backup")"
+    printf '  Earlier versions are in Git: git -C %q log -- %q\n' "$REPO_ROOT" "${file#"$REPO_ROOT"/}"
+    return 2
   fi
   if [[ -n "$hash" ]]; then
     cur="$(git hash-object -- "$file" 2>/dev/null || "$GIT_KEPT" hash-object -- "$file" 2>/dev/null || true)"
@@ -398,9 +410,9 @@ restore_guarded() {
 # shellcheck disable=SC2329  # reached from on_exit
 
 restore_run_files() {
-  restore_guarded "$RUN_META" "flake.lock" "$REPO_ROOT/nix/flake.lock" "$LOCK_BACKUP" flake_lock_hash_written flake_lock_writer_started
+  restore_guarded "$RUN_META" "flake.lock" "$REPO_ROOT/nix/flake.lock" "$(meta_get "$RUN_META" flake_lock_backup)" flake_lock_hash_written flake_lock_writer_started
   restore_guarded "$RUN_META" "Brave release" "$REPO_ROOT/nix/packages/brave/release.json" \
-    "$RUN_DIR/$RUN_ID.brave.json" brave_release_hash_written brave_release_writer_started
+    "$(meta_get "$RUN_META" brave_release_backup)" brave_release_hash_written brave_release_writer_started
   return 0
 }
 
@@ -600,7 +612,7 @@ rollback_restore_files() {
   ROLLBACK_RESTORED=()
   lock="$(meta_get "$meta" flake_lock_backup)"
   brave="$(meta_get "$meta" brave_release_backup)"
-  if [[ -n "$lock" && -f "$lock" ]]; then
+  if [[ -n "$lock" ]]; then
     restore_guarded "$meta" "flake.lock" "$REPO_ROOT/nix/flake.lock" "$lock" flake_lock_hash_written flake_lock_writer_started; rc=$?
     ((rc == 1)) && ROLLBACK_KEPT=1
     ((rc == 2)) && ROLLBACK_FAILED=1
@@ -608,7 +620,7 @@ rollback_restore_files() {
   else
     ui_skip "flake.lock" "no backup recorded"
   fi
-  if [[ -n "$brave" && -f "$brave" ]]; then
+  if [[ -n "$brave" ]]; then
     restore_guarded "$meta" "Brave release" "$REPO_ROOT/nix/packages/brave/release.json" "$brave" brave_release_hash_written brave_release_writer_started; rc=$?
     ((rc == 1)) && ROLLBACK_KEPT=1
     ((rc == 2)) && ROLLBACK_FAILED=1
@@ -742,6 +754,10 @@ do_rollback() {
   fi
 
   if [[ "$host" == macos ]]; then
+    if [[ ! -d "$darwin_path" ]]; then
+      ui_err "darwin" "the previous system is gone from the store (${darwin_path:-not recorded}); nothing was restored"
+      exit 1
+    fi
     # No automated darwin rollback: the previous system is only rooted by path.
     rollback_restore_files "$meta"
     ui_err "darwin" "not rolled back automatically; switch back by hand: sudo $darwin_path/activate"
@@ -771,7 +787,7 @@ do_rollback() {
       local recorded=1
       nix_to_disk
       printf 'rollback_activation=started\n' 2>/dev/null >> "$meta" || { recorded=0; ui_warn "metadata" "could not record rollback_activation"; }
-      if run_step "home-manager" "$hm_path/activate"; then
+      if run_step "home-manager" env HOME_MANAGER_BACKUP_EXT=hm-bak "$hm_path/activate"; then # as in hm_switch
         printf 'rollback_activation=done\n' >> "$meta" 2>/dev/null || ui_warn "metadata" "could not record rollback_activation"
       else
         ui_err "home-manager" "activate returned non-zero"
@@ -1112,6 +1128,8 @@ if [[ -n "${DISK_FREE_KB:-}" ]]; then
   else
     ui_ok "disk" "${DISK_FREE_GIB} GiB free on $DISK_TARGET"
   fi
+else
+  ui_warn "disk" "free space on $DISK_TARGET is unknown (df failed); a build needs at least 2 GiB"
 fi
 
 [[ -f "$REPO_ROOT/nix/flake.nix" ]] || precheck_fail "flake" "$REPO_ROOT/nix/flake.nix not found"
@@ -1271,7 +1289,8 @@ if [[ "$MODE" == "apply" ]]; then
   HM_PKGS_BEFORE="$(packages_in_profile "$HM_PROFILE")"
   PROFILE_PKGS_BEFORE="$(packages_in_profile "$HOME/.nix-profile")"
   if MISE_BEFORE="$(mise_versions)"; then MISE_OK=1; fi
-  ui_ok "package state" "$(printf '%s\n' "$HM_PKGS_BEFORE" | grep -cvFx -e "$UVR_EMPTY_SET" -e "") Home Manager packages recorded"
+  if [[ -z "$HM_PKGS_BEFORE" && -e "$HM_PROFILE" ]]; then ui_warn "package state" "the installed packages could not be listed; the summary cannot name what changed"
+  else ui_ok "package state" "$(printf '%s\n' "$HM_PKGS_BEFORE" | grep -cvFx -e "$UVR_EMPTY_SET" -e "") Home Manager packages recorded"; fi
 
   if [[ -f "$REPO_ROOT/nix/flake.lock" ]]; then
     if cp "$REPO_ROOT/nix/flake.lock" "$LOCK_BACKUP" 2>/dev/null; then
@@ -1385,11 +1404,14 @@ fi
 # chezmoi_plan: sets CHEZMOI_LIST (what chezmoi would write now, or "unknown")
 # and CHEZMOI_SEEN, that list with a hash of the contents, to notice a change.
 # Only the hash is kept: the contents can be private.
+# Returns 1 when the changes cannot be read: a later edit would go unnoticed.
 chezmoi_plan() {
+  local seen
   CHEZMOI_LIST=""; CHEZMOI_SEEN=""
   have chezmoi || return 0
   CHEZMOI_LIST="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} status 2>/dev/null)" || CHEZMOI_LIST=unknown
-  CHEZMOI_SEEN="$CHEZMOI_LIST $(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} diff --no-pager 2>/dev/null | git hash-object --stdin)"
+  seen="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} diff --no-pager 2>/dev/null | git hash-object --stdin)" || return 1
+  CHEZMOI_SEEN="$CHEZMOI_LIST $seen"
 }
 
 # flake inputs --------------------------------------------------------------
@@ -1495,9 +1517,9 @@ if [[ "$STEP_FAILED" == 0 ]]; then
   # The local selection (ops/lib/selection.sh) applies here and at the switch
   # below; the flake check above and CI keep evaluating the committed default.
   # An invalid selection fails this build, before anything is activated.
-  selection_args
-  SELECTION_SEEN="$(selection_seen)"
-  if run_step "host build" nix build --no-link "$STAGE/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}; then
+  if ! selection_args; then
+    step_fail "selection" "the saved choice of groups cannot be read: $SELECTION_DIR/selection.toml"
+  elif SELECTION_SEEN="$(selection_seen)"; run_step "host build" nix build --no-link "$STAGE/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}; then
     [[ "$MODE" == apply ]] && ui_ok "host build" "$HOST_PROFILE ready to activate"
   else
     step_fail "host build" "build failed — dotfiles and active generation were not changed"
@@ -1531,7 +1553,8 @@ if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
   if [[ "$HOST_PROFILE" == macos ]]; then _active="${DARWIN_BEFORE:-}"; else _active="$HM_PATH_BEFORE"; fi
   ui_section "Plan"
   report_planned_changes "$_active" "$BUILD_OUT"
-  chezmoi_plan; CHEZMOI_PLAN="$CHEZMOI_SEEN"
+  chezmoi_plan || step_fail "managed files" "chezmoi diff failed, so an edit during the update could not be noticed; see: chezmoi $(chezmoi_source_hint)diff"
+  CHEZMOI_PLAN="$CHEZMOI_SEEN"
   if [[ "$CHEZMOI_LIST" == unknown ]]; then ui_warn "managed files" "chezmoi status failed; the files to write are unknown"
   else ui_info "managed files" "$(grep -c '^.[^ ]' <<< "$CHEZMOI_LIST" || true) to write"
     # The build takes long enough for an edit by hand since Preflight. chezmoi
@@ -1589,8 +1612,7 @@ write_pins() {
     fi
     write+=("$file")
   done
-  chezmoi_plan
-  if [[ "$CHEZMOI_SEEN" != "$CHEZMOI_PLAN" ]]; then
+  if ! chezmoi_plan || [[ "$CHEZMOI_SEEN" != "$CHEZMOI_PLAN" ]]; then
     step_fail "managed files" "changed while the update was prepared. Run sys-update again"
     return
   fi
@@ -1605,7 +1627,7 @@ write_pins() {
     record_written_hash "$key" "$REPO_ROOT/$file"
   done
   # The same files give the same build. If others were edited meanwhile, ask Nix.
-  selection_args
+  selection_args || { step_fail "selection" "changed while the update was prepared. Run sys-update again"; return; }
   [[ "$(selection_seen)" == "$SELECTION_SEEN" ]] || recheck=1
   if ! now="$(repo_fingerprint "$REPO_ROOT" "${UPDATE_FILES[@]}")" || [[ "$recheck" == 1 || "$now" != "$FINGERPRINT" ]]; then
     out="$(nix build --no-link --print-out-paths "$REPO_ROOT/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null | tail -n1)"
@@ -1983,8 +2005,10 @@ if [[ "$MODE" == "apply" && "$DO_VERIFY" == 1 ]]; then
     SD_STATE="$(systemctl --user is-system-running 2>/dev/null || true)"
     case "$SD_STATE" in
       running|degraded|starting|initializing|maintenance|stopping)
-        FAILED_UNITS="$(systemctl --user list-units --state=failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd' ' -)"
-        if [[ -z "$FAILED_UNITS" ]]; then ui_ok "user services" "no failed units"
+        if ! FAILED_UNITS="$(systemctl --user list-units --state=failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd' ' -)"; then
+          ui_warn "user services" "not checked: systemctl could not list the failed units"
+          ui_note warn systemd "failed user units were not checked: systemctl --user list-units failed"
+        elif [[ -z "$FAILED_UNITS" ]]; then ui_ok "user services" "no failed units"
         else ui_warn "user services" "failed: $FAILED_UNITS"
              ui_note warn systemd "failed user units: $FAILED_UNITS (systemctl --user status <unit>)"; fi ;;
       *)

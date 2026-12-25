@@ -3,15 +3,20 @@ title = "app-configs gitleaks config"
 [extend]
 useDefault = true
 
-# Known false positives: VS Code keybinding "key" fields, the public PHP PPA
-# signing-key fingerprint, and prose/placeholder text in docs.
-[allowlist]
-description = "Known false positives"
+# Known false alarms of the vague "generic-api-key" rule. Each one needs both the
+# file and the text, so a secret in another file, or in a known format, is still found.
+[[allowlists]]
+description = "Names of keys in the VS Code keybindings"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)keybindings\.json$''']
 regexTarget = "line"
-regexes = [
-  '''"key":\s*"''',
-  '''PHP_PPA_KEY_FINGERPRINT=''',
-  '''REDACTED''',
-  '''secrets, `AI_''',
-  '''authenticated boundary -> ''',
-]
+regexes = ['''"key":\s*"''']
+
+[[allowlists]]
+description = "Two sentences in older versions of the AI documents"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^AGENTS\.md$''', '''^docs/ai/''']
+regexTarget = "line"
+regexes = ['''secrets, `AI_''', '''authenticated boundary -> ''']

@@ -265,6 +265,24 @@ fake_key() { printf 'AKIA%s' "QZ7XK3M2PL5NW4RT"; } # built at runtime: no detect
     [[ "$output" == *"possible secret in the pushed commits"* ]]
 }
 
+@test "secret scan: an exception for one file does not hide a secret in another file" {
+    command -v gitleaks >/dev/null 2>&1 || skip "gitleaks not installed"
+    local tree="$BATS_TEST_TMPDIR/tree" key
+    key="$(fake_key)"
+    mkdir -p "$tree/config"
+    printf '{"key": "%s"}\n' "$key" >"$tree/config/service.json"
+    printf 'token=%s # REDACTED\n' "$key" >"$tree/script.sh"
+    printf 'PHP_PPA_KEY_FINGERPRINT=1 %s\n' "$key" >"$tree/install.sh"
+    printf '{"key": "%s"}\n' "$key" >"$tree/config/keybindings.json"
+    run gitleaks dir --no-banner --redact --config "$REPO_ROOT/.gitleaks.toml" --report-format csv --report-path "$BATS_TEST_TMPDIR/found" "$tree"
+    [ "$status" -eq 1 ]
+    grep -q 'config/service.json' "$BATS_TEST_TMPDIR/found"
+    grep -q 'script.sh' "$BATS_TEST_TMPDIR/found"
+    grep -q 'install.sh' "$BATS_TEST_TMPDIR/found"
+    # A real key format is found in the keybindings too: only the vague rule is off there.
+    grep -q 'config/keybindings.json' "$BATS_TEST_TMPDIR/found"
+}
+
 @test "pre-push passes clean commits when gitleaks is present" {
     command -v gitleaks >/dev/null 2>&1 || skip "gitleaks not installed"
     prepush_env

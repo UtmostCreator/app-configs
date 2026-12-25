@@ -343,14 +343,7 @@ From source: `missing: statix`
 After: `SKIP  statix (advisory): not installed. Next: sys-update`
 
 ### B11. Package matrix draft
-- **Place:** `ops/generate-package-matrix.sh:40,50,138-201`
-- **Reader:** maintainer
-- **Why:** draft for a human decision
-- **Consumers:** `generate-package-matrix.bats:31-35`
-- **Problems:** usage error exits 1
-- **Fix:** keep; exit 2 for usage, S
-
-From source: `[generate-package-matrix] draft written: .ai-logs/migration/migration-package-ownership.draft.md`
+The script was removed on 2026-12-25.
 
 ## C. Installed linux-niri, installer and live USB
 

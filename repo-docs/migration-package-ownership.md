@@ -13,8 +13,7 @@ documentation:
 # Package ownership matrix (final)
 
 Reviewed copy of `repo-docs/migration-package-ownership.draft.md`. Phase 6 reads
-only this file. Regenerate the draft via
-`bash ops/generate-package-matrix.sh`.
+only this file. The scripts that wrote the draft were removed on 2026-12-25.
 
 Branch: `feat/dotfiles-migration`
 Decision date: 2026-05-24
@@ -149,7 +148,7 @@ Optional add when actually used:
 
 ## Validation
 
-- [x] Helper `ops/generate-package-matrix.sh` runs cleanly (no probe needed).
+- [x] The (since removed) `ops/generate-package-matrix.sh` ran cleanly (no probe needed).
 - [x] Every TBD row resolved.
 - [x] PHP, Composer, Node 22, pnpm: ownership is **Nix** (`nix/modules/home/dev.nix`) so
   macOS and WSL get the same versions. mise pins stay per project. On macOS,

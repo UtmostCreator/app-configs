@@ -125,13 +125,6 @@ done
 cd "$ROOT_DIR"
 
 if [[ "$PREFLIGHT" -eq 0 ]]; then
-    section "Optional workflow files"
-    if [[ -f "$ROOT_DIR/repo-docs/install-dev-tools.sh" ]]; then
-        ok "file 'repo-docs/install-dev-tools.sh' present"
-    else
-        warn "file 'repo-docs/install-dev-tools.sh' missing"
-    fi
-
     section "Secret scanner availability"
     # Advisory here; ops/readiness.sh enforces it, as the pre-push hook does.
     if command -v gitleaks >/dev/null 2>&1; then

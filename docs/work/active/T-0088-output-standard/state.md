@@ -108,7 +108,7 @@ The three inventories describe the outputs as they were on 2026-12-22. This tabl
 | K-B8 | Committed security scan | P1 | Open |  |  | See the inventory |
 | K-B9 | GitHub workflow summaries | P1 | Open |  |  | See the inventory |
 | K-B10 | Nix lint task | P1 | Open |  |  | See the inventory |
-| K-B11 | Package matrix draft | - | Open |  |  | See the inventory |
+| K-B11 | Package matrix draft | - | Done | | | Script removed 2026-12-25 |
 | K-C1 | Installed system check | P1 | Part | `289e51aa`, `3308e215` | `niri-first-boot.bats` | Guest tests not run |
 | K-C2 | Niri maintenance commands | P1 | Open |  |  | See the inventory |
 | K-C3 | First-login service | P1 | Part | `289e51aa` | `niri-first-login.bats` | Guest tests not run |

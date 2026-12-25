@@ -87,8 +87,8 @@ become deletes:
 ## Retained compatibility surface
 
 - `.husky/` is gone; Lefthook is the sole hook owner.
-- `repo-docs/install-dev-tools.sh` remains a legacy macOS package-list input for
-  `ops/generate-package-matrix.sh` until that migration audit tooling is retired.
+- The old macOS installer `repo-docs/install-dev-tools.sh` and its report script were
+  removed on 2026-12-25.
 
 ## Validation
 

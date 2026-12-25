@@ -17,12 +17,6 @@ documentation:
 This file contains only unresolved repository work. Completed migration history is
 available in Git and is intentionally not duplicated here.
 
-## Repository cleanup
-
-| Item | Current evidence | Next action |
-| --- | --- | --- |
-| Legacy package audit helper | `repo-docs/install-dev-tools.sh` is used only by `ops/generate-package-matrix.sh` and still describes a zsh/Homebrew-era install flow. | Retire the helper and its validator dependencies in one focused change, or update it as a supported macOS fallback. |
-
 ## Product decisions
 
 | Item | Current evidence | Next action |

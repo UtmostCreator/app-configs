@@ -12,11 +12,12 @@ Read its "Naming a test" section before you add a test.
 
 ## Run
 
-- Full suite: `mise run test:bash`. It gives the tests a scratch `HOME`, their own tmux sockets and guard wrappers.
+- Full suite: `mise run test:bash`. Every run is in a box (bubblewrap on Linux, sandbox-exec on macOS): only a scratch folder can be written; your home, services, network and the Nix store in use are out of reach. A test cannot opt out.
 - Some tests only: `bash ops/run-bats.sh -f '<name regex>'`. Add `tests/bash/<name>.bats` to load only that file: about 1 second instead of 11.
 - One group: `bash ops/run-bats.sh --filter-tags component:update`. The critical scripts: `--filter-tags risk:critical`. With a comma a test needs both tags, `!` leaves a tag out. A group is never the full suite.
 - What exists, how long it takes and whether the last complete run passed: `mise run test:overview`. A run of some tests never counts as complete.
-- Calling `bats` directly skips that isolation. Do it only for tests that make their own `HOME`.
+- Calling `bats` directly is refused: there is no box then.
+- In the box `/tmp` is empty and Nix works offline on a store of its own, so a test must not build a package: read the value or `.text` from the evaluation.
 
 ## Write
 

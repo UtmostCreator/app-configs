@@ -3,7 +3,7 @@
 # T-0028: caller-side yq lookups in ops/projects must pass values via strenv(),
 # never interpolate them into the yq expression.
 #
-# Run:  bats tests/bash/projects-yq-lookups.bats
+# Run:  bash ops/run-bats.sh tests/bash/projects-yq-lookups.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

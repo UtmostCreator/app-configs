@@ -120,6 +120,9 @@ def time_alone(suite, names, folders, out, seconds):
         if len(found) != 1:
             results[name] = (None, "no result")
         elif found[0][1].find("failure") is not None or found[0][1].find("error") is not None:
+            # Such a failure can be rare: without its output nobody can find the cause.
+            why = "".join(part.text or "" for part in found[0][1] if part.tag in ("failure", "error"))
+            print(f"[test:timing] failed alone — {suite}: {name}\n{why.strip()[-4000:]}", file=sys.stderr)
             results[name] = (None, "it failed")
         elif found[0][1].find("skipped") is not None:
             results[name] = (None, "it was skipped")

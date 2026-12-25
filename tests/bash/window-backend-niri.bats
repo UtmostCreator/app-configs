@@ -17,7 +17,7 @@
 # `niri` is a stub that records its argv, one "niri|arg|arg..." line per call.
 # `jq` records and then runs the real jq.
 #
-# Run:  bats tests/bash/window-backend-niri.bats
+# Run:  bash ops/run-bats.sh tests/bash/window-backend-niri.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

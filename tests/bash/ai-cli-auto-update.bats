@@ -11,7 +11,7 @@
 # sessions kept running old binaries. They are now calendar timers owned by
 # Home Manager, and the scripts are tested here with stubbed binaries.
 #
-# Run:  bats tests/bash/ai-cli-auto-update.bats
+# Run:  bash ops/run-bats.sh tests/bash/ai-cli-auto-update.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

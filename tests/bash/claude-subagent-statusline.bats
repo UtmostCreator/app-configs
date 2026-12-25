@@ -11,7 +11,7 @@
 #
 # Deterministic: the clock is pinned via STATUSLINE_NOW (epoch seconds).
 #
-# Run:  bats tests/bash/claude-subagent-statusline.bats
+# Run:  bash ops/run-bats.sh tests/bash/claude-subagent-statusline.bats
 
 NOW=1738420000
 

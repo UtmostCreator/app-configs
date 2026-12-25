@@ -3,7 +3,7 @@
 # Test the .config/Code ignore rules on linux-desktop, macOS and WSL. The
 # latter two use different settings paths in this setup.
 #
-# Run:  bats tests/bash/chezmoiignore-vscode.bats
+# Run:  bash ops/run-bats.sh tests/bash/chezmoiignore-vscode.bats
 
 setup() {
     command -v chezmoi >/dev/null || skip "chezmoi not installed"

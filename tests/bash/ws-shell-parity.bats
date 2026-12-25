@@ -3,7 +3,7 @@
 # The ws-* workspace commands must exist in fish (the login shell), not only
 # in zsh, and both shells must point at the same scripts.
 #
-# Run:  bats tests/bash/ws-shell-parity.bats
+# Run:  bash ops/run-bats.sh tests/bash/ws-shell-parity.bats
 
 bats_require_minimum_version 1.5.0
 

@@ -6,7 +6,7 @@
 # tmux, gh and the bell players are PATH stubs; HOME and the config are
 # scratch. Nothing here touches a real tmux server or GitHub.
 #
-# Run:  bats tests/bash/projects-scripts.bats
+# Run:  bash ops/run-bats.sh tests/bash/projects-scripts.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

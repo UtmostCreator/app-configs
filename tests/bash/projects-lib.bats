@@ -6,7 +6,7 @@
 # map keys, so declaration order under `projects:` does not survive. An
 # explicit `project_order` list is the source of truth when present.
 #
-# Run:  bats tests/bash/projects-lib.bats
+# Run:  bash ops/run-bats.sh tests/bash/projects-lib.bats
 
 bats_require_minimum_version 1.5.0
 

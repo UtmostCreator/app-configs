@@ -4,7 +4,7 @@
 # These fixtures cannot predict when a provider will require another login.
 # Fixtures contain fake tokens only. NOW pins the clock.
 #
-# Run:  bats tests/bash/ai-auth-status.bats
+# Run:  bash ops/run-bats.sh tests/bash/ai-auth-status.bats
 
 bats_require_minimum_version 1.5.0
 

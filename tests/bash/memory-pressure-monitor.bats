@@ -1,6 +1,8 @@
 #!/usr/bin/env bats
 # bats file_tags=component:memory
 
+bats_require_minimum_version 1.5.0
+
 setup() {
     REPO="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     SCRIPT="$REPO/nix/modules/home/scripts/memory-pressure-monitor.sh"
@@ -638,7 +640,8 @@ PYTEST
 
 # bats test_tags=nix
 @test "Nix evaluation: only the GNOME desktop opts in, and opting in installs only Linux timers" {
-    run timeout 900 nix eval --max-jobs 1 --cores 2 --offline --no-write-lock-file --json --impure --expr "
+    # Warnings, such as a store in use by another test, are not part of the answer.
+    run --separate-stderr timeout 900 nix eval --max-jobs 1 --cores 2 --offline --no-write-lock-file --json --impure --expr "
       let
         f = builtins.getFlake \"path:$REPO/nix\";
         settings = { myConfig.memoryPressureMonitor.enable = true; };
@@ -671,7 +674,7 @@ PYTEST
           modules = [ (f.outPath + \"/modules/home/memory-pressure-monitor.nix\") settings ];
         }).config;
       }"
-    [ "$status" -eq 0 ]
+    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
     jq -e '
       [.niri,.cli] | all((.enable | not) and .service == null and .timer == null and .wantedBy == [])
     ' <<<"$output"

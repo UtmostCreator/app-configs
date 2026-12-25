@@ -127,6 +127,11 @@ JSON
   # Never ask this computer about its services or logins.
   printf '#!/usr/bin/env bash\n[[ "$*" == "--user is-system-running" ]] && echo running\nexit 0\n' > "$STUBS/systemctl"
   printf '#!/usr/bin/env bash\necho ok\n' > "$STUBS/ai-auth-status"
+  # The real ones would clean up and update this computer.
+  for tool in nix-collect-garbage npm; do
+    printf '#!/usr/bin/env bash\nprintf "%s %%s\\n" "$*" >> "$STUB_LOG"\n' "$tool" > "$STUBS/$tool"
+    chmod +x "$STUBS/$tool"
+  done
   # Nor wait for its disk; run-bats.sh says the same to Git.
   printf '#!/usr/bin/env bash\nexit 0\n' > "$STUBS/sync"
   chmod +x "$STUBS/systemctl" "$STUBS/ai-auth-status" "$STUBS/sync"
@@ -182,6 +187,12 @@ case "$tool \$*" in
                             ln -sfn "\${STUB_HM_OUT:-$BATS_TEST_TMPDIR/hm-out}" "\${STUB_PROFILE_DIR:-$HOME/.local/state/nix/profiles}/home-manager-2-link"
                             ln -sfn home-manager-2-link "\${STUB_PROFILE_DIR:-$HOME/.local/state/nix/profiles}/home-manager"
                           fi ;;
+  "chezmoi diff"*)        echo "diff --git a/.thing b/.thing" ;;
+  # Known, and nothing to say.
+  "chezmoi verify"|"chezmoi "*source-path*|"chezmoi target-path"*|"nix profile "*|"nix eval "*|"nix config show "*|"nix store info "*) ;;
+  "mise ls "*|"mise upgrade"|"home-manager --version"|"lefthook "*) ;;
+  # A misspelt or new call must not look like a success.
+  *)                      echo "$tool: the fixture has no answer for: \$*" >&2; exit 97 ;;
 esac
 exit 0
 STUB

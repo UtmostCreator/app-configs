@@ -5,7 +5,7 @@
 # auto-loader. ssh-add / ssh-agent / ssh-keygen / uname are PATH stubs, so no
 # real agent or key is touched.
 #
-# Run:  bats tests/bash/ssh-agent-loader.bats
+# Run:  bash ops/run-bats.sh tests/bash/ssh-agent-loader.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

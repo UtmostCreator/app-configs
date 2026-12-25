@@ -12,7 +12,7 @@
 # by-label placeholder until the real host's generated hardware config or a
 # disko layout (ADR-0038) replaces it. Nothing here is activated on PC 1.
 #
-# Run:  bats tests/bash/nixos-pilot.bats
+# Run:  bash ops/run-bats.sh tests/bash/nixos-pilot.bats
 
 setup_file() {
     command -v nix >/dev/null || skip "nix not installed"

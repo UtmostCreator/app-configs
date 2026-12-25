@@ -4,7 +4,7 @@
 # and runs it with bash in a scratch directory with stubbed tools, so no real
 # mise, nix or chezmoi call happens.
 #
-# Run:  bats tests/bash/mise-tasks.bats
+# Run:  bash ops/run-bats.sh tests/bash/mise-tasks.bats
 
 bats_require_minimum_version 1.5.0
 

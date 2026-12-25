@@ -11,7 +11,7 @@
 # Its system output supplies the validator for both KDLs. The legacy parity
 # checks below retire with the GNOME pilot.
 #
-# Run:  bats tests/bash/niri-config.bats
+# Run:  bash ops/run-bats.sh tests/bash/niri-config.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -30,7 +30,10 @@ inactive() {
 
 @test "niri config: the pinned niri accepts it (niri validate)" {
     command -v nix >/dev/null || skip "nix not installed"
-    niri="$(nix build --no-link --print-out-paths "path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config.programs.niri.package")"
+    local package="path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config.programs.niri.package"
+    # A build in the box copies the whole package first, so only when it is missing.
+    niri="$(nix eval --raw "$package")"
+    [ -x "$niri/bin/niri" ] || niri="$(nix build --no-link --print-out-paths "$package")"
     run "$niri/bin/niri" validate -c "$REPO_ROOT/nix/hosts/linux-niri/config.kdl"
     echo "$output"
     [ "$status" -eq 0 ]
@@ -41,7 +44,10 @@ inactive() {
 
 @test "niri config: monitor settings come from a local file, which may be missing" {
     command -v nix >/dev/null || skip "nix not installed"
-    niri="$(nix build --no-link --print-out-paths "path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config.programs.niri.package")"
+    local package="path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config.programs.niri.package"
+    # A build in the box copies the whole package first, so only when it is missing.
+    niri="$(nix eval --raw "$package")"
+    [ -x "$niri/bin/niri" ] || niri="$(nix build --no-link --print-out-paths "$package")"
     config="$REPO_ROOT/nix/hosts/linux-niri/config.kdl"
     export HOME="$BATS_TEST_TMPDIR/home"
     mkdir -p "$HOME/.config/niri"

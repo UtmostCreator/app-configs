@@ -12,7 +12,7 @@
 # XDG_CONFIG_HOME inside the scratch directory. Nothing under the real home is
 # read or written.
 #
-# Run:  bats tests/bash/chezmoiignore-selection.bats
+# Run:  bash ops/run-bats.sh tests/bash/chezmoiignore-selection.bats
 
 setup() {
     command -v chezmoi >/dev/null || skip "chezmoi not installed"

@@ -20,7 +20,7 @@
 # Niri guest test (nix/tests/niri-workload-isolation.nix) checks placement
 # and the kernel-enforced values in a running session.
 #
-# Run:  bats tests/bash/terminal-memory-limits.bats
+# Run:  bash ops/run-bats.sh tests/bash/terminal-memory-limits.bats
 
 setup_file() {
     command -v nix >/dev/null || skip "nix not installed"

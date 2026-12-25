@@ -14,7 +14,7 @@
 # no Codex call. `codex`, `systemctl` and `notify-send` are stubbed, /proc and
 # ~/.codex are fakes.
 #
-# Run:  bats tests/bash/codex-remote-control-check.bats
+# Run:  bash ops/run-bats.sh tests/bash/codex-remote-control-check.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

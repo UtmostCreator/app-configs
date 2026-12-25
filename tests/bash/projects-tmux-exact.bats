@@ -8,7 +8,7 @@
 # the real tmux to a private socket in a temp dir that is killed afterwards.
 # Nothing here touches the user's real tmux server.
 #
-# Run:  bats tests/bash/projects-tmux-exact.bats
+# Run:  bash ops/run-bats.sh tests/bash/projects-tmux-exact.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

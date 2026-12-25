@@ -2,7 +2,7 @@
 # bats file_tags=component:git
 # Tests for ops/hooks/no-personal-yaml.sh (the pre-commit guard in .lefthook.yml).
 #
-# Run:  bats tests/bash/hook-no-personal-yaml.bats
+# Run:  bash ops/run-bats.sh tests/bash/hook-no-personal-yaml.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

@@ -9,7 +9,7 @@
 #
 # systemctl, curl, xdg-open and sleep are stubbed on PATH.
 #
-# Run:  bats tests/bash/sync-open.bats
+# Run:  bash ops/run-bats.sh tests/bash/sync-open.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

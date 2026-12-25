@@ -3,7 +3,7 @@
 # Project scripts must accept linked git worktrees, where `.git` is a file
 # (gitdir: ...) rather than a directory.
 #
-# Run:  bats tests/bash/projects-worktree.bats
+# Run:  bash ops/run-bats.sh tests/bash/projects-worktree.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

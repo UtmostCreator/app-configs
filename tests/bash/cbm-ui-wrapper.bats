@@ -12,7 +12,7 @@ bats_require_minimum_version 1.5.0
     command -v nix >/dev/null || skip "nix not installed"
     REPO_NIX="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)/nix" run --separate-stderr nix eval --raw --impure --expr '
       let hm = (builtins.getFlake "path:${builtins.getEnv "REPO_NIX"}").homeConfigurations.linux-cli.config;
-      in builtins.readFile (builtins.head hm.systemd.user.services.codebase-memory-mcp-ui.Service.ExecStart)'
+      in (builtins.head hm.systemd.user.services.codebase-memory-mcp-ui.Service.ExecStart).text'
     [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
     local mk bin
     mk="$(grep -n '/bin/mkdir -p "\$CBM_ALLOWED_ROOT"' <<<"$output" | head -1 | cut -d: -f1)"

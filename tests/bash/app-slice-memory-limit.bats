@@ -8,7 +8,7 @@
 # guest test (nix/tests/niri-workload-isolation.nix) reads memory.max and
 # memory.swap.max for the kernel-enforced values.
 #
-# Run:  bats tests/bash/app-slice-memory-limit.bats
+# Run:  bash ops/run-bats.sh tests/bash/app-slice-memory-limit.bats
 
 # Evaluate the facts once per file: every `nix eval` of path:nix copies the
 # flake into the store and re-evaluates it.

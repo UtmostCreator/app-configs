@@ -2,7 +2,7 @@
 # bats file_tags=component:repo
 # Tests for ops/run-bats.sh, the body of the `mise run test:bash` task.
 #
-# Run:  bats tests/bash/run-bats.bats
+# Run:  bash ops/run-bats.sh tests/bash/run-bats.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -17,7 +17,7 @@ setup() {
     export APP_CONFIGS_TEST_BUSY=0   # judge speed as on a quiet computer
     export APP_CONFIGS_TEST_SANDBOXED=1
     local t
-    for t in bash env dirname mktemp mkdir chmod rm; do
+    for t in bash env dirname mktemp mkdir chmod rm timeout; do
         ln -sf "$(command -v "$t")" "$STUB/$t"
     done
 }
@@ -42,6 +42,11 @@ stub() {
 
 @test "run-bats runs bats on tests/bash and propagates its status" {
     stub bats 'echo "bats-stub $*"; exit 3'
+    run env PATH="$STUB" bash "$SCRIPT"
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"bats-stub tests/bash"* ]]
+    # A computer without `timeout` (a plain macOS) takes another branch.
+    rm -f "$STUB/timeout"
     run env PATH="$STUB" bash "$SCRIPT"
     [ "$status" -eq 3 ]
     [[ "$output" == *"bats-stub tests/bash"* ]]
@@ -365,9 +370,15 @@ printf "%s" "<testsuite><testcase classname=\"a.bats\" name=\"slow\" time=\"1.5\
 @test "run-bats: a run that hangs is stopped with its children, and is a failure of the tests" {
     printf '%s\n' '@test "hangs" { sleep 30 & echo $! >"$CHILD"; wait; }' >"$BATS_TEST_TMPDIR/h.bats"
     export CHILD="$BATS_TEST_TMPDIR/child"
-    run env RUN_BATS_LIMIT=0.5 timeout 15 bash "$SCRIPT" "$BATS_TEST_TMPDIR/h.bats"
-    [ "$status" -eq 124 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"stopped after 0.5 s"* ]]
+    local limit
+    # A busy computer may not have started the test within the first limit.
+    for limit in 0.5 2 8; do
+        run env RUN_BATS_LIMIT="$limit" timeout 15 bash "$SCRIPT" "$BATS_TEST_TMPDIR/h.bats"
+        [ "$status" -eq 124 ] || { echo "$output"; return 1; }
+        [[ "$output" == *"stopped after $limit s"* ]]
+        [ ! -s "$CHILD" ] || break
+    done
+    [ -s "$CHILD" ] || { echo "the test never started its child: $output"; return 1; }
     run kill -0 "$(cat "$CHILD")"
     [ "$status" -ne 0 ]
 }
@@ -389,8 +400,9 @@ sys.exit(run.wait(timeout=8))' "$SCRIPT" "$BATS_TEST_TMPDIR/h.bats"
 }
 
 @test "retiming: a test that fails or is skipped alone never counts as fast" {
-    retime "$(alone_xml 0.1 '<failure/>'); exit 1"
+    retime "$(alone_xml 0.1 '<failure>the reason</failure>'); exit 1"
     [ "$status" -eq 1 ]
+    [[ "$output" == *"failed alone"*"the reason"* ]] || { echo "$output"; return 1; }
     [[ "$output" == *"not timed alone (it failed), exceeds 1000 ms"* ]]
     rm -r "$BATS_TEST_TMPDIR/retime/again"
     retime "$(alone_xml 0 '<skipped/>')"
@@ -476,7 +488,7 @@ sys.exit(run.wait(timeout=8))' "$SCRIPT" "$BATS_TEST_TMPDIR/h.bats"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     old="$(grep -v '^#' "$file" | awk -F'\t' 'NF == 3' | wc -l)"
     # Lower this number when an old row gets a limit or goes away; never raise it.
-    [ "$old" -le 326 ] || { echo "$old rows without a limit; 326 allowed"; return 1; }
+    [ "$old" -le 269 ] || { echo "$old rows without a limit; 269 allowed"; return 1; }
 }
 
 @test "the whole suite: slower than its baseline -> a warning, never a failure" {
@@ -567,6 +579,7 @@ summary_run() {
     fake_bats 0 1 "$(case_xml 'good one')"
     summary_run
     [ "$status" -eq 0 ]
+    [[ "$output" == *"bats-output"* ]]
     [[ "$output" != *"FAIL"* ]]
 }
 
@@ -684,9 +697,11 @@ saved_runs() {
     saved_runs
     run env HOME="$home" APP_CONFIGS_TEST_MODE=isolated RUN_BATS_PROFILE=1 RUN_BATS_JOBS=1 bash "$fake/ops/run-bats.sh" tests/bash/a.bats
     [ "$status" -eq 0 ]
+    [[ "$output" == *"ok 1 one"* ]] || { echo "$output"; return 1; }
     [ ! -e "$d" ]
     # Bats started by hand sets no test mode.
     run env -u APP_CONFIGS_TEST_MODE HOME="$home" RUN_BATS_PROFILE=1 RUN_BATS_JOBS=1 bash "$fake/ops/run-bats.sh" tests/bash/a.bats
     [ "$status" -eq 0 ]
+    [[ "$output" == *"ok 1 one"* ]] || { echo "$output"; return 1; }
     [ ! -e "$d" ]
 }

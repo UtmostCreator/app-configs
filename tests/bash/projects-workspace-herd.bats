@@ -7,7 +7,7 @@
 # uname, open, herd, colima, docker, mise and npm are PATH stubs; HOME is a
 # scratch dir holding an empty backend checkout.
 #
-# Run:  bats tests/bash/projects-workspace-herd.bats
+# Run:  bash ops/run-bats.sh tests/bash/projects-workspace-herd.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

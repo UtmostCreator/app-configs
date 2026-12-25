@@ -10,7 +10,7 @@
 # "edited since chezmoi wrote it" conflict that stopped `sys-update`. The
 # modify_ script merges the repo's keys into whatever is on disk instead.
 #
-# Run:  bats tests/bash/vscode-settings-modify.bats
+# Run:  bash ops/run-bats.sh tests/bash/vscode-settings-modify.bats
 
 bats_require_minimum_version 1.5.0
 

@@ -12,7 +12,7 @@
 # window and a DisplayConfig state built by `display_state`, and `xrandr`
 # always reports a stale 3440x1440 so any reliance on it shows up as a failure.
 #
-# Run:  bats tests/bash/vicinae-resize.bats
+# Run:  bash ops/run-bats.sh tests/bash/vicinae-resize.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

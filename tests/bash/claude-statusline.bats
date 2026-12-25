@@ -6,7 +6,7 @@
 # pipes canned statusLine JSON into the script, and pins the clock
 # (STATUSLINE_NOW), timezone, and terminal width. Global git config is ignored.
 #
-# Run:  bats tests/bash/claude-statusline.bats
+# Run:  bash ops/run-bats.sh tests/bash/claude-statusline.bats
 
 # 2025-02-01 14:26:40 UTC, a Saturday.
 NOW=1738420000

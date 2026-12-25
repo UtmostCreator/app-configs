@@ -10,7 +10,7 @@ bats_require_minimum_version 1.5.0
 # (apply --no-tty → EOF). The modify_ script instead merges the repo's keys
 # into whatever is on disk, so a rewrite with the same content is a no-op.
 #
-# Run:  bats tests/bash/claude-settings-modify.bats
+# Run:  bash ops/run-bats.sh tests/bash/claude-settings-modify.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

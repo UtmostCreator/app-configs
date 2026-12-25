@@ -4,7 +4,7 @@
 # How the hooks are installed and started, and which bypasses are refused, is
 # tested in githooks.bats.
 #
-# Run:  bats tests/bash/git-hooks.bats
+# Run:  bash ops/run-bats.sh tests/bash/git-hooks.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

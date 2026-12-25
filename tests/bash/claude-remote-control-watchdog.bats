@@ -11,7 +11,7 @@
 # Restart=always does not undo a deliberate stop, so the machine disappeared
 # from the Claude app's Code tab for days. systemctl is stubbed here.
 #
-# Run:  bats tests/bash/claude-remote-control-watchdog.bats
+# Run:  bash ops/run-bats.sh tests/bash/claude-remote-control-watchdog.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

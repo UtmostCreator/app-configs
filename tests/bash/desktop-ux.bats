@@ -5,7 +5,7 @@
 #   - Background attention requests (e.g. Telegram messages) do not force
 #     windows into the foreground through the grand-theft-focus extension.
 #
-# Run:  bats tests/bash/desktop-ux.bats
+# Run:  bash ops/run-bats.sh tests/bash/desktop-ux.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

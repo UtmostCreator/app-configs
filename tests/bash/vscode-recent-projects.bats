@@ -18,7 +18,7 @@
 # (prints $SELECTED), `code` and `gdbus` record their calls, `busctl` serves
 # $WINDOWS (optionally only from the Nth List call on), `sleep` only records.
 #
-# Run:  bats tests/bash/vscode-recent-projects.bats
+# Run:  bash ops/run-bats.sh tests/bash/vscode-recent-projects.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

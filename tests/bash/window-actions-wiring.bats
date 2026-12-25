@@ -11,7 +11,7 @@
 # the real Home Manager config. A compositor-neutral refactor of the helpers
 # must not change any of this on GNOME.
 #
-# Run:  bats tests/bash/window-actions-wiring.bats
+# Run:  bash ops/run-bats.sh tests/bash/window-actions-wiring.bats
 
 setup_file() {
     command -v nix >/dev/null || skip "nix not installed"

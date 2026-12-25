@@ -3,7 +3,7 @@
 # The macOS guard checks sampled RSS against per-tab and shared thresholds.
 # Fixtures exercise warnings and signal selection without live process targets.
 #
-# Run:  bats tests/bash/terminal-memory-guard.bats
+# Run:  bash ops/run-bats.sh tests/bash/terminal-memory-guard.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

@@ -4,7 +4,7 @@
 # config, and Colima is macOS-only (nix/modules/home/dev.nix, T-0038). Linux
 # and WSL2 use a native or host Docker daemon, so the file must not deploy there.
 #
-# Run:  bats tests/bash/chezmoiignore-colima.bats
+# Run:  bash ops/run-bats.sh tests/bash/chezmoiignore-colima.bats
 
 setup() {
     command -v chezmoi >/dev/null || skip "chezmoi not installed"

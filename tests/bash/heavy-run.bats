@@ -6,7 +6,7 @@
 # declaration is checked in terminal-memory-limits.bats and kernel enforcement
 # in nix/tests/niri-workload-isolation.nix.
 #
-# Run:  bats tests/bash/heavy-run.bats
+# Run:  bash ops/run-bats.sh tests/bash/heavy-run.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

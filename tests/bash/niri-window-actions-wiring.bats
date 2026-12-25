@@ -16,7 +16,7 @@
 # Alt+E runs the repo's recent-projects helper. App ids and commands are the
 # ones measured in the graphical guest (T-0031).
 #
-# Run:  bats tests/bash/niri-window-actions-wiring.bats
+# Run:  bash ops/run-bats.sh tests/bash/niri-window-actions-wiring.bats
 # Text-only, no nix:  bats --filter '^[^e]' tests/bash/niri-window-actions-wiring.bats
 
 setup() {

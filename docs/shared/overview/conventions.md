@@ -74,7 +74,7 @@ None of these commands changes your settings or programs.
 | `ops/update-all.sh` or a file in `ops/lib/` | `mise run test:bash`, which runs every test |
 | A Nix file | `mise run nix:lint`, then `mise run nix:check` |
 | A file in `home/` | `chezmoi diff`, which shows what would change on this computer |
-| A page | `python3 ops/check-docs-frontmatter.py`, then `bats tests/bash/path-contract.bats tests/bash/doc-contracts.bats` |
+| A page | `python3 ops/check-docs-frontmatter.py`, then `bash ops/run-bats.sh tests/bash/path-contract.bats tests/bash/doc-contracts.bats` |
 
 A passed check does not prove that it works on a real computer. Say which one you
 used, and what is still open:

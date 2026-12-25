@@ -5,7 +5,7 @@
 # Inject lsblk JSON and a scratch ESP mount path. Most cases pin the current
 # disk. Root traversal tests derive it from the fixture.
 #
-# Run:  bats tests/bash/detect-os-disks.bats
+# Run:  bash ops/run-bats.sh tests/bash/detect-os-disks.bats
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

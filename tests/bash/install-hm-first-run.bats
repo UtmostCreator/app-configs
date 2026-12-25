@@ -72,6 +72,8 @@ bootstrap_profile_install() { nix profile install nixpkgs#chezmoi nixpkgs#home-m
     manifest_has mise
     grep -qx 'nix profile remove home-manager' "$CALLS"
     grep -qx 'hm-bin switch -b hm-bak --flake /repo/nix#wsl-nixos' "$CALLS"
+    # The real switch refuses a colliding element, so the removal comes first.
+    [ "$(grep -nx 'nix profile remove home-manager' "$CALLS" | cut -d: -f1)" -lt "$(grep -n '^hm-bin switch' "$CALLS" | cut -d: -f1)" ]
     # the saved binary did the switch: not PATH (removed with the element), not nix run
     no grep -q '^nix-run' "$CALLS"
     no test -e "$STUBS/home-manager"

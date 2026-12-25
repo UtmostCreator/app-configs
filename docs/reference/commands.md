@@ -22,7 +22,7 @@ Add `--dry-run` to `sys-update` or `sys-cleanup` for a preview.
 
 | Command | What it does | Changes something? |
 | --- | --- | --- |
-| `sys-install` | Runs the installer again | **Yes** |
+| `sys-install` | Runs the installer again | After a yes (`--yes` to skip) |
 | `sys-readiness` | Checks whether this computer is set up. [Results and exit codes](../getting-started/install.md#0-am-i-all-set--check-in-one-command) | No |
 | `sys-update` | Updates programs, tools, dotfiles and hooks | After a yes |
 | `sys-update --selection-diff` | Lists what the next update would add, change and remove | No |

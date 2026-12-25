@@ -16,6 +16,7 @@ setup() {
     : >"$OUTSIDE/home/.chezmoidata/personal.yaml"
     cp -a "$REPO_ROOT/ops" "$OUTSIDE/ops"
     cp "$REPO_ROOT/nix/vars/default.nix" "$OUTSIDE/nix/vars/"
+    printf '#!/bin/sh\nexit 0\n' >"$OUTSIDE/ops/doctor.sh"   # has its own tests
 
     STUBS="$BATS_TEST_TMPDIR/bin"; mkdir -p "$STUBS"
     for tool in nix nix-collect-garbage mise npm chezmoi home-manager lefthook \

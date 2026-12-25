@@ -90,7 +90,7 @@ write_sel() {
 # hinst <args>: install.sh without a TTY and without HOST_PROFILE; HENV adds env.
 hinst() {
     run env HOME="$HOME_T" PATH="$TPATH" USER="$UNAME" ${HENV[@]+"${HENV[@]}"} \
-        bash "$FAKE/ops/install.sh" "$@" </dev/null
+        bash "$FAKE/ops/install.sh" --yes "$@" </dev/null
 }
 
 # hinst_tty <answers> <args>: stdin and stderr on a pty (see install-selection.bats).
@@ -98,7 +98,7 @@ hinst_tty() {
     local answers="$1"
     shift
     run env SHELL="$(command -v bash)" bash -c 'printf "%b" "$1" | timeout 60 script -qec "$2" /dev/null' _ "$answers" \
-        "env HOME=$HOME_T PATH=$TPATH USER=$UNAME ${HENV[*]:-} bash $FAKE/ops/install.sh $*"
+        "env HOME=$HOME_T PATH=$TPATH USER=$UNAME ${HENV[*]:-} bash $FAKE/ops/install.sh --yes $*"
     output="${output//$'\r'/}"
 }
 
@@ -175,6 +175,8 @@ offers() {
 @test "q at the host prompt exits 1 before any mutation and writes nothing" {
     hinst_tty 'q\n'
     [ "$status" -eq 1 ]
+    [[ "$output" == *"cancelled at the host question"* ]]
+    [[ "$output" != *"please answer"* ]]   # q itself stopped it, not the end of input after it
     no_host_file
     no_mutation
     [[ "$output" != *"Nix"*"──"* ]]
@@ -460,6 +462,11 @@ niri_storage_fixture() {
     [[ "$output" != *"linux-desktop|linux-cli"* ]]
     [[ "$output" == *"Host:  wsl"* ]]
     no_host_file
+    # A real run: a dry run writes no host file whatever the script decides.
+    hinst
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Host:  wsl"* ]]
+    no_host_file
 }
 
 # -- --reconfigure ----------------------------------------------------------------------
@@ -499,6 +506,8 @@ niri_storage_fixture() {
     mkdir -p "$(dirname "$HF")"; echo linux-cli >"$HF"
     hinst_tty 'q\n' --reconfigure
     [ "$status" -eq 1 ]
+    [[ "$output" == *"cancelled at the host question"* ]]
+    [[ "$output" != *"please answer"* ]]   # q itself stopped it, not the end of input after it
     [ "$(cat "$HF")" = linux-cli ]
     no_mutation
 }
@@ -603,6 +612,8 @@ drift() { # drift <repo> <profile>: run the library function, capture its lines
     pyaml 'hostProfile: "linux-desktop"' 'gui: true'
     local before; before="$(sha256sum "$FAKE/home/.chezmoidata/personal.yaml")"
     drift x linux-cli
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"detected host"* ]]
     [[ "$output" != *Sentinel* && "$output" != *SENTINEL* && "$output" != *ignored-comment* ]]
     [ "$(sha256sum "$FAKE/home/.chezmoidata/personal.yaml")" = "$before" ]
 }

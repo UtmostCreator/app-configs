@@ -110,7 +110,9 @@ setup() {
     # A HOME outside this test's scratch dir stands in for the real one
     # (run-bats.sh gives the whole suite a scratch HOME).
     outside="${BATS_RUN_TMPDIR:-/tmp}/outside-home-$$"
-    run env -u DRY_RUN HOME="$outside" bash "$REPO_ROOT/ops/install.sh"
+    # A scratch copy with stub tools: without the guard nothing real runs.
+    make_repo repo
+    run env -u DRY_RUN HOME="$outside" USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 3 ]
     [ ! -e "$outside" ]   # nothing was created there
     [[ "$output" == *"refusing a real install from a bats test"* ]]
@@ -202,7 +204,7 @@ make_repo() {
     mkdir -p "$BATS_TEST_TMPDIR/work"
     make_repo "x';touch pwned-marker;'"
     cd "$BATS_TEST_TMPDIR/work"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     [ ! -e "$BATS_TEST_TMPDIR/work/pwned-marker" ]
@@ -216,7 +218,7 @@ make_repo() {
 @test "a failing --check fails the install" {
     make_repo repo
     stub "$FAKE/ops/install-git-hooks.sh" '[ "${1:-}" = --check ] && exit 1; exit 0'
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 1 ]
     [[ "$output" == *"[install:error] command failed (exit 1): bash $FAKE/ops/install-git-hooks.sh --check"* ]]
     [[ "$output" != *"Install complete"* ]]
@@ -253,9 +255,10 @@ make_repo() {
 @test "the bats HOME guard rejects a sibling that only shares the scratch prefix" {
     make_repo repo
     outside="${BATS_TEST_TMPDIR}-evil"
-    run env -u DRY_RUN HOME="$outside" USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    mkdir "$outside"   # a folder that is there: its parent cannot be what is refused
+    run env -u DRY_RUN HOME="$outside" USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 3 ]
-    [ ! -e "$outside" ]
+    [ -z "$(ls -A "$outside")" ]
     [ ! -e "$LOG" ]
     [[ "$output" == *"refusing a real install from a bats test"* ]]
 }
@@ -283,7 +286,7 @@ make_repo() {
 
 @test "an external command failure is reported as [install:error] with its exit code" {
     make_repo repo
-    run env USER=utmostcreator STUB_FAIL_HOME_MANAGER=7 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator STUB_FAIL_HOME_MANAGER=7 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 7 ]
     [[ "$output" == *"[install:error] command failed (exit 7): home-manager switch"* ]]
     [[ "$output" != *"Install complete"* ]]
@@ -292,7 +295,7 @@ make_repo() {
 @test "a failing snapshot stops the install before chezmoi apply" {
     make_repo repo
     stub "$FAKE/ops/snapshot-home.sh" 'echo "snapshot boom" >&2; exit 1'
-    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 1 ]
     [[ "$output" == *"[install:error]"*"snapshot-home.sh"* ]]
     ! grep -q 'args=.* apply' "$STUB_LOG"
@@ -316,7 +319,7 @@ real_chezmoi() {
 
 @test "install names the edited files, with the copies, before it replaces them" {
     real_chezmoi 12
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     [[ "$output" == *"these files of yours will be replaced (12); copies are in $HOME/.local/state/dotfiles-snapshots/"*"~/.file1"*"and 2 more"*" apply --force"* ]]
     [ "$(grep -c '^    ~/\.file' <<<"$output")" -eq 10 ]
@@ -327,10 +330,11 @@ real_chezmoi() {
 @test "a later install names a new edit, not a file that only the repository changed" {
     real_chezmoi 4
     chezmoi --source="$FAKE" apply --force
+    mkdir -p "$HOME/.local/state/app-configs"; : >"$HOME/.local/state/app-configs/installed.meta"   # an install before this one
     echo edited >"$HOME/.file3"
     echo newer >"$FAKE/home/dot_file3"
     echo newer >"$FAKE/home/dot_file4"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     [[ "$output" == *"will be replaced (1)"*"~/.file3"* ]]
     [[ "$output" != *"~/.file4"* ]]
@@ -339,7 +343,7 @@ real_chezmoi() {
 @test "install replaces nothing when an edited file has no copy" {
     real_chezmoi 1
     stub "$FAKE/ops/snapshot-home.sh" "mkdir -p '$BATS_TEST_TMPDIR/snap'; echo '$BATS_TEST_TMPDIR/snap'"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 1 ]
     [[ "$output" == *"no copy of ~/.file1 was made; no dotfile was replaced"* ]]
     [ "$(cat "$HOME/.file1")" = mine ]
@@ -352,16 +356,17 @@ real_chezmoi() {
     echo mine >"$HOME/.zprofile"
     # The repository wrote .file2, and it is unchanged: not yours.
     chezmoi --source="$FAKE" apply --force "$HOME/.file2"
+    mkdir -p "$HOME/.local/state/app-configs"; : >"$HOME/.local/state/app-configs/installed.meta"
     : >"$FAKE/home/dot_file2"
     cp "$FAKE/ops/snapshot-home.sh" "$BATS_TEST_TMPDIR/real-snapshot"
     stub "$FAKE/ops/snapshot-home.sh" "mkdir -p '$BATS_TEST_TMPDIR/snap'; echo mine >'$BATS_TEST_TMPDIR/snap/.file1'; echo '$BATS_TEST_TMPDIR/snap'"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 1 ]
     [[ "$output" == *"no copy of ~/.zprofile was made; no dotfile was replaced"* ]]
     [ "$(cat "$HOME/.zprofile")" = mine ]
     cp "$BATS_TEST_TMPDIR/real-snapshot" "$FAKE/ops/snapshot-home.sh"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     [[ "$output" == *"will be replaced (2)"*"~/.file1"*"~/.zprofile"* ]]
@@ -375,7 +380,7 @@ real_chezmoi() {
     echo mine >"$HOME/own/init.lua"
     echo mine >"$HOME/own/plugin.lua"
     ln -s "$HOME/own" "$HOME/.config/nvim"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 1 ]
     [[ "$output" == *"no copy of ~/.config/nvim was made; no dotfile was replaced"* ]]
@@ -394,7 +399,7 @@ real_chezmoi() {
     done
     ln -s "$HOME/own/linked" "$HOME/.linked"
     echo mine >"$HOME/.plain"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     [[ "$output" == *"these files of yours will be replaced (1)"*"~/.linked"* ]]
@@ -406,7 +411,7 @@ real_chezmoi() {
 @test "a missing snapshot helper stops the install before chezmoi apply" {
     make_repo repo
     rm "$FAKE/ops/snapshot-home.sh"
-    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 1 ]
     [[ "$output" == *"[install:error] ops/snapshot-home.sh missing"* ]]
     ! grep -q 'args=.* apply' "$STUB_LOG"
@@ -417,12 +422,13 @@ real_chezmoi() {
 @test "every chezmoi call, including the snapshot's, names the repo as its source" {
     make_repo repo
     stub "$FAKE/ops/snapshot-home.sh" 'chezmoi managed --include files,symlinks'
-    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     [ "$(grep -c '^chezmoi ' "$STUB_LOG")" -eq 4 ]   # init, managed (snapshot), status, apply
     grep -q "args=init --source=$FAKE\$" "$STUB_LOG"
     grep -q "args=--source=$FAKE managed" "$STUB_LOG"
+    grep -q "args=--source=$FAKE status" "$STUB_LOG"
     grep -q "args=--source=$FAKE apply --force" "$STUB_LOG"
 }
 
@@ -431,7 +437,7 @@ real_chezmoi() {
     # The folder of the test may be inside a Git checkout; a home folder is not.
     sed -i "s|exec '|case \$1 in init) set -- --working-tree='$FAKE' \"\$@\" ;; esac; exec '|" "$STUBS/chezmoi"
     rmdir "$FAKE/.git"
-    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     [[ "$output" == *"not a git checkout; skipping git hook install"*"Install complete"* ]]
@@ -443,14 +449,14 @@ real_chezmoi() {
     make_repo repo
     run env USER=utmostcreator DRY_RUN=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 0 ]
-    [[ "$output" == *'chezmoi --source="$1" diff'* ]]
+    [[ "$output" == *'chezmoi --source="$1" diff || true sh '"$FAKE"$'\n'* ]]
     [[ "$output" == *"chezmoi init --source=$FAKE"* ]]
 }
 
 @test "an exported CDPATH does not stop the documented command (bash ops/install.sh)" {
     make_repo repo
     cd "$FAKE"
-    run env CDPATH=. USER=utmostcreator HOST_PROFILE=linux-cli bash ops/install.sh
+    run env CDPATH=. USER=utmostcreator HOST_PROFILE=linux-cli bash ops/install.sh --yes
     echo "$output"
     [ "$status" -eq 0 ]
     [[ "$output" == *"Install complete"* ]]
@@ -460,7 +466,7 @@ real_chezmoi() {
     make_repo repo
     mkdir -p "$BATS_TEST_TMPDIR/elsewhere"
     cd "$BATS_TEST_TMPDIR/elsewhere"
-    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     grep -q "^mise cwd=$FAKE nixcfg=\[[^]]*\] args=install\$" "$STUB_LOG"
 }
@@ -482,7 +488,7 @@ restricted_path() {
     make_repo repo
     mv "$STUBS/mise" "$STUBS/mise.pending"
     restricted_path
-    run env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     actual="$(grep -F "args=profile install " "$STUB_LOG")"
@@ -494,7 +500,7 @@ restricted_path() {
     make_repo repo
     mv "$STUBS/home-manager" "$STUBS/home-manager.pending"
     restricted_path
-    run env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     # the first switch runs the locked package instead
@@ -504,7 +510,7 @@ restricted_path() {
 
 @test "an existing Nix without nix-command and flakes gets them for this run only" {
     make_repo repo
-    run env USER=utmostcreator NIX_STUB_CONFIG="max-jobs = 4" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator NIX_STUB_CONFIG="max-jobs = 4" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     grep -q '^home-manager .*nixcfg=\[extra-experimental-features = nix-command flakes\]' "$STUB_LOG"
     [ ! -e "$HOME/.config/nix" ]
@@ -512,14 +518,14 @@ restricted_path() {
 
 @test "an existing Nix that lacks only flakes is topped up" {
     make_repo repo
-    run env USER=utmostcreator NIX_STUB_CONFIG="experimental-features = nix-command" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator NIX_STUB_CONFIG="experimental-features = nix-command" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     grep -q '^home-manager .*nixcfg=\[extra-experimental-features = nix-command flakes\]' "$STUB_LOG"
 }
 
 @test "a Nix that already has both features is left alone" {
     make_repo repo
-    run env USER=utmostcreator NIX_STUB_CONFIG="experimental-features = nix-command flakes" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator NIX_STUB_CONFIG="experimental-features = nix-command flakes" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     grep -q '^home-manager .*nixcfg=\[\]' "$STUB_LOG"
 }
@@ -554,7 +560,7 @@ EOF
 @test "a failed Nix installer download stops before the installer runs and leaves no temp file" {
     no_nix_host
     T="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$T"
-    run env $NONIXOS USER=utmostcreator TMPDIR="$T" STUB_FAIL_CURL=22 PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env $NONIXOS USER=utmostcreator TMPDIR="$T" STUB_FAIL_CURL=22 PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 22 ]
     [[ "$output" == *"[install:error] command failed (exit 22): bootstrap_install_nix"* ]]
     [[ "$output" != *"nix still not on PATH"* ]]
@@ -566,7 +572,7 @@ EOF
 @test "the downloaded Nix installer is run as a file and removed, then the install continues" {
     no_nix_host
     T="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$T"
-    run env $NONIXOS USER=utmostcreator TMPDIR="$T" PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env $NONIXOS USER=utmostcreator TMPDIR="$T" PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     grep -q '^installer install --no-confirm$' "$STUB_LOG"
@@ -580,11 +586,11 @@ EOF
     mkdir -p "$BATS_TEST_TMPDIR/profile/bin"
     mv "$STUBS/nix.hold" "$BATS_TEST_TMPDIR/profile/bin/nix"
     export INSTALL_NIX_DEFAULT_PROFILE="$BATS_TEST_TMPDIR/profile" NIX_STUB_VERSION='nix (Nix) 2.34.7'
-    run env $NONIXOS USER=someone-else PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env $NONIXOS USER=someone-else PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 1 ]
     [[ "$output" == *"login user 'someone-else' does not match"* ]]   # Nix answered before the Nix step
     [[ "$output" != *"── Nix ──"* ]]
-    run env $NONIXOS USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env $NONIXOS USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     [[ "$output" == *"nix present: nix (Nix) 2.34.7"* ]]
@@ -622,7 +628,7 @@ esac'
 
 @test "NixOS advisory: only nix-optimise.timer active -> the GC warning and the sys-setup command, no trusted-users" {
     nixos_host
-    run env $NIXOS USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env $NIXOS USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     [[ "$output" == *"NixOS system layer"* ]]
     [[ "$output" == *"nix-gc.timer is not active"* ]]
@@ -633,12 +639,12 @@ esac'
 @test "NixOS advisory: fish, GC timer and time zone in place -> already active; another login shell -> a rebuild" {
     nixos_host
     helpers_present
-    run env $NIXOS USER=utmostcreator STUB_GC_ACTIVE=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env $NIXOS USER=utmostcreator STUB_GC_ACTIVE=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     [[ "$output" == *"System layer already active"* ]]
     [[ "$output" == *"Install complete"* ]]
     [[ "$output" != *"nix-gc.timer is not active"* ]]
-    run env $NIXOS USER=utmostcreator STUB_GC_ACTIVE=1 STUB_LOGIN_SHELL=/bin/bash HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env $NIXOS USER=utmostcreator STUB_GC_ACTIVE=1 STUB_LOGIN_SHELL=/bin/bash HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     [[ "$output" == *"fish is not yet the system login shell (now: /bin/bash)"* ]]
     [[ "$output" == *"degraded: system layer"* ]]
@@ -669,7 +675,7 @@ helpers_present() {
     run env USER=utmostcreator DRY_RUN=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 0 ]
     [[ "$output" == *"would run: bash $FAKE/ops/syncthing-obsidian-stignore.sh"* ]]
-    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     grep -q '^syncthing --apply$' "$STUB_LOG"
 }
@@ -677,7 +683,7 @@ helpers_present() {
 @test "a clean install ends with Install complete" {
     make_repo repo
     helpers_present
-    run env INSTALL_NIXOS_MARKER=none INSTALL_OS_RELEASE=none USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env INSTALL_NIXOS_MARKER=none INSTALL_OS_RELEASE=none USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     [[ "$output" == *"Install complete (host=linux-cli, mode=apply)."* ]]
     [[ "$output" != *"degraded"* ]]
@@ -695,7 +701,7 @@ helpers_present() {
     make_repo repo
     helpers_present
     stub "$FAKE/ops/unix/ssh-agent-setup.sh" 'exit 1'
-    run env INSTALL_NIXOS_MARKER=none INSTALL_OS_RELEASE=none USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env INSTALL_NIXOS_MARKER=none INSTALL_OS_RELEASE=none USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     [[ "$output" == *"finished with degraded steps (not a clean success)"* ]]
     [[ "$output" == *"degraded: ssh-agent-setup"* ]]
@@ -707,7 +713,7 @@ helpers_present() {
     helpers_present
     stub "$FAKE/ops/vscode-extensions.sh" 'exit 1'
     stub "$FAKE/ops/syncthing-obsidian-stignore.sh" 'exit 1'
-    run env INSTALL_NIXOS_MARKER=none INSTALL_OS_RELEASE=none USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env INSTALL_NIXOS_MARKER=none INSTALL_OS_RELEASE=none USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     [[ "$output" == *"degraded: VS Code extensions"* ]]
     [[ "$output" == *"degraded: Syncthing"* ]]
@@ -717,7 +723,7 @@ helpers_present() {
 @test "a pending NixOS system rebuild is degraded and printed before any completion line" {
     nixos_host
     helpers_present
-    run env $NIXOS USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env $NIXOS USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     [[ "$output" == *"degraded: system layer"* ]]
     [[ "$output" != *"Install complete"* ]]
@@ -741,7 +747,7 @@ helpers_present() {
     stub "$FAKE/ops/seed-personal-yaml.sh" 'exit 0'
     run env $NONIXOS USER=someone-else DRY_RUN=1 PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"[install:warn] login user 'someone-else' differs from username 'utmostcreator'"*"best-effort"* ]]
+    [[ "$output" == *"[install:warn] login user 'someone-else' differs from username 'utmostcreator'"*"best-effort"*"seed-personal-yaml"* ]]
     before="${output%%best-effort*}"
     [[ "$before" != *"seed-personal-yaml"* ]]
 }
@@ -751,7 +757,8 @@ helpers_present() {
 @test "macOS first run: sudo nix run the pinned darwin-rebuild" {
     make_repo repo
     stub_tool sudo
-    run env USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh"
+    restricted_path   # a darwin-rebuild of this computer must not be found
+    run env PATH="$RPATH" USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     grep -q "^sudo cwd=.* args=nix --extra-experimental-features nix-command flakes run $FAKE/nix#darwin-rebuild -- switch --flake $FAKE/nix#macos\$" "$STUB_LOG"
@@ -762,7 +769,7 @@ helpers_present() {
     make_repo repo
     stub_tool sudo
     stub_tool darwin-rebuild
-    run env USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     grep -q "^sudo cwd=.* args=darwin-rebuild switch --flake $FAKE/nix#macos\$" "$STUB_LOG"
 }
@@ -774,13 +781,14 @@ helpers_present() {
     stub_tool sudo
     export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/sel"
     mkdir -p "$APP_CONFIGS_SELECTION_DIR"; printf 'profile = "work"\n' >"$APP_CONFIGS_SELECTION_DIR/selection.toml"
-    run env USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh"
+    restricted_path   # a darwin-rebuild of this computer must not be found
+    run env PATH="$RPATH" USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     # first-run form: the override comes after `--`, so darwin-rebuild gets it
     grep -q "^sudo cwd=.* args=nix --extra-experimental-features nix-command flakes run $FAKE/nix#darwin-rebuild -- switch --flake $FAKE/nix#macos --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
     : >"$STUB_LOG"
     stub_tool darwin-rebuild
-    run env USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh"
+    run env PATH="$RPATH" USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     grep -q "^sudo cwd=.* args=darwin-rebuild switch --flake $FAKE/nix#macos --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
 }
@@ -788,17 +796,18 @@ helpers_present() {
 @test "macOS without usable sudo stops before anything is installed or changed" {
     make_repo repo
     stub_tool sudo
-    run env USER=utmostcreator STUB_FAIL_SUDO=1 HOST_PROFILE=macos bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator STUB_FAIL_SUDO=1 HOST_PROFILE=macos bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 1 ]
     [[ "$output" == *"[install:error] macOS switch needs sudo"* ]]
     [[ "$output" != *"── Nix ──"* ]]
-    [ "$(grep -c '^chezmoi\|^nix profile\|args=nix flake' "$STUB_LOG")" -eq 0 ]
+    [ "$(grep -c '^chezmoi\|^nix .*args=\(profile\|flake\|build\)' "$STUB_LOG")" -eq 0 ]
 }
 
 @test "a macOS dry run does not ask for sudo" {
     make_repo repo
     stub_tool sudo
-    run env USER=utmostcreator STUB_FAIL_SUDO=1 DRY_RUN=1 HOST_PROFILE=macos bash "$FAKE/ops/install.sh"
+    restricted_path   # a darwin-rebuild of this computer must not be found
+    run env PATH="$RPATH" USER=utmostcreator STUB_FAIL_SUDO=1 DRY_RUN=1 HOST_PROFILE=macos bash "$FAKE/ops/install.sh"
     [ "$status" -eq 0 ]
     [[ "$output" == *"would run: sudo nix --extra-experimental-features nix-command flakes run $FAKE/nix#darwin-rebuild -- switch --flake $FAKE/nix#macos"* ]]
 }
@@ -811,7 +820,7 @@ helpers_present() {
     stub "$BATS_TEST_TMPDIR/profile/bin/lefthook" "echo 'from-profile' >>'$LOG'"
     # The hook installer resolves lefthook through the PATH install.sh built.
     stub "$FAKE/ops/install-git-hooks.sh" 'lefthook'
-    run env USER=utmostcreator INSTALL_NIX_DEFAULT_PROFILE="$BATS_TEST_TMPDIR/profile" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator INSTALL_NIX_DEFAULT_PROFILE="$BATS_TEST_TMPDIR/profile" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     grep -qx from-profile "$LOG"
 }
@@ -828,7 +837,7 @@ helpers_present() {
     make_repo repo
     T="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$T"
     stub "$FAKE/ops/snapshot-home.sh" 'command -v chezmoi >>"$STUB_LOG"'
-    run env USER=utmostcreator TMPDIR="$T" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator TMPDIR="$T" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     grep -q "^$T/" "$STUB_LOG"           # the shim really lived in $T
     [ -z "$(ls -A "$T")" ]
@@ -838,7 +847,7 @@ helpers_present() {
     make_repo repo
     T="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$T"
     stub "$FAKE/ops/snapshot-home.sh" 'command -v chezmoi >>"$STUB_LOG"'
-    run env USER=utmostcreator TMPDIR="$T" STUB_FAIL_HOME_MANAGER=7 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env USER=utmostcreator TMPDIR="$T" STUB_FAIL_HOME_MANAGER=7 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 7 ]
     grep -q "^$T/" "$STUB_LOG"
     [ -z "$(ls -A "$T")" ]
@@ -846,7 +855,7 @@ helpers_present() {
 
 @test "the bats HOME guard rejects a path that climbs out with .." {
     make_repo repo
-    run env -u DRY_RUN HOME="$BATS_TEST_TMPDIR/home/../../outside-$$" USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env -u DRY_RUN HOME="$BATS_TEST_TMPDIR/home/missing/../../../outside-$$" USER=utmostcreator PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 3 ]
     [ ! -e "$LOG" ]
 }
@@ -868,7 +877,7 @@ helpers_present() {
     local err="$BATS_TEST_TMPDIR/stderr" stderr
     slow_install() {
         env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli WAIT_HEARTBEAT_SECS=1 NIX_STUB_HEARTBEAT_IN="$err" \
-            WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" </dev/null 2>"$err"
+            WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" --yes </dev/null 2>"$err"
     }
     run slow_install
     [ "$status" -eq 0 ]
@@ -886,7 +895,7 @@ helpers_present() {
     make_repo repo
     restricted_path
     run --separate-stderr env USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli \
-        NIX_STUB_FLAKE_FAIL=3 WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" </dev/null
+        NIX_STUB_FLAKE_FAIL=3 WAIT_TICKER_PIDFILE="$BATS_TEST_TMPDIR/tick.pid" bash "$FAKE/ops/install.sh" --yes </dev/null
     [ "$status" -eq 3 ]
     [[ "$stderr" == *"[wait] flake check:"*"(exit 3)"* ]]
     [[ "$stderr" == *"[install:error] command failed (exit 3): bash $FAKE/ops/flake-check.sh"* ]]
@@ -900,7 +909,7 @@ helpers_present() {
     rm "$FAKE/home/.chezmoidata/personal.yaml"
     cp "$REPO_ROOT/home/personal.yaml.example" "$FAKE/home/"
     cp "$REPO_ROOT/ops/seed-personal-yaml.sh" "$FAKE/ops/"
-    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     grep -qx 'hostProfile: "linux-cli"' "$FAKE/home/.chezmoidata/personal.yaml"
@@ -916,7 +925,7 @@ helpers_present() {
 
 @test "fresh computer: a wrong login user stops right after the Nix step, before the base tools" {
     no_nix_host
-    run env -u DRY_RUN $NONIXOS USER=someone-else PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env -u DRY_RUN $NONIXOS USER=someone-else PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 1 ]
     grep -q '^installer install --no-confirm$' "$STUB_LOG"
@@ -927,7 +936,7 @@ helpers_present() {
 @test "NixOS without nix on PATH stops and downloads nothing" {
     no_nix_host
     : >"$BATS_TEST_TMPDIR/NIXOS"
-    run env -u DRY_RUN INSTALL_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS" USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env -u DRY_RUN INSTALL_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS" USER=utmostcreator PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 1 ]
     [[ "$output" == *"NixOS but 'nix' not on PATH"* ]]
     if grep -q '^curl\|^installer' "$STUB_LOG"; then return 1; fi
@@ -939,7 +948,7 @@ helpers_present() {
     stub "$HOME/.nix-profile/bin/chezmoi" 'printf "from-nix-profile %s\n" "$*" >>"$STUB_LOG"'
     # No manifest: hm-switch.bats covers the package check.
     export HM_PROFILE_MANIFEST="$BATS_TEST_TMPDIR/no-profile/manifest.json"
-    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     grep -q '^from-nix-profile .*apply' "$STUB_LOG"
@@ -949,7 +958,7 @@ helpers_present() {
     make_repo repo
     stub "$STUBS/chezmoi" 'printf "chezmoi args=%s\n" "$*" >>"$STUB_LOG"
 [[ " $* " != *" status "* ]] || { echo "chezmoi: template error" >&2; exit 1; }'
-    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -ne 0 ]
     [[ "$output" != *"Install complete"* ]]
@@ -966,7 +975,7 @@ helpers_present() {
     printf '{"elements":{"parallel":{"originalUrl":"flake:nixpkgs","storePaths":["%s"]}}}\n' "$store" >"$HM_PROFILE_MANIFEST"
     mv "$STUBS/nix" "$STUBS/nix-base"
     stub "$STUBS/nix" "[ \"\$1\" = build ] || exec '$STUBS/nix-base' \"\$@\"; echo '$out'"
-    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 1 ]
     [[ "$output" == *"nix profile remove parallel"* ]]
@@ -976,8 +985,8 @@ helpers_present() {
 
 @test "a failing doctor fails the install" {
     make_repo repo
-    stub "$FAKE/ops/doctor.sh" 'exit 1'
-    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
+    stub "$FAKE/ops/doctor.sh" '[ "$*" = --preflight ]'
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 1 ]
     [[ "$output" == *"[install:error] command failed (exit 1): "*"doctor.sh"* ]]
     [[ "$output" != *"Install complete"* ]]
@@ -989,11 +998,136 @@ helpers_present() {
     rm "$FAKE/home/.chezmoidata/personal.yaml"
     stub_tool sudo
     run env -u DRY_RUN USER=utmostcreator STUB_FAIL_SUDO=1 HOST_PROFILE=macos timeout 30 \
-        script -qec "bash $FAKE/ops/install.sh" /dev/null
+        script -qec "bash $FAKE/ops/install.sh --yes" /dev/null
     echo "$output"
     [ "$status" -eq 1 ]
     [[ "$output" == *"[install:error] macOS switch needs sudo; authentication failed"* ]]
     grep -q '^sudo .*args=-v$' "$STUB_LOG"
     [ ! -e "$FAKE/home/.chezmoidata/personal.yaml" ]
     if grep -q '^chezmoi\|^nix .*profile' "$STUB_LOG"; then return 1; fi
+}
+
+@test "a saved choice that is a broken link stops the install before chezmoi and the switch, and is named" {
+    make_repo repo
+    export APP_CONFIGS_SELECTION_DIR="$BATS_TEST_TMPDIR/sel"
+    mkdir -p "$APP_CONFIGS_SELECTION_DIR"
+    ln -s "$BATS_TEST_TMPDIR/not-mounted" "$APP_CONFIGS_SELECTION_DIR/selection.toml"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
+    echo "$output"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"[install:error]"* && "$output" == *"$APP_CONFIGS_SELECTION_DIR/selection.toml"* ]]
+    [[ "$output" != *"using the committed default"* ]]
+    if grep -Eq '^chezmoi args=.*apply|^chezmoi .*args=.*(init|apply)|^home-manager .*switch' "$STUB_LOG"; then return 1; fi
+}
+
+# ── approval before a change (T-0098): what bootstrap.sh had ────────────────
+
+# install_tty <answer>...: a person at a terminal who answers each question when
+# it is there (chezmoi reads what was typed before).
+# TERM=dumb: chezmoi asks other terminals for their colours and waits seconds for
+# an answer that nobody gives here.
+install_tty() {
+    command -v script >/dev/null || skip "script not installed"
+    local screen="$BATS_TEST_TMPDIR/screen" answer n=0 tries
+    : >"$screen"
+    for answer; do
+        n=$((n + 1)); tries=0
+        until [ "$(grep -o '\[y/N\]' "$screen" | wc -l)" -ge "$n" ] || [ "$tries" -ge 300 ]; do sleep 0.05; tries=$((tries + 1)); done
+        printf '%s\n' "$answer"
+    done | env SHELL="$(command -v bash)" TERM=dumb timeout 30 script -qec \
+        "env -u DRY_RUN PAGER=cat USER=utmostcreator HOST_PROFILE=linux-cli bash $FAKE/ops/install.sh" /dev/null >"$screen" 2>&1 \
+        && status=0 || status=$?
+    output="$(tr -d '\r' <"$screen")"
+}
+
+nothing_changed() {
+    if grep -Eq '^nix .*args=profile|^chezmoi .*args=(init|.* apply)|^home-manager .*switch|^mise ' "$STUB_LOG" 2>/dev/null; then
+        cat "$STUB_LOG"; return 1
+    fi
+}
+
+@test "install without a terminal and without --yes -> refused before anything changes, and --yes and --dry-run are named" {
+    make_repo repo
+    rm "$FAKE/home/.chezmoidata/personal.yaml"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" </dev/null
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"--yes"*"--dry-run"* ]]
+    [ ! -e "$FAKE/home/.chezmoidata/personal.yaml" ]
+    nothing_changed
+}
+
+@test "install on a terminal: any answer but y to the first question -> nothing is changed" {
+    local answer
+    make_repo repo
+    rm "$FAKE/home/.chezmoidata/personal.yaml"
+    mkdir -p "$APP_CONFIGS_SELECTION_DIR"; printf 'profile = "work"\n' >"$APP_CONFIGS_SELECTION_DIR/selection.toml"
+    for answer in n '' yes; do
+        install_tty "$answer"
+        [ "$status" -eq 1 ] || { echo "$answer: $output"; return 1; }
+        [[ "$output" == *"[y/N]"*"nothing was changed"* ]] || { echo "$answer: $output"; return 1; }
+        [ ! -e "$FAKE/home/.chezmoidata/personal.yaml" ]
+        nothing_changed
+    done
+}
+
+@test "install on a terminal: y, then n at the dotfiles -> the changes were shown, no dotfile and no program version is replaced" {
+    real_chezmoi 1
+    # C32: written by chezmoi before, from a repository of your own.
+    mkdir "$BATS_TEST_TMPDIR/own"; echo from-own-repo >"$BATS_TEST_TMPDIR/own/dot_own"
+    chezmoi --source="$BATS_TEST_TMPDIR/own" apply --force
+    echo from-this-repo >"$FAKE/home/dot_own"
+    mkdir -p "$APP_CONFIGS_SELECTION_DIR"; printf 'profile = "work"\n' >"$APP_CONFIGS_SELECTION_DIR/selection.toml"
+    install_tty y n
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"will be replaced (2)"*"~/.file1"*"-mine"*"+repo"*"[y/N]"*"no dotfile was changed"* ]]
+    [[ "$output" == *"~/.own"*"-from-own-repo"*"+from-this-repo"*"[y/N]"* ]]
+    [ "$(cat "$HOME/.file1")" = mine ]
+    if grep -q '^home-manager .*switch' "$STUB_LOG"; then return 1; fi
+}
+
+@test "install on a terminal: y and y -> the dotfiles and the switch" {
+    real_chezmoi 1
+    mkdir -p "$APP_CONFIGS_SELECTION_DIR"; printf 'profile = "work"\n' >"$APP_CONFIGS_SELECTION_DIR/selection.toml"
+    install_tty y y
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$HOME/.file1")" = repo ]
+    grep -q '^home-manager .*switch' "$STUB_LOG"
+}
+
+@test "install --yes: a failed doctor --preflight (no curl) still stops it before anything changes" {
+    make_repo repo
+    stub "$FAKE/ops/doctor.sh" "[[ \"\$*\" != --preflight ]] || { echo \"[ERROR] binary 'curl' missing\" >&2; exit 1; }"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"'curl' missing"*"[install:error]"* ]]
+    nothing_changed
+}
+
+@test "install --yes: the new version cannot be built -> it stops while the dotfiles are still yours" {
+    local host
+    real_chezmoi 1
+    stub_tool sudo
+    mv "$STUBS/nix" "$STUBS/nix.works"
+    stub "$STUBS/nix" "[[ \"\$1\" != build ]] || { echo 'error: stub build failure' >&2; exit 1; }
+exec '$STUBS/nix.works' \"\$@\""
+    for host in linux-cli macos; do
+        run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=$host bash "$FAKE/ops/install.sh" --yes </dev/null
+        [ "$status" -ne 0 ] || { echo "$host: $output"; return 1; }
+        [[ "$output" == *"stub build failure"*"[install:error]"* ]] || { echo "$host: $output"; return 1; }
+        [ "$(cat "$HOME/.file1")" = mine ]
+        if grep -Eq '^home-manager .*switch|^sudo .*switch' "$STUB_LOG"; then cat "$STUB_LOG"; return 1; fi
+    done
+}
+
+@test "install --yes: a folder of yours where the repository has a file -> refused, named, and its files stay" {
+    real_chezmoi 1
+    rm "$HOME/.file1"; mkdir "$HOME/.file1"; echo mine >"$HOME/.file1/notes"
+    run env -u DRY_RUN USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"a folder of yours"*"~/.file1"* ]]
+    [ "$(cat "$HOME/.file1/notes")" = mine ]
+    if grep -q '^home-manager .*switch' "$STUB_LOG"; then return 1; fi
 }

@@ -271,7 +271,7 @@ the mechanism and why.
   Why: a selection applied by one script and dropped by the next would silently
   reinstall what the user removed. Only `ops/install.sh` prompts, writes the
   file or prints the preview, and that code lives in `ops/lib/selection-preview.sh`,
-  which only `ops/install.sh` sources; `sys-update`, bootstrap, audit and
+  which only `ops/install.sh` sources; `sys-update`, audit and
   `hm-switch.sh` never load or call it (`tests/bash/install-selection.bats`).
   The facts both the preview and the read-only `sys-update --selection-diff` use
   (profiles and groups, the evaluation, the installed generation) live in
@@ -316,7 +316,7 @@ the mechanism and why.
 
 | Command | Meaning |
 |---------|---------|
-| `bash ops/install.sh` | First install and repair; `--dry-run` shows the plan. On a first run it asks what to install. Safe to run again: it installs only what is missing and applies the declared state again. |
+| `bash ops/install.sh` | First install and repair; `--dry-run` shows the plan. It asks before its first change and again, with the changes shown, before it replaces dotfiles and switches; `--yes` answers both. On a first run it also asks what to install. Safe to run again: it installs only what is missing and applies the declared state again. |
 | `mise run sync` / `mise run sync:apply` | `sync` is an alias for `sync:dry-run`. `sync:apply` applies the **current declared config**: snapshot, chezmoi, Home Manager or darwin-rebuild, `mise install`, VS Code extensions (`ops/vscode-extensions.sh`), lefthook. They do not update flake inputs. |
 | `bash ops/update-all.sh` | Report mode; changes nothing. |
 | `bash ops/update-all.sh --apply` | Full update: flake inputs, chezmoi, Home Manager, Homebrew, `mise upgrade` and more. `bash ops/update-all.sh --help` lists the steps. |

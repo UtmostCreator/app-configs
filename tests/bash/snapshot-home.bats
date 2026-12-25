@@ -193,3 +193,14 @@ STUB
   [ "$status" -eq 0 ]
   [[ "$output" == *"not yet on the disk"* ]]
 }
+
+@test "a folder of yours where the repository has a file -> refused before every apply, all are named, no snapshot is claimed" {
+  mkdir -p "$HOME/.tool rc" "$HOME/.config/x" "$HOME/real"
+  ln -s "$HOME/real" "$HOME/.linked"
+  printf '%s\n' '.tool rc' .config/x .linked .missing > "$MANAGED_FILE"
+  snap --print-dir
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"~/.tool rc ~/.config/x."* ]]
+  [[ "$output" != *".linked"* && "$output" != *"Snapshot complete"* ]]
+  [ -z "$(ls -A "$DOTFILES_SNAPSHOT_ROOT")" ]
+}

@@ -91,6 +91,10 @@ EOF
     rec install_record_write sys-update linux-desktop home-manager "$BATS_TEST_TMPDIR/profiles/home-manager" "$REPO"
     grep -qx 'repo_dirty=yes' "$REC"
     git -C "$REPO" checkout -q -- nix/a.nix
+    printf 'changed\n' >>"$REPO/home/b"
+    rec install_record_write sys-update linux-desktop home-manager "$BATS_TEST_TMPDIR/profiles/home-manager" "$REPO"
+    grep -qx 'repo_dirty=yes' "$REC"
+    git -C "$REPO" checkout -q -- home/b
     printf 'untracked\n' >"$REPO/notes.txt"
     rec install_record_write sys-update linux-desktop home-manager "$BATS_TEST_TMPDIR/profiles/home-manager" "$REPO"
     grep -qx 'repo_dirty=no' "$REC"
@@ -200,6 +204,10 @@ EOF
         '/^run_id=/d' \
         's/^host=.*/&\nextra=1/' \
         's/^host=.*/&\nhost=again/' \
+        's/^host=.*/host=a b/' \
+        's/^run_id=.*/run_id=a b/' \
+        's/^selection_sha256=none/selection_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855/' \
+        '$a extra=1' \
         's/$/\r/' \
         '1{h;d};2{G}'; do
         good_record
@@ -222,9 +230,9 @@ EOF
 @test "read: never writes: the record and its directory are unchanged" {
     good_record
     local before after
-    before="$(cd "$APP_CONFIGS_STATE_DIR" && ls -la --time-style=+ . && sha256sum installed.meta)"
+    before="$(cd "$APP_CONFIGS_STATE_DIR" && ls -lid --time-style=full-iso . installed.meta && sha256sum installed.meta)"
     rec install_record_read "$GEN_REAL"
-    after="$(cd "$APP_CONFIGS_STATE_DIR" && ls -la --time-style=+ . && sha256sum installed.meta)"
+    after="$(cd "$APP_CONFIGS_STATE_DIR" && ls -lid --time-style=full-iso . installed.meta && sha256sum installed.meta)"
     [ "$before" = "$after" ]
 }
 

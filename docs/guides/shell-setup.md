@@ -72,7 +72,7 @@ any nested secrets. Ignoring a file neither protects it nor makes it disposable.
 ## Deploy
 
 ```bash
-# Cold start (first time on this host) — unattended:
+# Cold start (first time on this host); --yes does not ask:
 bash ops/install.sh            # or: sys-install
 
 # Ongoing:

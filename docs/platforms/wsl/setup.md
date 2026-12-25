@@ -169,7 +169,7 @@ cd ~/app-configs
 bash ops/detect-host.sh             # prints: wsl
 bash ops/detect-host.sh --hm-attr   # prints: wsl
 DRY_RUN=1 bash ops/install.sh       # preview
-bash ops/install.sh                 # apply (snapshots $HOME first)
+bash ops/install.sh                 # asks, copies your dotfiles, applies
 ```
 
 Add your SSH key to GitHub (`gh ssh-key add ~/.ssh/id_ed25519.pub`) before the first `nvim` launch (lazy.nvim clones plugins) or the first `sys-update` (`git pull`), or switch the clone to SSH: `git remote set-url origin git@github.com:UtmostCreator/app-configs.git`.

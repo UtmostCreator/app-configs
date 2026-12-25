@@ -171,7 +171,7 @@ with scenario("the guest itself: who Nix trusts, and whether it waits for the di
     equal(run("nix config show fsync-metadata"), "true", "fsync-metadata")
 
 with scenario("install: works, and keeps a copy of a file it replaces"):
-    print(run("bash ops/install.sh"))
+    print(run("bash ops/install.sh --yes"))
     if part == "interruption":
         power_cut()
         programs_intact()

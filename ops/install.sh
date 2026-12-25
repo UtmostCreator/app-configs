@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 # Idempotent installer for chezmoi, mise, Nix, Home Manager and Lefthook.
-# Interactive first runs can prompt for host and profile selection. The
-# installer auto-confirms the apply steps and uses system-owned Nix on NixOS.
+# It asks before its first change, and again, with the changes shown, before it
+# replaces dotfiles and switches. --yes answers these two questions; without a
+# terminal it is needed. No check is skipped by it. First runs can also ask for
+# the host and the profile. On NixOS it uses the Nix of the system.
 #
 # It is idempotent: re-running installs only what is missing and re-applies the
 # declared state. Every step is logged. Any required step that fails aborts
 # with a non-zero exit and a clear [install:error] line.
 #
 # Tools handled, in order:
-#   1. preflight: required commands present
+#   1. preflight: doctor.sh --preflight (required commands and files), then the first question
 #   2. nix          (skipped on NixOS; Determinate installer only on non-NixOS)
 #   3. base tools   (chezmoi, mise, lefthook via nix profile; home-manager comes with the switch)
 #   4. ops/flake-check.sh ./nix (nix flake check, one process for each part)
 #   4b. install selection: a local selection file, --profile, or (on a TTY with
 #       no file) the profile and group prompts; always before chezmoi or a switch
-#   5. chezmoi init + copy existing managed files and symlinks + chezmoi apply --force
+#   4c. build the new version and check it for package conflicts; nothing is switched yet
+#   5. chezmoi init + copy existing managed files and symlinks, the second question, chezmoi apply --force
 #   6. home-manager switch  OR  darwin-rebuild switch  (per host)
 #   7. mise trust + mise install   (runtimes come from Nix on NixOS; near no-op)
 #   8. VS Code extensions (if code CLI is present)
@@ -25,6 +28,7 @@
 #
 # Usage:
 #   bash ops/install.sh                 # install, with selection prompts if needed
+#   bash ops/install.sh --yes           # do not ask for approval (needed without a terminal)
 #   bash ops/install.sh --dry-run       # preview only, may use temp files and caches
 #   DRY_RUN=1 bash ops/install.sh       # same as --dry-run (DRY_RUN must be 0 or 1)
 #   HOST_PROFILE=linux-cli bash ops/install.sh
@@ -63,7 +67,8 @@
 #   0  success, or finished with degraded steps (listed instead of
 #      "Install complete": VS Code, Syncthing, ssh-agent, a pending NixOS
 #      system rebuild)
-#   1  a required-step failure ([install:error]); an external command that
+#   1  a required-step failure ([install:error]), an answer other than y, or no
+#      terminal and no --yes; an external command that
 #      fails exits with its own code
 #   2  bad argument (including an unknown --profile), or DRY_RUN is not 0 or 1
 #   3  refused: a bats test tried a real install against the real HOME
@@ -75,6 +80,7 @@
 set -euo pipefail
 
 DRY_RUN="${DRY_RUN:-0}"
+ASSUME_YES=0
 OPT_PROFILE=""
 OPT_PROFILE_SET=0
 OPT_RECONFIGURE=0
@@ -87,6 +93,7 @@ REPO_ROOT="$(CDPATH='' cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 while (($#)); do
   case "$1" in
     -n | --dry-run) DRY_RUN=1 ;;
+    -y | --yes) ASSUME_YES=1 ;;
     --profile)
       if (($# < 2)); then
         printf '[install:error] --profile needs a profile name (try --help)\n' >&2
@@ -142,6 +149,11 @@ case "$DRY_RUN" in
     exit 2
     ;;
 esac
+
+# Set inside a Git hook, or by `git -c`, these would send the commands below to
+# another repository, or to other hooks.
+unset GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_PREFIX
 
 # shellcheck source=ops/lib/preflight.sh
 source "$REPO_ROOT/ops/lib/preflight.sh"
@@ -210,8 +222,10 @@ show_replaced_files() {
   while IFS= read -r line; do
     target="${line:3}"
     # " D": the repository has nothing for this computer, so apply deletes it.
+    # Before this repository's first install, what chezmoi wrote came from
+    # another repository, so it is yours too.
     if [[ "$line" == " M "* || "$line" == " D "* ]] \
-      && [[ -z "$(chezmoi --source="$REPO_ROOT" state get --bucket=entryState --key="$HOME/$target" </dev/null 2>/dev/null)" ]]; then
+      && [[ ! -e "$(install_record_path)" || -z "$(chezmoi --source="$REPO_ROOT" state get --bucket=entryState --key="$HOME/$target" </dev/null 2>/dev/null)" ]]; then
       line="M${line:1}"
     fi
     # A link to a file that chezmoi merges into: the text stays, the link does not.
@@ -233,6 +247,14 @@ show_replaced_files() {
   warn "these files of yours will be replaced (${#files[@]}); copies are in $snapshot"
   for ((i = 0; i < ${#files[@]} && i < 10; i++)); do printf '    ~/%s\n' "${files[i]}" >&2; done
   ((${#files[@]} <= 10)) || printf '    and %d more\n' "$((${#files[@]} - 10))" >&2
+}
+
+# approve QUESTION: a change needs a y at the terminal, or --yes.
+approve() {
+  local ans=""
+  [[ "$DRY_RUN" != 1 && "$ASSUME_YES" != 1 ]] || return 0
+  selection_read ans "$1 [y/N] " || true
+  [[ "$ans" == y || "$ans" == Y ]]
 }
 
 SELECTION_REPO_ROOT="$REPO_ROOT"
@@ -304,6 +326,9 @@ if [[ "$OPT_HOST" == linux-niri ]]; then
     --no-update-lock-file --no-link "$REPO_ROOT/nix#nixosConfigurations.$niri_output.config.system.build.toplevel"
   exit 0
 fi
+
+[[ "$DRY_RUN" == 1 || "$ASSUME_YES" == 1 ]] || have_tty \
+  || fail "no terminal to ask for approval on; nothing was changed. Add --yes to install without questions, or --dry-run to see the plan"
 
 # host_guess: the default answer for the host question. A graphical session
 # (the same test as ops/update-all.sh uses for the browser check) means
@@ -392,14 +417,13 @@ trap cleanup EXIT
 
 # ── 1. preflight ────────────────────────────────────────────────────────────
 step "Preflight"
-for cmd in git bash; do
-  have "$cmd" || fail "missing required command: $cmd"
-done
+bash "$REPO_ROOT/ops/doctor.sh" --preflight || fail "this computer is not ready (see above); nothing was changed"
 HOST_SOURCE="env"
+host_save=""   # the host file to write, once approved
 if [[ -n "$OPT_HOST" ]]; then
   HOST_PROFILE="$OPT_HOST"
   HOST_SOURCE="flag"
-  host_choice_commit "$(bash "$REPO_ROOT/ops/detect-host.sh" --host-file)" "$HOST_PROFILE"
+  host_save="$(bash "$REPO_ROOT/ops/detect-host.sh" --host-file)"
 elif [[ -z "${HOST_PROFILE:-}" ]]; then
   HOST_PROFILE="$(bash "$REPO_ROOT/ops/detect-host.sh")" \
     || fail "ops/detect-host.sh failed; set HOST_PROFILE explicitly"
@@ -429,13 +453,16 @@ elif [[ -z "${HOST_PROFILE:-}" ]]; then
     fi
     host_choice_ask HOST_PROFILE "$host_default"
     HOST_SOURCE="prompt"
-    host_choice_commit "$host_file" "$HOST_PROFILE"
+    host_save="$host_file"
   fi
 fi
 case "$HOST_PROFILE" in
   macos|linux-desktop|linux-cli|wsl) ;;
   *) fail "unsupported HOST_PROFILE: $HOST_PROFILE" ;;
 esac
+approve "Install app-configs on this computer as $HOST_PROFILE? It adds missing tools, and asks again before it replaces a dotfile." \
+  || fail "not approved; nothing was changed"
+[[ -z "$host_save" ]] || host_choice_commit "$host_save" "$HOST_PROFILE"
 # macOS switches via sudo: fail now, before any mutation, not halfway through.
 # A dry run never asks.
 if [[ "$DRY_RUN" != 1 && "$HOST_PROFILE" == macos ]]; then
@@ -448,7 +475,7 @@ fi
 # WSL1 refusal and the login-user check live in ops/lib/preflight.sh. Nix may
 # not be installed yet (fresh machine): the authoritative user check then runs
 # right after the Nix step, once Nix exists.
-# Until then the sed check only warns. A host choice may already be saved.
+# Until then the sed check only warns.
 USER_CHECKED=0
 # Nix can be installed but not on PATH: in the terminal of the first install, or
 # under sudo. Look before step 2 installs it over the existing one.
@@ -536,7 +563,7 @@ SELECTION_HOST="$HOST_PROFILE"
 [[ "$DRY_RUN" == 1 ]] || SEL_FACTS_PARALLEL=1
 SELECTION_WORK="$(mktemp -d)" || fail "cannot create a temp dir"
 CLEANUP+=("$SELECTION_WORK")
-selection_args
+selection_args || fail "the saved choice of groups cannot be read: $SELECTION_DIR/selection.toml; no dotfiles applied, no switch run"
 sel_file="$SELECTION_DIR/selection.toml"
 
 # Quit and end of input stop the install. What did not happen depends on the mode:
@@ -559,7 +586,7 @@ selection_commit() {
     return 0
   fi
   selection_write "$SELECTION_DIR" "$@" || fail "cannot write $sel_file"
-  selection_args
+  selection_args || fail "the saved choice of groups cannot be read: $SELECTION_DIR/selection.toml"
   log "Selection: wrote $sel_file (profile $1)"
 }
 
@@ -638,6 +665,22 @@ case "$selection_mode" in
     ;;
 esac
 
+# ── 4c. build ───────────────────────────────────────────────────────────────
+# Before the dotfiles: a version that cannot be built or switched to must not
+# leave new dotfiles beside the old programs.
+step "Build the new version (nothing is switched yet)"
+if [[ "$HOST_PROFILE" == macos ]]; then
+  build_target=darwinConfigurations.macos.system
+else
+  build_attr="$(hm_attr "$HOST_PROFILE")" || fail "cannot choose the Home Manager output for host $HOST_PROFILE"
+  build_target="homeConfigurations.$build_attr.activationPackage"
+fi
+selection_args || fail "the saved choice of groups cannot be read: $SELECTION_DIR/selection.toml"
+RUN_EXPECT="1-30 minutes on a first install, seconds when cached" run nix build --no-link "$(_hm_flake_ref "$REPO_ROOT/nix")#$build_target" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
+if [[ "$HOST_PROFILE" != macos && "$DRY_RUN" != 1 ]]; then
+  hm_ready "$REPO_ROOT/nix" "$HOST_PROFILE" || fail "the switch would fail (see above); no dotfile was changed"
+fi
+
 # ── 5. chezmoi ──────────────────────────────────────────────────────────────
 step "chezmoi (init + snapshot + apply)"
 # `chezmoi init --source` does not persist the source directory, so every later
@@ -665,7 +708,12 @@ else
     bash "$REPO_ROOT/ops/snapshot-home.sh" --print-dir)" \
     || fail "ops/snapshot-home.sh failed, so there is no copy of your dotfiles; none was replaced"
   show_replaced_files "$snapshot_dir"
-  # --force: unattended. The snapshot above is the rollback safety net.
+  if [[ "$ASSUME_YES" != 1 ]]; then
+    run chezmoi --source="$REPO_ROOT" diff
+    approve "Write these dotfiles and switch to the new version?" \
+      || fail "not approved; no dotfile was changed and nothing was switched. The tools installed above stay"
+  fi
+  # --force: approved above, or by --yes. The snapshot is the way back.
   run chezmoi --source="$REPO_ROOT" apply --force
 fi
 
@@ -679,7 +727,7 @@ if [[ "$HOST_PROFILE" == "macos" ]]; then
   # adds them itself (flakeFlags in nix-darwin's darwin-rebuild.sh).
   # The selection directory is made absolute here, before sudo changes HOME
   # (ops/lib/selection.sh); the override goes after `--` for darwin-rebuild.
-  selection_args
+  selection_args || fail "the saved choice of groups cannot be read: $SELECTION_DIR/selection.toml"
   if have darwin-rebuild; then
     RUN_EXPECT="2-15 minutes on a first install" run sudo darwin-rebuild switch --flake "$REPO_ROOT/nix#macos" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
   else

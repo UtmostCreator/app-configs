@@ -40,6 +40,7 @@ setup() {
     stub "$STUBS/nix" "[ \"\$1\" != eval ] || printf '%s' '$NIX_USER'
 exit 0"
     stub "$STUBS/lefthook" 'exit 0'
+    stub "$STUBS/sync" 'exit 0'   # no test waits for the disk of this computer
     stub "$FAKE/ops/install-git-hooks.sh" "touch '$MARKS/hooks'"
     stub "$FAKE/ops/snapshot-home.sh" 'exit 0'
     stub "$FAKE/ops/doctor.sh" "touch '$MARKS/doctor'"
@@ -54,7 +55,7 @@ stub() {
 
 @test "a failed VS Code extension install warns and the install continues" {
     run env USER="$NIX_USER" HOME="$HOME" PATH="$STUBS:$PATH" \
-        HOST_PROFILE=linux-desktop bash "$FAKE/ops/install.sh"
+        HOST_PROFILE=linux-desktop bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
     [[ "$output" == *"[install:warn]"*"VS Code extension"* ]]
@@ -72,7 +73,7 @@ stub() {
 
 @test "a failing extension list stops, and never counts every extension as missing" {
     stub "$STUBS/code" 'printf "%s\n" "$*" >>"$HOME/code.log"; exit 1'
-    run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/vscode-extensions.sh"
+    run env PATH="$STUBS:$PATH" HOST_PROFILE=linux-desktop bash "$REPO_ROOT/ops/vscode-extensions.sh"
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL"*"cannot list the installed extensions; nothing was installed"* ]]
     [[ "$output" != *"would install"* ]]

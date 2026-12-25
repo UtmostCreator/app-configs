@@ -76,6 +76,8 @@ Mac, read the [macOS guide](docs/platforms/macos/setup.md) first.
    bash ops/install.sh
    ```
 
+   It asks before its first change, and again, with the changes shown, before it replaces your dotfiles.
+
 3. On NixOS only, once: look at the system changes, then apply them. They include fish as the login shell and the London time zone, and on a desktop Docker and Tailscale.
 
    ```bash

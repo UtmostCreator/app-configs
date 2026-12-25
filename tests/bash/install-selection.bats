@@ -111,7 +111,7 @@ no_sel_file() { [ ! -e "$APP_CONFIGS_SELECTION_DIR/selection.toml" ]; }
 # inst <args>: install.sh without a TTY.
 inst() {
     run env HOME="$HOME_T" PATH="$TPATH" HOST_PROFILE="${HP:-linux-desktop}" USER="$UNAME" \
-        bash "$FAKE/ops/install.sh" "$@" </dev/null
+        bash "$FAKE/ops/install.sh" --yes "$@" </dev/null
 }
 
 # inst_tty <answers> <args>: stdin and stderr on a pty. Answers are printf %b
@@ -122,7 +122,7 @@ inst_tty() {
     # script(1) starts the command with $SHELL: pin bash (a login fish would
     # write its own state into the suite HOME).
     run env SHELL="$(command -v bash)" bash -c 'printf "%b" "$1" | timeout 60 script -qec "$2" /dev/null' _ "$answers" \
-        "env HOME=$HOME_T PATH=$TPATH HOST_PROFILE=${HP:-linux-desktop} USER=$UNAME bash $FAKE/ops/install.sh $*"
+        "env HOME=$HOME_T PATH=$TPATH HOST_PROFILE=${HP:-linux-desktop} USER=$UNAME bash $FAKE/ops/install.sh --yes $*"
     output="${output//$'\r'/}"
 }
 
@@ -271,7 +271,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     inst --profile work
     echo "$output"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"[install:error] cannot write $APP_CONFIGS_SELECTION_DIR/selection.toml"* ]]
+    [[ "$output" == *"[install:error]"*"cannot be read: $APP_CONFIGS_SELECTION_DIR/selection.toml"* ]]
     [ "$(find "$APP_CONFIGS_SELECTION_DIR" -mindepth 1)" = "$APP_CONFIGS_SELECTION_DIR/selection.toml" ]
     no_mutation
 }
@@ -561,7 +561,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     [[ "$s" == *"and 5 more"* ]]
     [[ "$s" == *"full diff: chezmoi --source=$FAKE diff"* ]]
     grep -q "^chezmoi --source=$FAKE status --no-tty\$" "$STUB_LOG"
-    [ "$(calls '^chezmoi .* diff')" -eq 0 ]
+    [ "$(grep -Ec '^chezmoi (.* )?diff' "$STUB_LOG")" -eq 0 ]
 }
 
 @test "AC7c: a failing chezmoi status prints unavailable and the preview still succeeds" {
@@ -578,6 +578,8 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     local s
     s="$(section 'Packages, pending changes')"
     [[ "$s" == *"19 added"* || "$s" == *"+ 19 added"* ]]
+    # What is chosen, not only what is in the committed set, is an add.
+    [[ "$(section 'Outcome by group')" == *"media          add 4:"* ]]
 }
 
 @test "AC7j: an unreadable installed generation prints unknown and the selection comparison still prints" {
@@ -711,6 +713,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 @test "AC13: on Linux the prompt never offers macInput" {
     inst_tty 'work\n\n\n\na\n' --dry-run
     [ "$status" -eq 0 ]
+    [[ "$output" == *"Install group media"* ]]
     [[ "$output" != *"macInput"* ]]
 }
 
@@ -753,11 +756,14 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
 
 @test "AC7h: no result link, no selection file and no temp dir is left behind" {
     install_gen committed
+    # "nix build" puts its result link in the folder it is started from.
+    mkdir "$BATS_TEST_TMPDIR/cwd"; cd "$BATS_TEST_TMPDIR/cwd"
     inst --dry-run --profile work
     [ "$status" -eq 0 ]
     inst_tty 'work\n\nn\n\na\n' --dry-run
     [ "$status" -eq 0 ]
     [ ! -e "$APP_CONFIGS_SELECTION_DIR" ]
+    [ -z "$(ls -A "$BATS_TEST_TMPDIR/cwd")" ]
     [ -z "$(find "$FAKE" "$BATS_TEST_TMPDIR" -maxdepth 2 -name 'result*' -type l)" ]
     [ -z "$(ls -A "$TMPDIR")" ]
 }
@@ -1017,6 +1023,12 @@ record_sourcers() {
         ls -A "$2/a b"' _ "$REPO_ROOT" "$BATS_TEST_TMPDIR"
     [ "$status" -eq 0 ]
     [ "$output" = "$(printf 'profile = "work"\n\n[groups]\nmedia = false\nsecurity = false\n---\nprofile = "personal"\nselection.toml')" ]
+    # The move fails (a full disk, a stop): the old file stays whole, no temp file.
+    printf '#!/bin/sh\nexit 1\n' >"$STUBS/mv"; chmod +x "$STUBS/mv"
+    run env -i PATH="$TPATH" bash -c 'source "$1/ops/lib/selection.sh"; source "$1/ops/lib/selection-facts.sh"; source "$1/ops/lib/selection-preview.sh"; selection_write "$2/a b" work' _ "$REPO_ROOT" "$BATS_TEST_TMPDIR"
+    [ "$status" -eq 1 ]
+    [ "$(cat "$BATS_TEST_TMPDIR/a b/selection.toml")" = 'profile = "personal"' ]
+    [ "$(ls -A "$BATS_TEST_TMPDIR/a b")" = selection.toml ]
 }
 
 @test "selection_write refuses an unknown profile or group and leaves an existing file alone" {
@@ -1035,15 +1047,24 @@ record_sourcers() {
 }
 
 @test "selection_hm_profile mirrors update-all: the XDG state profile, else the per-user Nix profile" {
-    run env -i PATH="$TPATH" HOME="$HOME_T" bash -c 'source "$1/ops/lib/selection.sh"; source "$1/ops/lib/selection-facts.sh"; source "$1/ops/lib/selection-preview.sh"; selection_hm_profile; echo "rc=$?"' _ "$REPO_ROOT"
+    # update-all.sh has its own copy of the rule: run both against the same folders.
+    sed -n '/^HM_PROFILE_DIR=/,/^HM_PROFILE=/p' "$REPO_ROOT/ops/update-all.sh" >"$BATS_TEST_TMPDIR/rule.sh"
+    printf 'echo "ok=$HM_PROFILE_DIR_OK $HM_PROFILE"\n' >>"$BATS_TEST_TMPDIR/rule.sh"
+    run env -i PATH="$TPATH" HOME="$HOME_T" USER=zed NIX_STATE_DIR="$BATS_TEST_TMPDIR/nixstate" bash "$BATS_TEST_TMPDIR/rule.sh"
+    [[ "$output" == "ok=0 "* ]]
+    run env -i PATH="$TPATH" HOME="$HOME_T" USER=zed NIX_STATE_DIR="$BATS_TEST_TMPDIR/nixstate" bash -c 'source "$1/ops/lib/selection.sh"; source "$1/ops/lib/selection-facts.sh"; source "$1/ops/lib/selection-preview.sh"; selection_hm_profile; echo "rc=$?"' _ "$REPO_ROOT"
     [[ "$output" == *"rc=1"* ]]
     mkdir -p "$HOME_T/.local/state/nix/profiles"
     run env -i PATH="$TPATH" HOME="$HOME_T" bash -c 'source "$1/ops/lib/selection.sh"; source "$1/ops/lib/selection-facts.sh"; source "$1/ops/lib/selection-preview.sh"; selection_hm_profile' _ "$REPO_ROOT"
     [ "$output" = "$HOME_T/.local/state/nix/profiles/home-manager" ]
+    run env -i PATH="$TPATH" HOME="$HOME_T" bash "$BATS_TEST_TMPDIR/rule.sh"
+    [ "$output" = "ok=1 $HOME_T/.local/state/nix/profiles/home-manager" ]
     rm -r "$HOME_T/.local/state"
     mkdir -p "$BATS_TEST_TMPDIR/nixstate/profiles/per-user/zed"
     run env -i PATH="$TPATH" HOME="$HOME_T" USER=zed NIX_STATE_DIR="$BATS_TEST_TMPDIR/nixstate" bash -c 'source "$1/ops/lib/selection.sh"; source "$1/ops/lib/selection-facts.sh"; source "$1/ops/lib/selection-preview.sh"; selection_hm_profile' _ "$REPO_ROOT"
     [ "$output" = "$BATS_TEST_TMPDIR/nixstate/profiles/per-user/zed/home-manager" ]
+    run env -i PATH="$TPATH" HOME="$HOME_T" USER=zed NIX_STATE_DIR="$BATS_TEST_TMPDIR/nixstate" bash "$BATS_TEST_TMPDIR/rule.sh"
+    [ "$output" = "ok=1 $BATS_TEST_TMPDIR/nixstate/profiles/per-user/zed/home-manager" ]
 }
 
 @test "a selection directory with a space works end to end: write, then the switch arguments" {
@@ -1117,6 +1138,8 @@ no_mapfile() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"dry run: would write"* ]]
     [[ "$output" == *"macOS casks"* ]]
+    [[ "$output" == *"Install group media"* ]]
+    [[ "$(section 'Outcome by group')" == *"media          stays off 4"* ]]
 }
 
 @test "F2: an invalid-file reconfigure and a plain apply work with mapfile disabled" {
@@ -1125,8 +1148,8 @@ no_mapfile() {
     inst
     [ "$status" -eq 0 ]
     write_sel 'bogus = 1\n'
-    inst_tty '\n\n\n\na\n' --reconfigure
+    inst_tty '\n\nn\n\na\n' --reconfigure
     [ "$status" -eq 0 ]
     [[ "$output" == *"unknown key 'bogus'"* ]]
-    [ "$(sel_text)" = 'profile = "personal"' ]
+    [ "$(sel_text)" = $'profile = "personal"\n\n[groups]\nmedia = false' ]
 }

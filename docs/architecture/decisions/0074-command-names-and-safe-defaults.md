@@ -43,7 +43,7 @@ Behaviour in the source on 2026-12-22:
 | `sys-update` | Applies after a prompt | Reports; `--apply` changes |
 | `sys-cleanup` | Applies after a prompt | Reports; `--apply` changes |
 | `sys-cleanup --gc` | Asks, then removes aged generations | Refused with exit 2 |
-| `sys-install` | Applies | Builds the system |
+| `sys-install` | Applies after two prompts | Builds the system |
 | any of the first two with `--dry-run` | Reports | Reports |
 
 The mise tasks that repeated these commands are gone. Each `sys-*` command is one script in `home/dot_local/bin`, the same in fish, zsh and bash.

@@ -81,6 +81,19 @@ chezmoi_source_set "$ROOT_DIR"
 MANAGED_LIST="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} managed --include files,symlinks)" \
   || fail "chezmoi managed failed; cannot enumerate managed files"
 
+# chezmoi deletes a folder of yours, with all that is in it and without --force,
+# where the repository has a file or a link. Every apply runs this script first
+# and stops when it fails, so this is the place that refuses it.
+own_folders=()
+# shellcheck disable=SC2088 # the ~ is only shown
+while IFS= read -r rel; do
+  [[ -z "$rel" || ! -d "$HOME/$rel" || -L "$HOME/$rel" ]] || own_folders+=("~/$rel")
+done <<< "$MANAGED_LIST"
+if ((${#own_folders[@]})); then
+  rm -rf -- "${SNAPSHOT_DIR:?}"
+  fail "a folder of yours is where the repository has a file, and would be deleted: ${own_folders[*]}. Move it away, then run this again"
+fi
+
 managed_count=0
 copied_count=0
 missing_count=0

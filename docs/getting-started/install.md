@@ -12,7 +12,7 @@ documentation:
 
 # Install & maintenance guide
 
-One place for: **install once unattended**, **keep it updated**, and **clean
+One place for: **install once**, **keep it updated**, and **clean
 up safely**. Targets macOS / Linux desktop / Linux CLI / WSL2, with explicit
 NixOS handling.
 
@@ -78,7 +78,7 @@ Details: `docs/platforms/nixos/rebuild.md`.
 
 ```bash
 git clone <your-fork> ~/dotfiles && cd ~/dotfiles
-bash ops/install.sh            # 1. apps + CLI + dotfiles (asks what to install the first time)
+bash ops/install.sh            # 1. apps + CLI + dotfiles (asks before it changes anything)
 sudo bash ops/system-setup.sh --apply   # 2. system layer + nixos-rebuild (once)
 exec fish                          # 3. (or open a new terminal)
 sys-readiness                      # 4. confirm: should print ALL SET
@@ -94,24 +94,36 @@ Notes:
 - A reboot is **not** required for this stack; it only matters if a later
   change touches the kernel, drivers, or bootloader.
 
-## 1. Install — one command, walk away
+## 1. Install
 
 ```bash
 git clone <your-fork> ~/dotfiles && cd ~/dotfiles
 bash ops/install.sh
 ```
 
-`ops/install.sh` is **unattended and idempotent**. The one exception is the
-first run on a terminal with no stored selection, which asks what to install
-(see "Choose what to install" below); without a terminal, or with
-`--profile`, it never asks:
+It asks twice: before its first change, and again before it replaces dotfiles and
+switches. The second question comes after the new version is built and after it
+has shown what changes in your files. Any answer but `y` stops it. A first run
+also asks what to install (see "Choose what to install" below).
 
+| You run | What happens |
+| --- | --- |
+| `bash ops/install.sh` | Asks twice. Without a terminal it refuses and changes nothing |
+| `bash ops/install.sh --yes` | Does not ask these two questions. Every check stays: it still stops at a failed check or build, or at a folder of yours where a dotfile belongs |
+| `bash ops/install.sh --dry-run` | Shows the plan, changes nothing |
+
+Running it again is safe. In this order it:
+
+- Checks that Git, Bash, curl and the repository files are there (`doctor.sh --preflight`), then asks.
 - Detects the host; on **NixOS** it uses the system Nix and **skips** the
   Determinate Systems installer (which would conflict).
 - Installs base tools (`chezmoi`, `mise`, `home-manager`, `lefthook`) only if
   missing.
-- Validates the flake, resolves the install selection (below), **snapshots
-  `$HOME`**, then `chezmoi apply --force`.
+- Validates the flake, resolves the install selection (below), and builds the
+  new version. When that fails, your dotfiles are still yours.
+- **Copies the dotfiles it will replace**, shows the changes, asks, then runs
+  `chezmoi apply --force`. A folder of yours where the repository has a file is
+  never replaced: it names the folder and stops.
 - Runs `home-manager switch` (or `darwin-rebuild switch` on macOS).
 - Runs `mise install`, installs the git hooks with
   `ops/install-git-hooks.sh` (then `--check`; see "Partial commits" below), the
@@ -177,8 +189,8 @@ the configured `hostProfile` and `gui`, and the fix: set `hostProfile: "<p>"` an
 `gui: true|false` in `personal.yaml`, then run `chezmoi apply`. The warning only
 reads those two keys and never edits `personal.yaml`.
 
-> `install.sh` applies right away. To see the plan first, run
-> `bash ops/install.sh --dry-run`: it changes nothing.
+> To see the whole plan without a question, run `bash ops/install.sh --dry-run`:
+> it changes nothing.
 
 ### Choose what to install (install selection)
 
@@ -461,10 +473,10 @@ Not covered here: native Windows, and tools that mise installs.
 
 ### What the next install looks like (timeline)
 
-On a **fresh machine**, one command does it all and you can walk away:
+On a **fresh machine**, one command does it all. With `--yes` you can walk away:
 
 ```bash
-git clone <your-fork> ~/dotfiles && cd ~/dotfiles && bash ops/install.sh
+git clone <your-fork> ~/dotfiles && cd ~/dotfiles && bash ops/install.sh --yes
 ```
 
 Expected wall-clock time (most of it is unattended download from the binary
@@ -486,8 +498,8 @@ finishes in **1–3 minutes**.
 
 ### Is it truly "one click, walk away"?
 
-Yes for the **user environment** — `ops/install.sh` needs no prompts once a
-selection exists (or with `--profile`, or without a terminal). On Linux
+Yes for the **user environment**, with `--yes` once a selection exists (or with
+`--profile`, or without a terminal). On Linux
 and WSL it runs no `sudo` itself, though the Nix installer may ask for it on a
 fresh non-NixOS host; macOS needs `sudo` for the nix-darwin switch and checks it
 before changing anything. The **only** manual step that needs you is the

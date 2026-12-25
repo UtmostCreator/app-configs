@@ -191,8 +191,10 @@ sudo nixos-rebuild switch
 | `app-configs-*.nix` | `sys-setup`. The first line says so, and the next run replaces the file |
 
 Put your own settings in `configuration.nix` or in a file with a name of your own. Did you
-write an `app-configs-*.nix` yourself? The report names it. `--apply` first compares its backup
-with it, then replaces it and prints where the backup is.
+write an `app-configs-*.nix` yourself? The report names it, and `--apply` stops before
+any change. Rename your file, or allow it for that one file with
+`sudo sys-setup --apply --replace=app-configs-docker.nix`. The script then compares its backup with
+the file, replaces it and prints where the backup is.
 
 ### Which value counts
 

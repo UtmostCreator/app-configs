@@ -11,8 +11,8 @@
 #     /etc/nixos. They are weaker than a value in your configuration.nix. Exceptions:
 #     Nix joins some lists, and your own time zone needs lib.mkForce.
 #   - Each app-configs-*.nix in /etc/nixos belongs to this script and says so in its
-#     first line. One without that line is yours: it is named, and replaced only
-#     after its backup was compared with it.
+#     first line. One without that line is yours: --apply stops, until you name
+#     that file with --replace=NAME. Its backup is compared with it first.
 #   - Nix does not trust your user, unless you ask: TRUST_USER=1 (equal to root).
 #     An older version did it always; that entry stays until TRUST_USER=0.
 #   - Before the build, Nix says whether your system really loads them. If it does
@@ -50,15 +50,18 @@
 #   sudo ENABLE_DESKTOP_STABILITY=0 bash ops/system-setup.sh --apply # skip stability baseline
 #   sudo TRUST_USER=1 bash ops/system-setup.sh --apply      # Nix trusts your user (equal to root)
 #   sudo DESKTOP_STABILITY_ZRAM=1 bash ops/system-setup.sh --apply   # also zram swap (opt-in)
+#   sudo bash ops/system-setup.sh --apply --replace=app-configs-docker.nix   # replace this file of yours
 #
 # Exit non-zero on failure. NixOS only.
 
 set -uo pipefail
 
 MODE="report"
+REPLACE=" "   # files of yours that may be replaced
 for a in "$@"; do
   case "$a" in
     --apply) MODE="apply" ;;
+    --replace=app-configs-*.nix) REPLACE+="${a#*=} " ;;
     -h|--help) sed -n '2,/^# Exit non-zero on failure/p' "$0"; exit 0 ;;
     *) printf '[system-setup] unknown arg: %s\n' "$a" >&2; exit 1 ;;
   esac
@@ -503,8 +506,10 @@ else
   log "The files are up to date, but your system does not import ${MODULE##*/}."
 fi
 
+REFUSED=()
 for f in "${YOUR_FILES[@]+"${YOUR_FILES[@]}"}"; do
-  log "WARN $NIXOS_DIR/$f was not written by sys-setup, and is replaced. For settings of your own, use a file with another name"
+  log "WARN $NIXOS_DIR/$f was not written by sys-setup. Give your file another name, or let sys-setup replace it: --apply --replace=$f"
+  [[ "$REPLACE" == *" $f "* ]] || REFUSED+=("$f")
 done
 trust_note
 if [[ "$MODE" != "apply" ]]; then
@@ -514,6 +519,7 @@ if [[ "$MODE" != "apply" ]]; then
 fi
 
 require_apply_env
+(( ${#REFUSED[@]} == 0 )) || fail "you did not allow it to replace: ${REFUSED[*]}. Nothing was changed"
 
 # Record managed configuration paths for restore_state before editing them.
 # Keep the stamped backup beside the nixos directory (outside the flake, as a
@@ -564,7 +570,7 @@ log "Backed up $SYS -> ${SYS}.bak-${STAMP}"
 for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
   # --remove-destination: never write through a symlink to somewhere else.
   # Readable without root under every umask: it holds no secret, and a report reads it.
-  cp --remove-destination "$NEW/$f" "$NIXOS_DIR/$f" && chmod 0644 "$NIXOS_DIR/$f" || fail "could not write $NIXOS_DIR/$f"
+  { cp --remove-destination "$NEW/$f" "$NIXOS_DIR/$f" && chmod 0644 "$NIXOS_DIR/$f"; } || fail "could not write $NIXOS_DIR/$f"
   if [[ " ${YOUR_FILES[*]-} " == *" $f "* ]]; then log "Replaced your $NIXOS_DIR/$f; the old one is $BACKUP_DIR/files/$f"
   else log "Wrote $NIXOS_DIR/$f"; fi
 done
@@ -577,7 +583,8 @@ ask_nix || fail "Nix could not evaluate $NIXOS_DIR with the new files (see the e
 if (( LOADED == 0 )); then
   # Comment lines are left alone. A `;` before the list ends an `imports` that has none.
   # cp -p first: the new file keeps the mode and owner.
-  cp -p "$SYS" "${SYS}.tmp" && awk '
+  cp -p "$SYS" "${SYS}.tmp" || fail "could not write $SYS"
+  awk '
     !inblock && /^[[:space:]]*\/\*/ { inblock = 1 }
     inblock { if (index($0, "*/")) inblock = 0; print; next }
     done || /^[[:space:]]*#/ { print; next }
@@ -594,7 +601,8 @@ if (( LOADED == 0 )); then
       } else if (open && end) open = 0
       print before rest
     }
-  ' "$SYS" > "${SYS}.tmp" && mv "${SYS}.tmp" "$SYS" || fail "could not write $SYS"
+  ' "$SYS" > "${SYS}.tmp" || fail "could not write $SYS"
+  mv "${SYS}.tmp" "$SYS" || fail "could not write $SYS"
   ask_nix || fail "Nix could not evaluate $NIXOS_DIR with ./${MODULE##*/} in the imports of configuration.nix (see the error above)"
   (( LOADED == 1 )) || fail "your system does not load ./${MODULE##*/}: add it yourself to the imports or modules list that builds this computer, then run this again"
   log "Added ./${MODULE##*/} to imports in $SYS"

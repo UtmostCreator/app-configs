@@ -355,7 +355,7 @@ run_apply() {
     SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" SYSTEM_TIMEZONE=Europe/London \
     SYSTEM_SETUP_USER_EXISTS=0 \
     SYSTEM_SETUP_DOCKER_DESKTOP_DIR="$BATS_TEST_TMPDIR/no-docker-desktop" "$@" \
-    bash "$R/ops/system-setup.sh" --apply
+    bash "$R/ops/system-setup.sh" --apply ${APPLY_ARGS:-}
 }
 
 # state <dir>: every entry with type, mode, owner, symlink target and content hash.
@@ -448,10 +448,10 @@ prepare_existing() {
   printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"; chmod 640 "$FIX/configuration.nix"
   printf '{\n  outputs = { ... }: {\n    nixosConfigurations.nixos = x {\n      modules = [\n        ./configuration.nix\n      ];\n    };\n  };\n}\n' > "$FIX/flake.nix"
   chmod 644 "$FIX/flake.nix"
-  printf '# old extra module\n{ }\n' > "$FIX/app-configs-extra.nix"; chmod 600 "$FIX/app-configs-extra.nix"
+  printf '# Added by app-configs ops/system-setup.sh\n# old extra module\n{ }\n' > "$FIX/app-configs-extra.nix"; chmod 600 "$FIX/app-configs-extra.nix"
   if [ "$1" = with-docker ]; then
     mkdir -p "$BATS_TEST_TMPDIR/elsewhere"
-    printf '# old docker copy\n{ }\n' > "$BATS_TEST_TMPDIR/elsewhere/docker-old.nix"
+    printf '# nix/modules/nixos/docker.nix\n# old docker copy\n{ }\n' > "$BATS_TEST_TMPDIR/elsewhere/docker-old.nix"
     ln -s "$BATS_TEST_TMPDIR/elsewhere/docker-old.nix" "$FIX/app-configs-docker.nix"
   fi
   printf '# stray\n' > "$FIX/hardware-configuration.nix"
@@ -525,7 +525,7 @@ prepare_existing() {
   printf '# user file behind the link\n' > "$BATS_TEST_TMPDIR/elsewhere/docker-user.nix"
   ln -s "$BATS_TEST_TMPDIR/elsewhere/docker-user.nix" "$FIX/app-configs-docker.nix"
   ln -s "$BATS_TEST_TMPDIR/elsewhere/docker-user.nix" "$FIX/app-configs-extra.nix"
-  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice
+  APPLY_ARGS='--replace=app-configs-docker.nix --replace=app-configs-extra.nix' run_apply HOST_PROFILE=linux-desktop USER_NAME=alice
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [ "$(cat "$BATS_TEST_TMPDIR/elsewhere/docker-user.nix")" = "# user file behind the link" ]
   [ ! -L "$FIX/app-configs-docker.nix" ]
@@ -721,7 +721,7 @@ prepare_existing() {
   printf '{ pkgs, ... }:\n{\n  imports = [ ./hardware-configuration.nix ];\n}\n' > "$FIX/configuration.nix"
   run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DESKTOP_STABILITY=1
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  printf '# old stability copy\n{ ... }: { }\n' > "$FIX/app-configs-stability.nix"
+  printf '# nix/modules/nixos/desktop-stability.nix\n# old stability copy\n{ ... }: { }\n' > "$FIX/app-configs-stability.nix"
   run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DESKTOP_STABILITY=1
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [[ "$output" != *"All recommended system settings already present."* ]]
@@ -801,7 +801,7 @@ DESK_CFG='{ pkgs, ... }:
   run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DESKTOP_STABILITY=1 ENABLE_TAILSCALE=1
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   cp "$FIX/app-configs-extra.nix" "$BATS_TEST_TMPDIR/extra-1.nix"
-  printf '# stale\n{ ... }: { }\n' > "$FIX/app-configs-stability.nix"
+  printf '# nix/modules/nixos/desktop-stability.nix\n# stale\n{ ... }: { }\n' > "$FIX/app-configs-stability.nix"
   run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DESKTOP_STABILITY=1 ENABLE_TAILSCALE=1
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   diff "$BATS_TEST_TMPDIR/extra-1.nix" "$FIX/app-configs-extra.nix"
@@ -823,7 +823,7 @@ DESK_CFG='{ pkgs, ... }:
 @test "AC3: a failure restores an existing stability copy exactly" {
   apply_setup
   printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
-  printf '# previous copy\n{ ... }: { }\n' > "$FIX/app-configs-stability.nix"; chmod 600 "$FIX/app-configs-stability.nix"
+  printf '# nix/modules/nixos/desktop-stability.nix\n# previous copy\n{ ... }: { }\n' > "$FIX/app-configs-stability.nix"; chmod 600 "$FIX/app-configs-stability.nix"
   before="$(state "$FIX")"
   run_apply HOST_PROFILE=linux-desktop USER_NAME=alice ENABLE_DESKTOP_STABILITY=1 STUB_FAIL_REAL=1
   [ "$status" -eq 1 ]
@@ -1010,7 +1010,7 @@ ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
 @test "docker apply: ENABLE_DOCKER=0 while configuration.nix imports the copy itself -> the copy stays" {
   apply_setup
   printf '{ ... }:\n{\n  imports = [ ./app-configs-docker.nix ];\n}\n' > "$FIX/configuration.nix"
-  printf '{ }\n' > "$FIX/app-configs-docker.nix"
+  printf '# nix/modules/nixos/docker.nix\n{ }\n' > "$FIX/app-configs-docker.nix"
   ok_run desk_run ENABLE_DOCKER=0
   [ -f "$FIX/app-configs-docker.nix" ]
 }
@@ -1431,31 +1431,58 @@ trusted_user() { echo "$(value systemSetup user) $(value systemSetup trusted)"; 
   [ "$status" -eq 1 ]
 }
 
-@test "ownership: a file of yours with our name is announced, kept in a compared backup, and replaced" {
+# own_run ARGS: the report, or an apply with arguments of its own, for a desktop.
+own_run() {
+  if [[ "${1:-}" == --apply ]]; then shift; APPLY_ARGS="$*" desk_run
+  else run env HOST_PROFILE=linux-desktop SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" USER_NAME=alice bash "$R/ops/system-setup.sh"; fi
+}
+
+@test "ownership: a file of yours with our name -> --apply stops before any change, until you name that file" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  printf '# mine\n{ services.fwupd.enable = false; }\n' > "$FIX/app-configs-stability.nix"
+  printf '# mine too\n{ }\n' > "$FIX/app-configs-docker.nix"
+  before="$(state "$FIX")"
+  own_run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"WARN $FIX/app-configs-stability.nix was not written by sys-setup"*"--replace=app-configs-stability.nix"* ]] || { echo "$output"; return 1; }
+  # No approval, one for the other file only, and a name that is not ours.
+  for args in "--apply" "--apply --replace=app-configs-docker.nix" "--apply --replace=configuration.nix" "--apply --replace="; do
+    own_run $args
+    [ "$status" -eq 1 ] || { echo "$args: $output"; return 1; }
+    [ "$(state "$FIX")" = "$before" ]
+    [ ! -s "$REBUILD_LOG" ]
+    run compgen -G "$FIX.app-configs-backup-*"
+    [ "$status" -eq 1 ]
+  done
+}
+
+@test "ownership: a file of yours that you named is kept in a compared backup, and replaced" {
   apply_setup
   printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
   printf '# mine\n{ services.fwupd.enable = false; }\n' > "$FIX/app-configs-stability.nix"
   cp "$FIX/app-configs-stability.nix" "$BATS_TEST_TMPDIR/mine.nix"
-  run env HOST_PROFILE=linux-desktop SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" USER_NAME=alice bash "$R/ops/system-setup.sh"
-  [[ "$output" == *"WARN $FIX/app-configs-stability.nix was not written by sys-setup"* ]] || { echo "$output"; return 1; }
-  cmp "$FIX/app-configs-stability.nix" "$BATS_TEST_TMPDIR/mine.nix"
-  ok_run desk_run
+  ok_run own_run --apply --replace=app-configs-stability.nix
   backup="$(ls -d "$FIX".app-configs-backup-*)"
   [[ "$output" == *"Replaced your $FIX/app-configs-stability.nix; the old one is $backup/files/app-configs-stability.nix"* ]] || { echo "$output"; return 1; }
   cmp "$backup/files/app-configs-stability.nix" "$BATS_TEST_TMPDIR/mine.nix"
   same_module stability "$REPO_ROOT/nix/modules/nixos/desktop-stability.nix"
-  # A link of yours, also one that leads nowhere: the link goes, and is in the backup.
-  rm -rf "$backup"
-  ln -sfn "$BATS_TEST_TMPDIR/gone.nix" "$FIX/app-configs-stability.nix"
-  ok_run desk_run
-  [[ "$output" == *"WARN $FIX/app-configs-stability.nix was not written by sys-setup"*"Replaced your"* ]] || { echo "$output"; return 1; }
+  # Ours now, and so is a copy from the version before, which has no such line.
+  cp "$REPO_ROOT/nix/modules/nixos/docker.nix" "$FIX/app-configs-docker.nix"
+  ok_run own_run --apply
+  [[ "$output" != *"WARN"* && "$output" != *"Replaced your"* ]] || { echo "$output"; return 1; }
+}
+
+@test "ownership: a link of yours that leads nowhere is a file of yours too" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  ln -s "$BATS_TEST_TMPDIR/gone.nix" "$FIX/app-configs-stability.nix"
+  own_run --apply
+  [ "$status" -eq 1 ]
+  ok_run own_run --apply --replace=app-configs-stability.nix
   [ "$(readlink "$(ls -d "$FIX".app-configs-backup-*)/files/app-configs-stability.nix")" = "$BATS_TEST_TMPDIR/gone.nix" ]
   [ ! -L "$FIX/app-configs-stability.nix" ]
   [ ! -e "$BATS_TEST_TMPDIR/gone.nix" ]
-  # Ours now, and so is a copy from the version before, which has no such line.
-  cp "$REPO_ROOT/nix/modules/nixos/docker.nix" "$FIX/app-configs-docker.nix"
-  ok_run desk_run
-  [[ "$output" != *"WARN"* && "$output" != *"Replaced your"* ]] || { echo "$output"; return 1; }
 }
 
 @test "ownership: the backup differs from the file -> stop, nothing is replaced" {
@@ -1466,7 +1493,7 @@ trusted_user() { echo "$(value systemSetup user) $(value systemSetup trusted)"; 
   # A disk that writes something else than it was given.
   printf '#!/usr/bin/env bash\n%q "$@" || exit\n[[ "${!#}" != */files/app-configs-stability.nix ]] || echo damaged > "${!#}"\n' "$(command -v cp)" > "$BATS_TEST_TMPDIR/stubs/cp"
   chmod +x "$BATS_TEST_TMPDIR/stubs/cp"
-  desk_run
+  own_run --apply --replace=app-configs-stability.nix
   [ "$status" -eq 1 ]
   [[ "$output" == *"is not the same as the file; nothing was changed"* ]] || { echo "$output"; return 1; }
   [ "$(state "$FIX")" = "$before" ]

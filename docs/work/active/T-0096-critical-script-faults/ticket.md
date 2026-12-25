@@ -194,7 +194,7 @@ One result differs. When you turned the clean-up off, the store tidy-up (`nix.op
 - `wiring: flake.nix with one helper that builds the hosts -> the list in the helper is wired`
 - `wiring: flake.nix with a home configuration first -> the list that builds the system is wired, not the home one`
 
-**A file with our name that you wrote (1 test).** The rule changed: an `app-configs-*.nix` belongs to `sys-setup`. New tests: a file of yours is announced, its backup is compared and written to the disk before it is replaced, and a backup that differs stops the run.
+**A file with our name that you wrote (1 test).** The rule changed: an `app-configs-*.nix` belongs to `sys-setup`. New tests: a file of yours stops `--apply` until you name it with `--replace=NAME` (the owner asked for this on 2026-12-25), its backup is compared and written to the disk before it is replaced, and a backup that differs stops the run.
 
 - `stability apply: a copy imported by configuration.nix itself is never removed`
 

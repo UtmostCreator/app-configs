@@ -34,7 +34,41 @@ The order comes from two outside reviews that the owner asked to follow. The 14 
 | 4. Use it | 14 days of normal use. Only faults that hold up a release are repaired | Owner |
 | 5. Maintenance | Security updates, repairs and removals only. Each new idea needs the three answers | Everyone |
 
+The owner, 2026-12-26: "Create an off-device backup before further major restructuring" and "Do not add new features to either repository yet."
+
 macOS and WSL2 are not needed for this line. Until they are checked, say "not checked", never "works".
+
+### Why there were so many repairs
+
+Measured on 2026-12-26 over the 1,355 commits of `main`: 348 are repairs, which is 26%. The 67% that a review named was one 36-hour sprint of repairs and test work, not the whole history. But the repairs are not spread evenly, and that shows what went wrong.
+
+| Finding | Number |
+| --- | --- |
+| Repairs made in only two weeks (9 to 15 November, 21 to 27 December), when old scripts were searched for faults | 239 of 348 |
+| Repairs on one day, 14 November | 112 |
+| Shell lines in May, with no Bats test at all | 7,700 |
+| Shell lines now, and lines of Bats tests | 22,300 and 41,400 |
+| Repaired code that was more than 30 days old | 151 of 289 |
+| Repaired code that was itself written by a repair | 82 of 289 |
+| Repaired code that was less than one day old | 71 of 289 |
+
+289 is the number of repairs that changed an existing line of code. The older change is the one that wrote most of the replaced lines, so it is a good guess and no proof.
+
+The causes, sorted by the titles of the repairs. A title fits one group only, so the numbers are rough:
+
+| Pattern | About | Why it kept coming back | What stops it |
+| --- | --- | --- | --- |
+| Works here, not on another system | 63 | One script for Linux, NixOS, WSL2 and macOS, tried on one of them | Let Nix choose per system. Say "not checked" for the others |
+| Says "done" or "nothing found" after a failed command | 61 | Bash goes on after an error, and an empty answer looks like a good one | The check for it in `test-hygiene.bats`. Less Bash |
+| Replaces, deletes or cannot undo something of yours | 54 | Whose file it is was not decided first. Then each review found the next gap | Write down the limits before the code |
+| Another program changed, or was set up twice | 43 | Many tools, and two owners for one file | One owner for each file, fewer tools |
+| Unclear or wrong message | 33 | Wording was judged only afterwards | The [output rule](../../../../.claude/rules/output.md) |
+| The tests or CI themselves | 24 | The test runner grew into a program of its own | It is finished: change it only for a real failure |
+| Stops or finds the wrong session or program | 21 | Looked for by a part of the name | Exact name or process id |
+| Options and special characters | 12 | Written by hand in each script | `arg-contract.bats` |
+| Not clear from the title | 37 | | |
+
+In one sentence: a lot of Bash was written quickly and without tests, it did work that Nix, Home Manager and chezmoi can do, and it was searched for faults only months later, all at once. Each search ended when nobody found more, not at a limit that was set before. Only about 16 of the 348 texts name a fault that was met in use. So most repairs prevented a fault that nobody had seen yet, some of them serious.
 
 ### What happens to each piece of advice
 
@@ -49,9 +83,10 @@ macOS and WSL2 are not needed for this line. Until they are checked, say "not ch
 | Note wrongly labelled commits, do not rewrite history | **Done** in [T-0096](../T-0096-critical-script-faults/ticket.md#commits-with-a-wrong-or-missing-label) |
 | Stop open-ended searches, new tools, more test framework, and treating each small fault or slow test as a blocker | **Done**: now a rule |
 | Decide the limits of risky code before writing it | **Done**: now a rule |
-| Move the project scripts out | **Done**: `multi-repo-setup`, the name the owner chose. It is not on GitHub yet |
+| Move the project scripts out | **Done**: published as [multi-repo-setup](https://github.com/utmostcreator/multi-repo-setup) after its whole history was searched for private data. Nix installs a fixed version, so nobody has to clone it |
 | Remove `repo-stats.sh` | **Done**: nothing called it. RestSift and scc cover what was used |
 | Separate the temporary Niri parts from those in daily use, with a condition for removal | **Done** in [T-0032](../T-0032-niri-trial-session/ticket.md#everything-that-belongs-to-the-trial) |
+| Free the Kopia check and `install-claude` from the Niri host | **Done** |
 | Describe each whole NixOS system in this repository | **Later**, first in line: [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md), still proposed |
 | Replace the text parser in `validate-config.sh` by checks in Nix | **Later**: removes 500 to 600 lines (estimate). Keep the check for files that both chezmoi and Home Manager write. See [T-0096](../T-0096-critical-script-faults/ticket.md#left-for-later-does-not-hold-up-a-release) |
 | Remove tests that only repeat a setting | **Later**, one by one, each with the owner's yes ([ADR-0094](../../../architecture/decisions/0094-how-much-to-check-and-test.md), proposed) |

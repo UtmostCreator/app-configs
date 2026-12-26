@@ -259,7 +259,7 @@ and 4 (they change ops/update-all.sh), the install and bootstrap suites for fix
 - Related: [T-0042](../T-0042-install-selection/ticket.md): its human checks
   (AC14, real bash 3.2 run, real brew preview) are closed by verification steps
   2, 3, 5, 6.
-- Related: [T-0038](../T-0038-colima-darwin-only/ticket.md): fix task 7; can wait.
+- Related: [T-0038](../../archive/2026/T-0038-colima-darwin-only/ticket.md): fix task 7, done.
 
 ## Open questions
 1. Is adding the aerospace tap (nikitabobko/tap) acceptable, or should the app go?

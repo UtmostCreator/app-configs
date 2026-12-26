@@ -3,6 +3,32 @@
 Before you add or remove a tool, script, test or page, read
 [What we hold to](../../docs/shared/overview/conventions.md#what-we-hold-to).
 
+## Finish and use it before you build more
+
+The owner decided on 2026-12-26 to cut down on development and to prove what exists in
+real use. This holds until the [finish line](../../docs/work/active/T-0097-real-computer-acceptance/ticket.md#finish-line)
+is reached, and it applies to Claude and Codex.
+
+**Go ahead with:** what the finish line needs, removing what is not used, security updates,
+and a fault that loses data, breaks a safety boundary, reports a false success or was met in real use.
+
+**For anything else that adds something** (script, option, guard, test helper, tool, package,
+ticket, page, record or rule), first tell the owner in one line each:
+
+1. **Need:** what really happened, and when? "It could happen" is not enough.
+2. **Existing tools:** why can Nix, Home Manager, chezmoi or a command we have not do it?
+3. **Replaces:** what goes away in return?
+
+Without good answers, do not build it. When the owner asks for something new, give the
+answers and the smallest version, then follow the owner's choice.
+
+- **Risky code first gets its limits.** For a security boundary, or code that deletes, overwrites or restores, write down what it must stop and how that is checked before you write it.
+- **A search or review has an end.** Say what it covers and when it stops. Only a fault from the list above holds up a release. Any other finding is one row in an existing ticket. After a repair, check the repair; do not start a new round.
+- **Bash connects tools.** Do not let it keep new state, own files or parse Nix. Do not rewrite it all either.
+- **The test runner is done** once it is isolated, honest about results and repeatable. Change it only for a real failure.
+- **Slow is not broken.** A missed time limit on a busy computer is `not judged`. Never cut a useful test to meet it.
+- **Tests that pass are not proof of use.** Say what was seen working on a real computer.
+
 ## Build-affecting changes: validate, then commit when safe
 
 `sys-update` (`ops/update-all.sh`) refuses to run on a dirty worktree or on

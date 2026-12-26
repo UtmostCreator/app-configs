@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0062
   kind: ticket
-  status: done
+  status: closed
   summary: "Canonical project context pages are still unfilled templates (docs)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0062: Canonical project context pages are still unfilled templates (docs)
 
-Status: done (2026-12-23; all six results below are met)
+Status: closed (2026-12-23; all six results below are met)
 Relates to: T-0033
 
 Written 2026-11-21 against main cf53949 from a documentation audit.

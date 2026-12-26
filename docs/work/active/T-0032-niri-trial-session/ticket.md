@@ -29,6 +29,15 @@ The owner wants to find these parts easily, to test them and then remove them (2
 host goes: two things take their programs from `linux-niri` and are no part of the trial, the
 Kopia check and the `install-claude` package. Their line in `nix/flake.nix` says so.
 
+**When a mark may go.** The line says "this came with the trial", not "delete this now". The outcome of the trial decides:
+
+| Part | Niri stays | Niri goes |
+| --- | --- | --- |
+| **Temporary:** the installer and its image, `ops/niri/`, the `niri-storage-*` guests, `dux-trial.nix` | Remove it | Remove it |
+| **In daily use:** the host and its settings, disk layout, first login, window helpers, `maintenance.sh`, the rollback and recovery tests | Keep it and take the mark off | Remove it |
+
+Remove the temporary parts only when all three are true: the physical laptop is accepted (steps 3 to 5 below), a rollback and a rescue worked on it, and nothing in daily use calls them. The tests of rollback and recovery are never temporary while the laptop runs Niri. The pilot host belongs to [T-0029](../T-0029-nixos-system-ownership/ticket.md), which decides about it.
+
 ## Installation progress and next steps
 
 **24 November 2026 · 50% (5 of 10 evidenced delivery milestones) · high complexity.** Each row below counts once when its stated result has evidence. This measures delivery coverage. The remaining rows vary greatly in effort. The decision register has the [individual ADR scores](../../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision) and [ranked software list](../../../platforms/nixos/niri-desktop-register.md#software-installation-order). [First-boot handoff](../../../platforms/nixos/niri-first-boot-handoff.md)

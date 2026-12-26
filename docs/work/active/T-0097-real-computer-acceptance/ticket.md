@@ -20,6 +20,52 @@ Status: open (the standalone Home Manager setup and a NixOS system change are co
 
 The Bash tests use stubs. They cannot show what is on the disk after a power cut. `mise run test:guests` runs the real scripts in five virtual machines without a network. A sixth part, `backup`, tests the Kopia commands and is described in [T-0090](../T-0090-sys-backup/ticket.md#tried-with-the-kopia-commands-2026-12-25).
 
+## Finish line
+
+The owner, 2026-12-26: "we have to find a stopping point", "cut down on development and focus on actual system use".
+Until these are done, new work follows [Finish and use it before you build more](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more).
+The order comes from two outside reviews that the owner asked to follow. The 14 days are proposed, not approved.
+
+| Step | Done when | Who |
+| --- | --- | --- |
+| 1. Finish the current repairs | The last review has no fault that holds up a release, every check passed on one exact commit, and that commit is on local `main` | Agent |
+| 2. Real backup | Files were restored from a separate disk and compared ([T-0080](../T-0080-backup-and-restore-proof/ticket.md)); a second copy follows | Owner names the disk |
+| 3. Real Linux computer | With the owner present: update, restart, normal work, rollback, update again. Results are written here | Owner and agent |
+| 4. Use it | 14 days of normal use. Only faults that hold up a release are repaired | Owner |
+| 5. Maintenance | Security updates, repairs and removals only. Each new idea needs the three answers | Everyone |
+
+macOS and WSL2 are not needed for this line. Until they are checked, say "not checked", never "works".
+
+### What happens to each piece of advice
+
+"Later" means after step 4, one at a time, and with a new yes from the owner. No ticket is opened for it before that.
+
+| Advice | Result |
+| --- | --- |
+| Finish the ownership and test box reviews, check one exact commit, land it | **Now**, step 1 |
+| Keep an independent copy of the candidate | **Now**: a bundle exists, but on the same disk. Step 2 solves it |
+| Real encrypted backup, restore, second copy | **Now**, step 2 |
+| Supervised update, restart and rollback | **Now**, step 3 |
+| Note wrongly labelled commits, do not rewrite history | **Done** in [T-0096](../T-0096-critical-script-faults/ticket.md#commits-with-a-wrong-or-missing-label) |
+| Stop open-ended searches, new tools, more test framework, and treating each small fault or slow test as a blocker | **Done**: now a rule |
+| Decide the limits of risky code before writing it | **Done**: now a rule |
+| Move the project scripts out | **Done**: `multi-repo-setup`, the name the owner chose. It is not on GitHub yet |
+| Remove `repo-stats.sh` | **Done**: nothing called it. RestSift and scc cover what was used |
+| Separate the temporary Niri parts from those in daily use, with a condition for removal | **Done** in [T-0032](../T-0032-niri-trial-session/ticket.md#everything-that-belongs-to-the-trial) |
+| Describe each whole NixOS system in this repository | **Later**, first in line: [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md), still proposed |
+| Replace the text parser in `validate-config.sh` by checks in Nix | **Later**: removes 500 to 600 lines (estimate). Keep the check for files that both chezmoi and Home Manager write. See [T-0096](../T-0096-critical-script-faults/ticket.md#left-for-later-does-not-hold-up-a-release) |
+| Remove tests that only repeat a setting | **Later**, one by one, each with the owner's yes ([ADR-0094](../../../architecture/decisions/0094-how-much-to-check-and-test.md), proposed) |
+| Simplify the package comparison | **Later**: 500 to 1,000 lines (estimate). Trying `nh` is part of it, not a task of its own |
+| Check macOS and WSL2 on real systems | **Later**: a Mac job on GitHub and a run on NixOS-WSL. Needs a push |
+| A ready-made WSL image from Nix | **Later**, only if it replaces code in `bootstrap.ps1`. Needs a new decision record |
+| One list of computers that also makes the test list | **Later**, together with ADR-0092: extend `nix/vars/default.nix`, no second list |
+| Package commands with `writeShellApplication` | **Later**, only for a command that failed because a program was missing |
+| Stable base with some newer tools | **Later**, only after an update of the base breaks something |
+| Report known vulnerabilities in packages | **Later**, one report on demand |
+| Fast, selective CI checks | **Later**, only if waiting for CI is a real problem |
+| More planted-fault tests, dashboards and reports, ARM64 | **Not doing** without a real event |
+| Rewrite all Bash, own package manager or Nix parser, flake-parts for its own sake, automatic system upgrades, Terraform, Kubernetes, more small repositories, a framework for every system | **Not doing** |
+
 ## What must hold after a power cut
 
 These are the promises. A disk step that keeps none of them does not belong in the scripts.

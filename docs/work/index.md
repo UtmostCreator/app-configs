@@ -22,6 +22,17 @@ how the system works - that is [`../shared/`](../shared/index.md). When a ticket
 closes, move its directory from [`active/`](active/README.md) to
 [`archive/<YYYY>/`](archive/README.md); never delete it.
 
+## Now
+
+Since 2026-12-26 only this is worked on, in this order. The [finish line](active/T-0097-real-computer-acceptance/ticket.md#finish-line) has the details.
+
+1. Finish the repairs of the install and update scripts: [T-0096](active/T-0096-critical-script-faults/ticket.md)
+2. Make a real backup and restore it: [T-0080](active/T-0080-backup-and-restore-proof/ticket.md). **Waits for the owner: which disk?**
+3. Update, restart and roll back a real Linux computer: [T-0097](active/T-0097-real-computer-acceptance/ticket.md)
+4. Use it, and repair only what holds up a release
+
+Everything below waits, also where it says P0. Do not start it without the owner.
+
 The headings follow the `status` in each ticket. They show what the ticket says, not that someone checked it again today.
 
 ## In progress
@@ -118,10 +129,7 @@ Open or proposed. T-0001 only groups other tickets.
 
 ## Finished, not archived yet
 
-| Ticket | Status | Opened |
-|---|---|---|
-| [T-0038: Colima darwin-only; confirm the Docker Compose plugin (bug)](active/T-0038-colima-darwin-only/ticket.md) | done (colima macOS-only, ~/.colima ignored on Linux/WSL, compose ships with docker; 2026-11-21); archive | 2026-11 |
-| [T-0062: Canonical project context pages are still unfilled templates (docs)](active/T-0062-fill-canonical-project-context/ticket.md) | done (the four overview pages are filled; a test keeps them so) | 2026-11-21 |
+None.
 
 ## Archived
 

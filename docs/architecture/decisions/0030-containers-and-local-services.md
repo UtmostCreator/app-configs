@@ -41,8 +41,8 @@ One status per row.
 
 | Job | Pick | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
-| CLI | Home Manager docker plus buildx on every host that imports `nix/modules/home/dev.nix` (all Unix hosts except `linux-niri`). The package also ships daemon binaries. On the desktop its CLI comes first and talks to the system's daemon; other hosts are unverified ([evidence](../../work/active/T-0038-colima-darwin-only/evidence/drvpaths.md#docker-command-line-on-the-desktop)). An allowlisted duplicate ([ADR-0078](0078-one-owner-per-binary.md)) | Podman CLI | P+W | Pr | Record |
-| compose, Linux | HM composeSupport, checked on the desktop for the desktop and `wsl` packages ([evidence](../../work/active/T-0038-colima-darwin-only/evidence/drvpaths.md)). A real WSL host is untested | none | P+W | Pr | Record |
+| CLI | Home Manager docker plus buildx on every host that imports `nix/modules/home/dev.nix` (all Unix hosts except `linux-niri`). The package also ships daemon binaries. On the desktop its CLI comes first and talks to the system's daemon; other hosts are unverified ([evidence](../../work/archive/2026/T-0038-colima-darwin-only/evidence/drvpaths.md#docker-command-line-on-the-desktop)). An allowlisted duplicate ([ADR-0078](0078-one-owner-per-binary.md)) | Podman CLI | P+W | Pr | Record |
+| compose, Linux | HM composeSupport, checked on the desktop for the desktop and `wsl` packages ([evidence](../../work/archive/2026/T-0038-colima-darwin-only/evidence/drvpaths.md)). A real WSL host is untested | none | P+W | Pr | Record |
 | docker-client (optional) | replace the full HM `docker` package with docker-client, which exists in the pin, so no daemon binaries ship from Home Manager | keep the full package | P+W | Pr | Deferred |
 | compose, macOS | brew docker-compose (`nix/modules/darwin/homebrew.nix`, reason stated); a possible duplicate if the Nix darwin docker also ships compose (unverified) | none | P+W | Pr | Record; verify (I-08) |
 | Engine, NixOS and NixOS-WSL | the NixOS module (ADR-0003) | Podman; rootless Docker | P+W | Pr | Record |

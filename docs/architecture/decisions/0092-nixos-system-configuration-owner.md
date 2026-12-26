@@ -59,6 +59,7 @@ WSL goes first because a copy of it can be exported and restored.
 
 ## Open questions and revisit triggers
 
+- 2026-12-26: this comes after a real restore and a real update with rollback, see the [finish line](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line). The record is still a proposal.
 - Owner: is WSL first the right order?
 - Decide how `sys-update` handles a lock update that also changes the system ([ADR-0076](0076-dependency-update-ownership.md)).
 - Stop if the WSL trial needs more code than it removes.

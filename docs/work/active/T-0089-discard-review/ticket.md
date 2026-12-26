@@ -46,7 +46,7 @@ The owner said yes to O2 to O9 and R1 to R5. R6 is put off.
 | --- | --- |
 | O2 to O9, R1, R2, R3, R5 | Built and tested on Linux. Not run on macOS, not active yet |
 | R2, second part | Also built: the fish copies of `sys-*`, `sys-update --last` and two `tools:*:list` tasks are gone, and `sys-update-log` works in every shell. The raw health screen has no short name now: `bash ops/projects/health/monitor.sh` |
-| R4 | Nothing is closed yet. T-0038 can be archived, but its index row is in a file another session has open. T-0035 can move into T-0040 later. The other nine have open points, so they stay |
+| R4 | T-0038 and T-0062 are archived (2026-12-26). T-0035 can move into T-0040 later. The other nine have open points, so they stay |
 | R6 | Put off |
 
 O7 sorts caches into three classes. Only a rebuildable cache comes with a clean-up command, and only the tool's own. Docker images, `~/.m2` and other caches that can hold something unique come with a command to look inside. An unknown folder shows only its size.
@@ -126,6 +126,6 @@ Anything from the outside reviews that needs a new service, such as remote build
 
 ## Next step
 
-**Agent:** archive T-0038 when the other session has committed the work index. **Owner:** decide R6 after you see its list.
+**Owner:** decide R6 after you see its list.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

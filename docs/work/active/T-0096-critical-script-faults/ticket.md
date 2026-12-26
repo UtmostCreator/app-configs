@@ -280,6 +280,20 @@ Open:
 - `github/sync-main.sh` (now in multi-repo-setup) reads a failed `git status` as "no changes". Git itself still refuses a merge that would overwrite one.
 - [ ] seen on macOS and on WSL2
 
+## Commits with a wrong or missing label
+
+History stays as it is. Read this instead:
+
+| Commit | What its title or text leaves out |
+| --- | --- |
+| `f2a816d4` | Breaking: `sys-update --force` is gone. Name each file with `--replace=PATH` |
+| `1b54dfe7` | Breaking: `bootstrap.sh` is gone. Use `ops/install.sh` |
+| `2aeec52b` | Also deletes `install-dev-tools.sh` and `generate-package-matrix.sh`. The next commit, `069cc24d`, says that it does, but only removes mentions |
+
+## Left for later, does not hold up a release
+
+- `validate-config.sh --eval` reads a setting that fails with `throw` as "off", so it can miss a program that is broken in this way. A setting that does not exist does stop it. Tried with `nix eval` on 2026-12-26. CI does not run `--eval` yet, so no result so far depended on it. Repair it when the rules move into Nix: first plant a fault for each rule.
+
 ## Not verified
 
 - Every fix was tested with made-up data and stubs. No real install, switch, rollback, NixOS rebuild or uninstall was run.

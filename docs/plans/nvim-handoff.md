@@ -66,10 +66,10 @@ tmux is actively consumed by repository automation:
 
 | Consumer | Path |
 |---|---|
-| Project session manager | `ops/projects/tmux/master.sh` |
-| SSH session driver | `ops/projects/tmux/ssh.sh` |
-| Shared library | `ops/projects/lib.sh` |
-| Health check | `ops/projects/health/checks.d/10-tmux.sh` |
+| Project session manager | `multi-repo-setup/tmux/master.sh` |
+| SSH session driver | `multi-repo-setup/tmux/ssh.sh` |
+| Shared library | `multi-repo-setup/lib.sh` |
+| Health check | `multi-repo-setup/health/checks.d/10-tmux.sh` |
 | Readiness gate | `ops/readiness.sh` |
 
 Because these scripts depend on the current tmux behavior, adding
@@ -290,7 +290,7 @@ Stop and ask the user before doing any of the following. No exceptions.
 | NixOS system layer changes | System-wide blast radius |
 | Deleting `~/.config/nvim` | Destroys the rollback path |
 | Deleting `~/.local/share/nvim` | Destroys the rollback path |
-| Adding a chezmoi-managed tmux config | Would affect `ops/projects/tmux/*.sh` and the projects workflow |
+| Adding a chezmoi-managed tmux config | Would affect `multi-repo-setup/tmux/*.sh` and the projects workflow |
 
 ---
 
@@ -308,7 +308,7 @@ Stop and ask the user before doing any of the following. No exceptions.
 | nvim-lint shellcheck alongside bash-language-server | Duplicate shell diagnostics — bash-language-server bundles shellcheck | Do not register nvim-lint shellcheck |
 | conform with a `go` entry | Fights gopls, which owns Go formatting via `gofumpt=true` | conform must have NO `go` entry |
 | Autosave on raw `CursorHold` | Collides with neotest, which also uses `CursorHold` | Trigger autosave on `FocusLost` and `BufLeave` |
-| Adding a tmux config | Breaks `ops/projects/tmux/*.sh` session and log automation | Requires user approval; deferred under decision 10 |
+| Adding a tmux config | Breaks `multi-repo-setup/tmux/*.sh` session and log automation | Requires user approval; deferred under decision 10 |
 
 ---
 
@@ -431,7 +431,7 @@ Unresolved. Raise these when the relevant phase approaches; do not decide them u
 | 2 | Validation targets for Phases 5 and 6 | Confirm which real Laravel repository and which real Nuxt repository to validate against | Phase 5 and Phase 6 exit gates |
 | 3 | Self-assessed gates | Four Phase 2 and learning-ramp gates have no automated enforcement. Accept as self-assessed, or reformulate objectively? | Phase 2 sign-off |
 | 4 | Theme | `darcula-solid` to match JetBrains Darcula, vs `tokyonight`, vs `catppuccin` | Cosmetic; decide by Phase 1 |
-| 5 | chezmoi-managed tmux and Ghostty config | Would unlock the remaining IDE-style chords, but risks the `ops/projects/tmux/*.sh` workflow | Deferred by locked decision 10 |
+| 5 | chezmoi-managed tmux and Ghostty config | Would unlock the remaining IDE-style chords, but risks the `multi-repo-setup/tmux/*.sh` workflow | Deferred by locked decision 10 |
 | 6 | Cutover timing | How long to keep VS Code installed in parallel | Phase 10 |
 
 ---

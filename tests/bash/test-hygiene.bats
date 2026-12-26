@@ -8,7 +8,7 @@ setup() {
 }
 
 @test "no bats test has a '! cmd' assertion that can never fail" {
-    run python3 -I "$SCAN" "$REPO_ROOT"/tests/bash/*.bats "$REPO_ROOT"/ops/projects/logging/test/*.bats
+    run python3 -I "$SCAN" "$REPO_ROOT"/tests/bash/*.bats
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
@@ -43,26 +43,6 @@ setup() {
     [[ "$output" != *"y.bats:7"* ]]
 }
 
-@test "logging tests never touch the tmux server you run them from" {
-    command -v tmux >/dev/null || { echo "tmux missing"; return 1; }
-    # The nested bats run and the tmux server must not write to the suite HOME.
-    export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
-    sock="$BATS_TEST_TMPDIR/real-tmux.sock"
-    # The session's command runs through the login shell (fish here), which
-    # creates ~/.config/fish: give it a scratch HOME, not the suite's.
-    mkdir -p "$BATS_TEST_TMPDIR/home"
-    HOME="$BATS_TEST_TMPDIR/home" tmux -S "$sock" new-session -d -s mine 'sleep 600'
-    # Inside tmux, TMUX names the client's server socket.
-    run env TMUX="$sock,99999,0" TMUX_PANE=%0 bats -f 'invalid arguments' \
-        "$REPO_ROOT/ops/projects/logging/test/log-workspace.bats"
-    alive=0; tmux -S "$sock" has-session -t mine 2>/dev/null && alive=1
-    tmux -S "$sock" kill-server 2>/dev/null || true
-    # the nested run must really have executed tests, or "alive" proves nothing
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"ok "* ]] || { echo "nested bats ran no test: $output"; return 1; }
-    [ "$alive" -eq 1 ] || { echo "the test run killed the caller's tmux server"; return 1; }
-}
-
 # Prints each row of the list whose test no longer exists under $1.
 stale_timing_rows() {
   python3 -I - "$1" <<'PY'
@@ -95,7 +75,7 @@ PY
 # tags_problems DIR: test files without exactly one component from the list.
 tags_problems() {
     local file tags known=" agents backup cleanup desktop docs editor git install memory niri projects repo shell system update "
-    for file in "$1"/tests/bash/*.bats "$1"/ops/projects/logging/test/*.bats; do
+    for file in "$1"/tests/bash/*.bats; do
         [ -e "$file" ] || continue
         # Before the first test, or Bats does not give it to every test of the file.
         tags="$(awk '/^@test/ { exit } sub(/^# bats file_tags=/, "")' "$file" | tr ',' '\n' | sed -n 's/^component://p')"

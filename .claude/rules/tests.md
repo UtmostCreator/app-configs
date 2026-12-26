@@ -2,7 +2,6 @@
 paths:
   - "tests/bash/**"
   - "tests/lib/**"
-  - "ops/projects/logging/test/**"
 ---
 
 # Bash tests

@@ -55,13 +55,6 @@ stub() {
     [[ "$output" == *"bats-stub tests/bash"* ]]
 }
 
-@test "run-bats also runs the logging suites under ops/projects/logging/test" {
-    stub bats 'echo "bats-stub $*"'
-    run env PATH="$STUB" bash "$SCRIPT"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"bats-stub tests/bash ops/projects/logging/test"* ]]
-}
-
 @test "run-bats gives the suite a scratch HOME and git identity, then removes them" {
     stub bats 'printf "%s\n" "$HOME" "${XDG_CONFIG_HOME:-unset}" "${GIT_CONFIG_GLOBAL:-unset}" "$XDG_RUNTIME_DIR" "$TMUX_TMPDIR" "${TMUX:-none}" "${SSH_AUTH_SOCK:-none}" "${XDG_CACHE_HOME:-unset}"
 [[ -d "$XDG_RUNTIME_DIR" && -d "$TMUX_TMPDIR" ]] || exit 9
@@ -137,14 +130,13 @@ grep -q "email = bats@example.invalid" "$HOME/.gitconfig" || exit 8'
     [ "${got[2]}" = 16 ]
     got=("${got[@]:3}")
 
-    # every tests/bash suite appears exactly once, the logging suite is included
+    # every tests/bash suite appears exactly once
     local f
     for f in "$REPO_ROOT"/tests/bash/*.bats; do
         f="tests/bash/${f##*/}"
         [ "$(printf '%s\n' "${got[@]}" | grep -cxF "$f")" -eq 1 ] || { echo "not exactly once: $f"; return 1; }
     done
-    [ "$(printf '%s\n' "${got[@]}" | grep -cxF ops/projects/logging/test)" -eq 1 ]
-    [ "${#got[@]}" -eq "$(( $(printf '%s\n' "$REPO_ROOT"/tests/bash/*.bats | wc -l) + 1 ))" ]
+    [ "${#got[@]}" -eq "$(printf '%s\n' "$REPO_ROOT"/tests/bash/*.bats | wc -l)" ]
 
     # the SLOW_FIRST files, as the script lists them, come first and in order
     read -r -a slow <<<"$(sed -n 's/^ *SLOW_FIRST=(\(.*\))$/\1/p' "$SCRIPT")"
@@ -203,19 +195,19 @@ grep -q "email = bats@example.invalid" "$HOME/.gitconfig" || exit 8'
     stub bats 'echo "bats-stub $*"'
     stub nproc 'echo 6'
     run env PATH="$STUB" bash "$SCRIPT"
-    [[ "$output" == "bats-stub tests/bash ops/projects/logging/test" ]]
+    [[ "$output" == "bats-stub tests/bash" ]]
 
     # moreutils' parallel is not GNU parallel and bats cannot drive it
     stub parallel 'echo "parallel: moreutils"'
     run env PATH="$STUB" bash "$SCRIPT"
-    [[ "$output" == "bats-stub tests/bash ops/projects/logging/test" ]]
+    [[ "$output" == "bats-stub tests/bash" ]]
 
     stub parallel 'echo "GNU parallel 20260822"'
     run env PATH="$STUB" RUN_BATS_JOBS=1 bash "$SCRIPT"
-    [[ "$output" == "bats-stub tests/bash ops/projects/logging/test" ]]
+    [[ "$output" == "bats-stub tests/bash" ]]
 
     run env PATH="$STUB" bash "$SCRIPT" -j 2
-    [[ "$output" == "bats-stub tests/bash ops/projects/logging/test -j 2" ]]
+    [[ "$output" == "bats-stub tests/bash -j 2" ]]
 }
 
 @test "run-bats puts a deny guard first on PATH, sets isolated mode, and blocks a real brew" {
@@ -351,7 +343,7 @@ alone_xml() { printf 'printf %%s '\''<testsuite><testcase classname="fixture.bat
 
 @test "run-bats: slow tests on a busy computer -> exit 0 with a warning, on a quiet one -> exit 1; saved apart from the test result" {
     local fake="$BATS_TEST_TMPDIR/repo" home="$BATS_TEST_TMPDIR/home" d
-    mkdir -p "$fake/ops" "$fake/tests/bash" "$fake/tests/lib" "$fake/ops/projects/logging/test" "$home"
+    mkdir -p "$fake/ops" "$fake/tests/bash" "$fake/tests/lib" "$home"
     cp "$REPO_ROOT"/ops/{run-bats.sh,check-bats-timings.py,summarize-bats.py,test-runs.py} "$fake/ops/"
     cp "$REPO_ROOT"/tests/lib/*.{sh,bash} "$fake/tests/lib/"
     cp "$REPO_ROOT/tests/bash-suite-baseline.tsv" "$fake/tests/"; : >"$fake/tests/bash-timing-exceptions.tsv"
@@ -678,12 +670,12 @@ summary_run() {
 # saved_runs: a small repository with the runner; its saved runs go to $d.
 saved_runs() {
     fake="$BATS_TEST_TMPDIR/repo" home="$BATS_TEST_TMPDIR/home" d="$BATS_TEST_TMPDIR/home/.local/state/app-configs/test-runs"
-    mkdir -p "$fake/ops" "$fake/tests/bash" "$fake/tests/lib" "$fake/ops/projects/logging/test" "$home"
+    mkdir -p "$fake/ops" "$fake/tests/bash" "$fake/tests/lib" "$home"
     cp "$REPO_ROOT"/ops/{run-bats.sh,check-bats-timings.py,summarize-bats.py,test-runs.py} "$fake/ops/"
     cp "$REPO_ROOT"/tests/lib/*.{sh,bash} "$fake/tests/lib/"
     cp "$REPO_ROOT/tests/bash-suite-baseline.tsv" "$fake/tests/"; : >"$fake/tests/bash-timing-exceptions.tsv"
     printf '%s\n' '@test "one" { true; }' >"$fake/tests/bash/a.bats"
-    printf '%s\n' '@test "two" { echo shown; false; }' >"$fake/ops/projects/logging/test/b.bats"
+    printf '%s\n' '@test "two" { echo shown; false; }' >"$fake/tests/bash/b.bats"
 }
 
 @test "run-bats: a whole run and a run of one file -> both saved, only the whole one counts as complete" {

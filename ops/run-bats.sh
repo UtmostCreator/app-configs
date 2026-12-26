@@ -185,10 +185,8 @@ chmod 700 "$XDG_RUNTIME_DIR" "$TMUX_TMPDIR"
 printf '[user]\n\tname = bats\n\temail = bats@example.invalid\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n' \
     >"$HOME/.gitconfig"
 
-# The log-workspace suite lives next to its scripts; run
-# them too, or they silently stop being exercised. This is the one list of test
-# roots: parallel mode below expands tests/bash from it.
-roots=(tests/bash ops/projects/logging/test)
+# The one list of test roots: parallel mode below expands tests/bash from it.
+roots=(tests/bash)
 args=()
 files=("${roots[@]}")
 

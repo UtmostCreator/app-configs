@@ -5,7 +5,7 @@
 */ -}}
 # Dev workspace launcher commands (ws, ws-restart, ws-verify, ...).
 # See ~/.ws.zsh for what each one does.
-set -q WS_PROJECTS_DIR; or set -gx WS_PROJECTS_DIR {{ joinPath .chezmoi.sourceDir ".." "ops" "projects" | quote }}
+set -q WS_PROJECTS_DIR; or set -gx WS_PROJECTS_DIR {{ joinPath .chezmoi.sourceDir ".." ".." "multi-repo-setup" | quote }}
 
 function ws
     bash "$WS_PROJECTS_DIR/tmux/master.sh" $argv

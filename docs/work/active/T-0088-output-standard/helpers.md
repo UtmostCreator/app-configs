@@ -20,7 +20,7 @@ Evidence was read on 2026-12-22, with other sessions editing the tree. Paths are
 Unless a row says otherwise, the reader is the owner, right after running the command.
 Labels: **real** = run here with fixture input; **from source** = reconstructed.
 
-Short paths: `P/` = `ops/projects/`, `N/` = `nix/modules/home/scripts/`, `B/x` = `home/dot_local/bin/` plus `executable_x`, `T/` = `tests/bash/`.
+Short paths: `P/` = the former `ops/projects/`, now the repository multi-repo-setup, `N/` = `nix/modules/home/scripts/`, `B/x` = `home/dot_local/bin/` plus `executable_x`, `T/` = `tests/bash/`.
 
 ## Totals
 - 28 inventory rows below, covering all named families. Trivially similar outputs share a row.

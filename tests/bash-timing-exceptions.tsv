@@ -75,15 +75,6 @@ install-selection.bats	F2: the prompt path works with mapfile and readarray disa
 install-selection.bats	N6: the Selection line shows the profile of single-quoted and empty files	Exercises the installer and selection preview with isolated command fixtures.
 install-selection.bats	S1: the macOS present-state row counts the input casks against brew	Exercises the installer and selection preview with isolated command fixtures.
 install-selection.bats	prompts go to stderr and the preview to stdout	Exercises the installer and selection preview with isolated command fixtures.
-log-workspace.bats	a configuration fingerprint change replaces the session	Exercises real tmux sessions and viewer process startup or cleanup.
-log-workspace.bats	a dead viewer is repaired without rebuilding a matching session	Exercises real tmux sessions and viewer process startup or cleanup.
-log-workspace.bats	a structurally altered session is transactionally restored	Exercises real tmux sessions and viewer process startup or cleanup.
-log-workspace.bats	healthy sessions use direct attach and in-tmux switch targets	Exercises real tmux sessions and viewer process startup or cleanup.
-log-workspace.bats	literal glob arguments discover the next dated Integration file	Exercises real tmux sessions and viewer process startup or cleanup.
-log-workspace.bats	older lnav selects the clearly labelled less fallback	Exercises real tmux sessions and viewer process startup or cleanup.
-log-workspace.bats	paths with spaces quotes dollars and shell metacharacters stay data	Exercises real tmux sessions and viewer process startup or cleanup.
-log-workspace.bats	rebuild is transactional and a failed candidate preserves the old session	Exercises real tmux sessions and viewer process startup or cleanup.
-log-workspace.bats	stopping a fallback session also ends a tail that ignores hangups	Exercises real tmux sessions and viewer process startup or cleanup.
 managed-writers.bats	seeded: a write guarded by chezmoi_managed is accepted	Scans tested writer patterns across the repository or seeded copies.
 managed-writers.bats	seeded: a write through a variable and sed -i on a managed file are caught	Scans tested writer patterns across the repository or seeded copies.
 managed-writers.bats	seeded: an unguarded append to ~/.zshrc is caught	Scans tested writer patterns across the repository or seeded copies.
@@ -174,7 +165,6 @@ system-setup.bats	no host file: apply keeps tailscale and stability that the mod
 system-setup.bats	stability apply: the copy is written, imported once, enabled and recorded in the backup manifest	Exercises multiple system setup and activation paths against isolated command fixtures.
 system-setup.bats	stability: zram is opt-in (DESKTOP_STABILITY_ZRAM=1), and toggling it regenerates	Exercises multiple system setup and activation paths against isolated command fixtures.
 system-setup.bats	tailscale apply: ENABLE_TAILSCALE=0 drops the entry from the managed module and keeps linger	Exercises multiple system setup and activation paths against isolated command fixtures.
-unit-suites.bats	health runner Python tests pass (ops/projects/health/test_health.py)	Runs the complete health Python unit suite through Bats.
 update-all-apply-steps.bats	--allow-dirty commits only the lock and leaves other changes alone	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	sys-update: a file of yours that you named is replaced, and only that one with --force	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply-steps.bats	Brave metadata failure stops before configuration is applied	Exercises an updater transaction with a writable repository and isolated tools.

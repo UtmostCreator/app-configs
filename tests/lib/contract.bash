@@ -44,9 +44,6 @@ entry_scripts() {
                  "$root"/home/dot_ws.zsh.tmpl; do
             [ -f "$f" ] || continue
             sed -E \
-                -e 's#\$\{?(WS_PROJECTS_DIR)\}?#ops/projects#g' \
-                -e 's#\$\{?(WS_LOGGING_DIR)\}?#ops/projects/logging#g' \
-                -e 's#\$\{?(WS_HEALTH_DIR)\}?#ops/projects/health#g' \
                 -e 's#\$\{?(DOTFILES_DIR|dots)\}?/##g' "$f" |
                 grep -oE '(^|[^A-Za-z0-9_./-])(ops|scripts)/[A-Za-z0-9_./-]+\.sh' |
                 grep -oE '(ops|scripts)/[A-Za-z0-9_./-]+\.sh' ||

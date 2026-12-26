@@ -31,7 +31,7 @@ setup() {
 hm_switch_users() {
     local root="$1" f
     while IFS= read -r -d '' f; do
-        case "$f" in ops/lib/hm-switch.sh | ops/history-report.py | ops/projects/logging/test/*) continue ;; esac
+        case "$f" in ops/lib/hm-switch.sh | ops/history-report.py) continue ;; esac
         grep -nE 'home-manager switch' "$root/$f" |
             grep -vE '^[0-9]+:[[:space:]]*(#|//)' |
             grep -vE "(fail|warn|log|echo|printf|ui_[a-z]+|note|description|--description|run:|hint=)[ (=\"'].*home-manager switch" |
@@ -87,7 +87,7 @@ selection_sites() {
     local root="$1" f n text stripped
     while IFS= read -r -d '' f; do
         case "$f" in
-            ops/validate-config.sh | ops/flake-check.sh | ops/ci.sh | ops/ci-local.sh | ops/test-guests.sh | ops/vicinae-extension.sh | ops/projects/*) continue ;;
+            ops/validate-config.sh | ops/flake-check.sh | ops/ci.sh | ops/ci-local.sh | ops/test-guests.sh | ops/vicinae-extension.sh) continue ;;
         esac
         while IFS= read -r line; do
             n="${line%%:*}"; text="${line#*:}"

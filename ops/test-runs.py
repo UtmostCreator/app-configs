@@ -101,7 +101,7 @@ def load(folder):
 def discover(repo):
     """{(file, title): component}, and the number of slow tests without a limit."""
     tests = {}
-    for path in sorted(repo.glob("tests/bash/*.bats")) + sorted(repo.glob("ops/projects/logging/test/*.bats")):
+    for path in sorted(repo.glob("tests/bash/*.bats")):
         text = path.read_text(encoding="utf-8")
         tag = re.search(r"^# bats file_tags=.*?component:([\w-]+)", text, re.M)
         for quote, title in TITLE.findall(text):

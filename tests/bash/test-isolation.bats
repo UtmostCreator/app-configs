@@ -81,7 +81,7 @@ linux() { [ "$(uname -s)" = Linux ] || skip "Linux only: the macOS sandbox stops
 # the runner makes a second box inside this one. $1: the body of its only test.
 outside() {
     COPY="$BATS_TEST_TMPDIR/copy"
-    mkdir -p "$COPY/tests/bash" "$COPY/tests/lib" "$COPY/ops/projects/logging/test"
+    mkdir -p "$COPY/tests/bash" "$COPY/tests/lib" "$COPY/ops"
     cp "$REPO_ROOT"/ops/{run-bats.sh,check-bats-timings.py,summarize-bats.py,test-runs.py} "$COPY/ops/"
     cp "$REPO_ROOT/tests/lib/isolation.sh" "$COPY/tests/lib/"
     cp "$REPO_ROOT/tests/bash/setup_suite.bash" "$COPY/tests/bash/"

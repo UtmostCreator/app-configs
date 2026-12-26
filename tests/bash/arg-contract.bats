@@ -43,20 +43,11 @@ declare -gA WAIVE_HELP=(
     [home/dot_local/bin/executable_wsl-open]="justified: positional path/URL only"
     [home/dot_local/bin/executable_qmd]="justified: passes every argument to QMD, which is not in the sandbox; tests/bash/qmd-gpu.bats covers it"
     [ops/ci-local.sh]="justified: arguments are the command to run inside the clean env"
-    # --- finding: no help handling
-    [ops/projects/github/sync-main.sh]="finding: --help exits 1"
-    [ops/projects/health/dashboard.sh]="finding: --help starts the dashboard loop"
-    [ops/projects/health/verify-workspace.sh]="finding: --help runs the verification"
-    [ops/projects/logging/watch/watch.sh]="finding: --help exits 1"
-    [ops/projects/repo-checks.sh]="finding: --help exits 1"
-    [ops/projects/workspace/stack/start.sh]="finding: --help exits 1"
 )
 declare -gA WAIVE_FLAG=(
     [home/dot_local/bin/executable_qmd]="justified: passes every argument to QMD, which is not in the sandbox; tests/bash/qmd-gpu.bats covers it"
     [home/dot_local/bin/executable_conns]="justified: positional N only; pipes into the sibling topn helper, which is not on the sandbox PATH"
     [ops/ci-local.sh]="justified: arguments are the command to run inside the clean env"
-    [ops/projects/health/dashboard.sh]="finding: unknown flag starts the dashboard loop"
-    [ops/projects/health/verify-workspace.sh]="finding: unknown flag runs the verification"
 )
 
 # -- Sandbox -----------------------------------------------------------------
@@ -142,7 +133,6 @@ violations() {
     local want
     for want in ops/update-all.sh ops/install.sh ops/cleanup.sh ops/doctor.sh \
         ops/readiness.sh ops/system-setup.sh ops/vicinae-extension.sh \
-        ops/projects/tmux/master.sh ops/projects/workspace/stop.sh \
         home/dot_local/bin/executable_killport home/dot_local/bin/executable_rgc; do
         grep -qxF "$want" <<<"$output" || { echo "not discovered: $want"; return 1; }
     done

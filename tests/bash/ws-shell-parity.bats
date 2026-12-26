@@ -49,11 +49,6 @@ fish_targets() {
     run diff <(zsh_targets) <(fish_targets)
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [ "$(zsh_targets | wc -l)" -ge 15 ]
-    local name script
-    while IFS=$'\t' read -r name script; do
-        script="${script/\$WS_PROJECTS_DIR/$REPO_ROOT/ops/projects}"
-        [ -f "$script" ] || { echo "$name: missing $script"; return 1; }
-    done < <(zsh_targets)
 }
 
 @test "rendered fish file parses and defines ws functions" {
@@ -87,4 +82,15 @@ fish_targets() {
     mkdir "$BATS_TEST_TMPDIR/only-fish"; ln -s "$(command -v fish)" "$BATS_TEST_TMPDIR/only-fish/fish"
     run -127 env PATH="$BATS_TEST_TMPDIR/only-fish" fish --no-config -c "source $rendered; log-errors x.log"
     [[ "$output" == *"restsift"* ]]
+}
+
+@test "the project list for multi-repo-setup keeps your order, and leaves private values out of the file" {
+    # The file is readable for every user of the computer.
+    local out="$BATS_TEST_TMPDIR/config.yaml"; : >"$BATS_TEST_TMPDIR/c.toml"
+    chezmoi execute-template --config "$BATS_TEST_TMPDIR/c.toml" --source "$REPO_ROOT/home" \
+        --override-data '{"project_order":["b","a"],"projects":{"a":{"dir":"~/a"},"b":{"dir":"~/b"}},"name":"Private Name","email":"private@example.test","signingKey":"PRIVATEKEY"}' \
+        --file "$REPO_ROOT/home/dot_config/projects/config.yaml.tmpl" >"$out"
+    [ "$(yq -r '.project_order | join(" ")' "$out")" = "b a" ]
+    [ "$(yq -r '.projects.b.dir' "$out")" = "~/b" ]
+    run ! grep -i private "$out"
 }

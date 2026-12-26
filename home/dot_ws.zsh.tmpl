@@ -2,9 +2,10 @@
 #
 # Type `ws` to open the tmux dev workspace: panes are created, repos are
 # checked and updated, services start, logs are captured, and verification runs
-# before the git workflow. Scripts live in ops/projects/ of the app-configs repo.
+# before the git workflow. Scripts live in the repository
+# multi-repo-setup, in the folder next to app-configs, or in WS_PROJECTS_DIR.
 #
-#   ws                  open the full tmux workspace (ops/projects/tmux/master.sh)
+#   ws                  open the full tmux workspace (tmux/master.sh)
 #   ws-restart          stop the workspace, refresh repo state, open it again
 #   ws-stop             stop the tmux workspace
 #   ws-verify           verify tmux, Herd, Redis, backend, integration, frontend, logs
@@ -21,7 +22,7 @@
 #   log-errors          error report over log files (restsift: res log-errors)
 #   kill-logs           stop log capture/watch processes
 
-WS_PROJECTS_DIR="${WS_PROJECTS_DIR:-{{ joinPath .chezmoi.sourceDir ".." "ops" "projects" }}}"
+WS_PROJECTS_DIR="${WS_PROJECTS_DIR:-{{ joinPath .chezmoi.sourceDir ".." ".." "multi-repo-setup" }}}"
 WS_LOGGING_DIR="$WS_PROJECTS_DIR/logging"
 WS_HEALTH_DIR="$WS_PROJECTS_DIR/health"
 

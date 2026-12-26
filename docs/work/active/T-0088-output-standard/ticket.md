@@ -87,7 +87,7 @@ A check that breaks no longer reads as "all fine".
 | `sys-update`, mise | "no missing tools" when `mise ls` failed | "not checked" |
 | `sys-update`, failed `chezmoi apply` | "retry with --force", without saying that it overwrites edits | Says that not all dotfiles were applied, and how to see the difference |
 | `sys-update`, clean-up | "caches pruned, store optimised", also when those steps were skipped | Only what the clean-up reported |
-| `ops/audit.sh`, `ops/projects/repo-checks.sh` | "clean" when `git status` failed | "not checked" |
+| `ops/audit.sh`, `repo-checks.sh` (now in multi-repo-setup) | "clean" when `git status` failed | "not checked" |
 | `sync:dry-run` | "nothing to install" only when mise failed; an unknown host ended as a success | Counts every part that was not previewed, and fails |
 | `ops/vscode-extensions.sh` | Took every extension as missing when the list failed | Stops; nothing is installed |
 | `sys-cleanup` | "generations: 0" when the count failed | "not counted" |

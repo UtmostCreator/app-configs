@@ -40,9 +40,6 @@ import sys
 TEMPLATE_VARS = {
     "DOTFILES_DIR": "",
     "dots": "",
-    "WS_PROJECTS_DIR": "ops/projects",
-    "WS_LOGGING_DIR": "ops/projects/logging",
-    "WS_HEALTH_DIR": "ops/projects/health",
 }
 BASH_SRC = re.compile(r'\$\(cd "\$\(dirname "\$\{BASH_SOURCE\[0\]\}"\)((?:/\.\.)*)" && pwd\)')
 DEF = re.compile(r'^\s*(?:readonly\s+|export\s+)?([A-Za-z_][A-Za-z0-9_]*)=')

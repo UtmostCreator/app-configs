@@ -46,7 +46,7 @@ def check_documents():
     # The root README has no block: GitHub shows it as a table above the title.
     roots = [
         "SECURITY.md", "repo-docs", "reference", "scripts/ai",
-        "ops/dev-stack/docs", "ops/projects/logging/README.md",
+        "ops/dev-stack/docs",
         "home/dot_config/browser/tampermonkey/README.md",
     ]
     # The guidance kit under docs/ai has its own provider-managed file format.

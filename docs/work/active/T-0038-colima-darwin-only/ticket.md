@@ -34,7 +34,7 @@ prove whether compose ships with the Nix `docker` package.
 
 ## Findings (review claims, unverified until reproduced: reproduce first; reject false positives with evidence)
 - VERIFIED: `dev.nix:83` lists `colima` for every host;
-  `ops/projects/workspace/config.sh:76-90` uses the running daemon on non-Darwin;
+  `workspace/config.sh:76-90` (now in multi-repo-setup) uses the running daemon on non-Darwin;
   `docs/platforms/wsl/setup.md:109` says not to run Colima in WSL.
 - VERIFIED: `home/dot_colima/default/colima.yaml` deploys on all hosts;
   `.chezmoiignore` has no `.colima` entry.

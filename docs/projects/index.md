@@ -22,7 +22,7 @@ This repository keeps three things for it:
 | Here | What it does |
 | --- | --- |
 | `home/dot_ws.zsh.tmpl` and `home/dot_config/fish/conf.d/ws.fish.tmpl` | The `ws` and `log-workspace` commands in zsh and fish |
-| `mise run projects:*` | The same names as before: `ssh`, `repo`, `health`, `sync-main`, `pr-watch` |
+| `mise run projects:ssh` and the rest | The same names as before, each after `projects:`: `ssh`, `repo`, `health`, `sync-main`, `pr-watch` |
 | `home/projects.yaml.example` | The list of your projects; the real one stays out of Git |
 
 ## Set it up on a computer

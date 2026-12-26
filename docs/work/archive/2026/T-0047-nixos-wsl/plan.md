@@ -162,7 +162,7 @@ flowchart TD
     - `ops/validate-config.sh`: ASCII check for ops/windows, and its line-5 header.
     - No new doc-contracts rule. Extend tests/lib/find-missing-paths.py and tests/bash/path-contract.bats if anything is missing (no duplicate check).
     - `ops/wsl-check.sh` Docker TODO text; `tests/bash/wsl-check.bats`.
-    - `ws_ensure_docker` error text in `ops/projects/workspace/config.sh`: it recommended Docker Desktop's WSL integration; it now points at the sys-setup Docker path (AC-DOCKER-MSG).
+    - `ws_ensure_docker` error text in `workspace/config.sh` (since 2026-12-26 in multi-repo-setup): it recommended Docker Desktop's WSL integration; it now points at the sys-setup Docker path (AC-DOCKER-MSG).
     - Docs:
       - `docs/platforms/wsl/setup.md`: runbook rewrite for NixOS-WSL, one Mermaid, R1/R2, rollback (`nixos-rebuild switch --rollback`; `wsl --import` from the before-setup export); the no-linger note (Tailscale off, so no linger: user timers and CBM run only while a WSL session is open); the nix-channel note (`nix-channel --update` floats WSL nixpkgs, same model as the desktop). Keep: Docker section (`sudo ENABLE_DOCKER=1 sys-setup --apply`; the message currently points at the Docker section of `docs/platforms/wsl/windows-and-wsl.md` until setup.md is rewritten and `ws_ensure_docker` is repointed); "SSH key before nvim" (`followups.md:19`); macOS-differences table (`README.md:144`, `docs/index.md:26`).
       - `docs/platforms/wsl/windows-and-wsl.md`: Windows-side items.

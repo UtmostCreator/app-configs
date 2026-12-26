@@ -4,7 +4,7 @@ documentation:
   id: DOC-0100
   kind: guide
   status: active
-  summary: "Use repository statistics and the optional Codex status line"
+  summary: "Use the optional Codex status line"
   review:
     approval_ref: unknown
     summary_by: agent
@@ -12,20 +12,8 @@ documentation:
 
 # AI Scripts
 
-This directory holds the scripts listed below. Earlier revisions of this README described
-a larger wrapper suite (`ai-search.sh`, `preview-file.sh`, `pack-context.sh`,
-and others); none of those exist in this repository.
-
-| Script          | Purpose                                                        | Run directly? |
-| --------------- | -------------------------------------------------------------- | ------------- |
-| `repo-stats.sh` | Per-file and per-directory line and size metrics (via `scc`)   | Yes           |
-
-```bash
-bash scripts/ai/repo-stats.sh [root] [options]   # --help lists the options
-```
-
-It needs Bash 4+, `scc` and `jq`, honours `.repomixignore`, `.ignore` and
-`.gitignore`, writes only to stdout, and is read-only.
+For the shape of a repository use
+`restsift repo stats --summary --extensions`; for lines per file, `scc --by-file .`
 
 ## Codex status line (opt-in)
 

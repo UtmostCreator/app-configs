@@ -264,11 +264,20 @@ Reopened again on 2026-12-25, for `sys-install`, `sys-update`, its rollback, `mi
 
 A second agent found the last five, and the two edits during `sys-setup` above. It then checked the repairs three times and found faults in them twice; those are repaired too, each with a test that failed first.
 
-Open, for the owner:
+Decided by the owner on 2026-12-26:
 
-- Is adding our block to `~/.ssh/config`, or our line to `configuration.nix`, part of an ordinary install? It adds lines and changes none of yours.
-- `mimeapps.list`: our default programs win over yours. A copy is kept.
-- A first `sys-setup` with the new version stops at the old `app-configs-extra.nix` until it is named. `ops/windows/bootstrap.ps1` cannot name it, so on an older WSL2 install that step stops.
+- `~/.ssh/config`: "Approve adding one identifiable, idempotent managed block or include. Preserve all existing user-authored content. Verify that include ordering does not unexpectedly change existing SSH behaviour." The block stands at the end, so each value of yours wins; a test compares the answers of the real `ssh` before and after. A file with `Include`, `Match final` or an `IgnoreUnknown` line that would make another `ssh` refuse the block is left alone, with a message.
+- `configuration.nix`: "Approve adding a managed import, provided existing configuration is preserved and the effective configuration is checked. Repeated execution must not duplicate imports." This is how `sys-setup` works already: it asks Nix whether the import is loaded, builds before it activates, and a second run changes nothing (test guest `system`).
+- `mimeapps.list`: "Preserve existing user preferences. Repository defaults should apply only where no preference exists, unless explicitly authorised to replace one." Our defaults used to win. Now yours do, also after an update.
+- Windows setup: "Approve preparing the decision record and implementation. The Windows wrapper must forward explicitly authorised replacement paths rather than automatically approve all replacements." Done as `-Replace`; the record is [ADR-0095](../../../architecture/decisions/0095-windows-setup-named-replacements.md), not accepted yet.
+- Test box: "A marker or environment variable alone must never be sufficient proof that execution is isolated." The marker could be forged: a sandbox that anybody can make was taken for the box. The runner now asks the kernel ([test box](../../../shared/overview/test-box.md)).
+
+Open:
+
+- A dotfile in the way counts as yours unless this repository is known to have written it. Each apply now saves the names (`dotfiles.list` beside the install record). A computer without the list, such as one that was set up before, asks once for each dotfile that the update changes. An earlier version trusted an older record; three reviews in a row found text of a user that could then be lost.
+- It can ask without need: after a first apply that stopped halfway, after a `chezmoi apply` by hand, and when only the repository changed a value in a merged file (Claude, VS Code, qmd). Nothing is lost then: name the file with `--replace`.
+- `tests/bash/memory-pressure-monitor.bats`, "loaded and kernel slice limits", can fail on an overloaded computer: the monitor waits 0.5 s for a service and then says "unknown", as it should. Seen once on 2026-12-26.
+- `ops/projects/github/sync-main.sh` reads a failed `git status` as "no changes". Git itself still refuses a merge that would overwrite one.
 - [ ] seen on macOS and on WSL2
 
 ## Not verified

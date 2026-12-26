@@ -45,7 +45,7 @@ Status: trial (owner decision 2026-11-16: fish was selected for testing purposes
 - zsh config is `home/dot_zshrc.tmpl`. Oh My Zsh is optional: the repo does not install it and the template sources it only if present. zsh-autosuggestions and zsh-syntax-highlighting come from Nix (`nix/modules/home/shell-packages.nix`) and are sourced by the template (on macOS the template sources zsh-syntax-highlighting from Homebrew).
 - Starship, zoxide, fzf and Atuin are initialised in both `home/dot_config/fish/config.fish.tmpl` and `home/dot_zshrc.tmpl`; the Starship config is shared.
 - `ops/readiness.sh` (NixOS block) reports "login shell is fish" when the account's shell contains `fish`; otherwise it notes the shell and points to `sudo sys-setup --apply`.
-- Tests that assume fish: `tests/bash/fish-completion.bats`, `fish-ctrl-c.bats`, `wsl-open.bats` (fish block), the fish cases in `shell-os-parity.bats`, `ws-shell-parity.bats` (skips if fish is absent), and fish/zsh cases in `ssh-agent-setup.bats` and `ssh-agent-loader.bats`. zsh is covered by the zsh cases in `shell-os-parity.bats` (skip if zsh is unavailable), `cli-abbr.bats` (fish/zsh abbreviations must match) and the zsh side of `ws-shell-parity.bats`.
+- Tests that assume fish: `tests/bash/fish-completion.bats`, `fish-ctrl-c.bats`, `wsl-open.bats` (fish block), the fish cases in `shell-os-parity.bats` (skips if fish is absent), and fish/zsh cases in `ssh-agent-setup.bats` and `ssh-agent-loader.bats`. zsh is covered by the zsh cases in `shell-os-parity.bats` (skip if zsh is unavailable), `cli-abbr.bats` (fish/zsh abbreviations must match) and the zsh side of `ws-shell-parity.bats`.
 - Known zsh gap: zsh does not set `BROWSER=wsl-open` or define `open` on WSL2; fish does. Tracked as open ticket `docs/work/active/T-0036-wsl-open-zsh-bash/ticket.md`.
 
 ## Options and comparison
@@ -80,7 +80,7 @@ bash as the primary interactive shell (kept as fallback only); Nushell, Xonsh an
 - `home/dot_zshrc.tmpl` already exists. Mark this ADR superseded.
 
 ## Verification
-- Existing shell suites stay green: `fish-completion`, `fish-ctrl-c`, `shell-os-parity`, `ws-shell-parity`, `wsl-open`, `cli-abbr`.
+- Existing shell suites stay green: `fish-completion`, `fish-ctrl-c`, `shell-os-parity`, `wsl-open`, `cli-abbr`.
 - A fresh NixOS install set up by `ops/system-setup.sh` has a fish login shell (`sys-readiness` reports it); on other Linux/WSL, bash execs fish; on macOS the login shell stays zsh. The Starship prompt and Atuin history work in fish. NixOS-WSL was checked on a real PC on 2026-11-16: `$SHELL` is the wrapped fish and `fish -ic true` exits 0 ([final run](../../work/archive/2026/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md)). Other fresh machines: `unknown`.
 
 ## Open decisions

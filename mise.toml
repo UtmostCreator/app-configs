@@ -319,33 +319,6 @@ echo "Binaries (px, phoenix-cli, pxi) are available via mise shims on next shell
 echo "or run them directly under $HOME/.local/share/mise/shims/."
 """
 
-# ─── Project orchestrator (opt-in) ──────────────────────────────────────────
-# Per-host project list lives in home/.chezmoidata/projects.yaml (gitignored).
-# Render it into ~/.config/projects/config.yaml via `chezmoi apply` (or
-# `mise run sync:apply`). Then any of these tasks just work. The tmux
-# scripts are in the repository multi-repo-setup, next to this one. The tmux
-# workspace itself is `ws` and the other `ws-*` shell commands.
-
-[tasks."projects:ssh"]
-description = "Open one tmux pane per SSH host listed in projects.yaml"
-run = 'bash "${WS_PROJECTS_DIR:-../multi-repo-setup}/tmux/ssh.sh"'
-
-[tasks."projects:repo"]
-description = "Run repo-checks for one project (usage: mise run projects:repo -- <project-id>)"
-run = 'bash "${WS_PROJECTS_DIR:-../multi-repo-setup}/repo-checks.sh"'
-
-[tasks."projects:health"]
-description = "Run every health check of multi-repo-setup and pretty-print"
-run = 'bash "${WS_PROJECTS_DIR:-../multi-repo-setup}/health/run.sh"'
-
-[tasks."projects:sync-main"]
-description = "Fetch + fast-forward 'main' on every project (or one: -- <project-id>)"
-run = 'bash "${WS_PROJECTS_DIR:-../multi-repo-setup}/github/sync-main.sh"'
-
-[tasks."projects:pr-watch"]
-description = "Poll GitHub for PR transitions on tracked repos (--once for single poll)"
-run = 'bash "${WS_PROJECTS_DIR:-../multi-repo-setup}/github/pr-watch.sh"'
-
 # ─── Audit (turns manual bug-hunting into repeatable checks) ────────────────
 
 [tasks.audit]

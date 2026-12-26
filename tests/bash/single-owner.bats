@@ -12,8 +12,7 @@
 #      own copy.
 # 3. Check APPLY_SCRIPTS for guard references. Check host commands for local
 # selection arguments, excluding validators, CI and documented hints.
-#   4. fish and zsh twins: see tests/bash/ws-shell-parity.bats (ws-* names and
-#      the script each one runs) and tests/bash/cli-abbr.bats (shortcuts).
+#   4. fish and zsh twins: see tests/bash/cli-abbr.bats (shortcuts).
 #
 # Each seeded test copies the repository, re-introduces the duplicate and
 # asserts the check fails.
@@ -279,8 +278,6 @@ unguarded_apply_scripts() {
 # -- 4. fish/zsh twins ---------------------------------------------------------
 
 @test "the shell-twin parity tests exist and still cover names and targets" {
-    grep -q 'fish defines every ws command zsh defines' "$REPO_ROOT/tests/bash/ws-shell-parity.bats"
-    grep -q 'each ws command runs the same script in fish and zsh' "$REPO_ROOT/tests/bash/ws-shell-parity.bats"
     grep -q 'zsh offers the same shortcuts as fish' "$REPO_ROOT/tests/bash/cli-abbr.bats"
 }
 

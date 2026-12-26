@@ -30,6 +30,6 @@ not by hand. RestSift runs the extra checks in `mise run audit:deep`.
 
 ## Work that crosses repositories
 
-- The tasks in `mise.toml` whose names start with `projects:` work on other repositories. Their list is in `home/.chezmoidata/projects.yaml`, which Git ignores.
+- The scripts for several repositories are in multi-repo-setup; Nix installs a fixed version. Your list of projects is in `home/.chezmoidata/projects.yaml`, which stays out of Git.
 - Ask the owner before you read or change another repository. Access to this one does not include it.
 - This repository is public: do not write names, paths or details of private projects here.

@@ -29,8 +29,7 @@ mise_run_blocks() {
 # Scripts reachable from an entry point, relative to ROOT, one per line.
 # Entry points: `run =` blocks in mise.toml, the helpers shipped in
 # home/dot_local/bin (plain files), the ops script each templated wrapper
-# (sys-*.tmpl, vicinae-ext.tmpl) execs, and the scripts fish functions and zsh
-# aliases call. ops/lib/* are sourced libraries, not entry points.
+# (sys-*.tmpl, vicinae-ext.tmpl) execs, and the scripts fish functions call. ops/lib/* are sourced libraries, not entry points.
 entry_scripts() {
     local root="$1" f
     {
@@ -40,8 +39,7 @@ entry_scripts() {
         (cd "$root" && ls home/dot_local/bin/executable_* 2>/dev/null) | grep -v '\.tmpl$'
         for f in "$root"/home/dot_local/bin/executable_*.tmpl \
                  "$root"/home/dot_config/fish/conf.d/*.tmpl \
-                 "$root"/home/dot_config/fish/conf.d/*.fish \
-                 "$root"/home/dot_ws.zsh.tmpl; do
+                 "$root"/home/dot_config/fish/conf.d/*.fish; do
             [ -f "$f" ] || continue
             sed -E \
                 -e 's#\$\{?(DOTFILES_DIR|dots)\}?/##g' "$f" |

@@ -211,6 +211,15 @@ in
   # directory is intentional: gremlins v0.6.0 defaultConfigPaths() joins
   # "gremlins","gremlins" under $XDG_CONFIG_HOME; internal/configuration/
   # configuration.go). A repo-level .gremlins.yaml still overrides it.
+  # The ws commands and scripts for several repositories. For a newer version, change rev and hash:
+  # nix flake prefetch github:utmostcreator/multi-repo-setup/REV
+  xdg.dataFile."multi-repo-setup".source = pkgs.fetchFromGitHub {
+    owner = "utmostcreator";
+    repo = "multi-repo-setup";
+    rev = "b3d27cb3bf9ce459100426a01daadfadba8c8fd4";
+    hash = "sha256-ThMur3LeBUrrTBA2GjCDwlTJVU1khxrRSwjTjB+qrZg=";
+  };
+
   xdg.configFile."gremlins/gremlins/.gremlins.yaml".text = ''
     unleash:
       workers: 8

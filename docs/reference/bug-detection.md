@@ -144,7 +144,7 @@ The Windows PowerShell suite (`tests/windows/bootstrap.tests.ps1`) runs in the
 | Method | Catches | Types | How |
 |--------|---------|-------|-----|
 | Golden byte-for-byte equivalence under several hash seeds | Output that depends on Python's per-process hash seed (`min()` over a set) | 11 | Run the tool with `PYTHONHASHSEED=0 1 2 3 ...` and `diff` the outputs before and after a change |
-| Behavioural parity suites | Platform leaks and fish/zsh drift: `tests/bash/shell-os-parity.bats`, `ws-shell-parity.bats`, `cli-abbr.bats` | 5, 10 | Run them after touching a template or alias |
+| Behavioural parity suites | Platform leaks and fish/zsh drift: `tests/bash/shell-os-parity.bats`, `cli-abbr.bats` | 5, 10 | Run them after touching a template or alias |
 | Stub and shim reproductions | A bug that needs an environment you do not have: a fake tmux server, a `nix` shim that writes a notice to stderr, a `getent` that is missing | 9, 12 | Put the shim first on `PATH`, reproduce, then turn it into a bats test |
 | Shell-history analysis, `mise run history:report` | Workflows that fail or repeat often, risky one-word aliases, defaults nobody uses | 6, 8 | Read `~/.local/state/history-report/report.md`; aggregates only |
 

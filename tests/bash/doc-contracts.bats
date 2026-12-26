@@ -18,8 +18,8 @@ named_tasks() {
 @test "every 'mise run <task>' named in docs, workflows and scripts is a real task" {
     tasks="$(sed -nE 's/^\[tasks\."?([^]"]+)"?\]$/\1/p' mise.toml | sort -u)"
     # Tickets and ADRs are dated records: they may still name a task that
-    # T-0089 (R3) removed. Every other missing name fails there too.
-    retired='^(update|cleanup:gc)$'
+    # T-0089 (R3) or the move to multi-repo-setup removed. Every other missing name fails there too.
+    retired='^(update|cleanup:gc|projects:(ssh|repo|health|sync-main|pr-watch))$'
     live="$(named_tasks ':!docs/work/**' ':!docs/architecture/decisions/**')"
     records="$(named_tasks 'docs/work/**' 'docs/architecture/decisions/**' | grep -vE "$retired")"
     missing=""

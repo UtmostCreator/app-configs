@@ -122,3 +122,41 @@ tags_problems() {
     for name in missing unknown two late; do [[ "$output" == *"$name.bats: component"* ]] || { echo "$name: $output"; return 1; }; done
     [[ "$output" != *"good.bats"* ]]
 }
+
+# masked_failures DIR: places where a script in ops/ can take a failed command for a good
+# answer. `if ! a | b` is also true when `a` fails, so "failed" looks like "not found"
+# (2026-12-25: a file of yours was then replaced without a question). And a check without
+# pipefail does not see that the first part of a pipe failed.
+masked_failures() {
+    python3 -I - "$1" <<'PY'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+checks = "ci ci-local flake-check lint-shell run-bats test-guests validate-config".split()
+for file in sorted(root.glob("ops/**/*.sh")):
+    text = re.sub(r"\[\[ .*? \]\]", lambda m: "x" + "\n" * m[0].count("\n"), file.read_text(), flags=re.S)
+    for number, line in enumerate(text.splitlines(), 1):
+        # Leave out strings, comments, substitutions and [[ ]], whose own | is not a pipe of this command.
+        code = re.sub(r"""'[^']*'|\$\([^()]*(\([^()]*\)[^()]*)*\)|"[^"]*"|(^|\s)#.*""", " x ", line)
+        if re.search(r"(^|[;&|({]|\b(if|elif|while|until|then|do))\s*!\s[^;&|]*(\|&?)(?!\|)", code):
+            print(f"{file.relative_to(root)}:{number}: a pipe after !")
+    if file.parent.name == "ops" and file.stem in checks and not re.search(r"^set -\w*o pipefail", text, re.M):
+        print(f"{file.relative_to(root)}: no pipefail")
+PY
+}
+
+@test "no pipe after ! in ops/, and pipefail in every validation script" {
+    run masked_failures "$BATS_TEST_DIRNAME/../.."
+    [ "$status" -eq 0 ]
+    [ -z "$output" ] || { printf 'store the output first, then look at it:\n%s\n' "$output"; return 1; }
+}
+
+@test "the masking check finds the planted mistakes, and leaves correct lines alone" {
+    mkdir -p "$BATS_TEST_TMPDIR/ops/lib"
+    printf '%s\n' 'set -euo pipefail' '! diff a b | grep -q "^<" || echo kept' 'if ! cat "$f" | grep -q x; then :; fi' \
+        'if ! out="$(a | b)"; then :; fi' 'if ! grep -q "a|b" f || ! c; then :; fi' '# ! a | b' 'if [[ $a == x ||' '  ! $a =~ ^(a|b)$ ]]; then :; fi' \
+        >"$BATS_TEST_TMPDIR/ops/lib/x.sh"
+    echo 'set -u' >"$BATS_TEST_TMPDIR/ops/ci.sh"
+    run masked_failures "$BATS_TEST_TMPDIR"
+    [ "$status" -eq 0 ]
+    [ "$output" = $'ops/ci.sh: no pipefail\nops/lib/x.sh:2: a pipe after !\nops/lib/x.sh:3: a pipe after !' ] || { echo "$output"; return 1; }
+}

@@ -921,6 +921,33 @@ Test-Case '10a step 9 order: sys-setup, restart sequence, chown' {
     Assert-Eq $ch.Count 1 'chown'
 }
 
+Test-Case '10a2 -Replace: exactly the files that you named go to the script that writes them' {
+    Initialize-Happy
+    Assert-Eq (Run-Boot @{ Replace = @('app-configs-docker.nix,~/.profile', '~/.config/git/config') }) 0 'exit'
+    Assert-Eq @(Find-Raw 'system-setup.sh --apply --replace=app-configs-docker.nix$').Count 1 'system-setup'
+    Assert-Eq @(Find-Raw 'exec bash ops/install.sh --replace=~/.profile --replace=~/.config/git/config$').Count 1 'install'
+    Reset-Stubs; Initialize-Happy
+    Assert-Eq (Run-Boot @{}) 0 'exit without -Replace'
+    Assert-Eq @(Find-Raw '--replace').Count 0 'nothing is replaced by itself'
+    Reset-Stubs; Initialize-Happy
+    Assert-Eq (Run-Boot @{ DryRun = $true; Replace = @('app-configs-docker.nix', '~/.profile') }) 0 'dry run'
+    Assert-Log 'step 9: would apply .*--replace=app-configs-docker.nix'
+    Assert-Log 'step 12: would run ops/install.sh --replace=~/.profile'
+}
+
+Test-Case '10a3 -Replace: a name that is no such file, or that bash would run -> 2, before any call' {
+    foreach ($bad in @('', '*', 'docker.nix', 'configuration.nix', 'app-configs-*.nix', '/etc/passwd', '~', '~/', '~/../x', '~/a/./b', '~/a b', '~/a;reboot', '~/$(reboot)', "~/a`n", '~/.profile,', 'app-configs-docker.nix --yes')) {
+        Reset-Stubs; Initialize-Happy
+        Assert-Eq (Run-Boot @{ Replace = @($bad) }) 2 "'$bad'"
+        Assert-Eq $script:Raw.Count 0 "no call for '$bad'"
+    }
+    foreach ($other in @(@{ ToolsOnly = $true }, @{ ClaudeStatusLine = $true }, @{ Export = 'a' }, @{ Report = 'a' })) {
+        Reset-Stubs; Initialize-Happy
+        $other['Replace'] = @('~/.profile')
+        Assert-Eq (Run-Boot $other) 2 'only in a full run'
+    }
+}
+
 Test-Case '10b step 9 restart sequence indices' {
     Initialize-Happy
     $script:W.User = 'nixos'
@@ -945,6 +972,7 @@ Test-Case '10d system-setup failing -> 1; no effect after setup -> 1' {
     Initialize-Happy
     $script:W.User = 'nixos'; $script:W.HasCfg = $false; $script:W.SysSetupCode = 4
     Assert-Eq (Run-Boot @{}) 1 'exit'
+    Assert-Log 'step 9: if the output above names a file of yours .*-Replace <that file name>'
     Assert-Eq @(Find-Raw 'sw/bin/chown -R').Count 0 'stopped'
     $script:W.SysSetupCode = 0; $script:W.SysSetupNoEffect = $true
     Assert-Eq (Run-Boot @{}) 1 'exit no effect'
@@ -981,6 +1009,7 @@ Test-Case '11 install.sh exit 7 -> 1 with "exited 7"' {
     $script:W.InstallCode = 7
     Assert-Eq (Run-Boot @{}) 1 'exit'
     Assert-Log 'ops/install.sh exited 7'
+    Assert-Log 'names files of yours in your home: .*-Replace <file>,<file>'
     Assert-Log 'on a re-run the one-time steps that finished \(download, import, report, export\) are skipped, and the idempotent steps 6 and 9 run again'
     Assert-Eq @(Find-Raw 'after-install').Count 0 'no after-install report'
 }

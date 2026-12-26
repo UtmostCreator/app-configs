@@ -137,6 +137,18 @@ winget install -e --id KeePassXCTeam.KeePassXC
 
 Keep the vault and any key file out of git; back them up with your encrypted backup.
 
+## A file of yours is in the way
+
+The setup stops and names it. Check the file and copy what you need. Then name it,
+and only it:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ops\windows\bootstrap.ps1 -Replace app-configs-docker.nix,~/.profile
+```
+
+Names without a folder are in `/etc/nixos`; paths with `~/` are in your NixOS home.
+Add `-DryRun` to see first what is passed on.
+
 ## What the bootstrap never changes (manual only)
 
 Scope: only a bounded bootstrap, see [project scope](../../architecture/project-scope.md). `ops/windows/bootstrap.ps1 -DryRun` writes nothing on Windows but may start the WSL distro and use a temp file inside it (see the script header).

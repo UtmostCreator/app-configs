@@ -10,7 +10,7 @@
 
   powershell -NoProfile -ExecutionPolicy Bypass -File ops\windows\bootstrap.ps1
       [-DryRun] [-EnableSystemRestore] [-Export <label>] [-Report <label>]
-      [-ToolsOnly] [-ClaudeStatusLine]
+      [-ToolsOnly] [-ClaudeStatusLine] [-Replace <file>[,<file>...]]
 
   Exit codes: 0 done; 1 failed; 2 bad arguments; 3 stopped for a human step
   (reboot, elevate or de-elevate, a missing precondition).
@@ -50,6 +50,13 @@
   writing, no Git for Windows bash, Git Bash home not equal to USERPROFILE, jq older
   than 1.7, an unreadable, non-UTF-8 or non-object settings.json, source agreements.
 
+  -Replace names files of yours inside NixOS that setup may replace (ADR-0095).
+  Without it setup stops at such a file and names it. Files in /etc/nixos go by
+  name to ops/system-setup.sh, files in your home by path to ops/install.sh:
+  -Replace app-configs-docker.nix,~/.profile. Letters, digits and . _ - / only;
+  for another name run ops/install.sh --replace=... inside NixOS. It works only in a
+  full run, and only for that run.
+
   Labels match ^[a-z0-9][a-z0-9-]{0,39}$. -Export cannot combine with -Report,
   and neither combines with -EnableSystemRestore. Stray positional arguments
   exit 2. A PowerShell binding error (for example -Export with no value) is
@@ -69,6 +76,7 @@ param(
     [string]$Report,
     [switch]$ToolsOnly,
     [switch]$ClaudeStatusLine,
+    [string[]]$Replace,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest
 )
 
@@ -1767,6 +1775,7 @@ function Invoke-BootstrapRun {
         [string]$Report,
         [switch]$ToolsOnly,
         [switch]$ClaudeStatusLine,
+        [string[]]$Replace,
         [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest
     )
     $script:LogLines = New-Object 'System.Collections.Generic.List[string]'
@@ -1793,6 +1802,25 @@ function Invoke-BootstrapRun {
     if ($ClaudeStatusLine -and ($ToolsOnly -or $hasExport -or $hasReport -or $EnableSystemRestore)) {
         Say 'error: -ClaudeStatusLine cannot be combined with -ToolsOnly, -Export, -Report or -EnableSystemRestore'
         return 2
+    }
+    # Each file that the user named, and nothing else, is passed on. The names go into a
+    # command line for bash, so only characters that mean nothing there are accepted.
+    $nixReplace = ''
+    $homeReplace = ''
+    if ($PSBoundParameters.ContainsKey('Replace')) {
+        if ($ToolsOnly -or $ClaudeStatusLine -or $hasExport -or $hasReport) {
+            Say 'error: -Replace works only in a full run, not with -ToolsOnly, -ClaudeStatusLine, -Export or -Report'
+            return 2
+        }
+        # powershell -File passes a,b as one text.
+        foreach ($name in ($Replace -join ',').Split(',')) {
+            if ($name -cmatch '\Aapp-configs-[a-z-]+\.nix\z') { $nixReplace += " --replace=$name" }
+            elseif ($name -cmatch '\A~(/[A-Za-z0-9_.-]+)+\z' -and $name -notmatch '/\.{1,2}(/|\z)') { $homeReplace += " --replace=$name" }
+            else {
+                Say "error: -Replace: '$name' is not a file that setup can replace; examples: app-configs-docker.nix or ~/.profile"
+                return 2
+            }
+        }
     }
     foreach ($pair in @(@('Export', $Export, $hasExport), @('Report', $Report, $hasReport))) {
         if ($pair[2] -and $pair[1] -cnotmatch '^[a-z0-9][a-z0-9-]{0,39}$') {
@@ -2125,11 +2153,12 @@ nix-shell -p git --run 'git -c safe.directory="`$DST" -C "`$DST" remote set-url 
     # step 9: the system layer is applied on every run (setup is idempotent and
     # rebuilds the system, so a new commit's system changes always take effect)
     if ($script:Dry) {
-        Say "step 9: would apply the system layer (system-setup.sh --apply as root, idempotent, rebuilds NixOS), restart the distro only if the default user is not $user or app-configs-wsl.nix is missing, and chown /home/$user if its owner is not $user"
+        Say "step 9: would apply the system layer (system-setup.sh --apply$nixReplace as root, idempotent, rebuilds NixOS), restart the distro only if the default user is not $user or app-configs-wsl.nix is missing, and chown /home/$user if its owner is not $user"
     } else {
         Start-Wait "step 9: applying the system layer (idempotent: system-setup.sh --apply as root, rebuilds NixOS; minutes, up to 30 or more on the first run)"
-        $s = Invoke-Wsl -User root -Passthrough -Arguments @("$Sw/env", "USER_NAME=$user", "$Sw/bash", '-lc', "exec bash $clone/ops/system-setup.sh --apply")
+        $s = Invoke-Wsl -User root -Passthrough -Arguments @("$Sw/env", "USER_NAME=$user", "$Sw/bash", '-lc', "exec bash $clone/ops/system-setup.sh --apply$nixReplace")
         if ($s.Code -ne 0) {
+            Say 'step 9: if the output above names a file of yours in /etc/nixos: check it and copy what you need; then run this script again with -Replace <that file name>'
             # ops/system-setup.sh exit codes: on the switch path 4 (units failed) and 2 (the activate
             # script failed after the profile moved) both mean "the new generation is at least partly
             # activated and the new /etc/nixos files are kept"; the script exits with that same code.
@@ -2193,13 +2222,14 @@ nix-shell -p git --run 'git -c safe.directory="`$DST" -C "`$DST" remote set-url 
 
     # step 12
     if ($script:Dry) {
-        Say "step 12: would run ops/install.sh as $user in $clone, then write the after-install reports"
+        Say "step 12: would run ops/install.sh$homeReplace as $user in $clone, then write the after-install reports"
         return 0
     }
     Start-Wait "step 12: running ops/install.sh as $user (20 minutes or more); it is interactive: answer the profile and selection prompts that appear (none if a selection is already saved); it can also stay silent for minutes, for example during home-manager switch, which is not a freeze"
-    $i = Invoke-Wsl -User $user -Cd $clone -Passthrough -Arguments @("$Sw/bash", '-lc', 'exec bash ops/install.sh')
+    $i = Invoke-Wsl -User $user -Cd $clone -Passthrough -Arguments @("$Sw/bash", '-lc', "exec bash ops/install.sh$homeReplace")
     if ($i.Code -ne 0) {
         Say "ops/install.sh exited $($i.Code)"
+        Say 'if the output above names files of yours in your home: check them and copy what you need; then run this script again with -Replace <file>,<file>'
         Say 'on a re-run the one-time steps that finished (download, import, report, export) are skipped, and the idempotent steps 6 and 9 run again; fix the cause, then run this script again'
         return 1
     }
@@ -2220,6 +2250,7 @@ function Invoke-Bootstrap {
         [string]$Report,
         [switch]$ToolsOnly,
         [switch]$ClaudeStatusLine,
+        [string[]]$Replace,
         [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest
     )
     $script:HooksWarning = $null

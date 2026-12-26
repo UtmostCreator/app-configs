@@ -790,7 +790,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     grep -qx "generation=$(readlink -f "$XDG_STATE_HOME/nix/profiles/home-manager")" "$rec"
     grep -qx 'selection_file=present' "$rec"
     grep -qx "selection_sha256=$(sha256sum <"$APP_CONFIGS_SELECTION_DIR/selection.toml" | cut -d' ' -f1)" "$rec"
-    [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = installed.meta ]
+    [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = $'dotfiles.list\ninstalled.meta' ]
 }
 
 @test "T-0043: a dry run writes no record" {
@@ -808,7 +808,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     inst --profile work
     [ "$status" -eq 3 ]
     # Only the mark that this repository wrote the dotfiles, for the next try.
-    [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = installed.meta.dotfiles ]
+    [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = dotfiles.list ]
 }
 
 @test "T-0043: a record that cannot be written warns and the install still succeeds" {

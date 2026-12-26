@@ -187,9 +187,10 @@ case "$tool \$*" in
                             ln -sfn "\${STUB_HM_OUT:-$BATS_TEST_TMPDIR/hm-out}" "\${STUB_PROFILE_DIR:-$HOME/.local/state/nix/profiles}/home-manager-2-link"
                             ln -sfn home-manager-2-link "\${STUB_PROFILE_DIR:-$HOME/.local/state/nix/profiles}/home-manager"
                           fi ;;
+  "chezmoi target-path"*) echo "\$HOME" ;;
   "chezmoi diff"*)        echo "diff --git a/.thing b/.thing" ;;
   # Known, and nothing to say.
-  "chezmoi verify"|"chezmoi "*source-path*|"chezmoi target-path"*|"chezmoi state "*|"nix profile "*|"nix eval "*|"nix config show "*|"nix store info "*) ;;
+  "chezmoi verify"|"chezmoi "*source-path*|"chezmoi state "*|"nix profile "*|"nix eval "*|"nix config show "*|"nix store info "*) ;;
   "mise ls "*|"mise upgrade"|"home-manager --version"|"lefthook "*) ;;
   # A misspelt or new call must not look like a success.
   *)                      echo "$tool: the fixture has no answer for: \$*" >&2; exit 97 ;;

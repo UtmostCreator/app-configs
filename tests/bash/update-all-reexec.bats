@@ -62,6 +62,29 @@ run_verified() {
   [ "$(commits)" -eq 2 ]
 }
 
+@test "S25a: only your own default or removal of Brave explains another browser" {
+  source <(sed -n '/^browser_yours() {/,/^}/p' "$REPO_ROOT/ops/update-all.sh")
+  local list="$HOME/.config/mimeapps.list" part value
+  mkdir -p "$HOME/.config"
+  while IFS='|' read -r part value; do
+    printf '[%s]\ntext/html=%s\n' "$part" "$value" >"$list"
+    browser_yours text/html || { echo "not yours: $part $value"; return 1; }
+  done <<'YOURS'
+Default Applications|firefox.desktop
+Default Applications|gone.desktop;brave-browser.desktop
+Removed Associations|other.desktop;brave-browser.desktop;
+YOURS
+  while IFS='|' read -r part value; do
+    printf '[%s]\ntext/html=%s\nx-text/html=firefox.desktop\n' "$part" "$value" >"$list"
+    if browser_yours text/html; then echo "called yours: $part $value"; return 1; fi
+  done <<'NOT'
+Added Associations|firefox.desktop
+Removed Associations|firefox.desktop
+Default Applications|brave-browser.desktop;firefox.desktop
+Default Applications|
+NOT
+}
+
 @test "S25b: an empty xdg-mime answer is advisory, not a failure" {
   export STUB_MIME_EMPTY=1
   run_verified

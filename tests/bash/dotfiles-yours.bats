@@ -119,6 +119,129 @@ conflicts() {
     [ "$output" = .commented.json ]
 }
 
+@test "the rule itself: a file that another repository wrote with chezmoi is yours, until this one has written here" {
+    mkdir "$BATS_TEST_TMPDIR/other"; echo other >"$BATS_TEST_TMPDIR/other/dot_file"
+    chezmoi --source="$BATS_TEST_TMPDIR/other" apply
+    echo repo >"$REPO/home/dot_file"
+    [ "$(conflicts)" = .file ]
+    apply y '--replace=~/.file'
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    # Ours now, but only this one: the next file of the other repository is still yours.
+    echo newer >"$REPO/home/dot_file"
+    [ -z "$(conflicts)" ]
+    echo other >"$BATS_TEST_TMPDIR/other/dot_later"; chezmoi --source="$BATS_TEST_TMPDIR/other" apply "$HOME/.later"
+    echo repo >"$REPO/home/dot_later"
+    [ "$(conflicts)" = .later ]
+}
+
+@test "a merged file, or one that is only made once, becomes a plain file in the repository -> your text in it is still yours" {
+    printf '#!/bin/sh\ncat; echo repo\n' >"$REPO/home/modify_dot_merged"; echo mine >"$HOME/.merged"
+    echo repo >"$REPO/home/create_dot_once"; echo mine >"$HOME/.once"
+    echo repo >"$REPO/home/dot_file"
+    apply y
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ "$(cat "$HOME/.merged")" = $'mine\nrepo' ]
+    [ "$(cat "$HOME/.local/state/app-configs/dotfiles.list")" = .file ]
+    rm "$REPO"/home/{modify_dot_merged,create_dot_once}
+    echo plain >"$REPO/home/dot_merged"; echo plain >"$REPO/home/dot_once"
+    [ "$(conflicts)" = $'.merged\n.once' ]
+    apply y '--replace=~/.merged' '--replace=~/.once'
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    echo newer >"$REPO/home/dot_merged"
+    [ -z "$(conflicts)" ]
+}
+
+@test "no list, or one that could not be saved -> every dotfile that would change is yours, also after an older install" {
+    echo repo >"$REPO/home/dot_file"
+    apply y
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    echo newer >"$REPO/home/dot_file"
+    [ -z "$(conflicts)" ]
+    # An answer of chezmoi with a line too few: the list goes, because it can be wrong now.
+    printf '#!/bin/sh\ncat\n' >"$REPO/home/modify_dot_merged"; echo mine >"$HOME/.merged"
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    printf '#!/usr/bin/env bash\n[[ " $* " != *" target-path "*modify_* ]] || exit 0\nexec %q "$@"\n' "$(command -v chezmoi)" >"$BATS_TEST_TMPDIR/bin/chezmoi"
+    chmod +x "$BATS_TEST_TMPDIR/bin/chezmoi"
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" apply y
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  dotfiles"*"the next run can ask"* ]] || { echo "$output"; return 1; }
+    : >"$HOME/.local/state/app-configs/installed.meta"
+    echo newest >"$REPO/home/dot_file"
+    [ "$(conflicts)" = .file ]
+    apply y
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"no list of the dotfiles that this repository wrote"* ]] || { echo "$output"; return 1; }
+}
+
+@test "the list is right for a repository in a folder with an & in its name" {
+    mv "$REPO" "$BATS_TEST_TMPDIR/a&b"; REPO="$BATS_TEST_TMPDIR/a&b"
+    printf '#!/bin/sh\ncat\n' >"$REPO/home/modify_dot_merged"; echo mine >"$HOME/.merged"
+    echo repo >"$REPO/home/dot_file"
+    apply y
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ "$(cat "$HOME/.local/state/app-configs/dotfiles.list")" = .file ]
+}
+
+# merged SCRIPT BYTES: ~/.m.json with these bytes, and a script that merges it.
+merged() { printf '#!/bin/sh\n%s\n' "$1" >"$REPO/home/modify_dot_m.json"; printf "$2" >"$HOME/.m.json"; }
+
+@test "a merged file: each way to lose or change something of yours is a conflict" {
+    local case script bytes
+    while IFS='~' read -r case script bytes; do
+        merged "$script" "$bytes"
+        [ "$(conflicts)" = .m.json ] || { echo "not seen: $case"; return 1; }
+    done <<'CASES'
+other letters (UTF-16)~tr -d "\\000"~{\0"\0a\0"\0:\0001\0}\0
+a letter that is not UTF-8~jq -c .~{"name": "Andr\351"}
+the same key twice~jq -c .~{"env": {"A": 1}, "env": {"B": 2}}
+another order of a list~jq -c ".l |= sort"~{"l": ["b", "a"]}
+a repeated entry of a list~jq -c ".l |= unique"~{"l": [1, 2, 1]}
+two texts in one file~true~{"a": 1}\n{"a": 1}\n
+CASES
+    merged 'cat; echo; echo b: 1' 'a: 1'   # no new line at the end
+    [ -z "$(conflicts)" ]
+    merged 'echo "{}"' '\n'   # nothing in it
+    [ -z "$(conflicts)" ]
+    # More in a list, before and after yours, is no loss.
+    merged 'jq -c ".l = [0] + .l + [3]"' '{"l": [2, 1]}'
+    [ -z "$(conflicts)" ]
+}
+
+@test "a merged file: a tool for the check is missing or fails -> a conflict, never a yes" {
+    local tool
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    printf '#!/bin/sh\nexit 127\n' >"$BATS_TEST_TMPDIR/bin/broken"; chmod +x "$BATS_TEST_TMPDIR/bin/broken"
+    merged 'sed 1d' '# mine\n{,}\n'
+    for tool in jq diff grep mktemp; do
+        ln -sfn broken "$BATS_TEST_TMPDIR/bin/$tool"
+        PATH="$BATS_TEST_TMPDIR/bin:$PATH" run conflicts
+        [ "$output" = .m.json ] || { echo "$tool: $output"; return 1; }
+        rm "$BATS_TEST_TMPDIR/bin/$tool"
+    done
+    # Which script writes the file is not known.
+    merged 'jq -c ".a = 2"' '{"a": 1}'
+    written; merged 'jq -c ".a = 3"' '{"a": 2}\n'
+    printf '#!/bin/sh\ncase " $* " in *" source-path "*) exit 1 ;; esac\nexec "%s" "$@"\n' "$(type -P chezmoi)" >"$BATS_TEST_TMPDIR/bin/chezmoi"
+    chmod +x "$BATS_TEST_TMPDIR/bin/chezmoi"
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" run conflicts
+    [ "$output" = .m.json ]
+}
+
+@test "a merged file that only you may read stays so, unless you name it" {
+    merged 'jq -c ".b = 1"' '{"a": 1}\n'
+    chmod 600 "$HOME/.m.json"
+    [ "$(conflicts)" = .m.json ]
+    apply y
+    [ "$status" -eq 1 ]
+    [ "$(stat -c %a "$HOME/.m.json")" = 600 ]
+    mv "$REPO/home/modify_dot_m.json" "$REPO/home/modify_dot_private_m.json"; mv "$HOME/.m.json" "$HOME/.private_m.json"
+    [ "$(conflicts)" = .private_m.json ]
+    mv "$REPO/home/modify_dot_private_m.json" "$REPO/home/modify_dot_m.json"; mv "$HOME/.private_m.json" "$HOME/.m.json"
+    # The repository keeps it private too: nothing to ask.
+    mv "$REPO/home/modify_dot_m.json" "$REPO/home/modify_private_dot_m.json"
+    [ -z "$(conflicts)" ]
+}
+
 @test "a folder that was private before the first apply is named, and stays private until then" {
     mkdir "$REPO/home/dot_folder" "$HOME/.folder"; echo repo >"$REPO/home/dot_folder/file"
     chmod 700 "$HOME/.folder"

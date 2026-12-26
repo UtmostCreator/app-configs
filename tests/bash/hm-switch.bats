@@ -190,10 +190,11 @@ yours() {
     ln -s "$new/same" "$HOME/linked"; ln -s "$BATS_TEST_TMPDIR/nowhere" "$HOME/dangling"
     sum="$(sha256sum <"$HOME/chezmoi" | cut -d' ' -f1)"
     printf '#!/bin/sh\nprintf "{\\n  \\"contentsSHA256\\": \\"%%s\\"\\n}\\n" %s\n' "$sum" >"$STUBS/chezmoi"; chmod +x "$STUBS/chezmoi"
-    hm_collect_yours "$BATS_TEST_TMPDIR/out"
+    mkdir "$BATS_TEST_TMPDIR/state"; printf 'chezmoi\nedited\n' >"$BATS_TEST_TMPDIR/state/dotfiles.list"
+    APP_CONFIGS_STATE_DIR="$BATS_TEST_TMPDIR/state" hm_collect_yours "$BATS_TEST_TMPDIR/out"
     [ "$(printf '%s\n' "${HM_YOURS[@]}" | sort | paste -sd' ')" = "dangling edited linked" ] || { printf '%s\n' "${HM_YOURS[@]}"; return 1; }
     # Before the first install here, chezmoi wrote it from another repository: yours too.
-    CHEZMOI_STATE_OURS=0 hm_collect_yours "$BATS_TEST_TMPDIR/out"
+    APP_CONFIGS_STATE_DIR="$BATS_TEST_TMPDIR/no-state" hm_collect_yours "$BATS_TEST_TMPDIR/out"
     [[ " ${HM_YOURS[*]} " == *" chezmoi "* ]]
     # A version without a list of files: nothing is known, so nothing is allowed.
     run hm_collect_yours "$BATS_TEST_TMPDIR/none"

@@ -230,8 +230,6 @@ collect_yours() {
   status="$(chezmoi --source="$REPO_ROOT" status --no-tty)" \
     || fail "chezmoi status failed, so the files to replace are unknown; none was replaced"
   CHEZMOI_SOURCE_ARGS=(--source="$REPO_ROOT")
-  # Before this repository's first install, what chezmoi wrote came from another one.
-  chezmoi_state_read
   chezmoi_collect_conflicts "$status"
   # You deleted it: nothing to replace, and an install writes it again.
   DELETED=()
@@ -753,7 +751,7 @@ else
       || fail "not approved; no dotfile was changed and nothing was switched. The tools installed above stay"
   fi
   # Again: the question can wait for hours. After this chezmoi itself stops at a file that
-  # was edited since it wrote it.
+  # it wrote and you edited, but not at one that you make or that it merges in that moment.
   collect_yours
   stop_at_yours
   check_copies "$snapshot_dir"
@@ -761,7 +759,7 @@ else
   chezmoi_apply_named || fail "a file that you named could not be written; nothing was switched"
   ((${#DELETED[@]} == 0)) || run chezmoi --source="$REPO_ROOT" apply --no-tty --force --parent-dirs -- "${DELETED[@]}"
   run chezmoi --source="$REPO_ROOT" apply --no-tty
-  chezmoi_state_mark || warn "could not write $(install_record_path).dotfiles"
+  chezmoi_ours_save || warn "could not save which dotfiles are from this repository; the next run can ask for them again"
 fi
 
 # ── 6. Home Manager / nix-darwin ────────────────────────────────────────────
@@ -811,8 +809,6 @@ if [[ "$DRY_RUN" != 1 ]]; then
   else
     warn "applied-state record not written: no Home Manager profile found"
   fi
-  # The record says it now.
-  [[ ! -s "$(install_record_path)" ]] || rm -f "$(install_record_path).dotfiles"
 fi
 
 # ── 7. mise ─────────────────────────────────────────────────────────────────

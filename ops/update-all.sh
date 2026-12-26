@@ -1607,7 +1607,7 @@ if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
   report_planned_changes "$_active" "$BUILD_OUT"
   chezmoi_plan || step_fail "managed files" "chezmoi diff failed, so an edit during the update could not be noticed; see: chezmoi $(chezmoi_source_hint)diff"
   CHEZMOI_PLAN="$CHEZMOI_SEEN"
-  if [[ "$CHEZMOI_LIST" == unknown ]]; then ui_warn "managed files" "chezmoi status failed; the files to write are unknown"
+  if [[ "$CHEZMOI_LIST" == unknown ]]; then step_fail "managed files" "chezmoi status failed, so files of yours could be in the way; see: chezmoi $(chezmoi_source_hint)status"
   else ui_info "managed files" "$(grep -c '^.[^ ]' <<< "$CHEZMOI_LIST" || true) to write"
     # The build takes long enough for an edit by hand since Preflight. chezmoi
     # would stop at that file, with the ones before it already written.
@@ -1741,12 +1741,13 @@ if [[ "$STEP_FAILED" == 0 ]] && have chezmoi; then
   # be private, and a log gets shared. "chezmoi diff" shows them before a run.
   [[ "$MODE" == "apply" ]] && { ui_log_only ""; ui_log_only "\$ chezmoi status"; ui_log_only "$_pending_files"; }
   # The files of yours that you named, and then the rest without --force: chezmoi
-  # stops at one that was edited meanwhile.
+  # stops at one that it wrote and you edited meanwhile, not at one that it merges.
   _named_ok=1
   if [[ "$MODE" == apply && "${#CHEZMOI_CONFLICTS[@]}" -gt 0 ]]; then
     run_step "chezmoi --replace" chezmoi_apply_named || _named_ok=0
   fi
   if [[ "$_named_ok" == 1 ]] && run_step "chezmoi" chezmoi "${CHEZMOI_ARGS[@]}"; then
+    [[ "$MODE" != apply ]] || chezmoi_ours_save || ui_warn "chezmoi" "could not save which dotfiles are from this repository; the next run can ask for them again"
     [[ "$MODE" == "apply" ]] && ui_ok "chezmoi" "$(case "$PENDING" in unknown) echo 'applied; how many files changed is unknown (chezmoi status failed)' ;; 0) echo 'already in sync' ;; *) echo "$PENDING file(s) applied" ;; esac)"
   else
     step_fail "chezmoi" "not all dotfiles were applied; see what differs: chezmoi $(chezmoi_source_hint)diff"
@@ -1812,6 +1813,27 @@ fi
 
 BROWSER_MIMES=(x-scheme-handler/http x-scheme-handler/https text/html application/pdf)
 
+# browser_yours MIME: did you decide about this type yourself? Your list names another program
+# first, or it says that Brave is not for this type. Only these two parts of the list count.
+browser_yours() {
+  local list desktops desktop
+  IFS=: read -ra desktops <<<"${XDG_CURRENT_DESKTOP:-}"
+  for desktop in ${desktops[@]+"${desktops[@]}"} ""; do
+    list="${XDG_CONFIG_HOME:-$HOME/.config}/${desktop:+${desktop,,}-}mimeapps.list"
+    [[ -r "$list" ]] || continue
+    ! awk -v mime="$1" '
+      { sub(/\r$/, "") }
+      /^\[/ { part = $0; next }
+      index($0, mime "=") == 1 {
+        value = substr($0, length(mime) + 2); gsub(/^[; ]+/, "", value); split(value, program, ";")
+        if (part == "[Default Applications]" && program[1] != "" && program[1] != "brave-browser.desktop") yours = 1
+        if (part == "[Removed Associations]" && index(";" value ";", ";brave-browser.desktop;")) yours = 1
+      }
+      END { exit !yours }' "$list" || return 0
+  done
+  return 1
+}
+
 # verify_browser — prints findings itself; returns 1 on a hard failure.
 verify_browser() {
   local mime got graphical=1 empty=0 wrong=() yours=() hard=0
@@ -1829,8 +1851,8 @@ verify_browser() {
     got="$(xdg-mime query default "$mime" 9>&- 2>/dev/null)"
     if [[ -z "$got" ]]; then empty=1
     elif [[ "$got" == brave-browser.desktop ]]; then :
-    # Your own list says so: a preference of yours, which nothing replaces.
-    elif grep -qsE "^${mime//./\\.}=${got//./\\.}(;|\$)" "${XDG_CONFIG_HOME:-$HOME/.config}"/{,*-}mimeapps.list; then yours+=("$mime=$got")
+    # A preference of yours, which nothing replaces.
+    elif browser_yours "$mime"; then yours+=("$mime=$got")
     else wrong+=("$mime=$got"); fi
   done
   if ((${#wrong[@]} == 0 && empty == 0 && ${#yours[@]})); then

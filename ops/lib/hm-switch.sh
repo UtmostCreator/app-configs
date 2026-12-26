@@ -176,7 +176,8 @@ hm_collect_yours() {
   local dir="$1/home-files" file target here link sum
   HM_YOURS=(); HM_IN_WAY=()
   [[ -d "$dir" ]] || return 1
-  # With the slash: home-files is a link to a folder.
+  # With the slash: home-files is a link to a folder. A list that stops halfway is no list.
+  find "$dir/" >/dev/null 2>&1 || return 1
   while IFS= read -r -d '' file; do
     target="${file#"$dir"}"
     while [[ "$target" == /* ]]; do target="${target#/}"; done
@@ -188,7 +189,7 @@ hm_collect_yours() {
     # The activation merges what is in these two before it links them (default-apps.nix).
     case "$target" in .config/mimeapps.list | .local/share/applications/mimeapps.list) [[ -L "$here" ]] || continue ;; esac
     HM_IN_WAY+=("$target")
-    if [[ "${CHEZMOI_STATE_OURS:-1}" == 1 && -f "$here" && ! -L "$here" ]] && command -v chezmoi >/dev/null 2>&1; then
+    if [[ -f "$here" && ! -L "$here" ]] && dotfile_ours "$target" && command -v chezmoi >/dev/null 2>&1; then
       sum="$(chezmoi state get --bucket=entryState --key="$here" </dev/null 2>/dev/null | sed -n 's/.*"contentsSHA256": *"\([0-9a-f]*\)".*/\1/p')"
       if [[ -n "$sum" ]] && { sha256sum "$here" 2>/dev/null || shasum -a 256 "$here"; } | grep -q "^$sum "; then continue; fi
     fi

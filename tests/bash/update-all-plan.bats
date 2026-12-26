@@ -86,7 +86,7 @@ mk_selection() {
   grep -qx 'selection_file=absent' "$rec"
   run bash -c 'source "$1/ops/lib/selection.sh"; source "$1/ops/lib/install-record.sh"; install_record_read "$2"' _ "$REPO_ROOT" "$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")"
   [ "$output" = ok ]
-  [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = installed.meta ]
+  [ "$(ls -A "$APP_CONFIGS_STATE_DIR")" = $'dotfiles.list\ninstalled.meta' ]
 }
 
 @test "T-0043: a failed apply writes no record and leaves an existing one alone" {
@@ -605,7 +605,7 @@ STUB
   run -1 grep -rq 'synthetic-secret' "$SYS_UPDATE_STATE_DIR" "$BATS_TEST_TMPDIR/calls.log"
 }
 
-@test "a chezmoi status that fails later is never reported as already in sync" {
+@test "a chezmoi status that fails later stops the update before anything is applied" {
   mv "$STUBS/chezmoi" "$STUBS/chezmoi.real"
   cat > "$STUBS/chezmoi" <<STUB
 #!/usr/bin/env bash
@@ -617,9 +617,10 @@ exec "$STUBS/chezmoi.real" "\$@"
 STUB
   chmod +x "$STUBS/chezmoi"
   run_update
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"the files to write are unknown"* && "$output" == *"how many files changed is unknown"* ]]
-  [[ "$output" != *"already in sync"* ]]
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"chezmoi status failed, so files of yours could be in the way"* ]]
+  run grep '^chezmoi .*apply\|^home-manager switch' "$STUB_LOG"
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
 }
 
 @test "S50b: a failed switch keeps a lock edited during the run, also when it had local edits before" {

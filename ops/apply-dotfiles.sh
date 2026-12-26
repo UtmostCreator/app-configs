@@ -27,8 +27,6 @@ if [[ "$CHEZMOI_SOURCE_STATE" == other ]]; then
   printf 'FAIL  dotfiles  chezmoi is set up for another folder: %s\n      required: run this from that folder\nNothing was changed.\n' "$CHEZMOI_SOURCE_PATH" >&2
   exit 1
 fi
-# What chezmoi wrote before this repository was first applied came from another one.
-chezmoi_state_read
 cm() { chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} "$@"; }
 
 check() {
@@ -56,4 +54,4 @@ bash "$ROOT_DIR/ops/snapshot-home.sh"
 check   # the question can wait for hours
 chezmoi_apply_named
 cm apply --no-tty
-chezmoi_state_mark
+chezmoi_ours_save || echo 'WARN  dotfiles  applied, but the list of them was not saved; the next run can ask for them again' >&2

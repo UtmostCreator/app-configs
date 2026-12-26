@@ -9,6 +9,7 @@
 #   yours_blocked PATH...      sets YOURS_BLOCKED: those that you did not name
 #   yours_unused PATH...       sets YOURS_UNUSED: names that are none of these files
 #   yours_say COMMAND PATH...  the files, and the command that allows them
+#   dotfile_ours PATH          did this repository write this dotfile here before?
 #
 # Every PATH in these lists is relative to your home. Defines functions and
 # variables only. Runs in bash 3.2. Sourced by hm-switch.sh and chezmoi-source.sh.
@@ -28,6 +29,14 @@ yours_allow() {
   case "/$path/" in *//* | */./* | */../*) return 1 ;; esac
   YOURS_ALLOWED+=("$path")
 }
+
+# chezmoi remembers what it wrote, but not from which repository. So each apply of this one
+# saves the names of its dotfiles (chezmoi_ours_save in chezmoi-source.sh), without the merged
+# ones, which hold text of yours. Without that list none counts as ours: an older install
+# record does not say which files it wrote. A file that another repository wrote again
+# since is not noticed.
+_dotfiles_dir() { printf '%s' "${APP_CONFIGS_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/app-configs}"; }
+dotfile_ours() { [[ -f "$(_dotfiles_dir)/dotfiles.list" ]] && grep -qxF -- "$1" "$(_dotfiles_dir)/dotfiles.list"; }
 
 # _yours_in PATH LIST...
 _yours_in() {
@@ -64,4 +73,7 @@ yours_say() {
     "$( ((${#files[@]} == 0)) && echo run || echo 'allow each file')" "$command"
   for one in ${YOURS_ALLOWED[@]+"${YOURS_ALLOWED[@]}"} ${files[@]+"${files[@]}"}; do printf ' --replace=~/%q' "$one"; done
   printf '\n  The old file is kept as a copy.\n'
+  if [[ ! -e "$(_dotfiles_dir)/dotfiles.list" ]]; then
+    printf '  There is no list of the dotfiles that this repository wrote, so each one that would change is named, once.\n'
+  fi
 }

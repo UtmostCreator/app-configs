@@ -433,7 +433,7 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     [ -z "$(ls -A "$TMPDIR")" ]
 }
 
-@test "macOS: an earlier IgnoreUnknown without UseKeychain triggers a warning" {
+@test "macOS: an earlier IgnoreUnknown without UseKeychain -> the file stays, and every ssh can still read it" {
     chezmoi_manages no
     stub_uname Darwin
     clean_home
@@ -441,7 +441,65 @@ stub_uname() { printf '#!/bin/sh\necho %s\n' "$1" >"$STUBS/uname"; chmod +x "$ST
     printf 'IgnoreUnknown Foo\nHost x\n' >"$HOME/.ssh/config"
     setup_run /bin/zsh
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN"*"IgnoreUnknown"* ]]
+    [[ "$output" == *"WARN"*"is not changed"*"IgnoreUnknown"* ]]
+    [ "$(cat "$HOME/.ssh/config")" = $'IgnoreUnknown Foo\nHost x' ]
+    # With it named, the block comes.
+    printf 'IgnoreUnknown Foo,UseKeychain\nHost x\n' >"$HOME/.ssh/config"
+    setup_run /bin/zsh
+    grep -qF "$BEGIN_M" "$HOME/.ssh/config"
+}
+
+@test "macOS: a config that our block could break or change stays as it is, and you are told" {
+    chezmoi_manages no
+    stub_uname Darwin
+    local line
+    while IFS= read -r line; do
+        clean_home
+        mkdir -p "$HOME/.ssh"
+        printf '%s\n' "$line" >"$HOME/.ssh/config"
+        setup_run /bin/zsh
+        [ "$status" -eq 0 ]
+        [[ "$output" == *"WARN"*"is not changed"* ]] || { echo "no word: $line"; return 1; }
+        [ "$(cat "$HOME/.ssh/config")" = "$line" ] || { echo "changed: $line"; return 1; }
+    done <<'LINES'
+IgnoreUnknown Foo*
+IgnoreUnknown Foo # UseKeychain
+IgnoreUnknown UseKeychainX
+IgnoreUnknown !UseKeychain,*
+"IgnoreUnknown" Foo
+ignoreunknown=Foo
+Include other
+Match final all
+Match host a canonical
+CanonicalizeHostname yes
+LINES
+    # The block is there, and then you add such a line above it.
+    clean_home; mkdir -p "$HOME/.ssh"; echo 'Host x' >"$HOME/.ssh/config"
+    setup_run /bin/zsh
+    sed -i '1i Include other\nIgnoreUnknown Foo' "$HOME/.ssh/config"
+    setup_run /bin/zsh
+    [[ "$output" == *"WARN"*"does not name UseKeychain"* ]] || { echo "$output"; return 1; }
+    [ "$(grep -cF "$BEGIN_M" "$HOME/.ssh/config")" -eq 1 ]
+}
+
+@test "macOS: with our block at the end, ssh still uses each value of yours" {
+    command -v ssh >/dev/null || skip "ssh not installed"
+    chezmoi_manages no
+    stub_uname Darwin
+    clean_home
+    mkdir -m 755 "$HOME/.ssh"
+    printf 'Host own\n    User me\n    AddKeysToAgent confirm\n    IdentityFile ~/.ssh/own\nHost jump.*\n    ProxyJump own\nMatch host other\n    Port 2222' >"$HOME/.ssh/config"
+    local host
+    effective() { for host in own jump.x other new; do echo "== $host"; ssh -G -F "$HOME/.ssh/config" "$host" 2>/dev/null || return 1; done; }
+    effective >"$BATS_TEST_TMPDIR/before"
+    setup_run /bin/zsh
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    effective >"$BATS_TEST_TMPDIR/after"
+    # Only what you did not set: the key goes to the agent, and UseKeychain may be unknown.
+    run diff "$BATS_TEST_TMPDIR/before" "$BATS_TEST_TMPDIR/after"
+    [ "$(grep -c '^< addkeystoagent false' <<<"$output")" -eq 3 ] || { echo "$output"; return 1; }
+    [ "$(grep '^[<>]' <<<"$output" | sort -u)" = $'< addkeystoagent false\n> addkeystoagent true\n> ignoreunknown UseKeychain' ] || { echo "$output"; return 1; }
+    [ "$(stat -c %a "$HOME/.ssh")" = 755 ]
 }
 
 # NixOS-WSL (users.users.<u>.shell = pkgs.fish) makes the login shell

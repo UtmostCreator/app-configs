@@ -148,24 +148,52 @@ block_is_there() {
     return 0
 }
 
-# The installer owns only the marked block, never other lines. The directive
+# ssh_config_problem FILE: why our block at its end would do harm, or nothing. ssh uses the
+# first IgnoreUnknown it sees. After one that does not cover UseKeychain, an ssh without
+# Apple's change (Nix, Homebrew, Linux) refuses the whole file. What stands in another file
+# is not known here, and a "Match final" is read again after our block.
+ssh_config_problem() {
+    awk '
+        {
+            line = $0; sub(/\r$/, "", line); sub(/(^|[ \t])#.*/, "", line); gsub(/["=,]/, " ", line)
+            count = split(tolower(line), word, /[ \t]+/); at = (word[1] == "" ? 2 : 1)
+            if (word[at] == "ignoreunknown") {
+                covered = 0
+                for (n = at + 1; n <= count; n++) {
+                    if (word[n] == "usekeychain" || word[n] == "*") covered = 1
+                    if (substr(word[n], 1, 1) == "!") { covered = 0; break }
+                }
+                if (!covered) { other = "ignore"; exit }
+            }
+            # ssh then reads the file twice, the second time after our block.
+            if (word[at] == "canonicalizehostname" && word[at + 1] != "no") other = "CanonicalizeHostname"
+            if (word[at] == "include") other = "Include"
+            if (word[at] == "match") for (n = at + 1; n <= count; n++) if (word[n] ~ /^!?(final|canonical)$/) other = "Match " word[n]
+        }
+        END { if (other != "") print other }' "$1" 2>/dev/null || echo unreadable
+}
+
+# The installer owns only the marked block, never other lines. It stands at the end: ssh
+# uses the first value it finds, so each value of yours wins. The directive
 # order matters: IgnoreUnknown must come before UseKeychain so non-Apple ssh
 # builds do not reject the unknown option.
 ensure_macos_ssh_config() {
     local cfg="$HOME/.ssh/config"
-    mkdir -p "$HOME/.ssh"
-    chmod 700 "$HOME/.ssh"
+    [ -d "$HOME/.ssh" ] || mkdir -m 700 "$HOME/.ssh"
     if [ ! -f "$cfg" ]; then
         (umask 077; : > "$cfg")
     fi
     local block
     block="$(printf '%s\n' "$MARKER_BEGIN" 'Host *' '    AddKeysToAgent yes' '    IgnoreUnknown UseKeychain' '    UseKeychain yes' "$MARKER_END")"
-    # ssh keeps the first IgnoreUnknown it sees; one earlier than our block
-    # that does not list UseKeychain would override ours.
-    if grep -iE '^[[:space:]]*IgnoreUnknown[[:space:]]' "$cfg" | grep -viq 'UseKeychain'; then
-        warn "$cfg has an IgnoreUnknown line without UseKeychain; ssh uses the first one, so add UseKeychain to it."
-    fi
-    ! block_is_there "$cfg" <<<"$block" || return 0
+    local problem there=0
+    ! block_is_there "$cfg" <<<"$block" || there=1
+    problem="$(ssh_config_problem "$cfg")"
+    case "$there:$problem" in
+        ?:ignore) warn "$cfg$( ((there)) || echo ' is not changed'): an IgnoreUnknown line in it does not name UseKeychain, so some versions of ssh would refuse the file. Add UseKeychain to that line, then run this again." ;;
+        0:unreadable) warn "$cfg is not changed: it cannot be read" ;;
+        0:?*) warn "$cfg is not changed: with its \"$problem\" line our block could change what you set. If you want it, add it by hand:"; printf '%s\n' "$block" >&2 ;;
+    esac
+    [ "$there:$problem" = 0: ] || return 0
     log "Writing managed 'Host *' Keychain block in ~/.ssh/config"
     printf '\n%s\n' "$block" >> "$cfg"
 }

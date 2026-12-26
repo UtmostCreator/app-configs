@@ -107,6 +107,9 @@ Host *
     UseKeychain yes
 ```
 
+It stands at the end of the file. ssh uses the first value it finds, so each value
+of yours wins.
+
 The order matters: `IgnoreUnknown UseKeychain` must come before
 `UseKeychain yes`, or an ssh build without Apple's Keychain patch rejects the
 unknown option.
@@ -118,7 +121,10 @@ unknown option.
   (where `UseKeychain` is unknown), so the same `~/.ssh/config` is
   portable across all your machines. ssh uses the first `IgnoreUnknown`
   line it sees, so an earlier one that does not list `UseKeychain`
-  overrides this one; the installer warns when it finds such a line.
+  overrides this one. Then the installer does not change the file and says
+  which line to complete: otherwise ssh could refuse the whole file. It also
+  leaves a file with `Include` or `Match final` alone, and prints the block for
+  you to add: it cannot know what those lines change.
 - `UseKeychain yes`: when prompted for a passphrase, store it in
   Keychain after success.
 

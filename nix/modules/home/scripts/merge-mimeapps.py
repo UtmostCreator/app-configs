@@ -45,7 +45,12 @@ def merge(sources, declared):
     defaults = "Default Applications"
     if defaults not in result:
         result.add_section(defaults)
-    result[defaults].update(declared[defaults])
+    # Ours count only where you have no preference: no default, and none of ours removed.
+    removed = result["Removed Associations"] if "Removed Associations" in result else {}
+    for mime, value in declared[defaults].items():
+        if not set(value.split(";")) & set(filter(None, removed.get(mime, "").split(";"))):
+            if not result[defaults].get(mime, "").strip("; "):
+                result[defaults][mime] = value
     return result
 
 

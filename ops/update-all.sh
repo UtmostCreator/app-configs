@@ -1806,7 +1806,7 @@ fi
 # (and the CHECKS), and the run then says it was not runtime-verified.
 #
 # Hard: on linux-desktop `brave --version` runs, and the default-browser MIME
-# mappings equal brave-browser.desktop whenever they can be queried. Advisory
+# mappings equal brave-browser.desktop, or a choice in your own list. Advisory
 # only when xdg-mime is missing, a query comes back empty, or there is no
 # graphical session: the mapping cannot be judged there.
 
@@ -1814,7 +1814,7 @@ BROWSER_MIMES=(x-scheme-handler/http x-scheme-handler/https text/html applicatio
 
 # verify_browser — prints findings itself; returns 1 on a hard failure.
 verify_browser() {
-  local mime got graphical=1 empty=0 wrong=() hard=0
+  local mime got graphical=1 empty=0 wrong=() yours=() hard=0
   [[ -z "${WAYLAND_DISPLAY:-}" && -z "${DISPLAY:-}" && ( -z "${XDG_SESSION_TYPE:-}" || "${XDG_SESSION_TYPE:-}" == tty ) ]] && graphical=0
   if ! brave --version 9>&- >/dev/null 2>&1; then
     ui_err "default browser" "brave --version failed: Brave is unavailable"
@@ -1828,8 +1828,15 @@ verify_browser() {
   for mime in "${BROWSER_MIMES[@]}"; do
     got="$(xdg-mime query default "$mime" 9>&- 2>/dev/null)"
     if [[ -z "$got" ]]; then empty=1
-    elif [[ "$got" != brave-browser.desktop ]]; then wrong+=("$mime=$got"); fi
+    elif [[ "$got" == brave-browser.desktop ]]; then :
+    # Your own list says so: a preference of yours, which nothing replaces.
+    elif grep -qsE "^${mime//./\\.}=${got//./\\.}(;|\$)" "${XDG_CONFIG_HOME:-$HOME/.config}"/{,*-}mimeapps.list; then yours+=("$mime=$got")
+    else wrong+=("$mime=$got"); fi
   done
+  if ((${#wrong[@]} == 0 && empty == 0 && ${#yours[@]})); then
+    ui_ok "default browser" "Brave runs; your own default stays for: ${yours[*]}"
+    return 0
+  fi
   if ((${#wrong[@]} == 0 && empty == 0)); then
     ui_ok "default browser" "Brave (HTTP, HTTPS, HTML, PDF)"
     return 0
@@ -1841,7 +1848,7 @@ verify_browser() {
   fi
   hard=1
   ui_err "default browser" "default associations did not apply: ${wrong[*]}"
-  printf '  A user-level mapping can take precedence over the declared defaults: look in ~/.config/*-mimeapps.list\n'
+  printf '  None of your own lists (~/.config/*mimeapps.list) holds this choice.\n'
   return "$hard"
 }
 

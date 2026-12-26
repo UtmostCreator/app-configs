@@ -23,10 +23,15 @@ breaks GNOME's **Set as Default** action because GLib follows the link and tries
 to create its atomic-replacement file inside `/nix/store`.
 
 This repo instead has Home Manager link both XDG MIME locations to a writable
-file at `~/.local/state/home-manager/mimeapps.list`. Each activation re-applies
-the mappings declared below, while defaults added for other MIME types through
-GNOME remain intact. On migration, an existing `~/.config/mimeapps.list` is
-copied first so manual choices are preserved.
+file at `~/.local/state/home-manager/mimeapps.list`. The mappings below count only
+where you have no preference: a default that you chose, before or after the
+install, stays. On migration, an existing `~/.config/mimeapps.list` is copied first.
+
+To use ours for a type where you have another one, or when we change a mapping later:
+
+```bash
+xdg-mime default brave-browser.desktop x-scheme-handler/https
+```
 
 - Module: `nix/modules/home/default-apps.nix`
 - Imported by: `nix/hosts/linux-desktop/home.nix` only (guarded on `isLinux`).

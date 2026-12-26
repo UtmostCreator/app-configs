@@ -51,7 +51,8 @@ activate_twice() {
     activate_twice
     grep -qx 'a/b=config.desktop' "$state"
     grep -qx 'x/y=legacy.desktop' "$state"
-    grep -qx 'text/plain=code.desktop' "$state"
+    grep -qx 'text/plain=editor.desktop' "$state"
+    grep -qx 'text/html=brave-browser.desktop' "$state"
     grep -qx 'a/b=config.desktop;extra.desktop;' "$state"
     grep -qx 'a/b=denied.desktop;' "$state"
     [ "$backups" = 2 ]
@@ -64,9 +65,25 @@ activate_twice() {
     activate_twice
     grep -qx 'a/b=new.desktop' "$state"
     grep -qx 'x/y=keep.desktop' "$state"
-    grep -qx 'text/html=brave-browser.desktop' "$state"
+    grep -qx 'text/html=other.desktop' "$state"
     grep -A1 '^\[Removed Associations\]' "$state" | grep -qx 'a/b=old.desktop;'
     [ "$backups" = 2 ]
+}
+
+@test "a program that you chose later stays, also after the next activation; the rest gets ours" {
+    migrate
+    sed -i 's/^text.html=.*/text\/html=firefox.desktop/' "$state"   # as "Set as Default" does
+    activate_twice
+    grep -qx 'text/html=firefox.desktop' "$state"
+    grep -qx 'text/plain=code.desktop' "$state"
+}
+
+@test "you removed our program for a type -> it does not come back as the default" {
+    # An empty default is no choice.
+    printf '[Default Applications]\ntext/plain=;\n[Removed Associations]\ntext/html=brave-browser.desktop;\n' > "$cfg"
+    activate_twice
+    if grep -q '^text/html=brave-browser.desktop$' "$state"; then cat "$state"; return 1; fi
+    grep -qx 'text/plain=code.desktop' "$state"
 }
 
 @test "an unreadable format or a dangling independent symlink aborts before any replacement" {

@@ -52,6 +52,16 @@ run_verified() {
   [ "$(commits)" -eq 1 ]
 }
 
+@test "S25a: another browser that your own list names is your choice, not a failure" {
+  export STUB_MIME=firefox.desktop
+  mkdir -p "$HOME/.config"
+  printf '[Default Applications]\n%s\n' {x-scheme-handler/http,x-scheme-handler/https,text/html,application/pdf}=firefox.desktop > "$HOME/.config/mimeapps.list"
+  run_verified
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"your own default stays for: x-scheme-handler/http=firefox.desktop"* ]]
+  [ "$(commits)" -eq 2 ]
+}
+
 @test "S25b: an empty xdg-mime answer is advisory, not a failure" {
   export STUB_MIME_EMPTY=1
   run_verified

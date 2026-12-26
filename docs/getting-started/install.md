@@ -560,7 +560,7 @@ precondition passes**, and each phase reports one line instead of raw output:
 | `SNAPSHOT` | `$HOME` dotfiles, `flake.lock`, current Home Manager generation (pinned by a GC root), mise versions |
 | `PREPARE` | `nix flake update` + `check` · host build; a failure restores `flake.lock` |
 | `ACTIVATE` | `chezmoi apply` · `home-manager switch` / `darwin-rebuild switch`; the profile must then point at the built closure (never skipped) |
-| `VERIFY` | gate: Brave runs and is the default browser (`--skip-verify` skips it) |
+| `VERIFY` | gate: Brave runs, and is the default browser unless you chose another (`--skip-verify` skips it) |
 | `COMMIT` | the new `flake.lock` is committed only after a verified activation; just before it, `ops/install-git-hooks.sh` (+ `--check`) installs the git hooks so the commit is guarded |
 | `MAINTAIN` | `nix profile upgrade` · `mise upgrade` · Syncthing ignores (warnings only) |
 | `CHECKS` | advisory: no chezmoi drift, core commands on `PATH`, no failed user units, no missing mise tools |

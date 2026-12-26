@@ -84,6 +84,9 @@ in
   # this must not use xdg.mimeApps: that module intentionally generates a
   # read-only store link, which prevents GNOME from changing defaults.
   #
+  # They count only where you have no preference (the owner, 2026-12-26). One of
+  # yours is replaced when you say so: xdg-mime default brave-browser.desktop text/html
+  #
   # Both Linux desktop profiles share these MIME defaults. macOS uses the
   # user activation in default-browser-macos.nix (Brave and Preview via duti).
   #

@@ -81,9 +81,11 @@ if ! isolation_boxed; then
         echo "[test:bash] refusing to run the tests without a box: they could change this computer." >&2
         exit 1
     }
+    # This script started itself in the box, and the box is not what it should be.
+    [[ -z "${RUN_BATS_IN_BOX:-}" ]] || refuse "the box is not closed: $(exec 2>/dev/null; isolation_on_mac || isolation_why)"
     [[ "$EUID" -ne 0 ]] || refuse "started as root"
     export APP_CONFIGS_TEST_REAL_HOME="$HOME" RUN_BATS_SCRATCH="$scratch"
-    unset ISOLATION_BOX_MARK APP_CONFIGS_TEST_SCRATCH
+    unset ISOLATION_OUTSIDE APP_CONFIGS_TEST_SCRATCH
     if isolation_on_mac; then
         command -v sandbox-exec >/dev/null 2>&1 || refuse "sandbox-exec is missing"
         export APP_CONFIGS_TEST_SANDBOXED=1 TMPDIR="$scratch/tmp"
@@ -92,7 +94,7 @@ if ! isolation_boxed; then
         exec sandbox-exec -p "$(isolation_sandbox_profile "$HOME" "$scratch")" bash "$0" "$@" 255>&-
     fi
     command -v bwrap >/dev/null 2>&1 || refuse "bwrap (bubblewrap) is not installed; sys-update installs it"
-    export RUN_BATS_RESULT="$scratch/result"
+    export RUN_BATS_RESULT="$scratch/result" RUN_BATS_IN_BOX=1
     isolation_box "$scratch" "$ROOT_DIR" "$HOME"
     why="$("${ISOLATION_BOX[@]}" true 2>&1 9<"$scratch/seccomp" 255>&-)" || refuse "cannot start the test box: $why"
     if [[ "${RUN_BATS_PROFILE:-1}" == 1 && -z "${APP_CONFIGS_TEST_MODE:-}" ]]; then
@@ -100,11 +102,11 @@ if ! isolation_boxed; then
         if (($#)) || [[ "${RUN_BATS_START_FROM:-1}" != 1 ]]; then save_start 0; else save_start 1; fi
     fi
     status=0
-    # A test that has your log file open could read or change the lines before its own.
+    # Through a pipe: a test that has your log file open could read or change the lines before its own.
     exec 7>&1 8>&2
     copies=()
-    if [[ -f /dev/fd/1 ]]; then exec 7> >(isolation_close_files; exec cat); copies+=("$!"); fi
-    if [[ -f /dev/fd/2 ]]; then exec 8> >(isolation_close_files; exec cat >&2); copies+=("$!"); fi
+    if [[ -f /dev/fd/1 || -S /dev/fd/1 ]]; then exec 7> >(isolation_close_files; exec cat); copies+=("$!"); fi
+    if [[ -f /dev/fd/2 || -S /dev/fd/2 ]]; then exec 8> >(isolation_close_files; exec cat >&2); copies+=("$!"); fi
     set -m   # its own process group, so that Ctrl-C ends this script, which ends the box
     (exec >&7 2>&8; isolation_close_files; exec "${ISOLATION_BOX[@]}" bash "$ROOT_DIR/ops/run-bats.sh" "$@" </dev/null 9<"$scratch/seccomp" 255>&-) &
     box_pid=$!
@@ -135,6 +137,7 @@ if ! isolation_boxed; then
 fi
 
 # ── In the box ──────────────────────────────────────────────────────────────
+unset RUN_BATS_IN_BOX   # not for a runner that a test starts
 REAL_HOME="${APP_CONFIGS_TEST_REAL_HOME:-$HOME}"
 fingerprint_before="$(isolation_fingerprint "$ROOT_DIR" 2>/dev/null)"
 export APP_CONFIGS_TEST_SCRATCH="$scratch"

@@ -20,6 +20,13 @@ The Bash tests run only through `bash ops/run-bats.sh`. It starts itself again i
 If the box cannot start, no test runs, on GitHub too. Plain `bats` refuses
 before the first test. No setting of the runner turns this off.
 
+**How does the runner know that it is in the box?** On Linux it asks the kernel, each
+time: no rights and no way to gain them, the filter on system calls, no network, `/run`
+and your home covered, process numbers of its own, no file open from outside, and nothing
+writable in reach except the scratch folders. No file, name or
+variable is enough. If its own box does not pass, it stops and says why. On macOS it
+tries two things that the sandbox refuses: to write to your home, and to start another one.
+
 | Guarantee | Linux: enforced by | macOS |
 | --- | --- | --- |
 | No write to your home, the repository, `/etc`, `/var` or the Nix store | Kernel: the disk is mounted read-only | Sandbox, for your home, Homebrew, `/etc`, `/Library`, `/Applications` and `/usr/local` |
@@ -50,6 +57,11 @@ asks for the real store gets an error.
 
 ## What is left
 
+- This protects against a mistake in a test or a script, not against a person who starts
+  the runner with changed tools: a false `bwrap`, or Bash functions of their own.
+- The runner does not check what is in the filter, shared memory between programs, or a
+  service that somebody puts back below `/run`. Its own box is safe there because of how it
+  is started; `tests/bash/test-isolation.bats` checks the filter and the services.
 - A test can use the processor, memory and disk space of its scratch folder.
 - A fault in the Linux kernel could let a test out. A virtual machine would be stronger.
 - The part that runs outside the box reads one line of numbers and the test report from

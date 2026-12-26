@@ -90,10 +90,10 @@ outside() {
     # Bats puts its own insides on PATH for a test.
     OUT=(env -u APP_CONFIGS_TEST_MODE -u BATS_TEST_TMPDIR -u APP_CONFIGS_TEST_SCRATCH -u APP_CONFIGS_TEST_REAL_HOME
         PATH="$(tr : '\n' <<<"$PATH" | grep -v '/libexec/bats-core$' | paste -sd: -)" HOME="$BATS_TEST_TMPDIR/home"
-        ISOLATION_BOX_MARK="$BATS_TEST_TMPDIR/no-mark" RUN_BATS_PROFILE=0 RUN_BATS_JOBS=1)
+        ISOLATION_OUTSIDE=1 RUN_BATS_PROFILE=0 RUN_BATS_JOBS=1)
     RUN=(bash "$COPY/ops/run-bats.sh" "$COPY/tests/bash/a.bats")
 }
-IN_BOX='[ -e /run/app-configs-test-box ] && ! [ -w /run ] && [ "$(cat /proc/1/comm)" = bwrap ] && echo "in its own box" >&3'
+IN_BOX='source "$BATS_TEST_DIRNAME/../lib/isolation.sh"; isolation_boxed && ! [ -w /run ] && [ "$(cat /proc/1/comm)" = bwrap ] && echo "in its own box" >&3'
 
 @test "a setting of the caller that claims the box is there -> the box is made all the same" {
     linux
@@ -107,10 +107,104 @@ IN_BOX='[ -e /run/app-configs-test-box ] && ! [ -w /run ] && [ "$(cat /proc/1/co
         [ "$status" -eq 0 ] || { echo "$claim: $output"; return 1; }
         [[ "$output" == *"in its own box"* ]]
     done
-    # The mark can say "not in the box", never "in the box".
-    run env ISOLATION_BOX_MARK="$BATS_TEST_TMPDIR/decoy" bash -c 'source "$1"; ISOLATION_BOX_AT="$2/none"; isolation_boxed' _ \
-        "$REPO_ROOT/tests/lib/isolation.sh" "$BATS_TEST_TMPDIR"
-    [ "$status" -ne 0 ]
+}
+
+@test "a box is known by what the kernel reports: with one thing missing it is no box, and it says which" {
+    linux
+    local dir="$BATS_TEST_TMPDIR" home; home="$(isolation_account)"
+    cat /proc/self/status >"$dir/status"; cat /proc/self/mountinfo >"$dir/mounts"; cat /proc/self/net/dev >"$dir/net"; echo bwrap >"$dir/first"
+    run isolation_facts "$dir/status" "$dir/mounts" "$dir/net" "$dir/first" "$home"
+    [ "$status:$output" = 0: ] || { echo "$output"; return 1; }
+    changed() { # changed FILE SED_EXPRESSION TEXT
+        cp "$dir"/{status,mounts,net,first} "$dir/other/"
+        sed -i "$2" "$dir/other/$1"
+        if cmp -s "$dir/$1" "$dir/other/$1"; then echo "nothing changed: $2"; return 1; fi
+        run isolation_facts "$dir/other/status" "$dir/other/mounts" "$dir/other/net" "$dir/other/first" "$home"
+        [[ "$status:$output" == 1:*"$3"* ]] || { echo "$2: $status $output"; return 1; }
+    }
+    mkdir "$dir/other"
+    changed status 's/^\(CapBnd:.\)0/\11/' "extra rights"
+    changed status '/^CapEff/d' "can gain rights"
+    changed status 's/^NoNewPrivs:.*/NoNewPrivs: 0/' "can gain rights"
+    changed status 's/^Seccomp:.*/Seccomp: 0/' "no filter"
+    changed net 's/lo:/eth0:/' "network is there: eth0"
+    changed mounts 's|^\(.* / / \)ro|\1rw|' "can be written: /"
+    changed first 's/bwrap/systemd/' "other programs are in reach"
+    changed net '$a sit0: 1 0 0' "network is there: sit0"
+    changed mounts "\$a 9 1 8:1 $home $home rw - ext4 /dev/x rw" "can be written: $home"
+    changed mounts "\$a 9 1 8:1 $home $home ro - ext4 /dev/x rw" "home is not covered"
+    mkdir "$dir/a b\\"
+    changed mounts "\$a 9 1 8:1 /x $dir/a\\\\040b\\\\134 rw - ext4 /dev/x rw" "can be written: $dir/a b"
+    changed mounts '$a 9 1 8:1 /x /etc/run-bats.a/bcde rw - ext4 /dev/x rw\n9 1 8:1 /x /etc rw - ext4 /dev/x rw' "can be written: /etc"
+    mkdir -m 0 "$dir/locked"
+    changed mounts "\$a 9 1 8:1 /x $dir/locked/in rw - ext4 /dev/x rw" "can be unlocked: $dir/locked/in"
+    # What cannot be reached does not count: an older bwrap leaves the mounts of Docker as they are.
+    sed -i '$a 9 1 0:4 net:[1] /run/docker/netns/x rw - nsfs nsfs rw' "$dir/mounts"; echo ' sit0: 0 0 0' >>"$dir/net"
+    run isolation_facts "$dir/status" "$dir/mounts" "$dir/net" "$dir/first" "$home"
+    [ "$status:$output" = 0: ] || { echo "$output"; return 1; }
+    changed mounts '$a 9 1 0:5 / /run ro - tmpfs tmpfs rw,uid=1000\n9 1 0:6 / /run rw - tmpfs tmpfs rw' "can be written: /run"
+    changed mounts 's|^\(.* / /tmp rw.*\),uid=[0-9]*|\1|' "can be written: /tmp"
+    mkdir "$dir/run-bats.ABCDEF"
+    changed mounts "\$a 9 1 8:1 /x $dir/run-bats.ABCDEF rw - ext4 /dev/x rw" "can be written: $dir/run-bats.ABCDEF"
+    changed mounts '/run-bats\.[^ /]* rw/d' "scratch folders"
+}
+
+@test "a sandbox that anybody can make, with every name and setting of ours in it -> it is no box" {
+    linux
+    # Inside the box of this test, so what it leaves open is only made up.
+    local decoy="$BATS_TEST_TMPDIR/decoy" claims=(APP_CONFIGS_TEST_SANDBOXED=1 APP_CONFIGS_TEST_MODE=isolated RUN_BATS_IN_BOX=1)
+    mkdir "$decoy"
+    run env "${claims[@]}" bwrap --dev-bind / / --tmpfs /run --bind "$decoy" /run/app-configs-test-box \
+        "$(readlink -f "$BASH")" -c 'source "$1"; : >"$2/file"; echo "can write: yes"; isolation_why' _ "$REPO_ROOT/tests/lib/isolation.sh" "$decoy"
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [ "$output" = $'can write: yes\nit can be written: /run' ] || { echo "$output"; return 1; }
+}
+
+@test "a folder of the caller that is still open is a way out -> closed first, and with it open it is no box" {
+    linux
+    local folder="$BATS_TEST_TMPDIR/yours" setting
+    mkdir "$folder"
+    outside 'for f in /proc/self/fd/*; do if [ -d "$f/." ] && [ -e "$f/mark" ]; then echo written >"$f/from-the-box"; fi; done; true'
+    : >"$folder/mark"
+    for setting in A=1 SHELLOPTS=noglob BASHOPTS=nullglob GLOBIGNORE='*'; do
+        run "${OUT[@]}" "$setting" "${RUN[@]}" 12<"$folder"
+        [[ "$output" == *"ok 1"* ]] || { echo "$setting: $output"; return 1; }
+        [ ! -e "$folder/from-the-box" ] || { echo "written with $setting"; return 1; }
+    done
+    # The second lock: a sandbox that gets the open folder is not taken for the box.
+    run bwrap --dev-bind / / "$BASH" -c 'source "$1"; isolation_files /proc/self /proc/self/mountinfo' _ "$REPO_ROOT/tests/lib/isolation.sh" 12<"$folder"
+    [ "$status:$output" = "1:a file from outside is open: 12" ] || { echo "$output"; return 1; }
+    run bwrap --dev-bind / / "$BASH" -c 'source "$1"; exec 12<"$2"; isolation_files /proc/self /proc/self/mountinfo' _ "$REPO_ROOT/tests/lib/isolation.sh" "$folder" 3>&- 4>&- 5>&-
+    [ "$status:$output" = 0: ] || { echo "$output"; return 1; }
+    mkdir "$BATS_TEST_TMPDIR/none"
+    run isolation_files "$BATS_TEST_TMPDIR/none" /proc/self/mountinfo
+    [ "$status" -eq 1 ]
+}
+
+@test "the runner in a box with a hole -> refuses with the reason, and does not start box after box" {
+    linux
+    outside "echo ran >&3"
+    # A bwrap that leaves a folder open which has nothing to do there.
+    mkdir "$BATS_TEST_TMPDIR/bin" "$BATS_TEST_TMPDIR/hole"
+    printf '#!/usr/bin/env bash\nargs=("$@")\nfor n in "${!args[@]}"; do [ "${args[n]}" != --chdir ] || break; done\nexec "%s" "${args[@]:0:n}" --bind "%s" "%s" "${args[@]:n}"\n' \
+        "$(type -P bwrap)" "$BATS_TEST_TMPDIR/hole" "$BATS_TEST_TMPDIR/hole" >"$BATS_TEST_TMPDIR/bin/bwrap"
+    chmod +x "$BATS_TEST_TMPDIR/bin/bwrap"
+    run timeout 20 "${OUT[@]}" bash -c 'PATH="$1:$PATH"; shift; exec "$@"' _ "$BATS_TEST_TMPDIR/bin" "${RUN[@]}"
+    [ "$status" -eq 1 ] || { echo "$status $output"; return 1; }
+    [[ "$output" == *"the box is not closed: it can be written: $BATS_TEST_TMPDIR/hole"* && "$output" != *ran* ]] || { echo "$output"; return 1; }
+}
+
+@test "the output goes to a terminal, to nothing or to a socket -> the box is still known as the box" {
+    linux
+    outside "echo ran >'$BATS_TEST_TMPDIR/ran' 2>/dev/null; true"
+    run "${OUT[@]}" python3 -I -c 'import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))' "${RUN[@]}"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"one"* ]]
+    "${OUT[@]}" "${RUN[@]}" >/dev/null 2>&1 || { echo "refused without output"; return 1; }
+    run "${OUT[@]}" python3 -I -c 'import socket, subprocess, sys
+ours, theirs = socket.socketpair()
+sys.exit(subprocess.run(sys.argv[1:], stdout=theirs, stderr=theirs).returncode)' "${RUN[@]}"
+    [ "$status" -eq 0 ] || { echo "refused with a socket: $output"; return 1; }
 }
 
 @test "the box cannot start -> no test runs, on GitHub too" {
@@ -168,7 +262,7 @@ IN_BOX='[ -e /run/app-configs-test-box ] && ! [ -w /run ] && [ "$(cat /proc/1/co
 @test "test box: HOME is another folder, or a folder on PATH holds your home -> your own files still do not show" {
     linux
     local home="$BATS_TEST_TMPDIR/home" real
-    real="$(getent passwd "$(id -u)" | cut -d: -f6)"
+    real="$(isolation_account)"
     # Only a list of what may show there: the programs on PATH and the repository.
     outside '[ ! -e "'"$home"'/secret" ]; for f in "'"$real"'"/.[a-z]* "'"$real"'/Documents"; do [[ ! -e "$f" || ":$PATH" == *":$f/"* ]] || { echo "shows: $f"; return 1; }; done'
     : >"$home/secret"; mkdir -p "$home/bin"
@@ -201,18 +295,20 @@ time.sleep(30)' "$COPY/full" relative "$home/bin/s" 3>&-) &
 
 @test "test box: the home of your account holds HOME, and HOME is on PATH -> your own files do not show" {
     linux
-    local home="$BATS_TEST_TMPDIR/home" bin="$BATS_TEST_TMPDIR/bin"
+    local home="$BATS_TEST_TMPDIR/home" users="$BATS_TEST_TMPDIR/passwd"
+    # as_user: a computer on which the list of users is this one.
+    as_user() { "${OUT[@]}" "$(type -P bwrap)" --dev-bind / / --ro-bind "$users" /etc/passwd "$@"; }
     outside '[ ! -e "'"$home"'/secret" ]'
     : >"$home/secret"
-    mkdir "$bin"; printf '#!/bin/sh\necho "x:x:1:1::%s:/bin/sh"\n' "$BATS_TEST_TMPDIR" >"$bin/getent"; chmod +x "$bin/getent"
+    printf 'x:x:%s:1::%s:/bin/sh\n' "$(id -u)" "$BATS_TEST_TMPDIR" >"$users"
     # With another home, your real programs must be named by where they really are.
     local dir programs=""
     while IFS= read -r -d : dir; do [ ! -d "$dir" ] || programs+=":$(realpath "$dir")"; done <<<"$PATH:"
-    run "${OUT[@]}" PATH="$bin$programs:$home" "${RUN[@]}"
+    run as_user env PATH="${programs#:}:$home" "${RUN[@]}"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     # Which home is yours is not known: no run, and it says why.
-    printf '#!/bin/sh\nexit 2\n' >"$bin/getent"
-    run "${OUT[@]}" bash -c 'PATH="$1:$PATH"; shift; exec "$@"' _ "$bin" "${RUN[@]}"
+    echo 'other:x:9:9::/other:/bin/sh' >"$users"
+    run as_user "${RUN[@]}"
     [ "$status" -eq 1 ]
     [[ "$output" == *"the home folder of your account is not known"* ]] || { echo "$output"; return 1; }
 }
@@ -391,7 +487,7 @@ PY
     cp "$REPO_ROOT/tests/bash/setup_suite.bash" "$BATS_TEST_TMPDIR/t/tests/bash/"
     cp "$REPO_ROOT/tests/lib/isolation.sh" "$BATS_TEST_TMPDIR/t/tests/lib/"
     printf '@test "one" { echo ran >"%s/ran"; }\n' "$BATS_TEST_TMPDIR" >"$BATS_TEST_TMPDIR/t/tests/bash/a.bats"
-    run env APP_CONFIGS_TEST_SANDBOXED=1 GITHUB_ACTIONS=true ISOLATION_BOX_MARK="$BATS_TEST_TMPDIR/no-mark" \
+    run env APP_CONFIGS_TEST_SANDBOXED=1 GITHUB_ACTIONS=true ISOLATION_OUTSIDE=1 \
         bats "$BATS_TEST_TMPDIR/t/tests/bash/a.bats"
     [ "$status" -ne 0 ]
     [[ "$output" == *"bash ops/run-bats.sh"* ]]

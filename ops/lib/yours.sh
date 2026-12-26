@@ -9,7 +9,7 @@
 #   yours_blocked PATH...      sets YOURS_BLOCKED: those that you did not name
 #   yours_unused PATH...       sets YOURS_UNUSED: names that are none of these files
 #   yours_say COMMAND PATH...  the files, and the command that allows them
-#   dotfile_ours PATH          did this repository write this dotfile here before?
+#   dotfile_ours PATH          did this repository write what is in this dotfile now?
 #
 # Every PATH in these lists is relative to your home. Defines functions and
 # variables only. Runs in bash 3.2. Sourced by hm-switch.sh and chezmoi-source.sh.
@@ -30,13 +30,29 @@ yours_allow() {
   YOURS_ALLOWED+=("$path")
 }
 
-# chezmoi remembers what it wrote, but not from which repository. So each apply of this one
-# saves the names of its dotfiles (chezmoi_ours_save in chezmoi-source.sh), without the merged
-# ones, which hold text of yours. Without that list none counts as ours: an older install
-# record does not say which files it wrote. A file that another repository wrote again
-# since is not noticed.
+# chezmoi remembers what it wrote, but not from which repository, nor what was yours in it. So
+# each apply of this one adds a line for each of its dotfiles: a checksum and the name
+# (chezmoi_ours_save in chezmoi-source.sh). A file is ours only while it holds exactly what
+# such a line says. So a merge, another repository or an apply by hand since makes it yours,
+# and a line that is old, or was not saved, can only lead to a question.
 _dotfiles_dir() { printf '%s' "${APP_CONFIGS_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/app-configs}"; }
-dotfile_ours() { [[ -f "$(_dotfiles_dir)/dotfiles.list" ]] && grep -qxF -- "$1" "$(_dotfiles_dir)/dotfiles.list"; }
+# _dotfile_line HERE NAME: the line for what is there now, as sha256sum writes it for a file.
+_dotfile_line() {
+  local sum
+  if [[ -L "$1" ]]; then sum="link:$(readlink "$1")" || return 1
+  elif [[ -d "$1" ]]; then sum=folder
+  else
+    sum="$({ sha256sum <"$1" || shasum -a 256 <"$1"; } 2>/dev/null)" || return 1
+    sum="${sum%% *}"
+    [[ -n "$sum" ]] || return 1
+  fi
+  printf '%s  %s\n' "$sum" "$2"
+}
+dotfile_ours() {
+  local line
+  [[ -f "$(_dotfiles_dir)/dotfiles.list" ]] && line="$(_dotfile_line "$HOME/$1" "$1")" \
+    && grep -qxF -- "$line" "$(_dotfiles_dir)/dotfiles.list"
+}
 
 # _yours_in PATH LIST...
 _yours_in() {

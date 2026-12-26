@@ -141,7 +141,7 @@ conflicts() {
     apply y
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [ "$(cat "$HOME/.merged")" = $'mine\nrepo' ]
-    [ "$(cat "$HOME/.local/state/app-configs/dotfiles.list")" = .file ]
+    [ "$(cut -d' ' -f3- "$HOME/.local/state/app-configs/dotfiles.list")" = .file ]
     rm "$REPO"/home/{modify_dot_merged,create_dot_once}
     echo plain >"$REPO/home/dot_merged"; echo plain >"$REPO/home/dot_once"
     [ "$(conflicts)" = $'.merged\n.once' ]
@@ -151,13 +151,64 @@ conflicts() {
     [ -z "$(conflicts)" ]
 }
 
+@test "a merge wrote your text into a file and no list was saved after it -> yours, also when the file is plain again" {
+    local how cz; cz="$(command -v chezmoi)"
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    for how in "by hand" "stopped halfway" "cannot save"; do
+        rm -rf "${HOME:?}"; mkdir "$HOME"
+        echo repo >"$REPO/home/dot_file"
+        apply y
+        [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+        rm "$REPO/home/dot_file"; printf '#!/bin/sh\ncat; echo mine\n' >"$REPO/home/modify_dot_file"
+        case "$how" in
+            "by hand") written ;;
+            "stopped halfway")
+                printf '#!/bin/sh\nexit 1\n' >"$REPO/home/run_after_x.sh"
+                apply y; [ "$status" -ne 0 ]
+                rm "$REPO/home/run_after_x.sh" ;;
+            "cannot save")
+                printf '#!/usr/bin/env bash\n[[ " $* " != *source-relative* ]] || exit 1\nexec %q "$@"\n' "$cz" >"$BATS_TEST_TMPDIR/bin/chezmoi"
+                chmod +x "$BATS_TEST_TMPDIR/bin/chezmoi"
+                PATH="$BATS_TEST_TMPDIR/bin:$PATH" apply y; [[ "$output" == *"the next run can ask"* ]] ;;
+        esac
+        [ "$(cat "$HOME/.file")" = $'repo\nmine' ] || { echo "$how: not merged"; return 1; }
+        rm "$REPO/home/modify_dot_file"; echo plain >"$REPO/home/dot_file"
+        [ "$(conflicts)" = .file ] || { echo "$how: not seen"; return 1; }
+        apply y
+        [ "$status" -eq 1 ]
+        [ "$(cat "$HOME/.file")" = $'repo\nmine' ]
+    done
+}
+
+@test "another repository wrote our file again since -> yours" {
+    echo repo >"$REPO/home/dot_file"
+    apply y
+    mkdir "$BATS_TEST_TMPDIR/other"; echo other >"$BATS_TEST_TMPDIR/other/dot_file"
+    chezmoi --source="$BATS_TEST_TMPDIR/other" apply --force
+    [ "$(conflicts)" = .file ]
+}
+
+@test "a folder or a link that we wrote: a new version of the link is ours, a folder with a file of yours in it is not" {
+    mkdir "$REPO/home/dot_folder"; echo repo >"$REPO/home/dot_folder/file"; echo one >"$REPO/home/symlink_dot_link"
+    apply y
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    echo two >"$REPO/home/symlink_dot_link"
+    [ -z "$(conflicts)" ] || { conflicts; return 1; }
+    echo mine >"$HOME/.folder/mine"
+    rm -r "$REPO/home/dot_folder"; echo file >"$REPO/home/dot_folder"
+    [ "$(conflicts)" = .folder ] || { conflicts; return 1; }
+    apply y
+    [ "$status" -eq 1 ]
+    [ "$(cat "$HOME/.folder/mine")" = mine ]
+}
+
 @test "no list, or one that could not be saved -> every dotfile that would change is yours, also after an older install" {
     echo repo >"$REPO/home/dot_file"
     apply y
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     echo newer >"$REPO/home/dot_file"
     [ -z "$(conflicts)" ]
-    # An answer of chezmoi with a line too few: the list goes, because it can be wrong now.
+    # An answer of chezmoi with a line too few: nothing is added to the list.
     printf '#!/bin/sh\ncat\n' >"$REPO/home/modify_dot_merged"; echo mine >"$HOME/.merged"
     mkdir "$BATS_TEST_TMPDIR/bin"
     printf '#!/usr/bin/env bash\n[[ " $* " != *" target-path "*modify_* ]] || exit 0\nexec %q "$@"\n' "$(command -v chezmoi)" >"$BATS_TEST_TMPDIR/bin/chezmoi"
@@ -165,9 +216,13 @@ conflicts() {
     PATH="$BATS_TEST_TMPDIR/bin:$PATH" apply y
     [ "$status" -eq 0 ]
     [[ "$output" == *"WARN  dotfiles"*"the next run can ask"* ]] || { echo "$output"; return 1; }
-    : >"$HOME/.local/state/app-configs/installed.meta"
+    [ -z "$(conflicts)" ] || { conflicts; return 1; }   # what is there now is in no line, and in sync
     echo newest >"$REPO/home/dot_file"
     [ "$(conflicts)" = .file ]
+    apply y
+    [ "$status" -eq 1 ]
+    [[ "$output" != *"no list of the dotfiles"* ]]
+    rm "$HOME/.local/state/app-configs/dotfiles.list"; : >"$HOME/.local/state/app-configs/installed.meta"
     apply y
     [ "$status" -eq 1 ]
     [[ "$output" == *"no list of the dotfiles that this repository wrote"* ]] || { echo "$output"; return 1; }
@@ -179,7 +234,7 @@ conflicts() {
     echo repo >"$REPO/home/dot_file"
     apply y
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [ "$(cat "$HOME/.local/state/app-configs/dotfiles.list")" = .file ]
+    [ "$(cut -d' ' -f3- "$HOME/.local/state/app-configs/dotfiles.list")" = .file ]
 }
 
 # merged SCRIPT BYTES: ~/.m.json with these bytes, and a script that merges it.

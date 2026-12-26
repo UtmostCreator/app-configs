@@ -85,16 +85,10 @@ chezmoi_source_hint() {
 # too (dotfile_ours in yours.sh).
 CHEZMOI_RIGHTS=()
 
-# chezmoi_ours_save: after a successful apply, adds the dotfiles of this repository to the list.
-# Not those that a script merges or that are only made once: your own text is in them.
-# When it fails, the list goes too: an old one can hold a name that is merged by now.
+# chezmoi_ours_save: after a successful apply, adds what this repository wrote to the list.
+# Not the files that a script merges or that are only made once: your own text is in them.
 chezmoi_ours_save() {
-  _chezmoi_ours_save && return 0
-  rm -f -- "$(_dotfiles_dir)/dotfiles.list"
-  return 1
-}
-_chezmoi_ours_save() {
-  local cm=(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"}) dir names sources dest root one mixed=() paths=() new rc=0
+  local cm=(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"}) dir names sources dest root one mixed=$'\n' paths=() files=() count=0 lines="" new rc=0
   dir="$(_dotfiles_dir)"
   names="$("${cm[@]}" managed --path-style=relative </dev/null 2>/dev/null)" || return 1
   sources="$("${cm[@]}" managed --path-style=source-relative </dev/null 2>/dev/null)" || return 1
@@ -110,14 +104,22 @@ _chezmoi_ours_save() {
     sources="$("${cm[@]}" target-path -- "${paths[@]}" </dev/null 2>/dev/null)" || return 1
     while IFS= read -r one; do
       [[ "$one" == "${dest%/}"/?* ]] || return 1
-      mixed+=("${one#"${dest%/}"/}")
+      mixed+="${one#"${dest%/}"/}"$'\n'; count=$((count + 1))
     done <<<"$sources"
-    ((${#mixed[@]} == ${#paths[@]})) || return 1
+    ((count == ${#paths[@]})) || return 1
   fi
-  if [[ -e "$dir/dotfiles.list" ]]; then names+=$'\n'"$(cat "$dir/dotfiles.list")" || return 1; fi
+  while IFS= read -r one; do
+    if [[ -z "$one" || "$mixed" == *$'\n'"$one"$'\n'* ]]; then continue; fi
+    if [[ -L "$dest/$one" || -d "$dest/$one" ]]; then lines+="$(_dotfile_line "$dest/$one" "$one")"$'\n' || return 1
+    elif [[ -f "$dest/$one" ]]; then files+=("$one"); fi
+  done <<<"$names"
+  # All at once: one program for each file would take seconds on a Mac.
+  if ((${#files[@]})); then
+    lines+="$(cd "$dest" && { sha256sum -- "${files[@]}" 2>/dev/null || shasum -a 256 -- "${files[@]}" 2>/dev/null; })" || return 1
+  fi
+  if [[ -e "$dir/dotfiles.list" ]]; then lines+=$'\n'"$(cat "$dir/dotfiles.list")" || return 1; fi
   (umask 077; mkdir -p "$dir") && new="$(mktemp "$dir/.dotfiles.XXXXXX")" || return 1
-  printf '%s\n' ${mixed[@]+"${mixed[@]}"} | LC_ALL=C awk 'NR == FNR { mixed[$0]; next } $0 != "" && !($0 in mixed) && !seen[$0]++' - <(printf '%s\n' "$names") >"$new" \
-    && mv -f "$new" "$dir/dotfiles.list" || rc=1
+  LC_ALL=C awk '$0 != "" && !seen[$0]++' <<<"$lines" >"$new" && mv -f "$new" "$dir/dotfiles.list" || rc=1
   rm -f -- "$new"
   return "$rc"
 }
@@ -227,7 +229,8 @@ chezmoi_collect_conflicts() {
       chezmoi_merge_keeps "$here" "$source" || CHEZMOI_CONFLICTS+=("$target")
       continue
     fi
-    if [[ "${line:0:1}" == " " ]]; then
+    # A folder that goes, or becomes a file, takes with it what you put in it.
+    if [[ "${line:0:1}" == " " && ( ! -d "$here" || -L "$here" || ( "${line:1:1}" != D && -d "$source" ) ) ]]; then
       # A link of Home Manager: the file moved from there to chezmoi, in the repository.
       if [[ -L "$here" && "$(readlink "$here")" == */*-home-manager-files/* ]]; then continue; fi
       if [[ "$read" == 0 ]]; then

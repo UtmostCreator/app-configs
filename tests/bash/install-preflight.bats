@@ -412,7 +412,7 @@ install_replacing() {
 @test "a later install names a new edit, not a file that only the repository changed" {
     real_chezmoi 4
     chezmoi --source="$FAKE" apply --force
-    mkdir -p "$HOME/.local/state/app-configs"; printf '.file%s\n' 1 2 3 4 >"$HOME/.local/state/app-configs/dotfiles.list"   # an install before this one
+    mkdir -p "$HOME/.local/state/app-configs"; (cd "$HOME"; sha256sum .file[1-4] >.local/state/app-configs/dotfiles.list)   # an install before this one
     echo edited >"$HOME/.file3"
     echo newer >"$FAKE/home/dot_file3"
     echo newer >"$FAKE/home/dot_file4"
@@ -438,7 +438,7 @@ install_replacing() {
     echo mine >"$HOME/.zprofile"
     # The repository wrote .file2, and it is unchanged: not yours.
     chezmoi --source="$FAKE" apply --force "$HOME/.file2"
-    mkdir -p "$HOME/.local/state/app-configs"; echo .file2 >"$HOME/.local/state/app-configs/dotfiles.list"
+    mkdir -p "$HOME/.local/state/app-configs"; (cd "$HOME"; sha256sum .file2 >.local/state/app-configs/dotfiles.list)
     : >"$FAKE/home/dot_file2"
     cp "$FAKE/ops/snapshot-home.sh" "$BATS_TEST_TMPDIR/real-snapshot"
     stub "$FAKE/ops/snapshot-home.sh" "mkdir -p '$BATS_TEST_TMPDIR/snap'; echo mine >'$BATS_TEST_TMPDIR/snap/.file1'; echo '$BATS_TEST_TMPDIR/snap'"

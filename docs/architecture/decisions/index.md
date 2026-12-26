@@ -195,7 +195,7 @@ How do I get back to a working state? ADR-0033 chose the backup tools; ADR-0086 
 |----|----------------------|--------|-------|------|-----------|
 | [0007](0007-safety-net-restore-points-and-pinned-downloads.md) | **WSL setup recovery: restore points, exports and pinned downloads.** Restore point, exports and a pinned image give three separate ways back | decided | Built, checks open | 2026-11-15 | windows, wsl, nixos |
 | [0063](0063-nixos-recovery-retention.md) | **Which NixOS generations to keep for rollback.** Never delete by age alone; always keep at least three. No real version is pruned until a guest test passes | decided-unverified | Partly built | 2026-12-13 | nixos |
-| [0086](0086-backup-scope-verification-and-recovery.md) | **Backups: what to save, how to prove it and how to recover.** Proposed: two encrypted Kopia copies; a backup counts only after a compared restore; no real backup yet | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
+| [0086](0086-backup-scope-verification-and-recovery.md) | **Backups: what to save, how to prove it and how to recover.** Proposed: two encrypted Kopia copies; a backup counts only after a compared restore; one first copy exists | proposed | Needs owner | 2026-12-22 | linux, nixos, macos, wsl |
 
 ### Operations
 

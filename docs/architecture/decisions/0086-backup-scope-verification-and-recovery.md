@@ -17,7 +17,7 @@ documentation:
   id: ADR-0086
   kind: adr
   status: proposed
-  summary: "Proposed: two encrypted Kopia copies; a backup counts only after a compared restore; no real backup yet"
+  summary: "Proposed: two encrypted Kopia copies; a backup counts only after a compared restore; one first copy exists"
   review:
     approval_ref: "#owner-request"
     summary_by: agent
@@ -30,7 +30,7 @@ Status: proposed (a few points come from the owner, the rest is open; see [what 
 
 **Why:** "Snapshot created" proves little. In a test, Kopia's normal check passed on a damaged backup. Its full check passed too when it read its own cache instead of the disk.
 
-**Still open:** which disks and places to use, and the questions at the end. No real data is backed up.
+**Still open:** which disks and places to use, and the questions at the end. A first copy of two folders was made and compared on 2026-12-26 ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#first-real-backup)); it is a test, not the lasting backup.
 
 **Built so far:** only the read-only report and the local Git check of `sys-backup` ([T-0090](../../work/active/T-0090-sys-backup/ticket.md)). It cannot make, check, restore or copy a backup, and it refuses `--apply`. Each of those needs a new yes from the owner.
 

@@ -14,11 +14,11 @@ Source: local
 
 # T-0080: Set up backups and prove a restore
 
-Status: proposed, P0 (written down only; no work has started)
+Status: open, P0 (first real backup made and compared on 2026-12-26; one copy, two folders)
 
 ## Problem
 
-[ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) chose Kopia plus Time Machine. There is no Kopia location or schedule, and nobody has restored a real project. A backup that has never been restored may not work when it is needed. [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) proposes what to save, how to check it and what to automate. [Tests with dummy data](evidence/2026-12-22-kopia-behaviour.md) show how Kopia behaves; no real data is backed up. [T-0066](../T-0066-btrfs-niri-storage/ticket.md) tests file recovery on Btrfs, but its snapshots live on the same disk.
+[ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) chose Kopia plus Time Machine. There is one first Kopia backup (see [below](#first-real-backup)), but no schedule, no second copy and no lasting disk. A backup that has never been restored may not work when it is needed. [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) proposes what to save, how to check it and what to automate. [Tests with dummy data](evidence/2026-12-22-kopia-behaviour.md) show how Kopia behaves. [T-0066](../T-0066-btrfs-niri-storage/ticket.md) tests file recovery on Btrfs, but its snapshots live on the same disk.
 
 ## Done when
 
@@ -48,12 +48,27 @@ Status: proposed, P0 (written down only; no work has started)
 
 Btrfs snapshots, which are not backups. Never write a password, key or private path in this ticket.
 
+## First real backup
+
+On 2026-12-26 the owner allowed a USB flash drive to be formatted for a test, and made the backup themselves.
+
+| Seen | Result |
+| --- | --- |
+| Two folders, one of them this project; about 20 GB | Encrypted copy made. Kopia is set to keep every version |
+| The drive was closed and opened again, and the password read from paper | The backup opened |
+| Every file read back, with no cache | No error |
+| Both folders restored to a new place; contents, permissions and dates compared | Every file the same |
+
+This does not close S02 or S09. The restore went to the same computer, with the original disk present. Settings, keys and most projects are not in it. A flash drive can fail without a warning, so it is an extra copy and not the lasting one.
+
+Learned: Kopia 0.23.1 crashes in `snapshot verify` when the cache size is 0 and `KOPIA_CACHE_DIRECTORY` is set. Use one of the two. When the terminal comes from another device, opening the drive asks for the computer password.
+
 ## Which disk
 
 Looked at on 2026-12-26, reading only: no external disk that can hold a backup was connected. The 960 GB Kingston that was proposed is the system disk of the Niri laptop ([T-0032](../T-0032-niri-trial-session/ticket.md)). It can only be used for this when that installation is given up, and that needs the owner's own words. The disk is also old, so it must never hold the only copy.
 
 ## Next step
 
-**Owner:** name the external disk, and allow the first real repository on it. Recommended: finish this before personal data moves to the Niri laptop.
+**Owner:** say which other folders go on the flash drive, and get a lasting external disk. Recommended: finish this before personal data moves to the Niri laptop.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

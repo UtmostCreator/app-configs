@@ -30,7 +30,7 @@ Status: partly-decided (the backup choice is decided-unverified, owner 2026-11-1
 
 **Why:** Kopia encrypts, keeps history and works on every system, so one tool covers all of them.
 
-**Still open:** Kopia is installed on `linux-niri`, but there is no repository, no schedule and no real restore yet. [ADR-0086](0086-backup-scope-verification-and-recovery.md) owns what is saved, how it is proven and how to recover. The other apps in the table are proposed.
+**Still open:** Kopia is installed on `linux-niri`, but there is no schedule and no lasting backup yet; a first one was restored and compared ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#first-real-backup)). [ADR-0086](0086-backup-scope-verification-and-recovery.md) owns what is saved, how it is proven and how to recover. The other apps in the table are proposed.
 
 Amended by ADR-0051 (2026-12-05): the experimental Btrfs profile passed local file recovery from its read-only home snapshots in a disposable guest. Kopia remains the independent backup. The restore of representative personal data from the intended repository is still an owner gate in [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md#7-recovery-and-failure-containment-p0).
 

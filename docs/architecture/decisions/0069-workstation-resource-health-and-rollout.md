@@ -131,7 +131,7 @@ This record used to hold about ten proposals. Moving them approved none of them.
 | --- | --- |
 | Preflight before a protected job, session memory protection, Nix build concurrency | [ADR-0054](0054-linux-memory-pressure-and-workload-isolation.md) |
 | Admission under pressure, task counts, I/O, scratch, polling and job history | [T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md#proposed-follow-ups-moved-from-adr-0069-2026-12-22) |
-| Shared update lock (done in commit `3bc8e655`) and durable update state | [T-0010](../../work/active/T-0010-update-lifecycle/ticket.md#follow-ups-moved-from-adr-0069-2026-12-22) |
+| Shared update lock (done in commit `3bc8e655`) and durable update state | [T-0010](../../work/archive/2026/T-0010-update-lifecycle/ticket.md#follow-ups-moved-from-adr-0069-2026-12-22) |
 | On-demand profilers | [ADR-0064](0064-niri-resource-monitoring.md) |
 | Audit of free space, inodes and read-only mounts | Not built. Belongs with [ADR-0056](0056-linux-disk-usage-and-storage-investigation.md) and [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md) |
 | Restore from independent storage | [T-0066 recovery gate](../../work/active/T-0066-btrfs-niri-storage/ticket.md#7-recovery-and-failure-containment-p0), under [ADR-0033](0033-communication-sync-notes-and-backup.md) |

@@ -39,9 +39,9 @@ Related work keeps its owner:
 
 | Work | Owner |
 | --- | --- |
-| Vicinae index roots and rollout | [T-0067](../T-0067-vicinae-file-index/ticket.md) |
+| Vicinae index roots and rollout | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |
 | Pressure monitoring and alerts | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) under [ADR-0069](../../../architecture/decisions/0069-workstation-resource-health-and-rollout.md) |
-| Desktop launch isolation | [T-0068](../T-0068-desktop-memory-io/ticket.md), [T-0064](../T-0064-niri-workload-isolation/ticket.md) |
+| Desktop launch isolation | [T-0068](../../archive/2026/T-0068-desktop-memory-io/ticket.md), [T-0064](../T-0064-niri-workload-isolation/ticket.md) |
 | Gradle strict admission, worker count, daemon placement | `advanced-gym` repository. Its own `dev-build.slice` guard is stricter than `heavy-run` and stays; do not route it through this queue |
 | Test fan-out, orphaned watchers, scratch clean-up | `restsift` repository |
 | Remote-control check reaching its 2-minute timeout | Separate diagnosis, not yet ticketed |

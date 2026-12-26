@@ -138,7 +138,7 @@ The seven gates are in the [migration plan](../../plans/niri-migration.md#gates-
 - [ADR-0041](0041-login-greeter-gdm-greetd-tuigreet-regreet.md) owns **login**; [ADR-0048](0048-niri-launcher-vscode-project-workflows.md) owns the **launcher**. This ADR does not change either option's implementation.
 - [ADR-0013](0013-desktop-shell-bar-notifications-trial.md) owns the **shell and taskbar**. GNOME-free target does not waive the trial order or handwave locker/clipboard ownership.
 - [ADR-0033](0033-communication-sync-notes-and-backup.md): Kopia remains the recorded backup selection; restic/Borg are comparison candidates, **not selected replacements**. [ADR-0038](0038-disko-nixos-anywhere-fresh-hosts.md): Disko owns the selected GPT, dedicated ESP and encrypted ext4 layout.
-- [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) records **actual runtime evidence**, not hypothetical paper preferences. [T-0033](../../work/active/T-0033-refresh-stale-migration-docs/ticket.md) reconciles older GNOME/portal ownership claims.
+- [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) records **actual runtime evidence**, not hypothetical paper preferences. [T-0033](../../work/archive/2026/T-0033-refresh-stale-migration-docs/ticket.md) reconciles older GNOME/portal ownership claims.
 
 **Outcome:** the first-generation target excludes the GNOME desktop and uses the GNOME portal and GNOME Keyring for their selected interfaces. Acceptance requires evidence on the selected host revision. **No package/service is removed or activated by this document.**
 

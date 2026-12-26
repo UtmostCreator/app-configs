@@ -181,4 +181,4 @@ Fifth review (2026-11-14): a later review agrees with the existing direction (mi
 | T-0030 | Validator: NixOS `programs.*` and niri config (`docs/work/archive/2026/T-0030-validator-nixos-programs-and-niri/ticket.md`) |
 | T-0031 | Compositor-neutral window actions (`docs/work/active/T-0031-compositor-neutral-window-actions/ticket.md`) |
 | T-0032 | niri trial session alongside GNOME (`docs/work/active/T-0032-niri-trial-session/ticket.md`) |
-| T-0033 | Refresh stale migration docs (`docs/work/active/T-0033-refresh-stale-migration-docs/ticket.md`) |
+| T-0033 | Refresh stale migration docs (`docs/work/archive/2026/T-0033-refresh-stale-migration-docs/ticket.md`) |

@@ -94,7 +94,7 @@ A person records verified and protected versions in `~/.config/app-configs/keep-
 **Not built:** nothing prunes system generations, and no system closure is pinned.
 
 A disposable guest showed that a dedicated GC root keeps a known-good closure,
-its generation link and its boot entry ([T-0070](../../work/active/T-0070-nix-verification/progress.md#recovery-and-staging-evidence)).
+its generation link and its boot entry ([T-0070](../../work/archive/2026/T-0070-nix-verification/progress.md#recovery-and-staging-evidence)).
 Nothing has been shown on a physical disk.
 
 This record owns generation retention only. It does not decide how update

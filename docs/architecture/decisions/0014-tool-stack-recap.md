@@ -61,4 +61,4 @@ asdf, nvm, rbenv (mise replaces them), direnv ("mise per-project env replaces it
 - Windows native management is outside this stack (see ADR-0002).
 - Global Node, pnpm and PHP come from Nix, not mise.
 
-The work on mise commands is in [T-0020](../../work/active/T-0020-mise-tasks/ticket.md#prioritised-command-improvements), and the naming rules are in [ADR-0074](0074-command-names-and-safe-defaults.md). Each task stays a thin entry point to its script, so a new machine and CI can run the same code without mise. Finding and running packages without installing them was first compared in ADR-0060; [ADR-0065](0065-nix-package-discovery.md) replaced it.
+The work on mise commands is in [T-0020](../../work/archive/2026/T-0020-mise-tasks/ticket.md#prioritised-command-improvements), and the naming rules are in [ADR-0074](0074-command-names-and-safe-defaults.md). Each task stays a thin entry point to its script, so a new machine and CI can run the same code without mise. Finding and running packages without installing them was first compared in ADR-0060; [ADR-0065](0065-nix-package-discovery.md) replaced it.

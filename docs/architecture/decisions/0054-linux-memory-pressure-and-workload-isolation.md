@@ -137,3 +137,11 @@ this ADR remains proposed.
 | --- | --- | --- |
 | Accept items 1 (keep the current limits), 4 (never cycle swap automatically) and 7 (no new process killer, oomd unchanged) as decided, and leave items 3, 5 and 6 open? | Yes | All three keep current behaviour, and later records already rely on them |
 | Give VS Code its own memory limit? ([T-0064](../../work/active/T-0064-niri-workload-isolation/ticket.md)) | Not until its terminal runs in a separate scope | A hard limit on the shared scope ends every VS Code window |
+
+## Swap, measured on 2026-12-26
+
+A fact with its date, not a new decision. The main Linux PC had 8.3 of 33.6 GB swap in use, about 16 MB read back in 45 seconds, and 0.3% of the time spent waiting for memory. So used swap alone was no problem. Large amounts had been read back earlier, during real shortages.
+
+- **Swappiness stays at 60.** No source gave a reason to lower it on an SSD. The [kernel page](https://docs.kernel.org/admin-guide/sysctl/vm.html) says that the best value depends on the work.
+- **zram is no longer the first candidate where a disk swap exists.** A kernel developer [advises against both together](https://chrisdown.name/2026/03/24/zswap-vs-zram-when-to-use-what.html): zram fills with old data, and new data then goes to the slow disk. zswap is made for that case.
+- **If shortages come back,** first run fewer large programs at once, then try zswap. The zram option stays off. The Niri laptop, which has only zram, is not affected.

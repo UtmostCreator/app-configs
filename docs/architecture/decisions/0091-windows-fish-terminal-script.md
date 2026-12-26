@@ -9,7 +9,7 @@ tags: [windows, terminal, fish, powershell, prompt, profiles]
 decided_on: 2026-12-24
 approval:
   by: project-owner
-  ref: "../../work/active/T-0041-windows-app-list/ticket.md#decision"
+  ref: "../../work/archive/2026/T-0041-windows-app-list/ticket.md#decision"
 amends: [19, 25]
 related: [17, 43, 44, T-0041]
 permits: [user-run-terminal-script, native-windows-fish-on-personal, windows-terminal-default-profile-edit]

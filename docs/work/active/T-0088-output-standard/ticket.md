@@ -145,7 +145,7 @@ Before group 1 come the 9 open [P0 places](books.md#p0-fix-these-first), because
 5. Hooks, shell lint, test runner and security scan: one last line with the result.
 6. Notifications for stopped processes on macOS, and plain words in the memory warning.
 7. Niri maintenance and installer, together with their guest tests.
-8. Windows bootstrap, after the test on a Windows PC. This also settles the word list in [T-0050](../T-0050-user-feedback-during-waits/findings.md).
+8. Windows bootstrap, after the test on a Windows PC. This also settles the word list in [T-0050](../../archive/2026/T-0050-user-feedback-during-waits/findings.md).
 9. `ops/audit.sh` and the selection diff last; they are closest to the format.
 
 Small gaps found on the way:

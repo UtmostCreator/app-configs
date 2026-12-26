@@ -109,7 +109,7 @@ A compact observer reads incrementally, not the full log every tick; one observe
 
 Apply the same model to the separate linux-niri staging path only after the standalone flow passes. Preserve immutable revision, resource caps, storage checks, rollback EFI entry, profile comparison and staging order. Do not switch the running system, reboot, modify boot policy or pass sudo through a pipe to gain progress.
 
-The work steps, tests and resource limits are in [T-0010](../../work/active/T-0010-update-lifecycle/ticket.md#progress-and-timings-backlog-moved-from-adr-0052-2026-12-23). They are proposed and not built.
+The work steps, tests and resource limits are in [T-0010](../../work/archive/2026/T-0010-update-lifecycle/ticket.md#progress-and-timings-backlog-moved-from-adr-0052-2026-12-23). They are proposed and not built.
 
 ## Consequences and decision gates
 
@@ -165,7 +165,7 @@ Record timings independent of the renderer and independent of whether structured
 - Group package deltas by actual ownership (Home Manager, nix profile, mise, Homebrew where applicable) and optionally by explicit category (core, dev, GUI, AI/security, other/unknown) within that owner. Reuse a canonical package mapping if one exists; do not guess category from store-name substrings or create another package inventory. Count each item once, show category counts and unknown separately, keep removed and major/security-relevant changes visible, and preserve full version details in the run report. Category download attribution is optional and must account for shared dependencies without double counting. A category is a reporting facet, not a separate upgrade transaction.
 - Keep a space between package name and version in the report (done in `c3685c93`). Wrapping long names, Unicode and narrow terminals are not tested.
 
-The backlog UX-01 to UX-04 is in [T-0010](../../work/active/T-0010-update-lifecycle/ticket.md#progress-and-timings-backlog-moved-from-adr-0052-2026-12-23).
+The backlog UX-01 to UX-04 is in [T-0010](../../work/archive/2026/T-0010-update-lifecycle/ticket.md#progress-and-timings-backlog-moved-from-adr-0052-2026-12-23).
 
 **Decision gate:** add timings/phase clarity first; optimise demonstrated duplicate work second; separate execution by existing owners third; introduce new pins/profiles only after a quantified benefit and explicit owner approval. No implementation, package or scheduled-job changes made by this follow-up. The user's actual step completion times and installed-machine performance are not available remotely.
 

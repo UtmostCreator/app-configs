@@ -59,7 +59,7 @@ Status: decided (Windows commit-tooling step built in ops/windows/bootstrap.ps1 
 
 ## Consequences
 - On Windows the hooks come from step C of the bootstrap (observed installing chezmoi, gitleaks and lefthook, then the hooks, on a real PC 2026-11-15). Before step C has run, docs-only commits are allowed with `ops/validate-config.sh` and gitleaks run by hand, code commits only where hooks run.
-- The `secretstaged` git alias checks staged changes by hand. The change from the deprecated `gitleaks protect` is in [T-0051](../../work/active/T-0051-windows-git-hooks/ticket.md), F4.
+- The `secretstaged` git alias checks staged changes by hand. The change from the deprecated `gitleaks protect` is in [T-0051](../../work/archive/2026/T-0051-windows-git-hooks/ticket.md), F4.
 
 ## Open decisions
 | Question | Recommended | Why |

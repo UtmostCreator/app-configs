@@ -28,7 +28,7 @@ The order comes from outside reviews that the owner asked to follow. The owner, 
 
 | Step | Done when | Who |
 | --- | --- | --- |
-| 1. Finish the current repairs | The last review has no fault that holds up a release, every check passed on one exact commit, and that commit is on local `main` | Agent |
+| 1. Finish the current repairs | The last review has no fault that holds up a release, every check passed on one exact commit, and that commit is on local `main`. **Done 2026-12-26** on `045aaf97`: 2,721 tests and six virtual machines passed. Speed was not judged, because the computer was busy | Agent |
 | 2. Real backup | Files were restored from a separate disk and compared ([T-0080](../T-0080-backup-and-restore-proof/ticket.md)); a second copy follows. First copy done 2026-12-26, two folders | Owner: other folders and a lasting disk |
 | 3. Real Linux computer | With the owner present: update, restart, normal work, rollback, update again. Results are written here | Owner and agent |
 | 4. Use it | 14 days of normal use without new features, and all five results below are met | Owner |
@@ -196,3 +196,13 @@ Also open:
 - A second install in the same machine: it must change nothing that it does not name.
 - `sys-readiness` does not say which version is running, which one was started, which one is configured and which one was last verified. These are four facts, and each can be "not known".
 - No test notices a changed `system.stateVersion` or `home.stateVersion`. A changed value can damage the data of a service.
+
+## Checks from closed tickets
+
+Moved here on 2026-12-26, so that one ticket holds everything that needs a real Linux computer.
+
+- [ ] Before step 3: record the host profile with `sys-install --host linux-desktop`. Today `bash ops/detect-host.sh --source` prints `default` on the main PC (H17, [T-0044](../../archive/2026/T-0044-remember-linux-host/ticket.md), [T-0057](../../archive/2026/T-0057-tailscale-desktop-only/ticket.md)).
+- [ ] Step 3: a watched `sys-update --apply`, then its rollback ([T-0010](../../archive/2026/T-0010-update-lifecycle/ticket.md)).
+- [ ] After step 3: the record of what was applied exists, and `sys-update --selection-diff` reads it ([T-0043](../../archive/2026/T-0043-selection-diff/ticket.md)).
+- [ ] Later: one install on an empty, throw-away machine (H10, [T-0071](../../archive/2026/T-0071-reproducible-bootstrap/ticket.md)).
+- [ ] Only on a work computer that once had Tailscale from this repository: the owner steps in [T-0057](../../archive/2026/T-0057-tailscale-desktop-only/ticket.md).

@@ -27,7 +27,7 @@ repo script runs the import ([ADR-0019](../../architecture/decisions/0019-platfo
 A single app still installs with `winget install --id <id> --exact`.
 Tool choices come from the tool-selection ADRs 0021 to 0037. Taskbar pins and
 order are in [taskbar-pins.yaml](taskbar-pins.yaml), applied by
-[taskbar.md](taskbar.md). Source list: [T-0041](../../work/active/T-0041-windows-app-list/ticket.md).
+[taskbar.md](taskbar.md). Source list: [T-0041](../../work/archive/2026/T-0041-windows-app-list/ticket.md).
 
 Profiles: **Home** = personal PC, `home.json`. **Corporate** = employer PC,
 `work.json` (ADR-0021 P4, ADR-0020 `work`). On a corporate PC, employer policy

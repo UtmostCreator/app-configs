@@ -169,7 +169,7 @@ keeps restore points as the safety net and `wsl --unregister` manual.
 | Pagefile size | System-managed is the safe default. |
 | `powercfg /h off` | Turns off hibernation and Fast Startup together (deletes hiberfil.sys). If dual-booting, turn off only Fast Startup in Control Panel instead. |
 | Hyper-V-All, Containers | WSL2 needs only VirtualMachinePlatform and Microsoft-Windows-Subsystem-Linux. |
-| `.wslconfig` resource caps | Machine-specific; not managed by the bootstrap (deferred, [T-0041](../../work/active/T-0041-windows-app-list/ticket.md)). |
+| `.wslconfig` resource caps | Machine-specific; not managed by the bootstrap (deferred, [T-0041](../../work/archive/2026/T-0041-windows-app-list/ticket.md)). |
 | Storage Sense auto-deletion, event-log clearing | Deletes data and evidence you may need later. |
 | Scheduled chkdsk, DISM, SFC | Run on evidence; `sfc /verifyonly` is read-only. |
 | Automatic driver updates | Can swap a working driver; update per device. |

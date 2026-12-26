@@ -30,7 +30,7 @@ Status: decided-unverified · Date: 2026-12-13
 
 **Why:** a result only counts for the exact revision, lock file and target it was made from.
 
-**Still open:** no owner words for this decision were found, so the owner should confirm it. The first hosted run is still to come, and the integration and release levels are started by hand; nothing runs them automatically. [T-0070](../../work/active/T-0070-nix-verification/ticket.md) tracks both.
+**Still open:** no owner words for this decision were found, so the owner should confirm it. The first hosted run is still to come, and the integration and release levels are started by hand; nothing runs them automatically. [T-0070](../../work/archive/2026/T-0070-nix-verification/ticket.md) tracks both.
 
 ## Decision
 
@@ -58,4 +58,4 @@ dependency preparation, review, deployment and rollback as separate actions.
 - Hosted build evidence and physical activation are separate acceptance steps.
 - Undo by reverting the workflow and script changes. No computer changes, because verification activates nothing.
 
-Follow-up work is in the tickets: the hosted Linux failure in [T-0072](../../work/active/T-0072-pre-push-coverage/ticket.md#p0-hosted-linux-ci-regression-2026-12-22), one focused Bash test path in [T-0020](../../work/active/T-0020-mise-tasks/ticket.md#prioritised-command-improvements), native macOS builds, evidence labels and Nix assertions in [T-0070](../../work/active/T-0070-nix-verification/ticket.md#p1p2-follow-up-from-the-peer-review-2026-12-22).
+Follow-up work is in the tickets: the hosted Linux failure in [T-0072](../../work/archive/2026/T-0072-pre-push-coverage/ticket.md#p0-hosted-linux-ci-regression-2026-12-22), one focused Bash test path in [T-0020](../../work/archive/2026/T-0020-mise-tasks/ticket.md#prioritised-command-improvements), native macOS builds, evidence labels and Nix assertions in [T-0070](../../work/archive/2026/T-0070-nix-verification/ticket.md#p1p2-follow-up-from-the-peer-review-2026-12-22).

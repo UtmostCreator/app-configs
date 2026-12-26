@@ -45,7 +45,7 @@ Several ADRs compare tools but have no test result, so nobody can choose. Others
 
 ## Not included
 
-New candidates, unless every current one fails. Office apps stay in [ADR-0071](../../../architecture/decisions/0071-office-suites-by-profile.md), and Vicinae file search in [T-0067](../T-0067-vicinae-file-index/ticket.md).
+New candidates, unless every current one fails. Office apps stay in [ADR-0071](../../../architecture/decisions/0071-office-suites-by-profile.md), and Vicinae file search in [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md).
 
 ## Next step
 

@@ -284,8 +284,18 @@ and 4 (they change ops/update-all.sh), the install and bootstrap suites for fix
 
 ## Native build evidence prerequisite (2026-12-22)
 
-[T-0070](../T-0070-nix-verification/ticket.md#p1p2-follow-up-from-the-peer-review-2026-12-22)
+[T-0070](../../archive/2026/T-0070-nix-verification/ticket.md#p1p2-follow-up-from-the-peer-review-2026-12-22)
 tracks the Apple Silicon build of the reviewed Darwin closure with the
 committed lock. Link its exact revision and result here before the
 supervised Mac activation. Keep the existing real-host acceptance for
 Bash 3.2, activation, Homebrew, GUI permissions and service checks.
+
+## Checks from closed tickets
+
+Moved here on 2026-12-26. Do them on the first day with a real Mac.
+
+- [ ] A native build on Apple Silicon (D07, the P1 step in [T-0070](../../archive/2026/T-0070-nix-verification/ticket.md)).
+- [ ] The updates block each other, and a lock left by a crash can be recovered ([T-0010](../../archive/2026/T-0010-update-lifecycle/ticket.md)).
+- [ ] `sys-install --dry-run` and `sys-update --selection-diff` run with the old Bash of macOS ([T-0043](../../archive/2026/T-0043-selection-diff/ticket.md), [T-0044](../../archive/2026/T-0044-remember-linux-host/ticket.md)).
+- [ ] The scan at push stops in time and leaves no process behind ([T-0072](../../archive/2026/T-0072-pre-push-coverage/ticket.md)).
+- [ ] Which key is meant, left or right Cmd? The configuration uses the left one, and `keyboard.md` says right ([T-0061](../../archive/2026/T-0061-karabiner-left-cmd-docs/ticket.md)).

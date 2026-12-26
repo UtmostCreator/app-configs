@@ -68,7 +68,7 @@ Ask in this order and stop at the first clear answer.
 | --- | --- | --- | --- |
 | GDM and GNOME (D); greetd, tuigreet and Niri (N) | Boot, then login. `/etc/nixos`; `nix/hosts/linux-niri/system.nix` | Boot, then Login | Without them there is no desktop |
 | keyd and the Fn-lock service | Boot on D. `nix/modules/nixos/keyd-f1-remap.nix` | Boot | Keys must work on the login screen |
-| Vicinae | Login. `nix/modules/home/vicinae.nix` | Login | It holds clipboard history and opens many times a day. It is also heavy: about 550 MB, with an 8 GB peak. [T-0067](../../work/active/T-0067-vicinae-file-index/ticket.md) limits its file index |
+| Vicinae | Login. `nix/modules/home/vicinae.nix` | Login | It holds clipboard history and opens many times a day. It is also heavy: about 550 MB, with an 8 GB peak. [T-0067](../../work/archive/2026/T-0067-vicinae-file-index/ticket.md) limits its file index |
 | Vicinae focus tracker | Login, GNOME only. `nix/modules/home/gui.nix` | Login, GNOME only | App shortcuts need the last-used window |
 | Flameshot | Login on D. `gui.nix` | Login on GNOME; By hand on N | `gui.nix` records that GNOME refuses a cold start from a shortcut. Niri captures natively ([ADR-0057](0057-wayland-screenshots-and-image-editing.md)) |
 | swayidle; Soteria | Login on N. `home.nix`, `system.nix` | Login | They lock the screen and ask for admin passwords |
@@ -222,7 +222,7 @@ Some tools need one extra step before first use. Change one item at a time. To u
 | --- | --- | --- |
 | Accept the five tests and one owner per item? | Yes | They explain every row above |
 | Open the Codebase Memory page by hand? | Yes | Editors do not need it, and it removes constant health checks |
-| Do you message OpenClaw every day? | If not, start it by hand | It is the largest idle service you could close. Its past failures are in [T-0073](../../work/active/T-0073-openclaw-gateway-stability/ticket.md) |
+| Do you message OpenClaw every day? | If not, start it by hand | It is the largest idle service you could close. Its past failures are in [T-0073](../../work/archive/2026/T-0073-openclaw-gateway-stability/ticket.md) |
 | Which projects need Claude remote control? | Only those opened remotely in the last month | Each keeps a server running |
 | How often should Claude and Codex check for updates? | Daily | Hourly checks use network all day for tools that rarely need a same-hour update |
 | Must the six Docker containers return after a restart? | If not, let the socket start Docker | It frees about 150 MB for the engine alone; the containers use more |

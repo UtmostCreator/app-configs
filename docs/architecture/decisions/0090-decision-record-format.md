@@ -9,7 +9,7 @@ tags: [adr, process, documentation, approval]
 decided_on: 2026-12-23
 approval:
   by: project-owner
-  ref: "../../work/active/T-0091-adr-format-and-repair/ticket.md#owner-request"
+  ref: "../../work/archive/2026/T-0091-adr-format-and-repair/ticket.md#owner-request"
 related: [82, T-0078, T-0091]
 permits: [short-records, records-without-scores, version-1-records-up-to-0089]
 forbids: [new-version-1-records, build-state-as-status, approval-without-a-link, hand-edited-index-lists, adr-subfolders]

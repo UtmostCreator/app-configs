@@ -14,7 +14,7 @@ documentation:
 
 # Paired ext4 and Btrfs VM benchmark, 5 December 2026
 
-Moved unchanged from [ADR-0051](../../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md) on 2026-12-22. The [second run](../../T-0070-nix-verification/progress.md#paired-storage-performance-evidence) is recorded in T-0070.
+Moved unchanged from [ADR-0051](../../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md) on 2026-12-22. The [second run](../../../archive/2026/T-0070-nix-verification/progress.md#paired-storage-performance-evidence) is recorded in T-0070.
 
 ## Reproduce the paired guest benchmark
 

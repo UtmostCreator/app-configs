@@ -24,7 +24,7 @@ documentation:
 ---
 
 # ADR-0074: Command names, previews and safe defaults
-Status: partly-decided · Date: 2026-12-22 · Cites: [ADR-0014](0014-tool-stack-recap.md) (mise owns tasks), [T-0020](../../work/active/T-0020-mise-tasks/ticket.md) (rollout)
+Status: partly-decided · Date: 2026-12-22 · Cites: [ADR-0014](0014-tool-stack-recap.md) (mise owns tasks), [T-0020](../../work/archive/2026/T-0020-mise-tasks/ticket.md) (rollout)
 
 **Decision:** `sys-update` and `sys-cleanup` accept `--dry-run` on every computer, `cleanup:gc` is gone, and second names are removed.
 

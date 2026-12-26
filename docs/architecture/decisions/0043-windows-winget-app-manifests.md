@@ -19,7 +19,7 @@ documentation:
   status: decided-unverified
   summary: "One winget file for home and one for work, run by hand"
   review:
-    approval_ref: "../../work/active/T-0041-windows-app-list/ticket.md#decision"
+    approval_ref: "../../work/archive/2026/T-0041-windows-app-list/ticket.md#decision"
     summary_by: agent
 ---
 

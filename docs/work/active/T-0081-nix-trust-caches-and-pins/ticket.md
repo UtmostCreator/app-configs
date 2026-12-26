@@ -14,7 +14,7 @@ Source: local
 
 # T-0081: Review Nix trust, caches and version pins
 
-Status: proposed, P0 (written down only; no work has started)
+Status: open (`sys-setup` no longer adds the user; removing an old entry on each computer, caches and pins are left)
 
 ## Problem
 

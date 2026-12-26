@@ -16,7 +16,7 @@ Source: local
 
 # T-0096: Choices left over from the fault search
 
-Status: open (reopened on 2026-12-25 for the safety of `sys-setup` and `sys-install`, see below; the other rows wait for the owner)
+Status: open (the safety repairs of `sys-setup` and `sys-install` are done and on `main` since 2026-12-26; the other rows wait for the owner)
 
 On 2026-12-24, 12 critical scripts were searched for faults. After each round that found one, another agent searched the same script. The fixes are in the commits. `install.sh`, `backup.sh`, `update-all.sh` and `system-setup.sh` reached the limit of six rounds. A second search, limited to serious problems in normal use, found nothing more to fix in them, only C8, C18 and C37. "Run" means that the problem was reproduced on made-up data; "Code" means that it was only read.
 

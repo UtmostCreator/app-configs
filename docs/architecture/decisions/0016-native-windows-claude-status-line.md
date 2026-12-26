@@ -19,7 +19,7 @@ documentation:
   status: decided-unverified
   summary: "Opt-in bootstrap step runs the repo script through Git Bash"
   review:
-    approval_ref: "../../work/active/T-0052-windows-claude-statusline/plan.md#implementation-notes-2026-11-16"
+    approval_ref: "../../work/archive/2026/T-0052-windows-claude-statusline/plan.md#implementation-notes-2026-11-16"
     summary_by: agent
 ---
 
@@ -32,7 +32,7 @@ Status: decided-unverified (owner decision 2026-11-16: "yes add claude statu lin
 
 **Still open:** The first real run and a look at it in Windows Terminal (T-0052, T6 and H1).
 
-Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (bounded Windows surface; owner decision above). Amends ADR-0002 and ADR-0006. Their consequence lines are added with this record. Plan: `docs/work/active/T-0052-windows-claude-statusline/plan.md`.
+Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (bounded Windows surface; owner decision above). Amends ADR-0002 and ADR-0006. Their consequence lines are added with this record. Plan: `docs/work/archive/2026/T-0052-windows-claude-statusline/plan.md`.
 
 ## Decision
 - Add one opt-in step to ops/windows/bootstrap.ps1, run by `-ClaudeStatusLine`. The default full run does not include it.

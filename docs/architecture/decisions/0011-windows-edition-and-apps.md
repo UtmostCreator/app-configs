@@ -19,12 +19,12 @@ documentation:
   status: partly-decided
   summary: "Windows 11 Home is enough; apps are installed by hand, and other ADRs choose them"
   review:
-    approval_ref: "../../work/active/T-0041-windows-app-list/ticket.md#decision"
+    approval_ref: "../../work/archive/2026/T-0041-windows-app-list/ticket.md#decision"
     summary_by: agent
 ---
 
 # ADR-0011: Windows edition (Home is enough) and where each app is decided
-Status: partly-decided (edition and the manual-install rule decided; several app choices are still proposed in the ADRs below) · Date: 2026-11-14 (T-0041 approval), 2026-11-15 (edition, TrafficMonitor Lite) · Sources: docs/platforms/wsl/windows-and-wsl.md, `docs/work/active/T-0041-windows-app-list/ticket.md`, `docs/work/active/T-0042-install-selection/ticket.md`
+Status: partly-decided (edition and the manual-install rule decided; several app choices are still proposed in the ADRs below) · Date: 2026-11-14 (T-0041 approval), 2026-11-15 (edition, TrafficMonitor Lite) · Sources: docs/platforms/wsl/windows-and-wsl.md, `docs/work/archive/2026/T-0041-windows-app-list/ticket.md`, `docs/work/active/T-0042-install-selection/ticket.md`
 
 **Decision:** Windows 11 Home is enough. Apps are installed by hand, one at a time or with the owner-run import file of [ADR-0043](0043-windows-winget-app-manifests.md); no repo script installs them.
 
@@ -62,7 +62,7 @@ This table replaces the amendment notes that used to stand here. Where it differ
 | TrafficMonitor Lite | Approved 2026-11-15; limiting it to the personal profile is proposed | [ADR-0037](0037-system-monitoring-diagnostics-device-software.md) | proposed |
 
 ## Decision
-The owner approved the manual list on 2026-11-14 ([T-0041](../../work/active/T-0041-windows-app-list/ticket.md#decision)). No owner words were found for the edition choice; the question under "Open decisions" covers it.
+The owner approved the manual list on 2026-11-14 ([T-0041](../../work/archive/2026/T-0041-windows-app-list/ticket.md#decision)). No owner words were found for the edition choice; the question under "Open decisions" covers it.
 
 - Edition: Windows 11 Home is enough. WSL2 needs only Virtual Machine Platform; Pro's Hyper-V Manager, Sandbox, BitLocker and Group Policy are not used. (This PC was being upgraded to Pro anyway; nothing here requires it.)
 - Apps: a documented copy-only list, installed by hand with winget, one `winget install --id <id> --exact` at a time. ADR-0043 later added import files that the owner runs by hand.

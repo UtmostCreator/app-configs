@@ -19,7 +19,7 @@ documentation:
   status: decided-unverified
   summary: "A user-run script pins the profile's apps"
   review:
-    approval_ref: "../../work/active/T-0041-windows-app-list/ticket.md#decision"
+    approval_ref: "../../work/archive/2026/T-0041-windows-app-list/ticket.md#decision"
     summary_by: agent
 ---
 

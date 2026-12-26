@@ -212,5 +212,5 @@ independent restore destination, operator access, representative content
 and relevant metadata checks, and elapsed time. Exercise the procedure
 first with disposable data. Keep real file names, credentials and
 recovery material out of committed evidence. The command discovery
-work in [T-0020](../T-0020-mise-tasks/ticket.md#prioritised-command-improvements)
+work in [T-0020](../../archive/2026/T-0020-mise-tasks/ticket.md#prioritised-command-improvements)
 links to this owner gate.

@@ -88,6 +88,8 @@ during diagnosis.
 · [Linux MemAvailable](https://docs.kernel.org/filesystems/proc.html#meminfo)
 · [io_uring wait accounting](https://man7.org/linux/man-pages/man3/io_uring_set_iowait.3.html)
 
+**Newer advice, 2026-12-26:** beside a disk swap, try zswap before zram ([ADR-0054](../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md#swap-measured-on-2026-12-26)).
+
 The desktop baseline keeps zram as an opt-in benchmark. If the owner
 approves a trial, use the existing 25%-of-RAM logical zram device at priority
 100 with disk swap still active. Compare compression and CPU cost, disk swap
@@ -188,7 +190,7 @@ and `~/Projects`. It excludes discovered build output, caches, project archives,
 agent state and paths with recognizable credential or private-file names.
 `~/Scratch`, `~/Archive`, top-level home caches and state, `/tmp` and `/nix`
 are outside the index.
-[T-0067](../../work/active/T-0067-vicinae-file-index/ticket.md)
+[T-0067](../../work/archive/2026/T-0067-vicinae-file-index/ticket.md)
 
 Vicinae 0.30.1 consumes `providers.files.preferences.indexingPaths` and
 `excludedIndexingPaths`. The latter matches exact file and directory paths.

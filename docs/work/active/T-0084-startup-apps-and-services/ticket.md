@@ -37,7 +37,7 @@ Some background services run all the time without a clear need, and some were ma
 
 ## Not included
 
-Why Vicinae's service stopped ([T-0067](../T-0067-vicinae-file-index/ticket.md)), OpenClaw's failures ([T-0073](../T-0073-openclaw-gateway-stability/ticket.md)) and the Codebase Memory page's own faults ([T-0074](../T-0074-codebase-memory-dashboard-stability/ticket.md)).
+Why Vicinae's service stopped ([T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md)), OpenClaw's failures ([T-0073](../../archive/2026/T-0073-openclaw-gateway-stability/ticket.md)) and the Codebase Memory page's own faults ([T-0074](../../archive/2026/T-0074-codebase-memory-dashboard-stability/ticket.md)).
 
 ## Next step
 

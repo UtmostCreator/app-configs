@@ -120,7 +120,7 @@ Btrfs missed the workload and latency limits and passed the storage and file rec
 | Do you accept that Btrfs missed the proposed performance limits? | Accept it for a trial on an approved blank SSD only. Keep ext4 the default. | File recovery and space savings passed. Only real hardware can settle daily speed. |
 | Do you accept seven daily and four weekly snapshots of `/home`, warnings at 80% and 90% used, and a monthly scrub? | Yes, for the trial. | They are built and passed in a VM. |
 
-The first run measured a Nix build 65% slower, PostgreSQL transactions 179% slower and write p95 latency of 0.766 ms against 0.202 ms. The [second run](../../work/active/T-0070-nix-verification/progress.md#paired-storage-performance-evidence) measured 62%, 180% and 0.594 ms against 0.187 ms. The computer that ran the VMs was busy during the second run, so read these as a comparison, not as real speeds. The proposed limits were 10% for workloads and 20% for latency.
+The first run measured a Nix build 65% slower, PostgreSQL transactions 179% slower and write p95 latency of 0.766 ms against 0.202 ms. The [second run](../../work/archive/2026/T-0070-nix-verification/progress.md#paired-storage-performance-evidence) measured 62%, 180% and 0.594 ms against 0.187 ms. The computer that ran the VMs was busy during the second run, so read these as a comparison, not as real speeds. The proposed limits were 10% for workloads and 20% for latency.
 
 The restore of real data from Kopia stays required before adoption ([T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md#7-recovery-and-failure-containment-p0)).
 

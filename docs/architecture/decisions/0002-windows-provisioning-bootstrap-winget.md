@@ -24,7 +24,7 @@ documentation:
 ---
 
 # ADR-0002: Windows provisioning is one PowerShell bootstrap; winget is the only package manager
-Status: decided (built; full run exit 0 on a real PC 2026-11-16) · Date: 2026-11-15 · Sources: T-0047 ticket and plan, docs/platforms/base.md, `docs/work/active/T-0041-windows-app-list/ticket.md`, `docs/work/active/T-0042-install-selection/ticket.md` (lines 407, 530), `docs/plans/migration/implementation.md` (Appendix A)
+Status: decided (built; full run exit 0 on a real PC 2026-11-16) · Date: 2026-11-15 · Sources: T-0047 ticket and plan, docs/platforms/base.md, `docs/work/archive/2026/T-0041-windows-app-list/ticket.md`, `docs/work/active/T-0042-install-selection/ticket.md` (lines 407, 530), `docs/plans/migration/implementation.md` (Appendix A)
 
 **Decision:** One PowerShell script, `ops/windows/bootstrap.ps1`, prepares Windows for WSL. winget is the only Windows package manager.
 

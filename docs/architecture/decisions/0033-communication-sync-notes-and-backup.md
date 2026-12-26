@@ -76,7 +76,7 @@ One status per row.
 
 **P0:** capture and restore `$HOME`, projects, KeePassXC database, browser/app settings and `/etc/nixos` **without leaking secrets into the repo**; separately recover bootloader/EFI, disk encryption keys and previous NixOS generation. Review restore time and off-device copies. The strongest available option is whichever meets this evidence with least extra management; only then amend the previous selection.
 
-Cloud file copies are a separate question: [ADR-0061](0061-linux-cloud-storage-transfer-and-recovery.md). How to find the backup and restore commands is in [T-0020](../../work/active/T-0020-mise-tasks/ticket.md#prioritised-command-improvements).
+Cloud file copies are a separate question: [ADR-0061](0061-linux-cloud-storage-transfer-and-recovery.md). How to find the backup and restore commands is in [T-0020](../../work/archive/2026/T-0020-mise-tasks/ticket.md#prioritised-command-improvements).
 
 ## Open decisions
 

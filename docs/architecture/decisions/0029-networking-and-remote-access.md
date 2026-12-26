@@ -66,7 +66,7 @@ One status per row.
 
 ## Today's behaviour
 - Since T-0057 (commit fd6fb2c2): `ENABLE_TAILSCALE` defaults to 1 only when the recorded host is linux-desktop; with no recorded host the toggle is left unchanged; readiness asks for tailscaled only on linux-desktop. Owner checks are pending: record the desktop host (`sys-install --host linux-desktop`) and clean up any work host.
-- [T-0057](../../work/active/T-0057-tailscale-desktop-only/ticket.md) holds the changed files, tests and owner steps. The second script, `tailscale-setup.sh`, was removed on 2026-12-26 with the owner's agreement; `sudo ENABLE_TAILSCALE=1 sys-setup --apply` is the opt-in. T-0029 owns the NixOS system layer, so coordinate with it.
+- [T-0057](../../work/archive/2026/T-0057-tailscale-desktop-only/ticket.md) holds the changed files, tests and owner steps. The second script, `tailscale-setup.sh`, was removed on 2026-12-26 with the owner's agreement; `sudo ENABLE_TAILSCALE=1 sys-setup --apply` is the opt-in. T-0029 owns the NixOS system layer, so coordinate with it.
 
 ## Consequences
 - Unknown: employer policy for any remote-access tool.

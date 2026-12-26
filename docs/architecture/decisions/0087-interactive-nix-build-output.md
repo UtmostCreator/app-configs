@@ -28,7 +28,7 @@ Status: proposed · Date: 2026-12-23
 
 **Proposal** — Keep nix-output-monitor (`nom`) as an optional interactive build display from the repo's pinned Nixpkgs.
 
-**Why** — During long closure and VM builds such as those in [T-0070](../../work/active/T-0070-nix-verification/ticket.md), a dependency tree helps show which derivations are queued, downloading, or building.
+**Why** — During long closure and VM builds such as those in [T-0070](../../work/archive/2026/T-0070-nix-verification/ticket.md), a dependency tree helps show which derivations are queued, downloading, or building.
 
 **Still open** — Confirm whether the extra detail earns its place on Niri and on other hosts where native Nix output already suffices.
 

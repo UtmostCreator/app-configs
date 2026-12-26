@@ -303,7 +303,7 @@ Open items (a)-(e), owners and follow-ups: ticket.md, "Open after the final run"
 
 ### Milestone 2 (out of scope)
 
-- Native Windows Claude statusline via Git Bash: moved to T-0052 (`docs/work/active/T-0052-windows-claude-statusline/`).
+- Native Windows Claude statusline via Git Bash: moved to T-0052 (`docs/work/archive/2026/T-0052-windows-claude-statusline/`).
   - Native Windows Claude Code: winget `Anthropic.ClaudeCode`, or the official install.ps1 (download, inspect, run). A separate Windows ~/.claude. The statusline part moved to T-0052.
 - docker.cmd shim to the WSL engine.
 - winget apps (T-0041).

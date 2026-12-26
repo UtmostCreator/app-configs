@@ -44,45 +44,45 @@ Next step belongs to: Owner 47, Agent 19, Hardware 14, None 6.
 
 ## Gap index: every gap is P0
 
-The owner set every gap to P0 on 2026-12-22. That replaces the P1 and P2 labels used earlier, here and in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). There are 139 gaps; 14 are done. Listing a gap here records it; **it does not approve the fix**. Each gap belongs to one ticket, which says when it is closed. Questions for the owner stay in the ADRs, under "Open decisions".
+The title is old and stays, because many pages link to it.
 
-With one priority for everything, this is the suggested order:
+The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update priorities". One label for everything ranks nothing, so each gap now has a place in the order. The order is the agent's proposal and follows the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line).
 
-1. **Protect data and rollback:** S01 to S11.
-2. **Answer the owner questions:** D01 to D04. Many other rows wait for them.
-3. **Make the laptop safe:** G01, G13, G17, G21, G27, G28, then H14.
-4. **Fix contradictions and defects:** C01 to C21.
-5. **Prove what is built on real machines:** the other H rows.
-6. **Finish decided work:** U01 to U13.
-7. **Complete daily use on Niri and the remaining comparisons:** the other G and D rows.
+| Priority | Meaning | Gaps |
+| --- | --- | ---: |
+| Now | Part of the finish line, being worked on | 1 |
+| Next | Protects data or access, or needs one short answer | 15 |
+| Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 18 |
+| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 86 |
+| Done | Closed | 20 |
 
-The B rows wait for another session's files and can be done as soon as those are free.
+"P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
 ### This ticket
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| D01 | P0 | Batch 1 is unanswered: installed choices still count as unapproved | The owner accepts or rejects each row in batch 1 | None |
-| D02 | P0 | Batch 2 is unanswered: real choices are open | Each row in batch 2 has an answer in its ADR | None |
-| D03 | P0 | Batch 3 is unanswered: the laptop's extra tools are not chosen | Each row in batch 3 has an answer | None |
-| D04 | P0 | Three label changes were the agent's choice | The owner confirms or reverses them | [ADR-0043](../../../architecture/decisions/0043-windows-winget-app-manifests.md), [ADR-0045](../../../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md), [ADR-0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md) |
+| D01 | Next | Batch 1 is unanswered: installed choices still count as unapproved | The owner accepts or rejects each row in batch 1 | None |
+| D02 | Next | Batch 2 is unanswered: real choices are open | Each row in batch 2 has an answer in its ADR | None |
+| D03 | Later | Batch 3 is unanswered: the laptop's extra tools are not chosen | Each row in batch 3 has an answer | None |
+| D04 | Later | Three label changes were the agent's choice | The owner confirms or reverses them | [ADR-0043](../../../architecture/decisions/0043-windows-winget-app-manifests.md), [ADR-0045](../../../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md), [ADR-0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md) |
 
 ### S: data, rollback and system safety
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| S01 | P0 | Nothing in the repository deletes versions by age any more. Installed timers are not fixed yet, and no guest has started a kept version after pruning | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
-| S02 | P0 | There is no Kopia repository location or schedule, and no real project has been restored | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
-| S03 | P0 | Time Machine recovery has never been checked | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
-| S04 | P0 | `sys-setup --apply` adds your user to `trusted-users`, which is equal to root | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
-| S05 | P0 | `ops/audit.sh` does not tell storage failures apart | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
-| S06 | P0 | Nobody has tested what an interrupted update leaves behind | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
-| S07 | P0 | Nix records new store files before they are safely on disk | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
-| S08 | P0 | The disk encryption header has no backup | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
-| S09 | P0 | Nobody has shown that a backup opens without the password vault | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
-| S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | [T-0090](../T-0090-sys-backup/ticket.md) |
-| S11 | P0 | No backup is checked, restored or watched | [T-0090](../T-0090-sys-backup/ticket.md) |
-| S14 | P0 | There is no list of what to do when a computer is stolen or an account is taken over | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| S01 | Next | Nothing in the repository deletes versions by age any more. Installed timers are not fixed yet, and no guest has started a kept version after pruning | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
+| S02 | Now | A first backup of two folders was restored and compared on 2026-12-26. Missing: the other folders, a lasting disk and a second copy | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| S03 | Waits | Time Machine recovery has never been checked | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| S04 | Next | `sys-setup` no longer adds your user to `trusted-users`, which is equal to root. An old entry stays until it is removed on each computer | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
+| S05 | Later | `ops/audit.sh` does not tell storage failures apart | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
+| S06 | Done | Nobody had tested what an interrupted update leaves behind | [T-0097](../T-0097-real-computer-acceptance/ticket.md#scenarios) |
+| S07 | Next | Nix records new store files before they are safely on disk. The setting is built and tested, and not yet active | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
+| S08 | Next | The disk encryption header has no backup | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| S09 | Next | Nobody has shown that a backup opens without the password vault | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| S10 | Next | Nothing lists the Git projects with work that exists only on this computer | [T-0090](../T-0090-sys-backup/ticket.md) |
+| S11 | Next | No backup is checked, restored or watched | [T-0090](../T-0090-sys-backup/ticket.md) |
+| S14 | Next | There is no list of what to do when a computer is stolen or an account is taken over | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 
 ### G: Niri laptop
 
@@ -90,155 +90,155 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| G01 | P0 | Destination hardware, disk identity and boot recovery | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G02 | P0 | Session services | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G03 | P0 | Notifications, tray, permission prompts, lock and idle | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G04 | P0 | No permanent shell or taskbar is chosen | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G05 | P0 | Window switching and bilingual shortcuts are proven only in a guest | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
-| G06 | P0 | No final clipboard history provider | [T-0075](../T-0075-clipboard-sanitisation/ticket.md) |
-| G07 | P0 | Power menu, quick settings and on-screen volume or brightness | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G08 | P0 | Wallpaper, theme, cursor and night light | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G09 | P0 | Shell plugins have no reproducible install or update path | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G10 | P0 | Monitor layout, GPU, scaling and hotplug | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G11 | P0 | Screenshots and screen sharing | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G12 | P0 | File manager and file chooser | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G13 | P0 | Rollback and data restore on the laptop | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G14 | P0 | Validation, pilot and shell regression checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G15 | P0 | Login screen comparison | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G16 | P0 | Old migration instructions are stale | [T-0033](../T-0033-refresh-stale-migration-docs/ticket.md) |
-| G17 | P0 | Emergency recovery of a broken session | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G18 | P0 | Portal shortcuts, secrets and routing | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G19 | P0 | Links and file types | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G20 | P0 | Input methods and accessibility | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G21 | P0 | Lid, suspend and resume security | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G22 | P0 | GNOME parts are not retired one by one | [T-0033](../T-0033-refresh-stale-migration-docs/ticket.md) |
-| G23 | P0 | Launcher and VS Code projects | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
-| G24 | P0 | Audio, network, Bluetooth and removable drives | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G25 | P0 | Update ownership and how many generations to keep | [T-0029](../T-0029-nixos-system-ownership/ticket.md) |
-| G26 | P0 | Privacy during capture | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G27 | P0 | Acceptance of the Niri-only host | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G28 | P0 | User environment and installer choice | [T-0042](../T-0042-install-selection/ticket.md) |
-| G29 | P0 | Heavy jobs can still slow the session | [T-0064](../T-0064-niri-workload-isolation/ticket.md) |
-| G30 | P0 | Firmware updates and drive health are off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G31 | P0 | The terminal font is not installed | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G32 | P0 | No image viewer or media player | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G33 | P0 | F1 may send a media key instead of opening Brave | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G34 | P0 | The time zone is unset, so the clock shows UTC | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G35 | P0 | `p7zip`, Neovim, lazygit, delta and difftastic are missing | [T-0042](../T-0042-install-selection/ticket.md) |
-| G36 | P0 | No container engine | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G37 | P0 | `nix-ld` is off, so some downloaded programs will not start | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G38 | P0 | Printing and scanning are off, with no decision | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G39 | P0 | External monitor brightness cannot be changed | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G40 | P0 | Fingerprint and thermal services are off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G41 | P0 | No secret store for system services | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G42 | P0 | Secure Boot is off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G43 | P0 | No email client decision on any system | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G44 | P0 | Old boot files can fill the 1 GiB boot partition (a check now stops the update first) | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
-| G45 | P0 | CPU microcode updates are off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G46 | P0 | No local root shell if early start-up fails | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G47 | P0 | No log viewer except `journalctl` | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G48 | P0 | Niri updates leave no log to read later | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G01 | Later | Destination hardware, disk identity and boot recovery | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G02 | Later | Session services | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G03 | Later | Notifications, tray, permission prompts, lock and idle | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G04 | Later | No permanent shell or taskbar is chosen | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G05 | Later | Window switching and bilingual shortcuts are proven only in a guest | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
+| G06 | Later | No final clipboard history provider | [T-0075](../T-0075-clipboard-sanitisation/ticket.md) |
+| G07 | Later | Power menu, quick settings and on-screen volume or brightness | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G08 | Later | Wallpaper, theme, cursor and night light | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G09 | Later | Shell plugins have no reproducible install or update path | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G10 | Later | Monitor layout, GPU, scaling and hotplug | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G11 | Later | Screenshots and screen sharing | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G12 | Later | File manager and file chooser | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G13 | Later | Rollback and data restore on the laptop | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G14 | Later | Validation, pilot and shell regression checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G15 | Later | Login screen comparison | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G16 | Done | Old migration instructions are stale | [T-0033](../../archive/2026/T-0033-refresh-stale-migration-docs/ticket.md) |
+| G17 | Later | Emergency recovery of a broken session | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G18 | Later | Portal shortcuts, secrets and routing | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G19 | Later | Links and file types | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G20 | Later | Input methods and accessibility | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G21 | Later | Lid, suspend and resume security | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G22 | Later | GNOME parts are not retired one by one | [T-0033](../../archive/2026/T-0033-refresh-stale-migration-docs/ticket.md) |
+| G23 | Later | Launcher and VS Code projects | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
+| G24 | Later | Audio, network, Bluetooth and removable drives | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G25 | Later | Update ownership and how many generations to keep | [T-0029](../T-0029-nixos-system-ownership/ticket.md) |
+| G26 | Later | Privacy during capture | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G27 | Later | Acceptance of the Niri-only host | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G28 | Later | User environment and installer choice | [T-0042](../T-0042-install-selection/ticket.md) |
+| G29 | Later | Heavy jobs can still slow the session | [T-0064](../T-0064-niri-workload-isolation/ticket.md) |
+| G30 | Later | Firmware updates and drive health are off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G31 | Later | The terminal font is not installed | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G32 | Later | No image viewer or media player | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G33 | Later | F1 may send a media key instead of opening Brave | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G34 | Later | The time zone is unset, so the clock shows UTC | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G35 | Later | `p7zip`, Neovim, lazygit, delta and difftastic are missing | [T-0042](../T-0042-install-selection/ticket.md) |
+| G36 | Later | No container engine | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G37 | Later | `nix-ld` is off, so some downloaded programs will not start | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G38 | Later | Printing and scanning are off, with no decision | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G39 | Later | External monitor brightness cannot be changed | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G40 | Later | Fingerprint and thermal services are off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G41 | Later | No secret store for system services | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G42 | Later | Secure Boot is off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G43 | Later | No email client decision on any system | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G44 | Later | Old boot files can fill the 1 GiB boot partition (a check now stops the update first) | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
+| G45 | Later | CPU microcode updates are off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G46 | Later | No local root shell if early start-up fails | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G47 | Later | No log viewer except `journalctl` | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G48 | Later | Niri updates leave no log to read later | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 
 ### D: missing decisions, pages and comparisons
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| D05 | P0 | Which apps start automatically is proposed but not approved | [T-0084](../T-0084-startup-apps-and-services/ticket.md) |
-| D06 | P0 | No page shows what is evaluated, built, booted and proven on each platform | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| D07 | P0 | No native Apple Silicon build runs | [T-0070](../T-0070-nix-verification/findings.md) |
-| D08 | P0 | Commands have few expected-output tests | [T-0020](../T-0020-mise-tasks/findings.md) |
-| D09 | P0 | No Linux file-name search tool is chosen | [T-0067](../T-0067-vicinae-file-index/ticket.md) |
+| D05 | Later | Which apps start automatically is proposed but not approved | [T-0084](../T-0084-startup-apps-and-services/ticket.md) |
+| D06 | Later | No page shows what is evaluated, built, booted and proven on each platform | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| D07 | Waits | No native Apple Silicon build runs | [T-0046](../T-0046-macos-first-run-readiness/ticket.md#checks-from-closed-tickets) |
+| D08 | Later | Commands have few expected-output tests | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
+| D09 | Later | No Linux file-name search tool is chosen | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |
 | D10 | Done | No disk usage tool is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| D11 | P0 | No annotation tool is chosen for Wayland | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| D12 | P0 | No PDF editor is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| D13 | P0 | The Nix package finder has no measurements | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| D14 | P0 | No Linux tool for cloud file transfer is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| D15 | P0 | The health indicator in the desktop bar waits for the monitor trial | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |
-| D16 | P0 | The password manager for work PCs waits on employer policy | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| D17 | P0 | Herdr has not been compared | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| D18 | P0 | The system follows a channel that skips the NixOS boot tests | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
-| D19 | P0 | Tools are added but never reviewed or removed | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| D20 | P0 | Unused packages, second command names, old files and finished tickets are kept | [T-0089](../T-0089-discard-review/ticket.md) |
+| D11 | Later | No annotation tool is chosen for Wayland | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D12 | Later | No PDF editor is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D13 | Later | The Nix package finder has no measurements | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D14 | Later | No Linux tool for cloud file transfer is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D15 | Next | The health indicator in the desktop bar waits for the monitor trial | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |
+| D16 | Later | The password manager for work PCs waits on employer policy | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D17 | Later | Herdr has not been compared | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D18 | Later | The system follows a channel that skips the NixOS boot tests | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
+| D19 | Later | Tools are added but never reviewed or removed | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D20 | Later | Unused packages, second command names, old files and finished tickets are kept | [T-0089](../T-0089-discard-review/ticket.md) |
 
 ### U: decided but not finished
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| U01 | P0 | Windows settings have no snapshot, apply or rollback step | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
-| U02 | P0 | Windows telemetry settings and work-PC detection are not built | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
-| U03 | P0 | The NVIDIA profile is not captured | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
-| U04 | P0 | Beekeeper Studio, and the Mac and Windows database entries, are missing | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| U05 | P0 | IINA is not declared on macOS | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| U06 | P0 | The Git editor is not set per host | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
-| U07 | P0 | AI command-line tools have no install-only-when-missing script | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
-| U08 | P0 | zsh does not match the main shell yet | [T-0036](../T-0036-wsl-open-zsh-bash/ticket.md) |
-| U09 | P0 | Nobody owns the audit before two context packers are removed | [T-0042](../T-0042-install-selection/ticket.md) |
-| U10 | P0 | Settings are not compared across systems | [T-0048](../T-0048-cross-os-settings/ticket.md) |
-| U11 | P0 | The `op` command is absent on Niri | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| U12 | P0 | Nothing warns when two tools install the same command, and some packages were installed by hand | [T-0086](../T-0086-one-installer-per-command/ticket.md) |
-| U13 | P0 | The Claude remote-control and background-session services were made by hand, so the repository cannot review or rebuild them | [T-0084](../T-0084-startup-apps-and-services/ticket.md) |
+| U01 | Waits | Windows settings have no snapshot, apply or rollback step | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
+| U02 | Waits | Windows telemetry settings and work-PC detection are not built | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
+| U03 | Waits | The NVIDIA profile is not captured | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
+| U04 | Later | Beekeeper Studio, and the Mac and Windows database entries, are missing | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| U05 | Later | IINA is not declared on macOS | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| U06 | Later | The Git editor is not set per host | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
+| U07 | Later | AI command-line tools have no install-only-when-missing script | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
+| U08 | Later | zsh does not match the main shell yet | [T-0036](../T-0036-wsl-open-zsh-bash/ticket.md) |
+| U09 | Later | Nobody owns the audit before two context packers are removed | [T-0042](../T-0042-install-selection/ticket.md) |
+| U10 | Later | Settings are not compared across systems | [T-0048](../T-0048-cross-os-settings/ticket.md) |
+| U11 | Later | The `op` command is absent on Niri | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| U12 | Later | Nothing warns when two tools install the same command, and some packages were installed by hand | [T-0086](../T-0086-one-installer-per-command/ticket.md) |
+| U13 | Later | The Claude remote-control and background-session services were made by hand, so the repository cannot review or rebuild them | [T-0084](../T-0084-startup-apps-and-services/ticket.md) |
 
 ### H: built, but not proven on a real machine
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| H01 | P0 | Docker on WSL | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
-| H02 | P0 | Tailscale reached from WSL | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
-| H03 | P0 | Git hooks at push on Windows | [T-0051](../T-0051-windows-git-hooks/ticket.md) |
-| H04 | P0 | Restore of a WSL export | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
-| H05 | P0 | Ubuntu on WSL | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
-| H06 | P0 | Claude status line on Windows | [T-0052](../T-0052-windows-claude-statusline/ticket.md) |
-| H07 | P0 | App import on Windows | [T-0041](../T-0041-windows-app-list/ticket.md) |
-| H08 | P0 | Taskbar pins on Windows 11 Home | [T-0048](../T-0048-cross-os-settings/ticket.md) |
-| H09 | P0 | First run on a real Mac | [T-0046](../T-0046-macos-first-run-readiness/findings.md) |
-| H10 | P0 | Cold bootstrap install | [T-0071](../T-0071-reproducible-bootstrap/ticket.md) |
-| H11 | P0 | Release verification in hosted CI | [T-0070](../T-0070-nix-verification/findings.md) |
-| H12 | P0 | Heavy-job limits for a real job | [T-0076](../T-0076-heavy-job-isolation/ticket.md) |
-| H13 | P0 | Memory-pressure monitor | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |
-| H14 | P0 | Laptop lock, suspend, monitor reconnect, screen sharing, older generation and rescue USB | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| H15 | P0 | Btrfs on a physical disk; its speed limits were missed in the guest | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
-| H16 | P0 | Secret storage after a reboot on Niri | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| H17 | P0 | The main Linux PC has no recorded host profile (`detect-host.sh --source` prints `default`) | [T-0044](../T-0044-remember-linux-host/ticket.md) |
-| H18 | P0 | Desktop memory changes and bounded Vicinae indexing | [T-0067](../T-0067-vicinae-file-index/ticket.md) |
-| H19 | P0 | On the GNOME desktop, `vicinae.service` and its focus tracker have been stopped since 2026-12-19, and Vicinae runs outside its service | [T-0067](../T-0067-vicinae-file-index/ticket.md) |
-| H20 | P0 | The GNOME desktop has no `smartd` or `fwupd`, although `sys-setup` offers them | [T-0029](../T-0029-nixos-system-ownership/ticket.md) |
+| H01 | Waits | Docker on WSL | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
+| H02 | Waits | Tailscale reached from WSL | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
+| H03 | Waits | Git hooks at push on Windows | [T-0040](../T-0040-wsl-real-host-pass/ticket.md#checks-from-closed-tickets) |
+| H04 | Waits | Restore of a WSL export | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
+| H05 | Waits | Ubuntu on WSL | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
+| H06 | Waits | Claude status line on Windows | [T-0040](../T-0040-wsl-real-host-pass/ticket.md#checks-from-closed-tickets) |
+| H07 | Waits | App import on Windows | [T-0040](../T-0040-wsl-real-host-pass/ticket.md#checks-from-closed-tickets) |
+| H08 | Waits | Taskbar pins on Windows 11 Home | [T-0048](../T-0048-cross-os-settings/ticket.md) |
+| H09 | Waits | First run on a real Mac | [T-0046](../T-0046-macos-first-run-readiness/findings.md) |
+| H10 | Waits | Cold bootstrap install | [T-0097](../T-0097-real-computer-acceptance/ticket.md#checks-from-closed-tickets) |
+| H11 | Later | Release verification in hosted CI | [T-0070](../../archive/2026/T-0070-nix-verification/findings.md) |
+| H12 | Next | Heavy-job limits for a real job | [T-0076](../T-0076-heavy-job-isolation/ticket.md) |
+| H13 | Next | Memory-pressure monitor | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |
+| H14 | Waits | Laptop lock, suspend, monitor reconnect, screen sharing, older generation and rescue USB | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| H15 | Waits | Btrfs on a physical disk; its speed limits were missed in the guest | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
+| H16 | Waits | Secret storage after a reboot on Niri | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| H17 | Next | The main Linux PC has no recorded host profile (`detect-host.sh --source` prints `default`) | [T-0097](../T-0097-real-computer-acceptance/ticket.md#checks-from-closed-tickets) |
+| H18 | Done | Desktop memory changes and bounded Vicinae indexing | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |
+| H19 | Done | On the GNOME desktop, `vicinae.service` and its focus tracker have been stopped since 2026-12-19, and Vicinae runs outside its service | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |
+| H20 | Later | The GNOME desktop has no `smartd` or `fwupd`, although `sys-setup` offers them | [T-0029](../T-0029-nixos-system-ownership/ticket.md) |
 
 ### C: contradictions and defects
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| C01 | P0 | `home/dot_gitconfig.tmpl` rebases on pull, while ADR-0009 requires fast-forward | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
-| C02 | Done | `sys-cleanup --gc` exits 2 on `linux-niri` without saying why, and the README describes only the other hosts | [T-0020](../T-0020-mise-tasks/findings.md) |
-| C03 | P0 | `sys-update` behaves differently on Niri and elsewhere under one name | [T-0020](../T-0020-mise-tasks/findings.md) |
-| C04 | P0 | The committed Niri tests lack the file-chooser and keyring checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| C05 | Done | `mise run cleanup:gc` deletes without a preview or a question | [T-0020](../T-0020-mise-tasks/findings.md) |
-| C06 | Done | `mise run vscode:extensions` installs, although its bare name does not say so | [T-0020](../T-0020-mise-tasks/findings.md) |
-| C07 | Done | `docs/plans/migration/implementation.md` shows an unpinned Nix installer command | [T-0071](../T-0071-reproducible-bootstrap/ticket.md) |
-| C08 | Done | The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | [T-0010](../T-0010-update-lifecycle/ticket.md) |
+| C01 | Next | `home/dot_gitconfig.tmpl` rebases on pull, while ADR-0009 requires fast-forward | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
+| C02 | Done | `sys-cleanup --gc` exits 2 on `linux-niri` without saying why, and the README describes only the other hosts | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
+| C03 | Later | `sys-update` behaves differently on Niri and elsewhere under one name | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
+| C04 | Later | The committed Niri tests lack the file-chooser and keyring checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| C05 | Done | `mise run cleanup:gc` deletes without a preview or a question | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
+| C06 | Done | `mise run vscode:extensions` installs, although its bare name does not say so | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
+| C07 | Done | `docs/plans/migration/implementation.md` shows an unpinned Nix installer command | [T-0071](../../archive/2026/T-0071-reproducible-bootstrap/ticket.md) |
+| C08 | Done | The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | [T-0010](../../archive/2026/T-0010-update-lifecycle/ticket.md) |
 | C09 | Done | Comments in `ops/windows/` and `tests/windows/` name ADR-0020 and ADR-0035 as the contract, which moved | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
 | C10 | Done | `tests/bash/starship-untracked.bats` test 6 fails, and failed before this review | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
-| C11 | P0 | Two extra Nix caches have no measured benefit | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
-| C12 | P0 | Pins for GitHub Actions, the installer and the WSL image have no owner or review date | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
-| C13 | P0 | ADR-0047, 0048, 0041, 0049, 0038 and 0071 still hold research or test details that belong elsewhere | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| C14 | Done | `sys-update rollback` does three different things | [T-0020](../T-0020-mise-tasks/findings.md) |
+| C11 | Later | Two extra Nix caches have no measured benefit | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
+| C12 | Later | Pins for GitHub Actions, the installer and the WSL image have no owner or review date | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
+| C13 | Later | ADR-0047, 0048, 0041, 0049, 0038 and 0071 still hold research or test details that belong elsewhere | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| C14 | Done | `sys-update rollback` does three different things | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
 | C15 | Done | Readers cannot reach some pages by links | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| C16 | P0 | `.claude/rules/project.md` tells agents to run `bats tests/bash`, which skips the scratch `HOME` and guards in `ops/run-bats.sh` | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| C16 | Done | `.claude/rules/project.md` tells agents to run `bats tests/bash`, which skips the scratch `HOME` and guards in `ops/run-bats.sh` | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | C17 | Done | One wrong field makes `ops/check-docs-frontmatter.py` print about 79 KB, which hides the problem | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| C18 | P0 | The ADR-0066 heading does not match its index title (the test for all other records is done) | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| C19 | P0 | Commands print results in ten different ways | [T-0088](../T-0088-output-standard/ticket.md) |
+| C18 | Later | The ADR-0066 heading does not match its index title (the test for all other records is done) | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| C19 | Later | Commands print results in ten different ways | [T-0088](../T-0088-output-standard/ticket.md) |
 | C20 | Done | `sync:apply` and `hms` can pick the desktop setup on the Niri laptop | [T-0089](../T-0089-discard-review/ticket.md) |
-| C21 | P0 | A file removed from the repository stays on the computer | [T-0089](../T-0089-discard-review/ticket.md) |
+| C21 | Later | A file removed from the repository stays on the computer | [T-0089](../T-0089-discard-review/ticket.md) |
 
 ### B: waiting for another session's edits
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| B01 | P0 | ADR-0014: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| B01 | Later | ADR-0014: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | B02 | Done | ADR-0033 did not point to ADR-0086 | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
-| B03 | P0 | ADR-0066: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| B03 | Later | ADR-0066: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
 | B04 | Done | `docs/work/index.md` left out the newest tickets | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| B05 | P0 | `AGENTS.md`: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
-| B06 | P0 | The session re-entry guide in the managed agent docs: deleted, but still linked | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| B05 | Done | `AGENTS.md`: edit still needed | [T-0083](../T-0083-documentation-checks/ticket.md) |
+| B06 | Later | The session re-entry guide in the managed agent docs: deleted, but still linked | [T-0083](../T-0083-documentation-checks/ticket.md) |
 
 ## Owner questions
 
@@ -324,6 +324,17 @@ These follow the label definitions, but the choice was the agent's. Say so if yo
 | 0008 | `code --wait` as the Git editor | Yes |
 | 0023 | The `op` CLI | Only once the laptop does development work |
 | 0030 | Docker | Only when a project needs it |
+
+## Left over from closed tickets
+
+Moved here on 2026-12-26, all **Later**:
+
+- **Code that contradicts a record** ([T-0091](../../archive/2026/T-0091-adr-format-and-repair/ticket.md)): `nix/hosts/linux-niri/nvidia-open.nix` pins no driver; `sys-cleanup --gc` adds `--apply` by itself; the Niri maintenance advice and a boot menu limit of 2 against at least three kept versions; `ops/cleanup.sh` names `brew cleanup --prune=all` without a preview. The Git pull setting is in [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md). **Do the first one before the next build for the laptop.**
+- **Comfort of the mise tasks** ([T-0020](../../archive/2026/T-0020-mise-tasks/ticket.md)): test one file by name, a guided first run, short names, and the gaps C03 and D08.
+- **The release workflow on GitHub** was never started (H11, [T-0070](../../archive/2026/T-0070-nix-verification/ticket.md)).
+- **Small notes on the rollback** (R4-02, R4-03, R4-05, R5-01 to R5-03, [T-0010](../../archive/2026/T-0010-update-lifecycle/ticket.md)).
+- **Desktop search:** which folders LocalSearch really reads, and whether apps from the launcher survive its restart ([T-0068](../../archive/2026/T-0068-desktop-memory-io/ticket.md)); a file-name search tool (D09, [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md)).
+- **GNOME parts** one by one: kept or removed (G22, [T-0033](../../archive/2026/T-0033-refresh-stale-migration-docs/ticket.md)).
 
 ## Names, collisions and splits
 
@@ -451,7 +462,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0030](../../../architecture/decisions/0030-containers-and-local-services.md) | Docker and containers: command line and engine per host | Built, needs owner | Owner | Accept the container set that runs today |
 | [0031](../../../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md) | Dev runtimes, Git clients and API client | Partly built | Owner | Accept the other developer tools; Bruno is settled |
 | [0032](../../../architecture/decisions/0032-ai-clis-context-tools-and-desktop-apps.md) | AI command-line tools, context packers and desktop apps | Partly built | Agent | Audit, then remove the two context packers |
-| [0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) | Communication, sync, notes and backup: Kopia plus Time Machine | Partly built | Owner | Choose the Kopia location and restore one real project |
+| [0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) | Communication, sync, notes and backup: Kopia plus Time Machine | Partly built | Owner | Choose a lasting disk; a first backup was restored on 2026-12-26 |
 | [0034](../../../architecture/decisions/0034-nvidia-3d-settings-as-code.md) | Windows NVIDIA 3D settings: captured profile, personal PCs only | Selected, not built | Hardware | Capture the NVIDIA profile on the Windows PC (T-0055) |
 | [0035](../../../architecture/decisions/0035-windows-telemetry-reduction.md) | Windows telemetry: reduced on personal PCs, untouched on work PCs | Partly built | Agent | Build work-PC detection (T-0055 T8) |
 | [0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) | Screenshots, media players, image editors and PDF apps per OS | Partly built | Agent | Add IINA on macOS; test a viewer and `mpv` on Niri |
@@ -472,7 +483,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0051](../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md) | Filesystem for new NixOS installs: Btrfs over ext4 | Built, checks open | Owner | Accept or refuse the missed speed limits before a real-disk trial |
 | [0052](../../../architecture/decisions/0052-sys-update-download-build-progress.md) | Show progress and timings during sys-update | Needs owner | Owner | Approve stage counts and timings only |
 | [0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md) | Terminal workspaces for AI agents: tmux, Herdr or Zellij | In trial | Owner | Use Herdr for five sessions and compare |
-| [0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md) | Linux memory limits, swap safety and workload isolation | Built, needs owner | Owner | Accept items 1, 4 and 7 |
+| [0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md) | Linux memory limits, swap safety and workload isolation | Built, needs owner | Owner | Accept items 1, 4 and 7, and no swap change for now |
 | [0055](../../../architecture/decisions/0055-linux-file-search-navigation-and-archives.md) | Linux file-name search and archive tools | Policy | Agent | Test Vicinae file search first |
 | [0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md) | Linux disk usage tools | Policy | None | Nothing |
 | [0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) | Linux screenshots and image editing | Needs evidence | Agent | Test Satty and Swappy against Flameshot |
@@ -487,7 +498,7 @@ The library has no book dedicated to learning, technical writing or decision rec
 | [0066](../../../architecture/decisions/0066-immutable-nix-verification.md) | Immutable Nix verification levels | Built, checks open | Owner | Start the verification workflow once on `main` |
 | [0067](../../../architecture/decisions/0067-reproducible-nix-bootstrap.md) | Pinned Nix installer and first-run tools | Built, checks open | Agent | Run one cold install in a disposable VM |
 | [0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) | Heavy developer jobs: own resource limits and one-at-a-time queue | Built, checks open | Agent | Record a baseline, then move one real job to `heavy-run` |
-| [0069](../../../architecture/decisions/0069-workstation-resource-health-and-rollout.md) | Linux and macOS resource health monitor and alert rules | Needs owner | Owner | Allow a seven-day warn-only trial |
+| [0069](../../../architecture/decisions/0069-workstation-resource-health-and-rollout.md) | Linux and macOS resource health monitor and alert rules | Needs owner | Owner | Review the trial that runs now, about 2026-12-30 |
 | [0070](../../../architecture/decisions/0070-desktop-resource-health-display.md) | Resource health indicator in the desktop bar | Needs evidence | Agent | Wait for the monitor trial in ADR-0069 |
 | [0071](../../../architecture/decisions/0071-office-suites-by-profile.md) | Office suites by profile and document preview | Needs owner | Owner | Confirm Office for work; then the personal trial starts |
 | [0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md) | TRIM on encrypted SSDs (LUKS discards) | Needs owner | Owner | Accept or refuse the TRIM privacy cost |

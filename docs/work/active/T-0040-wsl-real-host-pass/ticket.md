@@ -89,3 +89,11 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | H04 | P0 | Restore of a WSL export | A saved export imports and starts | [ADR-0007](../../../architecture/decisions/0007-safety-net-restore-points-and-pinned-downloads.md) |
 | H05 | P0 | Ubuntu on WSL | The Ubuntu checks pass | [ADR-0015](../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md) |
 | I01 | P1 | Only one real WSL install is recorded, at `531c4d8` | A clean install from a named current commit passes, and a second run changes nothing | [ADR-0015](../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md) |
+
+## Checks from closed tickets
+
+Moved here on 2026-12-26. They need the Windows computer, some without WSL.
+
+- [ ] One commit and one push from the Windows copy run the Git hooks with Git's own Bash, started from PowerShell and from Git Bash (H03, [T-0051](../../archive/2026/T-0051-windows-git-hooks/ticket.md)).
+- [ ] The Claude status line shows in Windows Terminal (H06, [T-0052](../../archive/2026/T-0052-windows-claude-statusline/ticket.md)).
+- [ ] One `winget import` is recorded, with its failures (H07, [T-0041](../../archive/2026/T-0041-windows-app-list/ticket.md)).

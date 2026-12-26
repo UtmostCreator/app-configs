@@ -116,7 +116,7 @@ stays with [ADR-0011](0011-windows-edition-and-apps.md).
 | Trial owner | Gate |
 | --- | --- |
 | Niri · [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) | Trial the bar with the already approved shell order under ADR-0013. |
-| GNOME · [T-0068](../../work/active/T-0068-desktop-memory-io/ticket.md) | Try the existing collectors first and measure any need for a Vitals extension. |
+| GNOME · [T-0068](../../work/archive/2026/T-0068-desktop-memory-io/ticket.md) | Try the existing collectors first and measure any need for a Vitals extension. |
 | macOS · [ADR-0037](0037-system-monitoring-diagnostics-device-software.md) | Validate the installed Stats build against native memory pressure before choosing its menu-bar view. |
 
 The UI proposal leaves activation and shell selection to their existing owners.

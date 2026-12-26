@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0025
   kind: ticket
-  status: open
+  status: closed
   summary: "failure-prevention registry (feature)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0025: failure-prevention registry (feature)
 
-Status: not started (no registry, validator or skill on main)
+Status: closed (2026-12-26): never started. The rule "Finish and use it before you build more" stops new checking systems without a shown need
 Wave: 3
 Depends on: landed fixes from T-0002..T-0024
 

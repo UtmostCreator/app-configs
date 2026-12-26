@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0065
   kind: ticket
-  status: open
+  status: closed
   summary: "Disposable development VM for unfamiliar repositories"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0065: Disposable development VM for unfamiliar repositories
 
-Status: open (design and manual workflow drafted)
+Status: closed (2026-12-26): never started. The design is kept here; open it again when an unfamiliar project really has to be run
 Opened: 2026-11-30
 
 ## Outcome
@@ -33,7 +33,7 @@ requirement by making those cases explicit.
   chosen desktop. Keep the option disabled by default. Review access to
   `qemu:///system` as privileged host management and grant it only to an intended
   local operator. Build and try the host configuration before switching, using
-  the existing flake selector for that host. [NixOS virt-manager setup](https://wiki.nixos.org/wiki/Virt-manager) · [Libvirt QEMU driver](https://libvirt.org/drvqemu.html) · [NixOS system ownership](../T-0029-nixos-system-ownership/ticket.md)
+  the existing flake selector for that host. [NixOS virt-manager setup](https://wiki.nixos.org/wiki/Virt-manager) · [Libvirt QEMU driver](https://libvirt.org/drvqemu.html) · [NixOS system ownership](../../../active/T-0029-nixos-system-ownership/ticket.md)
 - **Versioned base.** Start with a supported Ubuntu Desktop LTS for GUI projects,
   or a supported minimal Linux guest for CLI work. Begin with 4 vCPUs, 8 GiB RAM
   and a 50 GiB sparse QCOW2 disk for desktop work. Keep the installer release,

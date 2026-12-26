@@ -24,17 +24,25 @@ The Bash tests use stubs. They cannot show what is on the disk after a power cut
 
 The owner, 2026-12-26: "we have to find a stopping point", "cut down on development and focus on actual system use".
 Until these are done, new work follows [Finish and use it before you build more](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more).
-The order comes from two outside reviews that the owner asked to follow. The 14 days are proposed, not approved.
+The order comes from outside reviews that the owner asked to follow. The owner, 2026-12-26: "Freeze feature development for 14 days".
 
 | Step | Done when | Who |
 | --- | --- | --- |
 | 1. Finish the current repairs | The last review has no fault that holds up a release, every check passed on one exact commit, and that commit is on local `main` | Agent |
 | 2. Real backup | Files were restored from a separate disk and compared ([T-0080](../T-0080-backup-and-restore-proof/ticket.md)); a second copy follows | Owner names the disk |
 | 3. Real Linux computer | With the owner present: update, restart, normal work, rollback, update again. Results are written here | Owner and agent |
-| 4. Use it | 14 days of normal use. Only faults that hold up a release are repaired | Owner |
+| 4. Use it | 14 days of normal use without new features, and all five results below are met | Owner |
 | 5. Maintenance | Security updates, repairs and removals only. Each new idea needs the three answers | Everyone |
 
 The owner, 2026-12-26: "Create an off-device backup before further major restructuring" and "Do not add new features to either repository yet."
+
+The 14 days count when all of these are true:
+
+- [ ] No file of yours was replaced unexpectedly.
+- [ ] Every update worked, and one rollback.
+- [ ] One backup and one restore worked in this time.
+- [ ] No command said that it worked when it had not.
+- [ ] No new critical fault. If one is found, repair it and start the 14 days again. A small or cosmetic fault does not restart them.
 
 macOS and WSL2 are not needed for this line. Until they are checked, say "not checked", never "works".
 

@@ -48,6 +48,10 @@ Status: proposed, P0 (written down only; no work has started)
 
 Btrfs snapshots, which are not backups. Never write a password, key or private path in this ticket.
 
+## Which disk
+
+Looked at on 2026-12-26, reading only: no external disk that can hold a backup was connected. The 960 GB Kingston that was proposed is the system disk of the Niri laptop ([T-0032](../T-0032-niri-trial-session/ticket.md)). It can only be used for this when that installation is given up, and that needs the owner's own words. The disk is also old, so it must never hold the only copy.
+
 ## Next step
 
 **Owner:** name the external disk, and allow the first real repository on it. Recommended: finish this before personal data moves to the Niri laptop.

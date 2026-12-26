@@ -91,11 +91,7 @@ The work is built. Someone still has to review it, answer a question or check it
 
 ## Blocked
 
-Another ticket has to finish first.
-
-| Ticket | Status | Opened |
-|---|---|---|
-| [T-0026: repo-guardian agent draft (inactive)](active/T-0026-repo-guardian-agent-draft/ticket.md) | blocked on T-0025 (draft only; never activated without owner approval) | 2026-11 |
+None.
 
 ## Not being worked on
 
@@ -103,8 +99,7 @@ Open or proposed. T-0001 only groups other tickets.
 
 | Ticket | Status | Opened |
 |---|---|---|
-| [T-0001: Audit remediation program (umbrella)](active/T-0001-audit-remediation/ticket.md) | open (umbrella; open children T-0009, T-0010, T-0020, T-0025, T-0026; T-0011 archived 2026-11-21) | 2026-11 |
-| [T-0025: failure-prevention registry (feature)](active/T-0025-failure-prevention-registry/ticket.md) | not started (no registry, validator or skill on main) | 2026-11 |
+| [T-0001: Audit remediation program (umbrella)](active/T-0001-audit-remediation/ticket.md) | open (umbrella; open children T-0009, T-0010, T-0020; T-0011 archived 2026-11-21) | 2026-11 |
 | [T-0036: WSL open/BROWSER in zsh and the bash fallback (bug)](active/T-0036-wsl-open-zsh-bash/ticket.md) | not started (zsh and bash still lack the WSL BROWSER=wsl-open block) | 2026-11 |
 | [T-0059: OpenCode OTel plugin: verify against a live session, redact at the source (bug)](active/T-0059-opencode-otel-plugin-verification/ticket.md) | open (verified 2026-11-21 from an external audit; owner to decide keep or remove) | 2026-11-21 |
 | [T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)](active/T-0060-github-date-userscript-modifier-clicks/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
@@ -117,7 +112,6 @@ Open or proposed. T-0001 only groups other tickets.
 | [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | open (faults 1 to 11, 13, 15, 20 and 21 and most test repairs are done; the rest is listed) | 2026-12-25 |
 | [T-0061: Karabiner docs say Right Cmd, the config uses Left Cmd (docs)](active/T-0061-karabiner-left-cmd-docs/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
 | [T-0063: Install and bootstrap docs disagree on the first-run command (docs)](active/T-0063-unify-first-run-install-docs/ticket.md) | open (verified 2026-11-21; not started) | 2026-11-21 |
-| [T-0065: Disposable development VM for unfamiliar repositories](active/T-0065-disposable-development-vm/ticket.md) | open (design and manual workflow drafted) | 2026-11-30 |
 | [T-0073: Diagnose OpenClaw gateway configuration exits](active/T-0073-openclaw-gateway-stability/ticket.md) | investigation pending | 2026-12 |
 | [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | proposed, P1 (design documented; implementation and live safety/history gates pending) | 2026-12-16 |
 | [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |

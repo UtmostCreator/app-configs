@@ -14,7 +14,7 @@ Source: local
 
 # T-0001: Audit remediation program (umbrella)
 
-Status: open (umbrella; open children T-0009, T-0010, T-0020, T-0025, T-0026; T-0011 archived 2026-11-21)
+Status: open (umbrella; open children T-0009, T-0010, T-0020; T-0011 archived 2026-11-21, T-0025 and T-0026 closed 2026-12-26)
 Wave: n/a (umbrella)
 Depends on: none
 

@@ -15,7 +15,7 @@ and a fault that loses data, breaks a safety boundary, reports a false success o
 **For anything else that adds something** (script, option, guard, test helper, tool, package,
 ticket, page, record or rule), first tell the owner in one line each:
 
-1. **Need:** what really happened, and when? "It could happen" is not enough.
+1. **Need:** what shows it? A fault that happened, a weakness somebody can demonstrate, a system that is not supported, an experiment others can repeat, or a documented limit. "It could happen" alone is not enough, but nobody has to lose data first.
 2. **Existing tools:** why can Nix, Home Manager, chezmoi or a command we have not do it?
 3. **Replaces:** what goes away in return?
 

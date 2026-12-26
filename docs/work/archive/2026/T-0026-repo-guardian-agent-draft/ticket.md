@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0026
   kind: ticket
-  status: blocked
+  status: closed
   summary: "repo-guardian agent draft (inactive)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0026: repo-guardian agent draft (inactive)
 
-Status: blocked on T-0025 (draft only; never activated without owner approval)
+Status: closed (2026-12-26): never started, and it needed T-0025
 Wave: 3
 Depends on: T-0025
 

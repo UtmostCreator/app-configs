@@ -25,9 +25,8 @@ The owner wants to find these parts easily, to test them and then remove them (2
 | Files and blocks in shared files | `git grep -n 'TODO(niri-trial)'` |
 | Bash tests | `bash ops/run-bats.sh --filter-tags niri-trial` |
 
-`niri-config.bats` checks that each file with Niri in its name has the line. Before the
-host goes: two things take their programs from `linux-niri` and are no part of the trial, the
-Kopia check and the `install-claude` package. Their line in `nix/flake.nix` says so.
+`niri-config.bats` checks that each file with Niri in its name has the line.
+The Kopia check and `install-claude` no longer take their programs from this host (2026-12-26).
 
 **When a mark may go.** The line says "this came with the trial", not "delete this now". The outcome of the trial decides:
 

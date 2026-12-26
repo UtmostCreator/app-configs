@@ -251,12 +251,11 @@
               ${cfg.programs.niri.package}/bin/niri validate -c ${home.xdg.configFile."niri/config.kdl".source}
               touch "$out"
             '';
-          # TODO(niri-trial): not part of the trial, but takes its programs from linux-niri: give it another source first.
           # The Kopia behaviour ADR-0086 relies on, with the version the laptop
           # installs. Small dummy data; it runs in seconds.
           kopia-behaviour =
             let
-              inherit (self.nixosConfigurations.linux-niri) pkgs;
+              pkgs = nixpkgs.legacyPackages.${system};
             in
             pkgs.runCommand "kopia-behaviour"
               {
@@ -433,8 +432,11 @@
       # evidence only; no installed machine uses it.
       nixosConfigurations.linux-niri-btrfs = mkNiriHost ./hosts/linux-niri/disk-btrfs.nix;
 
-      # TODO(niri-trial): not part of the trial, but takes its programs from linux-niri: give it another source first.
-      packages.x86_64-linux.install-claude = self.nixosConfigurations.linux-niri.pkgs.claude-code;
+      packages.x86_64-linux.install-claude =
+        (import nixpkgs {
+          system = "x86_64-linux";
+          config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "claude-code";
+        }).claude-code;
       # TODO(niri-trial): pending test and removal, see T-0032.
       packages.x86_64-linux.niri-session-vm-test = import ./tests/niri-session.nix {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;

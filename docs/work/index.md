@@ -27,7 +27,7 @@ closes, move its directory from [`active/`](active/README.md) to
 Since 2026-12-26 only this is worked on, in this order. The [finish line](active/T-0097-real-computer-acceptance/ticket.md#finish-line) has the details.
 
 1. Finish the repairs of the install and update scripts: [T-0096](active/T-0096-critical-script-faults/ticket.md)
-2. Make a real backup and restore it: [T-0080](active/T-0080-backup-and-restore-proof/ticket.md). **Waits for the owner: which disk?**
+2. Make a real backup and restore it: [T-0080](active/T-0080-backup-and-restore-proof/ticket.md). A first copy was restored and compared. **Waits for the owner: a lasting disk, and which other folders.**
 3. Update, restart and roll back a real Linux computer: [T-0097](active/T-0097-real-computer-acceptance/ticket.md)
 4. Use it, and repair only what holds up a release
 
@@ -114,7 +114,7 @@ Open or proposed. T-0001 only groups other tickets.
 | [T-0063: Install and bootstrap docs disagree on the first-run command (docs)](active/T-0063-unify-first-run-install-docs/ticket.md) | open (verified 2026-11-21; not started) | 2026-11-21 |
 | [T-0073: Diagnose OpenClaw gateway configuration exits](active/T-0073-openclaw-gateway-stability/ticket.md) | investigation pending | 2026-12 |
 | [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | proposed, P1 (design documented; implementation and live safety/history gates pending) | 2026-12-16 |
-| [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
+| [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | open, P0 (first real backup compared; one copy, two folders) | 2026-12-22 |
 | [T-0081: Review Nix trust, caches and version pins](active/T-0081-nix-trust-caches-and-pins/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
 | [T-0082: Add the tools and services the Niri laptop lacks](active/T-0082-niri-laptop-missing-tools/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
 | [T-0084: Start only the apps and services that need it](active/T-0084-startup-apps-and-services/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |

@@ -29,7 +29,7 @@ The order comes from outside reviews that the owner asked to follow. The owner, 
 | Step | Done when | Who |
 | --- | --- | --- |
 | 1. Finish the current repairs | The last review has no fault that holds up a release, every check passed on one exact commit, and that commit is on local `main` | Agent |
-| 2. Real backup | Files were restored from a separate disk and compared ([T-0080](../T-0080-backup-and-restore-proof/ticket.md)); a second copy follows | Owner names the disk |
+| 2. Real backup | Files were restored from a separate disk and compared ([T-0080](../T-0080-backup-and-restore-proof/ticket.md)); a second copy follows. First copy done 2026-12-26, two folders | Owner: other folders and a lasting disk |
 | 3. Real Linux computer | With the owner present: update, restart, normal work, rollback, update again. Results are written here | Owner and agent |
 | 4. Use it | 14 days of normal use without new features, and all five results below are met | Owner |
 | 5. Maintenance | Security updates, repairs and removals only. Each new idea needs the three answers | Everyone |

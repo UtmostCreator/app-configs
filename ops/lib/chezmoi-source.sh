@@ -117,6 +117,12 @@ chezmoi_ours_save() {
   if ((${#files[@]})); then
     lines+="$(cd "$dest" && { sha256sum -- "${files[@]}" 2>/dev/null || shasum -a 256 -- "${files[@]}" 2>/dev/null; })" || return 1
   fi
+  # Asked after the files were read: what you edited since the apply is named here, and left out.
+  one="$("${cm[@]}" status </dev/null 2>/dev/null)" || return 1
+  if [[ -n "$one" ]]; then
+    lines="$(LC_ALL=C awk 'NR == FNR { yours["  " substr($0, 4)]; next }
+      { for (y in yours) if (length($0) > length(y) && substr($0, length($0) - length(y) + 1) == y) next; print }' <(printf '%s\n' "$one") - <<<"$lines")" || return 1
+  fi
   if [[ -e "$dir/dotfiles.list" ]]; then lines+=$'\n'"$(cat "$dir/dotfiles.list")" || return 1; fi
   (umask 077; mkdir -p "$dir") && new="$(mktemp "$dir/.dotfiles.XXXXXX")" || return 1
   LC_ALL=C awk '$0 != "" && !seen[$0]++' <<<"$lines" >"$new" && mv -f "$new" "$dir/dotfiles.list" || rc=1

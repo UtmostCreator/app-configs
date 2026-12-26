@@ -180,6 +180,25 @@ conflicts() {
     done
 }
 
+@test "you edit a file between the apply and the saving of the list -> it is yours" {
+    local cz; cz="$(command -v chezmoi)"
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    echo repo >"$REPO/home/dot_file"; echo repo >"$REPO/home/dot_other"
+    # The first question of the save: chezmoi has written the files, nobody has read them back.
+    printf '#!/usr/bin/env bash\n[[ " $* " != *source-relative* ]] || echo mine >"$HOME/.file"\nexec %q "$@"\n' "$cz" >"$BATS_TEST_TMPDIR/bin/chezmoi"
+    chmod +x "$BATS_TEST_TMPDIR/bin/chezmoi"
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" apply y
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    # A merge that changes nothing: chezmoi now takes your text for its own.
+    rm "$REPO/home/dot_file"; printf '#!/bin/sh\ncat\n' >"$REPO/home/modify_dot_file"
+    apply y
+    rm "$REPO/home/modify_dot_file"; echo plain >"$REPO/home/dot_file"; echo new >"$REPO/home/dot_other"
+    [ "$(conflicts)" = .file ] || { echo "named: $(conflicts)"; return 1; }
+    apply y
+    [ "$status" -eq 1 ]
+    [ "$(cat "$HOME/.file")" = mine ]
+}
+
 @test "another repository wrote our file again since -> yours" {
     echo repo >"$REPO/home/dot_file"
     apply y

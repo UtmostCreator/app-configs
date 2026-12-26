@@ -274,7 +274,7 @@ Decided by the owner on 2026-12-26:
 
 Open:
 
-- A dotfile in the way counts as yours unless this repository is known to have written it. Each apply now saves the names (`dotfiles.list` beside the install record). A computer without the list, such as one that was set up before, asks once for each dotfile that the update changes. An earlier version trusted an older record; three reviews in a row found text of a user that could then be lost.
+- A dotfile in the way counts as yours unless this repository is known to have written it. Each apply now saves the name and checksum (`dotfiles.list` beside the install record). A computer without the list, such as one that was set up before, asks once for each dotfile that the update changes. An earlier version trusted an older record; three reviews in a row found text of a user that could then be lost.
 - It can ask without need: after a first apply that stopped halfway, after a `chezmoi apply` by hand, and when only the repository changed a value in a merged file (Claude, VS Code, qmd). Nothing is lost then: name the file with `--replace`.
 - `tests/bash/memory-pressure-monitor.bats`, "loaded and kernel slice limits", can fail on an overloaded computer: the monitor waits 0.5 s for a service and then says "unknown", as it should. Seen once on 2026-12-26.
 - `github/sync-main.sh` (now in multi-repo-setup) reads a failed `git status` as "no changes". Git itself still refuses a merge that would overwrite one.
@@ -293,6 +293,11 @@ History stays as it is. Read this instead:
 ## Left for later, does not hold up a release
 
 - `validate-config.sh --eval` reads a setting that fails with `throw` as "off", so it can miss a program that is broken in this way. A setting that does not exist does stop it. Tried with `nix eval` on 2026-12-26. CI does not run `--eval` yet, so no result so far depended on it. Repair it when the rules move into Nix: first plant a fault for each rule.
+- From the last ownership review, 2026-12-26. Nothing is lost today in any of these:
+  - A folder that the repository deletes goes away with your files in it when you name it with `--replace`, and no copy is kept. The repository deletes no folder now. **Repair this before the first `.chezmoiremove`, `exact_` or `remove_` source.**
+  - When a folder of ours becomes a file, `sys-update` prints a `--replace` command that cannot work. The advice above it, to move the folder away, is right.
+  - After a pull, the hook says `chezmoi apply`. `mise run apply` also saves the list, so the next update asks less.
+  - File names with a backslash, tab or double quote always ask. A file that another repository wrote and that has a line break in its name is replaced without a question.
 
 ## Not verified
 

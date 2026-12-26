@@ -17,6 +17,8 @@ the owner's decision first.
 - winget runs without `--accept-source-agreements`. If it needs them, stop with 3 and print the command.
 - When a settings table changes, change `ops/windows/windows-settings.psd1` and the `W1` constants in `tests/windows/bootstrap.tests.ps1` in the same commit. The contract is the [T-0055 specification](../../docs/work/active/T-0055-windows-safe-settings/spec.md).
 
+- Never run the tests on a computer that somebody uses. Only stand-ins and temporary folders keep them apart from it. GitHub runs them on a computer that it throws away.
+
 ## Check
 
 The tests are plain PowerShell, not Pester. The `windows` job in

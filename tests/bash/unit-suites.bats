@@ -16,3 +16,10 @@ setup() {
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [[ "$output" == *"OK"* ]]
 }
+
+@test "OpenCode tracing plugin tests pass (tests/opencode/otel-tracing.test.js)" {
+    command -v bun >/dev/null || { echo "bun not found"; return 1; }
+    run bun test "$REPO_ROOT/tests/opencode/otel-tracing.test.js"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *" 0 fail"* ]]
+}

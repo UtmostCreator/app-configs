@@ -2,6 +2,7 @@
 # own lock (`nix shell --inputs-from ./nix nixpkgs#<attr>`). Used by
 # .github/workflows/ci.yml and ops/ci-local.sh. One attribute per line.
 bash
+bun
 coreutils
 findutils
 gnugrep

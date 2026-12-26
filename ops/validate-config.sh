@@ -516,6 +516,7 @@ if ((${#nix_dirs[@]} > 0)); then
     case "$f" in
       # The login shell and nix-ld of the system, which Home Manager cannot set.
       nix/modules/nixos/system-setup.nix) allowed_programs+=" fish nix-ld" ;;
+      # TODO(niri-trial): pending test and removal, see T-0032.
       nix/modules/nixos/*) allowed_programs+=" niri" ;;
       nix/hosts/linux-niri/home.nix) allowed_services+=" swayidle" ;;
     esac
@@ -605,6 +606,7 @@ ALLOWED_XDG_PREFIX="systemd/user/"
 
 xdg_key_allowed() {
   local k="$1" scope="${2:-}" a
+  # TODO(niri-trial): pending test and removal, see T-0032.
   [[ "$k" == "niri/config.kdl" && "$scope" == linux-niri ]] && return 0
   for a in $ALLOWED_XDG_KEYS; do
     [[ "$k" == "$a" ]] && return 0
@@ -614,11 +616,13 @@ xdg_key_allowed() {
 
 e0=$ERRORS
 XDG_TEXT_KEYS=""
+# TODO(niri-trial): pending test and removal, see T-0032.
 NIRI_XDG_KEYS=""
 while IFS='|' read -r kind where a _; do
   case "$kind" in
     XDG)
       scope=shared
+      # TODO(niri-trial): pending test and removal, see T-0032.
       if [[ "${where%:*}" == nix/hosts/linux-niri/home.nix ]]; then
         scope=linux-niri
         NIRI_XDG_KEYS+="$a"$'\n'
@@ -776,6 +780,7 @@ check_xdg_collisions() { # check_xdg_collisions <hosts> <newline-separated xdg k
 
 e0=$ERRORS
 check_xdg_collisions "$TEXT_HOSTS" "$XDG_TEXT_KEYS"
+# TODO(niri-trial): pending test and removal, see T-0032.
 check_xdg_collisions linux:linux-niri "$NIRI_XDG_KEYS"
 if ((ERRORS == e0 && scan_failed == 0 && RENDER_BROKEN == 0)); then
   ok "no xdg.configFile target is also a live chezmoi source"
@@ -854,6 +859,7 @@ if ((EVAL)); then
       attr="homeConfigurations.$profile.config"
       query="$EVAL_QUERY"
       allowed_services="$ALLOWED_SERVICES vicinae"
+      # TODO(niri-trial): pending test and removal, see T-0032.
       if [[ "$profile" == linux-niri ]]; then
         attr="nixosConfigurations.linux-niri.config.home-manager.users"
         query="users: let names = builtins.attrNames users; in assert builtins.length names == 1; ($EVAL_QUERY) users.\${builtins.head names}"

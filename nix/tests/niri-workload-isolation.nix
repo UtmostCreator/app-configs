@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Workload isolation in a running Niri session (T-0064, ADR-0054): cgroup
 # placement, kernel-enforced memory ceilings and a bounded leaf OOM. Every
 # allocation happens inside this guest.

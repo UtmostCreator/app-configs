@@ -2,6 +2,7 @@
 # Report installation checks and pending setup work for the selected host.
 # Integrated linux-niri uses the system wrapper.
 set -euo pipefail
+# TODO(niri-trial): pending test and removal, see T-0032.
 if [[ -e /etc/app-configs/linux-niri ]]; then
   exec /run/current-system/sw/bin/sys-readiness "$@"
 fi

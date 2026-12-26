@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Checks that need a Niri session with a working display output (T-0032):
 # keyboard focus, typing into windows, focus order through the window
 # backend, the cgroup of typed commands, the application keys and the

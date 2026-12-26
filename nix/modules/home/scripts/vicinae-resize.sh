@@ -40,6 +40,7 @@ for v in "$pct_w" "$pct_h"; do
   fi
 done
 
+# TODO(niri-trial): pending test and removal, see T-0032.
 # A backend that sizes by percentage itself (niri). No focused window is not
 # an error for a key press; an unreachable compositor and a refused resize are.
 if wb_supports resize_percent; then

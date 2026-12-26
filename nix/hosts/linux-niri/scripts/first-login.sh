@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Ordinary-user setup from the local installation receipt, safe to repeat.
 set -euo pipefail
 umask 077

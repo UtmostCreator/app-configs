@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Test a mounted filesystem using a single disposable file.
 set -euo pipefail
 export LC_ALL=C

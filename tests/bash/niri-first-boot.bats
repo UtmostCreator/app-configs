@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
-# bats file_tags=component:niri
+# bats file_tags=component:niri,niri-trial
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Exercise the normal-user entry point without mounting a disk or querying host services.
 
 setup() {

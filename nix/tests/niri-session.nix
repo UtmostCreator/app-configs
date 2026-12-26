@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Exercise the installed user environment on the test driver's virtual root.
 # The separate blank-disk UEFI rehearsal covers Disko, the ESP and LUKS.
 {

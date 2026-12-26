@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Invoked by the four commands in maintenance.nix, as the installed user.
 set -euo pipefail
 

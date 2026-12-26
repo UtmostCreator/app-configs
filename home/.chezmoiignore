@@ -97,9 +97,11 @@ Library/**
 {{- end }}
 
 {{- if or (eq .chezmoi.os "darwin") (eq $hostProfile "linux-niri") (eq .chezmoi.hostname "linux-niri") }}
+# TODO(niri-trial): pending test and removal, see T-0032.
 # The NixOS linux-niri host's integrated Home Manager owns its KDL, even
 # when an older bootstrap has populated hostProfile with linux-desktop.
 .config/niri
+# TODO(niri-trial): pending test and removal, see T-0032.
 .config/niri/**
 {{- end }}
 
@@ -143,6 +145,7 @@ Library/Application Support/com.mitchellh.ghostty/**
 
 {{- if not $gui }}
 .config/niri
+# TODO(niri-trial): pending test and removal, see T-0032.
 .config/niri/**
 # Headless / gui=false: belt-and-braces drop ghostty + karabiner.
 .config/ghostty

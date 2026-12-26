@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 """Offline storage comparison invoked by the existing Niri rehearsal driver."""
 import json
 import os

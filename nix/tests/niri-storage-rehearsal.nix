@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Rehearse one storage profile of linux-niri on a blank encrypted disk:
 # format with Disko, verify and release the target with the installer's own
 # functions, install, cold boot through UEFI and LUKS, run the shipped

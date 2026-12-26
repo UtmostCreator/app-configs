@@ -157,6 +157,7 @@ end
 # hms [args]: home-manager switch for this host from the dotfiles flake.
 # A bare `home-manager switch` has no config here and fails at once.
 function hms --description 'home-manager switch --flake $DOTFILES_DIR/nix#<host>'
+    # TODO(niri-trial): pending test and removal, see T-0032.
     if test -e /etc/app-configs/linux-niri
         printf 'FAIL  hms  this computer is updated as one system\n      run: sys-update --apply\n' >&2
         return 2

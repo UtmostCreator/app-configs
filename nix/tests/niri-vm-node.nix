@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # The guest shared by the Niri session, workload-isolation and graphical
 # tests. All three boot this exact node, so Nix builds one system for them.
 # Keep test-specific settings in the test scripts; a node difference builds a

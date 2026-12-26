@@ -403,6 +403,7 @@ use_niri() {
 
 niri_calls() { grep '^niri|' "$CALLS" || true; }
 
+# bats test_tags=niri-trial
 @test "niri: VS Code is started by niri with the chosen folder, not by the helper" {
     use_niri
     export SELECTED="/work/my projects/app-configs"
@@ -414,6 +415,7 @@ niri_calls() { grep '^niri|' "$CALLS" || true; }
     [ "$output" = 0 ]
 }
 
+# bats test_tags=niri-trial
 @test "niri: the window that names the project is focused through niri" {
     use_niri
     run bash "$SCRIPT"
@@ -422,6 +424,7 @@ niri_calls() { grep '^niri|' "$CALLS" || true; }
     [ "$(activations)" -eq 0 ]
 }
 
+# bats test_tags=niri-trial
 @test "niri: the windows are listed before niri is asked to start VS Code" {
     use_niri
     run bash "$SCRIPT"
@@ -430,6 +433,7 @@ niri_calls() { grep '^niri|' "$CALLS" || true; }
 niri|msg|action|spawn|--|code|/work/app-configs' ]
 }
 
+# bats test_tags=niri-trial
 @test "niri: a code command that does not exist exits 1, starting and focusing nothing" {
     use_niri
     VRP_CODE="$BATS_TEST_TMPDIR/no-such/code" run bash "$SCRIPT"
@@ -439,6 +443,7 @@ niri|msg|action|spawn|--|code|/work/app-configs' ]
     [ "$output" = 0 ]
 }
 
+# bats test_tags=niri-trial
 @test "niri: a failed spawn exits 1 and focuses nothing" {
     use_niri
     NIRI_ACTION_FAIL=1 run bash "$SCRIPT"
@@ -449,6 +454,7 @@ niri|msg|action|spawn|--|code|/work/app-configs' ]
 }
 
 # Limit of this path: niri reports only that it accepted the command.
+# bats test_tags=niri-trial
 @test "niri: a failure of code itself is not visible to the helper" {
     use_niri
     CODE_FAIL=1 run bash "$SCRIPT"

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Read-only comparison of a Niri release receipt with a local NixOS system.
 set -euo pipefail
 

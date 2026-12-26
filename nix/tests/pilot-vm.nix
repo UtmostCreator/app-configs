@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # nix/tests/pilot-vm.nix
 #
 # VM smoke test for the niri pilot host (nix/hosts/linux-desktop-pilot).

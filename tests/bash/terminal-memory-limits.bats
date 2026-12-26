@@ -126,6 +126,7 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
     [ "$status" -eq 1 ]
 }
 
+# bats test_tags=niri-trial
 @test "linux-niri: the integrated user declares the same terminal slice budget" {
     [ "$(niri_field .slice.MemoryHigh)" = "60%" ]
     [ "$(niri_field .slice.MemoryMax)" = "70%" ]
@@ -134,11 +135,13 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
     [ "$(niri_field '.sliceUnit."X-SwitchMethod"')" = "keep-old" ]
 }
 
+# bats test_tags=niri-trial
 @test "linux-niri: Ghostty tab scopes get the same drop-in as linux-desktop" {
     [ -n "$(niri_field .ghostty)" ]
     [ "$(niri_field .ghostty)" = "$(field .ghostty)" ]
 }
 
+# bats test_tags=niri-trial
 @test "linux-niri: the idle controller, locker and polkit agent stay out of app.slice" {
     # app.slice is the workload kill domain. swayidle starts swaylock for
     # idle, sleep and logind locks; the lock shortcut makes Niri start it in
@@ -150,6 +153,7 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
     grep -qx 'Slice=session.slice' <<<"$text"
 }
 
+# bats test_tags=niri-trial
 @test "linux-niri: no GNOME Console or AI remote-control drop-in is pulled in" {
     [ "$(niri_field '.gnomeOrAgentDropIns | length')" = "0" ]
 }
@@ -159,6 +163,7 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
 # (measured in the graphical guest, 2026-12-04). With this prefix Vicinae asks
 # niri to start it, so it gets an app-niri-<command>-<pid>.scope like every
 # other application niri starts.
+# bats test_tags=niri-trial
 @test "linux-niri: Vicinae hands the applications it starts to niri" {
     [ "$(niri_field .vicinaePrefix)" = "niri msg action spawn --" ]
 }

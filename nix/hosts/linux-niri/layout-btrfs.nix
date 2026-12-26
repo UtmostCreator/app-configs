@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Experimental Btrfs variant of layout.nix (ADR-0051): the same GPT, ESP and
 # LUKS2 container, with one Btrfs filesystem inside. The partition labels and
 # the mapper have names of their own, so neither profile's disk can be

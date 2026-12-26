@@ -105,6 +105,7 @@ before="$(wb_list | "$jq_bin" -c --arg c "$wm_class" '
 # window on GNOME Wayland. Request focus explicitly after opening. Report
 # direct command failures and rejected backend launch requests.
 #
+# TODO(niri-trial): pending test and removal, see T-0032.
 # A backend that launches applications (niri) starts `code` itself, in a scope
 # of its own; as a child of this script VS Code would share the script's scope.
 # The backend only reports that it accepted the command, so on that path a

@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 {
   # Generic discovery baseline for an x86_64 laptop or a virtio rehearsal.
   # Review the destination's `nixos-generate-config --show-hardware-config

@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
-# bats file_tags=component:niri
+# bats file_tags=component:niri,niri-trial
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Tests for nix/modules/home/scripts/window-backend-niri.sh, the Niri backend
 # of window-backend.sh (T-0031).
 #

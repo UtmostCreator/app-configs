@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
-# bats file_tags=component:niri
+# bats file_tags=component:niri,niri-trial
+# TODO(niri-trial): pending test and removal, see T-0032.
 
 # `run` switches errexit off, while the service runs setup_login with it on.
 strict() { (set -euo pipefail; "$@"); }

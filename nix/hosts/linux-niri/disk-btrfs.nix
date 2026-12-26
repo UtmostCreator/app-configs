@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Storage of the experimental linux-niri-btrfs output (ADR-0051). Everything
 # else is the linux-niri configuration.
 { lib, pkgs, ... }:

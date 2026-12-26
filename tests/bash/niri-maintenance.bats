@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
-# bats file_tags=component:niri,risk:critical
+# bats file_tags=component:niri,risk:critical,niri-trial
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Exercise the staged update against a temporary profile and modeled boot
 # entries. No command may touch systemd-boot, EFI variables or a real profile.
 # `run` switches errexit off, so a step that fails would not stop the function

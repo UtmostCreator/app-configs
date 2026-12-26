@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 def exercise_first_login(machine, user, password):
     machine.wait_until_succeeds("pidof tuigreet")
     machine.send_chars(f"{user}\n")

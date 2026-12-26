@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 {
   modulesPath,
   pkgs,

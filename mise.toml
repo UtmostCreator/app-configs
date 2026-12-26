@@ -163,6 +163,7 @@ description = "Apply full sync: snapshot + chezmoi + HM/darwin + mise + lefthook
 shell = "bash -c -o errexit"
 run = """
 set -e
+# TODO(niri-trial): pending test and removal, see T-0032.
 if [ -e /etc/app-configs/linux-niri ]; then
   printf 'FAIL  sync:apply  this computer is updated as one system\\n      run: sys-update --apply\\n' >&2
   exit 2

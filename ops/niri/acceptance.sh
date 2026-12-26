@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Read-only evidence from the installed session. Authentication and physical
 # actions have separate acceptance entries in the installation runbook.
 set -uo pipefail

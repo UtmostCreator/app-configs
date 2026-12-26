@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Select the Kingston and scan it read-only from an independent Linux boot.
 set -euo pipefail
 export LC_ALL=C

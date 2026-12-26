@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Run Disko and nixos-install in an installer guest. The destination then
 # boots only from its own encrypted QEMU disk, with its own writable store.
 {

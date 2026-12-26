@@ -224,6 +224,7 @@ STUB
     echo '{"id":7,"title":"t","app_id":"app","pid":100,"workspace_id":1,"is_focused":true,"is_floating":false,"layout":{"window_size":[616,768]},"focus_timestamp":{"secs":5,"nanos":1}}' >"$NIRI_FOCUSED"
 }
 
+# bats test_tags=niri-trial
 @test "niri: the focused window is sized by id to the default 75% x 100% and centred" {
     niri_backend
     resize
@@ -234,6 +235,7 @@ niri|msg|action|set-window-height|--id|7|100%
 niri|msg|action|center-window|--id|7" ]
 }
 
+# bats test_tags=niri-trial
 @test "niri: the percentages given are passed on, and Mutter is never asked" {
     niri_backend
     resize 50 80
@@ -244,6 +246,7 @@ niri|msg|action|set-window-height|--id|7|80%" ]
     [ "$output" = 0 ]
 }
 
+# bats test_tags=niri-trial
 @test "niri: no focused window exits 0, resizes nothing and does not blame GNOME" {
     niri_backend
     echo null >"$NIRI_FOCUSED"
@@ -255,6 +258,7 @@ niri|msg|action|set-window-height|--id|7|80%" ]
     [[ "$output" != *"niri noise"* ]]
 }
 
+# bats test_tags=niri-trial
 @test "niri: an unreachable compositor exits 1, names niri and resizes nothing" {
     niri_backend
     NIRI_FAIL=1 resize 75 100
@@ -264,6 +268,7 @@ niri|msg|action|set-window-height|--id|7|80%" ]
     [[ "$output" != *GNOME* ]]
 }
 
+# bats test_tags=niri-trial
 @test "niri: a refused resize exits 1 and says so" {
     niri_backend
     NIRI_ACTION_FAIL=1 resize 75 100
@@ -271,6 +276,7 @@ niri|msg|action|set-window-height|--id|7|80%" ]
     [[ "$output" = *"did not resize"* ]]
 }
 
+# bats test_tags=niri-trial
 @test "niri: invalid percentages are rejected before niri is asked anything" {
     niri_backend
     resize 0 100

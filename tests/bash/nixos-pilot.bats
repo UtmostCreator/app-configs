@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
-# bats file_tags=component:system
+# bats file_tags=component:system,niri-trial
+# TODO(niri-trial): pending test and removal, see T-0032.
 # The niri pilot host (PC 2): a build-only NixOS system with GNOME as the
 # default GDM session and niri as a second, selectable session.
 #

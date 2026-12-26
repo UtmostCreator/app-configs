@@ -1,3 +1,4 @@
+// TODO(niri-trial): pending test and removal, see T-0032.
 // app-configs: niri user config, owned by chezmoi
 // (home/dot_config/niri/config.kdl -> ~/.config/niri/config.kdl).
 // This is niri 26.04's shipped default (resources/default-config.kdl) with the

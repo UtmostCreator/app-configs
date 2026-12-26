@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
-# bats file_tags=component:niri
+# bats file_tags=component:niri,niri-trial
+# TODO(niri-trial): pending test and removal, see T-0032.
 
 bats_require_minimum_version 1.5.0
 

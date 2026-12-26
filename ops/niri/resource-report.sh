@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Read live cgroup v2 memory counters for an active user unit and its ancestors.
 set -euo pipefail
 

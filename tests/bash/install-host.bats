@@ -337,6 +337,7 @@ niri_storage_fixture() {
         "$REPO_ROOT/nix/hosts/linux-niri/maintenance.sh" > "$FAKE/nix/hosts/linux-niri/maintenance.sh"
 }
 
+# bats test_tags=niri-trial
 @test "linux-niri builds only the locked system and leaves the host selection alone" {
     niri_storage_fixture
     local target="$FAKE/nix#nixosConfigurations.linux-niri.config.system.build.toplevel"
@@ -351,6 +352,7 @@ niri_storage_fixture() {
     [[ "$output" != *"system-setup.sh"* ]]
 }
 
+# bats test_tags=niri-trial
 @test "linux-niri builds and previews only the Btrfs output when the marker selects it" {
     niri_storage_fixture
     echo btrfs > "$FAKE/etc/app-configs/storage-profile"
@@ -365,6 +367,7 @@ niri_storage_fixture() {
     no_host_file
 }
 
+# bats test_tags=niri-trial
 @test "linux-niri refuses an invalid storage marker before building" {
     niri_storage_fixture
     echo zfs > "$FAKE/etc/app-configs/storage-profile"
@@ -375,6 +378,7 @@ niri_storage_fixture() {
     no_host_file
 }
 
+# bats test_tags=niri-trial
 @test "linux-niri refuses conflicting selection and host choices before running a tool" {
     hinst --profile work --host linux-niri
     [ "$status" -eq 2 ]
@@ -389,6 +393,7 @@ niri_storage_fixture() {
     no_host_file
 }
 
+# bats test_tags=niri-trial
 @test "the linux-niri system marker refuses a standalone install even with a desktop override" {
     # Exercise the fixed system path against an isolated copy of the installer.
     sed "s|/etc/app-configs/linux-niri|$BATS_TEST_TMPDIR/installed-niri|g" "$REPO_ROOT/ops/install.sh" >"$FAKE/ops/install.sh"

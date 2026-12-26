@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Seed absent client loader files from the installation kit's recorded commit.
 # Existing shell customisations and SSH identities belong to the user.
 set -euo pipefail

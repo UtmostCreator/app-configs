@@ -143,6 +143,7 @@
           overlays = profileOverlays.${name} or [ ];
         };
 
+      # TODO(niri-trial): pending test and removal, see T-0032.
       # The linux-niri system on one of its storage layouts.
       mkNiriHost =
         storage:
@@ -155,6 +156,7 @@
             ./hosts/linux-niri/hardware.nix
           ];
         };
+      # TODO(niri-trial): pending test and removal, see T-0032.
       mkNiriInstaller =
         host:
         let
@@ -231,6 +233,7 @@
             in
             assert nixpkgs.lib.assertMsg (wrong == "") wrong;
             nixpkgs.legacyPackages.${system}.writeText "system-setup-module" "";
+          # TODO(niri-trial): pending test and removal, see T-0032.
           niri-config =
             let
               host = self.nixosConfigurations.linux-niri;
@@ -248,6 +251,7 @@
               ${cfg.programs.niri.package}/bin/niri validate -c ${home.xdg.configFile."niri/config.kdl".source}
               touch "$out"
             '';
+          # TODO(niri-trial): not part of the trial, but takes its programs from linux-niri: give it another source first.
           # The Kopia behaviour ADR-0086 relies on, with the version the laptop
           # installs. Small dummy data; it runs in seconds.
           kopia-behaviour =
@@ -292,8 +296,10 @@
 
       packages.x86_64-linux.disko = inputs.disko.packages.x86_64-linux.disko;
 
+      # TODO(niri-trial): pending test and removal, see T-0032.
       packages.x86_64-linux.niri-installer-iso =
         (mkNiriInstaller self.nixosConfigurations.linux-niri).config.system.build.isoImage;
+      # TODO(niri-trial): pending test and removal, see T-0032.
       packages.x86_64-linux.niri-btrfs-installer-iso =
         (mkNiriInstaller self.nixosConfigurations.linux-niri-btrfs).config.system.build.isoImage;
 
@@ -311,10 +317,12 @@
             import layout targetDisk
           )
           {
+            # TODO(niri-trial): pending test and removal, see T-0032.
             linux-niri = ./hosts/linux-niri/layout.nix;
             linux-niri-btrfs = ./hosts/linux-niri/layout-btrfs.nix;
           };
 
+      # TODO(niri-trial): pending test and removal, see T-0032.
       packages.x86_64-linux.niri-install-test = import ./tests/niri-install.nix {
         host = self.nixosConfigurations.linux-niri;
         inherit vars;
@@ -327,16 +335,19 @@
       # evaluate two more systems each (ADR-0054);
       # `nix build ./nix#niri-ext4-rehearsal-test.driver` still finds them.
       legacyPackages.x86_64-linux = {
+        # TODO(niri-trial): pending test and removal, see T-0032.
         niri-ext4-benchmark-test = import ./tests/niri-storage-rehearsal.nix {
           host = self.nixosConfigurations.linux-niri;
           inherit vars;
           benchmark = true;
         };
+        # TODO(niri-trial): pending test and removal, see T-0032.
         niri-btrfs-benchmark-test = import ./tests/niri-storage-rehearsal.nix {
           host = self.nixosConfigurations.linux-niri-btrfs;
           inherit vars;
           benchmark = true;
         };
+        # TODO(niri-trial): pending test and removal, see T-0032.
         niri-btrfs-install-test = import ./tests/niri-install.nix {
           host = self.nixosConfigurations.linux-niri-btrfs;
           iso = self.packages.x86_64-linux.niri-btrfs-installer-iso;
@@ -374,22 +385,26 @@
         home-acceptance-backup-test = import ./tests/backup-guest.nix {
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
         };
+        # TODO(niri-trial): pending test and removal, see T-0032.
         niri-ext4-rehearsal-test = import ./tests/niri-storage-rehearsal.nix {
           host = self.nixosConfigurations.linux-niri;
           inherit vars;
         };
+        # TODO(niri-trial): pending test and removal, see T-0032.
         niri-btrfs-rehearsal-test = import ./tests/niri-storage-rehearsal.nix {
           host = self.nixosConfigurations.linux-niri-btrfs;
           inherit vars;
         };
       };
 
+      # TODO(niri-trial): pending test and removal, see T-0032.
       packages.x86_64-linux.niri-workflow-apps =
         let
           inherit (self.nixosConfigurations.linux-niri) pkgs;
         in
         pkgs.linkFarmFromDrvs "niri-workflow-apps" (import ./hosts/linux-niri/workflow-apps.nix pkgs);
 
+      # TODO(niri-trial): pending test and removal, see T-0032.
       packages.x86_64-linux.niri-dux-trial = import ./hosts/linux-niri/dux-trial.nix {
         inherit (self.nixosConfigurations.linux-niri) pkgs;
       };
@@ -403,6 +418,7 @@
         macos = mkProfile "macos";
       };
 
+      # TODO(niri-trial): pending test and removal, see T-0032.
       # niri pilot (PC 2), build-only: GNOME default, niri as a second session.
       # `nix flake check` evaluates it. See nix/hosts/linux-desktop-pilot.
       nixosConfigurations.linux-desktop-pilot = nixpkgs.lib.nixosSystem {
@@ -410,20 +426,26 @@
         modules = [ ./hosts/linux-desktop-pilot/system.nix ];
       };
 
+      # TODO(niri-trial): pending test and removal, see T-0032.
       nixosConfigurations.linux-niri = mkNiriHost ./hosts/linux-niri/disk.nix;
+      # TODO(niri-trial): pending test and removal, see T-0032.
       # Experimental (ADR-0051): the same system on the Btrfs layout. VM
       # evidence only; no installed machine uses it.
       nixosConfigurations.linux-niri-btrfs = mkNiriHost ./hosts/linux-niri/disk-btrfs.nix;
 
+      # TODO(niri-trial): not part of the trial, but takes its programs from linux-niri: give it another source first.
       packages.x86_64-linux.install-claude = self.nixosConfigurations.linux-niri.pkgs.claude-code;
+      # TODO(niri-trial): pending test and removal, see T-0032.
       packages.x86_64-linux.niri-session-vm-test = import ./tests/niri-session.nix {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
         inherit inputs self vars;
       };
+      # TODO(niri-trial): pending test and removal, see T-0032.
       packages.x86_64-linux.niri-workload-isolation-vm-test = import ./tests/niri-workload-isolation.nix {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
         inherit inputs self vars;
       };
+      # TODO(niri-trial): pending test and removal, see T-0032.
       # Only the driver: this test needs a GPU, which the build sandbox lacks.
       packages.x86_64-linux.niri-graphical-vm-driver =
         (import ./tests/niri-graphical.nix {
@@ -431,6 +453,7 @@
           inherit inputs self vars;
         }).driver;
 
+      # TODO(niri-trial): pending test and removal, see T-0032.
       # VM smoke test for the pilot: boots it in QEMU (GDM, GNOME default,
       # niri login). Built on demand, not by `nix flake check`:
       #   nix build --no-link -L "git+file://$PWD?dir=nix#packages.x86_64-linux.pilot-vm-test"

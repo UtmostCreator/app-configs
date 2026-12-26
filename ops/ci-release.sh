@@ -9,12 +9,14 @@ case "${1:-}" in
         storage=standalone-home
         outputs=(homeConfigurations.linux-desktop.activationPackage)
         ;;
+    # TODO(niri-trial): pending test and removal, see T-0032.
     linux-niri)
         target="$1"
         storage=ext4
         outputs=(nixosConfigurations.linux-niri.config.system.build.toplevel
             niri-installer-iso niri-install-test)
         ;;
+    # TODO(niri-trial): pending test and removal, see T-0032.
     linux-niri-btrfs)
         target="$1"
         storage=btrfs

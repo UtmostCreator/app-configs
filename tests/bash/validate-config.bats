@@ -407,6 +407,7 @@ collide() {
     [ "$output" = 0 ]
 }
 
+# bats test_tags=niri-trial
 @test "rules 11/12: the dedicated Niri home owns KDL only if chezmoi ignores it on that host" {
     mkdir -p "$R/nix/hosts/linux-niri" "$R/home/dot_config/niri"
     touch "$R/home/dot_config/niri/config.kdl"

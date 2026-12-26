@@ -40,6 +40,7 @@
 #   bash ops/install.sh --reconfigure   # ask again (needs a TTY; exit 1 without one)
 #   bash ops/install.sh --host linux-cli  # remember linux-cli (or linux-desktop) for this
 #                                       # machine, skip host prompt (plain Linux only)
+# TODO(niri-trial): pending test and removal, see T-0032.
 #   bash ops/install.sh --host linux-niri  # build the pinned NixOS system only
 #   bash ops/install.sh --host linux-niri --dry-run  # preview that build
 # The Niri target takes no --profile or --reconfigure. The build does not
@@ -202,6 +203,7 @@ source "$REPO_ROOT/ops/lib/wait-feedback.sh"
 # shellcheck source=ops/lib/to-disk.sh
 source "$REPO_ROOT/ops/lib/to-disk.sh"
 
+# TODO(niri-trial): pending test and removal, see T-0032.
 # This marker belongs to the installed NixOS generation. A standalone install
 # writes its own Home Manager profile and would advise changing /etc/nixos.
 if [[ -e /etc/app-configs/linux-niri && "$OPT_HOST" != linux-niri ]]; then
@@ -304,6 +306,7 @@ if [[ -n "$OPT_PROFILE" ]] && ! selection_valid_profile "$OPT_PROFILE"; then
   printf '[install:error] unknown profile %s (known: %s)\n' "'$OPT_PROFILE'" "$(selection_profiles | paste -sd, - | sed 's/,/, /g')" >&2
   exit 2
 fi
+# TODO(niri-trial): pending test and removal, see T-0032.
 if [[ "$OPT_HOST" == linux-niri ]] && ((OPT_PROFILE_SET || OPT_RECONFIGURE)); then
   printf '[install:error] --host linux-niri builds the system; --profile and --reconfigure select a standalone home profile\n' >&2
   exit 2
@@ -339,6 +342,7 @@ if ((OPT_HOST_SET)); then
   fi
 fi
 
+# TODO(niri-trial): pending test and removal, see T-0032.
 if [[ "$OPT_HOST" == linux-niri ]]; then
   niri_output=$(
     # shellcheck source=nix/hosts/linux-niri/maintenance.sh

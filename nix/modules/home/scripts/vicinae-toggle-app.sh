@@ -74,6 +74,7 @@ mru_write() {
 json="$(wb_list)" || {
   if [ "$?" -eq 1 ]; then
     case "$wb_backend" in
+      # TODO(niri-trial): pending test and removal, see T-0032.
       niri) echo "vicinae-toggle-app: cannot list windows (is niri running?)" >&2 ;;
       *) echo "vicinae-toggle-app: cannot list windows (is the Vicinae GNOME extension enabled?)" >&2 ;;
     esac
@@ -109,6 +110,7 @@ fi
 if [ -n "$focused_id" ]; then
   # App is in the foreground -> send it to the background. The MRU is
   # already recorded above, so re-pressing later returns to THIS window.
+  # TODO(niri-trial): pending test and removal, see T-0032.
   # A backend that cannot hide (niri) goes back to the previous window.
   if wb_supports hide; then
     wb_hide "$focused_id" >/dev/null 2>&1 || true
@@ -121,6 +123,7 @@ elif [ -n "$any_id" ]; then
   # window if it still exists, otherwise the first matching window. This
   # keeps multi-window apps (e.g. two VS Code projects) stable on the last
   # project you used instead of jumping to whichever is first in the list.
+  # TODO(niri-trial): pending test and removal, see T-0032.
   # A backend whose list is already most-recently-focused first (niri) makes
   # any_id the answer. Ignore the saved ID on that backend.
   target_id="$any_id"

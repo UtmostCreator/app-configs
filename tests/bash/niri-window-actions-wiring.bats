@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
-# bats file_tags=component:niri
+# bats file_tags=component:niri,niri-trial
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Wiring of the window-action helpers on the Niri host (T-0031).
 #
 # Sources: nix/modules/home/niri-window-actions.nix (the packaging)

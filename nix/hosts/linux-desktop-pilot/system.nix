@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # nix/hosts/linux-desktop-pilot/system.nix
 #
 # niri pilot host (PC 2): the smallest NixOS system that boots to GDM with

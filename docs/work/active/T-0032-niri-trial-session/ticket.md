@@ -16,6 +16,19 @@ Source: local
 
 Status: in progress (system and session built, VM installation and recovery exercised, physical Niri login reported, storage follow-up and laptop acceptance open)
 
+## Everything that belongs to the trial
+
+The owner wants to find these parts easily, to test them and then remove them (26 December 2026).
+
+| What | How to list it |
+| --- | --- |
+| Files and blocks in shared files | `git grep -n 'TODO(niri-trial)'` |
+| Bash tests | `bash ops/run-bats.sh --filter-tags niri-trial` |
+
+`niri-config.bats` checks that each file with Niri in its name has the line. Before the
+host goes: two things take their programs from `linux-niri` and are no part of the trial, the
+Kopia check and the `install-claude` package. Their line in `nix/flake.nix` says so.
+
 ## Installation progress and next steps
 
 **24 November 2026 · 50% (5 of 10 evidenced delivery milestones) · high complexity.** Each row below counts once when its stated result has evidence. This measures delivery coverage. The remaining rows vary greatly in effort. The decision register has the [individual ADR scores](../../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision) and [ranked software list](../../../platforms/nixos/niri-desktop-register.md#software-installation-order). [First-boot handoff](../../../platforms/nixos/niri-first-boot-handoff.md)

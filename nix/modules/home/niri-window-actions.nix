@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 { lib, pkgs, ... }:
 let
   # The window helpers of gui.nix, installed for the Niri host (T-0031). gui.nix

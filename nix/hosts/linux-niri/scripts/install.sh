@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Install the reviewed linux-niri generation from the project live USB.
 # Fresh external USB target only. Root/ESP inspection and rescue use the runbook.
 usage() {

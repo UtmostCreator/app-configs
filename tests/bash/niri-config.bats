@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
-# bats file_tags=component:niri
+# bats file_tags=component:niri,niri-trial
+# TODO(niri-trial): pending test and removal, see T-0032.
 # For the legacy GNOME pilot, chezmoi deploys home/dot_config/niri/config.kdl
 # to ~/.config/niri/config.kdl.
 # The pilot adapts the shipped Niri 26.04 configuration. Tests cover the US
@@ -120,4 +121,13 @@ render() {
         grep -qxF '.config/niri' <<<"$output"
         grep -qxF '.config/niri/**' <<<"$output"
     done
+}
+
+@test "every file of the Niri trial has its TODO, so that the list to test or remove is complete" {
+    cd "$BATS_TEST_DIRNAME/../.."
+    local file
+    while IFS= read -r file; do
+        [ ! -L "$file" ] || continue
+        head -4 "$file" | grep -q 'TODO(niri-trial): ' || { echo "add a line \"TODO(niri-trial): pending test and removal, see T-0032.\" at the top: $file"; return 1; }
+    done < <(git ls-files | grep -iE 'niri|linux-desktop-pilot|nixos-pilot|pilot-vm' | grep -vE '^docs/|\.json$')
 }

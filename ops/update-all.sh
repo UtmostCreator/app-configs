@@ -91,6 +91,7 @@
 
 set -uo pipefail
 
+# TODO(niri-trial): pending test and removal, see T-0032.
 if [[ -e /etc/app-configs/linux-niri ]]; then
   echo "This host uses integrated Home Manager. Run /run/current-system/sw/bin/sys-update." >&2
   exit 2

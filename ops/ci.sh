@@ -109,6 +109,7 @@ if [[ "$level" == integration ]]; then
     exit 1
   fi
   revision="$(git rev-parse HEAD)" || exit 1
+  # TODO(niri-trial): pending test and removal, see T-0032.
   # The GDM pilot imports the Niri configuration from home/ alongside nix/.
   source_ref="git+file:.?rev=$revision&dir=nix"
   for output in pilot-vm-test niri-session-vm-test niri-workload-isolation-vm-test; do

@@ -44,6 +44,7 @@
 
 wb_backend="${WINDOW_BACKEND:-gnome}"
 case "$wb_backend" in
+  # TODO(niri-trial): pending test and removal, see T-0032.
   gnome | niri) ;;
   *)
     echo "window-backend: unknown WINDOW_BACKEND '$wb_backend' (supported: gnome, niri)" >&2

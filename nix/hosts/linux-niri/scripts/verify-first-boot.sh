@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Read-only checks for the installed linux-niri system, as its normal user.
 set -uo pipefail
 export LC_ALL=C

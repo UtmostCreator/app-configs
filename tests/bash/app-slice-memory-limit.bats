@@ -62,6 +62,7 @@ drop_in() {
     grep -qx 'MemoryMax=90%' <<<"$output"
 }
 
+# bats test_tags=niri-trial
 @test "linux-niri: the integrated Niri user gets the same app.slice limit" {
     run drop_in niri
     [ "$status" -eq 0 ]

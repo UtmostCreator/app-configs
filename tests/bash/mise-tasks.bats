@@ -104,6 +104,7 @@ staged_whitespace_repo() {
     grep -q '^nix build --no-link --dry-run --no-update-lock-file ./nix#darwinConfigurations.macos.system' "$LOG"
 }
 
+# bats test_tags=niri-trial
 @test "sync:apply stops on the Niri laptop before any tool runs, and names sys-update" {
     local body t
     body="$(task_body sync:apply | sed "s|/etc/app-configs/linux-niri|$BATS_TEST_TMPDIR/niri|g")"

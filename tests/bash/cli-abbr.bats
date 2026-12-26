@@ -103,6 +103,7 @@ SH
     [ "$output" = "home-manager switch --flake $BATS_TEST_TMPDIR/dots/nix#wsl --show-trace" ]
 }
 
+# bats test_tags=niri-trial
 @test "hms stops on the Niri laptop, names sys-update and switches nothing" {
     stubs="$BATS_TEST_TMPDIR/bin"; mkdir -p "$stubs" "$BATS_TEST_TMPDIR/dots/ops"
     printf '#!/bin/sh\necho "home-manager $*"\n' >"$stubs/home-manager"; chmod +x "$stubs/home-manager"

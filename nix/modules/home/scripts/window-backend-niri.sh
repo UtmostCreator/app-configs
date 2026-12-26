@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 # Niri backend for window-backend.sh (sourced, or inlined by
 # niri-window-actions.nix on the Niri host). The Niri KDL binds keys to the
 # helpers; nothing here is verified on hardware (T-0031).

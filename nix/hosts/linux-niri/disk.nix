@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 { lib, ... }:
 {
   # Normal system evaluations only need GPT labels and the LUKS mapper.

@@ -236,7 +236,7 @@ inline_guards() {
 # Scripts with an apply mode that must refuse a real run from a bats test.
 APPLY_SCRIPTS=(
     ops/install.sh ops/update-all.sh ops/cleanup.sh
-    ops/uninstall.sh ops/system-setup.sh ops/tailscale-setup.sh
+    ops/uninstall.sh ops/system-setup.sh
 )
 
 unguarded_apply_scripts() {

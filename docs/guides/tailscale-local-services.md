@@ -19,17 +19,38 @@ default only when `HOST_PROFILE=linux-desktop`. Work hosts (linux-cli, WSL,
 macOS) get none; the employer VPN applies. To opt in on another NixOS host, run
 `sudo ENABLE_TAILSCALE=1 bash ops/system-setup.sh --apply`. Re-running with
 `ENABLE_TAILSCALE=0` drops the `services.tailscale.enable` entry from the
-managed module (not a module written by `ops/tailscale-setup.sh`). Under sudo
+managed module. Under sudo
 the host profile comes from the invoking user's host file; with no host file
 (`bash ops/detect-host.sh --source` prints `default`) sys-setup leaves Tailscale as
 the managed module has it; record the host with `sys-install --host <profile>`.
-`ops/tailscale-setup.sh` (`mise run tailscale:setup`)
-is a manual opt-in that no other script runs; it installs the repo's Tailscale
-module (operator rights, pinned package). On Windows and WSL, Tailscale runs on
+On Windows and WSL, Tailscale runs on
 the Windows host instead
 ([ADR-0004](../architecture/decisions/0004-tailscale-on-windows-only.md));
 nothing here changes that. Host names, tailnet names, emails and IPs below are
 placeholders.
+
+## Use it without sudo
+
+Optional. This lets your user change Tailscale, also `tailscale serve`, without a
+password:
+
+```bash
+sudo tailscale set --operator="$USER"
+```
+
+## Remove the older module
+
+Until 2026-12-26 this repository had a second script for Tailscale. If
+`/etc/nixos/app-configs-tailscale-host.nix` exists, that script wrote it, and it keeps
+Tailscale at one old version, without newer security fixes. `sys-setup` does not touch it.
+
+1. Turn Tailscale on in `sys-setup` first: `sudo ENABLE_TAILSCALE=1 sys-setup --apply`.
+2. Check `/etc/nixos/app-configs-tailscale-host.nix` and `/etc/nixos/app-configs-tailscale.nix`
+   for lines of your own, and copy what you need.
+3. Take `./app-configs-tailscale-host.nix` out of the imports in
+   `/etc/nixos/configuration.nix`, or out of `modules` in `/etc/nixos/flake.nix`.
+4. Run `sudo sys-setup --apply` again, and check with `tailscale status`.
+5. If it works, delete the two files. The older system stays in the boot menu.
 
 ## Rules
 
@@ -180,8 +201,8 @@ serve starts; it is not in this version's (1.102.3) `serve --help`, which lists
 avoids certificates (tailnet traffic is already encrypted).
 
 SSH tunnel alternative (nothing is shared). sshd is off on this host. The tunnel
-uses Tailscale SSH, which is on (`RunSSH`, set by hand: the repo's tailscale module
-only sets `--operator`, and `ops/tailscale-setup.sh` sets up no Tailscale SSH), so
+uses Tailscale SSH, which is on (`RunSSH`, set by hand: nothing in
+this repository turns it on), so
 keeping it on is the owner's decision. It needs an `ssh` rule in the tailnet policy
 and a grant to tcp:22 from the owner to the desktop: it needs both layers in the sketch above. If
 sshd is ever wanted, that needs its own repo change (`openFirewall = false`, no

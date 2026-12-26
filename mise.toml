@@ -230,10 +230,6 @@ run = "mise run sync:dry-run"
 # Install, update, readiness, setup and cleanup of this computer are the
 # `sys-*` commands (ops/*.sh); they have no mise tasks.
 
-[tasks."tailscale:setup"]
-description = "Manual opt-in (personal hosts only, ADR-0029): report the private Tailscale NixOS setup; apply with sudo bash ops/tailscale-setup.sh --apply"
-run = "bash ops/tailscale-setup.sh"
-
 # ─── Nix flake helpers ──────────────────────────────────────────────────────
 
 [tasks."nix:check"]

@@ -51,7 +51,7 @@ The three inventories describe the outputs as they were on 2026-12-22. This tabl
 | M1 | `sys-cleanup` | P0 | Part | `76836e59`, `0e58a9df` | `cleanup.bats`, `generation-retention.bats` | The words of group 3 |
 | M2 | `sys-setup` | P1 | Built | `bd5e8dca` | `system-setup.bats` | None known |
 | M3 | System-setup failure and restore | - | Open |  |  | See the inventory |
-| M4 | `tailscale-setup.sh` | - | Open |  |  | See the inventory |
+| M4 | `tailscale-setup.sh` | - | Removed |  |  | The script is gone since 2026-12-26 |
 | M5 | `syncthing-obsidian-stignore.sh` | P1 | Open |  |  | See the inventory |
 | M6 | `snapshot-home.sh` | P0 | Built | `461b6a99` | `update-all-rollback.bats` tests the same text in the rollback | macOS |
 | M7 | `uninstall.sh` | P0 | Built | `41354786`, `124c7d97` | `uninstall-inventory.bats` | macOS |

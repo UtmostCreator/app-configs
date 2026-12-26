@@ -8,9 +8,9 @@
 #
 # Home Manager stays standalone, as on PC 1: after the first login run the
 # repo's normal install, so `ops/detect-host.sh` picks linux-desktop and the
-# same Home Manager profile applies. Do NOT run `ops/system-setup.sh` (or
-# `ops/tailscale-setup.sh`) here, although install suggests it: both edit
-# /etc/nixos and rebuild from /etc/nixos#nixos, a different system than this
+# same Home Manager profile applies. Do NOT run `ops/system-setup.sh` here,
+# although install suggests it: it edits
+# /etc/nixos and rebuilds from /etc/nixos#nixos, a different system than this
 # flake host (T-0029). Rebuild with
 # `nixos-rebuild switch --flake <repo>/nix#linux-desktop-pilot` instead.
 # niri's own config is chezmoi's (home/dot_config/niri/config.kdl, deployed to

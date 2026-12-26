@@ -58,7 +58,7 @@ adoption decision.
   change. It also needs a sanitised account, hardware and services
   inventory, including non-secret requirements from its auxiliary module.
   The repository paths that can still write legacy configuration are
-  `ops/system-setup.sh` and `ops/tailscale-setup.sh`. Audit how each caller
+  `ops/system-setup.sh` and `tailscale-setup.sh`. Audit how each caller
   will be redirected before retiring a writer.
 - A hosted workflow run, physical activation, and write-capable recovery
   require their separate approvals. Preserve recovery artifacts and current

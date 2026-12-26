@@ -26,7 +26,7 @@ ADR-0029 records an owner decision (decided-unverified, 2026-11-16): work hosts 
 ## Scope
 - `ops/system-setup.sh`: `ENABLE_TAILSCALE` defaults to 1 only when `HOST_PROFILE=linux-desktop` (the pattern of `ENABLE_DESKTOP_STABILITY`). An explicit `ENABLE_TAILSCALE=1` still enables it anywhere; `=0` still disables it.
 - `ops/readiness.sh`: the "tailscaled inactive" pending-rebuild check applies only on linux-desktop.
-- `ops/tailscale-setup.sh` and the `tailscale:setup` mise task: manual opt-in, no behaviour change. Nothing runs it automatically (it appears only in `mise.toml` and the `ops/lint-shell.sh` file list).
+- `tailscale-setup.sh` and the `tailscale:setup` mise task: manual opt-in, no behaviour change. Nothing runs it automatically (it appears only in `mise.toml` and the `ops/lint-shell.sh` file list).
 - `docs/guides/tailscale-local-services.md`: personal-only, desktop default, how to opt in.
 
 ## Also fixed in this change
@@ -51,7 +51,7 @@ ADR-0029 records an owner decision (decided-unverified, 2026-11-16): work hosts 
 
 On an existing work host:
 1. Run `sudo sys-setup --apply`: it drops the managed `services.tailscale.enable` entry and keeps linger.
-2. A module written by `ops/tailscale-setup.sh` (`/etc/nixos/app-configs-tailscale*.nix` and its import) is not touched; remove both by hand, then rebuild.
+2. A module written by `tailscale-setup.sh` (`/etc/nixos/app-configs-tailscale*.nix` and its import) is not touched; remove both by hand, then rebuild.
 3. Run `tailscale logout` and remove the device from the tailnet.
 
 ## Out of scope

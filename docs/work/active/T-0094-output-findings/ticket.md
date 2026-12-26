@@ -55,7 +55,7 @@ Found on 2026-12-24 while fixing [T-0088](../T-0088-output-standard/ticket.md). 
 | N19 | Niri maintenance | "commit checkout changes before staging" reads like `git add` | Code |
 | N20 | Selection diff | "the profile may have moved" reads like personal and work | Code |
 | N21 | AI login check | "login needed" while days are left | Code |
-| N22 | `tailscale-setup.sh` | The preview reads like an order | Code |
+| N22 | `tailscale-setup.sh` | The preview reads like an order | Removed on 2026-12-26 |
 | N23 | `ws-verify` on Linux | Some fixes still name macOS programs | Code |
 | N24 | Pre-push hook, possible secret | Does not say how to find the file without printing the value | Seen |
 | N25 | `sys-install` | Prints how to restore a snapshot in the middle of the run, before anything is replaced | Seen |

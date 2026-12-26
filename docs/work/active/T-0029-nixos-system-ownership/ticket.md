@@ -41,20 +41,20 @@ no compositor change.
   - `/etc/nixos/configuration.nix`;
   - `/etc/nixos/flake.nix` and its own `flake.lock` (the live system is built with `--flake /etc/nixos#nixos`, `ops/system-setup.sh:55`);
   - `app-configs-extra.nix` (written by `ops/system-setup.sh:51`) and `app-configs-docker.nix` (copied by `ops/system-setup.sh:71-72,263`);
-  - `app-configs-tailscale.nix` / `-tailscale-host.nix` (written by `ops/tailscale-setup.sh:17,51`, which also edits `/etc/nixos/configuration.nix` and `flake.nix`);
+  - `app-configs-tailscale.nix` / `-tailscale-host.nix` (written by `tailscale-setup.sh:17,51`, which also edits `/etc/nixos/configuration.nix` and `flake.nix`);
   - `keyd-f1-remap.nix` (copied by hand, `docs/reference/keyboard.md:20,41`).
-- Reduce `ops/system-setup.sh` to bootstrap, and bring `ops/tailscale-setup.sh` into scope; otherwise it stays a second `/etc/nixos` writer.
+- Reduce `ops/system-setup.sh` to bootstrap, and bring `tailscale-setup.sh` into scope; otherwise it stays a second `/etc/nixos` writer.
 
 ## Owned files
 - nix/flake.nix, nix/hosts/linux-desktop/system.nix, nix/modules/nixos/**
-- ops/system-setup.sh, ops/tailscale-setup.sh and their tests
+- ops/system-setup.sh, tailscale-setup.sh and their tests
 - Downstream that goes stale and must be updated or re-checked: `ops/install.sh:397-428`, `ops/readiness.sh:6,92`, `docs/reference/keyboard.md:20,41`
 
 ## Findings
 - VERIFIED (77564b6): flake had no `nixosConfigurations` (`nix/flake.nix:170-178`). Since 2026-11-20 it has one, the build-only niri pilot `linux-desktop-pilot` for PC 2 (`nix/hosts/linux-desktop-pilot/system.nix`); `linux-desktop` (PC 1) is still not flake-owned, which stays this ticket's scope.
 - VERIFIED: only `nix/modules/nixos/default.nix` has no flake consumer. `docker.nix` is live through the `ops/system-setup.sh` copy, and `keyd-f1-remap.nix` through a manual copy.
 - VERIFIED: `ops/system-setup.sh` edits `/etc/nixos/configuration.nix`, writes `app-configs-extra.nix` (:51), copies `app-configs-docker.nix` (:71-72,:263) and runs `nixos-rebuild switch` (:50, :191, :253-311, :319).
-- VERIFIED: `ops/tailscale-setup.sh` writes the tailscale aux modules (:17,:51) and edits `/etc/nixos/configuration.nix` and `flake.nix`.
+- VERIFIED: `tailscale-setup.sh` writes the tailscale aux modules (:17,:51) and edits `/etc/nixos/configuration.nix` and `flake.nix`.
 - VERIFIED (host read, 2026-11-14): the running system is GNOME Shell 50.1; pinned unstable has gnome-shell 51.0.
 
 ## Risks (HIGH)
@@ -67,7 +67,7 @@ no compositor change.
 - `nix build ./nix#nixosConfigurations.linux-desktop.config.system.build.toplevel` builds.
 - Closure diff against the current system is reviewed (for example `nvd` or `nix store diff-closures`) and shows only expected changes.
 - `nixos-rebuild build` first. `test` and `switch` run only with the user's explicit approval at that time; note that `test` moves a running GNOME session from 50.1 to 51.0 components.
-- `ops/tailscale-setup.sh` no longer writes `/etc/nixos`; `ops/install.sh` and `ops/readiness.sh` references updated or re-checked.
+- Done on 2026-12-26, the script is removed: `tailscale-setup.sh` no longer writes `/etc/nixos`; `ops/install.sh` and `ops/readiness.sh` references updated or re-checked.
 - The `flake.lock` ownership model with `sys-update` is written down.
 - `nix flake check ./nix`, `bats tests/bash` and `bash ops/validate-config.sh` pass.
 - The new host preserves bootloader, filesystems, initrd, encryption and GPU/kernel options from the live config; the evaluated diff is reviewed against `/etc/nixos`.

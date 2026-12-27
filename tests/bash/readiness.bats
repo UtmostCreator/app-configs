@@ -11,7 +11,7 @@ setup() {
     SCRIPT="$REPO_ROOT/ops/readiness.sh"
     export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
     S="$BATS_TEST_TMPDIR/bin"; mkdir -p "$S"
-    for t in bash cat grep sed head cut wc dirname uname git tr; do
+    for t in bash awk cat grep sed head cut wc dirname uname git tr; do
         ln -s "$(command -v "$t")" "$S/$t"
     done
     unset APP_CONFIGS_ALLOW_MISSING_SCANNER
@@ -38,7 +38,7 @@ stub() { printf '#!/bin/sh\nexit 0\n' >"$S/$1"; chmod +x "$S/$1"; }
     rm "$S/gitleaks"
     APP_CONFIGS_ALLOW_MISSING_SCANNER=1 PATH="$S" run bash "$SCRIPT"
     [[ "$output" != *"[MISS] no secret scanner"* ]]
-    [[ "$output" == *"[TODO] no secret scanner"* ]]
+    [[ "$output" == *"[TODO] No secret scanner found. The override (APP_CONFIGS_ALLOW_MISSING_SCANNER=1) allows pushes without secret scanning. Restore scanner availability: sys-update."* ]]
 }
 
 @test "unknown argument is rejected on stderr with exit 64" {
@@ -52,7 +52,7 @@ stub() { printf '#!/bin/sh\nexit 0\n' >"$S/$1"; chmod +x "$S/$1"; }
 # [TODO]; only the Tailscale line differs between profiles.
 @test "NixOS desktop host still asks for the Tailscale daemon" {
     HOST_PROFILE=linux-desktop READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
-    [[ "$output" == *"Tailscale daemon inactive"* ]]
+    [[ "$output" == *"[TODO] Tailscale daemon inactive. Inspect: sys-setup"* ]]
 }
 
 @test "NixOS linux-cli (work host): no Tailscale line, so Tailscale cannot make a rebuild pending" {
@@ -103,11 +103,10 @@ STUB
     [[ "$output" == *"[OK]   codebase-memory-mcp-ui.service active"* ]]
 }
 
-@test "readiness cbm ui unit: activating with restarts is a TODO naming the restart loop" {
+@test "readiness cbm ui unit: activating with previous restarts is a TODO with a log command" {
     cbm_stub activating 7
     PATH="$S" run bash "$SCRIPT"
-    [[ "$output" == *"[TODO] codebase-memory-mcp-ui.service is restart-looping (activating, 7 restarts;"* ]]
-    [[ "$output" == *"journalctl --user -u codebase-memory-mcp-ui"* ]]
+    [[ "$output" == *"[TODO] codebase-memory-mcp-ui.service is starting after 7 restarts. Inspect logs: journalctl --user -u codebase-memory-mcp-ui.service"* ]]
 }
 
 @test "readiness cbm ui unit: activating on the first start (no restarts) says starting, with no TODO and no start advice" {
@@ -200,7 +199,7 @@ STUB
     PATH="$S" run bash "$SCRIPT"
     # A failed check looks the same as a difference, and apply could replace an edit:
     # so the advice only looks. Unconfigured here, so it names --source=<repo>.
-    [[ "$output" == *"[TODO] dotfiles differ, or could not be checked; look first: chezmoi --source=$REPO_ROOT diff"* ]]
+    [[ "$output" == *"[TODO] Could not confirm that managed dotfiles match. Inspect: chezmoi --source=$REPO_ROOT diff"* ]]
     [[ "$output" != *"$REPO_ROOT apply"* ]]
 }
 
@@ -228,7 +227,7 @@ exit 1
 STUB
     chmod +x "$S/chezmoi"; ln -s "$(command -v readlink)" "$S/readlink"
     PATH="$S" run bash "$SCRIPT"
-    [[ "$output" == *"look first: chezmoi diff"* ]]
+    [[ "$output" == *"Could not confirm that managed dotfiles match. Inspect: chezmoi diff"* ]]
 }
 
 # T-0035 verdict: a scratch copy of ops/ with doctor, validate-config, the
@@ -253,14 +252,21 @@ verdict_env() {
     HOST_PROFILE=wsl READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
     [ "$status" -eq 3 ]
     [[ "$output" != *"ALL SET"* ]]
-    [[ "$output" == *"1 TODO item(s) left"* ]]
+    [[ "${output##*$'\n'}" == "  -> Required checks passed — 1 TODO item remains." ]]
+    [[ "$output" == *" · TODO: 1 · Failed: 0"* ]]
+    rm "$S/nvim" "$S/rg"
+    HOST_PROFILE=wsl READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
+    [ "$status" -eq 3 ]
+    [[ "${output##*$'\n'}" == "  -> Required checks passed — 3 TODO items remain." ]]
+    [[ "$output" == *" · TODO: 3 · Failed: 0"* ]]
 }
 
 @test "readiness verdict: no TODO and nothing missing is ALL SET with exit 0 (T-0035)" {
     verdict_env
     HOST_PROFILE=linux-cli READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"ALL SET"* ]]
+    [[ "${output##*$'\n'}" == "  -> ALL SET — All required checks passed; no TODO items remain." ]]
+    [[ "$output" == *" · TODO: 0 · Failed: 0"* ]]
 }
 
 @test "readiness verdict: a MISS still wins over TODOs with exit 1 (T-0035)" {
@@ -268,15 +274,26 @@ verdict_env() {
     rm "$S/jq"
     HOST_PROFILE=wsl READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"NOT READY"* ]]
+    [[ "${output##*$'\n'}" == "  -> NOT READY — Required checks failed. Resolve the [MISS] items above, then rerun sys-readiness." ]]
+    [[ "$output" == *" · TODO: 1 · Failed: 1"* ]]
+    [[ "$output" != *"(start: sys-install)"* ]]
 }
 
-@test "readiness verdict: a pending rebuild still exits 2 (T-0035)" {
+@test "readiness verdict: mixed NixOS and application TODO items exit 2 with preview-first advice" {
     verdict_env
-    HOST_PROFILE=linux-desktop READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
+    printf '#!/bin/sh\nprintf "alice:x:1000:1000::/home/alice:/bin/fish\\n"\n' >"$S/getent"
+    chmod +x "$S/getent"
+    printf '#!/bin/sh\nprintf "Europe/London\\n"\n' >"$W/ops/detect-timezone.sh"
+    timer_stub
+    rm "$S/nvim"
+    HOST_PROFILE=linux-cli READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
     [ "$status" -eq 2 ]
-    [[ "$output" == *"System settings are not applied yet"*"Preview: sys-setup   Apply: sudo sys-setup --apply"* ]]
-    [[ "$output" != *"Optional"* ]]
+    [[ "$output" == *"[TODO] nvim not on PATH"* ]]
+    [[ "$output" == *"[TODO] Neither nix-gc.timer nor nix-optimise.timer is active. Inspect: sys-setup"* ]]
+    [[ "$output" == *" · TODO: 2 · Failed: 0"* ]]
+    [[ "$output" == *"Review proposed changes: sys-setup"$'\n'"     If appropriate, apply: sudo sys-setup --apply"* ]]
+    [[ "${output##*$'\n'}" == "  -> Required checks passed — NixOS system settings need attention. Review all TODO items above." ]]
+    [[ "$output" != *"run: sudo sys-setup --apply"* ]]
 }
 
 @test "readiness: doctor, validate-config or the hooks check fails -> exit 1 and the command to run next" {
@@ -302,14 +319,20 @@ timer_stub() {
     printf 'esac\nexit 3\n' >>"$S/systemctl"; chmod +x "$S/systemctl"
 }
 
-@test "readiness: Nix trusts the user -> says it equals root and how to stop it; not trusted -> nothing to do" {
-    local list
-    for list in 'root @admins' "root ${USER:-$(id -un)}"; do
-        printf '#!/bin/sh\necho "trusted-users = %s"\n' "$list" >"$S/nix"; chmod +x "$S/nix"
-        READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
-        [[ "$output" != *"not in nix trusted-users"* ]] || return 1
-        if [[ "$list" == *@admins ]]; then [[ "$output" != *"equal to root"* ]]
-        else [[ "$output" == *"[INFO] Nix trusts your user, which is equal to root"*"sudo TRUST_USER=0 sys-setup --apply"* ]]; fi || { echo "$list: $output"; return 1; }
+@test "readiness: Nix trusted-users reports alice as a direct username only" {
+    verdict_env
+    local nix_config
+    local message="[INFO] Your user is explicitly listed in Nix trusted-users, granting root-equivalent privileges."
+    for nix_config in 'trusted-users = root alice-ci' 'trusted-users = root @alice' \
+        'untrusted-users = root alice' 'trusted-users = root alice'; do
+        printf '#!/bin/sh\necho "%s"\n' "$nix_config" >"$S/nix"
+        USER=alice READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
+        [ "$status" -eq 2 ]
+        if [[ "$nix_config" == 'trusted-users = root alice' ]]; then
+            [[ "$output" == *"$message"*"review removal: TRUST_USER=0 sys-setup"*"sudo TRUST_USER=0 sys-setup --apply"* ]] || return 1
+        else
+            [[ "$output" != *"$message"* && "$output" != *"TRUST_USER=0"* ]] || return 1
+        fi
     done
 }
 

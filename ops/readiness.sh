@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # readiness.sh — one command to answer "am I all set?".
 #
-# Read-only. Verifies the whole stack is installed and usable, and tells you
-# exactly what (if anything) is left — including whether a system
-# `nixos-rebuild switch` is still needed.
+# Read-only. Checks required tools, a sample of apps on PATH, dotfiles,
+# repository health and, on NixOS, selected active system settings.
 #
 # Usage:
 #   bash ops/readiness.sh         # full report, exit 0 only when ALL SET
 #
-# Exit 0 = ALL SET: nothing missing and no TODO left. Exit 3 = user
-# environment ready but TODO items remain. Exit 2 = ready but optional system
-# rebuild pending. Exit 1 = something required is missing. Exit 64 = bad
-# arguments.
+# Exit 0 = all required checks passed, no TODO items.
+# Exit 1 = a required check failed.
+# Exit 2 = required checks passed and NixOS system settings need attention.
+# Exit 3 = required checks passed and other TODO items remain.
+# Exit 64 = bad arguments.
 
 set -uo pipefail
 
@@ -19,7 +19,11 @@ for arg in "$@"; do
   case "$arg" in
     -h | --help)
       echo "Usage: bash ops/readiness.sh [-h|--help]"
-      echo "Read-only readiness report; takes no other arguments."
+      echo "Read-only report on required tools, sampled apps on PATH, dotfiles,"
+      echo "repository health and selected active NixOS settings."
+      echo "Exit 0: all required checks passed and no TODO items remain."
+      echo "Exit 1: a required check failed. Exit 2: NixOS settings need attention."
+      echo "Exit 3: other TODO items remain. Exit 64: invalid arguments."
       exit 0
       ;;
   esac
@@ -59,7 +63,7 @@ hdr "Secret scanner (pre-push policy: fail closed)"
 if have gitleaks; then ok "gitleaks present"
 elif have trufflehog; then ok "trufflehog present"
 elif [[ "${APP_CONFIGS_ALLOW_MISSING_SCANNER:-}" == 1 ]]; then
-  note "no secret scanner (allowed by APP_CONFIGS_ALLOW_MISSING_SCANNER=1; run: sys-update)"
+  note "No secret scanner found. The override (APP_CONFIGS_ALLOW_MISSING_SCANNER=1) allows pushes without secret scanning. Restore scanner availability: sys-update."
 else bad "no secret scanner (need gitleaks or trufflehog; the pre-push hook blocks without one; run: sys-update)"; fi
 
 hdr "Applications & CLI (sample of the declared set)"
@@ -81,7 +85,7 @@ if have chezmoi; then
   # whether the call needs --source=<repo>.
   chezmoi_source_set "$REPO_ROOT"
   if chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} verify >/dev/null 2>&1; then ok "all managed dotfiles match"
-  else note "dotfiles differ, or could not be checked; look first: chezmoi $(chezmoi_source_hint)diff"; fi
+  else note "Could not confirm that managed dotfiles match. Inspect: chezmoi $(chezmoi_source_hint)diff"; fi
 fi
 
 hdr "Maintenance commands usable"
@@ -117,8 +121,8 @@ if [[ "$HOST_PROFILE" == wsl ]]; then
 fi
 
 # The CBM UI unit exists only where Home Manager installed it (Linux with a
-# running systemd user manager). A restart loop may show as activating
-# between failures, so also check NRestarts.
+# running systemd user manager). NRestarts distinguishes activation after
+# a restart from activation with no recorded restarts.
 # Skipped without output on macOS, without systemctl, with no user manager
 # (show prints nothing) and when the unit is not installed (LoadState=not-found).
 if [[ "$(uname -s 2>/dev/null)" == Linux ]] && have systemctl; then
@@ -138,7 +142,7 @@ if [[ "$(uname -s 2>/dev/null)" == Linux ]] && have systemctl; then
     elif [[ "$cbm_state" == failed ]]; then
       note "$cbm_unit failed (see: journalctl --user -u codebase-memory-mcp-ui)"
     elif [[ "$cbm_state" == activating && "$cbm_restarts" -gt 0 ]]; then
-      note "$cbm_unit is restart-looping (activating, $cbm_restarts restarts; see: journalctl --user -u codebase-memory-mcp-ui)"
+      note "$cbm_unit is starting after $cbm_restarts restarts. Inspect logs: journalctl --user -u $cbm_unit"
     elif [[ "$cbm_state" == activating ]]; then
       # First start, no restart yet: not a problem and nothing to run.
       printf '  [INFO] %s is starting (activating, no restarts yet)\n' "$cbm_unit"
@@ -148,7 +152,7 @@ if [[ "$(uname -s 2>/dev/null)" == Linux ]] && have systemctl; then
   fi
 fi
 
-rebuild_needed=0
+system_todo=0
 if is_nixos; then
   hdr "NixOS system layer (live state)"
   # Check the LIVE, activated system — authoritative regardless of which file
@@ -158,10 +162,18 @@ if is_nixos; then
   cur_shell="$({ getent passwd "$cur_user" 2>/dev/null || true; } | cut -d: -f7)"
   cur_shell="${cur_shell:-${SHELL:-unknown}}"
   if [[ "$cur_shell" == *fish* ]]; then ok "login shell is fish ($cur_shell)"
-  else note "login shell is $cur_shell, not fish — run: sudo sys-setup --apply"; rebuild_needed=1; fi
+  else note "login shell is $cur_shell, not fish. Inspect: sys-setup"; system_todo=1; fi
 
-  if nix show-config 2>/dev/null | grep -qE "trusted-users\s*=.*\b${cur_user}\b"; then
-    printf '  [INFO] Nix trusts your user, which is equal to root. Nothing here needs it; to stop: sudo TRUST_USER=0 sys-setup --apply\n'
+  # Report direct trust only. Entries prefixed with @ refer to groups.
+  if nix show-config 2>/dev/null | awk -v user="$cur_user" '
+    $1 == "trusted-users" && $2 == "=" {
+      for (i = 3; i <= NF; i++) if (($i "") == (user "")) matched = 1
+    }
+    END { exit !matched }
+  '; then
+    printf '  [INFO] Your user is explicitly listed in Nix trusted-users, granting root-equivalent privileges.\n'
+    printf '         If sys-setup configured it, review removal: TRUST_USER=0 sys-setup\n'
+    printf '         If appropriate, apply: sudo TRUST_USER=0 sys-setup --apply\n'
   fi
 
   # This whole block is NixOS-only, hence Linux-only (systemd timers).
@@ -171,11 +183,11 @@ if is_nixos; then
   elif systemctl is-active nix-optimise.timer >/dev/null 2>&1; then
     ok "store optimise timer active"
     printf '  [INFO] clean-up timer (nix-gc) is not active; unused store files stay\n'
-  else note "no active system GC timer — run: sudo sys-setup --apply"; rebuild_needed=1; fi
+  else note "Neither nix-gc.timer nor nix-optimise.timer is active. Inspect: sys-setup"; system_todo=1; fi
 
   cur_timezone="$(bash "$REPO_ROOT/ops/detect-timezone.sh")"
   if [[ "$cur_timezone" == "Europe/London" ]]; then ok "system time zone is Europe/London"
-  else note "system time zone is ${cur_timezone:-unknown}, not Europe/London — run: sudo sys-setup --apply"; rebuild_needed=1; fi
+  else note "system time zone is ${cur_timezone:-unknown}, expected Europe/London. Inspect: sys-setup"; system_todo=1; fi
 
   # Tailscale is personal-only (ADR-0029): sys-setup defaults ENABLE_TAILSCALE=1
   # only on linux-desktop, so a missing daemon elsewhere must not make a
@@ -184,23 +196,28 @@ if is_nixos; then
     note "host profile not recorded — run: sys-install --host <profile>"
   elif [[ "$HOST_PROFILE" == linux-desktop ]]; then
     if systemctl is-active tailscaled >/dev/null 2>&1; then ok "Tailscale daemon active"
-    else note "Tailscale daemon inactive — run: sudo sys-setup --apply"; rebuild_needed=1; fi
+    else note "Tailscale daemon inactive. Inspect: sys-setup"; system_todo=1; fi
   fi
 fi
 
 hdr "Summary"
-printf '  OK: %d   TODO: %d   MISSING: %d\n' "$pass" "$warn" "$err"
+printf '  Passed: %d · TODO: %d · Failed: %d\n' "$pass" "$warn" "$err"
 if [[ "$err" -gt 0 ]]; then
-  echo "  -> NOT READY. Fix [MISS] items above (start: sys-install)."
+  echo "  -> NOT READY — Required checks failed. Resolve the [MISS] items above, then rerun sys-readiness."
   exit 1
-elif [[ "$rebuild_needed" == 1 ]]; then
-  echo "  -> User environment READY. System settings are not applied yet; see [TODO] lines above."
-  echo "     Preview: sys-setup   Apply: sudo sys-setup --apply   Then open a new terminal."
+elif [[ "$system_todo" == 1 ]]; then
+  echo "     Review proposed changes: sys-setup"
+  echo "     If appropriate, apply: sudo sys-setup --apply"
+  echo "  -> Required checks passed — NixOS system settings need attention. Review all TODO items above."
   exit 2
 elif [[ "$warn" -gt 0 ]]; then
-  echo "  -> User environment READY, $warn TODO item(s) left; see [TODO] lines above."
+  if [[ "$warn" == 1 ]]; then
+    echo "  -> Required checks passed — 1 TODO item remains."
+  else
+    echo "  -> Required checks passed — $warn TODO items remain."
+  fi
   exit 3
 else
-  echo "  -> ALL SET. Everything installed and usable."
+  echo "  -> ALL SET — All required checks passed; no TODO items remain."
   exit 0
 fi

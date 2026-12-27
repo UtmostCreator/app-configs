@@ -27,35 +27,29 @@ NixOS handling.
 sys-readiness        # or: bash ops/readiness.sh
 ```
 
-It verifies core tooling, all apps/CLI, dotfiles, git aliases, health checks,
-and the NixOS system layer. The system-layer check reads the **live activated
-system** (your actual login shell, time zone, and the
-`nix-gc`/`nix-optimise` systemd timers) — not a specific config file — so it is
-accurate no matter whether settings live in `configuration.nix` or in the
-`app-configs-extra.nix` module that `sys-setup` writes. Verdict + exit code:
+The report checks required tools, a sample of apps on PATH, managed dotfiles,
+Git configuration and hooks, and repository health checks. On NixOS it
+also reads selected active settings, including the login shell, time zone
+and the `nix-gc.timer` and `nix-optimise.timer` states.
 
-- **`ALL SET`** (exit 0) — **you are fully set up; nothing else to run.**
-- **`User environment READY, system rebuild pending`** (exit 2) — apps +
-  dotfiles done; the NixOS system layer (fish login shell, GC
-  timer, Europe/London time zone) is not active yet. Run
-  **`sudo sys-setup --apply`** (below).
-- **`User environment READY, N TODO item(s) left`** (exit 3) — nothing
-  required is missing, but `[TODO]` lines remain (for example systemd or
-  interop off on WSL2, an app not on PATH, dotfile drift). Fix each `[TODO]`
-  line and run `sys-readiness` again.
-- **`NOT READY`** (exit 1) — a required tool/file is missing; run `sys-install`.
+- **`ALL SET`** (exit 0) means all required checks passed and no TODO items remain.
+- **`NOT READY`** (exit 1) means a required check failed. Follow the guidance
+  beside each `[MISS]` item, then rerun `sys-readiness`.
+- **`Required checks passed — NixOS system settings need attention`** (exit 2)
+  means a live NixOS setting needs review. Run `sys-setup` to preview its
+  proposed changes and review any other `[TODO]` items. Apply only if the proposed
+  changes are appropriate.
+- **`Required checks passed — N TODO items remain`** (exit 3) means only
+  other TODO items remain, such as a sampled app missing from PATH.
 
-Precedence: a missing item (exit 1) wins over a pending rebuild (exit 2),
-which wins over TODO items (exit 3).
-
-You are **done** exactly when `sys-readiness` prints `ALL SET` and exits 0.
+Failed required checks take precedence over NixOS settings TODOs, which take
+precedence over other TODOs.
 
 ### Do I need `nixos-rebuild switch`?
 
-Yes, **once**, only for the NixOS **system** layer (fish as login shell,
-declarative GC, Europe/London time zone) — Home Manager cannot set these. Everything else
-(every app, CLI tool, dotfile) is already applied by `sys-install`/`sys-update`
-without sudo. Automate the system step:
+A rebuild applies NixOS system settings such as the login shell, store
+maintenance and time zone. Run `sys-setup` without sudo to review the proposed
+changes. If they are appropriate, apply them:
 
 ```bash
 sudo sys-setup --apply      # or: sudo bash ops/system-setup.sh --apply
@@ -70,8 +64,8 @@ time zone work differently: [which value counts](../platforms/nixos/rebuild.md#w
 Before the build, Nix checks that your system loads the new file. If it does not, the
 command puts every file back and says what to add. It never changes your `flake.nix`.
 
-Preview first without sudo: `sys-setup` (report only). After it finishes, open a
-**new terminal** (you'll land in fish); reboot only if a kernel/driver changed.
+After applying, open a **new terminal** to pick up any login shell change.
+Reboot only if a kernel or driver changed.
 Details: `docs/platforms/nixos/rebuild.md`.
 
 ### The complete "I'm set" sequence on a fresh machine
@@ -79,18 +73,28 @@ Details: `docs/platforms/nixos/rebuild.md`.
 ```bash
 git clone <your-fork> ~/dotfiles && cd ~/dotfiles
 bash ops/install.sh            # 1. apps + CLI + dotfiles (asks before it changes anything)
-sudo bash ops/system-setup.sh --apply   # 2. system layer + nixos-rebuild (once)
-exec fish                          # 3. (or open a new terminal)
-sys-readiness                      # 4. confirm: should print ALL SET
+bash ops/system-setup.sh        # 2. preview NixOS system changes
+```
+
+If the preview matches the intended setup, apply the system changes and
+rerun the readiness checks:
+
+```bash
+sudo bash ops/system-setup.sh --apply
+exec fish                       # or open a new terminal
+```
+
+```bash
+sys-readiness
 ```
 
 Notes:
 - Every step is **idempotent** — safe to re-run; it only changes what's not
   already in the desired state.
-- After step 2 succeeds you'll see `nix-gc.timer` / `nix-optimise.timer`
-  started. That is expected and means the system layer is active.
-- When step 4 prints `ALL SET`, **nothing else is needed.** Day-to-day you only
-  run `sys-update` (keep current) and `sys-cleanup` (reclaim disk).
+- After applying, the readiness report shows whether `nix-gc.timer` or
+  `nix-optimise.timer` is active.
+- When `sys-readiness` prints `ALL SET`, the required checks passed and no TODO
+  items remain.
 - A reboot is **not** required for this stack; it only matters if a later
   change touches the kernel, drivers, or bootloader.
 
@@ -902,9 +906,9 @@ See [maintenance commands](../reference/commands.md).
 | Problem | What to do |
 | --- | --- |
 | A `sys-*` command is not found | Run `bash ops/install.sh`, then open a new terminal |
-| The shell is not fish | Open a new terminal. On NixOS run `sudo sys-setup --apply` |
-| `sys-readiness` says `system rebuild pending` | On NixOS run `sudo sys-setup --apply` |
-| `sys-readiness` says `NOT READY` | Run `sys-install`, then `sys-readiness` |
+| The shell is not fish | Open a new terminal. If the NixOS login shell needs a change, preview it with `sys-setup` |
+| `sys-readiness` says NixOS system settings need attention | Review `sys-setup` before deciding whether to apply its changes |
+| `sys-readiness` says `NOT READY` | Resolve the `[MISS]` items, then rerun `sys-readiness` |
 | `sys-install` or `sys-update` stops at a file of yours | Make the same change in `home/`. Then allow that file: `--replace=~/.bashrc`. A copy is kept |
 | Mac apps are missing | Check Homebrew and nix-darwin: [macOS guide](../platforms/macos/setup.md) |
 | No windows or desktop apps on WSL2 | Expected: WSL2 is command line only here |

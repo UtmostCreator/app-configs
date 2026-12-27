@@ -2,7 +2,7 @@
 
 Project rules are in `.claude/rules/project.md`.
 
-When adding, reviewing or removing tests, use the shared [Bash testing rules](.claude/rules/tests.md#keep-or-remove).
+When adding, reviewing or removing tests, use the shared [Bash testing rules](.claude/rules/tests.md#test-necessity-and-scope).
 
 <!-- glyphbrace:managed:begin guidance-claude:v1 -->
 # Repository Instructions

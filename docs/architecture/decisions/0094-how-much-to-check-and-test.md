@@ -36,7 +36,7 @@ This proposal does not grant permission to remove tests. Before replacing a test
 
 ## Context and decision drivers
 
-- **Owner direction, 2026-12-27:** Record the test selection rules for Claude and Codex and remove unnecessary tests. The [shared testing rules](../../../.claude/rules/tests.md#keep-or-remove) describe how to keep preference changes independent of test edits and retain coverage for real failures. The verification levels above remain proposed.
+- **Owner direction, 2026-12-27:** Record the test selection rules for Claude and Codex and remove unnecessary tests. The [shared testing rules](../../../.claude/rules/tests.md#test-necessity-and-scope) describe how to keep preference changes independent of test edits and retain coverage for real failures. The verification levels above remain proposed.
 
 - **Problem:** the repository had 2,640 Bash tests on 2026-12-24. One full run passed and took about 1,700 seconds of test time, added up over parallel jobs on a busy computer. The [project rules](../../../.claude/rules/project.md) ask for every applicable check, whatever the size of the change.
 - **Few tests look removable.** In a first search, only 79 tests read text without running anything, and many of those are safety checks. The tests of records, pages and output wording take 23 of the 1,700 seconds. The slowest groups guard installation, updates and rollback. So the gain is in running fewer tests per change and in faster tests, not in deleting many.

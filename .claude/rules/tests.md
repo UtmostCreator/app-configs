@@ -9,6 +9,22 @@ paths:
 Methods and bug types are in [bug detection](../../docs/reference/bug-detection.md).
 Read its "Naming a test" section before you add a test.
 
+## Test necessity and scope
+
+Before adding, changing or removing a test, ask:
+
+- What observable failure would a user or caller see? Which safety boundary, platform difference or documented contract matters?
+- Which existing test or native check would miss it? Can that check be reused or extended?
+- Could a preference change or internal refactor break it? Check the outcome. Pin exact values, wording or layout only for a documented contract, safety boundary, operational guarantee or explicit owner request.
+
+Reuse equivalent checks. Add only missing coverage. Preserve security, recovery, isolation, data protection and false-success coverage. Never weaken assertions to make a change pass.
+
+**Sufficient evidence.** In an isolated copy, show the check fail for the intended reason on the old code or with a planted fault, then pass on the fix. A test of a script must also reject stubs that only exit 0 or exit 1. Keep project files and Git state intact.
+
+Remove or consolidate tests with the owner's authorisation. Show the retained check catch each meaningful fault in an isolated copy, or trace the entry points to confirm retired behaviour is gone. For a preference-only assertion, show it rejects only a valid preference change. Record the evidence in the commit.
+
+Run the checks required by the change and repository rules. Stop when the requested behaviour is verified. Keep optional coverage outside that gate and use the existing test tools.
+
 ## Run
 
 - Full suite: `mise run test:bash`. Every run is in a box (bubblewrap on Linux, sandbox-exec on macOS): only a scratch folder can be written; your home, services, network and the Nix store in use are out of reach. A test cannot opt out.
@@ -25,11 +41,10 @@ Read its "Naming a test" section before you add a test.
 - Give the test its own `HOME` under `$BATS_TEST_TMPDIR`. Put stubs first on `PATH`.
 - A test must not read this computer: not its time zone, services, `/etc` or real Nix. Set the script's test variable or use a stub. For `ops/install.sh`, set `INSTALL_NIX_DEFAULT_PROFILE` and `INSTALL_ETC_PROFILE_D`, or it finds the real Nix before your stub. `mise run ci:local` hides most of this computer, but not Nix.
 - `! cmd` and `[ a ] && [ b ]` cannot fail a test unless they are its last statement. Use one assertion per line, or `|| return 1`. `tests/bash/test-hygiene.bats` checks this.
-- See each new or changed test fail once: break the guarded line in a copy. It must fail for the reason in its title. It must also fail when the script is only `exit 0` or `exit 1`.
 - Check the exact exit code, then something that must be there, and only then what must be absent. Use the same pattern for "is there" and "is absent", or a changed text makes the second one pass for ever.
 - `run some_function` switches `set -e` off inside the function. When the real script uses it, run the function in a subshell that sets it again, as `strict` in `tests/bash/niri-maintenance.bats` does. A helper with a pipe sets `pipefail`, or a script that fails looks fine.
 - Answer "yes" in a test of a refusal, and pass `--apply`. Otherwise it passes because nobody agreed.
-- In a contract test, plant the defect in a copy of the repo and prove the check finds it. Remove an allowlist entry once nothing needs it.
+- Remove an allowlist entry once nothing needs it.
 - Keep each test under 1,000 ms. The runner times a slower one again, alone. If it is still slower on an idle machine, add a row to `tests/bash-timing-exceptions.tsv`: file, exact title, reason, limit in ms, measurement. Update that row when you rename the test.
 - Three results stay apart. A failed test and a run stopped by the limit for the whole run (`RUN_BATS_LIMIT`, 1800 s) are failures of the tests. A slow test is a failure of performance. When other programs use 25% or more of the processor, slowness is only a warning, "not judged": run it again on a quiet computer before you push.
 - A limit in the exceptions file is no room to get slower. After a change to a main command, run `mise run test:speed`: it times the old and the new version here, one after the other.
@@ -48,10 +63,4 @@ Read its "Naming a test" section before you add a test.
 
 ## Keep or remove
 
-- Test observable behaviour, supported platform differences and documented interfaces. Before adding a case, name the distinct failure it catches and why an existing case or native check cannot catch it. Prefer extending existing coverage and using lint, schema validation or Nix evaluation where they catch the same failure.
-- Keep legitimate preference changes independent of test edits. Avoid pinning app choices, shortcuts, colours, fonts, layout, wording or arbitrary values. Assert exact values and messages when they protect a documented interface, a safety boundary or an operational guarantee. Check that a warning remains visible and distinguishes the relevant outcomes.
-- Test the result a user or caller relies on. Assert implementation details only when they enforce a safety, performance or compatibility guarantee.
-- Protect security, data-loss prevention, recovery, isolation and false-success coverage. Test count and runtime alone are never reasons to reduce it.
-- "It never failed" and "it is slow" are no reasons to remove a test. Repair a test that cannot fail: its title often names a real risk.
-- With the owner's approval, remove assertions that only pin preferences or guard removed functionality. For a mixed test, keep the assertions that catch real failures. Consolidate overlapping checks only after planting the guarded fault in a copy and seeing the retained check fail. Name the retained check in the commit.
-- Use the existing test tools to apply these rules.
+Use [Test necessity and scope](#test-necessity-and-scope). A passing record or slow runtime alone does not justify removal.

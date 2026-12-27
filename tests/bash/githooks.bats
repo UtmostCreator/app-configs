@@ -873,6 +873,8 @@ STUB
 @test "readiness reports [MISS] when the hook check fails (dest deleted)" {
     mkrepo
     cp "$REPO_ROOT/ops/readiness.sh" "$REPO_ROOT/ops/detect-host.sh" "$R/ops/"
+    mkdir -p "$R/ops/lib"
+    cp "$REPO_ROOT/ops/lib/chezmoi-source.sh" "$REPO_ROOT/ops/lib/yours.sh" "$R/ops/lib/"
     install_hooks >/dev/null
     rm -rf "$DEST"
     run env HOST_PROFILE=linux-cli bash "$R/ops/readiness.sh"

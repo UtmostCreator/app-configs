@@ -220,22 +220,6 @@ pk() { cat "$BATS_FILE_TMPDIR/pkgs-$1.json"; }
 # Owner decisions 2026-12-22: ADR-0026 (Android Studio), ADR-0031 (Bruno) and
 # T-0089 (LocalSend, Granola). Double Commander stays on both until a stronger
 # replacement is chosen (ADR-0079).
-@test "Linux desktop apps follow the profile: Android Studio and LocalSend personal, Bruno work, Double Commander both" {
-    run jq -e '(["android-studio","localsend","doublecmd"] - . == []) and (index("bruno") == null)' \
-        "$BATS_FILE_TMPDIR/pkgs-desktop-personal.json"
-    [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/pkgs-desktop-personal.json"; return 1; }
-    run jq -e '(["bruno","doublecmd"] - . == []) and (map(select(test("^(android-studio|localsend)"))) == [])' \
-        "$BATS_FILE_TMPDIR/pkgs-desktop-work.json"
-    [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/pkgs-desktop-work.json"; return 1; }
-}
-
-@test "Mac casks follow the profile: Bruno on work, Granola and LocalSend on personal only" {
-    run jq -e 'index("bruno") != null and index("granola") == null and index("localsend") == null' "$BATS_FILE_TMPDIR/casks-work.json"
-    [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/casks-work.json"; return 1; }
-    run jq -e 'index("bruno") == null and index("granola") != null and index("localsend") != null' "$BATS_FILE_TMPDIR/casks-personal.json"
-    [ "$status" -eq 0 ] || { cat "$BATS_FILE_TMPDIR/casks-personal.json"; return 1; }
-}
-
 # Owner decision 2026-12-24: ADR-0032.
 @test "AI agents follow the profile: opencode on personal only, Copilot on work only" {
     run jq -e 'index("opencode") != null and index("github-copilot-cli") == null' "$BATS_FILE_TMPDIR/pkgs-desktop-personal.json"

@@ -67,12 +67,6 @@ none_ignored() {
 write_local() { mkdir -p "$SELDIR" && printf '%b' "$1" >"$SELDIR/selection.toml"; }
 write_profile() { printf '%b' "$2" >"$T/repo/nix/profiles/$1.toml"; }
 
-@test "darwin with the committed profiles (macInput on): neither is ignored" {
-    run render darwin macos true
-    [ "$status" -eq 0 ]
-    none_ignored
-}
-
 @test "darwin with macInput off in the profile file: both are ignored" {
     write_profile work '[groups]\nmedia = true\nmacInput = false\n'
     run render darwin macos true
@@ -263,9 +257,4 @@ write_profile() { printf '%b' "$2" >"$T/repo/nix/profiles/$1.toml"; }
     files="$(cd "$REPO_ROOT/nix/profiles" && for f in *.toml; do printf '%s\n' "${f%.toml}"; done | LC_ALL=C sort | tr '\n' ' ')"
     [ -n "$listed" ]
     [ "$listed" = "$files" ] || { echo "template: '$listed' files: '$files'"; return 1; }
-}
-
-@test "the committed profile files keep macInput on, so the default deploys the configs" {
-    grep -qx 'macInput = true' "$REPO_ROOT/nix/profiles/work.toml"
-    grep -qx 'macInput = true' "$REPO_ROOT/nix/profiles/personal.toml"
 }

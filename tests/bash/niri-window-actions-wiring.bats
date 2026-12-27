@@ -65,11 +65,6 @@ bind_of() {
     [ "$(bind_of 'Mod\+F')" = 'Mod+F { maximize-column; }' ]
 }
 
-@test "Mod+T still opens a new Ghostty window and Alt+Space still toggles Vicinae" {
-    [ "$(bind_of 'Mod\+T')" = 'Mod+T { spawn "ghostty"; }' ]
-    [ "$(bind_of 'Alt\+Space')" = 'Alt+Space { spawn "vicinae" "toggle"; }' ]
-}
-
 # niri's own window management (the defaults of the pinned niri). Without
 # these, monitors, column moves, sizes, floating and numbered workspaces are
 # mouse-only or unreachable.

@@ -88,23 +88,6 @@ darwin() {
     [ "$output" = false ]
 }
 
-@test "darwin: the disabled flameshot cask is not declared" {
-    run darwin '.casks | index("flameshot")'
-    [ "$status" -eq 0 ]
-    [ "$output" = null ]
-    # Guard against the check passing on an empty list.
-    run darwin '.casks | index("firefox") != null'
-    [ "$output" = true ]
-}
-
-@test "cli: tlrc is installed and tealdeer is not" {
-    run hm linux-cli '.packages | index("tlrc") != null'
-    [ "$status" -eq 0 ]
-    [ "$output" = true ]
-    run hm linux-cli '.packages | index("tealdeer")'
-    [ "$output" = null ]
-}
-
 @test "cli: glow comes from Nix, not the mise optional installer" {
     run hm linux-cli '.packages | index("glow") != null'
     [ "$status" -eq 0 ]

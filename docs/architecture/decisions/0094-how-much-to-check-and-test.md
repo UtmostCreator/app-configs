@@ -32,9 +32,11 @@ Proposed: we will match each check to the kind of change, and give every test a 
 
 **2. A test may exist only when** it catches a mistake that lint, evaluation and a build do not catch, and it names what runs it. It checks behaviour, not a value or a wording that somebody chose. It goes when the thing it guards goes.
 
-This does not allow removing or weakening any test now. Before a removal is proposed, break on purpose what the test guards, in a copy. If a cheaper check also fails, the test can go; if nothing else notices, it stays. A test that never failed is no reason to remove it. Each removal needs the owner's yes and a note of what still covers the risk. The commit and push hooks, and the levels in [ADR-0066](0066-immutable-nix-verification.md), stay as they are.
+This proposal does not grant permission to remove tests. Before replacing a test with a cheaper check, plant the fault in a copy and verify that the cheaper check fails. A test that never failed is no reason to remove it. The commit and push hooks, and the levels in [ADR-0066](0066-immutable-nix-verification.md), stay as they are.
 
 ## Context and decision drivers
+
+- **Owner direction, 2026-12-27:** Record the test selection rules for Claude and Codex and remove unnecessary tests. The [shared testing rules](../../../.claude/rules/tests.md#keep-or-remove) describe how to keep preference changes independent of test edits and retain coverage for real failures. The verification levels above remain proposed.
 
 - **Problem:** the repository had 2,640 Bash tests on 2026-12-24. One full run passed and took about 1,700 seconds of test time, added up over parallel jobs on a busy computer. The [project rules](../../../.claude/rules/project.md) ask for every applicable check, whatever the size of the change.
 - **Few tests look removable.** In a first search, only 79 tests read text without running anything, and many of those are safety checks. The tests of records, pages and output wording take 23 of the 1,700 seconds. The slowest groups guard installation, updates and rollback. So the gain is in running fewer tests per change and in faster tests, not in deleting many.

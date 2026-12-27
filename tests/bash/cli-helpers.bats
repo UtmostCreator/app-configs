@@ -28,7 +28,7 @@ setup() {
 stub() { printf '#!/bin/sh\n%s\n' "$2" >"$STUBS/$1"; chmod +x "$STUBS/$1"; }
 withpath() { PATH="$STUBS:$TOOLS:$PATH" run "$@"; }
 
-@test "topn counts and ranks lines, default top 20" {
+@test "topn counts and ranks lines and honors the requested limit" {
     withpath sh -c 'printf "a\nb\na\nc\na\nb\n" | topn 2'
     [ "$status" -eq 0 ]
     [ "$(echo "${lines[0]}" | awk '{print $1,$2}')" = "3 a" ]

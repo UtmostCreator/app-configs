@@ -4,6 +4,8 @@ Before doing repository work, read and follow the [project rules](.claude/rules/
 
 Before you plan, edit or check something, read the [rules index](.claude/rules/index.md) and every rule in it that fits the task. Do not rely on rules that load by themselves.
 
+When adding, reviewing or removing tests, use the shared [Bash testing rules](.claude/rules/tests.md#keep-or-remove).
+
 
 <!-- glyphbrace:managed:begin guidance-codex:v1 -->
 # Repository Instructions

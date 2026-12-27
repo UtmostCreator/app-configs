@@ -191,15 +191,6 @@ session_file() {
     [[ "${lines[1]}" == "WT feature-xyz"*"PR #7" ]]
 }
 
-@test "88 columns: worktree and PR stay on row 2" {
-    edit_tracked
-    export COLUMNS=88
-    run statusline "$(jq -n --argjson a "$FULL" --argjson b "$EXTRAS" '$a * $b')"
-    [ "$status" -eq 0 ]
-    [ "${#lines[@]}" -eq 2 ]
-    [[ "${lines[1]}" == "WT ui-redesign"*"PR #184"* ]]
-}
-
 # --- Project / branch -----------------------------------------------------------
 
 @test "branch follows current_dir (e.g. a worktree) while project stays the launch dir" {
@@ -733,31 +724,12 @@ code_before() {
     if [[ "$raw" =~ $'\033'\[([0-9\;]*)m"$1" ]]; then printf %s "${BASH_REMATCH[1]}"; else printf none; fi
 }
 
-# lum <38;5;N>: integer luminance of a colour-cube or grey-ramp code, so tests can
-# assert "brighter" without naming the shade. 0 for anything else.
-lum() {
-    local n=${1#38;5;} r g b lv=(0 95 135 175 215 255)
-    if [[ ! "$n" =~ ^[0-9]+$ ]] || (( n < 16 || n > 255 )); then echo 0; return; fi
-    if (( n >= 232 )); then echo $(( (8 + (n - 232) * 10) * 1000 )); return; fi
-    (( n -= 16 )); r=${lv[n / 36]} g=${lv[(n / 6) % 6]} b=${lv[n % 6]}
-    echo $(( 2126 * r + 7152 * g + 722 * b ))
-}
-
-@test "colour: model colour follows price tier, brightest for Fable; unknown families stay neutral" {
+@test "colour: model versions share their family colour and unknown families stay neutral" {
     mc() { code_before "$1" "{\"model\": {\"display_name\": \"$2\"}}"; }
-    # Brighter = dearer: Fable > Opus > Sonnet > Haiku, and one colour per tier.
-    prev=0
-    for m in Haiku Sonnet Opus Fable; do
-        code=$(mc "$m" "$m 5")
-        l=$(lum "$code")
-        (( l > prev )) || { echo "$m ($code) is not brighter than the cheaper family"; false; }
-        prev=$l
-    done
-    [ "$(mc Mythos 'Mythos 1')" = "$(mc Fable 'Fable 5.1')" ]
-    # Unknown: no price guessed.
+    opus=$(mc Opus 'Opus 5')
+    [ "$opus" != "none" ]
+    [ "$(mc Opus 'Opus 4 (1M context)')" = "$opus" ]
     [ "$(mc Mystery 'Mystery 9')" = "none" ]
-    # The version and the 1M-context suffix do not change the family colour.
-    [ "$(mc Opus 'Opus 4 (1M context)')" = "$(mc Opus 'Opus 5')" ]
 }
 
 # effort_code <level> <label> [columns|mode]: the SGR parameters before the effort label.
@@ -765,16 +737,11 @@ effort_code() {
     COLUMNS=${3:-200} code_before "$2" "{\"effort\": {\"level\": \"$1\"}}"
 }
 
-@test "colour: effort brightness rises low to max, at every width" {
+@test "colour: effort colour survives width changes and unknown levels stay neutral" {
     high=$(effort_code high high 200)
+    [ "$high" != "none" ]
     for cols in 140 100 80; do
         [ "$(effort_code high high $cols)" = "$high" ] || { echo "cols=$cols"; false; }
-    done
-    prev=0
-    for lvl in low medium high xhigh max; do
-        l=$(lum "$(effort_code "$lvl" "$lvl" 100)")
-        (( l > prev )) || { echo "$lvl not brighter than the level below"; false; }
-        prev=$l
     done
     # an unknown level is neutral
     [ "$(effort_code odd odd 140)" = "none" ]
@@ -934,13 +901,4 @@ colour_codes() { declare -gA CODE=([red]=131 [blue]=75 [green]=108 [yellow]=179 
         c=$(code_before "$m" "{\"model\": {\"display_name\": \"$m 5\"}}")
         [[ "$c" =~ ^38\;5\;[0-9]+$ && "$c" != "38;5;208" ]] || { echo "model $m: $c"; false; }
     done
-}
-
-@test "colour: a long agent name is coloured by its full name, not the shortened label" {
-    # Same label, one other letter at the end of the full name.
-    long=abcdefghijklmnopqrstuvwxyz-long-agent-name-
-    d=$(code_before '◆ ' "{\"agent\": {\"name\": \"${long}d\"}}")
-    e=$(code_before '◆ ' "{\"agent\": {\"name\": \"${long}e\"}}")
-    [[ "$d" == 38\;5\;* && "$e" == 38\;5\;* ]]
-    [ "$d" != "$e" ]
 }

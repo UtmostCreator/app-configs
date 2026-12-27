@@ -48,6 +48,10 @@ Read its "Naming a test" section before you add a test.
 
 ## Keep or remove
 
-- Before you add a test, look for one that already fails for the same fault, and extend that one.
+- Test observable behaviour, supported platform differences and documented interfaces. Before adding a case, name the distinct failure it catches and why an existing case or native check cannot catch it. Prefer extending existing coverage and using lint, schema validation or Nix evaluation where they catch the same failure.
+- Keep legitimate preference changes independent of test edits. Avoid pinning app choices, shortcuts, colours, fonts, layout, wording or arbitrary values. Assert exact values and messages when they protect a documented interface, a safety boundary or an operational guarantee. Check that a warning remains visible and distinguishes the relevant outcomes.
+- Test the result a user or caller relies on. Assert implementation details only when they enforce a safety, performance or compatibility guarantee.
+- Protect security, data-loss prevention, recovery, isolation and false-success coverage. Test count and runtime alone are never reasons to reduce it.
 - "It never failed" and "it is slow" are no reasons to remove a test. Repair a test that cannot fail: its title often names a real risk.
-- Remove a test only when another one fails for every fault it catches, or when the thing it guards is gone and cannot come back. Prove it: plant the fault in a copy and see the other test fail. Name that test in the commit. The owner decides.
+- With the owner's approval, remove assertions that only pin preferences or guard removed functionality. For a mixed test, keep the assertions that catch real failures. Consolidate overlapping checks only after planting the guarded fault in a copy and seeing the retained check fail. Name the retained check in the commit.
+- Use the existing test tools to apply these rules.

@@ -56,11 +56,6 @@ pin_rows() {
     diff <(table_ids 6) <(ids "$W/work.json")
 }
 
-@test "Bruno is the only app in work.json that home.json lacks (owner 2026-12-22)" {
-    run comm -23 <(ids "$W/work.json") <(ids "$W/home.json")
-    [ "$output" = "Bruno.Bruno" ] || { echo "only in work.json: $output"; return 1; }
-}
-
 @test "every taskbar pin winget id is in a manifest, and personal and work pins stay off the other one" {
     local bad="" id prof
     while IFS=$'\t' read -r id prof; do

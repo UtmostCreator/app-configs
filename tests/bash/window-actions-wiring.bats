@@ -113,9 +113,8 @@ window_bindings() {
         = "$(field .profile)/bin/vicinae-focus-tracker" ]
 }
 
-@test "vicinae-focus-tracker unit: restarts on failure after 2 seconds" {
+@test "vicinae-focus-tracker unit: restarts on failure" {
     [ "$(field .tracker.Service.Restart)" = "on-failure" ]
-    [ "$(field .tracker.Service.RestartSec)" = "2" ]
 }
 
 @test "vicinae-focus-tracker unit: bound to graphical-session.target" {

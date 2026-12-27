@@ -150,7 +150,7 @@ sysupdate_run() { # status exit_code
     printf '%s\n' "$m" >"$SYS_UPDATE_STATE_DIR/last-run"
 }
 
-audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" TERM=dumb \
+audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" TERM=xterm \
     HOST_PROFILE="${HOST_PROFILE:-}" SYS_UPDATE_STATE_DIR="$SYS_UPDATE_STATE_DIR" \
     ${HM_PROFILE_MANIFEST:+HM_PROFILE_MANIFEST="$HM_PROFILE_MANIFEST"} \
     STUB_CI_CALLS="$CALLS" ${STUB_CI_RC:+STUB_CI_RC="$STUB_CI_RC"} ${STUB_ARCH_RC:+STUB_ARCH_RC="$STUB_ARCH_RC"} \
@@ -187,12 +187,13 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     audit --ci
     [ "$status" -eq 0 ]
     [[ "$output" == *"PASS  ci: ops/ci.sh passed"* ]]
+    [[ "${output##*$'\n'}" == "Audit passed — 1 check passed." ]]
     grep -q '^ci.sh' "$CALLS"
     if grep -q '^res ' "$CALLS"; then return 1; fi
     STUB_CI_RC=1 audit --ci
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL  ci: ops/ci.sh failed"* ]]
-    [[ "$output" == *"FAIL 1"* ]]
+    [[ "$output" == *"Audit failed — 0 passed, 0 warnings, 1 failed."* ]]
 }
 
 # -- --deep --------------------------------------------------------------------
@@ -205,7 +206,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     [[ "$output" == *"PASS  dupes: duplicate rate 1.2%"* ]]
     [[ "$output" == *"PASS  shell: "[1-9]*" scripts, no syntax or error-level"* ]]
     [[ "$output" == *"PASS  worktree: unchanged"* ]]
-    [[ "$output" == *"FAIL 0"* ]]
+    [[ "${output##*$'\n'}" == "Audit completed with warnings — 7 passed, 1 warning." ]]
     # AI_LOG_DIR points at a temp dir, never into the checkout.
     local dir; dir="$(sed -nE 's/.*\[AI_LOG_DIR=([^]]*)\]/\1/p' "$CALLS" | head -n1)"
     [ -n "$dir" ]
@@ -230,7 +231,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     [[ "$output" == *"WARN  rework:"*"ops/hot.sh  9 touches, 80% reworked within 7 days"* ]]
     [[ "$output" == *"WARN  hotspots:"*"ops/fixy.sh  77% of 9 touches were fixes"* ]]
     [[ "$output" != *"ops/calm.sh"* && "$output" != *"ops/few.sh"* && "$output" != *"gone.sh"* ]]
-    [[ "$output" == *"FAIL 0"* ]]
+    [[ "$output" == *"Audit completed with warnings —"* ]]
 }
 
 @test "--deep FAILs on a CRITICAL refactor target and prints the top 5" {
@@ -295,12 +296,13 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
 @test "--live on a healthy machine: PASS lines, exit 0" {
     audit --live
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"PASS  chezmoi: managed files in sync"* ]]
-    [[ "$output" == *"PASS  systemd: no failed user units"* ]]
-    [[ "$output" == *"PASS  sys-update: last run succeeded"* ]]
-    [[ "$output" == *"PASS  checkout:"* ]]
-    [[ "$output" == *"PASS  cbm: every indexed project root exists"* ]]
-    [[ "$output" == *"PASS  worktree: unchanged by the live checks"* ]]
+    [[ "$output" == *"PASS  chezmoi — managed files in sync"* ]]
+    [[ "$output" == *"PASS  systemd — no failed user units"* ]]
+    [[ "$output" == *"PASS  sys-update — last succeeded"* ]]
+    [[ "$output" == *"PASS  checkout —"* ]]
+    [[ "$output" == *"PASS  cbm — every indexed project root exists"* ]]
+    [[ "$output" == *"PASS  worktree — unchanged by the live checks"* ]]
+    [[ "${output##*$'\n'}" == "Audit passed — 8 checks passed." ]]
     # Read-only: the stubs saw no mutating subcommand.
     if grep -qE '^(chezmoi (apply|add|forget|update)|systemctl .*(start|enable|restart|stop)|nix (build|profile)|codebase-memory-mcp cli .*delete_project)' "$CALLS"; then return 1; fi
 }
@@ -309,24 +311,31 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     printf ' M .config/x\n' >"$FIX/chezmoi-status"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  chezmoi: 1 pending change(s)"* ]]
-    printf 'MM .bashrc\n' >"$FIX/chezmoi-status"
+    [[ "$output" == *"WARN  chezmoi — 1 pending change(s)"* ]]
+    local long_path="folder/a-very-long-filename-that-must-stay-on-its-own-line-with-all-of-its-components-intact"
+    printf 'MM .bashrc\nMM %s\n' "$long_path" >"$FIX/chezmoi-status"
     echo /src/home/dot_bashrc.tmpl >"$FIX/chezmoi-source"
+    printf 'x\n' >"$COPY/stray.txt"
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  chezmoi: 1 managed file(s) edited by hand"*".bashrc"* ]]
+    [[ "$output" == *"FAIL  chezmoi — 2 managed files differ from source"$'\n'"      .bashrc"$'\n'"      $long_path"$'\n'* ]]
+    [[ "$output" == *"Inspect: chezmoi --source="*"diff"$'\n'"      Resolve: Review the differences"* ]]
+    [[ "$output" == *"FAIL  chezmoi —"*"WARN  checkout —"*"PASS  systemd —"* ]]
+    [[ "${output##*$'\n'}" == "Audit failed — 6 passed, 1 warning, 1 failed." ]]
+    [[ "$output" != *$'\033'* ]]
+    rm "$COPY/stray.txt"
     echo /src/home/dot_claude/modify_settings.json.tmpl >"$FIX/chezmoi-source"
     printf 'MM .claude/settings.json\n' >"$FIX/chezmoi-status"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  chezmoi: 1 pending"* ]]
+    [[ "$output" == *"WARN  chezmoi — 1 pending"* ]]
 }
 
 @test "T-0009: --live chezmoi on an unconfigured host passes --source=<repo>, so status does not fail" {
     printf ' M .config/x\n' >"$FIX/chezmoi-status"
     audit --live
     [[ "$output" != *"chezmoi status failed"* ]] || { echo "$output"; return 1; }
-    [[ "$output" == *"WARN  chezmoi: 1 pending change(s)"* ]]
+    [[ "$output" == *"WARN  chezmoi — 1 pending change(s)"* ]]
     [[ "$output" == *"chezmoi --source="*" diff"* ]]
     grep -q '^chezmoi --source=.* status' "$CALLS.chezmoi-raw"
 }
@@ -335,11 +344,11 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     printf 'foo.service loaded failed failed Foo\nbar.service loaded failed failed Bar\n' >"$FIX/failed-units"
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  systemd: failed user unit(s): foo.service bar.service"* ]]
+    [[ "$output" == *"FAIL  systemd — failed user unit(s): foo.service bar.service"* ]]
     : >"$FIX/systemctl-fail"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  systemd: cannot query the user manager"* ]]
+    [[ "$output" == *"WARN  systemd — cannot query the user manager"* ]]
 }
 
 @test "--live systemd: historical transient OOM scopes warn, but recent and durable failures fail" {
@@ -348,22 +357,22 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     printf 'Transient=yes\nResult=oom-kill\nStateChangeTimestamp=%s\n' "$(date -d '2 days ago' -Is)" >"$FIX/scope-$scope"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  systemd: historical failed transient scope(s):"*"$scope (oom-kill)"* ]]
+    [[ "$output" == *"WARN  systemd — historical failed transient scope(s):"*"$scope (oom-kill)"* ]]
     printf 'Transient=yes\nResult=oom-kill\nStateChangeTimestamp=%s\n' "$(date -Is)" >"$FIX/scope-$scope"
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  systemd: failed user unit(s): $scope (oom-kill)"* ]]
+    [[ "$output" == *"FAIL  systemd — failed user unit(s): $scope (oom-kill)"* ]]
     printf 'Transient=no\nResult=oom-kill\nStateChangeTimestamp=%s\n' "$(date -d '2 days ago' -Is)" >"$FIX/scope-$scope"
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  systemd: failed user unit(s): $scope"* ]]
+    [[ "$output" == *"FAIL  systemd — failed user unit(s): $scope"* ]]
 }
 
 @test "--live memory monitor: requires complete readback from the current policy and warns on drift" {
     : >"$FIX/monitor-enabled"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"memory pressure: no recent timer sample"* ]]
+    [[ "$output" == *"WARN  memory pressure — no recent timer sample"* ]]
 
     local state="$XDG_STATE_HOME/memory-pressure-monitor"
     local units="$HOME/.config/systemd/user"
@@ -379,7 +388,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     audit --live
     [ "$status" -eq 0 ]
     [[ "$output" == *"slice limits unavailable or inactive"*'app-terminals.slice:swap.max'* ]]
-    [[ "$output" != *"PASS  memory pressure:"* ]]
+    [[ "$output" != *"PASS  memory pressure —"* ]]
 
     update_status() {
         jq "$1" "$state/baseline.json" >"$state/updated.json"
@@ -389,14 +398,14 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
           "app-terminals.slice:max":"match","app-terminals.slice:swap.max":"match"}'
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"PASS  memory pressure: sampled capabilities and slice limits available"* ]]
+    [[ "$output" == *"PASS  memory pressure — sampled capabilities and slice limits available"* ]]
 
     update_status '.limit_status["app-terminals.slice:high"] = "stale" | .limit_status["app.slice:max"] = "drift"'
     audit --live
     [ "$status" -eq 0 ]
     [[ "$output" == *"loaded slice limits differ from installed policy"* ]]
     [[ "$output" == *"loaded and kernel slice limits differ"* ]]
-    [[ "$output" != *"PASS  memory pressure:"* ]]
+    [[ "$output" != *"PASS  memory pressure —"* ]]
 
     update_status '.limit_status |= map_values("match")'
     mv "$units/app-terminals.slice" "$units/old.slice"
@@ -404,7 +413,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     audit --live
     [ "$status" -eq 0 ]
     [[ "$output" == *"installed slice policy changed since the sample"* ]]
-    [[ "$output" != *"PASS  memory pressure:"* ]]
+    [[ "$output" != *"PASS  memory pressure —"* ]]
     ! grep -Eq '^systemctl .*[[:space:]](start|enable|restart|stop)([[:space:]]|$)' "$CALLS"
 }
 
@@ -417,16 +426,16 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     jq -n --arg p "$pkg" '{version:3,elements:{foo:{storePaths:[$p]}}}' >"$HM_PROFILE_MANIFEST"
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  nix-profile: hand-installed package(s) collide with Home Manager: foo ships bin/foo"* ]]
+    [[ "$output" == *"FAIL  nix-profile — hand-installed package(s) collide with Home Manager: foo ships bin/foo"* ]]
     [[ "$output" == *"nix profile remove foo"* ]]
     # no overlap
     rm "$pkg/bin/foo"; : >"$pkg/bin/other"
     audit --live
-    [[ "$output" == *"PASS  nix-profile: no collision"* ]]
+    [[ "$output" == *"PASS  nix-profile — no collision"* ]]
     # package not built: WARN and skip, never a build
     printf '%s' "$BATS_TEST_TMPDIR/not-built" >"$FIX/nix-out"
     audit --live
-    [[ "$output" == *"WARN  nix-profile: the linux-desktop activation package is not built yet"* ]]
+    [[ "$output" == *"WARN  nix-profile — the linux-desktop activation package is not built yet"* ]]
     if grep -q '^nix build' "$CALLS"; then return 1; fi
 }
 
@@ -449,20 +458,20 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     sysupdate_run failed 1
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  sys-update: last run failed with exit code 1"* ]]
+    [[ "$output" == *"FAIL  sys-update — last run failed with exit code 1"* ]]
     sysupdate_run started ""
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  sys-update: last run never finished"* ]]
+    [[ "$output" == *"FAIL  sys-update — last run never finished"* ]]
     sysupdate_run done 0
     touch -d '30 days ago' "$SYS_UPDATE_STATE_DIR/runs/20261114T000000Z-1.meta"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  sys-update: last run succeeded 30 days ago"* ]]
+    [[ "$output" == *"WARN  sys-update — last succeeded 30 days ago"* ]]
     rm -rf "$SYS_UPDATE_STATE_DIR"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  sys-update: no run recorded"* ]]
+    [[ "$output" == *"WARN  sys-update — no run recorded"* ]]
 }
 
 @test "--live sys-update: an activating record distinguishes an active lock from an interrupted update" {
@@ -470,7 +479,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     : >"$SYS_UPDATE_STATE_DIR/lock"
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  sys-update: last run never finished (phase activating;"* ]]
+    [[ "$output" == *"FAIL  sys-update — last run never finished (phase activating;"* ]]
     [[ "$output" != *"with exit code ?"* ]]
     exec 8>"$SYS_UPDATE_STATE_DIR/lock"
     flock -n 8
@@ -478,11 +487,11 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     flock -u 8
     exec 8>&-
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  sys-update: apply lock is held"* ]]
+    [[ "$output" == *"WARN  sys-update — apply lock is held"* ]]
     sysupdate_run done ""
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  sys-update: last run never finished (phase done;"* ]]
+    [[ "$output" == *"FAIL  sys-update — last run never finished (phase done;"* ]]
 }
 
 @test "--live sys-update: a lock directory warns without requiring flock" {
@@ -490,7 +499,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     mkdir "$SYS_UPDATE_STATE_DIR/lock.d"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  sys-update: apply lock is held"* ]]
+    [[ "$output" == *"WARN  sys-update — apply lock is held"* ]]
 }
 
 @test "--live main checkout: uncommitted changes are a WARN that lists the files" {
@@ -498,32 +507,33 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     printf 'y\n' >>"$COPY/README.md"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  checkout:"*"2 uncommitted change(s)"* ]]
+    [[ "$output" == *"WARN  checkout —"*"2 uncommitted changes"* ]]
     [[ "$output" == *"?? stray.txt"* ]]
     [[ "$output" == *" M README.md"* ]]
 }
 
 @test "--live codebase-memory: projects under /tmp or with a missing root are a WARN with the delete command" {
-    local text='projects: 3  (cols: name root_path branch)\n  Good / main\n  tmp-x-repo /tmp/x/repo -\n  gone-one '"$BATS_TEST_TMPDIR"'/does-not-exist main'
+    local text='projects: 3  (cols: name root_path branch)\n  Good / main\n  tmp-x-repo /tmp/x/repo -\n  gone-one '"$BATS_TEST_TMPDIR"'/does not exist main'
     printf '{"content":[{"type":"text","text":"%s"}]}\n' "$text" >"$FIX/cbm.json"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  cbm: 2 indexed project(s) live under /tmp or no longer exist"* ]]
+    [[ "$output" == *"WARN  cbm — 2 temporary or missing indexed projects"* ]]
+    [[ "$output" == *"      $BATS_TEST_TMPDIR/does not exist"$'\n'* ]]
     [[ "$output" == *"codebase-memory-mcp cli delete_project --project tmp-x-repo"* ]]
     [[ "$output" == *"codebase-memory-mcp cli delete_project --project gone-one"* ]]
     [[ "$output" != *"--project Good"* ]]
     rm "$BIN/codebase-memory-mcp"
     audit --live
-    [[ "$output" == *"WARN  cbm: codebase-memory-mcp not installed"* ]]
+    [[ "$output" == *"WARN  cbm — codebase-memory-mcp not installed"* ]]
 }
 
 @test "--live without its tools degrades to WARN, never FAIL" {
     rm "$BIN/chezmoi" "$BIN/systemctl" "$BIN/nix" "$BIN/codebase-memory-mcp"
     audit --live
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"WARN  chezmoi: not installed"* ]]
-    [[ "$output" == *"WARN  systemd: systemctl not found"* ]]
-    [[ "$output" == *"WARN  cbm: codebase-memory-mcp not installed"* ]]
+    [[ "$output" == *"WARN  chezmoi — not installed"* ]]
+    [[ "$output" == *"WARN  systemd — systemctl not found"* ]]
+    [[ "$output" == *"WARN  cbm — codebase-memory-mcp not installed"* ]]
 }
 
 # -- --live temp / agent scratch growth (detection only) -----------------------
@@ -540,7 +550,7 @@ scratch_fixture() { # scratch_fixture DIR: big/ 300 KB, mid/ 150 KB, small/ 20 K
     export T_WARN_KB=100
     audit --live
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"WARN  scratch: $T_TMPDIR holds "*"above 100 KB"* ]]
+    [[ "$output" == *"WARN  scratch — $T_TMPDIR holds "*"above 100 KB"* ]]
     [[ "$output" == *"separate, owner-approved"* ]]
     [[ "$output" != *"rm "* ]]
     [[ "$output" == *"/big"*"/mid"*"/small"* ]]
@@ -561,7 +571,7 @@ scratch_fixture() { # scratch_fixture DIR: big/ 300 KB, mid/ 150 KB, small/ 20 K
     export T_WARN_KB=100000
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"PASS  scratch: $T_TMPDIR"* ]]
+    [[ "$output" == *"PASS  scratch — $T_TMPDIR"* ]]
     [[ "$output" != *"WARN  scratch"* ]]
 }
 
@@ -570,10 +580,10 @@ scratch_fixture() { # scratch_fixture DIR: big/ 300 KB, mid/ 150 KB, small/ 20 K
     export T_AGENT_SCRATCH="$BATS_TEST_TMPDIR/claude-agent"; scratch_fixture "$T_AGENT_SCRATCH"
     export T_WARN_KB=100
     audit --live
-    [[ "$output" == *"WARN  scratch: $T_TMPDIR holds"* && "$output" == *"WARN  scratch: $T_AGENT_SCRATCH holds"* ]]
+    [[ "$output" == *"WARN  scratch — $T_TMPDIR holds"* && "$output" == *"WARN  scratch — $T_AGENT_SCRATCH holds"* ]]
     export T_AGENT_SCRATCH="$T_TMPDIR"
     audit --live
-    [ "$(grep -c 'WARN  scratch:' <<<"$output")" -eq 1 ]
+    [ "$(grep -c 'WARN  scratch —' <<<"$output")" -eq 1 ]
 }
 
 @test "--live scratch: a missing directory is skipped quietly, and the GB variable is honoured" {
@@ -584,7 +594,7 @@ scratch_fixture() { # scratch_fixture DIR: big/ 300 KB, mid/ 150 KB, small/ 20 K
     export T_TMPDIR="$BATS_TEST_TMPDIR/scratch"; scratch_fixture "$T_TMPDIR"
     export T_WARN_GB=1
     audit --live
-    [[ "$output" == *"PASS  scratch: $T_TMPDIR"*"(limit 1.0 GB)"* ]]
+    [[ "$output" == *"PASS  scratch — $T_TMPDIR"*"(limit 1.0 GB)"* ]]
 }
 
 @test "--live scratch: a filesystem above the used-space threshold WARNs" {
@@ -592,7 +602,7 @@ scratch_fixture() { # scratch_fixture DIR: big/ 300 KB, mid/ 150 KB, small/ 20 K
     export T_WARN_KB=100000 T_FS_PCT=0
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  scratch: filesystem holding $T_TMPDIR is "*"% used"* ]]
+    [[ "$output" == *"WARN  scratch — filesystem holding $T_TMPDIR is "*"% used"* ]]
 }
 
 @test "--live scratch: without du it degrades to a WARN" {
@@ -600,7 +610,7 @@ scratch_fixture() { # scratch_fixture DIR: big/ 300 KB, mid/ 150 KB, small/ 20 K
     rm "$BIN/du"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  scratch: du not found"* ]]
+    [[ "$output" == *"WARN  scratch — du not found"* ]]
 }
 
 # A du stand-in: prints the given "KB<TAB>path" lines, then hangs (exec so the
@@ -619,7 +629,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     du_stub 0 20
     T_DU_TIMEOUT=1 audit --live
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"WARN  scratch:"*"du timed out after 1s"* ]]
+    [[ "$output" == *"WARN  scratch —"*"Timeout:  1s"* ]]
     [[ "$output" != *"PASS  scratch"* ]]
 }
 
@@ -628,7 +638,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     du_stub 0 20 "300\t$T_TMPDIR/aa" "900\t$T_TMPDIR/bb" "100\t$T_TMPDIR/cc"
     T_WARN_KB=1000 T_DU_TIMEOUT=1 audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  scratch: $T_TMPDIR holds at least 1 MB (du timed out"*"above 1000 KB limit"* ]]
+    [[ "$output" == *"WARN  scratch — $T_TMPDIR size check incomplete"*"Measured: at least 1 MB"*"Limit:    1000 KB"*"already exceeds the limit"* ]]
     [[ "$output" == *"/bb"*"/aa"*"/cc"* ]]
     [[ "$output" != *"PASS  scratch"* ]]
 }
@@ -638,8 +648,17 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     du_stub 0 20 "300\t$T_TMPDIR/aa"
     T_WARN_KB=1000 T_DU_TIMEOUT=1 audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  scratch: $T_TMPDIR size unknown, at least 300 KB measured (du timed out"* ]]
+    [[ "$output" == *"WARN  scratch — $T_TMPDIR size check incomplete"*"Measured: at least 300 KB"*"Limit:    1000 KB"*"Timeout:  1s"* ]]
+    [[ "$output" == *"Measuring $T_TMPDIR (1s limit)…"*"WARN  scratch —"* ]]
     [[ "$output" != *"PASS  scratch"* ]]
+}
+
+@test "a caught TERM reports an interrupted audit and preserves the signal exit code" {
+    printf '%s\n' 'trap '\''[[ "$BASH_COMMAND" != audit_live ]] || kill -TERM "$$"'\'' DEBUG' >"$FIX/interrupt"
+    T_BASH_ENV="$FIX/interrupt" audit --live
+    [ "$status" -eq 143 ]
+    [[ "${output##*$'\n'}" == "Audit interrupted — results incomplete." ]]
+    [[ "$output" != *"Audit passed"* && "$output" != *"Audit failed"* ]]
 }
 
 @test "--live scratch: du that fails with no output is 'could not measure', not a PASS" {
@@ -647,7 +666,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     du_stub 1 0
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  scratch: could not measure $T_TMPDIR"* ]]
+    [[ "$output" == *"WARN  scratch — could not measure $T_TMPDIR"* ]]
     [[ "$output" != *"PASS  scratch"* ]]
 }
 
@@ -656,7 +675,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     rm "$BIN/timeout"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  scratch: timeout not found"* ]]
+    [[ "$output" == *"WARN  scratch — timeout not found"* ]]
     [[ "$output" != *"PASS  scratch"* ]]
 }
 
@@ -664,23 +683,23 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     export T_TMPDIR="$BATS_TEST_TMPDIR/scratch"
     du_stub 1 0 "50\t$T_TMPDIR/aa" "60\t$T_TMPDIR"
     audit --live
-    [[ "$output" == *"PASS  scratch: $T_TMPDIR holds 60 KB (partial: some entries unreadable)"* ]]
+    [[ "$output" == *"PASS  scratch — $T_TMPDIR holds 60 KB (partial: some entries unreadable)"* ]]
 }
 
 @test "--live scratch: an agent dir inside TMPDIR is counted once, under TMPDIR" {
     export T_TMPDIR="$BATS_TEST_TMPDIR/scratch"; scratch_fixture "$T_TMPDIR"
     export T_AGENT_SCRATCH="$T_TMPDIR/claude-agent"; scratch_fixture "$T_AGENT_SCRATCH"
     audit --live
-    [ "$(grep -c 'scratch: .* holds' <<<"$output")" -eq 1 ]
-    [[ "$output" == *"scratch: $T_TMPDIR holds"* ]]
+    [ "$(grep -c 'scratch — .* holds' <<<"$output")" -eq 1 ]
+    [[ "$output" == *"scratch — $T_TMPDIR holds"* ]]
 }
 
 @test "--live scratch: a TMPDIR inside the agent dir is counted once, under the agent dir" {
     export T_AGENT_SCRATCH="$BATS_TEST_TMPDIR/agentparent"; mkdir -p "$T_AGENT_SCRATCH/tmp"
     export T_TMPDIR="$T_AGENT_SCRATCH/tmp"; scratch_fixture "$T_TMPDIR"
     audit --live
-    [ "$(grep -c 'scratch: .* holds' <<<"$output")" -eq 1 ]
-    [[ "$output" == *"scratch: $T_AGENT_SCRATCH holds"* ]]
+    [ "$(grep -c 'scratch — .* holds' <<<"$output")" -eq 1 ]
+    [[ "$output" == *"scratch — $T_AGENT_SCRATCH holds"* ]]
 }
 
 @test "--live scratch: a symlinked TMPDIR is measured through the link" {
@@ -689,7 +708,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     export T_TMPDIR="$BATS_TEST_TMPDIR/link" T_WARN_KB=100
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  scratch: $BATS_TEST_TMPDIR/real holds"* ]]
+    [[ "$output" == *"WARN  scratch — $BATS_TEST_TMPDIR/real holds"* ]]
     [[ "$output" == *"/real/big"* ]]
 }
 
@@ -699,7 +718,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     audit --live
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     # The list is there; only the audit's own directory is left out of it.
-    [[ "$output" == *"WARN  scratch: $T_TMPDIR holds"*"inspect: du -sh"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"WARN  scratch — $T_TMPDIR holds"*"Inspect: du -sh"* ]] || { echo "$output"; return 1; }
     [[ "$output" != *"$T_TMPDIR/audit."* ]]
 }
 
@@ -709,8 +728,8 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     for v in 1.5 abc 08 010 -1; do
         T_WARN_GB="$v" audit --live
         [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-        [[ "$output" == *"WARN  scratch: APP_CONFIGS_AUDIT_TMP_WARN_GB is not a whole number"* ]]
-        [[ "$output" == *"PASS  worktree: unchanged by the live checks"* ]]
+        [[ "$output" == *"WARN  scratch — APP_CONFIGS_AUDIT_TMP_WARN_GB is not a whole number"* ]]
+        [[ "$output" == *"PASS  worktree — unchanged by the live checks"* ]]
     done
 }
 
@@ -736,7 +755,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     rm "$BIN/res"
     audit
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"== ci =="* && "$output" == *"== deep (restsift) =="* && "$output" == *"== live"* ]]
+    [[ "$output" == *"== ci =="* && "$output" == *"== deep (restsift) =="* && "$output" == *"Live system audit"* ]]
     [[ "$output" == *"WARN  deep: restsift (res) not found"* ]]
     [[ "$output" == *"PASS  ci:"* ]]
 }
@@ -780,7 +799,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     printf 'MM folder/file name\n M pending\nM  unchanged\n' >"$FIX/chezmoi-status"
     T_BASH_ENV="$FIX/old-bash" audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  chezmoi: 1 managed file(s) edited by hand: folder/file name"* ]]
+    [[ "$output" == *"FAIL  chezmoi — 1 managed file differs from source"$'\n'"      folder/file name"* ]]
 }
 
 @test "--live scratch accepts BSD du and a prefixed timeout" {
@@ -796,7 +815,7 @@ SH
     chmod +x "$BIN/du"
     audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"PASS  scratch:"*"holds 12 KB"* ]]
+    [[ "$output" == *"PASS  scratch —"*"holds 12 KB"* ]]
 }
 
 @test "--live warns when a malformed profile prevents checking collisions" {
@@ -805,8 +824,8 @@ SH
     printf '%s' "$BATS_TEST_TMPDIR/hm-out" >"$FIX/nix-out"
     printf '{' >"$HM_PROFILE_MANIFEST"
     audit --live
-    [[ "$output" == *"WARN  nix-profile:"*"conflicts not checked"* ]]
-    [[ "$output" != *"PASS  nix-profile:"* ]]
+    [[ "$output" == *"WARN  nix-profile —"*"conflicts not checked"* ]]
+    [[ "$output" != *"PASS  nix-profile —"* ]]
 }
 
 @test "--live main checkout: a failing git status is not reported as clean" {
@@ -814,6 +833,6 @@ SH
         "$(command -v git)" >"$BATS_TEST_TMPDIR/git"
     chmod +x "$BATS_TEST_TMPDIR/git"; mv "$BATS_TEST_TMPDIR/git" "$BIN/git"
     audit --live
-    [[ "$output" == *"WARN  checkout: not checked: git status failed in $COPY"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"WARN  checkout — not checked: git status failed in $COPY"* ]] || { echo "$output"; return 1; }
     [[ "$output" != *"is clean"* ]]
 }

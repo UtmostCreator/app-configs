@@ -18,8 +18,10 @@ the table at the end maps each type to the checks that now guard it.
 
 Run it all: `mise run audit` (CI gate, restsift, live machine). The parts:
 `bash ops/audit.sh --ci`, `mise run audit:deep`,
-`mise run audit:live`. Every line is PASS, WARN or
-FAIL; the exit status is 1 on any FAIL. WARN is advisory and never fails.
+`mise run audit:live`. Findings use PASS, WARN or FAIL. The live report
+shows failures and warnings first and keeps the supporting paths and
+commands in the report. An audit with a FAIL exits 1. An audit with only
+passes and warnings exits 0.
 
 ## Bug types
 
@@ -131,7 +133,7 @@ The Windows PowerShell suite (`tests/windows/bootstrap.tests.ps1`) runs in the
 
 | Method | Catches | Types | Where |
 |--------|---------|-------|-------|
-| `chezmoi status` | Pending changes (WARN); managed files edited by hand that are not `modify_` targets (FAIL, `sys-update` refuses to run) | 4 | live, weekly |
+| `chezmoi status` | Pending changes (WARN) and managed files with local differences that need reconciliation before `sys-update` (FAIL) | 4 | live, weekly |
 | `systemctl --user --failed` | Failed user units (FAIL); a confirmed transient scope that failed at least 24 hours ago stays visible with its result as a WARN | 9 | live, weekly |
 | nix-profile vs Home Manager collision check (`profile_hm_conflicts`) | A hand-installed package that would make `home-manager switch` fail after removing `home-manager-path` | 10 | live, weekly |
 | Last `sys-update` run (`$SYS_UPDATE_STATE_DIR/last-run`) | A failed or unfinished update (FAIL); a held apply lock without an exit record or an old successful run (WARN). An interrupted run shows its last phase and the recorded log path. | 10 | live, weekly |

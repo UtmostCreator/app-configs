@@ -71,16 +71,48 @@ source "$ROOT/ops/lib/state-lock.sh"
 source "$ROOT/ops/lib/chezmoi-source.sh"
 
 n_pass=0 n_warn=0 n_fail=0
-pass() { n_pass=$((n_pass + 1)); printf 'PASS  %s\n' "$*"; }
-warn() { n_warn=$((n_warn + 1)); printf 'WARN  %s\n' "$*"; }
-fail() { n_fail=$((n_fail + 1)); printf 'FAIL  %s\n' "$*"; }
+audit_bold='' audit_reset=''
+if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != dumb ]]; then
+  audit_bold=$'\033[1m' audit_reset=$'\033[0m'
+fi
+
+finding() {
+  local status="$1" message="$2" colour=''
+  if [[ ! ${live_output+x} ]]; then
+    printf '%s  %s\n' "$status" "$message"
+    return
+  fi
+  live_output="$AUDIT_TMP/live-$status"
+  if [[ -n "$audit_reset" ]]; then
+    case "$status" in
+      FAIL) colour=$'\033[31m' ;;
+      WARN) colour=$'\033[33m' ;;
+      PASS) colour=$'\033[32m' ;;
+    esac
+  fi
+  # repo-audit.sh counts lines starting with FAIL in plain (captured) output.
+  {
+    [[ "$status" == PASS ]] || printf '\n'
+    printf '%s%s%s  %s%s%s — %s\n' "$colour" "$status" "$audit_reset" \
+      "$audit_bold" "${message%%: *}" "$audit_reset" "${message#*: }"
+  } >>"$live_output"
+}
+pass() { n_pass=$((n_pass + 1)); finding PASS "$*"; }
+warn() { n_warn=$((n_warn + 1)); finding WARN "$*"; }
+fail() { n_fail=$((n_fail + 1)); finding FAIL "$*"; }
 section() { printf '\n== %s ==\n' "$*"; }
 indent() { sed 's/^/        /'; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 ORIG_TMPDIR="${TMPDIR:-/tmp}" # the caller's temp dir, for live_scratch (TMPDIR is redirected below)
-AUDIT_TMP="$(mktemp -d "${TMPDIR:-/tmp}/audit.XXXXXX")"
+AUDIT_TMP="$(mktemp -d "${TMPDIR:-/tmp}/audit.XXXXXX")" || exit 1
 trap 'rm -rf "$AUDIT_TMP"' EXIT
+audit_interrupted() {
+  printf '\nAudit interrupted — results incomplete.\n' >&2
+  exit "$1"
+}
+trap 'audit_interrupted 130' INT
+trap 'audit_interrupted 143' TERM
 # Direct tool logs and temporary files away from the working tree.
 export AI_LOG_DIR="$AUDIT_TMP/ai-logs"
 mkdir -p "$AI_LOG_DIR"
@@ -288,9 +320,13 @@ audit_deep() {
 }
 
 # ---------------------------------------------------------------- live
+live_detail() { printf '      %s\n' "$@" >>"$live_output"; }
+live_progress() { printf '%s\n' "$*" >&2; }
+
 live_chezmoi() {
   if ! have chezmoi; then warn "chezmoi: not installed; drift not checked"; return; fi
-  local status_out pending CHEZMOI_CONFLICTS=()
+  local status_out pending count label CHEZMOI_CONFLICTS=()
+  live_progress "Checking managed files…"
   chezmoi_source_set "$ROOT"
   if ! status_out="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} status 2>&1)"; then
     warn "chezmoi: chezmoi status failed: $(head -n1 <<<"$status_out")"
@@ -299,8 +335,14 @@ live_chezmoi() {
   chezmoi_collect_conflicts "$status_out"
   pending="$(grep -c . <<<"$status_out" || true)"
   if ((${#CHEZMOI_CONFLICTS[@]})); then
-    fail "chezmoi: ${#CHEZMOI_CONFLICTS[@]} managed file(s) edited by hand: ${CHEZMOI_CONFLICTS[*]}"
-    printf '        port the edit into the repo source, or: chezmoi %sdiff\n' "$(chezmoi_source_hint)"
+    count="${#CHEZMOI_CONFLICTS[@]}"
+    label='managed files differ'
+    ((count != 1)) || label='managed file differs'
+    fail "chezmoi: $count $label from source"
+    live_detail "${CHEZMOI_CONFLICTS[@]}"
+    live_detail "" "Inspect: chezmoi $(chezmoi_source_hint)diff" \
+      "Resolve: Review the differences and reconcile intended" \
+      "         local changes with the source repository."
   elif ((pending > 0)); then
     warn "chezmoi: $pending pending change(s) (chezmoi $(chezmoi_source_hint)diff; sys-update applies them)"
   else
@@ -420,6 +462,7 @@ live_nix_profile() {
   # Evaluate, do not build: when the activation package is already in the
   # store (sys-update built it) the check is free, otherwise skip it.
   selection_args || { warn "nix-profile: the saved choice of groups cannot be read; conflicts not checked"; return; }
+  live_progress "Checking the $host Home Manager activation package…"
   if ! out="$(nix eval --no-write-lock-file --raw "path:$ROOT/nix#homeConfigurations.$attr.activationPackage.outPath" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null)" || [[ -z "$out" ]]; then
     warn "nix-profile: could not evaluate the $host activation package; conflicts not checked"
     return
@@ -432,14 +475,14 @@ live_nix_profile() {
     warn "nix-profile: could not read $manifest; conflicts not checked"
   elif [[ -n "$conflicts" ]]; then
     fail "nix-profile: hand-installed package(s) collide with Home Manager: $(awk -F'\t' '{printf "%s ships %s; ", $1, $2}' <<<"$conflicts")"
-    printf '        fix: nix profile remove %s\n' "$(cut -f1 <<<"$conflicts" | sort -u | paste -sd' ' -)"
+    live_detail "Resolve: nix profile remove $(cut -f1 <<<"$conflicts" | sort -u | paste -sd' ' -)"
   else
     pass "nix-profile: no collision between hand-installed packages and Home Manager"
   fi
 }
 
 live_sysupdate() {
-  local dir meta last status code mtime age run_id log lock_rc
+  local dir meta last status code mtime age run_id log days
   dir="$(sys_update_state_dir)"
   last="$dir/last-run"
   if [[ -f "$last" ]]; then meta="$(head -n1 "$last")"; fi
@@ -455,11 +498,14 @@ live_sysupdate() {
   run_id="$(basename "$meta" .meta)"
   mtime="$(stat -c %Y "$meta" 2>/dev/null || stat -f %m "$meta" 2>/dev/null || echo 0)"
   age=$(( ($(date +%s) - mtime) / 86400 ))
+  days=days
+  ((age != 1)) || days=day
   if [[ "$status" == "done" && "$code" == 0 ]]; then
     if ((age > SYSUPDATE_MAX_AGE_DAYS)); then
-      warn "sys-update: last run succeeded ${age} days ago ($(basename "$meta" .meta)); run: sys-update"
+      warn "sys-update: last succeeded $age $days ago"
+      live_detail "Run identifier: $run_id" "Resolve: Run sys-update when ready."
     else
-      pass "sys-update: last run succeeded ${age} day(s) ago ($(basename "$meta" .meta))"
+      pass "sys-update: last succeeded $age $days ago ($run_id)"
     fi
   else
     if [[ -z "$code" ]]; then
@@ -472,12 +518,12 @@ live_sysupdate() {
       fail "sys-update: last run ${status:-unknown} with exit code $code ($run_id); see sys-update-log"
     fi
     log="$(grep '^log=' "$meta" | tail -n1 | cut -d= -f2-)"
-    [[ -z "$log" ]] || printf '        run log: %s\n' "$log"
+    [[ -z "$log" ]] || live_detail "Run log: $log"
   fi
 }
 
 live_main_checkout() {
-  local common main dirty n
+  local common main dirty n command changes=changes
   if ! in_git; then warn "checkout: not a git checkout"; return; fi
   common="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
   main="${common%/.git}"
@@ -488,38 +534,46 @@ live_main_checkout() {
   fi
   if [[ -n "$dirty" ]]; then
     n="$(grep -c . <<<"$dirty")"
-    warn "checkout: $main has $n uncommitted change(s); sys-update refuses a dirty worktree"
-    printf '%s\n' "$dirty" | head -n 10 | indent
-    ((n > 10)) && printf '        ... and %d more\n' $((n - 10))
+    ((n != 1)) || changes=change
+    warn "checkout: $n uncommitted $changes"
+    live_detail "Repository: $main" "sys-update requires a clean worktree."
+    printf '%s\n' "$dirty" | indent >>"$live_output"
+    printf -v command 'git -C %q status --short' "$main"
+    live_detail "Inspect: $command"
   else
     pass "checkout: $main is clean"
   fi
 }
 
 live_cbm_index() {
-  local out text stale=() name root
+  local out text stale=() name entry root project projects=projects command
   if ! have codebase-memory-mcp; then warn "cbm: codebase-memory-mcp not installed; index not checked"; return; fi
   if ! have jq; then warn "cbm: jq not found; index not checked"; return; fi
+  live_progress "Checking indexed projects…"
   if ! out="$(codebase-memory-mcp cli --quiet --json list_projects 2>/dev/null)" \
     || ! text="$(jq -er '.content[0].text' <<<"$out" 2>/dev/null)"; then
     warn "cbm: could not list projects"
     return
   fi
   # Lines: "  <name> <root_path> <branch>".
-  while read -r name root _; do
+  while read -r name entry; do
+    root="${entry% *}"
     [[ -n "$name" && "$root" == /* ]] || continue
     if [[ "$root" == /tmp/* || "$root" == /var/folders/* || "$root" == /private/tmp/* || ! -d "$root" ]]; then
       stale+=("$name"$'\t'"$root")
     fi
   done < <(grep -E '^  [^ ]+ /' <<<"$text")
   if ((${#stale[@]})); then
-    warn "cbm: ${#stale[@]} indexed project(s) live under /tmp or no longer exist"
-    local s i=0
-    for s in "${stale[@]}"; do
-      ((++i > 10)) && break
-      printf '        codebase-memory-mcp cli delete_project --project %q   # %s\n' "${s%%$'\t'*}" "${s#*$'\t'}"
+    ((${#stale[@]} != 1)) || projects=project
+    warn "cbm: ${#stale[@]} temporary or missing indexed $projects"
+    for project in "${stale[@]}"; do
+      live_detail "${project#*$'\t'}"
     done
-    ((${#stale[@]} > 10)) && printf '        ... and %d more\n' $((${#stale[@]} - 10))
+    live_detail "" "Resolve: Review the projects and remove obsolete index entries only."
+    for project in "${stale[@]}"; do
+      printf -v command 'codebase-memory-mcp cli delete_project --project %q' "${project%%$'\t'*}"
+      live_detail "  $command"
+    done
   else
     pass "cbm: every indexed project root exists outside /tmp"
   fi
@@ -563,18 +617,19 @@ live_scratch() {
   done
   for t in ${targets[@]+"${targets[@]}"}; do
     have "$timer" || { warn "scratch: timeout not found; $t not measured"; continue; }
+    live_progress "Measuring $t (${SCRATCH_DU_TIMEOUT}s limit)…"
     rc=0
     out="$("$timer" "$SCRATCH_DU_TIMEOUT" du -x -k -d 1 "$t" 2>/dev/null)" || rc=$?
     top="$(awk -F'\t' -v t="$t" -v a="$audit_real" '$2 != t && $2 != a && $1 ~ /^[0-9]+$/ { print }' <<<"$out" | sort -rn | head -n 5)"
     if ((rc == 124)); then
       partial="$(awk -F'\t' -v t="$t" '$2 != t && $1 ~ /^[0-9]+$/ { s += $1 } END { print s + 0 }' <<<"$out")"
+      warn "scratch: $t size check incomplete"
+      live_detail "Measured: at least $(fmt_kb "$partial")" \
+        "Limit:    $(fmt_kb "$limit_kb")" "Timeout:  ${SCRATCH_DU_TIMEOUT}s"
       if ((partial > limit_kb)); then
-        warn "scratch: $t holds at least $(fmt_kb "$partial") (du timed out after ${SCRATCH_DU_TIMEOUT}s), above $(fmt_kb "$limit_kb") limit; cleanup is a separate, owner-approved step (this audit never deletes)"
-        scratch_top "$t" "$top"
-      else
-        warn "scratch: $t size unknown, at least $(fmt_kb "$partial") measured (du timed out after ${SCRATCH_DU_TIMEOUT}s; limit $(fmt_kb "$limit_kb"))"
-        scratch_top "$t" "$top"
+        live_detail "The measured size already exceeds the limit."
       fi
+      scratch_top "$t" "$top"
       continue
     fi
     total="$(awk -v t="$t" -F'\t' '$2 == t { print $1 }' <<<"$out" | tail -n1)"
@@ -598,16 +653,18 @@ live_scratch() {
 }
 
 scratch_top() { # scratch_top TARGET "KB<TAB>PATH lines"
-  local n u
+  local n u command
+  [[ -z "$2" ]] || live_detail "Largest measured directories:"
   while IFS=$'\t' read -r n u; do
-    [[ -n "$u" ]] && printf '        %10s  %s\n' "$(fmt_kb "$n")" "$u"
+    [[ -n "$u" ]] && printf '        %10s  %s\n' "$(fmt_kb "$n")" "$u" >>"$live_output"
   done <<<"$2"
-  printf '        inspect: du -sh %q/* | sort -h\n' "$1"
+  printf -v command 'du -sh %q/* | sort -h' "$1"
+  live_detail "Inspect: $command"
 }
 
 audit_live() {
-  section "live (this machine, read-only)"
-  local before after
+  printf '\n%sLive system audit%s\nLocal machine · Read-only\n' "$audit_bold" "$audit_reset"
+  local before after status live_output=''
   in_git && before="$(tree_state)"
   live_chezmoi
   live_systemd
@@ -623,9 +680,15 @@ audit_live() {
       pass "worktree: unchanged by the live checks"
     else
       fail "worktree: the live checks changed the repository"
-      diff <(printf '%s\n' "$before") <(printf '%s\n' "$after") | indent
+      diff <(printf '%s\n' "$before") <(printf '%s\n' "$after") | indent >>"$live_output"
     fi
   fi
+  for status in FAIL WARN PASS; do
+    if [[ -s "$AUDIT_TMP/live-$status" ]]; then
+      [[ "$status" != PASS ]] || printf '\n'
+      cat "$AUDIT_TMP/live-$status"
+    fi
+  done
 }
 
 # ---------------------------------------------------------------- run
@@ -633,6 +696,16 @@ audit_live() {
 ((want_deep)) && audit_deep
 ((want_live)) && audit_live
 
-section "summary"
-printf 'PASS %d  WARN %d  FAIL %d\n' "$n_pass" "$n_warn" "$n_fail"
+warning_word=warnings
+((n_warn != 1)) || warning_word=warning
+if ((n_fail)); then
+  printf -v verdict 'Audit failed — %d passed, %d %s, %d failed.' "$n_pass" "$n_warn" "$warning_word" "$n_fail"
+elif ((n_warn)); then
+  printf -v verdict 'Audit completed with warnings — %d passed, %d %s.' "$n_pass" "$n_warn" "$warning_word"
+elif ((n_pass == 1)); then
+  verdict='Audit passed — 1 check passed.'
+else
+  printf -v verdict 'Audit passed — %d checks passed.' "$n_pass"
+fi
+printf '\n%s%s%s\n' "$audit_bold" "$verdict" "$audit_reset"
 ((n_fail == 0))

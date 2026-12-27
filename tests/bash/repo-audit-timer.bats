@@ -119,12 +119,12 @@ wsl_chezmoi_stub() { # source-path prints a default dir, rc 0
 }
 
 @test "a FAIL sends one notification naming the failing lines, and the unit still succeeds" {
-    run_unit AUDIT_OUT='PASS  a\nFAIL  systemd: failed user unit(s): foo.service\nFAIL  chezmoi: 1 managed file(s) edited by hand\n' AUDIT_RC=1
+    run_unit AUDIT_OUT='Measuring /tmp (30s limit)…\nFAIL  chezmoi — 1 managed file differs from source\n      foo\nFAIL  systemd — failed user unit(s): foo.service\nPASS  a\nAudit failed — 1 passed, 0 warnings, 2 failed.\n' AUDIT_RC=1
     [ "$status" -eq 0 ]
     [ "$(grep -c '^notify-send' "$CALLS")" -eq 1 ]
     grep -q 'notify-send .*Repo audit.*2 FAIL' "$CALLS"
     grep -q 'foo.service' "$CALLS"
-    [[ "$output" == *"FAIL  systemd: failed user unit(s): foo.service"* ]]
+    [[ "$output" == *"FAIL  systemd — failed user unit(s): foo.service"* ]]
 }
 
 @test "when notify-send fails and there is no Windows host, the unit still succeeds" {

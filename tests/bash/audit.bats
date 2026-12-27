@@ -279,7 +279,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     rm "$BIN/res"
     audit --deep
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  deep: restsift (res) not found. Install:"* ]]
+    [[ "$output" == *"FAIL  deep: restsift (res) not found. Install restsift"* ]]
     audit --deep --allow-missing-restsift
     [ "$status" -eq 0 ]
     [[ "$output" == *"WARN  deep: restsift (res) not found"* ]]
@@ -344,7 +344,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     printf 'foo.service loaded failed failed Foo\nbar.service loaded failed failed Bar\n' >"$FIX/failed-units"
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  systemd — failed user unit(s): foo.service bar.service"* ]]
+    [[ "$output" == *"FAIL  systemd — failed user units: foo.service bar.service"* ]]
     : >"$FIX/systemctl-fail"
     audit --live
     [ "$status" -eq 0 ]
@@ -361,11 +361,11 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     printf 'Transient=yes\nResult=oom-kill\nStateChangeTimestamp=%s\n' "$(date -Is)" >"$FIX/scope-$scope"
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  systemd — failed user unit(s): $scope (oom-kill)"* ]]
+    [[ "$output" == *"FAIL  systemd — failed user units: $scope (oom-kill)"* ]]
     printf 'Transient=no\nResult=oom-kill\nStateChangeTimestamp=%s\n' "$(date -d '2 days ago' -Is)" >"$FIX/scope-$scope"
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  systemd — failed user unit(s): $scope"* ]]
+    [[ "$output" == *"FAIL  systemd — failed user units: $scope"* ]]
 }
 
 @test "--live memory monitor: requires complete readback from the current policy and warns on drift" {
@@ -427,7 +427,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     audit --live
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL  nix-profile — hand-installed package(s) collide with Home Manager: foo ships bin/foo"* ]]
-    [[ "$output" == *"nix profile remove foo"* ]]
+    [[ "$output" == *"Review the conflicting packages before removing them from the Nix profile."* ]]
     # no overlap
     rm "$pkg/bin/foo"; : >"$pkg/bin/other"
     audit --live
@@ -462,7 +462,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     sysupdate_run started ""
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  sys-update — last run never finished"* ]]
+    [[ "$output" == *"FAIL  sys-update — last run did not record completion"* ]]
     sysupdate_run done 0
     touch -d '30 days ago' "$SYS_UPDATE_STATE_DIR/runs/20261114T000000Z-1.meta"
     audit --live
@@ -479,7 +479,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     : >"$SYS_UPDATE_STATE_DIR/lock"
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  sys-update — last run never finished (phase activating;"* ]]
+    [[ "$output" == *"FAIL  sys-update — last run did not record completion (phase: activating; run:"* ]]
     [[ "$output" != *"with exit code ?"* ]]
     exec 8>"$SYS_UPDATE_STATE_DIR/lock"
     flock -n 8
@@ -491,7 +491,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     sysupdate_run done ""
     audit --live
     [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  sys-update — last run never finished (phase done;"* ]]
+    [[ "$output" == *"FAIL  sys-update — last run did not record completion (phase: done; run:"* ]]
 }
 
 @test "--live sys-update: a lock directory warns without requiring flock" {
@@ -638,7 +638,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     du_stub 0 20 "300\t$T_TMPDIR/aa" "900\t$T_TMPDIR/bb" "100\t$T_TMPDIR/cc"
     T_WARN_KB=1000 T_DU_TIMEOUT=1 audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  scratch — $T_TMPDIR size check incomplete"*"Measured: at least 1 MB"*"Limit:    1000 KB"*"already exceeds the limit"* ]]
+    [[ "$output" == *"WARN  scratch — $T_TMPDIR size check timed out after 1s; total size unknown"*"Measured: at least 1 MB"*"Limit:    1000 KB"*"already exceeds the limit"* ]]
     [[ "$output" == *"/bb"*"/aa"*"/cc"* ]]
     [[ "$output" != *"PASS  scratch"* ]]
 }
@@ -648,7 +648,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     du_stub 0 20 "300\t$T_TMPDIR/aa"
     T_WARN_KB=1000 T_DU_TIMEOUT=1 audit --live
     [ "$status" -eq 0 ]
-    [[ "$output" == *"WARN  scratch — $T_TMPDIR size check incomplete"*"Measured: at least 300 KB"*"Limit:    1000 KB"*"Timeout:  1s"* ]]
+    [[ "$output" == *"WARN  scratch — $T_TMPDIR size check timed out after 1s; total size unknown"*"Measured: at least 300 KB"*"Limit:    1000 KB"*"Timeout:  1s"* ]]
     [[ "$output" == *"Measuring $T_TMPDIR (1s limit)…"*"WARN  scratch —"* ]]
     [[ "$output" != *"PASS  scratch"* ]]
 }
@@ -683,7 +683,9 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     export T_TMPDIR="$BATS_TEST_TMPDIR/scratch"
     du_stub 1 0 "50\t$T_TMPDIR/aa" "60\t$T_TMPDIR"
     audit --live
-    [[ "$output" == *"PASS  scratch — $T_TMPDIR holds 60 KB (partial: some entries unreadable)"* ]]
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  scratch — $T_TMPDIR contains at least 60 KB; total size could not be verified"* ]]
+    [[ "$output" != *"PASS  scratch"* && "$output" != *"Audit passed —"* ]]
 }
 
 @test "--live scratch: an agent dir inside TMPDIR is counted once, under TMPDIR" {
@@ -728,7 +730,7 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
     for v in 1.5 abc 08 010 -1; do
         T_WARN_GB="$v" audit --live
         [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-        [[ "$output" == *"WARN  scratch — APP_CONFIGS_AUDIT_TMP_WARN_GB is not a whole number"* ]]
+        [[ "$output" == *"WARN  scratch — APP_CONFIGS_AUDIT_TMP_WARN_GB must be a non-negative whole number"* ]]
         [[ "$output" == *"PASS  worktree — unchanged by the live checks"* ]]
     done
 }

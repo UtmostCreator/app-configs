@@ -38,7 +38,8 @@ Usage: bash ops/audit.sh [--ci] [--deep] [--live] [--allow-missing-restsift] [-h
   --live    read-only checks of this machine (chezmoi, systemd, nix profile,
             last sys-update, main checkout, codebase-memory index,
             temp and agent scratch size)
-  (none)    all three; --deep/--live degrade to WARN when their tools are missing
+  (none)    all three; missing restsift or live-check tools produce warnings
+            Explicit --deep fails when restsift is missing unless allowed below.
   --allow-missing-restsift   with --deep: a missing `res` is a WARN, not a FAIL
 Prints PASS/WARN/FAIL lines and a summary; exits 1 on any FAIL, 2 on a bad argument.
 USAGE
@@ -297,7 +298,7 @@ deep_history() {
 audit_deep() {
   section "deep (restsift)"
   if ! have res; then
-    missing_tool "deep" "restsift (res)" "Install: add restsift to your PATH (https://github.com/UtmostCreator/restsift) and re-run; or pass --allow-missing-restsift."
+    missing_tool "deep" "restsift (res)" "Install restsift and rerun, or pass --allow-missing-restsift to continue without deep checks."
     return
   fi
   if ! have jq; then fail "deep: jq not found (needed to read restsift JSON)"; return; fi
@@ -341,8 +342,8 @@ live_chezmoi() {
     fail "chezmoi: $count $label from source"
     live_detail "${CHEZMOI_CONFLICTS[@]}"
     live_detail "" "Inspect: chezmoi $(chezmoi_source_hint)diff" \
-      "Resolve: Review the differences and reconcile intended" \
-      "         local changes with the source repository."
+      "Resolve: Review the differences. Update the source for intended local" \
+      "         changes, or restore the managed files from source."
   elif ((pending > 0)); then
     warn "chezmoi: $pending pending change(s) (chezmoi $(chezmoi_source_hint)diff; sys-update applies them)"
   else
@@ -351,7 +352,7 @@ live_chezmoi() {
 }
 
 live_systemd() {
-  if [[ "$(uname -s)" != Linux ]]; then pass "systemd: n/a on $(uname -s)"; return; fi
+  if [[ "$(uname -s)" != Linux ]]; then return; fi
   if ! have systemctl; then warn "systemd: systemctl not found; user units not checked"; return; fi
   local out unit props key value transient result timestamp stamp now
   local -a failed=() historical=()
@@ -384,7 +385,8 @@ live_systemd() {
     failed+=("$unit${result:+ ($result)}")
   done <<<"$out"
   if ((${#failed[@]})); then
-    fail "systemd: failed user unit(s): ${failed[*]} (systemctl --user status <unit>)"
+    fail "systemd: failed user units: ${failed[*]}"
+    live_detail "Inspect: systemctl --user status <unit>"
   fi
   if ((${#historical[@]})); then
     warn "systemd: historical failed transient scope(s): ${historical[*]}"
@@ -451,7 +453,7 @@ live_nix_profile() {
   host="$(host_profile)"
   case "$host" in
     linux-desktop | linux-cli | wsl) ;;
-    macos) pass "nix-profile: n/a on macOS (nix-darwin, no Home Manager profile)"; return ;;
+    macos) return ;;
     *) warn "nix-profile: unknown host profile '$host'; conflicts not checked"; return ;;
   esac
   manifest="${HM_PROFILE_MANIFEST:-$HOME/.nix-profile/manifest.json}"
@@ -475,7 +477,7 @@ live_nix_profile() {
     warn "nix-profile: could not read $manifest; conflicts not checked"
   elif [[ -n "$conflicts" ]]; then
     fail "nix-profile: hand-installed package(s) collide with Home Manager: $(awk -F'\t' '{printf "%s ships %s; ", $1, $2}' <<<"$conflicts")"
-    live_detail "Resolve: nix profile remove $(cut -f1 <<<"$conflicts" | sort -u | paste -sd' ' -)"
+    live_detail "Review the conflicting packages before removing them from the Nix profile."
   else
     pass "nix-profile: no collision between hand-installed packages and Home Manager"
   fi
@@ -513,7 +515,7 @@ live_sysupdate() {
         warn "sys-update: apply lock is held; recheck after it is released (phase ${status:-unknown}; $run_id)"
         return
       fi
-      fail "sys-update: last run never finished (phase ${status:-unknown}; $run_id); see sys-update-log"
+      fail "sys-update: last run did not record completion (phase: ${status:-unknown}; run: $run_id); inspect: sys-update-log"
     else
       fail "sys-update: last run ${status:-unknown} with exit code $code ($run_id); see sys-update-log"
     fi
@@ -594,10 +596,10 @@ live_scratch() {
   if ! have timeout && have gtimeout; then timer=gtimeout; fi
   if ! have du; then warn "scratch: du not found; temp and agent scratch growth not checked"; return; fi
   if [[ -n "$SCRATCH_WARN_KB" ]]; then
-    [[ "$SCRATCH_WARN_KB" =~ ^(0|[1-9][0-9]*)$ ]] || { warn "scratch: APP_CONFIGS_AUDIT_TMP_WARN_KB is not a whole number; temp growth not checked"; return; }
+    [[ "$SCRATCH_WARN_KB" =~ ^(0|[1-9][0-9]*)$ ]] || { warn "scratch: APP_CONFIGS_AUDIT_TMP_WARN_KB must be a non-negative whole number. Scratch size was not checked."; return; }
     limit_kb="$SCRATCH_WARN_KB"
   else
-    [[ "$SCRATCH_WARN_GB" =~ ^(0|[1-9][0-9]*)$ ]] || { warn "scratch: APP_CONFIGS_AUDIT_TMP_WARN_GB is not a whole number; temp growth not checked"; return; }
+    [[ "$SCRATCH_WARN_GB" =~ ^(0|[1-9][0-9]*)$ ]] || { warn "scratch: APP_CONFIGS_AUDIT_TMP_WARN_GB must be a non-negative whole number. Scratch size was not checked."; return; }
     limit_kb=$((SCRATCH_WARN_GB * 1024 * 1024))
   fi
   [[ "$SCRATCH_FS_WARN_PCT" =~ ^(0|[1-9][0-9]*)$ ]] || SCRATCH_FS_WARN_PCT=90
@@ -623,7 +625,7 @@ live_scratch() {
     top="$(awk -F'\t' -v t="$t" -v a="$audit_real" '$2 != t && $2 != a && $1 ~ /^[0-9]+$/ { print }' <<<"$out" | sort -rn | head -n 5)"
     if ((rc == 124)); then
       partial="$(awk -F'\t' -v t="$t" '$2 != t && $1 ~ /^[0-9]+$/ { s += $1 } END { print s + 0 }' <<<"$out")"
-      warn "scratch: $t size check incomplete"
+      warn "scratch: $t size check timed out after ${SCRATCH_DU_TIMEOUT}s; total size unknown"
       live_detail "Measured: at least $(fmt_kb "$partial")" \
         "Limit:    $(fmt_kb "$limit_kb")" "Timeout:  ${SCRATCH_DU_TIMEOUT}s"
       if ((partial > limit_kb)); then
@@ -635,7 +637,13 @@ live_scratch() {
     total="$(awk -v t="$t" -F'\t' '$2 == t { print $1 }' <<<"$out" | tail -n1)"
     if [[ ! "$total" =~ ^[0-9]+$ ]]; then warn "scratch: could not measure $t"; continue; fi
     note=""
-    ((rc != 0)) && note=" (partial: some entries unreadable)"
+    if ((rc != 0)); then
+      warn "scratch: $t contains at least $(fmt_kb "$total"); total size could not be verified"
+      live_detail "Limit: $(fmt_kb "$limit_kb")"
+      ((total <= limit_kb)) || live_detail "The measured size already exceeds the limit."
+      scratch_top "$t" "$top"
+      continue
+    fi
     if ((total > limit_kb)); then
       warn "scratch: $t holds $(fmt_kb "$total")$note, above $(fmt_kb "$limit_kb") limit; cleanup is a separate, owner-approved step (this audit never deletes)"
       scratch_top "$t" "$top"
@@ -679,7 +687,7 @@ audit_live() {
     if [[ "$before" == "$after" ]]; then
       pass "worktree: unchanged by the live checks"
     else
-      fail "worktree: the live checks changed the repository"
+      fail "worktree: the audit unexpectedly changed the repository. Inspect the changes before continuing."
       diff <(printf '%s\n' "$before") <(printf '%s\n' "$after") | indent >>"$live_output"
     fi
   fi

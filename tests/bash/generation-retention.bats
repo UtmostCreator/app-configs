@@ -8,6 +8,8 @@ setup() {
   T="$BATS_TEST_TMPDIR"
   export NO_COLOR=1 HOME="$T/home" STUB_LOG="$T/calls.log"
   export NIX_STATE_DIR="$T/nix" APP_CONFIGS_RUN_DIR="$T/run" APP_CONFIGS_BOOT_DIR="$T/boot"
+  export SYS_UPDATE_STATE_DIR="$HOME/.local/state/sys-update"
+  export LOCK_LIB="$REPO_ROOT/ops/lib/state-lock.sh"
   export XDG_CACHE_HOME="$HOME/.cache"
   unset XDG_STATE_HOME XDG_CONFIG_HOME PROTECT_HM_GENERATIONS KEEP_DAYS
   HM="$HOME/.local/state/nix/profiles/home-manager"
@@ -25,6 +27,11 @@ setup() {
 #!/usr/bin/env bash
 echo "nix-env $*" >>"$STUB_LOG"
 [[ "$1 $3" == "--profile --delete-generations" ]] || exit 9
+if [[ "${VERIFY_LOCK:-0}" == 1 ]]; then
+  # A separate updater must be refused while the removal command runs.
+  bash -c 'source "$LOCK_LIB"; acquire_state_lock "$SYS_UPDATE_STATE_DIR" competing-update' 9>&-
+  [[ $? == 5 ]] || exit 9
+fi
 [[ "${FAIL_NIX_ENV:-0}" == 0 ]] || exit 1
 for id in "${@:4}"; do rm "$2-$id-link"; done
 STUB
@@ -88,7 +95,7 @@ six() { versions "$HM" 122 117 118 119 120 121 122; record home-manager 121 veri
   versions "$HM" 122 122
   gc --apply --yes
   [ "$status" -eq 0 ]
-  says "WARN  Recovery protection is below the minimum"
+  says "WARN  Too few recovery generations meet the protection requirements."
   says "REMOVE  none"
   versions "$HM" 122 121; record home-manager 121 verified
   gc --apply --yes
@@ -187,7 +194,7 @@ six() { versions "$HM" 122 117 118 119 120 121 122; record home-manager 121 veri
   says "KEEP    20  current"
   says "KEEP    12  booted"
   says "KEEP    13  running"
-  says "CAN GO  15"
+  says "ELIGIBLE  15"
   says "This command never removes system versions."
   [ "$(left "$SYS")" = "11 12 13 14 15 16 17 18 19 20 " ]
   [ "$(left "$HM")" = "117 120 121 122 " ]
@@ -198,7 +205,7 @@ six() { versions "$HM" 122 117 118 119 120 121 122; record home-manager 121 veri
   versions "$SYS" 17 17
   gc --apply --yes
   [ "$status" -eq 0 ]
-  says "WARN  Recovery protection is below the minimum"
+  says "WARN  Too few recovery generations meet the protection requirements."
   [ "$(left "$HM")" = "117 120 121 122 " ]
 }
 
@@ -209,8 +216,8 @@ refuses() {
   eval "$1"
   gc --apply --yes
   [ "$status" -eq 1 ] || { echo "accepted: $1"; echo "$output"; return 1; }
-  says "FAIL  Home Manager: "; says "$2"; says "$3"
-  says "No Home Manager version was removed"
+  says "FAIL  Home Manager — recovery protection requirements not met: "; says "$2"; says "$3"
+  says "Home Manager generation removal blocked. Garbage collection skipped."
   nothing_removed; no_gc
 }
 
@@ -290,7 +297,7 @@ refuses() {
   touch "$APP_CONFIGS_BOOT_DIR/loader/entries/nixos-generation-"{170,18,19+3,20}.conf
   gc --apply --yes
   [ "$status" -eq 1 ]
-  says "FAIL  System: version 17 has no boot entry"
+  says "FAIL  System — recovery protection requirements not met: version 17 has no boot entry"
   says "do not restart"
   no_gc
   # Home Manager is judged by its own list.
@@ -319,6 +326,18 @@ refuses() {
   [ "$(left "$HM")" = "117 120 121 122 " ]
 }
 
+@test "an unlisted booted system blocks both generation removal and collection" {
+  six
+  versions "$SYS" 20 18 19 20
+  mkdir "$T/store/unlisted-boot"
+  ln -s "$T/store/unlisted-boot" "$APP_CONFIGS_RUN_DIR/booted-system"
+  gc --apply --yes
+  [ "$status" -eq 1 ]
+  says "the booted system is not in the list of versions"
+  nothing_removed
+  no_gc
+}
+
 @test "boot entries that cannot be read are reported, not assumed" {
   [ "$(id -u)" -ne 0 ] || skip "root can read every folder"
   six; versions "$SYS" 17 17
@@ -338,7 +357,7 @@ changes() {
   export HM KEEP T CHANGE="$1"
   gc --apply --yes
   [ "$status" -eq 1 ] || { echo "accepted: $1"; echo "$output"; return 1; }
-  says "changed after the preview"; says "Run it again"
+  says "changed after the preview"; says "Re-run cleanup"
   nothing_removed; no_gc
 }
 
@@ -354,13 +373,55 @@ changes() {
   changes 'echo "home-manager 119 protected $T/store/home-manager-119" >>"$KEEP"'
 }
 
+@test "refused, also with --yes: an invalid system generation list blocks both operations" {
+  six
+  ln -s "$T/store/home-manager-117" "$SYS-malformed-link"
+  gc --apply --yes
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  says "unexpected entry"
+  says "Generation removal and garbage collection skipped."
+  says "Nothing was changed."
+  [[ "$output" != *"Continue?"* ]]
+  nothing_removed
+  no_gc
+}
+
+@test "refused: an invalid system protection record takes precedence over a boot exception" {
+  six
+  versions "$SYS" 20 17 18 19 20
+  record system 99 protected
+  mkdir "$T/store/tested"
+  ln -s "$T/store/tested" "$APP_CONFIGS_RUN_DIR/current-system"
+  gc --apply --yes
+  [ "$status" -eq 1 ]
+  says "protected version 99 is missing"
+  nothing_removed
+  no_gc
+}
+
+@test "refused: a missing GC executable blocks generation deletion before confirmation" {
+  six
+  local iso="$T/isolated-bin" tool
+  mkdir "$iso"
+  for tool in bash awk basename cat cut df dirname grep head id readlink sed sort tail uname wc; do
+    ln -s "$(command -v "$tool")" "$iso/$tool"
+  done
+  rm "$STUBS/nix-collect-garbage"
+  run env PATH="$STUBS:$iso" bash "$REPO_ROOT/ops/cleanup.sh" --apply --gc </dev/null
+  [ "$status" -eq 1 ]
+  says "Garbage collection could not run: nix-collect-garbage is unavailable."
+  [[ "$output" != *"Continue?"* ]]
+  nothing_removed
+  no_gc
+}
+
 @test "a failed removal is reported and nothing is collected" {
   six
   FAIL_NIX_ENV=1 gc --apply --yes
   [ "$status" -eq 1 ]
-  says "1 step(s) failed"
+  says "Cleanup failed — 1 step failed."
   says "nix-env --profile $HM --delete-generations 119 118"
-  says "store files were not collected"
+  says "Garbage collection skipped because a prerequisite check or deletion failed."
   no_gc
 }
 
@@ -422,8 +483,8 @@ changes() {
   rm "$HM-117-link"
   gc --apply
   [ "$status" -eq 1 ]
-  says "Unused store files stay too."
-  says "This will prune tool caches and link duplicate store files. Continue? [y/N]"
+  says "Home Manager generation removal blocked. Garbage collection skipped."
+  [[ "$output" != *"Continue?"* ]]
 }
 
 # A specialisation is a second system inside a version, with its own files.
@@ -470,7 +531,7 @@ three_systems() {
   entry nixos-ee.conf 17 "$T/store/other"
   gc --apply --yes
   [ "$status" -eq 1 ]
-  says "FAIL  System: version 17 has no boot entry"
+  says "FAIL  System — recovery protection requirements not met: version 17 has no boot entry"
   no_gc
 }
 
@@ -501,7 +562,7 @@ three_systems() {
   export SYS CHANGE='rm "$SYS-17-link"'
   gc --apply --yes
   [ "$status" -eq 1 ] || { echo "$output"; return 1; }
-  says "System versions changed after the preview"
+  says "System generation state changed after the preview"
   no_gc
   nothing_removed   # not the Home Manager versions either
 }
@@ -514,7 +575,7 @@ three_systems() {
   run timeout 20 env PATH="$STUBS:$PATH" bash -c 'bash "$1" --gc --apply >"$2" 2>&1' _ "$REPO_ROOT/ops/cleanup.sh" "$T/out" < <(answer_late)
   [ "$status" -eq 1 ]
   output="$(<"$T/out")"
-  says "System versions changed after the preview"
+  says "System generation state changed after the preview"
   nothing_removed; no_gc
   run grep -E 'optimise|cache' "$STUB_LOG"
   [ "$status" -eq 1 ]
@@ -552,6 +613,53 @@ last_update() {
   gc --apply --yes
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [ "$(left "$HM")" = "117 118 120 121 122 " ]
+}
+
+@test "refused, also with --yes: the last update points to a new rollback generation after preview" {
+  six; last_update 118
+  printf 'hm_gen_before=119\n' >"$SYS_UPDATE_STATE_DIR/runs/b.meta"
+  export CHANGE='printf "%s\n" "$SYS_UPDATE_STATE_DIR/runs/b.meta" >"$SYS_UPDATE_STATE_DIR/last-run"'
+  gc --apply --yes
+  [ "$status" -eq 1 ]
+  says "Rollback target changed or could not be verified after the preview."
+  says "Changes may have been applied. No rollback was attempted."
+  nothing_removed
+  no_gc
+}
+
+@test "standalone cleanup holds the update lock through generation deletion and releases it" {
+  six
+  VERIFY_LOCK=1 gc --apply --yes
+  [ "$status" -eq 0 ]
+  [ "$(left "$HM")" = "117 120 121 122 " ]
+  [ ! -d "$SYS_UPDATE_STATE_DIR/lock.d" ]
+}
+
+@test "cleanup uses the owning updater's lock without releasing it in mkdir and flock modes" {
+  local mkdir_only
+  export VERIFY_LOCK=1
+  for mkdir_only in 0 1; do
+    six
+    run env PATH="$STUBS:$PATH" SYS_UPDATE_FORCE_MKDIR_LOCK="$mkdir_only" bash -c '
+      source "$LOCK_LIB"
+      acquire_state_lock "$SYS_UPDATE_STATE_DIR" parent-update || exit
+      trap '\''release_state_lock "$SYS_UPDATE_STATE_DIR" parent-update'\'' EXIT
+      APP_CONFIGS_CLEANUP_UPDATE_RUN_ID=parent-update bash "$1" --apply --gc --yes || exit
+      state_lock_owned "$SYS_UPDATE_STATE_DIR" parent-update
+    ' _ "$REPO_ROOT/ops/cleanup.sh"
+    [ "$status" -eq 0 ]
+    [ "$(left "$HM")" = "117 120 121 122 " ]
+    [ ! -d "$SYS_UPDATE_STATE_DIR/lock.d" ]
+  done
+}
+
+@test "dry-run does not acquire or create the update state lock" {
+  six
+  gc --apply --yes --dry-run
+  [ "$status" -eq 0 ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR" ]
+  nothing_removed
+  no_gc
 }
 
 @test "refused: the record for sys-update rollback cannot be read" {

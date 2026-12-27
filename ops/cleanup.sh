@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Clean caches and, with --gc, remove old Home Manager versions.
 #
-#   SAFE (default, --apply):
+#   CACHE MAINTENANCE (--apply):
 #     - nix store --optimise   (hard-link identical files; never deletes refs)
 #     - mise cache prune        (remove stale download cache)
 #     - npm cache verify        (integrity check and cache maintenance)
@@ -14,8 +14,8 @@
 #       the current one, and the one that `sys-update rollback` returns to
 #       (ADR-0063, ops/lib/generations.sh).
 #     - Not as root: your record of versions to keep is in your own home folder.
-#     - It removes nothing unless two earlier versions are recorded as
-#       verified. You record them yourself, after you tested one, in
+#     - Home Manager generation removal requires at least two earlier
+#       verified generations. After testing a generation, record it in
 #       ~/.config/app-configs/keep-generations:
 #         home-manager 121 verified /nix/store/...-home-manager-generation
 #         system 17 protected /nix/store/...-nixos-system-... my baseline
@@ -40,8 +40,8 @@
 #
 # Usage:
 #   bash ops/cleanup.sh                 # report only (default)
-#   bash ops/cleanup.sh --apply         # SAFE tier only
-#   bash ops/cleanup.sh --apply --gc    # SAFE + old Home Manager versions
+#   bash ops/cleanup.sh --apply         # cache maintenance only
+#   bash ops/cleanup.sh --apply --gc    # also remove eligible generations and collect store files
 #   bash ops/cleanup.sh --apply --gc --protect-hm-generation 42
 #     (value must be digits; env PROTECT_HM_GENERATIONS="42 41" also works and
 #      is an error if set but containing no id)
@@ -49,8 +49,8 @@
 #   bash ops/cleanup.sh --apply --gc --dry-run   # preview only; --dry-run
 #     wins over --apply and --yes in any order
 #
-# Exit status: every attempted step runs even if an earlier one failed; the
-# script then prints a summary of failed steps and exits 1 if there were any.
+# Exit status: 1 for a refusal or failed step. A failed prerequisite blocks
+# dependent operations. The summary reports the result and any failures.
 
 set -uo pipefail
 
@@ -59,6 +59,9 @@ DO_GC=0
 DRY_RUN=0
 ASSUME_YES=0
 FAILED=()
+WARNED=0
+ATTEMPTED=0
+LOCK_ATTEMPTED=0
 GC_OK=1
 # Normalised (base-10) protected Home Manager generation numbers.
 PROTECT_IDS=()
@@ -118,11 +121,12 @@ fi
 
 log()  { printf '[cleanup:%s] %s\n' "$MODE" "$*"; }
 step() { printf '\n[cleanup] ── %s ──\n' "$*"; }
-warn() { printf '[cleanup:warn] %s\n' "$*" >&2; }
+warn() { WARNED=1; printf '[cleanup:warn] %s\n' "$*" >&2; }
 have() { command -v "$1" >/dev/null 2>&1; }
 run()  {
   if [[ "$MODE" == "report" ]]; then printf '   would run: %s\n' "$*";
   else
+    ATTEMPTED=1
     log "+ $*"
     "$@" || { warn "step failed: $*"; FAILED+=("$*"); }
   fi
@@ -143,24 +147,25 @@ show_plan() {
     fail)
       GC_OK=0
       FAILED+=("$title: $PLAN_WHY")
-      printf '\nFAIL  %s: %s\n      required: %s\n' "$title" "$PLAN_WHY" "$PLAN_NEXT"
-      printf '      No %s version was removed. Unused store files stay too.\n' "$title"
+      printf '\nFAIL  %s — recovery protection requirements not met: %s\n      Required: %s\n' "$title" "$PLAN_WHY" "$PLAN_NEXT"
+      printf '      %s generation removal blocked. Garbage collection skipped.\n' "$title"
       return ;;
   esac
   printf '\n%s: %d available. Minimum %d, never by age.\n' "$title" "$PLAN_COUNT" "$GENERATIONS_MIN"
   if [[ "$PLAN_STATE" == low ]]; then
-    printf 'WARN  Recovery protection is below the minimum\n'
+    WARNED=1
+    printf 'WARN  Too few recovery generations meet the protection requirements.\n'
     printf '      Available: %s\n' "$PLAN_WHY"
     printf '      Required:  %d in total, %d earlier verified\n' "$GENERATIONS_MIN" "$GENERATIONS_MIN_VERIFIED"
     if (( ! HINTED )); then
       HINTED=1
-      printf '      After you tested a version, record it in %s\n' "$(keep_file)"
+      printf '      After confirming a generation works, record it in %s\n' "$(keep_file)"
       printf '      The format is in: sys-cleanup --help\n'
     fi
   fi
   for row in "${PLAN_ROWS[@]}"; do
     IFS=$'\t' read -r word id why <<<"$row"
-    [[ "$word" == REMOVE && "$title" == System ]] && word="CAN GO"
+    [[ "$word" == REMOVE && "$title" == System ]] && word="ELIGIBLE"
     printf '%-6s  %s%s\n' "$word" "$id" "${why:+  $why}"
   done
   if (( ${#PLAN_REMOVE[@]} == 0 )); then printf 'REMOVE  none\n'; fi
@@ -287,59 +292,129 @@ CACHES
   show_caches 5 <<<"$known"
   show_caches 3 <<<"$unknown"
   if [[ -n "$skipped" ]]; then log "stopped measuring after $limit s; not measured: ${skipped#, }"
-  elif [[ -z "$known$unknown" ]]; then log "no cache found"
+  elif [[ -z "$known$unknown" ]]; then log "No cache sizes were recorded."
   fi
   log "No files deleted."
 }
 
-# protect_rollback: keep the version that `sys-update rollback` returns to. False
-# when there is a record of the last update that cannot be read.
-protect_rollback() {
+# The pointer and generation are both part of the preview.
+rollback_record() {
   local last meta id
-  last="$(sys_update_state_dir)/last-run"
+  last="$UPDATE_STATE/last-run"
   [[ -e "$last" || -L "$last" ]] || return 0
-  meta="$(cat "$last" 2>/dev/null)" && [[ -r "$meta" ]] || return 1
-  id="$(sed -n 's/^hm_gen_before=//p' "$meta" | tail -n 1)"
-  # A version that is gone already must not block every later clean-up.
-  if [[ "$id" =~ ^[0-9]+$ && -L "$(hm_profile)-$id-link" ]]; then PROTECT_IDS+=("$id"); fi
+  [[ -f "$last" ]] && meta="$(cat "$last" 2>/dev/null)" && [[ -f "$meta" ]] || return 1
+  id="$(sed -n 's/^hm_gen_before=//p' "$meta" | tail -n 1)" || return 1
+  [[ -z "$id" || "$id" =~ ^[0-9]+$ ]] || return 1
+  printf '%s\n%s\n' "$meta" "$id"
+}
+
+lock_cleanup() {
+  local owner
+  if [[ -n "${APP_CONFIGS_CLEANUP_UPDATE_RUN_ID:-}" ]]; then
+    # sys-update invokes us with exec in a direct child while it owns the lock.
+    # On flock hosts the same open descriptor also protects an orphaned child.
+    owner="$(state_lock_owner "$UPDATE_STATE")" || return 1
+    case "$owner" in
+      "$PPID $APP_CONFIGS_CLEANUP_UPDATE_RUN_ID") return 0 ;;
+      "$PPID $APP_CONFIGS_CLEANUP_UPDATE_RUN_ID flock")
+        [[ "/proc/$$/fd/9" -ef "$UPDATE_STATE/lock" ]] && flock -n 9
+        return ;;
+      *) return 1 ;;
+    esac
+  fi
+  trap 'release_state_lock "$UPDATE_STATE" "$CLEANUP_LOCK_ID"' EXIT
+  acquire_state_lock "$UPDATE_STATE" "$CLEANUP_LOCK_ID"
+}
+
+cleanup_result() {
+  local count="${#FAILED[@]}" failure unit=steps
+  if (( count )); then
+    for failure in "${FAILED[@]}"; do printf '  - %s\n' "$failure" >&2; done
+    (( count != 1 )) || unit=step
+    printf 'Cleanup failed — %d %s failed.\n' "$count" "$unit" >&2
+    if (( ATTEMPTED )); then
+      printf 'Changes may have been applied. No rollback was attempted.\n' >&2
+    elif (( LOCK_ATTEMPTED )); then
+      printf 'No cleanup changes were applied.\n' >&2
+    elif [[ "$MODE" == apply ]]; then
+      printf 'Nothing was changed.\n' >&2
+    fi
+    return 1
+  fi
+  if [[ "$MODE" == apply ]]; then
+    if (( WARNED )); then printf 'Cleanup completed with warnings.\n'
+    else printf 'Cleanup completed successfully.\n'; fi
+  fi
+  return 0
 }
 
 # judge_again: another program may have changed something since the preview. Then
 # no version and no store file is removed, whichever list it was.
 judge_again() {
-  local changed=""
-  if [[ "$SYS_STATE" != fail ]]; then
+  local changed="" record
+  if ! record="$(rollback_record)" || [[ "$record" != "$ROLLBACK_RECORD" ]]; then
+    changed="Rollback target"
+  else
     generations_plan system "${NIX_STATE_DIR:-/nix/var/nix}/profiles/system"
-    if [[ "$PLAN_STATE" == fail || "$PLAN_SEEN" != "$SYS_SEEN" ]]; then changed=System; fi
-  fi
-  if (( HM_OK )); then
+    if [[ "$PLAN_STATE" != "$SYS_STATE" || "$PLAN_FAILURE" != "$SYS_FAILURE" ||
+          "$PLAN_SEEN" != "$SYS_SEEN" || "$PLAN_WHY" != "$SYS_WHY" ]]; then
+      changed=System
+    fi
     generations_plan home-manager "$(hm_profile)" "${PROTECT_IDS[*]}"
     if [[ "$PLAN_STATE" == fail || "$PLAN_SEEN" != "$HM_SEEN" ]]; then changed="Home Manager"; fi
   fi
   [[ -n "$changed" ]] || return 0
   GC_OK=0 HM_OK=0
-  FAILED+=("$changed versions changed after the preview; none was removed. Run it again")
+  if [[ "$changed" == "Rollback target" ]]; then
+    FAILED+=("Rollback target changed or could not be verified after the preview. Generation removal and garbage collection cancelled. Re-run cleanup.")
+  else
+    FAILED+=("$changed generation state changed after the preview. Generation removal and garbage collection cancelled. Re-run cleanup.")
+  fi
   return 1
 }
 
 FREE_BEFORE="$(store_free_kb)"
 HM_REMOVE=() HM_SEEN="" HM_OK=0 HINTED=0
 if [[ $DO_GC == 1 ]]; then
+  UPDATE_STATE="$(sys_update_state_dir)"
+  CLEANUP_LOCK_ID="cleanup-$$"
+  blocked=0
   [[ -z "${KEEP_DAYS+x}" ]] || warn "KEEP_DAYS is not used here: versions are kept by count, not by age"
   generations_plan system "${NIX_STATE_DIR:-/nix/var/nix}/profiles/system"
   show_plan System
-  SYS_STATE="$PLAN_STATE" SYS_SEEN="$PLAN_SEEN"
+  SYS_STATE="$PLAN_STATE" SYS_SEEN="$PLAN_SEEN" SYS_FAILURE="$PLAN_FAILURE" SYS_WHY="$PLAN_WHY"
+  [[ "$SYS_FAILURE" != invalid ]] || blocked=1
   if [[ "$PLAN_STATE" != none ]]; then
     printf 'This command never removes system versions.\n'
     if [[ "$(uname -s)" == Linux ]] && ! boot_entries_readable; then
+      WARNED=1
       printf 'WARN  Boot entries were not checked: only root can read them, or there are none\n'
     fi
   fi
-  if protect_rollback; then generations_plan home-manager "$(hm_profile)" "${PROTECT_IDS[*]}"
-  else plan_fail "the record of the last sys-update cannot be read" "look at: $(sys_update_state_dir)/last-run"; fi
+  if ROLLBACK_RECORD="$(rollback_record)"; then
+    rollback_id="${ROLLBACK_RECORD##*$'\n'}"
+    # A generation that is already gone does not block later cleanup.
+    if [[ "$rollback_id" =~ ^[0-9]+$ && -L "$(hm_profile)-$rollback_id-link" ]]; then
+      PROTECT_IDS+=("$rollback_id")
+    fi
+    generations_plan home-manager "$(hm_profile)" "${PROTECT_IDS[*]}"
+  else
+    plan_fail "the record of the last sys-update cannot be read" "look at: $UPDATE_STATE/last-run"
+  fi
   show_plan "Home Manager"
   HM_REMOVE=("${PLAN_REMOVE[@]}"); HM_SEEN="$PLAN_SEEN" HM_OK=1
-  [[ "$PLAN_STATE" != fail ]] || HM_OK=0
+  if [[ "$PLAN_STATE" == fail || "$blocked" == 1 ]]; then blocked=1 HM_OK=0; fi
+  if [[ "$MODE" == apply ]]; then
+    if ! have nix-collect-garbage; then
+      FAILED+=("Garbage collection could not run: nix-collect-garbage is unavailable.")
+      blocked=1
+    fi
+    if (( blocked )); then
+      printf 'Generation removal and garbage collection skipped.\n' >&2
+      cleanup_result
+      exit 1
+    fi
+  fi
   printf '\n'
 fi
 if have home-manager; then
@@ -371,52 +446,75 @@ if [[ "$MODE" == "apply" && "$ASSUME_YES" != 1 ]]; then
   printf 'This will %s. Continue? [y/N] ' "$msg"
   read -r ans
   [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted: nothing was changed."; exit 1; }
-  if (( DO_GC )) && ! judge_again; then
-    printf '[cleanup:error] %s\nNothing was changed.\n' "${FAILED[${#FAILED[@]} - 1]}" >&2; exit 1
-  fi
 fi
 
 # Nix catches Ctrl-C and exits 1. Without this the run would go on and delete.
-[[ "$MODE" != apply ]] || trap 'exit 130' INT
+if [[ "$MODE" == apply ]]; then
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+  trap 'exit 131' QUIT
+  trap 'exit 141' PIPE
+  if (( DO_GC )); then
+    if ! judge_again; then cleanup_result; exit 1; fi
+    LOCK_ATTEMPTED=1
+    if ! lock_cleanup; then
+      FAILED+=("Could not obtain the sys-update lock. Wait for any active update to finish, then re-run cleanup.")
+      cleanup_result
+      exit 1
+    fi
+  fi
+fi
 
-# ── SAFE tier ───────────────────────────────────────────────────────────────
+# ── Cache maintenance ───────────────────────────────────────────────────────
 step "Optimise Nix store (hard-link duplicates; non-destructive)"
 if have nix; then
-  run nix store optimise
+  run nix store optimise 9>&-
 else
   warn "nix not on PATH (skip store optimise)"
 fi
 
-step "Prune tool caches (non-destructive)"
+step "Maintain tool caches (may remove cached files)"
 if have mise; then
-  run mise cache prune
+  run mise cache prune 9>&-
 else
   warn "mise not on PATH (skip mise cache)"
 fi
 if have npm; then
-  # 'verify' is non-destructive (integrity + GC of unreferenced); avoids the
-  # heavier 'npm cache clean --force'.
-  run npm cache verify
+  # 'verify' checks integrity and can remove unreferenced cached files.
+  run npm cache verify 9>&-
 fi
 
 # ── Old versions (opt-in) ───────────────────────────────────────────────────
 if [[ $DO_GC == 1 ]]; then
   step "Old versions and unused store files"
-  if [[ "$MODE" == apply ]]; then judge_again || true; fi
+  if [[ "$MODE" == apply ]]; then
+    if ! have nix-collect-garbage; then
+      HM_OK=0 GC_OK=0
+      FAILED+=("Garbage collection could not run: nix-collect-garbage is unavailable.")
+    else
+      judge_again || true
+    fi
+  fi
   if (( HM_OK && ${#HM_REMOVE[@]} )); then
     failed_before=${#FAILED[@]}
     run nix-env --profile "$(hm_profile)" --delete-generations "${HM_REMOVE[@]}"
     if (( ${#FAILED[@]} > failed_before )); then GC_OK=0
     elif [[ "$MODE" == apply ]]; then log "Removed ${#HM_REMOVE[@]} Home Manager versions: ${HM_REMOVE[*]}"; fi
   fi
-  if (( ! GC_OK )); then warn "store files were not collected"
-  elif have nix-collect-garbage; then run nix-collect-garbage
-  else warn "nix-collect-garbage not available (skip GC)"; fi
+  if (( ! GC_OK )); then warn "Garbage collection skipped because a prerequisite check or deletion failed."
+  elif have nix-collect-garbage; then
+    failed_before=${#FAILED[@]}
+    run nix-collect-garbage
+    if (( ${#FAILED[@]} > failed_before )); then
+      warn "Garbage collection did not complete successfully. Some store files may have been removed."
+    fi
+  else warn "Garbage collection could not run: nix-collect-garbage is unavailable."; fi
 fi
 
 [[ "$MODE" == "report" ]] && largest_caches
 
-step "Done"
+step "Cleanup summary"
 FREE_AFTER="$(store_free_kb)"
 if [[ "$MODE" == apply && -n "${FREE_BEFORE:-}" && -n "${FREE_AFTER:-}" ]]; then
   RECLAIMED_KB=$((FREE_AFTER - FREE_BEFORE))
@@ -430,9 +528,4 @@ fi
 if (( DRY_RUN )); then log "Dry run: nothing was changed."
 elif [[ "$MODE" == "report" ]]; then log "Report only. Re-run with --apply (add --gc for old versions); nothing was changed."
 fi
-if (( ${#FAILED[@]} )); then
-  printf '\n[cleanup:error] %d step(s) failed:\n' "${#FAILED[@]}" >&2
-  for f in "${FAILED[@]}"; do printf '  - %s\n' "$f" >&2; done
-  exit 1
-fi
-exit 0
+cleanup_result

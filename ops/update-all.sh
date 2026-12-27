@@ -2136,7 +2136,13 @@ if [[ "$DO_CLEANUP" == 1 && -x "$REPO_ROOT/ops/cleanup.sh" ]]; then
   CLEAN_ARGS=(--apply --yes); [[ "$DO_GC" == 1 ]] && CLEAN_ARGS+=(--gc)
   # The generation this run replaced is the rollback target: cleanup keeps it.
   [[ "$HM_GEN_BEFORE" =~ ^[0-9]+$ ]] && CLEAN_ARGS+=(--protect-hm-generation "$HM_GEN_BEFORE")
-  if run_step "cleanup" bash "$REPO_ROOT/ops/cleanup.sh" "${CLEAN_ARGS[@]}"; then
+  CLEAN_STEP=(run_step cleanup)
+  # Destructive cleanup runs as a direct child with our lock descriptor.
+  # It verifies ownership and rechecks the rollback target under this lock.
+  if [[ "$DO_GC" == 1 ]]; then
+    CLEAN_STEP=(ui_run cleanup exec env "APP_CONFIGS_CLEANUP_UPDATE_RUN_ID=$RUN_ID")
+  fi
+  if "${CLEAN_STEP[@]}" bash "$REPO_ROOT/ops/cleanup.sh" "${CLEAN_ARGS[@]}"; then
     if [[ "$MODE" == "apply" ]]; then
       RECLAIMED="$(grep -oE 'freed [0-9.]+ [KMG]iB' "$UI_LAST_LOG" | tail -1)"
       [[ -n "$RECLAIMED" ]] || ! grep -q 'no measurable space reclaimed' "$UI_LAST_LOG" || RECLAIMED="finished; no measurable space freed"

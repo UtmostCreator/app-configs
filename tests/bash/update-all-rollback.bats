@@ -516,6 +516,14 @@ install_cleanup_stub() {
   cat > "$FAKE/ops/cleanup.sh" <<'STUB'
 #!/usr/bin/env bash
 printf 'cleanup %s\n' "$*" >> "$STUB_LOG"
+if [[ " $* " == *" --gc "* ]]; then
+  read -r owner run_id mode < "$SYS_UPDATE_STATE_DIR/lock.d/owner" || exit 1
+  [[ "$owner" == "$PPID" && "$run_id" == "${APP_CONFIGS_CLEANUP_UPDATE_RUN_ID:-}" ]] || exit 1
+  if [[ "$mode" == flock ]]; then
+    [[ "/proc/$$/fd/9" -ef "$SYS_UPDATE_STATE_DIR/lock" ]] && flock -n 9 || exit 1
+  fi
+  printf 'cleanup lock verified\n' >> "$STUB_LOG"
+fi
 [[ "${STUB_CLEANUP_COLLECTS:-0}" == 1 ]] && rm -rf "$GEN_DIR_TO_COLLECT"
 exit 0
 STUB
@@ -578,6 +586,15 @@ run_with_cleanup() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" 
   run_with_cleanup
   [ "$status" -eq 0 ]
   grep -q '^cleanup --apply --yes --protect-hm-generation 1$' "$STUB_LOG"
+}
+
+@test "sys-update --gc passes its lock to the direct cleanup child" {
+  install_cleanup_stub
+  run_with_cleanup --gc
+  [ "$status" -eq 0 ]
+  grep -qx 'cleanup --apply --yes --gc --protect-hm-generation 1' "$STUB_LOG"
+  grep -qx 'cleanup lock verified' "$STUB_LOG"
+  [ ! -d "$SYS_UPDATE_STATE_DIR/lock.d" ]
 }
 
 @test "S43: no protect flag when the generation number is unknown" {

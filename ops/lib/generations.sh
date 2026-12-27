@@ -5,6 +5,7 @@
 # generations_plan KIND PROFILE  judge one profile. KIND is home-manager or
 #                                system. Sets:
 #   PLAN_STATE   none | ok | low | fail
+#   PLAN_FAILURE invalid | system-not-listed | boot-entry-missing (on fail)
 #   PLAN_WHY     for low and fail: the reason
 #   PLAN_NEXT    for fail: what to do
 #   PLAN_COUNT   how many versions exist
@@ -28,7 +29,9 @@ GENERATIONS_KEEP_EARLIER_VERIFIED=2
 
 keep_file() { printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/app-configs/keep-generations"; }
 
-plan_fail() { PLAN_STATE=fail; PLAN_WHY="$1"; PLAN_NEXT="$2"; PLAN_REMOVE=(); }
+plan_fail() {
+  PLAN_STATE=fail PLAN_FAILURE="${3:-invalid}" PLAN_WHY="$1" PLAN_NEXT="$2" PLAN_REMOVE=()
+}
 # The real path of a folder. `readlink -f` is missing on older macOS.
 real_dir() { (cd -P -- "$1" 2>/dev/null && pwd -P); }
 
@@ -38,13 +41,14 @@ generations_plan() {
   local fix lost dir
   local base="${2##*/}" file link id target current verified_kept=0 earlier=0
   local kind_ word path note row run
+  local boot_failure="" boot_why="" boot_next=""
   local -a ids=() records=()
   local -A at=() why=() word_of=()
   [[ "$kind" == home-manager ]] || list="look at: ls -l ${2%/*}"
   file="$(keep_file)"
   fix="correct that line in $file"
   lost="find out what removed it; if you no longer need it, delete its line in $file"
-  PLAN_STATE=ok PLAN_WHY="" PLAN_NEXT="" PLAN_COUNT=0 PLAN_ROWS=() PLAN_REMOVE=() PLAN_SEEN=""
+  PLAN_STATE=ok PLAN_FAILURE="" PLAN_WHY="" PLAN_NEXT="" PLAN_COUNT=0 PLAN_ROWS=() PLAN_REMOVE=() PLAN_SEEN=""
 
   # 1. The versions that exist.
   link="${profile%/*}"
@@ -107,7 +111,12 @@ generations_plan() {
           row=found; why[$id]="${why[$id]:-$run}"
         done
       done
-      [[ -n "$row" ]] || { plan_fail "the $run system is not in the list of versions" "normal after nixos-rebuild test; restart, or switch to a listed version, then run this again"; return; }
+      if [[ -z "$row" ]]; then
+        boot_why="the $run system is not in the list of versions"
+        if [[ "$run" == booted ]]; then plan_fail "$boot_why" "$list"; return; fi
+        boot_next="normal after nixos-rebuild test; restart, or switch to a listed version, then run this again"
+        boot_failure=system-not-listed
+      fi
     done
   fi
   for id in $protected; do
@@ -144,8 +153,10 @@ generations_plan() {
   # 4. Everything that stays must really be there.
   for id in "${!why[@]}"; do
     [[ -e "${at[$id]}" ]] || { plan_fail "the files of version $id are gone" "do not remove any version; check the store with: nix-store --verify"; return; }
-    if [[ "$kind" == system && "${why[$id]}" =~ ^(current|booted|running|protected|verified)$ ]] && ! boot_entry "$id" "${at[$id]}"; then
-      plan_fail "version $id has no boot entry" "do not restart to test it; look at: sudo ls ${APP_CONFIGS_BOOT_DIR:-/boot}/loader/entries"; return
+    if [[ -z "$boot_failure" && "$kind" == system && "${why[$id]}" =~ ^(current|booted|running|protected|verified)$ ]] && ! boot_entry "$id" "${at[$id]}"; then
+      boot_failure=boot-entry-missing
+      boot_why="version $id has no boot entry"
+      boot_next="do not restart to test it; look at: sudo ls ${APP_CONFIGS_BOOT_DIR:-/boot}/loader/entries"
     fi
   done
 
@@ -161,6 +172,9 @@ generations_plan() {
     else PLAN_ROWS+=("REMOVE"$'\t'"$id"); PLAN_REMOVE+=("$id"); fi
   done
   PLAN_SEEN+="current $current"$'\n'"$(printf '%s\n' "${records[@]}")"$'\n'"${PLAN_REMOVE[*]}"
+  # Invalid input takes precedence. Record the checked plan even for
+  # a system-only exception so cleanup can detect changes on recheck.
+  if [[ -n "$boot_failure" ]]; then plan_fail "$boot_why" "$boot_next" "$boot_failure"; fi
 }
 
 # Newer systemd-boot builders name an entry nixos-HASH.conf, so the version is

@@ -40,6 +40,7 @@ not_called() { run grep -q -- "$1" "$STUB_LOG"; [ "$status" -eq 1 ]; }
 @test "cleanup: --apply --gc and every tool works -> each step runs once, exit 0" {
   clean --apply --yes --gc
   [ "$status" -eq 0 ]
+  [[ "$output" == *"Cleanup completed successfully."* ]]
   [ "$(grep -v '^home-manager generations' "$STUB_LOG")" = "nix store optimise
 mise cache prune
 npm cache verify
@@ -51,10 +52,21 @@ nix-collect-garbage " ]
   clean --apply --yes
   [ "$status" -eq 1 ]
   grep -q '^npm cache verify' "$STUB_LOG"
-  [[ "$output" == *"3 step(s) failed"* ]]
+  [[ "$output" == *"Cleanup failed — 3 steps failed."* ]]
+  [[ "$output" == *"Changes may have been applied. No rollback was attempted."* ]]
   [[ "$output" == *"nix store optimise"* ]]
   [[ "$output" == *"mise cache prune"* ]]
   [[ "$output" == *"npm cache verify"* ]]
+}
+
+@test "cleanup: garbage collection failure may have removed store files" {
+  export FAIL_NIX_COLLECT_GARBAGE=1
+  clean --apply --yes --gc
+  [ "$status" -eq 1 ]
+  grep -qx 'nix-collect-garbage ' "$STUB_LOG"
+  [[ "$output" == *"Garbage collection did not complete successfully. Some store files may have been removed."* ]]
+  [[ "$output" == *"Changes may have been applied. No rollback was attempted."* ]]
+  [[ "$output" != *"Garbage collection skipped"* ]]
 }
 
 @test "uses mise cache prune, never clear" {

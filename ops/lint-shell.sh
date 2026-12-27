@@ -9,7 +9,10 @@
 #    `chezmoi execute-template` and the output is checked the same way;
 #    chezmoi is required (the task fails without it) when any such template
 #    exists.
-# 2. ShellCheck on the curated list below. A missing shellcheck fails the task:
+# 2. ShellCheck on the same .sh files and helpers. The curated list below is
+#    checked at every level. The others are checked for warnings and errors,
+#    without SC2034 and SC2154 (a variable set in one file and read in another),
+#    and as Bash when they have no shebang. A missing shellcheck fails the task:
 #    a lint that silently skips is not a passing lint.
 set -euo pipefail
 
@@ -102,20 +105,34 @@ curated=(
 )
 present=()
 for f in "${curated[@]}"; do [[ -f "$f" ]] && present+=("$f"); done
-if ((${#present[@]})); then
+# Triples: result file, script, how strictly to check it. The curated ones go first.
+jobs=()
+n=0
+for f in ${present[@]+"${present[@]}"}; do jobs+=("$n" "$f" all); n=$((n + 1)); done
+listed=" ${present[*]-} "
+for f in "${files[@]}"; do
+  [[ "$listed" == *" $f "* ]] && continue
+  jobs+=("$n" "$f" warnings); n=$((n + 1))
+done
+if ((n)); then
   # Four files at a time. Each result goes to its own file and is printed in list order.
   sc="$(mktemp -d)"
   trap 'rm -rf "$sc" ${work:+"$work"}' EXIT
   # shellcheck disable=SC2016  # expanded by the inner shell
-  for i in "${!present[@]}"; do printf '%s\0%s\0' "$sc/$i" "${present[$i]}"; done \
-    | xargs -0 -n 2 -P 4 bash -c 'shellcheck -x "$2" >"$1" 2>&1 && : >"$1.ok"' _ || true
+  printf '%s\0' "${jobs[@]}" | xargs -0 -n 3 -P 4 bash -c '
+    opts=(-x)
+    if [[ "$3" == warnings ]]; then
+      opts+=(-S warning -e "SC2034,SC2154")
+      head -n1 "$2" | grep -q "^#!" || opts+=(-s bash)
+    fi
+    shellcheck "${opts[@]}" "$2" >"$0/$1" 2>&1 && : >"$0/$1.ok"' "$sc" || true
   sc_failed=0
-  for i in "${!present[@]}"; do
+  for ((i = 0; i < n; i++)); do
     [[ ! -s "$sc/$i" ]] || cat "$sc/$i"
     [[ -e "$sc/$i.ok" ]] || sc_failed=1   # a check that never ran counts as failed
   done
   failed=$((failed + sc_failed))
-  echo "[lint:shell] shellcheck: ${#present[@]} files"
+  echo "[lint:shell] shellcheck: $n files"
 fi
 
 ((failed == 0))

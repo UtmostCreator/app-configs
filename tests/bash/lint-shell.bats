@@ -62,7 +62,7 @@ SH
     lint
     [ "$status" -ne 0 ]
     [[ "$output" == *"checked -x ops/update-all.sh"*"checked -x ops/install.sh"*"checked -x ops/lint-shell.sh"* ]] || { echo "$output"; return 1; }
-    [[ "$output" == *"shellcheck: 3 files"* ]]
+    [[ "$output" == *"shellcheck: 5 files"* ]]
 }
 
 @test "a ShellCheck that dies without output still fails the run" {
@@ -112,4 +112,25 @@ SH
 @test "mise lint:shell delegates to ops/lint-shell.sh" {
     run grep -A3 '^\[tasks."lint:shell"\]' "$REPO_ROOT/mise.toml"
     [[ "$output" == *"bash ops/lint-shell.sh"* ]]
+}
+
+@test "a script outside the list fails the lint on a ShellCheck warning" {
+    command -v shellcheck >/dev/null || skip "shellcheck required"
+    rm "$STUBS/shellcheck"
+    printf '#!/usr/bin/env bash\ncd /nowhere\n' >"$R/ops/unlisted.sh"
+    lint
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"ops/unlisted.sh"*"SC2164"* ]]
+}
+
+@test "outside the list: no shebang is read as Bash, and variables shared between files pass" {
+    command -v shellcheck >/dev/null || skip "shellcheck required"
+    rm "$STUBS/shellcheck"
+    printf 'SHARED=1\necho "$from_elsewhere"\n' >"$R/ops/fragment.sh"
+    lint
+    [ "$status" -eq 0 ]
+    printf 'cd /nowhere\n' >>"$R/ops/fragment.sh"
+    lint
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"ops/fragment.sh"*"SC2164"* ]]
 }

@@ -44,6 +44,8 @@ On 2026-12-24 all 2,746 Bats tests were read. 2,625 are left. The commits name e
 
 ## Weak spots in the tests
 
+Where such tests came from: [what the commit history says](../../../research/commit-history-review-2026-12-25.md).
+
 - `tests/lib/update-all-fixture.bash`: several stubs answer `exit 0` to a call that they do not know. They should fail and name it.
 - Most rows in `tests/bash-timing-exceptions.tsv` have no limit, so those tests can get slower unnoticed.
 - A few tests still read the source of a script instead of running it, because no better check was found.

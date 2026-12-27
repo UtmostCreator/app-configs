@@ -31,9 +31,15 @@ for arg in "$@"; do
   exit 64
 done
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(CDPATH='' cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || {
+  printf '  [MISS] Could not locate the readiness repository.\n' >&2
+  exit 1
+}
 # shellcheck source=ops/lib/chezmoi-source.sh
-source "$REPO_ROOT/ops/lib/chezmoi-source.sh"
+source "$REPO_ROOT/ops/lib/chezmoi-source.sh" || {
+  printf '  [MISS] Could not load the chezmoi source helper.\n' >&2
+  exit 1
+}
 
 pass=0 warn=0 err=0
 ok()   { printf '  [OK]   %s\n' "$*"; pass=$((pass+1)); }
@@ -53,10 +59,11 @@ for t in nix home-manager chezmoi mise lefthook git jq yq; do
   if have "$t"; then ok "$t present"; else bad "$t missing (run: sys-install)"; fi
 done
 
-HOST_SOURCE="env"
-if [[ -z "${HOST_PROFILE:-}" ]]; then
-  HOST_SOURCE="$(bash "$REPO_ROOT/ops/detect-host.sh" --source 2>/dev/null || echo unknown)"
-  HOST_PROFILE="$(bash "$REPO_ROOT/ops/detect-host.sh" 2>/dev/null || echo unknown)"
+if ! HOST_SOURCE="$(bash "$REPO_ROOT/ops/detect-host.sh" --source)" ||
+   ! HOST_PROFILE="$(bash "$REPO_ROOT/ops/detect-host.sh")" ||
+   [[ -z "$HOST_SOURCE" || -z "$HOST_PROFILE" ]]; then
+  bad "Host profile could not be verified."
+  HOST_PROFILE='' HOST_SOURCE=''
 fi
 
 hdr "Secret scanner (pre-push policy: fail closed)"
@@ -95,8 +102,14 @@ for c in sys-update sys-cleanup sys-install; do
 done
 
 hdr "Git aliases"
-n=$(git config --global --get-regexp '^alias\.' 2>/dev/null | wc -l)
-if [[ "$n" -gt 0 ]]; then ok "$n git aliases active"; else note "no git aliases (run: chezmoi apply)"; fi
+if aliases="$(git config --global --name-only --get-regexp '^alias\.' 2>/dev/null)"; then
+  n=$(wc -l <<<"$aliases")
+  ok "$n git aliases active"
+elif [[ $? == 1 ]]; then
+  note "no git aliases (run: chezmoi apply)"
+else
+  note "Could not read global Git aliases. Inspect: git config --global --name-only --get-regexp '^alias\.'"
+fi
 
 hdr "Git hooks (no-stash guard)"
 if [[ ! -e "$REPO_ROOT/.git" ]]; then note "not a git checkout; no hooks to check"
@@ -125,27 +138,35 @@ fi
 # a restart from activation with no recorded restarts.
 # Skipped without output on macOS, without systemctl, with no user manager
 # (show prints nothing) and when the unit is not installed (LoadState=not-found).
-if [[ "$(uname -s 2>/dev/null)" == Linux ]] && have systemctl; then
+if [[ -n "$HOST_PROFILE" && "$(uname -s 2>/dev/null)" == Linux ]] && have systemctl; then
   cbm_unit=codebase-memory-mcp-ui.service
-  cbm_state="" cbm_restarts=0 cbm_load=""
-  while IFS='=' read -r k v; do
-    case "$k" in
-      ActiveState) cbm_state="$v" ;;
-      NRestarts) cbm_restarts="$v" ;;
-      LoadState) cbm_load="$v" ;;
-    esac
-  done < <(systemctl --user show -p ActiveState,NRestarts,LoadState "$cbm_unit" 2>/dev/null)
-  [[ "$cbm_restarts" =~ ^[0-9]+$ ]] || cbm_restarts=0
-  if [[ -n "$cbm_state" && "$cbm_load" != not-found ]]; then
+  cbm_state="" cbm_restarts="" cbm_load=""
+  if cbm_properties="$(systemctl --user show -p ActiveState,NRestarts,LoadState "$cbm_unit" 2>/dev/null)"; then
+    while IFS='=' read -r k v; do
+      case "$k" in
+        ActiveState) cbm_state="$v" ;;
+        NRestarts) cbm_restarts="$v" ;;
+        LoadState) cbm_load="$v" ;;
+      esac
+    done <<<"$cbm_properties"
+    if [[ -z "$cbm_state" && "$cbm_load" != not-found ]]; then
+      note "Could not verify $cbm_unit. Inspect: systemctl --user status $cbm_unit"
+    fi
+  elif [[ -n "$cbm_properties" ]] || systemctl --user show -p Version >/dev/null 2>&1; then
+    note "Could not verify $cbm_unit. Inspect: systemctl --user status $cbm_unit"
+  fi
+  if [[ "$cbm_load" != not-found && -n "$cbm_state" ]]; then
     hdr "Codebase Memory MCP UI (systemd user unit)"
     if [[ "$cbm_state" == active ]]; then ok "$cbm_unit active"
     elif [[ "$cbm_state" == failed ]]; then
       note "$cbm_unit failed (see: journalctl --user -u codebase-memory-mcp-ui)"
-    elif [[ "$cbm_state" == activating && "$cbm_restarts" -gt 0 ]]; then
+    elif [[ "$cbm_state" == activating && "$cbm_restarts" =~ ^[1-9][0-9]*$ ]]; then
       note "$cbm_unit is starting after $cbm_restarts restarts. Inspect logs: journalctl --user -u $cbm_unit"
-    elif [[ "$cbm_state" == activating ]]; then
+    elif [[ "$cbm_state" == activating && "$cbm_restarts" == 0 ]]; then
       # First start, no restart yet: not a problem and nothing to run.
       printf '  [INFO] %s is starting (activating, no restarts yet)\n' "$cbm_unit"
+    elif [[ "$cbm_state" == activating ]]; then
+      note "$cbm_unit is starting; restart count unavailable. Inspect: systemctl --user status $cbm_unit"
     else
       note "$cbm_unit $cbm_state (run: systemctl --user start codebase-memory-mcp-ui)"
     fi
@@ -153,24 +174,34 @@ if [[ "$(uname -s 2>/dev/null)" == Linux ]] && have systemctl; then
 fi
 
 system_todo=0
-if is_nixos; then
+if [[ -n "$HOST_PROFILE" ]] && is_nixos; then
   hdr "NixOS system layer (live state)"
   # Check the LIVE, activated system — authoritative regardless of which file
   # the settings live in (configuration.nix vs an imported module like
   # /etc/nixos/app-configs-extra.nix written by sys-setup).
-  cur_user="${USER:-$(id -un)}"
-  cur_shell="$({ getent passwd "$cur_user" 2>/dev/null || true; } | cut -d: -f7)"
-  cur_shell="${cur_shell:-${SHELL:-unknown}}"
-  if [[ "$cur_shell" == *fish* ]]; then ok "login shell is fish ($cur_shell)"
+  cur_user="$(id -un 2>/dev/null)" || cur_user=''
+  if [[ -z "$cur_user" ]] ||
+     ! cur_shell="$(getent passwd "$cur_user" 2>/dev/null | cut -s -d: -f7)" ||
+     [[ "$cur_shell" != /* || "$cur_shell" == *$'\n'* ]]; then
+    note "Could not verify the configured login shell."
+  elif [[ "${cur_shell##*/}" == fish ]]; then ok "login shell is fish ($cur_shell)"
   else note "login shell is $cur_shell, not fish. Inspect: sys-setup"; system_todo=1; fi
 
   # Report direct trust only. Entries prefixed with @ refer to groups.
-  if nix show-config 2>/dev/null | awk -v user="$cur_user" '
-    $1 == "trusted-users" && $2 == "=" {
-      for (i = 3; i <= NF; i++) if (($i "") == (user "")) matched = 1
-    }
-    END { exit !matched }
-  '; then
+  trust_status=(1 1)
+  if [[ -n "$cur_user" ]]; then
+    nix show-config 2>/dev/null | awk -v user="$cur_user" '
+      $1 == "trusted-users" && $2 == "=" {
+        seen = 1
+        for (i = 3; i <= NF; i++) if (($i "") == (user "")) matched = 1
+      }
+      END { exit (seen ? !matched : 2) }
+    '
+    trust_status=("${PIPESTATUS[@]}")
+  fi
+  if (( trust_status[0] != 0 || trust_status[1] > 1 )); then
+    printf '  [INFO] Could not verify direct Nix trust.\n'
+  elif (( trust_status[1] == 0 )); then
     printf '  [INFO] Your user is explicitly listed in Nix trusted-users, granting root-equivalent privileges.\n'
     printf '         If sys-setup configured it, review removal: TRUST_USER=0 sys-setup\n'
     printf '         If appropriate, apply: sudo TRUST_USER=0 sys-setup --apply\n'

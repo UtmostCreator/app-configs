@@ -11,7 +11,7 @@ setup() {
     SCRIPT="$REPO_ROOT/ops/readiness.sh"
     export HOME="$BATS_TEST_TMPDIR/home"; mkdir -p "$HOME"
     S="$BATS_TEST_TMPDIR/bin"; mkdir -p "$S"
-    for t in bash awk cat grep sed head cut wc dirname uname git tr; do
+    for t in bash awk cat grep sed head cut wc dirname id uname git tr; do
         ln -s "$(command -v "$t")" "$S/$t"
     done
     unset APP_CONFIGS_ALLOW_MISSING_SCANNER
@@ -116,6 +116,17 @@ STUB
     [[ "$output" != *"[TODO] codebase-memory-mcp-ui"* ]]
     [[ "$output" != *"systemctl --user start"* ]]
     [[ "$output" != *"restart-looping"* ]]
+}
+
+@test "readiness cbm ui unit: missing or malformed restart counts are unknown" {
+    local count
+    for count in '' broken; do
+        cbm_stub activating "$count"
+        PATH="$S" run bash "$SCRIPT"
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"[TODO] codebase-memory-mcp-ui.service is starting; restart count unavailable."* ]] || return 1
+        [[ "$output" != *"no restarts yet"* ]] || return 1
+    done
 }
 
 @test "readiness cbm ui unit: inactive is a TODO with the start command" {
@@ -269,6 +280,71 @@ verdict_env() {
     [[ "$output" == *" · TODO: 0 · Failed: 0"* ]]
 }
 
+@test "readiness verdict: invalid host overrides and invalid host files fail without a fallback" {
+    verdict_env
+    printf '6.18.33\n' >"$BATS_TEST_TMPDIR/osrelease"
+    printf 'bad-profile\n' >"$BATS_TEST_TMPDIR/host"
+    export DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" \
+        DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/no-proc-version" \
+        DETECT_HOST_WSL_INTEROP="$BATS_TEST_TMPDIR/no-interop" \
+        DETECT_HOST_WSL_RUN="$BATS_TEST_TMPDIR/no-wsl" \
+        APP_CONFIGS_HOST_FILE="$BATS_TEST_TMPDIR/host"
+    local profile detail
+    for profile in bad-profile ''; do
+        detail="invalid host file"
+        [[ -z "$profile" ]] || detail="unsupported HOST_PROFILE: bad-profile"
+        HOST_PROFILE="$profile" READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"detect-host: $detail"* && "$output" == *"[MISS] Host profile could not be verified."* ]] || return 1
+        [[ "$output" != *"NixOS system layer"* && "$output" != *"ALL SET"* ]] || return 1
+    done
+    HOST_PROFILE=linux-cli READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"ALL SET"* ]]
+}
+
+@test "readiness verdict: failed login lookup and fish-backup cannot pass as fish" {
+    verdict_env
+    rm "$S/id"
+    printf '#!/bin/sh\necho alice\n' >"$S/id"
+    chmod +x "$S/id"
+    printf '#!/bin/sh\nprintf "Europe/London\\n"\n' >"$W/ops/detect-timezone.sh"
+    timer_stub nix-gc.timer
+    printf '#!/bin/sh\nexit 2\n' >"$S/getent"
+    chmod +x "$S/getent"
+    SHELL=/usr/bin/fish READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"[TODO] Could not verify the configured login shell."* ]]
+    [[ "$output" != *"ALL SET"* && "$output" != *"sudo sys-setup --apply"* ]]
+    printf '#!/bin/sh\n[ "$2" = alice ] || exit 2\necho alice:x:1000:1000::/home/alice:/usr/bin/fish-backup\n' >"$S/getent"
+    USER=other SHELL=/usr/bin/fish READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"[TODO] login shell is /usr/bin/fish-backup, not fish."* ]]
+    [[ "$output" != *"ALL SET"* ]]
+}
+
+@test "readiness verdict: a failed CBM query cannot pass using partial output" {
+    verdict_env
+    printf '#!/bin/sh\nif [ "$3" = "-p" ] && [ "$4" = Version ]; then exit 0; fi\nif [ "${EMPTY_CBM:-0}" = 0 ]; then printf "ActiveState=active\\n"; fi\nexit 1\n' >"$S/systemctl"
+    chmod +x "$S/systemctl"
+    local empty
+    for empty in 0 1; do
+        EMPTY_CBM="$empty" READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
+        [ "$status" -eq 3 ]
+        [[ "$output" == *"[TODO] Could not verify codebase-memory-mcp-ui.service."* ]] || return 1
+        [[ "$output" != *"codebase-memory-mcp-ui.service active"* && "$output" != *"ALL SET"* ]] || return 1
+    done
+}
+
+@test "readiness verdict: an unreadable Git config suggests inspection before applying" {
+    verdict_env
+    printf '[invalid config\n' >"$HOME/.gitconfig"
+    READINESS_ASSUME_NIXOS=0 PATH="$S" run bash "$SCRIPT"
+    [ "$status" -eq 3 ]
+    [[ "$output" == *"[TODO] Could not read global Git aliases. Inspect: git config"* ]]
+    [[ "$output" != *"chezmoi apply"* ]]
+}
+
 @test "readiness verdict: a MISS still wins over TODOs with exit 1 (T-0035)" {
     verdict_env "echo 'TODO: systemd is off'"
     rm "$S/jq"
@@ -321,10 +397,13 @@ timer_stub() {
 
 @test "readiness: Nix trusted-users reports alice as a direct username only" {
     verdict_env
+    rm "$S/id"
+    printf '#!/bin/sh\necho alice\n' >"$S/id"
+    chmod +x "$S/id"
     local nix_config
     local message="[INFO] Your user is explicitly listed in Nix trusted-users, granting root-equivalent privileges."
     for nix_config in 'trusted-users = root alice-ci' 'trusted-users = root @alice' \
-        'untrusted-users = root alice' 'trusted-users = root alice'; do
+        'trusted-users = root malice' 'untrusted-users = root alice' 'trusted-users = root alice'; do
         printf '#!/bin/sh\necho "%s"\n' "$nix_config" >"$S/nix"
         USER=alice READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
         [ "$status" -eq 2 ]
@@ -334,6 +413,11 @@ timer_stub() {
             [[ "$output" != *"$message"* && "$output" != *"TRUST_USER=0"* ]] || return 1
         fi
     done
+    printf '#!/bin/sh\necho "trusted-users = root alice"\nexit 1\n' >"$S/nix"
+    READINESS_ASSUME_NIXOS=1 PATH="$S" run bash "$SCRIPT"
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"[INFO] Could not verify direct Nix trust."* ]]
+    [[ "$output" != *"$message"* ]]
 }
 
 @test "readiness timers: an active optimise timer is not reported as an active clean-up timer" {

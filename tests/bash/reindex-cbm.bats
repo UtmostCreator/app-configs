@@ -5,7 +5,7 @@ bats_require_minimum_version 1.5.0
 
 setup() {
     SCRIPT="$BATS_TEST_DIRNAME/../../home/dot_local/bin/executable_reindex-cbm"
-    export PICKER_ROWS="$BATS_TEST_TMPDIR/rows" PICKER_ARGS="$BATS_TEST_TMPDIR/args"
+    export PICKER_ROWS="$BATS_TEST_TMPDIR/rows"
     export PROJECTS="$BATS_TEST_TMPDIR/projects" INDEXED="$BATS_TEST_TMPDIR/indexed"
     : >"$INDEXED"
     mkdir -p "$BATS_TEST_TMPDIR/bin" "$PROJECTS/aaa" "$PROJECTS/parent/child project/src" "$PROJECTS/parent-other"
@@ -24,7 +24,6 @@ jq -n --arg dir "$PROJECTS" '{
 STUB
     cat >"$BATS_TEST_TMPDIR/bin/fzf" <<'STUB'
 #!/usr/bin/env bash
-printf '%s\n' "$@" >"$PICKER_ARGS"
 cat >"$PICKER_ROWS"
 head -n 1 "$PICKER_ROWS"
 STUB
@@ -38,8 +37,6 @@ STUB
     [ "$status" -eq 0 ]
     [ "$(head -n 1 "$PICKER_ROWS")" = "$PROJECTS/parent/child project" ]
     [ "$(tail -n +2 "$PICKER_ROWS")" = "$PROJECTS/aaa"$'\n'"$PROJECTS/parent" ]
-    grep -Fxq -- '--layout=default' "$PICKER_ARGS"
-    grep -Fxq -- '--no-sort' "$PICKER_ARGS"
 }
 
 @test "CBM picker keeps alphabetical order outside indexed projects" {

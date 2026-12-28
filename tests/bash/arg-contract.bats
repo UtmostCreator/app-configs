@@ -212,6 +212,61 @@ stale_probe() {
     [ -z "$stale" ] || { echo "fixed, remove from the allowlist:$stale"; return 1; }
 }
 
+# The four check scripts once ran everything for `--help` or a typo. Their
+# siblings are recorders here: running one is as wrong as calling a mutator.
+@test "readiness, doctor, ci and detect-host: -h and --help exit 0, an unknown flag 64 or 2, nothing runs" {
+    sandbox_init "$BATS_TEST_TMPDIR/sb"
+    local copy="$BATS_TEST_TMPDIR/repo" s a; repo_copy "$copy"
+    for s in validate-config lint-shell run-bats detect-timezone wsl-check; do
+        printf 'echo "%s $*" >>"%s"\n' "$s" "$SB_CALLS" >"$copy/ops/$s.sh"
+    done
+    for s in mise git; do
+        printf '#!/bin/sh\necho "%s $*" >>"%s"\nexit 1\n' "$s" "$SB_CALLS" >"$SB_STUBS/$s"
+        chmod +x "$SB_STUBS/$s"
+    done
+    for s in readiness doctor ci detect-host; do
+        for a in --help -h --bogus; do
+            probe "$copy" "ops/$s.sh" "$a" || true # the status is checked below
+            [ -z "$PROBE_CALLS" ] || { echo "$s $a ran: $PROBE_CALLS"; return 1; }
+            if [ "$a" = --bogus ]; then
+                [ "$PROBE_STATUS" -eq 2 ] || [ "$PROBE_STATUS" -eq 64 ] || { echo "$s $a: status $PROBE_STATUS"; return 1; }
+            else
+                [ "$PROBE_STATUS" -eq 0 ] || { echo "$s $a: status $PROBE_STATUS"; return 1; }
+                [[ "$PROBE_OUT" == *"Usage"* ]] || { echo "$s $a: no usage"; return 1; }
+            fi
+        done
+    done
+}
+
+@test "readiness: an unset USER on NixOS -> the login shell is still looked up, no 'unbound variable'" {
+    sandbox_init "$BATS_TEST_TMPDIR/sb"
+    local copy="$BATS_TEST_TMPDIR/repo" s; repo_copy "$copy"
+    for s in validate-config lint-shell run-bats detect-timezone wsl-check; do : >"$copy/ops/$s.sh"; done
+    printf '#!/bin/sh\n[ "$*" = "passwd %s" ] && echo "x:x:1000:1000::/home/x:/run/current-system/sw/bin/fish"\n' "$(id -un)" >"$SB_STUBS/getent"
+    chmod +x "$SB_STUBS/getent"
+    run env -u USER HOME="$SB_HOME" HOST_PROFILE=linux-cli READINESS_ASSUME_NIXOS=1 PATH="$SB_STUBS:$SB_PATH" bash "$copy/ops/readiness.sh"
+    [[ "$output" == *"[OK]   login shell is fish (/run/current-system/sw/bin/fish)"* ]]
+    [[ "$output" == *"== Summary =="* ]]
+    [[ "$output" != *"unbound variable"* ]]
+}
+
+@test "detect-host: a copy without ops/lib -> --wsl-version, --host-file and --source still work" {
+    local alone="$BATS_TEST_TMPDIR/detect-host.sh"; cp "$REPO_ROOT/ops/detect-host.sh" "$alone"
+    printf '6.6.87.2-microsoft-standard-WSL2\n' >"$BATS_TEST_TMPDIR/osrelease"
+    run env DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/none" \
+        OSTYPE=linux-gnu bash "$alone" --wsl-version
+    [ "$status" -eq 0 ]
+    [ "$output" = 2 ]
+    run env APP_CONFIGS_HOST_FILE="$BATS_TEST_TMPDIR/hf" bash "$alone" --host-file
+    [ "$status" -eq 0 ]
+    [ "$output" = "$BATS_TEST_TMPDIR/hf" ]
+    run env HOST_PROFILE=linux-cli bash "$alone" --source
+    [ "$status" -eq 0 ]
+    [ "$output" = env ]
+    run bash "$alone" --host-file extra
+    [ "$status" -eq 2 ]
+}
+
 # -- Seeded violations: the check must notice each of these ------------------
 
 @test "seeded: a script that ignores --help and runs a mutating tool is caught" {

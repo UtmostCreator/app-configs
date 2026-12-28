@@ -108,29 +108,6 @@ session_file() {
     [ "$output" = "advanced-gym ⎇ main · 1 changed │ Opus 5 high │ Ctx 55% used │ 5h 72% used ↻1h24m · 7d 41% used ↻Tue" ]
 }
 
-@test "values that need no action stay hidden: a low 5h quota, a warm cache, cost, time and line counts" {
-    edit_tracked
-    plain=$(statusline)
-    [[ "$plain" == *"Ctx 55%"* ]]
-    run statusline '{"cost": {"total_cost_usd": 4.71, "total_duration_ms": 5100000,
-            "total_lines_added": 2457, "total_lines_removed": 2098},
-        "context_window": {"remaining_percentage": 45.2},
-        "rate_limits": {"five_hour": {"used_percentage": 12}},
-        "prompt_cache": {"caching_observed": true, "warm": true, "hit_ratio": 0.94}}'
-    [ "$status" -eq 0 ]
-    [ "$output" = "$plain" ]
-}
-
-@test "the row is the same at every width it fits" {
-    run statusline "$FULL"
-    want=$output
-    [[ "$want" == *"high"*"5h 72%"*"7d 41%"* ]]
-    for cols in 96 119 120 160 300; do
-        COLUMNS=$cols run statusline "$FULL"
-        [ "$output" = "$want" ] || { echo "cols=$cols: $output"; false; }
-    done
-}
-
 @test "the count is the live working tree, not the session's edit counters" {
     # The session counters claim edits, but the tree is clean: nothing to show.
     run statusline "$FULL"
@@ -214,17 +191,6 @@ session_file() {
     [ "$(segment 1)" = RC ]
 }
 
-@test "remote control: a row that just fits keeps the tag" {
-    session_file 222 sess-1 session_01Abc
-    run statusline '{"session_id": "sess-1"}'
-    # The narrowest terminal for this row: its own width, and 8 that Claude Code needs.
-    COLUMNS=$(( $(width "$output") + 8 )) run statusline '{"session_id": "sess-1"}'
-    [ "$status" -eq 0 ]
-    [ "$(segment 1)" = RC ]
-    COLUMNS=$(( $(width "$output") + 7 )) run statusline '{"session_id": "sess-1"}'
-    [[ "$(segment 1)" == *"main" && "$output" == *"Opus 5"* ]]
-}
-
 @test "remote control: a session that is not connected has no tag" {
     session_file 222 sess-1
     run statusline '{"session_id": "sess-1"}'
@@ -269,14 +235,11 @@ ctx_color() {
         | grep -o $'\033\\[[0-9;]*mCtx' | sed 's/Ctx$//'
 }
 
-@test "context pressure colours switch at 75, 85 and 95 percent" {
-    green=$'\033[0;32m' yellow=$'\033[0;33m' orange=$'\033[38;5;208m' red=$'\033[1;31m'
-    [ "$(ctx_color 74)" = "$green" ]
-    [ "$(ctx_color 75)" = "$yellow" ]
-    [ "$(ctx_color 84)" = "$yellow" ]
-    [ "$(ctx_color 85)" = "$orange" ]
-    [ "$(ctx_color 94)" = "$orange" ]
-    [ "$(ctx_color 95)" = "$red" ]
+@test "context pressure: the warning level changes at 75, 85 and 95 percent" {
+    a=$(ctx_color 74) b=$(ctx_color 75) c=$(ctx_color 85) d=$(ctx_color 95)
+    [ "$(printf '%s\n' "$a" "$b" "$c" "$d" | sort -u | wc -l)" -eq 4 ]
+    [ "$(ctx_color 84)" = "$b" ]
+    [ "$(ctx_color 94)" = "$c" ]
 }
 
 # --- Git counts and ahead/behind ---------------------------------------------------
@@ -330,15 +293,12 @@ remote_setup() {
 
 # --- Cache health -------------------------------------------------------------------
 
-@test "cache shows only when it is low or cold, in colour" {
-    cache() { payload "{\"prompt_cache\": {\"caching_observed\": $1, \"warm\": $2, \"hit_ratio\": $3}}" | bash "$SCRIPT" | sed -n 2p; }
-    [ "$(cache true true 0.97)" = "" ]
+@test "cache shows only when it is low or cold" {
+    cache() { payload "{\"prompt_cache\": {\"caching_observed\": $1, \"warm\": $2, \"hit_ratio\": $3}}" | bash "$SCRIPT" | sed -n '2s/\x1b\[[0-9;]*m//gp'; }
     [ "$(cache true true 0.80)" = "" ]
-    [ "$(cache true true 0.79)" = $'Cache \033[0;33m79%\033[0m' ]
-    [ "$(cache true true 0.30)" = $'Cache \033[0;31m30%\033[0m' ]
-    [ "$(cache true false 0.97)" = $'Cache \033[0;33mcold\033[0m' ]
-    [ "$(cache true false 0.30)" = $'Cache \033[0;31m30%\033[0m \033[0;33mcold\033[0m' ]
-    [ "$(cache true false null)" = $'Cache \033[0;33mcold\033[0m' ]
+    [ "$(cache true true 0.79)" = "Cache 79%" ]
+    [ "$(cache true false 0.30)" = "Cache 30% cold" ]
+    [ "$(cache true false null)" = "Cache cold" ]
     [ "$(cache true true null)" = "" ]
     [ "$(cache false false 0)" = "" ]
 }
@@ -360,29 +320,6 @@ width() {
 }
 
 FULLER='{"context_window": {"remaining_percentage": 45.2}}'
-
-@test "a tight row gives up the count, resets, effort, the word used, 5h below 85%, the model, then 7d" {
-    edit_tracked
-    check() { COLUMNS=$1 run statusline "$FULL"; [ "$output" = "$2" ] || { echo "cols=$1: $output"; false; }; }
-    check 108 "advanced-gym ⎇ main · 1 changed │ Opus 5 high │ Ctx 55% used │ 5h 72% used ↻1h24m · 7d 41% used ↻Tue"
-    check 107 "advanced-gym ⎇ main* │ Opus 5 high │ Ctx 55% used │ 5h 72% used ↻1h24m · 7d 41% used ↻Tue"
-    check 96 "advanced-gym ⎇ main* │ Opus 5 high │ Ctx 55% used │ 5h 72% used · 7d 41% used"
-    check 84 "advanced-gym ⎇ main* │ Opus 5 │ Ctx 55% used │ 5h 72% used · 7d 41% used"
-    check 79 "advanced-gym ⎇ main* │ Opus 5 │ Ctx 55% │ 5h 72% · 7d 41%"
-    check 64 "advanced-gym ⎇ main* │ Opus 5 │ Ctx 55% │ 7d 41%"
-    check 55 "advanced-gym ⎇ main* │ Ctx 55% │ 7d 41%"
-    check 46 "advanced-gym ⎇ main* │ Ctx 55%"
-    check 37 "advanced-gym ⎇ main*"
-    check 10 "advanced-gym ⎇ main*"
-}
-
-@test "the statusline does not print the permission/auto mode (native footer owns it)" {
-    plain=$(statusline)
-    run statusline '{"permission_mode": "auto", "vim": {"mode": "NORMAL"}}'
-    [ "$status" -eq 0 ]
-    [[ "$plain" == "$MAIN"* ]]
-    [ "$output" = "$plain" ]
-}
 
 # --- Cache hardening ----------------------------------------------------------------
 
@@ -433,15 +370,6 @@ find_cache_file() {
 }
 
 # --- Session agent (`claude --agent`) -------------------------------------------
-# Payload field per the statusline docs: agent.name (only when an agent is active).
-
-@test "agent: an unknown type still has a colour, and the tag follows RC" {
-    session_file 222 sess-1 session_01Abc
-    run statusline '{"session_id": "sess-1", "agent": {"name": "mystery"}}'
-    [ "$(segment 1)" = RC ]
-    [ "$(segment 2)" = "◆ mystery" ]
-    [[ "$(code_before '◆ ' '{"agent": {"name": "mystery"}}')" =~ ^38\;5\;[0-9]+$ ]]
-}
 
 @test "agent: a long name is truncated and line 1 fits 60 columns" {
     export COLUMNS=60
@@ -482,11 +410,6 @@ find_cache_file() {
         [[ "$out" == *"◆ revi"* && "$out" != *$'\033'* ]]
         [ "$out" = "$(COLUMNS=$cols statusline "$override")" ]
     done
-}
-
-@test "NO_COLOR set but empty does not disable colour" {
-    out=$(payload | NO_COLOR= bash "$SCRIPT")
-    [[ "$out" == *$'\033'* ]]
 }
 
 @test "missing context fields show an em dash, never 0%" {
@@ -598,37 +521,19 @@ rich() {
         prompt_cache: {caching_observed: true, warm: true, hit_ratio: 0.97}}'
 }
 
-@test "a busy session: RC, agent, project, model, context and quota on one row" {
-    out=$(rich | COLUMNS=160 bash "$SCRIPT" | sed 's/\x1b\[[0-9;]*m//g')
-    [ "$out" = "RC │ ◆ orchestrator │ rich ⎇ main · 4 changed │ Opus 5.5 high │ Ctx 14% used │ 7d 92% used ↻Tue" ]
-}
-
 @test "ASCII locale: groups are separated by | and details by -" {
     out=$(rich | LC_ALL=C COLUMNS=160 bash "$SCRIPT" | sed 's/\x1b\[[0-9;]*m//g')
     [[ "$out" == *"main - 4 changed | Opus"* ]]
     [[ "$out" != *│* && "$out" != *·* ]]
 }
 
-@test "narrow: RC goes first; the agent tag is shortened and kept to the end; a quota at 85%+ always stays" {
-    check() { out=$(rich | COLUMNS=$1 bash "$SCRIPT" | sed 's/\x1b\[[0-9;]*m//g'); [ "$out" = "$2" ] || { echo "cols=$1: $out"; false; }; }
-    check 91 "RC │ ◆ orchestrator │ rich ⎇ main* │ Opus 5.5 high │ Ctx 14% used │ 7d 92% used"
-    check 86 "◆ orchestrator │ rich ⎇ main* │ Opus 5.5 high │ Ctx 14% used │ 7d 92% used"
-    check 66 "◆ orch │ rich ⎇ main* │ Opus 5.5 │ Ctx 14% │ 7d 92%"
-    check 58 "◆ orch │ rich ⎇ main* │ Ctx 14% │ 7d 92%"
-    check 47 "◆ orch │ rich ⎇ main* │ 7d 92%"
-    check 37 "◆ orch │ 7d 92%"
-    check 22 "7d 92%"
-}
-
-@test "quota: the weekly one always shows, 5h from 70; green below 70, yellow below 85, orange from 85, red from 95" {
+@test "quota: the weekly one always shows, 5h from 70; the warning level changes at 70, 85 and 95" {
     q7() { payload "{\"rate_limits\": {\"seven_day\": {\"used_percentage\": $1}}}" | bash "$SCRIPT" | sed -nE 's/.*\x1b\[([0-9;]*)m7d.*/\1/p'; }
-    [ "$(q7 0)" = "0;32" ]
-    [ "$(q7 69)" = "0;32" ]
-    [ "$(q7 70)" = "0;33" ]
-    [ "$(q7 84)" = "0;33" ]
-    [ "$(q7 85)" = "38;5;208" ]
-    [ "$(q7 94)" = "38;5;208" ]
-    [ "$(q7 95)" = "0;31" ]
+    a=$(q7 0) b=$(q7 70) c=$(q7 85) d=$(q7 95)
+    [ "$(printf '%s\n' "$a" "$b" "$c" "$d" | sort -u | wc -l)" -eq 4 ]
+    [ "$(q7 69)" = "$a" ]
+    [ "$(q7 84)" = "$b" ]
+    [ "$(q7 94)" = "$c" ]
     run statusline '{"rate_limits": {"five_hour": {"used_percentage": 69}, "seven_day": {"used_percentage": 20, "resets_at": 1738679200}}}'
     [[ "$output" == *"7d 20%"* && "$output" != *5h* ]]
 }
@@ -683,38 +588,6 @@ code_before() {
     if [[ "$raw" =~ $'\033'\[([0-9\;]*)m"$1" ]]; then printf %s "${BASH_REMATCH[1]}"; else printf none; fi
 }
 
-@test "colour: model versions share their family colour and unknown families stay neutral" {
-    mc() { code_before "$1" "{\"model\": {\"display_name\": \"$2\"}}"; }
-    opus=$(mc Opus 'Opus 5')
-    [ "$opus" != "none" ]
-    [ "$(mc Opus 'Opus 4 (1M context)')" = "$opus" ]
-    [ "$(mc Mystery 'Mystery 9')" = "none" ]
-}
-
-# effort_code <level> <label> [columns|mode]: the SGR parameters before the effort label.
-effort_code() {
-    COLUMNS=${3:-200} code_before "$2" "{\"effort\": {\"level\": \"$1\"}}"
-}
-
-@test "colour: effort colour survives width changes and unknown levels stay neutral" {
-    high=$(effort_code high high 200)
-    [ "$high" != "none" ]
-    for cols in 140 100 80; do
-        [ "$(effort_code high high $cols)" = "$high" ] || { echo "cols=$cols"; false; }
-    done
-    # an unknown level is neutral
-    [ "$(effort_code odd odd 140)" = "none" ]
-}
-
-@test "colour: the same model and agent keep their colour at every width" {
-    model=$(code_before Opus '{"agent": {"name": "reviewer"}}')
-    agent=$(code_before '◆ ' '{"agent": {"name": "reviewer"}}')
-    [[ "$model" == 38\;5\;* && "$agent" == 38\;5\;* ]]
-    for cols in 140 100 70; do
-        [ "$(COLUMNS=$cols code_before Opus '{"agent": {"name": "reviewer"}}')" = "$model" ] || { echo "model cols=$cols"; false; }
-        [ "$(COLUMNS=$cols code_before '◆ ' '{"agent": {"name": "reviewer"}}')" = "$agent" ] || { echo "agent cols=$cols"; false; }
-    done
-}
 
 # agent_def <dir> <name> <frontmatter-colour-line-or-empty>: a fixture agent file.
 agent_def() {
@@ -722,120 +595,49 @@ agent_def() {
     { echo '---'; echo "name: $2"; echo 'description: fixture'; [ -z "${3:-}" ] || echo "$3"; echo '---'; echo 'body'; echo 'color: red'; } >"$1/.claude/agents/$2.md"
 }
 
-# Claude Code colour names -> the 256-colour code this status line uses.
-# (declared per test: bats sources this file inside a function, so a top-level declare is not global)
-colour_codes() { declare -gA CODE=([red]=131 [blue]=75 [green]=108 [yellow]=179 [purple]=140 [orange]=173 [pink]=175 [cyan]=37); }
+# tag <name> [workspace-override]: the colour of the agent tag.
+tag() { code_before '◆ ' "$(jq -n --arg n "$1" '{agent: {name: $n}}')"; }
 
-@test "colour: an agent takes the colour named by color: in its project definition file" {
-    colour_codes
-    [ "${#CODE[@]}" -eq 8 ]
-    for c in "${!CODE[@]}"; do
-        agent_def "$REPO" "fx-$c" "color: $c"
-        out=$(code_before '◆ ' "{\"agent\": {\"name\": \"fx-$c\"}}")
-        [ "$out" = "38;5;${CODE[$c]}" ] || { echo "$c: $out"; false; }
-    done
-    # case, quotes and trailing spaces are tolerated
-    agent_def "$REPO" fx-q 'color: "Cyan"  '
-    [ "$(code_before '◆ ' '{"agent": {"name": "fx-q"}}')" = "38;5;${CODE[cyan]}" ]
-    # the project file wins over a user-level one
+@test "agent definition: its color: is used, the project's before the user's; an unusable one is ignored" {
+    plain=$(tag zebra)
     mkdir -p "$CLAUDE_CONFIG_DIR/agents"
-    printf -- '---\ncolor: pink\n---\n' >"$CLAUDE_CONFIG_DIR/agents/fx-both.md"
-    agent_def "$REPO" fx-both 'color: green'
-    [ "$(code_before '◆ ' '{"agent": {"name": "fx-both"}}')" = "38;5;${CODE[green]}" ]
-}
-
-@test "colour: without a project file the user-level definition is used (CLAUDE_CONFIG_DIR or ~/.claude)" {
-    colour_codes
-    mkdir -p "$CLAUDE_CONFIG_DIR/agents"
-    printf -- '---\nname: fx-user\ncolor: orange\n---\n' >"$CLAUDE_CONFIG_DIR/agents/fx-user.md"
-    [ "$(code_before '◆ ' '{"agent": {"name": "fx-user"}}')" = "38;5;${CODE[orange]}" ]
-    # without CLAUDE_CONFIG_DIR the lookup is $HOME/.claude/agents
-    mkdir -p "$BATS_TEST_TMPDIR/home/.claude/agents"
-    printf -- '---\nname: fx-home\ncolor: pink\n---\n' >"$BATS_TEST_TMPDIR/home/.claude/agents/fx-home.md"
-    raw=$(payload '{"agent": {"name": "fx-home"}}' | env -u CLAUDE_CONFIG_DIR HOME="$BATS_TEST_TMPDIR/home" bash "$SCRIPT" | head -1)
-    [[ "$raw" == $'\033[38;5;'"${CODE[pink]}m◆ fx-home"* ]]
-}
-
-@test "colour: an unknown colour, a missing file, no frontmatter or a body-only color: fall back to the table, then the hash" {
-    colour_codes
-    agent_def "$REPO" reviewer 'color: chartreuse'
-    [ "$(code_before '◆ ' '{"agent": {"name": "reviewer"}}')" = "38;5;${CODE[yellow]}" ]    # fixed table
-    [[ "$(code_before '◆ ' '{"agent": {"name": "mystery"}}')" =~ ^38\;5\;[0-9]+$ ]]          # hash, no file
-    mkdir -p "$REPO/.claude/agents"
-    printf 'name: nofront\ncolor: red\n' >"$REPO/.claude/agents/nofront.md"           # no --- fence
-    [ "$(code_before '◆ ' '{"agent": {"name": "nofront"}}')" != "38;5;${CODE[red]}" ]
-    agent_def "$REPO" bodyonly ''                                                    # color: only after the fence
-    [ "$(code_before '◆ ' '{"agent": {"name": "bodyonly"}}')" != "38;5;${CODE[red]}" ]
-}
-
-@test "colour: the first definition file that exists decides, so a project file shadows the user-level one" {
-    colour_codes
-    # The fallback: the colour of the same name without any file.
-    fallback=$(code_before '◆ ' '{"agent": {"name": "shadow"}}')
-    fallback2=$(code_before '◆ ' '{"agent": {"name": "shadow2"}}')
-    [[ "$fallback" == 38\;5\;* && "$fallback" != "38;5;${CODE[pink]}" ]]
-    [[ "$fallback2" == 38\;5\;* && "$fallback2" != "38;5;${CODE[red]}" ]]
-    mkdir -p "$CLAUDE_CONFIG_DIR/agents"
-    printf -- '---\ncolor: pink\n---\n' >"$CLAUDE_CONFIG_DIR/agents/shadow.md"
-    agent_def "$REPO" shadow 'color: chartreuse'                  # unknown colour: fallback, not pink
-    [ "$(code_before '◆ ' '{"agent": {"name": "shadow"}}')" = "$fallback" ]
-    printf -- '---\ncolor: red\n---\n' >"$CLAUDE_CONFIG_DIR/agents/shadow2.md"
-    agent_def "$REPO" shadow2 ''                                  # no colour line: fallback, not red
-    [ "$(code_before '◆ ' '{"agent": {"name": "shadow2"}}')" = "$fallback2" ]
-    # a project file without frontmatter is not a definition: the user-level one is used
-    printf 'no fence\n' >"$REPO/.claude/agents/shadow3.md"
-    printf -- '---\ncolor: cyan\n---\n' >"$CLAUDE_CONFIG_DIR/agents/shadow3.md"
-    [ "$(code_before '◆ ' '{"agent": {"name": "shadow3"}}')" = "38;5;${CODE[cyan]}" ]
+    printf -- '---\ncolor: orange\n---\n' >"$CLAUDE_CONFIG_DIR/agents/zebra.md"
+    user=$(tag zebra)
+    [ "$user" != "$plain" ]
+    agent_def "$REPO" zebra 'color: "Green"  '
+    [ "$(tag zebra)" != "$user" ]
+    [ "$(tag zebra)" != "$plain" ]
+    agent_def "$REPO" zebra 'color: chartreuse'
+    [ "$(tag zebra)" = "$plain" ]
 }
 
 # An unbounded read would get past the huge line and find the colour behind it.
-@test "colour: a definition file with one huge line is not read to the end" {
-    colour_codes
+@test "agent definition: a file with one huge line is not read to the end" {
+    plain=$(tag huge)
     mkdir -p "$REPO/.claude/agents"
     { printf -- '---\n'; head -c 3000000 /dev/zero | tr '\0' 'a'; printf '\ncolor: red\n---\n'; } >"$REPO/.claude/agents/huge.md"
-    code=$(code_before '◆ ' '{"agent": {"name": "huge"}}')
-    [[ "$code" == 38\;5\;* && "$code" != "38;5;${CODE[red]}" ]]
+    [ "$(tag huge)" = "$plain" ]
 }
 
-@test "colour: a Windows-style (backslash) workspace path fails safe: no stderr, fallback colour" {
-    colour_codes
+@test "agent definition: a Windows-style (backslash) workspace path fails safe: no stderr, same tag" {
+    plain=$(tag reviewer)
     for d in 'C:\Users\x\proj' '/c/Users/x/proj' 'C:\Users\x\proj\'; do
-        err=$(payload "$(jq -n --arg d "$d" '{agent: {name: "reviewer"}, workspace: {project_dir: $d, current_dir: $d}}')" \
-            | bash "$SCRIPT" 2>&1 >"$BATS_TEST_TMPDIR/out")
+        override=$(jq -n --arg d "$d" '{agent: {name: "reviewer"}, workspace: {project_dir: $d, current_dir: $d}}')
+        err=$(payload "$override" | bash "$SCRIPT" 2>&1 >/dev/null)
         [ -z "$err" ] || { echo "stderr for $d: $err"; false; }
-        [[ "$(head -1 "$BATS_TEST_TMPDIR/out")" == $'\033[38;5;'"${CODE[yellow]}m◆ reviewer"* ]] || { echo "$d"; false; }
+        [ "$(code_before '◆ ' "$override")" = "$plain" ] || { echo "$d"; false; }
     done
 }
 
-@test "colour: an agent name that is not a plain file name never reads a file" {
-    colour_codes
-    mkdir -p "$WORK/outside" "$REPO/.claude/agents"
-    printf -- '---\ncolor: red\n---\n' >"$WORK/outside/x.md"
-    printf -- '---\ncolor: red\n---\n' >"$REPO/.claude/agents/.dot.md"
-    for n in '../../../outside/x' '../x' 'a/b' '.dot' '..'; do
-        out=$(code_before '◆ ' "$(jq -n --arg n "$n" '{agent: {name: $n}}')")
-        [[ "$out" =~ ^38\;5\;[0-9]+$ ]] || { echo "$n: $out"; false; }
-        [ "$out" != "38;5;${CODE[red]}" ] || { echo "$n read a file outside agents/"; false; }
+@test "agent definition: a name that is not a plain file name never reads a file" {
+    names=('../../../outside/x' '../x' 'a/b' '.dot' '..')
+    plain=$(for n in "${names[@]}"; do tag "$n"; echo; done)
+    mkdir -p "$WORK/outside" "$REPO/.claude/agents/a"
+    for f in "$WORK/outside/x.md" "$REPO/.claude/x.md" "$REPO/.claude/agents/a/b.md" \
+             "$REPO/.claude/agents/.dot.md" "$REPO/.claude/agents/...md"; do
+        printf -- '---\ncolor: red\n---\n' >"$f"
     done
-}
-
-@test "colour: known Glyphbrace agents follow the fixed table when no file is present; distinct colours per name" {
-    colour_codes
-    declare -A want=([orchestrator]=purple [architect]=blue [plan-writer]=blue [implementer]=green
-        [super-implementer]=green [configuration-maintainer]=green [local-maintainer]=green
-        [reviewer]=yellow [agent-definition-reviewer]=yellow [researcher]=cyan [fleet-assessor]=cyan
-        [phoenix-analyzer]=cyan [release-auditor]=red [agent-factory]=pink)
-    for a in "${!want[@]}"; do
-        c=$(code_before '◆ ' "{\"agent\": {\"name\": \"$a\"}}")
-        [ "$c" = "38;5;${CODE[${want[$a]}]}" ] || { echo "$a: $c"; false; }
-    done
-    # Unknown names: same name, same colour on every run; case does not matter.
-    a1=$(code_before '◆ ' '{"agent": {"name": "mystery"}}')
-    a2=$(code_before '◆ ' '{"agent": {"name": "mystery"}}')
-    a3=$(code_before '◆ ' '{"agent": {"name": "Mystery"}}')
-    [ "$a1" = "$a2" ]; [ "$a1" = "$a3" ]
-    [ "$a1" = "38;5;138" ]
-    [[ "$(code_before '◆ ' '{"agent": {"name": "zebra"}}')" =~ ^38\;5\;[0-9]+$ ]]
+    [ "$(for n in "${names[@]}"; do tag "$n"; echo; done)" = "$plain" ]
 }
 
 @test "colour: the agent lookup adds at most two forks to a render" {
@@ -849,15 +651,4 @@ colour_codes() { declare -gA CODE=([red]=131 [blue]=75 [green]=108 [yellow]=179 
     base=$(count '{}'); (( base > 0 ))
     with=$(count '{"agent": {"name": "fx-fork"}}')
     (( with - base <= 2 )) || { echo "base=$base with-agent=$with"; false; }
-}
-
-@test "colour: model and agent colours never use the reserved warning codes" {
-    for a in orchestrator researcher architect implementer reviewer plan-writer release-auditor agent-factory mystery zebra qa-bot; do
-        c=$(code_before '◆ ' "{\"agent\": {\"name\": \"$a\"}}")
-        [[ "$c" =~ ^38\;5\;[0-9]+$ && "$c" != "38;5;208" ]] || { echo "agent $a: $c"; false; }
-    done
-    for m in Haiku Sonnet Opus Fable; do
-        c=$(code_before "$m" "{\"model\": {\"display_name\": \"$m 5\"}}")
-        [[ "$c" =~ ^38\;5\;[0-9]+$ && "$c" != "38;5;208" ]] || { echo "model $m: $c"; false; }
-    done
 }

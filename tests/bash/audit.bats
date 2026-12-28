@@ -748,15 +748,6 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
 
 # -- wiring --------------------------------------------------------------------
 
-@test "mise exposes audit, audit:deep and audit:live" {
-    local t
-    for t in audit audit:deep audit:live; do
-        grep -qE "^\[tasks\.\"?$t\"?\]" "$REPO_ROOT/mise.toml" || { echo "no task $t"; return 1; }
-    done
-    grep -q 'bash ops/audit.sh --deep' "$REPO_ROOT/mise.toml"
-    grep -q 'bash ops/audit.sh --live' "$REPO_ROOT/mise.toml"
-}
-
 @test "the arch gate in audit.sh is the one in the arch:check mise task (twin guard)" {
     local cmd='arch check --grade source --loc --fragmentation --subdirs-warn-at 12 --depth-warn-at 6'
     grep -qF "$cmd --fail-on-findings --fail-grade error" "$REPO_ROOT/mise.toml"

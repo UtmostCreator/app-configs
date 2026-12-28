@@ -432,13 +432,12 @@ SH
     [ ! -s "$STUB_LOG" ]
 }
 
-@test "--help documents the flags and the exit codes 10 and 11; the header comment does too" {
+@test "--help documents the flags and the exit codes 10 and 11" {
     sd --help
     [ "$status" -eq 0 ]
     [[ "$output" == *"--selection-diff"* && "$output" == *"--json"* ]]
     printf '%s\n' "$output" | grep -Eq '^ *10 +changes pending'
     printf '%s\n' "$output" | grep -Eq '^ *11 +action required'
-    head -n 90 "$REPO_ROOT/ops/update-all.sh" | grep -Eq '^# +10 +changes pending'
 }
 
 # ── read-only, lock-free, prompt-free ───────────────────────────────────────

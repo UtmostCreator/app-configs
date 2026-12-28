@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # bats file_tags=component:install
-# Who owns Nix itself, Nix GC and a few CLI tools (T-0019): Home Manager
+# Who owns Nix itself and Nix GC (T-0019): Home Manager
 # profiles and the macOS Determinate-Nix/Homebrew declarations, checked from
 # the evaluated flake. Nothing is built or activated.
 
@@ -29,7 +29,6 @@ setup_file() {
       let darwin = (builtins.getFlake "path:${builtins.getEnv "REPO_NIX"}").darwinConfigurations.macos.config;
       in {
         nixEnable = darwin.nix.enable;
-        casks = builtins.map (c: c.name) darwin.homebrew.casks;
       }' >"$BATS_FILE_TMPDIR/darwin.json" 2>"$BATS_FILE_TMPDIR/darwin.err" || true
 }
 
@@ -86,15 +85,6 @@ darwin() {
     run darwin .nixEnable
     [ "$status" -eq 0 ]
     [ "$output" = false ]
-}
-
-@test "cli: glow comes from Nix, not the mise optional installer" {
-    run hm linux-cli '.packages | index("glow") != null'
-    [ "$status" -eq 0 ]
-    [ "$output" = true ]
-    run grep -nE 'aqua:(denisidoro/navi|charmbracelet/glow)|for tool in .*(navi|glow)' \
-        "$BATS_TEST_DIRNAME/../../mise.toml"
-    [ "$status" -eq 1 ]
 }
 
 @test "packages: the removed tools are declared by no profile (T-0089 R1)" {

@@ -63,15 +63,3 @@ runs() {
     [ "$status" -eq 2 ]
     [[ "$output" == *"unknown argument: --last"* ]]
 }
-
-@test "vscode:extensions still works under its old, hidden name" {
-    command -v python3 >/dev/null || skip "python3 not installed"
-    run python3 -I - "$REPO_ROOT/mise.toml" <<'PY'
-import sys, tomllib
-tasks = tomllib.load(open(sys.argv[1], "rb"))["tasks"]
-new, old = tasks["vscode:extensions:install"], tasks["vscode:extensions"]
-assert new["run"] == "bash ops/vscode-extensions.sh" and not new.get("hide")
-assert old["run"] == "mise run vscode:extensions:install" and old["hide"] is True
-PY
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-}

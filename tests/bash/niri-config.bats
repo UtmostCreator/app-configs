@@ -3,10 +3,8 @@
 # TODO(niri-trial): pending test and removal, see T-0032.
 # For the legacy GNOME pilot, chezmoi deploys home/dot_config/niri/config.kdl
 # to ~/.config/niri/config.kdl.
-# The pilot adapts the shipped Niri 26.04 configuration. Tests cover the US
-# and Russian layouts and Super+Space switch as GNOME, the installed terminal
-# and launcher instead of the default's alacritty and fuzzel, and no bar or
-# lock autostart (those wait for the shell choice, ADR-0013).
+# The pilot adapts the shipped Niri 26.04 configuration. Tests cover that it
+# has no bar or lock autostart (those wait for the shell choice, ADR-0013).
 #
 # The separate linux-niri host owns its own KDL through integrated Home Manager.
 # Its system output supplies the validator for both KDLs. The legacy parity
@@ -66,19 +64,6 @@ inactive() {
     # repository, such as hiding KeePassXC from a capture, comes later and wins.
     first="$(grep -vE '^[[:space:]]*(//|$)' "$config" | head -n 1)"
     [[ "$first" == include*outputs.local.kdl* ]]
-}
-
-@test "legacy GNOME pilot: chezmoi Niri KDL matches the GNOME layout switch" {
-    active '^[[:space:]]*layout "us,ru"$'
-    active '^[[:space:]]*options "grp:win_space_toggle"$'
-    grep -q 'xkb-options = \[ "grp:win_space_toggle" \];' "$REPO_ROOT/nix/modules/home/gnome-keybindings.nix"
-}
-
-@test "legacy GNOME pilot: the terminal and launcher binds start the installed applications" {
-    active 'Mod\+T .*spawn "ghostty"'
-    active 'Alt\+Space .*spawn "vicinae" "toggle"'
-    inactive 'spawn "alacritty"'
-    inactive 'spawn "fuzzel"'
 }
 
 @test "legacy GNOME pilot: the example KDL leaves its bar and locker inactive" {

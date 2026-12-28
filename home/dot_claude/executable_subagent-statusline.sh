@@ -22,14 +22,9 @@
 # context are padded to the widest row so the model and task columns line up.
 # The trailing task text is cut to the columns left and dropped when fewer than
 # 8 remain. jq counts characters, so wide glyphs or long fixed fields can
-# still overflow the terminal. Names are coloured by agent type,
-# models by price tier (Haiku 62, Sonnet 67, Opus 39, Fable/Mythos 45; unknown neutral),
-# the effort by level (low 96, medium 133, high 170, xhigh 207, max 213, brighter =
-# more effort), same tables as statusline.sh. jq cannot read agent definition files,
-# so the agent colour comes from a table mirroring the `color:` of the Glyphbrace
-# agents (purple orchestrator, blue architect/plan-writer, green implementers and
-# maintainers, yellow reviewers, cyan researcher/assessor/analyzer, red
-# release-auditor, pink agent-factory); other types hash to a palette colour.
+# still overflow the terminal. Agent names, models and efforts take the colour rules of
+# statusline.sh, which is sourced for them. jq cannot read agent definition files, so
+# the agent colour comes from its name only.
 # Without a window size the context shows "tok 298k" (no %), coloured by the raw count:
 # under 50k dim, under 150k neutral, 150k orange (38;5;208), 400k+ red (0;31). With a
 # window size the token load is the "ctx N%" field, coloured by the context scale below.
@@ -44,13 +39,13 @@
 # STATUSLINE_NOW (epoch seconds) pins the clock for tests.
 set -euo pipefail
 
-# UTF-8 locale: "│" between groups and "·" within one; otherwise "|" and "-".
-case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
-    *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) sep="│" dot="·" ;;
-    *)                                sep="|" dot="-" ;;
-esac
+# The colour tables and SEP/DOT: statusline.sh next to this file (executable_*.sh in
+# the repository).
+# shellcheck source=home/dot_claude/executable_statusline.sh
+source "${BASH_SOURCE[0]%subagent-statusline.sh}statusline.sh"
 
-jq -c --arg sep "$sep" --arg dot "$dot" --argjson now "${STATUSLINE_NOW:-$(date +%s)}" \
+jq -c --arg sep "$SEP" --arg dot "$DOT" --arg models "$MODEL_CODES" --arg efforts "$EFFORT_CODES" \
+    --arg names "$NAME_CODES" --arg agents "$AGENT_NAMES" --arg palette "$AGENT_PALETTE" --argjson now "${STATUSLINE_NOW:-$(date +%s)}" \
     --argjson nocolor "$([[ -n "${NO_COLOR:-}" ]] && echo true || echo false)" '
     # NO_COLOR (set, non-empty) turns every escape code off; the layout is unchanged.
     def color($code): if $nocolor then . else "[\($code)m\(.)[0m" end;
@@ -77,34 +72,21 @@ jq -c --arg sep "$sep" --arg dot "$dot" --argjson now "${STATUSLINE_NOW:-$(date 
         | split("-")
         | [(.[0][0:1] | ascii_upcase) + .[0][1:]] + (if length > 1 then [.[1:] | join(".")] else [] end)
         | join(" ");
-    # Stable colour per agent type (name column), model family and effort level; the
-    # same tables as statusline.sh (see its header). jq cannot read agent definition
-    # files, so the agent table mirrors the color: line of the Glyphbrace agent files
-    # (colour name -> 256-colour code); unknown types hash to one of eight colours:
-    # sum of the character codes of the lower-cased name (a-z 0-9 _ - only) modulo 8.
+    # "key=value key=value" from statusline.sh, and one of its codes as an SGR colour.
+    def table: [splits("\\s+") | split("=") | {key: .[0], value: .[1]}] | from_entries;
+    def sgr: if . then "38;5;\(.)" else "" end;
     def type_color:
         ascii_downcase as $n
-        | ({red: "38;5;131", blue: "38;5;75", green: "38;5;108", yellow: "38;5;179",
-            purple: "38;5;140", pink: "38;5;175", cyan: "38;5;37"}) as $codes
-        | ({orchestrator: "purple", architect: "blue", "plan-writer": "blue",
-            implementer: "green", "super-implementer": "green", "configuration-maintainer": "green",
-            "local-maintainer": "green", reviewer: "yellow", "agent-definition-reviewer": "yellow",
-            researcher: "cyan", "fleet-assessor": "cyan", "phoenix-analyzer": "cyan",
-            "release-auditor": "red", "agent-factory": "pink"})[$n] as $cname
-        | if $cname != null then $codes[$cname]
-          else (["38;5;74", "38;5;103", "38;5;109", "38;5;116", "38;5;133", "38;5;138",
-                 "38;5;143", "38;5;152"]
-                | .[($n | gsub("[^a-z0-9_-]"; "") | explode | add // 0) % 8]) end;
+        | ($agents | table)[$n] as $cname
+        | if $cname then ($names | table)[$cname]
+          else ($palette | split(" ")) as $p
+               | $p[($n | gsub("[^a-z0-9_-]"; "") | explode | add // 0) % ($p | length)] end
+        | sgr;
     def tint($code): if length > 0 and $code != "" then color($code) else . end;
-    # Price tier, brighter = dearer: Haiku 62 < Sonnet 67 < Opus 39 < Fable/Mythos 45
-    # (Fable is the dearest family); an unknown family is neutral ("").
     def family_color:
-        if startswith("Fable") or startswith("Mythos") then "38;5;45"
-        elif startswith("Opus") then "38;5;39" elif startswith("Son") then "38;5;67"
-        elif startswith("Haiku") then "38;5;62" else "" end;
-    # Effort ramp, brighter = more effort; an unknown level or a numeric budget is neutral ("").
-    def effort_code:
-        ({low: "38;5;96", medium: "38;5;133", high: "38;5;170", xhigh: "38;5;207", max: "38;5;213"})[.] // "";
+        ascii_downcase as $n
+        | first(($models | table | to_entries[] | select(.key as $k | $n | startswith($k)) | .value), null) | sgr;
+    def effort_code: ($efforts | table)[.] | sgr;
     # Effort initial after the model (Opus 5.5:H); "max" stays as written, unknown levels get none.
     def eff_i: ({low: "L", medium: "M", high: "H", xhigh: "X", max: "max"})[.] // "";
     # Runtime scale for a running/pending row, by seconds running: under 5m neutral,
@@ -130,7 +112,7 @@ jq -c --arg sep "$sep" --arg dot "$dot" --argjson now "${STATUSLINE_NOW:-$(date 
         kind: (.agentType // .name // "" | clean),
         # Task text trails the row, only when the name column is not already it.
         task: (if (.name // .agentType) != null then (.label // "" | clean) else "" end),
-        model: (if .model then .model | model_name else "" end),
+        model: (if (.model // "") != "" then .model | model_name else "" end),
         effort: (if .effort == null then ""
                  elif (.effort | type) == "number" then .effort | tokens
                  else (.effort | tostring | eff_i) end),
@@ -175,7 +157,7 @@ jq -c --arg sep "$sep" --arg dot "$dot" --argjson now "${STATUSLINE_NOW:-$(date 
        else "" end) as $age
     | (if (.status == "running" or .status == "pending") and .since != null then (.since | elapsed | length) else 0 end) as $age_plain_w
     | (.kind | type_color) as $kind_c
-    | (.model | sub("^Sonnet"; "Son") | family_color) as $model_c
+    | (.model | family_color) as $model_c
     | .effc as $ec
     | (if .model == "" then "inherit" | tint($model_c)
        else (.model | tint($model_c)) + (if .effort != "" then ":" + (.effort | tint($ec)) else "" end) end) as $model_seg

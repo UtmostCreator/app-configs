@@ -392,30 +392,10 @@ composer() {
 }
 # <<< composer 1password wrapper
 
-# >>> cli shortcuts (twin of ~/.config/fish/conf.d/cli.fish; keep equal)
-alias gst='git st'
-alias gco='git co'
-alias gl='git pull'
-alias gp='git push'
-alias gd='git diff'
-alias gau='git add -u'
-alias gaa='git add .'
-alias gai='git add -i'
-alias gcmsg='git commit -m'
-alias gsw='git-switch-pick'
-alias gswr='git-switch-pick --remote'
-alias gti='git'
-alias it='git'
-alias pa='php artisan'
-alias pat='php artisan test'
-alias punit='./vendor/bin/phpunit'
-alias pint='./vendor/bin/pint'
-alias nr='npm run'
-alias ni='npm install'
-alias ll='eza -lah --git'
-alias lt='eza --tree -L 2'
-alias lg='lazygit'
-alias reload='exec zsh'
+# >>> cli shortcuts: the `abbr -a` lines of ~/.config/fish/conf.d/cli.fish
+{{ range regexFindAll `(?m)^abbr -a \S+ ('[^'\n]*'|[^'"\s]+)$` (include "dot_config/fish/conf.d/cli.fish") -1 -}}
+{{ regexReplaceAll "^abbr -a (\\S+) '?(.*?)'?$" . "alias ${1}='${2}'" | replace "exec fish" "exec zsh" }}
+{{ end -}}
 # <<< cli shortcuts
 
 # ssh-agent: one shared agent per boot (keychain on Linux, Keychain on macOS).

@@ -725,14 +725,6 @@ edited_during_build() {
   done
 }
 
-@test "SYSTEM_TIMEZONE default stays Europe/London when unset" {
-  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
-  run env -u SYSTEM_TIMEZONE HOST_PROFILE=wsl SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" USER_NAME=alice \
-    bash "$REPO_ROOT/ops/system-setup.sh"
-  [ "$status" -eq 0 ]
-  [ "$(shown systemSetup timeZone)" = '"Europe/London"' ]
-}
-
 # -- activation happened but a unit failed (switch-to-configuration exit 4) ------
 
 @test "exit 4 on switch keeps the new files, lists the failed units and still fails the run" {

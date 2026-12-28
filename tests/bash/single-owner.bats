@@ -12,7 +12,6 @@
 #      own copy.
 # 3. Check APPLY_SCRIPTS for guard references. Check host commands for local
 # selection arguments, excluding validators, CI and documented hints.
-#   4. fish and zsh twins: see tests/bash/cli-abbr.bats (shortcuts).
 #
 # Each seeded test copies the repository, re-introduces the duplicate and
 # asserts the check fails.
@@ -273,12 +272,6 @@ unguarded_apply_scripts() {
     sed -i '/preflight_bats_guard/d' "$copy/ops/cleanup.sh"
     run unguarded_apply_scripts "$copy" "${APPLY_SCRIPTS[@]}"
     [ "$output" = "ops/cleanup.sh" ]
-}
-
-# -- 4. fish/zsh twins ---------------------------------------------------------
-
-@test "the shell-twin parity tests exist and still cover names and targets" {
-    grep -q 'zsh offers the same shortcuts as fish' "$REPO_ROOT/tests/bash/cli-abbr.bats"
 }
 
 # -- 6. remembered linux host (T-0044) ----------------------------------------

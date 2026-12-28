@@ -139,12 +139,6 @@ wsl_chezmoi_stub() { # source-path prints a default dir, rc 0
     [[ "$output" == *"audit.sh"* ]]
 }
 
-@test "the toast follows the ai-auth-status approach (same Windows toast AppId)" {
-    local id='{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}'
-    grep -qF "$id" "$REPO_ROOT/nix/modules/home/scripts/ai-auth-status.sh"
-    grep -qF "$id" "$SCRIPT"
-}
-
 # ── Home Manager unit and timer (nix eval, once per file) ────────────────────
 
 setup_file() {

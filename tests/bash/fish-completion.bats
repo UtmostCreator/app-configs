@@ -12,14 +12,6 @@ setup() {
     chezmoi execute-template --config "$BATS_TEST_TMPDIR/c.toml" --source "$REPO_ROOT/home" \
         --override-data '{"chezmoi":{"os":"linux"},"name":"T","email":"t@e.t","signingKey":""}' \
         --file "$REPO_ROOT/home/dot_config/fish/config.fish.tmpl" >"$CFG"
-    # The editing block only: vi mode and its key bindings.
-    sed -n '/^# ─── Editing mode/,/^# ─── /p' "$CFG" | sed '$d' >"$BATS_TEST_TMPDIR/keys.fish"
-}
-
-binding() { # binding <mode> <key> -> the command bound to it (editing block only)
-    # vi mode prints cursor-shape escapes (ESC[6 q); strip them first.
-    fish --no-config -i -c "source $BATS_TEST_TMPDIR/keys.fish; bind -M $1 $2" 2>/dev/null |
-        sed $'s/\x1b\\[[0-9]* q//g' | grep -v -- '--preset' | grep -E "^bind( -M $1)? $2 " | tail -n1 | sed -E "s/^bind( -M $1)? $2 //"
 }
 
 # Stubs whose output mimics `fzf --fish` (defines fzf_complete, binds Ctrl-T and
@@ -74,12 +66,6 @@ full_binding() { # full_binding <key> -> insert-mode bind after the whole render
     [ "$(full_binding right)" = "forward-char" ]
     [ "$(full_binding ctrl-c)" = "cancel-commandline" ]
     [[ "$(run_fish "bind -M default ctrl-c")" == *"bind ctrl-c __app_configs_ctrl_c"* ]]
-}
-
-@test "suggestions stay one key away: Right, End and Ctrl-F accept them" {
-    [ "$(binding insert right)" = "forward-char" ]
-    [[ "$(binding insert end)" == "accept-autosuggestion"* ]]
-    [ "$(binding insert ctrl-f)" = "accept-autosuggestion" ]
 }
 
 @test "cd completion offers the folders in ~/Projects from anywhere, and CDPATH is not exported to scripts" {

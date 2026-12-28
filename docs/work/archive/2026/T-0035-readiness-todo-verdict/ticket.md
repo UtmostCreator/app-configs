@@ -41,7 +41,7 @@ shadowing, no Docker daemon) turns into a false green.
 - Contract: `docs/getting-started/install.md` (around lines 25-32) says "done exactly when
   `sys-readiness` prints `ALL SET` and exits 0"; README.md (around lines 46-56) says "done when it prints ALL SET" without mentioning exit 0; make the claim match the new verdict list.
 - New exit 3 drivers: T-0037's `code` check and any Docker TODO will turn WSL hosts into exit 3 until fixed.
-- TASK: check every caller of readiness (`ops/install.sh`, the `sys-install` wrapper, mise tasks) for code that treats a non-zero exit as failure, and decide for each whether 3 is success. If `tests/bash/ops-script-args.bats` or another bats file asserts the exit set, add 3.
+- TASK: check every caller of readiness (`ops/install.sh`, the `sys-install` wrapper, mise tasks) for code that treats a non-zero exit as failure, and decide for each whether 3 is success. If `tests/bash/arg-contract.bats` or another bats file asserts the exit set, add 3.
 
 ## Design
 Verdict precedence:
@@ -63,13 +63,13 @@ contract).
 - AC4b: no caller of `ops/readiness.sh` treats exit 3 as a hard failure unless deliberately documented; any bats file asserting the exit set includes 3.
 - AC5: existing `readiness.bats` and `ops-script-args.bats` pass. New tests run
   from a scratch copy of `ops/` with stubbed doctor, validate-config and
-  wsl-check (pattern: `tests/bash/ops-script-args.bats`).
+  wsl-check (pattern: `tests/bash/arg-contract.bats`).
 - Fix applied; the regression test fails on the old code and passes on the new.
 - Independent review PASS; one conventional commit per logical change; no AI
   attribution trailers.
 
 ## Verification
-- `bats tests/bash/readiness.bats tests/bash/ops-script-args.bats`
+- `bats tests/bash/readiness.bats tests/bash/arg-contract.bats`
 - `bash ops/lint-shell.sh`
 
 ## Out of scope / notes

@@ -26,4 +26,4 @@ The live file arrives on stdin and the script prints the new one. They do not al
 
 - Removing a key from the Claude settings source does not remove it from the live file. Say so in the handoff.
 - After changing a shell template, run `mise run lint:shell`. It renders the template and checks the result.
-- After changing an alias or function, run the parity tests: `shell-os-parity` and `cli-abbr`.
+- After changing an alias or function, run `shell-os-parity` and `cli-abbr`.

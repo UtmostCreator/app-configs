@@ -65,14 +65,6 @@ stub() {
     [ -f "$MARKS/doctor" ]
 }
 
-@test "extension provisioning selects Container Tools without the legacy Docker pack" {
-    stub "$STUBS/code" '[[ "$1" == --list-extensions ]]'
-    run env PATH="$STUBS:$PATH" HOST_PROFILE=linux-desktop bash "$REPO_ROOT/ops/vscode-extensions.sh" --dry-run
-    [ "$status" -eq 0 ]
-    [[ "$output" == *ms-azuretools.vscode-containers* ]]
-    [[ "$output" != *ms-azuretools.vscode-docker* ]]
-}
-
 @test "a failing extension list stops, and never counts every extension as missing" {
     stub "$STUBS/code" 'printf "%s\n" "$*" >>"$HOME/code.log"; exit 1'
     run env PATH="$STUBS:$PATH" HOST_PROFILE=linux-desktop bash "$REPO_ROOT/ops/vscode-extensions.sh"

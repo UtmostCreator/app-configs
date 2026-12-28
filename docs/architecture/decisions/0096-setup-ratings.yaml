@@ -1,0 +1,39 @@
+# Rating of 19 setups for ADR-0096: ours and 18 public ones.
+# An estimate, not a measurement: files were read and tools counted; nothing was run.
+# It judges fit for this repository's needs, not the quality of anyone's work.
+# Treat a gap under 5 points as a tie. The rater also worked on app-configs, so may be biased.
+rated_on: 2026-12-28
+method: judgement from reading files
+max_points:
+  rebuild: 20      # set up a whole computer again
+  platforms: 15    # Linux, NixOS, macOS, WSL
+  tests: 20        # tests and automatic checks
+  updates: 15      # safe updates and a way back
+  protection: 15   # encrypted secrets and backup
+  simplicity: 15   # easy to maintain
+# kind: setup = whole computer, dotfiles = personal settings, tool or template = not a full setup
+setups:
+  - {name: khaneliman/khanelinix, commit: "011c021", kind: setup, score: 76, rebuild: 19, platforms: 14, tests: 19, updates: 9, protection: 13, simplicity: 2, reason: "Very complete, but very large"}
+  - {name: ryan4yin/nix-config, commit: "125673a", kind: setup, score: 75, rebuild: 19, platforms: 11, tests: 16, updates: 9, protection: 14, simplicity: 6, reason: "Strong backup, secrets and system tests"}
+  - {name: wimpysworld/nix-config, commit: "d8851b7", kind: setup, score: 73, rebuild: 19, platforms: 12, tests: 17, updates: 8, protection: 14, simplicity: 3, reason: "Two backup tools, but over 100000 lines of code"}
+  - {name: UtmostCreator/app-configs, commit: "3762bbe8", kind: setup, score: 70, rebuild: 17, platforms: 12, tests: 17, updates: 14, protection: 5, simplicity: 5, reason: "Strongest updates and way back; backup not finished"}
+  - {name: dustinlyons/nixos-config, commit: "1b84d12", kind: setup, score: 70, rebuild: 17, platforms: 12, tests: 14, updates: 6, protection: 8, simplicity: 13, reason: "Good balance of small and complete"}
+  - {name: Mic92/dotfiles, commit: "d66e6d7", kind: setup, score: 69, rebuild: 18, platforms: 11, tests: 14, updates: 7, protection: 13, simplicity: 6, reason: "Capable, but built around servers and own programs"}
+  - {name: ahmedelgabri/dotfiles, commit: "54f876d", kind: setup, score: 62, rebuild: 17, platforms: 10, tests: 14, updates: 6, protection: 8, simplicity: 7, reason: "Well tested; no backup setup found"}
+  - {name: mitchellh/nixos-config, commit: "baee990", kind: setup, score: 55, rebuild: 15, platforms: 14, tests: 3, updates: 4, protection: 5, simplicity: 14, reason: "Small, clear, many platforms; few checks"}
+  - {name: hlissner/dotfiles, commit: "4791370", kind: setup, score: 54, rebuild: 17, platforms: 8, tests: 12, updates: 5, protection: 7, simplicity: 5, reason: "Good, but built around its own Janet tool"}
+  - {name: caillou/dotfiles, commit: "6f5d5d5", kind: dotfiles, score: 50, rebuild: 11, platforms: 5, tests: 16, updates: 4, protection: 2, simplicity: 12, reason: "Closest to our chezmoi and Bats mix; macOS only"}
+  - {name: fufexan/dotfiles, commit: "980a024", kind: setup, score: 50, rebuild: 15, platforms: 6, tests: 7, updates: 5, protection: 7, simplicity: 10, reason: "Tidy Linux desktop"}
+  - {name: rverst/dotfiles, commit: "be765b2", kind: dotfiles, score: 48, rebuild: 9, platforms: 7, tests: 11, updates: 3, protection: 7, simplicity: 11, reason: "Tested personal settings, not a whole system"}
+  - {name: yadm-dev/yadm, commit: "bbb58e6", kind: tool, score: 47, rebuild: 5, platforms: 9, tests: 15, updates: 2, protection: 5, simplicity: 11, reason: "Well-tested tool"}
+  - {name: anishathalye/dotfiles, commit: "54c0977", kind: dotfiles, score: 37, rebuild: 6, platforms: 7, tests: 6, updates: 2, protection: 1, simplicity: 15, reason: "Simple personal settings"}
+  - {name: Misterio77/nix-starter-configs, commit: "fe4c4b1", kind: template, score: 36, rebuild: 9, platforms: 7, tests: 1, updates: 3, protection: 1, simplicity: 15, reason: "Starter template"}
+  - {name: bashdot/bashdot, commit: "b840f42", kind: tool, score: 34, rebuild: 3, platforms: 8, tests: 8, updates: 1, protection: 0, simplicity: 14, reason: "Very small tool"}
+  - {name: thoughtbot/dotfiles, commit: "939a270", kind: dotfiles, score: 30, rebuild: 5, platforms: 6, tests: 3, updates: 1, protection: 0, simplicity: 15, reason: "Personal settings only"}
+  - {name: holman/dotfiles, commit: "99f306e", kind: dotfiles, score: 25, rebuild: 6, platforms: 4, tests: 0, updates: 1, protection: 0, simplicity: 14, reason: "No tests found"}
+  - {name: mathiasbynens/dotfiles, commit: "b7c7894", kind: dotfiles, score: 24, rebuild: 6, platforms: 4, tests: 0, updates: 1, protection: 0, simplicity: 13, reason: "No tests found; last change 2024-04-09"}
+# Estimated gain for app-configs, in points. Finish the backup first.
+gains:
+  - {change: "Finish Kopia and prove a restore", points: "about 7"}
+  - {change: "Tidy ops/update-all.sh and remove tests that are not needed", points: "3 to 5"}
+  - {change: "Run the checks on a real Mac", points: "2 to 3"}

@@ -67,6 +67,8 @@ Counted on 2026-12-28 from the newest commit of each. Files were read and search
 | Encrypted secrets in Nix | None | agenix: ahmedelgabri, dustinlyons, hlissner, ryan4yin; sops-nix: khaneliman, wimpysworld | Only when Nix needs a secret; own record |
 | Backup | Kopia, not finished | restic: khaneliman, ryan4yin, wimpysworld; Borg: Mic92, wimpysworld | Finish Kopia ([ADR-0086](0086-backup-scope-verification-and-recovery.md)) |
 
+The 19 setups are also rated from 0 to 100 in [0096-setup-ratings.yaml](0096-setup-ratings.yaml). These are estimates, and this decision does not rest on them.
+
 A large amount of Python does not show that Python runs a setup. In khaneliman and wimpysworld most of it serves AI tools; in Mic92 most belongs to separate programs, although its deployment tasks are in Python.
 
 ## Consequences

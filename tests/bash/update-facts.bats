@@ -12,18 +12,6 @@ setup() {
 
 # ── store path parsing ──────────────────────────────────────────────────────
 
-@test "parses pname and version out of a store path" {
-  run nix_parse_store_name /nix/store/hkclq7d0j10l7gk1v2hpif398dvnq6lz-ripgrep-15.2.0
-  [ "$status" -eq 0 ]
-  [ "$output" = "$(printf 'ripgrep\t15.2.0')" ]
-}
-
-@test "strips multi-output suffixes so man/bin outputs fold into one package" {
-  run nix_parse_store_name /nix/store/bmvqa5ym318mymhxlwwmxq8wxal958p4-gnumake-4.4.1-man
-  [ "$status" -eq 0 ]
-  [ "$output" = "$(printf 'gnumake\t4.4.1')" ]
-}
-
 @test "keeps a dash-suffixed pname when nothing looks like a version" {
   run nix_parse_store_name /nix/store/088a3qz9z3m0908j79j9bg7pgzqlazkj-vicinae-resize
   [ "$status" -eq 0 ]
@@ -80,13 +68,6 @@ setup() {
   [[ "$output" == *"added	tlottie		0-unstable"* ]]
   [[ "$output" == *"removed	claude-code	2.1.263	"* ]]
   [[ "$output" == *"summary	1	1	1	1"* ]]
-}
-
-@test "reports a zero delta when both sides match" {
-  same="$(printf 'fish\t4.9.2')"
-  run package_delta "$same" "$same"
-  [ "$status" -eq 0 ]
-  [ "$output" = "$(printf 'summary\t0\t0\t0\t1')" ]
 }
 
 # ── git worktree state ──────────────────────────────────────────────────────

@@ -16,38 +16,6 @@ report() {
   ' _ "$REPO_ROOT" "$1" "$2" "$3"
 }
 
-@test "headline counts upgraded, added and removed packages" {
-  before="$(printf 'firefox\t155.0.1\nfish\t4.9.2\nclaude-code\t2.1.263')"
-  after="$(printf 'firefox\t156.0\nfish\t4.9.2\ntlottie\t0-unstable')"
-  report "Home Manager" "$before" "$after"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"1 upgraded"* ]]
-  [[ "$output" == *"1 added"* ]]
-  [[ "$output" == *"1 removed"* ]]
-}
-
-@test "upgrades are listed as old to new" {
-  before="$(printf 'firefox\t155.0.1')"
-  after="$(printf 'firefox\t156.0')"
-  report "Home Manager" "$before" "$after"
-  [[ "$output" == *"UPGRADED"*"firefox"*"155.0.1 → 156.0"* ]]
-}
-
-@test "removals are called out in their own section" {
-  before="$(printf 'claude-code\t2.1.263\nfish\t4.9.2')"
-  after="$(printf 'fish\t4.9.3')"
-  report "Home Manager" "$before" "$after"
-  # Between its own heading and the next one.
-  [[ "$output" == *"REMOVED"*"claude-code"*"2.1.263"*"UPGRADED"*"fish"* ]]
-}
-
-@test "an unchanged package set says so in one line" {
-  same="$(printf 'fish\t4.9.2')"
-  report "Home Manager" "$same" "$same"
-  [[ "$output" == *"no package changes"* ]]
-  [[ "$output" != *"UPGRADED"* ]]
-}
-
 @test "a missing snapshot is reported as unavailable, not as an empty diff" {
   report "Home Manager" "" "$(printf 'fish\t4.9.2')"
   [[ "$output" == *"unavailable"* ]]

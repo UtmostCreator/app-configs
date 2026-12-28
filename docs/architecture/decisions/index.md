@@ -334,4 +334,4 @@ The NixOS desktop uses the same system, user and tools layers without the two to
 
 ## Legacy records
 
-`repo-docs/migration-decisions.md` (2026-05) is the earlier record. Its "primary host: wsl" row is stale.
+The migration decisions record of 2026-05 (removed; in Git history) is the earlier record. Its "primary host: wsl" row is stale.

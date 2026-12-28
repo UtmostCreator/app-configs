@@ -420,8 +420,7 @@ fi
 
 # 2. No chezmoi orchestration directories (orchestration belongs in bootstrap +
 # mise). Both names are invariants: .chezmoiscripts is what chezmoi actually
-# runs (the original validator checked it); .chezmoiops is the name the v2 plan
-# (docs/plans/migration/implementation.md) forbids.
+# runs; .chezmoiops is a name the migration plan ruled out.
 e0=$ERRORS
 for d in home/.chezmoiscripts home/.chezmoiops; do
   if [[ -d "$d" ]]; then
@@ -551,33 +550,6 @@ done <<<"$NIX_FINDINGS"
 if ((ERRORS == e0 && scan_failed == 0)); then
   ok "bootstrap-managed tools and direnv not in Home Manager package lists"
 fi
-
-# 9. Migration audit docs must exist, be non-empty, and have no unresolved
-# table cells. A cell is unresolved when, trimmed and case-insensitive, it is
-# TBD or TBC (optionally followed by punctuation and more text, e.g.
-# "TBD (later)"), TODO, or only question marks. Prose such as "Every TBD row
-# resolved." and longer cells like "TBD rows are tracked" do not trip it.
-for f in repo-docs/migration-source-of-truth.md repo-docs/migration-package-ownership.md; do
-  if [[ ! -f "$f" ]]; then
-    err "audit doc missing: $f"
-  elif ! grep -q '[^[:space:]]' "$f"; then
-    err "audit doc is empty: $f"
-  else
-    awk -F'|' '
-      /^[[:space:]]*\|/ {
-        for (i = 2; i < NF; i++) {
-          c = tolower($i); gsub(/^[ \t]+|[ \t]+$/, "", c)
-          if (c ~ /^(tbd|tbc)[ ]*([(:,;.?!\[-].*)?$/ || c == "todo" || c ~ /^\?+$/) { found = 1 }
-        }
-      }
-      END { exit found ? 10 : 0 }' "$f"
-    case $? in
-      0) ok "audit doc present and resolved: $f" ;;
-      10) err "audit doc has unresolved TBD table cells: $f" ;;
-      *) err "audit doc scan failed: $f" ;; # awk error: fail closed
-    esac
-  fi
-done
 
 # 10. Explicit path: flakes can see untracked files, while local Git-backed
 # flakes use only files added to Git. Require staging so the same Nix sources

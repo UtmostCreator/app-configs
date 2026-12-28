@@ -35,7 +35,7 @@ deferred, and why" section. The owner runs the app imports manually.
 
 ## Owned files (write boundary)
 - docs/platforms/windows/apps.md (new)
-- docs/plans/migration/implementation.md (Appendix A: amend the "Windows package
+- the migration implementation plan (removed; in Git history) (Appendix A: amend the "Windows package
   managers" bullet to "a documented copy-only list is allowed; no automation",
   with a link)
 

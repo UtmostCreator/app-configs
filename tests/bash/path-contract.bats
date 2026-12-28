@@ -24,10 +24,6 @@ setup() {
 # contain it (lefthook refuses to commit it).
 *              | home/.chezmoidata/*       | gitignored local data
 *              | home/dot_config/qmd-update/indexes.txt | gitignored local data
-# Historical records of the migration: they name files that were later removed
-# (ops/check-source-of-truth.sh, ops/git-branch-origin.sh) or renamed
-# (home/dot_bashrc is now dot_bashrc.tmpl) and say so.
-repo-docs/migration-*.md | *               | historical record, kept as written
 # Reference-only docs of a dev stack whose Compose files, scripts and tests
 # are not in this repository (each page says so in a banner).
 ops/dev-stack/docs/* | *                   | reference-only, stack files not in this repo
@@ -49,10 +45,8 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
 
 @test "the scanner reads the sources it claims to (a scan of nothing would pass)" {
     run python3 -I "$SCAN" "$REPO_ROOT"
-    # Only the allowlisted references are missing (docs naming gitignored data
-    # and the historical migration records), so markdown was walked.
+    # Only the allowlisted references are missing (docs naming gitignored data), so markdown was walked.
     [[ "$output" == *"(path)"* ]]
-    [[ "$output" == *"repo-docs/migration-source-of-truth.md"* ]]
     [[ "$output" == *"home/.chezmoidata/personal.yaml"* ]]
 }
 

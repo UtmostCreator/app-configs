@@ -115,10 +115,7 @@ for file in \
     home/personal.yaml.example \
     home/.chezmoiignore \
     home/dot_zshrc.tmpl \
-    home/dot_gitconfig.tmpl \
-    repo-docs/migration-source-of-truth.md \
-    repo-docs/migration-package-ownership.md \
-    repo-docs/migration-decisions.md; do
+    home/dot_gitconfig.tmpl; do
     check_file "$file"
 done
 

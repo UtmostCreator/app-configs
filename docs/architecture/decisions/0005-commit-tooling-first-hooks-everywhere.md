@@ -24,7 +24,7 @@ documentation:
 ---
 
 # ADR-0005: Git hooks and secret scanning: installed before the first commit
-Status: decided (Windows commit-tooling step built in ops/windows/bootstrap.ps1 and observed 2026-11-15, expected-results.md row 2) · Date: 2026-11-15 · Sources: docs/platforms/base.md, `.lefthook.yml`, `ops/hooks/pre-commit.sh`, `ops/install.sh` (steps 3, 9), T-0047 plan (task T2), `repo-docs/migration-source-of-truth.md` (`.husky/` line)
+Status: decided (Windows commit-tooling step built in ops/windows/bootstrap.ps1 and observed 2026-11-15, expected-results.md row 2) · Date: 2026-11-15 · Sources: docs/platforms/base.md, `.lefthook.yml`, `ops/hooks/pre-commit.sh`, `ops/install.sh` (steps 3, 9), T-0047 plan (task T2), the migration source of truth record (removed; in Git history) (`.husky/` line)
 
 **Decision:** Every machine gets lefthook, gitleaks and chezmoi before its first commit. A push is blocked when the secret scan finds something, runs too long or cannot run.
 
@@ -43,7 +43,7 @@ Status: decided (Windows commit-tooling step built in ops/windows/bootstrap.ps1 
 
 ## Why
 - A secret or a broken config must be stopped before it leaves the machine, on every machine, not only the main one. Since the 2026-11-20 amendment a secret can exist in a local commit until the push is attempted; the push is the gate, and the commit stays fast.
-- One hook owner: lefthook; the old `.husky/` shims were removed (`repo-docs/migration-source-of-truth.md`).
+- One hook owner: lefthook; the old `.husky/` shims were removed (the migration source of truth record (removed; in Git history)).
 - The scan fails closed: no scanner means the push is blocked.
 
 ## Strong alternatives

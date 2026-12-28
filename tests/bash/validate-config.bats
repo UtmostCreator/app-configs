@@ -11,14 +11,11 @@ setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     SCRIPT="${VALIDATE_CONFIG_SCRIPT:-$REPO_ROOT/ops/validate-config.sh}"
     R="$BATS_TEST_TMPDIR/repo"
-    mkdir -p "$R/ops" "$R/home/.chezmoidata" "$R/repo-docs" "$R/nix/modules/home"
+    mkdir -p "$R/ops" "$R/home/.chezmoidata" "$R/nix/modules/home"
     cp "$SCRIPT" "$R/ops/validate-config.sh"
     git -C "$R" init -q
     printf 'home\n' >"$R/.chezmoiroot"
     printf 'name: x\n' >"$R/home/personal.yaml.example"
-    for d in migration-source-of-truth migration-package-ownership; do
-        printf '# Doc\n\n| a | b |\n|---|---|\n| 1 | done |\n\nEvery TBD row resolved.\n' >"$R/repo-docs/$d.md"
-    done
     printf '{ pkgs, ... }:\n{\n  home.packages = with pkgs; [ jq ];\n}\n' >"$R/nix/modules/home/ok.nix"
     STUBS="$BATS_TEST_TMPDIR/bin"; mkdir -p "$STUBS"
     unset VALIDATE_EVAL_PROFILES
@@ -96,30 +93,6 @@ track() { mkdir -p "$(dirname "$R/$1")"; printf 'x: 1\n' >"$R/$1"; git -C "$R" a
 @test "rule 5: examples and .env.example are allowed" {
     track .env.example
     track home/projects.yaml.example
-    validate
-    [ "$status" -eq 0 ]
-}
-
-@test "rule 9: an empty audit doc fails" {
-    : >"$R/repo-docs/migration-source-of-truth.md"
-    validate
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"audit doc is empty"* ]]
-}
-
-@test "rule 9: TBD variants in table cells fail" {
-    local cell
-    for cell in '| TBD |' '|TBD|' '| tbd |' '| TBD (later) |' '| TBC |' '| TODO |' '| ? |'; do
-        printf '# Doc\n\n| a | b |\n|---|---|\n| 1 %s\n' "$cell" >"$R/repo-docs/migration-package-ownership.md"
-        validate
-        [ "$status" -ne 0 ] || { echo "not rejected: $cell"; return 1; }
-        [[ "$output" == *"unresolved TBD"* ]]
-    done
-}
-
-@test "rule 9: the word TBD in prose and in longer cells is fine" {
-    printf '# Doc\n\n| a | b |\n|---|---|\n| 1 | TBD rows are tracked elsewhere |\n\nEvery TBD row resolved.\n' \
-        >"$R/repo-docs/migration-package-ownership.md"
     validate
     [ "$status" -eq 0 ]
 }
@@ -468,16 +441,6 @@ eval_with() {
 }
 
 # --- fail-closed and quoting regressions (review follow-ups) ---------------
-
-@test "rule 9: an awk that errors is a scan failure, not a pass" {
-    printf '#!/bin/sh\ncase "$1" in -F*) exit 2;; esac\nexec %s "$@"\n' "$(command -v awk)" >"$STUBS/awk"
-    chmod +x "$STUBS/awk"
-    git -C "$R" add -A
-    PATH="$STUBS:$PATH" run bash "$R/ops/validate-config.sh"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"audit doc scan failed"* ]]
-    [[ "$output" != *"[OK]   audit doc"* ]]
-}
 
 @test "a failing find means no [OK] for the nix rules" {
     printf '#!/bin/sh\nexit 1\n' >"$STUBS/find"; chmod +x "$STUBS/find"

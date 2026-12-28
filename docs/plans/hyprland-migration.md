@@ -95,7 +95,6 @@ stack in parallel, or any change to secrets/auth/billing.
 | *(historical, 2026-11; stale since 2026-11-21: `nix/hosts/linux-desktop-pilot` and `nix/hosts/linux-niri` now exist)* `nix/flake.nix` exposes only `homeConfigurations` + `darwinConfigurations.macos`; **no `nixosConfigurations`** | `nix/flake.nix:83-104`; `rg nixosConfigurations nix/` → none |
 | Inputs: nixpkgs **unstable**, home-manager, nix-darwin, treefmt-nix, vicinae, vicinae-extensions | `nix/flake.nix:4-39` |
 | Validator **rule 6** bans `programs.<x>.enable = true` across **all** of `nix/modules` (not home-only) | `ops/validate-config.sh` (rule 6 block) |
-| Validator **rule 9** REQUIRES `repo-docs/migration-source-of-truth.md` and `repo-docs/migration-package-ownership.md` to exist | `ops/validate-config.sh`, rule 9 block (about `:543-560` on 2026-12-03; was `:106`) |
 | Validator **rule 10** fails the build on any **untracked `*.nix`** under `nix/` | `ops/validate-config.sh`, rule 10 block (about `:570` on 2026-12-03; was `:124`; `git ls-files --others`) |
 | `nix/modules/nixos/` holds only browser-policies, default, dual-boot, substituters, timezone — **orphaned** (no nixos host imports them) | `ls nix/modules/nixos/`; no `nixosConfigurations` in flake |
 | `nix/hosts/linux-desktop/home.nix:8-10` imports the three `gnome-*.nix` modules | `nix/hosts/linux-desktop/home.nix:8-10` |
@@ -158,11 +157,9 @@ the Darwin (`darwinConfigurations.macos`) build still evaluates.
    Hyprland config is greenfield (no `hypr*` path exists today) — keep it HM-only.
 2. **`programs.hyprland.enable` goes in `nix/modules/nixos/`**, never in
    `nix/modules/home/` (validator rule 6).
-3. **Never delete** `repo-docs/migration-source-of-truth.md` or
-   `repo-docs/migration-package-ownership.md` (validator rule 9 fails the build).
-4. **`git add` every new `*.nix`** before validating (rule 10 — flakes ignore
+3. **`git add` every new `*.nix`** before validating (rule 10 — flakes ignore
    untracked files).
-5. **GNOME is deleted last**, behind a single revertable commit (Phase 6).
+4. **GNOME is deleted last**, behind a single revertable commit (Phase 6).
 6. **Exactly one launch path** per service — one polkit agent (hyprpolkitagent),
    one Waybar, one notification daemon, one idle daemon. `BEST-PRACTICE`.
 7. **UWSM ⇒ disable the HM systemd integration:** if config comes from the
@@ -184,7 +181,6 @@ Re-confirm the verified facts still hold:
 
 - [ ] `rg -n 'programs\.\w+\.enable' ops/validate-config.sh` — rule 6 scope
 - [ ] `rg -n 'git ls-files|--others|untracked' ops/validate-config.sh` — rule 10 gate
-- [ ] `rg -n 'migration-source-of-truth|migration-package-ownership' ops/validate-config.sh` — rule 9
 - [ ] `rg -n 'nixosConfigurations' nix/` — confirm none
 - [ ] `rg -in 'hypr' .` — confirm only doc/comment mentions (greenfield)
 - [ ] Read `docs/plans/future-upgrades.md` §12 — confirm the item #6 dependency
@@ -306,7 +302,7 @@ config-surface owner chosen. No decision → no Phase 1.
 - [ ] All Hyprland/Linux pieces are `lib.optionals stdenv.hostPlatform.isLinux` no-ops on Darwin
 - [ ] chezmoi reconciliation: confirm no file owned by both chezmoi and HM
 - [ ] `bash ops/validate-config.sh && mise run repo:check && mise run test:bash`
-- [ ] Update `repo-docs/migration-decisions.md` /
+- [ ] Update
       `docs/architecture/tool-ownership.md` with the final split; update
       `future-upgrade-plan.md §12` status from "deferred" to "adopted"
 - [ ] (Optional) `tests/bash/hyprland-*.bats` smoke tests + CI gate

@@ -213,7 +213,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | C04 | Later | The committed Niri tests lack the file-chooser and keyring checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | C05 | Done | `mise run cleanup:gc` deletes without a preview or a question | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
 | C06 | Done | `mise run vscode:extensions` installs, although its bare name does not say so | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
-| C07 | Done | `docs/plans/migration/implementation.md` shows an unpinned Nix installer command | [T-0071](../../archive/2026/T-0071-reproducible-bootstrap/ticket.md) |
+| C07 | Done | the migration implementation plan (removed; in Git history) shows an unpinned Nix installer command | [T-0071](../../archive/2026/T-0071-reproducible-bootstrap/ticket.md) |
 | C08 | Done | The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | [T-0010](../../archive/2026/T-0010-update-lifecycle/ticket.md) |
 | C09 | Done | Comments in `ops/windows/` and `tests/windows/` name ADR-0020 and ADR-0035 as the contract, which moved | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
 | C10 | Done | `tests/bash/starship-untracked.bats` test 6 fails, and failed before this review | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |

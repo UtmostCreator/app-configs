@@ -38,4 +38,4 @@ The set-up has no `Space` keys and no language servers yet. See [what works toda
 ## Prerequisites
 
 `neovim`, `tmux`, and friends come from Home Manager; nothing to install by
-hand. See `repo-docs/migration-package-ownership.md` for the per-tool owner.
+hand.

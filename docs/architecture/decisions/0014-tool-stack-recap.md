@@ -24,7 +24,7 @@ documentation:
 ---
 
 # ADR-0014: Tool stack recap: one owner per concern
-Status: decided (recap of an existing decision; the day was not recorded in the original migration plan) · Date: unknown · Sources: `docs/plans/migration/implementation.md`, `docs/architecture/tool-ownership.md`, `repo-docs/software-and-cli-tools.md`, `repo-docs/migration-package-ownership.md`
+Status: decided (recap of an existing decision; the day was not recorded in the original migration plan) · Date: unknown · Sources: the migration implementation plan (removed; in Git history), `docs/architecture/tool-ownership.md`, `repo-docs/software-and-cli-tools.md`, the migration package ownership record (removed; in Git history)
 
 **Decision:** every concern has one owner: chezmoi renders files, mise runs tasks and runtimes, Nix installs packages, nix-darwin sets macOS defaults and lefthook runs Git hooks.
 

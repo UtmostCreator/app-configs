@@ -97,8 +97,7 @@ NixOS specifics.
 ## Prerequisites
 
 `fish`, `starship`, `atuin`, `zsh-autosuggestions` and
-`zsh-syntax-highlighting` all come from Home Manager — see
-`repo-docs/migration-package-ownership.md`. Oh My Zsh is optional (zsh users only), installed
+`zsh-syntax-highlighting` all come from Home Manager. Oh My Zsh is optional (zsh users only), installed
 once per host outside the dotfiles tree:
 
 ```bash

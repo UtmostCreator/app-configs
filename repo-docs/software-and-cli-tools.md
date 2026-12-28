@@ -220,8 +220,7 @@ Wrapper scripts that drive this stack live in the consuming repo
 
 This maps each tool to **who installs it** so a single
 `bash ops/install.sh` (plus the NixOS rule below) installs the
-whole set on either OS. The owner of record is
-`repo-docs/migration-package-ownership.md`; this table is the practical summary.
+whole set on either OS.
 
 | Tool / app | Linux (incl. NixOS) | macOS | Where declared |
 | --- | --- | --- | --- |
@@ -271,9 +270,7 @@ cask bridge. Either way it is one apply command per host.
 > and `lefthook`, validates the flake, runs chezmoi apply, runs `home-manager switch`
 > (or `darwin-rebuild switch` on macOS), then `mise install` and the git hooks
 > (`bash ops/install-git-hooks.sh`, never `lefthook install`). Daily updates go through `mise run sync` (preview) and
-> `mise run sync:apply` (mutate). See the [install guide](../docs/getting-started/install.md) and
-> [`migration-package-ownership.md`](migration-package-ownership.md) for the
-> per-tool owner.
+> `mise run sync:apply` (mutate). See the [install guide](../docs/getting-started/install.md).
 >
 > Optional convenience tools (`dive`, `fx`, `gum`) are opt-in (`glow` comes from Nix):
 >

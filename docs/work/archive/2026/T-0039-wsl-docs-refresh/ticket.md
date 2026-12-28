@@ -28,7 +28,7 @@ prerequisites. No behaviour change.
 ## Owned files (write boundary)
 - docs/platforms/wsl/setup.md
 - the old bootstrap page ("WSL2 caveats" section only)
-- docs/plans/migration/implementation.md (the clipboard and detection lines only; not Appendix A)
+- the migration implementation plan (removed; in Git history) (the clipboard and detection lines only; not Appendix A)
 
 ## Findings
 | Location | Stale or risky | Correction |

@@ -13,10 +13,6 @@ documentation:
 # Tool ownership
 
 Canonical statement of which tool owns which concern in this repository.
-Companion to `docs/plans/migration/implementation.md`. Companion audit docs:
-`repo-docs/migration-source-of-truth.md`, `repo-docs/migration-package-ownership.md`,
-`repo-docs/migration-decisions.md`.
-
 ## Targets
 
 - **macOS** — full configuration (Home Manager + nix-darwin + Homebrew), never run on a real Mac yet: [T-0046](../work/active/T-0046-macos-first-run-readiness/ticket.md)

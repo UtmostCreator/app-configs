@@ -103,7 +103,7 @@ Open or proposed.
 | Later | [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | open (the owner chose R1 to R4 and R6 on 2026-12-24, and they are done; the rest waits) | 2026-12-24 |
 | Later | [T-0096: Choices left over from the fault search](active/T-0096-critical-script-faults/ticket.md) | open (the safety repairs are done and on `main` since 2026-12-26; the other rows wait for the owner) | 2026-12-25 |
 | Later | [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | open (faults 1 to 11, 13, 15, 20 and 21 and most test repairs are done; the rest is listed) | 2026-12-25 |
-| Later | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | open (a plan; starts after the finish line. The owner decides on the measuring tool) | 2026-12-28 |
+| Later | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | open (a plan; starts after the finish line) | 2026-12-28 |
 
 ## Finished, not archived yet
 

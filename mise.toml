@@ -6,107 +6,42 @@
 # [tools]
 # php = "8.4"
 
-# ─── Read-only helpers ───────────────────────────────────────────────────────
+# ─── Diagnostics and validation ───────────────────────────────────────────
 
 [tasks.doctor]
-description = "Run repo health checks"
+description = "Run repository health checks"
 run = "bash ops/doctor.sh"
-
-[tasks."tools:usage"]
-description = "Count how often you typed the named commands (read-only, for the tool review)"
-run = "bash ops/tool-usage.sh"
 
 [tasks.diff]
 description = "Preview chezmoi changes (no mutation)"
 run = "chezmoi diff"
 
 [tasks."lint:check"]
-description = "Whitespace and repository lint checks (unstaged and staged)"
+description = "Check staged and unstaged changes for whitespace errors"
 run = "git diff --check && git diff --cached --check"
 
 [tasks."lint:shell"]
-description = "bash -n on every committed shell script + ShellCheck (fails if shellcheck is missing)"
+description = "Check shell script syntax and run ShellCheck"
 run = "bash ops/lint-shell.sh"
 
 [tasks."lint:python"]
-description = "Check the Python scripts with Ruff for undefined names and unhandled program failures, and the types of the new ones (changes nothing)"
+description = "Check Python lint, formatting and types with Ruff and basedpyright"
 run = "ruff check --no-cache && ruff format --no-cache --check ops/refactor.py ops/kopia tests/python && basedpyright"
 
-[tasks."test:bash"]
-description = "Run bats tests for shell scripts (deterministic, no live hardware)"
-# A missing Bats runner fails the task. Individual tests can report skips.
-run = "bash ops/run-bats.sh"
-
-[tasks."test:overview"]
-description = "Show the last complete test run, and per component the number, time and slowest test"
-run = "python3 -I ops/test-runs.py overview"
-
-[tasks."test:speed"]
-description = "Compare the speed of the main commands with an older revision (default: HEAD)"
-run = "bash ops/compare-speed.sh"
-
-[tasks."refactor:report"]
-description = "Show the lines of operational code and tests at the start, now and at the goal (changes nothing)"
-run = "python3 -I ops/refactor.py report"
-
-[tasks."test:python"]
-description = "Run the Python tests with pytest (changes nothing)"
-run = "RUN_BATS_PROFILE=0 bash ops/run-bats.sh -f 'Python tests' tests/bash/unit-suites.bats"
-
-[tasks."test:guests"]
-description = "Install, update, cut the power, roll back and clean up in virtual machines"
-run = "bash ops/test-guests.sh"
-
-[tasks.ci]
-description = "Run fast CI checks including shell lint, Bats and Nix checks"
-run = "bash ops/ci.sh"
-
-[tasks."ci:local"]
-description = "Run the CI checks in a clean, CI-identical environment (pinned tools, empty HOME)"
-run = "bash ops/ci-local.sh"
-
-[tasks."backup:list"]
-description = "Show what the private backup plan selects (changes nothing)"
-dir = "{{cwd}}" # a folder given by name means a folder where you are
-raw = true         # the password and sudo prompts need the terminal
-run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' list"
-
-[tasks."backup:run"]
-description = "Back up what the private plan lists (needs the disk and the settings file)"
-dir = "{{cwd}}" # a folder given by name means a folder where you are
-raw = true         # the password and sudo prompts need the terminal
-run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' run"
-
-[tasks."backup:verify"]
-description = "Read the backup back and check the latest run is complete (changes nothing)"
-dir = "{{cwd}}" # a folder given by name means a folder where you are
-raw = true         # the password and sudo prompts need the terminal
-run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' verify"
-
-[tasks."backup:restore-test"]
-description = "Restore the latest run into a new folder and check it: mise run backup:restore-test FOLDER"
-dir = "{{cwd}}" # a folder given by name means a folder where you are
-raw = true         # the password and sudo prompts need the terminal
-run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' restore-test"
-
 [tasks."arch:check"]
-description = "restsift arch check: directory structure, gated at error (policy: .directory-size.env)"
+description = "Check directory structure with RestSift and fail on errors"
 run = "res arch check --grade source --loc --fragmentation --subdirs-warn-at 12 --depth-warn-at 6 --fail-on-findings --fail-grade error"
-
-[tasks."history:report"]
-description = "Sanitised shell-history workflow report for this machine (aggregates only)"
-run = 'python3 -I ops/history-report.py --auto --out "${XDG_STATE_HOME:-$HOME/.local/state}/history-report" && echo "open: ${XDG_STATE_HOME:-$HOME/.local/state}/history-report/report.md"'
 
 [tasks."docs:frontmatter"]
 description = "Validate documentation metadata, IDs and ADR status with RestSift"
 run = "python3 ops/check-docs-frontmatter.py"
 
 [tasks."repo:validate"]
-description = "Architecture invariant guard"
+description = "Validate repository architecture rules"
 run = "bash ops/validate-config.sh"
 
 [tasks."repo:check"]
-description = "Combined config consistency check"
+description = "Check whitespace, repository health, architecture and Nix flake consistency"
 run = """
 set -e
 git diff --check
@@ -114,11 +49,84 @@ git diff --cached --check
 bash ops/doctor.sh
 bash ops/validate-config.sh
 if ! command -v nix >/dev/null 2>&1 || [ ! -d nix ]; then
-  echo 'missing: nix or nix/ flake (cannot run flake check)' >&2
+  echo 'Cannot check the Nix flake: Nix or the nix/ directory is missing.' >&2
   exit 1
 fi
 nix flake check ./nix --no-update-lock-file
 """
+
+# ─── Tests and CI ─────────────────────────────────────────────────────────
+
+[tasks."test:bash"]
+description = "Run shell script tests with Bats"
+# A missing Bats runner fails the task. Individual tests can report skips.
+run = "bash ops/run-bats.sh"
+
+[tasks."test:overview"]
+description = "Show the last complete test verdict, current test counts, times and slowest tests using saved timings"
+run = "python3 -I ops/test-runs.py overview"
+
+[tasks."test:speed"]
+description = "Compare the speed of the main commands against a Git revision (default: HEAD)"
+run = "bash ops/compare-speed.sh"
+
+[tasks."test:python"]
+description = "Run Python tests with pytest in the isolated test runner"
+run = "RUN_BATS_PROFILE=0 bash ops/run-bats.sh -f 'Python tests' tests/bash/unit-suites.bats"
+
+[tasks."test:guests"]
+description = "Test installation, updates, power loss, rollback and cleanup in virtual machines"
+run = "bash ops/test-guests.sh"
+
+[tasks.ci]
+description = "Run fast CI checks including shell lint, Bats and Nix checks"
+run = "bash ops/ci.sh"
+
+[tasks."ci:local"]
+description = "Run local CI checks in an isolated environment with pinned tools"
+run = "bash ops/ci-local.sh"
+
+# ─── Backup and recovery ──────────────────────────────────────────────────
+
+[tasks."backup:list"]
+description = "Show sources selected by the private backup plan"
+dir = "{{cwd}}" # a folder given by name means a folder where you are
+raw = true         # the password and sudo prompts need the terminal
+run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' list"
+
+[tasks."backup:run"]
+description = "Create a backup from the private plan (requires backup disk and configuration)"
+dir = "{{cwd}}" # a folder given by name means a folder where you are
+raw = true         # the password and sudo prompts need the terminal
+run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' run"
+
+[tasks."backup:verify"]
+description = "Read back all backed-up file contents and verify that the latest run is complete"
+dir = "{{cwd}}" # a folder given by name means a folder where you are
+raw = true         # the password and sudo prompts need the terminal
+run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' verify"
+
+[tasks."backup:restore-test"]
+# Checks file counts, sizes and SQLite integrity. --allow-incomplete is only
+# for partial recovery. Application recovery is not tested.
+description = "Test recovery of the latest backup into a new or empty folder: mise run backup:restore-test FOLDER"
+dir = "{{cwd}}" # a folder given by name means a folder where you are
+raw = true         # the password and sudo prompts need the terminal
+run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' restore-test"
+
+# ─── Reports ──────────────────────────────────────────────────────────────
+
+[tasks."tools:usage"]
+description = "Count command usage from shell history"
+run = "bash ops/tool-usage.sh"
+
+[tasks."refactor:report"]
+description = "Compare current line counts for operational code and tests with their starting counts and goals"
+run = "python3 -I ops/refactor.py report"
+
+[tasks."history:report"]
+description = "Save a shell history report of aggregates with arguments masked; review before sharing"
+run = 'python3 -I ops/history-report.py --auto --out "${XDG_STATE_HOME:-$HOME/.local/state}/history-report" && echo "Report saved: ${XDG_STATE_HOME:-$HOME/.local/state}/history-report/report.md"'
 
 # ─── chezmoi-only apply (no Nix/mise/lefthook side effects) ─────────────────
 
@@ -141,9 +149,13 @@ echo "=== Host: ${HOST:-unknown} ==="
 # A missing tool is reported where it is needed and fails the preview at the
 # end, so the whole preview still prints (T-0020).
 missing=0
+preview_failed() {
+  printf '%s\\n' "Sync preview failed - $2 did not complete." 'No configuration activated.' >&2
+  exit "$1"
+}
 echo
 echo '=== chezmoi diff ==='
-if command -v chezmoi >/dev/null 2>&1; then chezmoi diff; else echo 'missing: chezmoi'; missing=$((missing+1)); fi
+if command -v chezmoi >/dev/null 2>&1; then chezmoi diff || preview_failed "$?" "chezmoi diff"; else echo 'missing: chezmoi'; missing=$((missing+1)); fi
 echo
 echo '=== home-manager / darwin-rebuild dry-run ==='
 case "$HOST" in
@@ -152,9 +164,7 @@ case "$HOST" in
       # Same local install selection as sync:apply (ops/lib/selection.sh).
       # Preview the Darwin build without root or activation (T-0020).
       . ops/lib/selection.sh; selection_args || exit 1
-      nix build --no-link --dry-run --no-update-lock-file ./nix#darwinConfigurations.macos.system ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
-      # sync:apply switches with darwin-rebuild; say so now, without failing the preview.
-      command -v darwin-rebuild >/dev/null 2>&1 || echo 'note: darwin-rebuild not on PATH yet; sync:apply needs it'
+      nix build --no-link --dry-run --no-update-lock-file ./nix#darwinConfigurations.macos.system ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} || preview_failed "$?" "nix build"
     else
       echo 'missing: nix or nix/ flake'; missing=$((missing+1))
     fi
@@ -162,20 +172,22 @@ case "$HOST" in
   linux-desktop|linux-cli|wsl)
     if command -v home-manager >/dev/null 2>&1 && [ -d nix ]; then
       . ops/lib/selection.sh; selection_args || exit 1
-      home-manager switch --flake "./nix#$HOST" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} --dry-run
+      home-manager switch --flake "./nix#$HOST" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} --dry-run || preview_failed "$?" "home-manager dry-run"
     else
       echo 'missing: home-manager or nix/ flake'; missing=$((missing+1))
     fi
     ;;
   *)
-    echo 'unknown host profile; set HOST_PROFILE=macos|linux-desktop|linux-cli|wsl'; missing=$((missing+1))
+    echo "Unknown host profile: ${HOST:-unknown}. Set HOST_PROFILE to macos, linux-desktop, linux-cli or wsl."
+    echo 'Example: HOST_PROFILE=linux-desktop mise run sync:dry-run'
+    missing=$((missing+1))
     ;;
 esac
 echo
-echo '=== mise install (advisory) ==='
+echo '=== Missing mise tools ==='
 if command -v mise >/dev/null 2>&1; then
   if tools="$(mise ls --missing)"; then echo "${tools:-no missing tools}"
-  else echo 'not checked: mise ls failed'; missing=$((missing+1)); fi
+  else echo 'Could not determine which mise tools are missing.'; missing=$((missing+1)); fi
 else
   echo 'missing: mise'; missing=$((missing+1))
 fi
@@ -187,15 +199,38 @@ else
   echo 'missing: ops/vscode-extensions.sh'; missing=$((missing+1))
 fi
 echo
-echo 'Would run: bash ops/install-git-hooks.sh (then --check)'
+echo '=== Git hooks ==='
+echo 'Installation planned; hook changes not previewed.'
+case "$HOST" in
+  macos) apply_tool=darwin-rebuild ;;
+  linux-desktop|linux-cli|wsl) apply_tool=home-manager ;;
+  *) apply_tool="" ;;
+esac
+apply_available=false
+# TODO(niri-trial): sync:apply is refused on the integrated system.
+if [ -n "$apply_tool" ] && [ ! -e /etc/app-configs/linux-niri ]; then
+  apply_available=true
+  for cmd in chezmoi mise lefthook "$apply_tool"; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+      echo "Apply unavailable: $cmd is not installed."
+      apply_available=false
+    fi
+  done
+elif [ -n "$apply_tool" ]; then
+  echo 'Apply unavailable: this computer is updated as one system. Run: sys-update --apply'
+fi
 if [ "$missing" -gt 0 ]; then
-  echo "sync preview incomplete; parts not previewed: $missing" >&2
+  echo "sync preview incomplete; parts not previewed: $missing. Resolve the issues above before applying." >&2
   exit 1
+fi
+echo 'Sync preview completed. No configuration activated. Caches may have changed.'
+if [ "$apply_available" = true ]; then
+  echo 'To apply: mise run sync:apply'
 fi
 """
 
 [tasks."sync:apply"]
-description = "Apply full sync: snapshot + chezmoi + HM/darwin + mise + lefthook"
+description = "Apply dotfiles, Home Manager or nix-darwin, mise tools, VS Code extensions and Git hooks"
 shell = "bash -c -o errexit"
 run = """
 set -e
@@ -206,11 +241,15 @@ if [ -e /etc/app-configs/linux-niri ]; then
 fi
 HOST="${HOST_PROFILE:-}"
 if [ -z "$HOST" ] && [ -x ops/detect-host.sh ]; then
-  HOST="$(bash ops/detect-host.sh)"
+  HOST="$(bash ops/detect-host.sh)" || HOST=unknown
 fi
 case "$HOST" in
   macos|linux-desktop|linux-cli|wsl) ;;
-  *) echo "unsupported HOST_PROFILE: $HOST"; exit 1 ;;
+  *)
+    echo "Unsupported host profile: ${HOST:-unknown}. Set HOST_PROFILE to macos, linux-desktop, linux-cli or wsl."
+    echo 'Example: HOST_PROFILE=linux-desktop mise run sync:dry-run'
+    exit 1
+    ;;
 esac
 
 for cmd in chezmoi mise lefthook; do
@@ -219,18 +258,19 @@ done
 
 # Files of yours in the way of Home Manager: found before a dotfile is written.
 . ops/lib/hm-switch.sh
-if [ "$HOST" != macos ]; then
+if [ "$HOST" = macos ]; then
+  command -v darwin-rebuild >/dev/null 2>&1 || { echo 'missing: darwin-rebuild'; exit 1; }
+  # The local install selection (ops/lib/selection.sh), like sys-update.
+  . ops/lib/selection.sh; selection_args || exit 1
+else
   command -v home-manager >/dev/null 2>&1 || { echo 'missing: home-manager'; exit 1; }
   hm_ready ./nix "$HOST" || exit 1
   hm_stop_at_yours "$HM_GENERATION" sys-install || exit 1
 fi
-bash ops/apply-dotfiles.sh --question "Apply full sync on host=$HOST?"
+bash ops/apply-dotfiles.sh --question "Apply dotfiles, Home Manager or nix-darwin, mise tools, VS Code extensions and Git hooks on host=$HOST?"
 
 case "$HOST" in
   macos)
-    command -v darwin-rebuild >/dev/null 2>&1 || { echo 'missing: darwin-rebuild'; exit 1; }
-    # The local install selection (ops/lib/selection.sh), like sys-update.
-    . ops/lib/selection.sh; selection_args || exit 1
     darwin-rebuild switch --flake ./nix#macos ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
     ;;
   *)
@@ -260,7 +300,7 @@ description = "Preview missing curated VS Code extensions"
 run = "bash ops/vscode-extensions.sh --dry-run"
 
 [tasks.sync]
-description = "Default safe sync preview (alias for sync:dry-run)"
+description = "Preview configuration changes without activation (alias for sync:dry-run)"
 run = "mise run sync:dry-run"
 
 # ─── Host setup ─────────────────────────────────────────────────────────────
@@ -274,20 +314,20 @@ description = "Validate Nix flake (never rewrites flake.lock)"
 run = "nix flake check ./nix --no-update-lock-file"
 
 [tasks."nix:fmt"]
-description = "Format all Nix files (nixfmt RFC style)"
+description = "Format tracked Nix files in place with nixfmt"
 # Enumerate tracked files at every depth independently of shell glob settings.
 run = "git ls-files -z '*.nix' | xargs -0 nixfmt"
 
 [tasks."nix:lint"]
-description = "Lint Nix config (deadnix and nixfmt --check required, fails if one is missing; statix advisory)"
+description = "Check Nix formatting and unused code; report advisory statix findings"
 run = """
 set -e
-echo '=== statix ==='
-if command -v statix >/dev/null 2>&1; then statix check nix/ || true; else echo 'missing: statix'; fi
+echo '=== statix (advisory) ==='
+if command -v statix >/dev/null 2>&1; then statix check nix/ || echo 'statix reported findings or an error (advisory).'; else echo 'SKIP statix - not installed (optional check).'; fi
 echo '=== deadnix ==='
-if command -v deadnix >/dev/null 2>&1; then deadnix --fail nix/; else echo 'missing: deadnix' >&2; exit 1; fi
+if command -v deadnix >/dev/null 2>&1; then deadnix --fail nix/; else echo 'FAIL deadnix - not installed (required check).' >&2; exit 1; fi
 echo '=== nixfmt --check ==='
-if command -v nixfmt >/dev/null 2>&1; then git ls-files -z '*.nix' | xargs -0 nixfmt --check; else echo 'missing: nixfmt' >&2; exit 1; fi
+if command -v nixfmt >/dev/null 2>&1; then git ls-files -z '*.nix' | xargs -0 nixfmt --check; else echo 'FAIL nixfmt - not installed (required check).' >&2; exit 1; fi
 """
 
 # ─── Optional convenience tools (opt-in) ────────────────────────────────────
@@ -306,25 +346,33 @@ if command -v nixfmt >/dev/null 2>&1; then git ls-files -z '*.nix' | xargs -0 ni
 # from clobbering each other.
 
 [tasks."tools:optional:install"]
-description = "Install + pin opt-in convenience tools (dive, fx, gum) to ~/.config/mise/conf.d/optional-tools.toml"
+description = "Install optional tools: dive, fx and gum"
 run = """
 set -e
 config_dir="${HOME}/.config/mise/conf.d"
 config_file="${config_dir}/optional-tools.toml"
 mkdir -p "$config_dir"
 if [ ! -f "$config_file" ]; then
-  printf '%s\\n' '# Generated by mise run tools:optional:install. Safe to delete.' >"$config_file"
+  printf '%s\\n' '# Generated by mise run tools:optional:install. Holds mise tool selections and versions for dive, fx and gum.' >"$config_file"
 fi
+installed=""
 for tool in \
   aqua:wagoodman/dive \
   aqua:antonmedv/fx \
   aqua:charmbracelet/gum
 do
   echo "=== mise use --path $config_file $tool ==="
-  mise use --path "$config_file" "$tool"
+  if mise use --path "$config_file" "$tool"; then
+    installed="${installed:+$installed, }$tool"
+  else
+    status=$?
+    printf '%s\\n' 'Installation incomplete.' "Failed tool: $tool" \
+      "Completed tools: ${installed:-none}" "Configuration: $config_file" >&2
+    exit "$status"
+  fi
 done
 echo
-echo "Done. Pins written to $config_file."
+echo "Tools installed. Configuration saved to $config_file."
 echo "Binaries are available via mise shims (mise activate <shell>) on next shell start,"
 echo "or run them directly under $HOME/.local/share/mise/shims/."
 """
@@ -333,24 +381,32 @@ echo "or run them directly under $HOME/.local/share/mise/shims/."
 # through mise's npm backend so they can use a writable user prefix.
 # Their selections live in conf.d/observability-tools.toml.
 [tasks."tools:observability:install"]
-description = "Install + pin npm-only Phoenix CLIs (@arizeai/phoenix-cli, @arizeai/phoenix-mcp) to ~/.config/mise/conf.d/observability-tools.toml"
+description = "Install Phoenix CLI and MCP server"
 run = """
 set -e
 config_dir="${HOME}/.config/mise/conf.d"
 config_file="${config_dir}/observability-tools.toml"
 mkdir -p "$config_dir"
 if [ ! -f "$config_file" ]; then
-  printf '%s\\n' '# Generated by mise run tools:observability:install. Safe to delete.' >"$config_file"
+  printf '%s\\n' '# Generated by mise run tools:observability:install. Holds mise tool selections and versions for the Phoenix CLI and MCP server.' >"$config_file"
 fi
+installed=""
 for tool in \
   npm:@arizeai/phoenix-cli \
   npm:@arizeai/phoenix-mcp
 do
   echo "=== mise use --path $config_file $tool ==="
-  mise use --path "$config_file" "$tool"
+  if mise use --path "$config_file" "$tool"; then
+    installed="${installed:+$installed, }$tool"
+  else
+    status=$?
+    printf '%s\\n' 'Installation incomplete.' "Failed tool: $tool" \
+      "Completed tools: ${installed:-none}" "Configuration: $config_file" >&2
+    exit "$status"
+  fi
 done
 echo
-echo "Done. Pins written to $config_file."
+echo "Tools installed. Configuration saved to $config_file."
 echo "Binaries (px, phoenix-cli, pxi) are available via mise shims on next shell start,"
 echo "or run them directly under $HOME/.local/share/mise/shims/."
 """
@@ -366,5 +422,5 @@ description = "Audit: restsift arch, refactor, dupes, shell and git-history chec
 run = "bash ops/audit.sh --deep"
 
 [tasks."audit:live"]
-description = "Audit: read-only checks of this machine (chezmoi, systemd, nix profile, sys-update, cbm index, temp scratch size)"
+description = "Check dotfile drift, user services, Nix profiles, the last update, the checkout, codebase indexes and temporary disk usage"
 run = "bash ops/audit.sh --live"

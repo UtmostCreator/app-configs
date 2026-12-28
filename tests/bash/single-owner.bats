@@ -312,8 +312,9 @@ host_file_path_users() {
 
 @test "no script outside ops/detect-host.sh and ops/install.sh decides linux-desktop versus linux-cli itself" {
     # Case labels and comparisons that consume a detected host are fine; a
-    # fallback assignment is not. Prints path:line for any HOST/HOST_PROFILE
+    # fallback assignment is not. The sync recovery example is printed text.
+    # Prints path:line for any HOST/HOST_PROFILE
     # assignment of a linux-* literal.
-    run bash -c 'cd "$1" && git grep -nE "(HOST|HOST_PROFILE|host)=[\"'"'"']?linux-(desktop|cli)" -- ops home mise.toml ":!ops/detect-host.sh" ":!ops/install.sh" | grep -vE ":[0-9]+:[[:space:]]*#" || true' _ "$REPO_ROOT"
+    run bash -c 'cd "$1" && git grep -nE "(HOST|HOST_PROFILE|host)=[\"'"'"']?linux-(desktop|cli)" -- ops home mise.toml ":!ops/detect-host.sh" ":!ops/install.sh" | grep -vE ":[0-9]+:[[:space:]]*#" | grep -vEx "mise[.]toml:[0-9]+:    echo '"'"'Example: HOST_PROFILE=linux-desktop mise run sync:dry-run'"'"'" || true' _ "$REPO_ROOT"
     [ -z "$output" ] || { printf 'host fallback outside detect-host:\n%s\n' "$output"; return 1; }
 }

@@ -45,24 +45,24 @@ The `sys-*` commands exist after the first install. Before that, run the script:
 | Command | What it does | Changes something? |
 | --- | --- | --- |
 | `bash ops/update-all.sh` | Shows the full update plan | No |
-| `mise run sync` | Previews dotfiles, programs, tools and hooks | No |
-| `mise run sync:apply` | Copies the current dotfiles, then applies all of that. Refused on the Niri laptop | After a yes |
+| `mise run sync` | Previews dotfiles, Home Manager or nix-darwin, missing mise tools and VS Code extensions. Lists Git hook installation without previewing its changes | Caches may change |
+| `mise run sync:apply` | Applies dotfiles, Home Manager or nix-darwin, mise tools, VS Code extensions and Git hooks. Refused on the Niri laptop | After a yes |
 | `mise run apply` | Applies dotfiles only | After a yes |
 | `mise run doctor` | Health check | No |
-| `mise run repo:check` | Health check, configuration rules and a flake check; needs Nix | No |
+| `mise run repo:check` | Checks whitespace, repository health, architecture rules and Nix flake consistency. Needs Nix | No |
 | `mise run ci` | All checks: rules, shell lint, tests, flake check, host evaluation | No |
-| `mise run ci:local` | The same checks as GitHub, on Linux only: same tools, and your time zone, services and files are hidden. Commit first: GitHub tests the commit | No |
-| `mise run test:bash` | All test suites. [Time limit and debugging](bug-detection.md#test-time-limit) | No |
+| `mise run ci:local` | Runs local CI checks in an isolated Linux environment with pinned tools. The sandbox hides your time zone, services and home files. Commit first: GitHub tests the commit | No |
+| `mise run test:bash` | Runs shell script tests with Bats. [Time limit and debugging](bug-detection.md#test-time-limit) | No |
 | `mise run lint:shell` | Syntax check and ShellCheck on the scripts | No |
 | `mise run test:python` | Runs the Python tests | No |
-| `mise run lint:python` | Finds undefined names and unhandled program failures in the Python scripts | No |
+| `mise run lint:python` | Checks Python lint, formatting and types with Ruff and basedpyright | No |
 | `mise run refactor:report` | Lines of code and tests at the start, now and at the goal | No |
-| `mise run nix:fmt` | Formats the Nix files | **Yes** |
-| `mise run nix:lint` | Checks the Nix files | No |
+| `mise run nix:fmt` | Formats tracked Nix files in place with nixfmt | **Yes** |
+| `mise run nix:lint` | Checks Nix files with required deadnix and nixfmt checks. Statix findings are advisory | No |
 | `mise run audit` | All checks plus this computer. [Parts](bug-detection.md) | No |
 | `mise run arch:check` | Checks the folder structure | No |
-| `mise run history:report` | Summary of your shell history, without private details | No |
-| `mise run tools:optional:install` | Installs dive, fx and gum | **Yes** |
+| `mise run history:report` | Saves a shell history report of aggregates with arguments masked. Review before sharing | Saves a report |
+| `mise run tools:optional:install` | Installs dive, fx and gum and saves their mise configuration | **Yes** |
 | `bash ops/uninstall.sh` | Shows what an uninstall would remove | No |
 | `bash ops/uninstall.sh --apply` | Removes it. Never removes Nix or snapshots | After a yes |
 

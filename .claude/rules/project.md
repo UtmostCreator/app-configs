@@ -339,6 +339,19 @@ When changing shared functionality:
 Do not introduce new compatibility layers or dependencies unless existing
 repository functionality cannot adequately solve the problem.
 
+### When something goes wrong
+
+For lost data, a leaked secret, a system that does not work, or a change that stopped halfway:
+
+1. **Stop.** Do not retry or clean up. Say what happened and what may already have changed.
+2. **Look without changing anything.** Keep the logs and the affected files: a repair can destroy what shows the cause.
+3. **Limit the damage.** Undo only your own change, and only if that cannot lose more. Ask the owner before you touch a live system, an account or someone else's files.
+4. **Recover** with the written steps, starting at [Which undo do I need?](../../docs/reference/glossary.md#which-undo-do-i-need) Then check that it works.
+5. **Write down** the cause, or `cause not known`, in the ticket. Never put private details there.
+
+**Leaked secret:** name only the place, never the value. Tell the owner to replace it
+at once. Deleting it from a file or from Git does not make it safe again.
+
 ### Process cleanup
 
 - Signal only processes you started, tracked by PID, and their descendants.

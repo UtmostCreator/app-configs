@@ -19,7 +19,7 @@ every task. `CLAUDE.md` and `AGENTS.md` name them.
 | Write a README, guide or reference page | [documentation.md](documentation.md) |
 | Change output, an error, a question, help or a notification | [output.md](output.md) |
 | Add, rename or change a command | [commands.md](commands.md) |
-| Write or change a decision record | [adr.md](adr.md) |
+| Compare designs, or write or change a decision record | [adr.md](adr.md) |
 | Open a ticket, or bring in a new tool | [intake.md](intake.md) |
 | Recommend, compare, try or remove a tool | [tools.md](tools.md) |
 | Change a file under `home/`, or who owns it | [home.md](home.md) |

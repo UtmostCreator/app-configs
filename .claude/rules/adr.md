@@ -21,6 +21,21 @@ accepted record. Otherwise use the ticket, a catalogue row or the setting itself
 Search titles, `tags:`, `areas:`, `permits:` and `forbids:` first. If a record
 already answers the question, use it. Two live records must never answer the same question.
 
+## Before you recommend a design
+
+Ask these six questions of each option. Write down only the answers that change
+the choice, and what the chosen option gives up.
+
+1. **Operation:** can we change it, see what it does and undo it?
+2. **Security:** who and what gets access, and what do we do if a secret leaks?
+3. **Recovery:** what happens when it fails, and has the way back been tried?
+4. **Speed:** is it fast enough for the job, and was that measured?
+5. **Cost:** what must we pay for, maintain, test and learn?
+6. **Waste:** does it download, build, store or run more than the job needs?
+
+First drop every option that fails a must-have. Do not give up security, or a way
+back, for speed, cost or waste.
+
 ## Where each fact goes
 
 | Fact | Place |

@@ -227,6 +227,10 @@ npm ci" ]
     [ "$status" -eq 0 ]
     [[ "$output" == *".next stays: Git tracks files in it"* ]]
     [ -f "$P/.next/page" ]
+    nreset_run GIT_LITERAL_PATHSPECS=1
+    [ "$status" -eq 0 ]
+    [[ "$output" == *".next stays: Git tracks files in it"* ]]
+    [ -f "$P/.next/page" ]
 }
 
 @test "nreset says what is gone and how to retry when npm ci fails" {

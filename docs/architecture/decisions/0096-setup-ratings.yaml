@@ -3,326 +3,378 @@
 # They judge fit for this repository's needs, not the quality of anyone's work.
 # Treat a gap under 5 points as a tie. The rater also worked on app-configs, so may be biased.
 # "No tests found" means not found by reading, not proof that none exist.
+# Platform points mean that the code supports it, not that it was seen working. That includes ours.
 rated_on: 2026-12-28
-method: judgement from reading files
+method: judgement from reading files; architecture scored again the same day on six criteria
 max_points:
-  overall:
+  overall:           # how complete it is
     rebuild: 20      # set up a whole computer again
     platforms: 15    # Linux, NixOS, macOS, WSL
     tests: 20        # tests and automatic checks
     updates: 15      # safe updates and a way back
     protection: 15   # encrypted secrets and backup
     simplicity: 15   # easy to maintain
-  architecture:
-    structure: 25    # one clear place for each thing
-    change: 25       # a change touches few places
-    tests: 20        # tests and checks that protect the structure
-    reuse: 15        # shared between computers
-    small: 15        # small enough to understand
+  architecture:      # how well it is built
+    maintain: 25     # one clear place for each thing; a change touches few places
+    checks: 25       # static checks and tests that can fail
+    debug: 15        # a failure is easy to find and says what is wrong
+    platforms: 15    # as above
+    updates: 10      # updates, activation and a way back
+    simple: 10       # small, few dependencies
+# second_review: total from another review that the owner supplied, on the same six criteria.
+# It scores about 11 points higher on average, so compare its order, not its numbers.
+# It is not mixed into our score.
 # kind: setup = whole computer, dotfiles = personal settings, tool or template = not a full setup
 # philosophy: stated = written by the author, implied = the rater's reading, none = not found
 setups:
-  - name: dustinlyons/nixos-config
-    commit: "1b84d12"
-    kind: setup
-    overall: {score: 70, rebuild: 17, platforms: 12, tests: 14, updates: 6, protection: 8, simplicity: 13}
-    architecture: {score: 83, structure: 23, change: 20, tests: 15, reuse: 11, small: 14}
-    philosophy: {source: stated, text: "One source of truth; verify and compare before applying"}
-    pro: "One user.nix holds people, computers and programs"
-    con: "760 lines of commands packed into one Nix file"
-  - name: wimpysworld/nix-config
-    commit: "d8851b7"
-    kind: setup
-    overall: {score: 73, rebuild: 19, platforms: 12, tests: 17, updates: 8, protection: 14, simplicity: 3}
-    architecture: {score: 82, structure: 23, change: 22, tests: 16, reuse: 15, small: 6}
-    philosophy: {source: stated, text: "Every module goes everywhere and decides itself whether to switch on"}
-    pro: "A new feature is one new folder; computers are described by properties"
-    con: "Hard to see why a feature is on; very large"
-  - name: ryan4yin/nix-config
-    commit: "125673a"
-    kind: setup
-    overall: {score: 75, rebuild: 19, platforms: 11, tests: 16, updates: 9, protection: 14, simplicity: 6}
-    architecture: {score: 81, structure: 22, change: 19, tests: 18, reuse: 14, small: 8}
-    philosophy: {source: stated, text: "Share behaviour and plan for named threats"}
-    pro: "Clear place for each change; security and backup designs written down"
-    con: "The author warns that it is hard for beginners"
-  - name: kclejeune/system
-    commit: "81b2969"
-    kind: setup
-    overall: {score: 67, rebuild: 18, platforms: 12, tests: 12, updates: 6, protection: 12, simplicity: 7}
-    architecture: {score: 80, structure: 23, change: 21, tests: 13, reuse: 14, small: 9}
-    philosophy: {source: stated, text: "Every file is one feature that registers itself"}
-    pro: "Modules named once and reused by every computer"
-    con: "Module order matters; two files have 1000 lines or more"
-  - name: ahmedelgabri/dotfiles
-    commit: "54f876d"
-    kind: setup
-    overall: {score: 62, rebuild: 17, platforms: 10, tests: 14, updates: 6, protection: 8, simplicity: 7}
-    architecture: {score: 80, structure: 22, change: 18, tests: 17, reuse: 12, small: 11}
-    philosophy: {source: stated, text: "Personal first, reusable structure, smallest reasonable change"}
-    pro: "Computers are built from small features"
-    con: "A new feature module must also be added to an import list"
-  - name: malob/nix-config
-    commit: "e97f773"
-    kind: setup
-    overall: {score: 48, rebuild: 14, platforms: 9, tests: 8, updates: 5, protection: 1, simplicity: 11}
-    architecture: {score: 79, structure: 23, change: 22, tests: 9, reuse: 13, small: 12}
-    philosophy: {source: stated, text: "One file per tool holds everything about it"}
-    pro: "Roles group features; a new computer is one short file"
-    con: "A feature added in the wrong list is dropped without an error"
   - name: khaneliman/khanelinix
     commit: "011c021"
     kind: setup
     overall: {score: 76, rebuild: 19, platforms: 14, tests: 19, updates: 9, protection: 13, simplicity: 2}
-    architecture: {score: 77, structure: 21, change: 18, tests: 19, reuse: 15, small: 4}
+    architecture: {score: 80, maintain: 20, checks: 25, debug: 10, platforms: 14, updates: 8, simple: 3}
+    second_review: 80
     philosophy: {source: stated, text: "Small modules, one namespace, user settings first"}
     pro: "Seven clear layers and one naming scheme"
     con: "Many layers to learn; very large"
-  - name: juspay/nixos-unified-template
-    commit: "5b3be42"
-    kind: template
-    overall: {score: 51, rebuild: 12, platforms: 12, tests: 7, updates: 4, protection: 2, simplicity: 14}
-    architecture: {score: 77, structure: 21, change: 20, tests: 8, reuse: 13, small: 15}
-    philosophy: {source: implied, text: "Hide the wiring so that a user edits little"}
-    pro: "Small and works on several platforms"
-    con: "Depends on the nixos-unified framework"
-  - name: lovesegfault/nix-config
-    commit: "93ca590"
+  - name: dustinlyons/nixos-config
+    commit: "1b84d12"
     kind: setup
-    overall: {score: 63, rebuild: 18, platforms: 12, tests: 11, updates: 6, protection: 7, simplicity: 9}
-    architecture: {score: 76, structure: 21, change: 19, tests: 11, reuse: 14, small: 11}
-    philosophy: {source: stated, text: "One framework for consistent settings on every platform"}
-    pro: "Folders per platform and one command to apply"
-    con: "Depends on the nixos-unified framework"
-  - name: redyf/nixdots
-    commit: "11ec083"
+    overall: {score: 70, rebuild: 17, platforms: 12, tests: 14, updates: 6, protection: 8, simplicity: 13}
+    architecture: {score: 78, maintain: 22, checks: 19, debug: 10, platforms: 12, updates: 6, simple: 9}
+    second_review: 83
+    philosophy: {source: stated, text: "One source of truth; verify and compare before applying"}
+    pro: "One user.nix holds people, computers and programs"
+    con: "760 lines of commands packed into one Nix file"
+  - name: ryan4yin/nix-config
+    commit: "125673a"
     kind: setup
-    overall: {score: 52, rebuild: 16, platforms: 5, tests: 9, updates: 6, protection: 6, simplicity: 10}
-    architecture: {score: 75, structure: 22, change: 20, tests: 10, reuse: 12, small: 11}
-    philosophy: {source: stated, text: "Roles describe a computer; one source for the theme"}
-    pro: "Each option sits at the path of its file"
-    con: "NixOS only"
-  - name: caillou/dotfiles
-    commit: "6f5d5d5"
-    kind: dotfiles
-    overall: {score: 50, rebuild: 11, platforms: 5, tests: 16, updates: 4, protection: 2, simplicity: 12}
-    architecture: {score: 75, structure: 20, change: 18, tests: 17, reuse: 8, small: 12}
-    philosophy: {source: stated, text: "One command turns a fresh Mac into the owner's Mac"}
-    pro: "Lists are data; numbered scripts show the order"
-    con: "macOS only; the order depends on file numbers"
+    overall: {score: 75, rebuild: 19, platforms: 11, tests: 16, updates: 9, protection: 14, simplicity: 6}
+    architecture: {score: 77, maintain: 21, checks: 24, debug: 10, platforms: 11, updates: 6, simple: 5}
+    second_review: 75
+    philosophy: {source: stated, text: "Share behaviour and plan for named threats"}
+    pro: "Clear place for each change; security and backup designs written down"
+    con: "The author warns that it is hard for beginners"
+  - name: wimpysworld/nix-config
+    commit: "d8851b7"
+    kind: setup
+    overall: {score: 73, rebuild: 19, platforms: 12, tests: 17, updates: 8, protection: 14, simplicity: 3}
+    architecture: {score: 76, maintain: 23, checks: 21, debug: 11, platforms: 12, updates: 5, simple: 4}
+    second_review: 76
+    philosophy: {source: stated, text: "Every module goes everywhere and decides itself whether to switch on"}
+    pro: "A new feature is one new folder; computers are described by properties"
+    con: "Hard to see why a feature is on; very large"
   - name: dc-tec/nixos-config
     commit: "eb17cd5"
     kind: setup
     overall: {score: 71, rebuild: 18, platforms: 14, tests: 14, updates: 7, protection: 12, simplicity: 6}
-    architecture: {score: 74, structure: 21, change: 18, tests: 14, reuse: 13, small: 8}
+    architecture: {score: 74, maintain: 20, checks: 19, debug: 11, platforms: 14, updates: 5, simple: 5}
+    second_review: 83
     philosophy: {source: stated, text: "Share only where useful; servers never inherit desktop settings or secrets"}
     pro: "NixOS, macOS and WSL with a clear wall between desktop and server"
     con: "Several separately pinned Nix versions to keep up"
-  - name: budimanjojo/nix-config
-    commit: "741e3f3"
+  - name: natsukium/dotfiles
+    commit: "95f359a"
     kind: setup
-    overall: {score: 61, rebuild: 17, platforms: 9, tests: 9, updates: 6, protection: 12, simplicity: 8}
-    architecture: {score: 73, structure: 21, change: 20, tests: 9, reuse: 14, small: 9}
-    philosophy: {source: stated, text: "As reproducible as possible; chezmoi only where NixOS is not"}
-    pro: "Clear border between Nix and chezmoi"
-    con: "Two ways to set up a computer; little beyond build checks"
-  - name: hlissner/dotfiles
-    commit: "4791370"
+    overall: {score: 71, rebuild: 18, platforms: 14, tests: 16, updates: 6, protection: 13, simplicity: 4}
+    architecture: {score: 74, maintain: 19, checks: 20, debug: 12, platforms: 14, updates: 6, simple: 3}
+    second_review: 87
+    philosophy: {source: stated, text: "Explain each decision beside the setting it produces"}
+    pro: "Each feature keeps its Nix, its Python and its tests in one folder"
+    con: "Settings are generated from about 11000 lines of documents, one more step for every change"
+  - name: ahmedelgabri/dotfiles
+    commit: "54f876d"
     kind: setup
-    overall: {score: 60, rebuild: 17, platforms: 8, tests: 18, updates: 5, protection: 7, simplicity: 5}
-    architecture: {score: 72, structure: 19, change: 16, tests: 18, reuse: 13, small: 6}
-    philosophy: {source: stated, text: "A personal experiment, openly over-engineered"}
-    pro: "Tests both its own tool and its Nix modules"
-    con: "You must learn Janet and a private framework"
-  - name: MatthiasBenaets/nix-config
-    commit: "6a7df4f"
+    overall: {score: 62, rebuild: 17, platforms: 10, tests: 14, updates: 6, protection: 8, simplicity: 7}
+    architecture: {score: 74, maintain: 20, checks: 22, debug: 11, platforms: 10, updates: 4, simple: 7}
+    second_review: 80
+    philosophy: {source: stated, text: "Personal first, reusable structure, smallest reasonable change"}
+    pro: "Computers are built from small features"
+    con: "A new feature module must also be added to an import list"
+  - name: UtmostCreator/app-configs
+    commit: "597d939d"
     kind: setup
-    overall: {score: 51, rebuild: 16, platforms: 12, tests: 2, updates: 4, protection: 6, simplicity: 11}
-    architecture: {score: 71, structure: 22, change: 21, tests: 3, reuse: 14, small: 11}
-    philosophy: {source: stated, text: "Organise by feature, not by target"}
-    pro: "Small modules found automatically on three kinds of system"
-    con: "No automatic checks found"
-  - name: isabelroses/dotfiles
-    commit: "7891a4a"
+    overall: {score: 70, rebuild: 17, platforms: 12, tests: 17, updates: 14, protection: 5, simplicity: 5}
+    architecture: {score: 72, maintain: 15, checks: 22, debug: 10, platforms: 12, updates: 9, simple: 4}
+    second_review: 75
+    philosophy: {source: stated, text: "One owner, look first, keep a way back, everything earns its place"}
+    pro: "One owner per file; strong way back; decisions explained"
+    con: "ops/update-all.sh has 2206 lines and repeats knowledge; many tools"
+  - name: kclejeune/system
+    commit: "81b2969"
     kind: setup
-    overall: {score: 65, rebuild: 18, platforms: 11, tests: 11, updates: 6, protection: 12, simplicity: 7}
-    architecture: {score: 70, structure: 20, change: 18, tests: 11, reuse: 13, small: 8}
-    philosophy: {source: stated, text: "Personal, modular, with sensible defaults"}
-    pro: "One data file lists all computers"
-    con: "Tests mainly cover one of its programs"
-  - name: colemickens/nixcfg
-    commit: "36509d9"
+    overall: {score: 67, rebuild: 18, platforms: 12, tests: 12, updates: 6, protection: 12, simplicity: 7}
+    architecture: {score: 70, maintain: 22, checks: 17, debug: 9, platforms: 12, updates: 4, simple: 6}
+    second_review: 77
+    philosophy: {source: stated, text: "Every file is one feature that registers itself"}
+    pro: "Modules named once and reused by every computer"
+    con: "Module order matters; two files have 1000 lines or more"
+  - name: lovesegfault/nix-config
+    commit: "93ca590"
     kind: setup
-    overall: {score: 61, rebuild: 16, platforms: 11, tests: 11, updates: 4, protection: 9, simplicity: 10}
-    architecture: {score: 70, structure: 18, change: 17, tests: 12, reuse: 12, small: 11}
-    philosophy: {source: implied, text: "Write down every workaround and when it can go"}
-    pro: "Builds computers in CI; keeps a list of workarounds to undo"
-    con: "Mixed mixins and profiles; experimental hardware"
-  - name: mitchellh/nixos-config
-    commit: "baee990"
-    kind: setup
-    overall: {score: 55, rebuild: 15, platforms: 14, tests: 3, updates: 4, protection: 5, simplicity: 14}
-    architecture: {score: 70, structure: 20, change: 19, tests: 3, reuse: 13, small: 15}
-    philosophy: {source: stated, text: "Simple Nix; working matters more than optimal"}
-    pro: "One small function builds NixOS, macOS and WSL"
-    con: "No tests found; mistakes show only at build time"
-  - name: srid/nixos-config
-    commit: "7b0a97d"
-    kind: setup
-    overall: {score: 53, rebuild: 17, platforms: 10, tests: 4, updates: 5, protection: 7, simplicity: 10}
-    architecture: {score: 69, structure: 20, change: 19, tests: 5, reuse: 13, small: 12}
-    philosophy: {source: implied, text: "One small settings file, the rest found automatically"}
-    pro: "Short path from settings to a running computer"
-    con: "Few checks; no written simplicity rule found"
-  - name: NotAShelf/nyx
-    commit: "d407b4d"
-    kind: setup
-    overall: {score: 52, rebuild: 17, platforms: 5, tests: 13, updates: 5, protection: 8, simplicity: 4}
-    architecture: {score: 69, structure: 21, change: 17, tests: 13, reuse: 14, small: 4}
-    philosophy: {source: none, text: "none found"}
-    pro: "Options separated from settings; many checks"
-    con: "Abandoned since August 2024; very large"
-  - name: rverst/dotfiles
-    commit: "be765b2"
-    kind: dotfiles
-    overall: {score: 48, rebuild: 9, platforms: 7, tests: 11, updates: 3, protection: 7, simplicity: 11}
-    architecture: {score: 69, structure: 18, change: 15, tests: 13, reuse: 11, small: 12}
-    philosophy: {source: stated, text: "Pure Bash and Stow, no framework"}
-    pro: "Small scripts with one job each; careful encryption"
-    con: "Personal files only, not programs or system settings"
-  - name: bashdot/bashdot
-    commit: "b840f42"
-    kind: tool
-    overall: {score: 34, rebuild: 3, platforms: 8, tests: 8, updates: 1, protection: 0, simplicity: 14}
-    architecture: {score: 68, structure: 17, change: 16, tests: 11, reuse: 9, small: 15}
-    philosophy: {source: stated, text: "Minimal, one script, no dependencies"}
-    pro: "Easy to read and audit in full"
-    con: "Only links files"
-  - name: nmasur/dotfiles
-    commit: "868aee8"
-    kind: setup
-    overall: {score: 66, rebuild: 18, platforms: 14, tests: 10, updates: 6, protection: 13, simplicity: 5}
-    architecture: {score: 67, structure: 20, change: 17, tests: 10, reuse: 14, small: 6}
-    philosophy: {source: none, text: "none found"}
-    pro: "NixOS, macOS and WSL from presets and profiles"
-    con: "Little explanation; one file of 2623 lines"
+    overall: {score: 63, rebuild: 18, platforms: 12, tests: 11, updates: 6, protection: 7, simplicity: 9}
+    architecture: {score: 69, maintain: 20, checks: 15, debug: 9, platforms: 12, updates: 6, simple: 7}
+    second_review: 72
+    philosophy: {source: stated, text: "One framework for consistent settings on every platform"}
+    pro: "Folders per platform and one command to apply"
+    con: "Depends on the nixos-unified framework"
   - name: joshsymonds/nix-config
     commit: "ba66a24"
     kind: setup
     overall: {score: 65, rebuild: 18, platforms: 10, tests: 17, updates: 6, protection: 11, simplicity: 3}
-    architecture: {score: 67, structure: 18, change: 15, tests: 17, reuse: 12, small: 5}
+    architecture: {score: 68, maintain: 17, checks: 22, debug: 12, platforms: 10, updates: 4, simple: 3}
+    second_review: 78
     philosophy: {source: stated, text: "Minimal abstraction"}
     pro: "Many tests, including virtual machines"
     con: "Has grown far beyond minimal; no public CI found"
-  - name: UtmostCreator/app-configs
-    commit: "f2244311"
+  - name: caillou/dotfiles
+    commit: "6f5d5d5"
+    kind: dotfiles
+    overall: {score: 50, rebuild: 11, platforms: 5, tests: 16, updates: 4, protection: 2, simplicity: 12}
+    architecture: {score: 67, maintain: 19, checks: 21, debug: 11, platforms: 5, updates: 3, simple: 8}
+    second_review: 77
+    philosophy: {source: stated, text: "One command turns a fresh Mac into the owner's Mac"}
+    pro: "Lists are data; numbered scripts show the order"
+    con: "macOS only; the order depends on file numbers"
+  - name: isabelroses/dotfiles
+    commit: "7891a4a"
     kind: setup
-    overall: {score: 70, rebuild: 17, platforms: 12, tests: 17, updates: 14, protection: 5, simplicity: 5}
-    architecture: {score: 66, structure: 17, change: 12, tests: 17, reuse: 14, small: 6}
-    philosophy: {source: stated, text: "One owner, look first, keep a way back, everything earns its place"}
-    pro: "One owner per file; strong way back; decisions explained"
-    con: "ops/update-all.sh has 2206 lines and repeats knowledge; many tools"
-  - name: yadm-dev/yadm
-    commit: "bbb58e6"
-    kind: tool
-    overall: {score: 47, rebuild: 5, platforms: 9, tests: 15, updates: 2, protection: 5, simplicity: 11}
-    architecture: {score: 66, structure: 14, change: 12, tests: 18, reuse: 13, small: 9}
-    philosophy: {source: implied, text: "Extend Git, do not replace it"}
-    pro: "Well tested, and works like Git"
-    con: "One script of 2302 lines"
-  - name: donovanglover/nix-config
-    commit: "3c9abd6"
+    overall: {score: 65, rebuild: 18, platforms: 11, tests: 11, updates: 6, protection: 12, simplicity: 7}
+    architecture: {score: 65, maintain: 19, checks: 15, debug: 9, platforms: 11, updates: 6, simple: 5}
+    second_review: 65
+    philosophy: {source: stated, text: "Personal, modular, with sensible defaults"}
+    pro: "One data file lists all computers"
+    con: "Tests mainly cover one of its programs"
+  - name: hlissner/dotfiles
+    commit: "4791370"
     kind: setup
-    overall: {score: 46, rebuild: 13, platforms: 5, tests: 10, updates: 4, protection: 2, simplicity: 12}
-    architecture: {score: 66, structure: 17, change: 17, tests: 10, reuse: 8, small: 14}
-    philosophy: {source: stated, text: "Clean, readable code that is easy to change"}
-    pro: "Small and easy to read"
-    con: "NixOS only; one test file"
-  - name: natsukium/dotfiles
-    commit: "95f359a"
+    overall: {score: 60, rebuild: 17, platforms: 8, tests: 18, updates: 5, protection: 7, simplicity: 5}
+    architecture: {score: 65, maintain: 18, checks: 23, debug: 9, platforms: 8, updates: 3, simple: 4}
+    second_review: 55
+    philosophy: {source: stated, text: "A personal experiment, openly over-engineered"}
+    pro: "Tests both its own tool and its Nix modules"
+    con: "You must learn Janet and a private framework"
+  - name: mitchellh/nixos-config
+    commit: "baee990"
     kind: setup
-    overall: {score: 70, rebuild: 18, platforms: 14, tests: 15, updates: 6, protection: 13, simplicity: 4}
-    architecture: {score: 65, structure: 18, change: 14, tests: 15, reuse: 14, small: 4}
-    philosophy: {source: stated, text: "Explain each decision beside the setting it produces"}
-    pro: "The reason and the setting are in one place"
-    con: "Settings are generated from a document, so every change has one more step"
-  - name: EmergentMind/nix-config
-    commit: "8aa0d7e"
+    overall: {score: 58, rebuild: 15, platforms: 14, tests: 6, updates: 4, protection: 5, simplicity: 14}
+    architecture: {score: 65, maintain: 20, checks: 8, debug: 10, platforms: 14, updates: 3, simple: 10}
+    second_review: 78
+    philosophy: {source: stated, text: "Simple Nix; working matters more than optimal"}
+    pro: "One small function builds NixOS, macOS and WSL"
+    con: "Checks only that it still evaluates; no tests of behaviour found"
+  - name: juspay/nixos-unified-template
+    commit: "5b3be42"
+    kind: template
+    overall: {score: 51, rebuild: 12, platforms: 12, tests: 7, updates: 4, protection: 2, simplicity: 14}
+    architecture: {score: 64, maintain: 21, checks: 10, debug: 6, platforms: 12, updates: 5, simple: 10}
+    second_review: 66
+    philosophy: {source: implied, text: "Hide the wiring so that a user edits little"}
+    pro: "Small and works on several platforms"
+    con: "Depends on the nixos-unified framework"
+  - name: nmasur/dotfiles
+    commit: "868aee8"
     kind: setup
-    overall: {score: 59, rebuild: 18, platforms: 7, tests: 10, updates: 5, protection: 13, simplicity: 6}
-    architecture: {score: 64, structure: 19, change: 16, tests: 9, reuse: 13, small: 7}
-    philosophy: {source: implied, text: "Notes to a future self"}
-    pro: "Good guides for a new computer; own backup module"
-    con: "Needs local folders of the author, so others cannot build it"
-  - name: fufexan/dotfiles
-    commit: "980a024"
-    kind: setup
-    overall: {score: 52, rebuild: 15, platforms: 8, tests: 7, updates: 5, protection: 7, simplicity: 10}
-    architecture: {score: 63, structure: 19, change: 16, tests: 6, reuse: 10, small: 12}
+    overall: {score: 66, rebuild: 18, platforms: 14, tests: 10, updates: 6, protection: 13, simplicity: 5}
+    architecture: {score: 63, maintain: 19, checks: 13, debug: 7, platforms: 14, updates: 6, simple: 4}
+    second_review: 73
     philosophy: {source: none, text: "none found"}
-    pro: "Tidy split into system, home and computers; WSL is just one more computer"
-    con: "Few tests; each computer is wired by hand"
+    pro: "NixOS, macOS and WSL from presets and profiles"
+    con: "Little explanation; one file of 2623 lines"
+  - name: malob/nix-config
+    commit: "e97f773"
+    kind: setup
+    overall: {score: 48, rebuild: 14, platforms: 9, tests: 8, updates: 5, protection: 1, simplicity: 11}
+    architecture: {score: 63, maintain: 23, checks: 12, debug: 6, platforms: 9, updates: 5, simple: 8}
+    second_review: 64
+    philosophy: {source: stated, text: "One file per tool holds everything about it"}
+    pro: "Roles group features; a new computer is one short file"
+    con: "A feature added in the wrong list is dropped without an error"
   - name: Mic92/dotfiles
     commit: "d66e6d7"
     kind: setup
     overall: {score: 69, rebuild: 18, platforms: 11, tests: 14, updates: 7, protection: 13, simplicity: 6}
-    architecture: {score: 62, structure: 15, change: 15, tests: 12, reuse: 14, small: 6}
+    architecture: {score: 61, maintain: 15, checks: 16, debug: 8, platforms: 11, updates: 7, simple: 4}
+    second_review: 73
     philosophy: {source: none, text: "none found"}
     pro: "Powerful, with reusable parts"
     con: "Settings, servers and own programs share one repository"
+  - name: budimanjojo/nix-config
+    commit: "741e3f3"
+    kind: setup
+    overall: {score: 61, rebuild: 17, platforms: 9, tests: 9, updates: 6, protection: 12, simplicity: 8}
+    architecture: {score: 61, maintain: 21, checks: 11, debug: 8, platforms: 9, updates: 6, simple: 6}
+    second_review: 69
+    philosophy: {source: stated, text: "As reproducible as possible; chezmoi only where NixOS is not"}
+    pro: "Clear border between Nix and chezmoi"
+    con: "Two ways to set up a computer; little beyond build checks"
+  - name: colemickens/nixcfg
+    commit: "36509d9"
+    kind: setup
+    overall: {score: 61, rebuild: 16, platforms: 11, tests: 11, updates: 4, protection: 9, simplicity: 10}
+    architecture: {score: 61, maintain: 18, checks: 15, debug: 7, platforms: 11, updates: 3, simple: 7}
+    second_review: 68
+    philosophy: {source: implied, text: "Write down every workaround and when it can go"}
+    pro: "Builds computers in CI; keeps a list of workarounds to undo"
+    con: "Mixed mixins and profiles; experimental hardware"
+  - name: yadm-dev/yadm
+    commit: "bbb58e6"
+    kind: tool
+    overall: {score: 47, rebuild: 5, platforms: 9, tests: 15, updates: 2, protection: 5, simplicity: 11}
+    architecture: {score: 61, maintain: 13, checks: 23, debug: 9, platforms: 9, updates: 1, simple: 6}
+    second_review: 70
+    philosophy: {source: implied, text: "Extend Git, do not replace it"}
+    pro: "Well tested, and works like Git"
+    con: "One script of 2302 lines"
+  - name: rverst/dotfiles
+    commit: "be765b2"
+    kind: dotfiles
+    overall: {score: 48, rebuild: 9, platforms: 7, tests: 11, updates: 3, protection: 7, simplicity: 11}
+    architecture: {score: 60, maintain: 17, checks: 16, debug: 10, platforms: 7, updates: 2, simple: 8}
+    second_review: 75
+    philosophy: {source: stated, text: "Pure Bash and Stow, no framework"}
+    pro: "Small scripts with one job each; careful encryption"
+    con: "Personal files only, not programs or system settings"
+  - name: redyf/nixdots
+    commit: "11ec083"
+    kind: setup
+    overall: {score: 52, rebuild: 16, platforms: 5, tests: 9, updates: 6, protection: 6, simplicity: 10}
+    architecture: {score: 58, maintain: 21, checks: 13, debug: 8, platforms: 5, updates: 4, simple: 7}
+    second_review: 66
+    philosophy: {source: stated, text: "Roles describe a computer; one source for the theme"}
+    pro: "Each option sits at the path of its file"
+    con: "NixOS only"
+  - name: bashdot/bashdot
+    commit: "b840f42"
+    kind: tool
+    overall: {score: 34, rebuild: 3, platforms: 8, tests: 8, updates: 1, protection: 0, simplicity: 14}
+    architecture: {score: 58, maintain: 17, checks: 14, debug: 8, platforms: 8, updates: 1, simple: 10}
+    second_review: 65
+    philosophy: {source: stated, text: "Minimal, one script, no dependencies"}
+    pro: "Easy to read and audit in full"
+    con: "Only links files"
+  - name: MatthiasBenaets/nix-config
+    commit: "6a7df4f"
+    kind: setup
+    overall: {score: 52, rebuild: 16, platforms: 12, tests: 3, updates: 4, protection: 6, simplicity: 11}
+    architecture: {score: 56, maintain: 22, checks: 5, debug: 7, platforms: 12, updates: 3, simple: 7}
+    second_review: 69
+    philosophy: {source: stated, text: "Organise by feature, not by target"}
+    pro: "Small modules found automatically on three kinds of system"
+    con: "Its checks run only by hand"
+  - name: EmergentMind/nix-config
+    commit: "8aa0d7e"
+    kind: setup
+    overall: {score: 59, rebuild: 18, platforms: 7, tests: 10, updates: 5, protection: 13, simplicity: 6}
+    architecture: {score: 54, maintain: 18, checks: 11, debug: 10, platforms: 7, updates: 3, simple: 5}
+    second_review: 66
+    philosophy: {source: implied, text: "Notes to a future self"}
+    pro: "Good guides for a new computer; own backup module"
+    con: "Needs local folders of the author, so others cannot build it"
+  - name: srid/nixos-config
+    commit: "7b0a97d"
+    kind: setup
+    overall: {score: 53, rebuild: 17, platforms: 10, tests: 4, updates: 5, protection: 7, simplicity: 10}
+    architecture: {score: 54, maintain: 20, checks: 6, debug: 7, platforms: 10, updates: 3, simple: 8}
+    second_review: 75
+    philosophy: {source: implied, text: "One small settings file, the rest found automatically"}
+    pro: "Short path from settings to a running computer"
+    con: "Few checks; no written simplicity rule found"
+  - name: fufexan/dotfiles
+    commit: "980a024"
+    kind: setup
+    overall: {score: 52, rebuild: 15, platforms: 8, tests: 7, updates: 5, protection: 7, simplicity: 10}
+    architecture: {score: 54, maintain: 18, checks: 9, debug: 8, platforms: 8, updates: 3, simple: 8}
+    second_review: 75
+    philosophy: {source: none, text: "none found"}
+    pro: "Tidy split into system, home and computers; WSL is just one more computer"
+    con: "Few tests; each computer is wired by hand"
+  - name: NotAShelf/nyx
+    commit: "d407b4d"
+    kind: setup
+    overall: {score: 52, rebuild: 17, platforms: 5, tests: 13, updates: 5, protection: 8, simplicity: 4}
+    architecture: {score: 54, maintain: 19, checks: 16, debug: 8, platforms: 5, updates: 3, simple: 3}
+    second_review: 51
+    philosophy: {source: none, text: "none found"}
+    pro: "Options separated from settings; many checks"
+    con: "Abandoned since August 2024; very large"
+  - name: donovanglover/nix-config
+    commit: "3c9abd6"
+    kind: setup
+    overall: {score: 46, rebuild: 13, platforms: 5, tests: 10, updates: 4, protection: 2, simplicity: 12}
+    architecture: {score: 53, maintain: 17, checks: 13, debug: 6, platforms: 5, updates: 3, simple: 9}
+    second_review: 67
+    philosophy: {source: stated, text: "Clean, readable code that is easy to change"}
+    pro: "Small and easy to read"
+    con: "NixOS only; one test file"
   - name: TheMaxMur/NixOS-Configuration
     commit: "f4e8e97"
     kind: setup
-    overall: {score: 49, rebuild: 17, platforms: 10, tests: 3, updates: 4, protection: 7, simplicity: 8}
-    architecture: {score: 62, structure: 19, change: 18, tests: 3, reuse: 13, small: 9}
+    overall: {score: 51, rebuild: 17, platforms: 10, tests: 5, updates: 4, protection: 7, simplicity: 8}
+    architecture: {score: 50, maintain: 19, checks: 7, debug: 5, platforms: 10, updates: 3, simple: 6}
+    second_review: 65
     philosophy: {source: none, text: "none found"}
     pro: "One data file describes every computer"
-    con: "No change since March 2025; few checks"
-  - name: Misterio77/nix-starter-configs
-    commit: "fe4c4b1"
-    kind: template
-    overall: {score: 36, rebuild: 9, platforms: 7, tests: 1, updates: 3, protection: 1, simplicity: 15}
-    architecture: {score: 61, structure: 19, change: 17, tests: 1, reuse: 9, small: 15}
-    philosophy: {source: implied, text: "Start minimal and add structure later"}
-    pro: "Easiest to learn from"
-    con: "Only a starting point"
+    con: "No change since March 2025; only style checks found"
   - name: gvolpe/nix-config
     commit: "79cd175"
     kind: setup
     overall: {score: 48, rebuild: 15, platforms: 6, tests: 7, updates: 4, protection: 6, simplicity: 10}
-    architecture: {score: 60, structure: 17, change: 16, tests: 7, reuse: 9, small: 11}
+    architecture: {score: 50, maintain: 17, checks: 9, debug: 8, platforms: 6, updates: 3, simple: 7}
+    second_review: 63
     philosophy: {source: none, text: "none found"}
     pro: "Builds in CI; keeps notes"
     con: "Mostly one person's desktop choices"
-  - name: holman/dotfiles
-    commit: "99f306e"
+  - name: jessfraz/dotfiles
+    commit: "4c5e35a"
     kind: dotfiles
-    overall: {score: 25, rebuild: 6, platforms: 4, tests: 0, updates: 1, protection: 0, simplicity: 14}
-    architecture: {score: 60, structure: 21, change: 20, tests: 0, reuse: 5, small: 14}
-    philosophy: {source: stated, text: "Organise by topic; meant to be forked"}
-    pro: "Everything about a topic is in one folder"
-    con: "No tests found; hidden rules in file names"
+    overall: {score: 41, rebuild: 8, platforms: 7, tests: 11, updates: 2, protection: 3, simplicity: 10}
+    architecture: {score: 49, maintain: 13, checks: 14, debug: 7, platforms: 7, updates: 1, simple: 7}
+    second_review: 66
+    philosophy: {source: stated, text: "Change the source, never the live file"}
+    pro: "ShellCheck on every script"
+    con: "Old Linux setup and newer Nix setup side by side"
+  - name: erictossell/nixflakes
+    commit: "c7960d3"
+    kind: setup
+    overall: {score: 43, rebuild: 12, platforms: 8, tests: 6, updates: 3, protection: 4, simplicity: 10}
+    architecture: {score: 46, maintain: 15, checks: 8, debug: 6, platforms: 8, updates: 2, simple: 7}
+    second_review: 59
+    philosophy: {source: implied, text: "Learning in public"}
+    pro: "WSL is one more computer"
+    con: "No longer maintained"
+  - name: ryan4yin/nix-darwin-kickstarter
+    commit: "1823fa1"
+    kind: template
+    overall: {score: 37, rebuild: 9, platforms: 5, tests: 4, updates: 4, protection: 0, simplicity: 15}
+    architecture: {score: 46, maintain: 16, checks: 5, debug: 7, platforms: 5, updates: 3, simple: 10}
+    second_review: 65
+    philosophy: {source: stated, text: "Teach beginners the minimum first"}
+    pro: "A safe minimal version beside a full demo"
+    con: "macOS only; the demo can overwrite settings"
+  - name: Misterio77/nix-starter-configs
+    commit: "fe4c4b1"
+    kind: template
+    overall: {score: 36, rebuild: 9, platforms: 7, tests: 1, updates: 3, protection: 1, simplicity: 15}
+    architecture: {score: 46, maintain: 18, checks: 1, debug: 8, platforms: 7, updates: 2, simple: 10}
+    second_review: 62
+    philosophy: {source: implied, text: "Start minimal and add structure later"}
+    pro: "Easiest to learn from"
+    con: "Only a starting point"
   - name: max-baz/dotfiles
     commit: "4ffb27a"
     kind: setup
     overall: {score: 45, rebuild: 15, platforms: 7, tests: 2, updates: 4, protection: 6, simplicity: 11}
-    architecture: {score: 59, structure: 18, change: 17, tests: 2, reuse: 10, small: 12}
+    architecture: {score: 45, maintain: 18, checks: 3, debug: 6, platforms: 7, updates: 3, simple: 8}
+    second_review: 62
     philosophy: {source: none, text: "none found"}
     pro: "Clear split into common, Linux and macOS"
     con: "The macOS output is empty; few checks"
-  - name: librephoenix/nixos-config
-    commit: "7b11edd"
-    kind: setup
-    overall: {score: 38, rebuild: 15, platforms: 5, tests: 1, updates: 4, protection: 4, simplicity: 9}
-    architecture: {score: 59, structure: 19, change: 18, tests: 1, reuse: 12, small: 9}
-    philosophy: {source: implied, text: "Everything is a switchable module"}
-    pro: "Easy to switch parts and themes; template for a computer"
-    con: "No checks found"
   - name: anishathalye/dotfiles
     commit: "54c0977"
     kind: dotfiles
     overall: {score: 37, rebuild: 6, platforms: 7, tests: 6, updates: 2, protection: 1, simplicity: 15}
-    architecture: {score: 58, structure: 15, change: 15, tests: 6, reuse: 8, small: 14}
+    architecture: {score: 45, maintain: 15, checks: 8, debug: 5, platforms: 7, updates: 1, simple: 9}
+    second_review: 61
     philosophy: {source: implied, text: "A shared base plus local changes"}
     pro: "Safe to run again; computer-specific settings kept apart"
     con: "Little checking beyond the install"
@@ -330,130 +382,137 @@ setups:
     commit: "719f884"
     kind: setup
     overall: {score: 37, rebuild: 12, platforms: 4, tests: 6, updates: 3, protection: 1, simplicity: 11}
-    architecture: {score: 58, structure: 17, change: 15, tests: 6, reuse: 8, small: 12}
+    architecture: {score: 44, maintain: 16, checks: 8, debug: 6, platforms: 4, updates: 2, simple: 8}
+    second_review: 58
     philosophy: {source: none, text: "none found"}
     pro: "Compact and tidy"
     con: "No change since December 2024"
-  - name: Frost-Phoenix/nixos-config
-    commit: "66cc581"
-    kind: setup
-    overall: {score: 36, rebuild: 14, platforms: 5, tests: 1, updates: 3, protection: 1, simplicity: 12}
-    architecture: {score: 58, structure: 18, change: 17, tests: 1, reuse: 9, small: 13}
-    philosophy: {source: none, text: "none found"}
-    pro: "Simple split into core and home"
-    con: "No checks found; archived according to the owner's list"
-  - name: ryan4yin/nix-darwin-kickstarter
-    commit: "1823fa1"
-    kind: template
-    overall: {score: 37, rebuild: 9, platforms: 5, tests: 4, updates: 4, protection: 0, simplicity: 15}
-    architecture: {score: 56, structure: 16, change: 15, tests: 4, reuse: 6, small: 15}
-    philosophy: {source: stated, text: "Teach beginners the minimum first"}
-    pro: "A safe minimal version beside a full demo"
-    con: "macOS only; the demo can overwrite settings"
-  - name: erictossell/nixflakes
-    commit: "c7960d3"
-    kind: setup
-    overall: {score: 43, rebuild: 12, platforms: 8, tests: 6, updates: 3, protection: 4, simplicity: 10}
-    architecture: {score: 55, structure: 15, change: 14, tests: 6, reuse: 9, small: 11}
-    philosophy: {source: implied, text: "Learning in public"}
-    pro: "WSL is one more computer"
-    con: "No longer maintained"
-  - name: thoughtbot/dotfiles
-    commit: "939a270"
-    kind: dotfiles
-    overall: {score: 30, rebuild: 5, platforms: 6, tests: 3, updates: 1, protection: 0, simplicity: 15}
-    architecture: {score: 54, structure: 15, change: 16, tests: 1, reuse: 8, small: 14}
-    philosophy: {source: implied, text: "A shared standard with personal .local files"}
-    pro: "Team defaults with personal overrides"
-    con: "No tests of the settings"
   - name: jakehamilton/config
     commit: "bf9898e"
     kind: setup
     overall: {score: 46, rebuild: 17, platforms: 11, tests: 3, updates: 5, protection: 4, simplicity: 6}
-    architecture: {score: 53, structure: 18, change: 14, tests: 3, reuse: 13, small: 5}
+    architecture: {score: 42, maintain: 16, checks: 4, debug: 5, platforms: 11, updates: 3, simple: 3}
+    second_review: 52
     philosophy: {source: stated, text: "Replace flakes with an own, more automatic system"}
     pro: "Interesting ideas for reuse"
     con: "Built on an experimental framework by the same author"
-  - name: jessfraz/dotfiles
-    commit: "4c5e35a"
+  - name: holman/dotfiles
+    commit: "99f306e"
     kind: dotfiles
-    overall: {score: 39, rebuild: 8, platforms: 7, tests: 9, updates: 2, protection: 3, simplicity: 10}
-    architecture: {score: 52, structure: 12, change: 13, tests: 9, reuse: 7, small: 11}
-    philosophy: {source: stated, text: "Change the source, never the live file"}
-    pro: "ShellCheck on every script"
-    con: "Old Linux setup and newer Nix setup side by side"
-  - name: notusknot/dotfiles-nix
-    commit: "a034dcb"
+    overall: {score: 25, rebuild: 6, platforms: 4, tests: 0, updates: 1, protection: 0, simplicity: 14}
+    architecture: {score: 40, maintain: 21, checks: 0, debug: 5, platforms: 4, updates: 1, simple: 9}
+    second_review: 50
+    philosophy: {source: stated, text: "Organise by topic; meant to be forked"}
+    pro: "Everything about a topic is in one folder"
+    con: "No tests found; hidden rules in file names"
+  - name: Frost-Phoenix/nixos-config
+    commit: "66cc581"
     kind: setup
-    overall: {score: 29, rebuild: 9, platforms: 4, tests: 0, updates: 2, protection: 0, simplicity: 14}
-    architecture: {score: 50, structure: 14, change: 14, tests: 0, reuse: 7, small: 15}
+    overall: {score: 36, rebuild: 14, platforms: 5, tests: 1, updates: 3, protection: 1, simplicity: 12}
+    architecture: {score: 39, maintain: 18, checks: 1, debug: 4, platforms: 5, updates: 2, simple: 9}
+    second_review: 46
     philosophy: {source: none, text: "none found"}
-    pro: "Very small"
-    con: "No change since July 2022"
-  - name: Aylur/dotfiles
-    commit: "5ee45cb"
+    pro: "Simple split into core and home"
+    con: "No checks found; archived"
+  - name: thoughtbot/dotfiles
+    commit: "939a270"
+    kind: dotfiles
+    overall: {score: 30, rebuild: 5, platforms: 6, tests: 3, updates: 1, protection: 0, simplicity: 15}
+    architecture: {score: 39, maintain: 16, checks: 1, debug: 6, platforms: 6, updates: 1, simple: 9}
+    second_review: 56
+    philosophy: {source: implied, text: "A shared standard with personal .local files"}
+    pro: "Team defaults with personal overrides"
+    con: "No tests of the settings"
+  - name: librephoenix/nixos-config
+    commit: "7b11edd"
     kind: setup
-    overall: {score: 30, rebuild: 8, platforms: 5, tests: 1, updates: 2, protection: 1, simplicity: 13}
-    architecture: {score: 48, structure: 13, change: 14, tests: 1, reuse: 6, small: 14}
-    philosophy: {source: none, text: "none found"}
-    pro: "Small"
-    con: "Needs local and private folders, so others cannot build it"
+    overall: {score: 38, rebuild: 15, platforms: 5, tests: 1, updates: 4, protection: 4, simplicity: 9}
+    architecture: {score: 38, maintain: 19, checks: 1, debug: 4, platforms: 5, updates: 3, simple: 6}
+    second_review: 52
+    philosophy: {source: implied, text: "Everything is a switchable module"}
+    pro: "Easy to switch parts and themes; template for a computer"
+    con: "No checks found"
   - name: Sly-Harvey/NixOS
     commit: "a632484"
     kind: setup
     overall: {score: 33, rebuild: 14, platforms: 5, tests: 1, updates: 4, protection: 1, simplicity: 8}
-    architecture: {score: 46, structure: 15, change: 14, tests: 1, reuse: 9, small: 7}
+    architecture: {score: 34, maintain: 15, checks: 2, debug: 4, platforms: 5, updates: 3, simple: 5}
+    second_review: 48
     philosophy: {source: none, text: "none found"}
     pro: "Friendly install steps"
     con: "Install script of 970 lines; no checks found"
-  - name: FelixKratz/dotfiles
-    commit: "67ad686"
-    kind: dotfiles
-    overall: {score: 23, rebuild: 6, platforms: 3, tests: 0, updates: 1, protection: 0, simplicity: 13}
-    architecture: {score: 44, structure: 13, change: 14, tests: 0, reuse: 3, small: 14}
-    philosophy: {source: none, text: "none found"}
-    pro: "Small, focused on one desktop bar"
-    con: "macOS only; no tests found"
-  - name: namishh/crystal
-    commit: "b43ab1d"
+  - name: Aylur/dotfiles
+    commit: "5ee45cb"
     kind: setup
-    overall: {score: 27, rebuild: 10, platforms: 5, tests: 0, updates: 2, protection: 1, simplicity: 9}
-    architecture: {score: 41, structure: 13, change: 12, tests: 0, reuse: 8, small: 8}
+    overall: {score: 30, rebuild: 8, platforms: 5, tests: 1, updates: 2, protection: 1, simplicity: 13}
+    architecture: {score: 34, maintain: 14, checks: 1, debug: 4, platforms: 5, updates: 1, simple: 9}
+    second_review: 51
     philosophy: {source: none, text: "none found"}
-    pro: "Creative desktops"
-    con: "No checks found; hard to reuse"
+    pro: "Small"
+    con: "Needs local and private folders, so others cannot build it"
+  - name: notusknot/dotfiles-nix
+    commit: "a034dcb"
+    kind: setup
+    overall: {score: 29, rebuild: 9, platforms: 4, tests: 0, updates: 2, protection: 0, simplicity: 14}
+    architecture: {score: 34, maintain: 14, checks: 0, debug: 5, platforms: 4, updates: 1, simple: 10}
+    second_review: 54
+    philosophy: {source: none, text: "none found"}
+    pro: "Very small"
+    con: "No change since July 2022"
+  - name: paulirish/dotfiles
+    commit: "03ed72a"
+    kind: dotfiles
+    overall: {score: 28, rebuild: 7, platforms: 4, tests: 4, updates: 1, protection: 0, simplicity: 12}
+    architecture: {score: 33, maintain: 12, checks: 4, debug: 4, platforms: 4, updates: 1, simple: 8}
+    second_review: 54
+    philosophy: {source: implied, text: "Personal; take only the pieces you like"}
+    pro: "Rich collection of shell functions"
+    con: "Long manual setup script"
   - name: XNM1/linux-nixos-hyprland-config-dotfiles
     commit: "9518598"
     kind: setup
     overall: {score: 34, rebuild: 11, platforms: 4, tests: 4, updates: 3, protection: 4, simplicity: 8}
-    architecture: {score: 40, structure: 12, change: 12, tests: 3, reuse: 5, small: 8}
+    architecture: {score: 31, maintain: 12, checks: 4, debug: 4, platforms: 4, updates: 2, simple: 5}
+    second_review: 45
     philosophy: {source: stated, text: "Newest versions over stability"}
     pro: "Complete desktop"
     con: "Not simple, as it says itself; stability may suffer"
-  - name: paulirish/dotfiles
-    commit: "03ed72a"
+  - name: FelixKratz/dotfiles
+    commit: "67ad686"
     kind: dotfiles
-    overall: {score: 26, rebuild: 7, platforms: 4, tests: 2, updates: 1, protection: 0, simplicity: 12}
-    architecture: {score: 40, structure: 11, change: 12, tests: 1, reuse: 4, small: 12}
-    philosophy: {source: implied, text: "Personal; take only the pieces you like"}
-    pro: "Rich collection of shell functions"
-    con: "Long manual setup script"
-  - name: geerlingguy/dotfiles
-    commit: "575f77a"
-    kind: dotfiles
-    overall: {score: 21, rebuild: 3, platforms: 3, tests: 0, updates: 0, protection: 0, simplicity: 15}
-    architecture: {score: 40, structure: 10, change: 12, tests: 0, reuse: 3, small: 15}
-    philosophy: {source: stated, text: "Minimalist: save keystrokes"}
-    pro: "Nine files"
-    con: "The real setup is in another repository"
+    overall: {score: 23, rebuild: 6, platforms: 3, tests: 0, updates: 1, protection: 0, simplicity: 13}
+    architecture: {score: 30, maintain: 14, checks: 0, debug: 3, platforms: 3, updates: 1, simple: 9}
+    second_review: 43
+    philosophy: {source: none, text: "none found"}
+    pro: "Small, focused on one desktop bar"
+    con: "macOS only; no tests found"
   - name: mathiasbynens/dotfiles
     commit: "b7c7894"
     kind: dotfiles
     overall: {score: 24, rebuild: 6, platforms: 4, tests: 0, updates: 1, protection: 0, simplicity: 13}
-    architecture: {score: 38, structure: 11, change: 11, tests: 0, reuse: 3, small: 13}
+    architecture: {score: 28, maintain: 11, checks: 0, debug: 3, platforms: 4, updates: 1, simple: 9}
+    second_review: 49
     philosophy: {source: none, text: "none found; it only advises to review before use"}
     pro: "Very easy to understand"
     con: "Copies over your files; macOS script of 951 lines"
+  - name: geerlingguy/dotfiles
+    commit: "575f77a"
+    kind: dotfiles
+    overall: {score: 21, rebuild: 3, platforms: 3, tests: 0, updates: 0, protection: 0, simplicity: 15}
+    architecture: {score: 28, maintain: 11, checks: 0, debug: 4, platforms: 3, updates: 0, simple: 10}
+    second_review: 53
+    philosophy: {source: stated, text: "Minimalist: save keystrokes"}
+    pro: "Nine files"
+    con: "The real setup is in another repository"
+  - name: namishh/crystal
+    commit: "b43ab1d"
+    kind: setup
+    overall: {score: 27, rebuild: 10, platforms: 5, tests: 0, updates: 2, protection: 1, simplicity: 9}
+    architecture: {score: 27, maintain: 13, checks: 0, debug: 3, platforms: 5, updates: 1, simple: 5}
+    second_review: 49
+    philosophy: {source: none, text: "none found"}
+    pro: "Creative desktops"
+    con: "No checks found; hard to reuse"
 # Estimated gain for app-configs in the overall score. Finish the backup first.
 gains:
   - {change: "Finish Kopia and prove a restore", points: "about 7"}

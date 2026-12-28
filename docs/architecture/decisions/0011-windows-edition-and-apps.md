@@ -24,7 +24,7 @@ documentation:
 ---
 
 # ADR-0011: Windows edition (Home is enough) and where each app is decided
-Status: partly-decided (edition and the manual-install rule decided; several app choices are still proposed in the ADRs below) · Date: 2026-11-14 (T-0041 approval), 2026-11-15 (edition, TrafficMonitor Lite) · Sources: docs/platforms/wsl/windows-and-wsl.md, `docs/work/archive/2026/T-0041-windows-app-list/ticket.md`, `docs/work/active/T-0042-install-selection/ticket.md`
+Status: partly-decided (edition and the manual-install rule decided; several app choices are still proposed in the ADRs below) · Date: 2026-11-14 (T-0041 approval), 2026-11-15 (edition, TrafficMonitor Lite) · Sources: docs/platforms/wsl/windows-and-wsl.md, `docs/work/archive/2026/T-0041-windows-app-list/ticket.md`, `docs/work/archive/2026/T-0042-install-selection/ticket.md`
 
 **Decision:** Windows 11 Home is enough. Apps are installed by hand, one at a time or with the owner-run import file of [ADR-0043](0043-windows-winget-app-manifests.md); no repo script installs them.
 

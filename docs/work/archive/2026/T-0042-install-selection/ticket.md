@@ -16,8 +16,10 @@ Source: local
 
 Status: done, pending human (T1-T8 on main; real-Mac checks via T-0046; extension questions Q1-Q11 await owner, Q6 answered by T-0044)
 
-**Niri delivery · 23 November 2026 · 100% (3/3) · P0 Niri selector · medium complexity.** Explicit locked build tested. Conflicting selection rejected. Installed-host legacy bootstrap guard tested. The original selection ticket retains its separate real-Mac checks and extension decisions. [T-0032](../T-0032-niri-trial-session/ticket.md) · [ADR-0021](../../../architecture/decisions/0021-cross-platform-parity-and-profiles.md) · [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md)
-Niri desktop installation and component decision register: [ADR-0046](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md). The Niri host selects its desktop and applications declaratively. Account enrolment and standalone personal/work selections are separate.
+**Archive note.** Filed after implementation landed. Real-Mac acceptance remains in T-0046. Extension decisions and the first-run ordering follow-up remain recorded below.
+
+**Niri delivery · 23 November 2026 · 100% (3/3) · P0 Niri selector · medium complexity.** Explicit locked build tested. Conflicting selection rejected. Installed-host legacy bootstrap guard tested. The original selection ticket retains its separate real-Mac checks and extension decisions. [T-0032](../../../active/T-0032-niri-trial-session/ticket.md) · [ADR-0021](../../../../architecture/decisions/0021-cross-platform-parity-and-profiles.md) · [ADR-0049](../../../../architecture/decisions/0049-niri-safest-staged-installation-order.md)
+Niri desktop installation and component decision register: [ADR-0046](../../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md). The Niri host selects its desktop and applications declaratively. Account enrolment and standalone personal/work selections are separate.
 Wave: unassigned
 Depends on: none to start (T1 is a gate). T4 touches ops/update-all.sh; land it
 after T-0010 (now landed). Does not depend on T-0029..T-0033.
@@ -239,7 +241,7 @@ Negative (must not change)
   - aiContext, dev-language and nix-maintenance groups: deferred (scattered packages
     or other checks depend on them).
   - Gating mise optional tools: already local and opt-in.
-  - The integrated `linux-niri` deployment gets its dedicated home from the system output. Installer preparation must name that target explicitly and skip standalone activation, GNOME defaults and legacy setup advice. [Niri runbook](../../../platforms/nixos/niri-install.md)
+  - The integrated `linux-niri` deployment gets its dedicated home from the system output. Installer preparation must name that target explicitly and skip standalone activation, GNOME defaults and legacy setup advice. [Niri runbook](../../../../platforms/nixos/niri-install.md)
   - Removing the selection directory in uninstall.sh: manual step, documented.
   - Writing an effective-selection file from Home Manager: would change the default drvPath.
 
@@ -571,7 +573,7 @@ against a primary source; [memory/unverified] = recalled, not checked.
 
 ### Open item: ask for the selection before installing dependencies
 
-Moved from [ADR-0018](../../../architecture/decisions/0018-interactive-config-manager-frontend.md). Proposed, not decided. It does not depend on the setup wizard.
+Moved from [ADR-0018](../../../../architecture/decisions/0018-interactive-config-manager-frontend.md). Proposed, not decided. It does not depend on the setup wizard.
 
 Selection should come before dependency installation. Verified in ops/install.sh: step 2 "Nix", step 3 "Base tools" (`nix profile install`) and step 4 "Validate flake" all run before step 4b "Selection". The script itself says a cancel at selection leaves "Nix, base tools, preflight seeding of personal.yaml" in place. Moving the selection earlier is not free: the preview evaluates the flake with Nix, so a Nix-less machine can only ask, not preview. `unknown`: how much of the current preview can run before Nix exists; step 3 of the implementation order in ADR-0018 settles it.
 
@@ -589,10 +591,10 @@ Selection should come before dependency installation. Verified in ops/install.sh
 
 ## Gaps from the ADR review (2026-12-22)
 
-The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
+The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../../../active/T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | G28 | P0 | User environment and installer choice | An empty home gets its config, terminal, launcher and commands | None |
-| G35 | P0 | `p7zip`, Neovim, lazygit, delta and difftastic are missing | The owner chooses which parts of `dev.nix` Niri gets | [ADR-0028](../../../architecture/decisions/0028-files.md) |
-| U09 | P0 | Nobody owns the audit before two context packers are removed | The audit is done and both are removed | [ADR-0032](../../../architecture/decisions/0032-ai-clis-context-tools-and-desktop-apps.md) |
+| G35 | P0 | `p7zip`, Neovim, lazygit, delta and difftastic are missing | The owner chooses which parts of `dev.nix` Niri gets | [ADR-0028](../../../../architecture/decisions/0028-files.md) |
+| U09 | P0 | Nobody owns the audit before two context packers are removed | The audit is done and both are removed | [ADR-0032](../../../../architecture/decisions/0032-ai-clis-context-tools-and-desktop-apps.md) |

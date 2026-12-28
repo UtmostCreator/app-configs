@@ -71,10 +71,8 @@ The work is built. Someone still has to review it, answer a question or check it
 
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
-| Next | [T-0056: Remove the DeepSeek harness and its remote access, for now (chore)](active/T-0056-remove-deepseek-harness/ticket.md) | done, pending human (removed on main e889726; live leftovers on the desktop: dsh-remote*, its unit, mise conf.d). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026 | 2026-11-16 |
 | Next | [T-0069: Warn-only desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | running on the main Linux PC; the review of the trial is due about 2026-12-30 | 2026-12-07 |
 | Next | [T-0078: Review every decision record](active/T-0078-adr-review/ticket.md) | pending review (the review is finished; the gap index and the owner questions below are open) | 2026-12-22 |
-| Later | [T-0042: Install selection: committed profiles, a local per-host selection, first-run choice (feature)](active/T-0042-install-selection/ticket.md) | done, pending human (T1-T8 on main; real-Mac checks via T-0046; extension questions Q1-Q11 await owner, Q6 answered by T-0044) | 2026-11-14 |
 
 ## Blocked
 
@@ -97,7 +95,6 @@ Open or proposed.
 | Later | [T-0084: Start only the apps and services that need it](active/T-0084-startup-apps-and-services/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
 | Later | [T-0085: Test and choose the remaining everyday tools](active/T-0085-everyday-tool-choices/ticket.md) | proposed, P0 (disk usage and archive tools are measured; the rest has not started) | 2026-12-22 |
 | Later | [T-0086: Give each command one installer](active/T-0086-one-installer-per-command/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
-| Later | [T-0092: Keep RestSift bundles out of source folders](active/T-0092-restsift-output-folder/ticket.md) | open (this repo now refuses such a file; the default in RestSift itself is not changed) | 2026-12-23 |
 | Later | [T-0093: Small follow-ups after the NixOS-WSL setup](active/T-0093-wsl-follow-ups/ticket.md) | open (nothing here blocks daily use of WSL2) | 2026-12-24 |
 | Later | [T-0094: Messages that are still wrong or incomplete](active/T-0094-output-findings/ticket.md) | open (waits for the owner's choice; nothing here is changed) | 2026-12-24 |
 | Later | [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | open (the owner chose R1 to R4 and R6 on 2026-12-24, and they are done; the rest waits) | 2026-12-24 |

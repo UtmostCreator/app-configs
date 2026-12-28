@@ -117,14 +117,14 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G25 | Later | Update ownership and how many generations to keep | [T-0029](../T-0029-nixos-system-ownership/ticket.md) |
 | G26 | Later | Privacy during capture | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G27 | Later | Acceptance of the Niri-only host | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G28 | Later | User environment and installer choice | [T-0042](../T-0042-install-selection/ticket.md) |
+| G28 | Later | User environment and installer choice | [T-0042](../../archive/2026/T-0042-install-selection/ticket.md) |
 | G29 | Later | Heavy jobs can still slow the session | [T-0064](../T-0064-niri-workload-isolation/ticket.md) |
 | G30 | Later | Firmware updates and drive health are off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G31 | Later | The terminal font is not installed | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G32 | Later | No image viewer or media player | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G33 | Later | F1 may send a media key instead of opening Brave | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G34 | Later | The time zone is unset, so the clock shows UTC | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G35 | Later | `p7zip`, Neovim, lazygit, delta and difftastic are missing | [T-0042](../T-0042-install-selection/ticket.md) |
+| G35 | Later | `p7zip`, Neovim, lazygit, delta and difftastic are missing | [T-0042](../../archive/2026/T-0042-install-selection/ticket.md) |
 | G36 | Later | No container engine | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G37 | Later | `nix-ld` is off, so some downloaded programs will not start | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G38 | Later | Printing and scanning are off, with no decision | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
@@ -172,7 +172,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | U06 | Later | The Git editor is not set per host | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
 | U07 | Later | AI command-line tools have no install-only-when-missing script | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
 | U08 | Later | zsh does not match the main shell yet | [T-0036](../T-0036-wsl-open-zsh-bash/ticket.md) |
-| U09 | Later | Nobody owns the audit before two context packers are removed | [T-0042](../T-0042-install-selection/ticket.md) |
+| U09 | Later | Nobody owns the audit before two context packers are removed | [T-0042](../../archive/2026/T-0042-install-selection/ticket.md) |
 | U10 | Later | Settings are not compared across systems | [T-0048](../T-0048-cross-os-settings/ticket.md) |
 | U11 | Later | The `op` command is absent on Niri | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | U12 | Later | Nothing warns when two tools install the same command, and some packages were installed by hand | [T-0086](../T-0086-one-installer-per-command/ticket.md) |

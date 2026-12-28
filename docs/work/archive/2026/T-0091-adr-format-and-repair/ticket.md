@@ -64,7 +64,7 @@ Run on 2026-12-23 on the NixOS desktop, each on a clean copy.
 - Deciding anything for the owner, or converting `partly-decided` and `decided-unverified` records in bulk.
 - Rewriting sound records only to change their layout.
 - Building, activating or testing what a record describes.
-- The place where RestSift saves its files: [T-0092](../../../active/T-0092-restsift-output-folder/ticket.md).
+- The place where RestSift saves its files: [T-0092](../T-0092-restsift-output-folder/ticket.md).
 
 ## Code that contradicts a record
 

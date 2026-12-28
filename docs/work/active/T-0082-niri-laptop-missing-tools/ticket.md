@@ -54,7 +54,7 @@ The Niri laptop setup leaves out tools and services that the other computers hav
 
 ## Not included
 
-The desktop shell, portals, sound and suspend, which [T-0032](../T-0032-niri-trial-session/ticket.md) owns. Archive and developer tools belong to [T-0042](../T-0042-install-selection/ticket.md).
+The desktop shell, portals, sound and suspend, which [T-0032](../T-0032-niri-trial-session/ticket.md) owns. Archive and developer tools belong to [T-0042](../../archive/2026/T-0042-install-selection/ticket.md).
 
 ## Next step
 

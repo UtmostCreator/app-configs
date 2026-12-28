@@ -46,7 +46,7 @@ Does not amend an accepted record. If accepted, ADR-0002, ADR-0011 and the T-004
 - Later extension (needs Nix validation to change; see Consequences): an allowlisted `[apps]` table, only if T-0042 Q2 = a (the architect leans b, single-app groups), with three states per app (inherit, enable, disable; only differences saved), fed by a JSON catalog of stable app ids that points at real Nix, Homebrew or WinGet declarations.
 
 ## Order change this ADR also proposes
-Moved to [T-0042](../../work/active/T-0042-install-selection/ticket.md#open-item-ask-for-the-selection-before-installing-dependencies). Asking for the selection before installing dependencies is useful with or without a wizard.
+Moved to [T-0042](../../work/archive/2026/T-0042-install-selection/ticket.md#open-item-ask-for-the-selection-before-installing-dependencies). Asking for the selection before installing dependencies is useful with or without a wizard.
 
 ## Safeguards (P0 and P1)
 P0:

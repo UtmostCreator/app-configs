@@ -53,7 +53,7 @@ One status per row.
 | openclaw | Nix, only on linux-desktop | none | P (W: employer) | Pr | Record |
 | copilot | On the work profile only: Nix on Linux and WSL, a cask on macOS. Moving macOS to Nix is possible: github-copilot-cli 1.0.108 is available for Linux and aarch64-darwin in the pinned nixpkgs (meta.platforms evaluated, not built) | cask | W only | D 2026-12-24 | Built |
 | Packers: remove code2prompt and files-to-prompt | keep repomix. Removed after the [packer audit](../../work/active/T-0089-discard-review/findings.md#packer-audit) | none | P+W | DU | Removed |
-| dsh (DeepSeek Harness) removal | removed from the repo in 385df077 (T-0056); owner live cleanup pending. How to restore it: [T-0056](../../work/active/T-0056-remove-deepseek-harness/ticket.md#restore) | none | P+W | DU | Record; live cleanup pending |
+| dsh (DeepSeek Harness) removal | removed from the repo in 385df077 (T-0056); owner live cleanup pending. How to restore it: [T-0056](../../work/archive/2026/T-0056-remove-deepseek-harness/ticket.md#restore) | none | P+W | DU | Record; live cleanup pending |
 | promptfoo; stray tools | Nix only (remove the npm copy); inventory qmd, harbor, inspect-ai, phoenix and graphify | none | none | Pr | Deferred |
 | AI desktop apps | web or PWA everywhere. ChatGPT and Claude desktop installed by hand on macOS and Windows (P). Linux: CM (no official apps, unverified) | none | P; W only if the employer allows (suspect) | Pr | Manual |
 | M365 Copilot (Windows built-in) | owned by ADR-0020 (work only); not restated | none | none | see ADR-0020 (DU) | ADR-0020 |

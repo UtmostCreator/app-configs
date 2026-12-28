@@ -137,7 +137,7 @@ surprise and record it in the ticket.
    over a hand-edited managed file.
 
 5. **AC14: a switch with a selection override (LIVE).** Use the recipe in
-   `docs/work/active/T-0042-install-selection/evidence/t6-t8-results.md`
+   `docs/work/archive/2026/T-0042-install-selection/evidence/t6-t8-results.md`
    ("Human checks", item 1), but write `shasum -a 256 nix/flake.lock` where it
    says `sha256sum` (stock macOS has no `sha256sum`). The recipe is stale in
    two more places: use a clean checkout of main (the feat/install-selection

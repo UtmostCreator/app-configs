@@ -39,7 +39,7 @@ prove whether compose ships with the Nix `docker` package.
 - VERIFIED: `home/dot_colima/default/colima.yaml` deploys on all hosts;
   `.chezmoiignore` has no `.colima` entry.
 - VERIFIED again: `dev.nix:83` lists `colima` unconditionally; `home/dot_colima/default` deploys on every host and `home/.chezmoiignore` has no `.colima` rule. T-0042 flagged the same gap.
-- Evidence: the linux-desktop, linux-cli and wsl drvPaths will change (linux-cli and wsl share one today). Record before and after drvPaths in this ticket's own evidence folder; the T-0042 baseline (`docs/work/active/T-0042-install-selection/evidence/t1-baseline.md`) is historical and any input bump moves drvPaths anyway, so it is not edited here.
+- Evidence: the linux-desktop, linux-cli and wsl drvPaths will change (linux-cli and wsl share one today). Record before and after drvPaths in this ticket's own evidence folder; the T-0042 baseline (`docs/work/archive/2026/T-0042-install-selection/evidence/t1-baseline.md`) is historical and any input bump moves drvPaths anyway, so it is not edited here.
 - LIKELY FALSE POSITIVE (compose): dev.nix declares `docker` and `docker-buildx`.
   nixpkgs `docker` has `composeSupport ? true` and adds `docker-compose` as a CLI
   plugin (code-inspected in a local nixpkgs source; the pinned revision is

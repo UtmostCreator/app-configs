@@ -16,6 +16,8 @@ Source: local
 
 Status: open (this repo now refuses such a file; the default in RestSift itself is not changed)
 
+**Archive note.** Filed as historical context. App-configs guards the affected folder. The remaining default and regression test belong to RestSift.
+
 ## Problem
 
 On 2026-12-23 a RestSift bundle, `app-configs-adrs.md` (about 0.8 MB), appeared twice in `docs/architecture/decisions/`. It made the path check fail, and an untracked file stops `sys-update`.

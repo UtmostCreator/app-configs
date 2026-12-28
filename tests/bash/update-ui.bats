@@ -175,10 +175,11 @@ WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.
   run bash -c '
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"
     UI_TICK=0.05
-    ui_run "home-manager" sleep 0.3
-  ' _ "$REPO_ROOT" "$UI_LOG_FILE"
+    ui_run "home-manager" bash -c "sleep 0.3; : >\"\$1\"" _ "$3"
+  ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$BATS_TEST_TMPDIR/step-ran"
   [ "$status" -eq 0 ]
   [[ "$output" != *"running"* ]]
+  [ -f "$BATS_TEST_TMPDIR/step-ran" ]
 }
 
 @test "ui_note keeps severity, source and message as separate fields" {
@@ -227,6 +228,7 @@ WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.
     UI_TICK=0.05
     sleep 30 3>&- & watched=$!            # stands in for the updater
     _ui_progress step /dev/null "$watched" > /dev/null 2>&1 & ticker=$!
+    sleep 0.2; kill -0 "$ticker" || { echo ticker-never-ran; exit 0; }
     kill "$watched"; wait "$watched" 2>/dev/null
     for _ in $(seq 60); do
       kill -0 "$ticker" 2>/dev/null || { echo ticker-gone; exit 0; }
@@ -311,11 +313,13 @@ exit_trap_runs_once() {
   : > "$signals"
   run bash -c '
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"; UI_PROGRESS=$4; record=$3
-    kill() { [[ "$1" == -KILL || "$1" == -0 ]] || echo "$*" >> "$record"; builtin kill "$@"; }
+    kill() { [[ "$1" == -0 ]] || echo "$*" >> "$record"; builtin kill "$@"; }
     ui_run step true
   ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$signals" "$progress"
   [ "$status" -eq 0 ]
-  [ ! -s "$signals" ] || { echo "progress=$progress: the ticker got: $(cat "$signals")"; return 1; }
+  grep -q '^-KILL ' "$signals" || { echo "progress=$progress: no ticker was stopped"; return 1; }
+  run grep -v '^-KILL ' "$signals"
+  [ "$status" -eq 1 ] || { echo "progress=$progress: the ticker got: $output"; return 1; }
 }
 @test "the caller's exit trap never runs inside a ticker, without a terminal" { exit_trap_runs_once 0; }
 @test "the caller's exit trap never runs inside a ticker, with a terminal" { exit_trap_runs_once 1; }

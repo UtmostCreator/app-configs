@@ -313,10 +313,13 @@ stage_one() { printf 'staged\n' >"$R/a.txt"; git -C "$R" add a.txt; }
     top="$(git -C "$R" rev-parse --show-toplevel)"
     run env LEFTHOOK_VERBOSE=1 LEFTHOOK_QUIET=true git -C "$R" commit -q -m "feat: x"
     [ "$status" -eq 0 ]
+    called "args=run pre-commit --no-stage-fixed --no-auto-install"
+    : >"$STUB_LOG"
     printf 'again\n' >"$R/a.txt"
     git -C "$R" add a.txt
     run env LEFTHOOK_CONFIG="$top/.lefthook.yml" git -C "$R" commit -q -m "feat: y"
     [ "$status" -eq 0 ]
+    called "args=run pre-commit --no-stage-fixed --no-auto-install"
 }
 
 @test "every local-config form is refused" {

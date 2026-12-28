@@ -115,7 +115,7 @@ STUB
     [[ "$output" == *"codebase-memory-mcp-ui.service is starting"* ]]
     [[ "$output" != *"[TODO] codebase-memory-mcp-ui"* ]]
     [[ "$output" != *"systemctl --user start"* ]]
-    [[ "$output" != *"restart-looping"* ]]
+    [[ "$output" != *"journalctl"* ]]
 }
 
 @test "readiness cbm ui unit: missing or malformed restart counts are unknown" {
@@ -197,7 +197,7 @@ STUB
     chezmoi_stub
     PATH="$S" run bash "$SCRIPT"
     [[ "$output" == *"[OK]   all managed dotfiles match"* ]]
-    [[ "$output" != *"dotfiles differ"* ]]
+    [[ "$output" != *"Could not confirm that managed dotfiles match"* ]]
 }
 
 @test "readiness chezmoi: real drift is still a TODO" {
@@ -352,7 +352,6 @@ verdict_env() {
     [ "$status" -eq 1 ]
     [[ "${output##*$'\n'}" == "  -> NOT READY — Required checks failed. Resolve the [MISS] items above, then rerun sys-readiness." ]]
     [[ "$output" == *" · TODO: 1 · Failed: 1"* ]]
-    [[ "$output" != *"(start: sys-install)"* ]]
 }
 
 @test "readiness verdict: mixed NixOS and application TODO items exit 2 with preview-first advice" {
@@ -369,7 +368,8 @@ verdict_env() {
     [[ "$output" == *" · TODO: 2 · Failed: 0"* ]]
     [[ "$output" == *"Review proposed changes: sys-setup"$'\n'"     If appropriate, apply: sudo sys-setup --apply"* ]]
     [[ "${output##*$'\n'}" == "  -> Required checks passed — NixOS system settings need attention. Review all TODO items above." ]]
-    [[ "$output" != *"run: sudo sys-setup --apply"* ]]
+    # Applying is advised once only, after the preview.
+    [ "$(grep -c -- 'sys-setup --apply' <<<"$output")" -eq 1 ]
 }
 
 @test "readiness: doctor, validate-config or the hooks check fails -> exit 1 and the command to run next" {

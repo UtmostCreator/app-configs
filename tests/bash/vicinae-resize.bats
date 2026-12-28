@@ -173,6 +173,7 @@ moved() { cat "$CALLS"; }
     : >"$WIN_JSON"
     resize 75 100
     [ "$status" -eq 0 ]
+    [[ "$output" == *"vicinae-resize:"* ]]
     [ -z "$(moved)" ]
 }
 
@@ -181,6 +182,7 @@ moved() { cat "$CALLS"; }
     window 100 100 800 600
     resize 75 100
     [ "$status" -eq 0 ]
+    [[ "$output" == *"vicinae-resize:"* ]]
     [ -z "$(moved)" ]
 }
 

@@ -205,7 +205,7 @@ setup() {
     > "$BATS_TEST_TMPDIR/bin/nix-store"
   chmod +x "$BATS_TEST_TMPDIR/bin/nix-store"
   PATH="$BATS_TEST_TMPDIR/bin:$PATH" run nix_toplevel_packages "$BATS_TEST_TMPDIR/prof"
-  [ "$status" -ne 0 ]
+  [ "$status" -eq 1 ]
 }
 
 @test "package_delta counts duplicate rows once" {

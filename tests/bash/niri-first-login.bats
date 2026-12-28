@@ -135,6 +135,7 @@ setup() {
   [ "$status" -eq 0 ]
   [ -f "$checkout/.git" ]
   [ "$(git -C "$checkout" branch --show-current)" = local ]
+  grep -Fq 'PASS  Restore missing checkout or preserve existing checkout' "$report/Latest/Summary.txt"
 }
 
 @test "every refusal of the report folder says why" {

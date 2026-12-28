@@ -12,7 +12,7 @@ setup() {
 named_tasks() {
     git ls-files -- "$@" ':!docs/plans/**' ':!docs/research/**' |
         grep -E '\.(md|yml|yaml|sh|fish|tmpl)$' |
-        xargs grep -ohE 'mise run [a-z][a-z0-9:_-]*' 2>/dev/null | awk '{print $3}' | sort -u
+        tr '\n' '\0' | xargs -0 grep -ohE 'mise run [a-z][a-z0-9:_-]*' 2>/dev/null | awk '{print $3}' | sort -u
 }
 
 @test "every 'mise run <task>' named in docs, workflows and scripts is a real task" {

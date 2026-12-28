@@ -106,6 +106,7 @@ STUB
     ln -s "$BATS_TEST_TMPDIR/never-create" "$HOME/.bashrc"
     run bash "$seed" "$bundle" "$revision"
     [ "$status" -eq 0 ]
+    [ -s "$HOME/.config/app-configs/ssh-agent.sh" ]
     [ -L "$HOME/.bashrc" ]
     [ ! -e "$BATS_TEST_TMPDIR/never-create" ]
 }

@@ -67,9 +67,10 @@ $PROJECTS/parent/child project" ]
 }
 
 @test "reindex-cbm: the picker is closed without a choice -> nothing is indexed" {
-    printf '#!/usr/bin/env bash\ncat >/dev/null\nexit 130\n' >"$BATS_TEST_TMPDIR/bin/fzf"
+    printf '#!/usr/bin/env bash\ncat >"$PICKER_ROWS"\nexit 130\n' >"$BATS_TEST_TMPDIR/bin/fzf"
     run bash "$SCRIPT"
     [ "$status" -eq 0 ]
+    [ -s "$PICKER_ROWS" ]   # the picker was offered the projects
     [ ! -s "$INDEXED" ]
 }
 

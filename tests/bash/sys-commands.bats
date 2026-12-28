@@ -29,7 +29,9 @@ runs() {
     names="$(grep -hoE '^\| `(sudo )?sys-[a-z-]+' "$REPO_ROOT/README.md" "$REPO_ROOT/docs/reference/commands.md" | sed -E 's/^\| `(sudo )?//' | sort -u)"
     [ "$(wc -l <<<"$names")" -ge 7 ]
     for name in $names; do
-        compgen -G "$REPO_ROOT/home/dot_local/bin/executable_$name*" >/dev/null || { echo "no script: $name"; return 1; }
+        # The exact name: a prefix would let sys-update-log stand in for sys-update.
+        compgen -G "$REPO_ROOT/home/dot_local/bin/executable_$name" >/dev/null ||
+            compgen -G "$REPO_ROOT/home/dot_local/bin/executable_$name.tmpl" >/dev/null || { echo "no script: $name"; return 1; }
     done
 }
 

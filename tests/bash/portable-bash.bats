@@ -15,6 +15,8 @@ setup() {
 bash4_features() {
     local f found=0
     for f in "$@"; do
+        # A moved or renamed script must not count as clean.
+        [ -r "$f" ] || { echo "not readable: $f"; found=1; continue; }
         if sed 's/^[[:space:]]*#.*//' "$f" | grep -nE '\$\{[A-Za-z_]+(,,|\^\^)|(declare|local|typeset) +-[A-Za-z]*[An]|(^|[^[:alnum:]_])(mapfile|readarray)([^[:alnum:]_]|$)|&>>|\|&|printf -v [A-Za-z_]+\['; then
             echo "^ $f"; found=1
         fi

@@ -44,7 +44,7 @@ ops/windows/bootstrap.ps1 | $src12 | not a write: message text "($head12 -> $src
 EOF
     cat >"$ALLOW_NIX" <<'EOF'
 # Home Manager owns flameshot.ini on Linux; chezmoi ignores it there
-# (home/.chezmoiignore, checked by the test below).
+# (home/.chezmoiignore; chezmoiignore-selection.bats renders it for both systems).
 nix/modules/home/gui.nix | .config/flameshot/flameshot.ini | chezmoiignore excludes it on Linux
 EOF
 }
@@ -71,11 +71,6 @@ overlaps() { python3 -I "$SCAN" "$1" --nix-overlap --allow "$ALLOW_NIX" "${@:2}"
 @test "nix xdg.configFile / home.file targets never overlap chezmoi targets" {
     run overlaps "$REPO_ROOT" --check-allow-used
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-}
-
-@test "the one allowlisted overlap is excluded from chezmoi on Linux" {
-    grep -qxF '.config/flameshot' "$REPO_ROOT/home/.chezmoiignore" ||
-        { echo "home/.chezmoiignore no longer ignores .config/flameshot"; return 1; }
 }
 
 # -- Seeded violations: the check must notice each of these ------------------

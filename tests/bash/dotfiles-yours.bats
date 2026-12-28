@@ -89,6 +89,7 @@ conflicts() {
     [ "$(conflicts)" = .plain.json ]
     apply y
     [ "$status" -eq 1 ]
+    [[ "$output" == *".plain.json"* ]]   # the refusal names the file
     [ "$(jq -r .theme "$HOME/.plain.json")" = light ]
 }
 
@@ -108,6 +109,7 @@ conflicts() {
     [ "$(conflicts)" = .settings.json ]
     apply y
     [ "$status" -eq 1 ]
+    [[ "$output" == *".settings.json"* ]]   # the refusal names the file
     [ "$(sed -n 2p "$HOME/.settings.json")" = '"save": "off"' ]
 }
 
@@ -307,6 +309,7 @@ CASES
     [ "$(conflicts)" = .m.json ]
     apply y
     [ "$status" -eq 1 ]
+    [[ "$output" == *".m.json"* ]]   # the refusal names the file
     [ "$(stat -c %a "$HOME/.m.json")" = 600 ]
     mv "$REPO/home/modify_dot_m.json" "$REPO/home/modify_dot_private_m.json"; mv "$HOME/.m.json" "$HOME/.private_m.json"
     [ "$(conflicts)" = .private_m.json ]
@@ -376,4 +379,6 @@ CASES
     [ "$(conflicts)" = .file ]
     apply y '--replace=~/.file'
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [ ! -L "$HOME/.file" ]
+    [ "$(cat "$HOME/.file")" = repo ]
 }

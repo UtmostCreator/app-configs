@@ -49,12 +49,14 @@ load_aliases() {
 
 @test "no alias bypasses hooks or force-pushes without a lease" {
     load_aliases
-    local force='push[^;|&]*( -f( |$)| --force( |$))' i a v
+    # A flag may end at ';', ')' or a quote as well as at a space; -f and -n may be grouped (-uf).
+    local force='push[^;|&]*( -[a-zA-Z]*f[a-zA-Z]*| --force)([^-[:alnum:]]|$)' i a v
+    local nohooks='commit[^;|&]*( -[a-zA-Z]*n[a-zA-Z]*)([^-[:alnum:]]|$)'
     for i in "${!ALIAS_NAMES[@]}"; do
         a="${ALIAS_NAMES[$i]}"
         # line by line, as grep matched it
         while IFS= read -r v; do
-            if [[ "$v" == *--no-verify* ]]; then echo "bypasses hooks: $a"; return 1; fi
+            if [[ "$v" == *--no-verify* || "$v" =~ $nohooks ]]; then echo "bypasses hooks: $a"; return 1; fi
             if [[ "$v" =~ $force ]]; then echo "bare force push: $a"; return 1; fi
         done <<<"${ALIAS_VALUES[$i]}"
     done

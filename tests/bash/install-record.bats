@@ -69,8 +69,9 @@ EOF
     [ "$status" -eq 0 ]
     grep -qx 'run_id=none' "$REC"
     grep -qx 'written_by=install' "$REC"
-    rec install_record_read
-    [ "$status" -eq 0 ]
+    # The read exits 0 for every state, so the state is what says "accepted".
+    rec install_record_read "$GEN_REAL"
+    [ "$output" = ok ]
 }
 
 @test "write: the selection is recorded as its sha256 only, never its content" {
@@ -232,6 +233,7 @@ EOF
     local before after
     before="$(cd "$APP_CONFIGS_STATE_DIR" && ls -lid --time-style=full-iso . installed.meta && sha256sum installed.meta)"
     rec install_record_read "$GEN_REAL"
+    [ "$output" = ok ]
     after="$(cd "$APP_CONFIGS_STATE_DIR" && ls -lid --time-style=full-iso . installed.meta && sha256sum installed.meta)"
     [ "$before" = "$after" ]
 }
@@ -240,7 +242,8 @@ EOF
     printf '#!/bin/sh\ncat >/dev/null\nexit 0\n' >"$BATS_TEST_TMPDIR/sha256sum"; chmod +x "$BATS_TEST_TMPDIR/sha256sum"
     : >"$BATS_TEST_TMPDIR/f"
     run env PATH="$BATS_TEST_TMPDIR:$PATH" bash +o pipefail -c 'source "$1/ops/lib/install-record.sh"; install_record_sha256 "$2"; echo "rc=$?"' _ "$REPO_ROOT" "$BATS_TEST_TMPDIR/f"
-    [[ "$output" == *"rc=1"* ]]
+    # Exactly: "rc=127", a missing function, contains "rc=1" too.
+    [ "$output" = rc=1 ]
 }
 
 # ── portability and guards ──────────────────────────────────────────────────

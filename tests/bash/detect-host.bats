@@ -355,6 +355,7 @@ hf_setup() {
     hf_setup; kernel 6.18.33
     HOST_PROFILE_DEFAULT=bogus detect --source
     [ "$status" -ne 0 ]
+    [[ "$stderr" == *HOST_PROFILE_DEFAULT* ]]
     [ -z "$output" ]
 }
 

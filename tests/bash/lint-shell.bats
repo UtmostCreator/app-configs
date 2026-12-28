@@ -39,6 +39,7 @@ lint() { git -C "$R" add -A; PATH="$STUBS:$PATH" run bash "$R/ops/lint-shell.sh"
     git -C "$R" add ops/good.sh home   # scratch.sh stays untracked
     PATH="$STUBS:$PATH" run bash "$R/ops/lint-shell.sh"
     [ "$status" -eq 0 ]
+    [[ "$output" == *"bash -n: 2 files"* ]]   # good.sh and the helper
 }
 
 @test "ShellCheck checks files side by side: results in list order, and one bad file fails the run" {
@@ -63,6 +64,7 @@ SH
     printf '#!/bin/sh\nkill -9 $$\n' >"$STUBS/shellcheck"
     lint
     [ "$status" -ne 0 ]
+    [[ "$output" == *"shellcheck: 3 files"* ]]   # the checks were started
 }
 
 @test "missing shellcheck fails instead of reporting success" {

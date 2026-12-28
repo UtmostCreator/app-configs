@@ -55,6 +55,8 @@ readiness_args() {
     # readiness resolves its repo from its own location: run a copy rooted at $REPO
     mkdir -p "$REPO/ops"; cp -a "$REPO_ROOT/ops/readiness.sh" "$REPO/ops/"; mkdir -p "$REPO/ops/lib"; cp "$REPO_ROOT/ops/lib/chezmoi-source.sh" "$REPO/ops/lib/"
     HOST_PROFILE=linux-cli USER=tester PATH="$S" bash "$REPO/ops/readiness.sh" >/dev/null 2>&1 || true
+    # An empty answer means "no --source", not "verify never ran".
+    grep -q verify "$log" || { echo "verify not called"; return 1; }
     sed -n 's/^\(.*\)verify.*/\1/p' "$log" | sed 's/ *$//' | head -n1
 }
 
@@ -80,11 +82,13 @@ scenarios() { # name | source-path answer | expected args
 @test "T-0009: a symlinked configured source, or a symlinked repo, counts as configured everywhere" {
     ln -s "$REPO/home" "$BATS_TEST_TMPDIR/link-home"
     chezmoi_as "$BATS_TEST_TMPDIR/link-home"
+    [ "$(lib_state)" = "configured|" ]
     [ "$(lib_args)" = "" ]
     [ "$(facts_args)" = "" ]
     [ "$(readiness_args)" = "" ]
     ln -s "$REPO" "$BATS_TEST_TMPDIR/link-repo"
     chezmoi_as "$BATS_TEST_TMPDIR/link-repo/home"
+    [ "$(lib_state)" = "configured|" ]
     [ "$(lib_args)" = "" ]
     [ "$(facts_args)" = "" ]
 }

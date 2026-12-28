@@ -267,6 +267,11 @@ EOF
 }
 
 @test "wb_resize_percent: on GNOME -> fails without calling anything" {
+    # The GNOME backend's own tools, so that a call to them is seen too.
+    for tool in gdbus busctl; do
+        printf '#!/usr/bin/env bash\necho "%s $*" >>"$CALLS"\n' "$tool" >"$STUBS/$tool"
+        chmod +x "$STUBS/$tool"
+    done
     WINDOW_BACKEND=gnome wb wb_resize_percent 7 75 100
     [ "$status" -ne 0 ]
     [ ! -s "$CALLS" ]
@@ -282,6 +287,8 @@ EOF
     cp "$GUEST_WINDOWS" "$PAYLOAD"
     WB_NIRI="$alt/niri" WB_JQ="$alt/jq" run bash -c '. "$1"; wb_list >/dev/null && wb_focus 4' wb "$LIB"
     [ "$status" -eq 0 ]
+    grep -q '^niri|msg|action|focus-window|--id|4$' "$CALLS"
+    grep -q '^jq|' "$CALLS"
     run grep -c 'from PATH' "$CALLS"
     [ "$output" = 0 ]
 }
@@ -294,8 +301,10 @@ EOF
 }
 
 @test "the library has no side effects on shell options or PATH with niri" {
-    run bash -c 'before="$-:$PATH"; . "$1" || exit 3; [ "$before" = "$-:$PATH" ]' wb "$LIB"
+    run bash -c 'before="$-:$PATH"; . "$1" || exit 3; [ "$before" = "$-:$PATH" ] || exit 4; echo unchanged' wb "$LIB"
     [ "$status" -eq 0 ]
+    # An "exit 0" while loading would otherwise pass without the comparison.
+    [ "$output" = unchanged ]
 }
 
 # These cases pin how the toggle helper behaves on this backend. The Niri host
@@ -329,6 +338,7 @@ niri|msg|action|focus-window-previous' ]
     NIRI_ACTION_FAIL=1 run bash "$SCRIPTS/vicinae-toggle-app.sh" code
     [ "$status" -eq 0 ]
     [ "$output" = "" ]
+    [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|focus-window-previous' ]
 }
 
 # niri keeps the order itself: with no earlier window the action changes

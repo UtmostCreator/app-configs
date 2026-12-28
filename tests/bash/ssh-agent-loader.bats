@@ -253,7 +253,7 @@ multi_key_setup() {
 }
 
 @test "loader never word-splits APP_CONFIGS_SSH_KEYS with a bare for-loop" {
-    run grep -nE 'for [a-z_]+ in \$APP_CONFIGS_SSH_KEYS' "$SCRIPT"
+    run grep -nE 'for [[:alnum:]_]+ in \$\{?APP_CONFIGS_SSH_KEYS' "$SCRIPT"
     [ "$status" -eq 1 ]
 }
 

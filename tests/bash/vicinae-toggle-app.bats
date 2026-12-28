@@ -56,6 +56,7 @@ EOF
     export BUS_FAIL=1
     run bash "$SCRIPT" brave-browser
     [ "$status" -eq 1 ]
+    [[ "$output" = *"cannot list windows"* ]]
     [ ! -s "$CALLS" ]
 }
 
@@ -64,6 +65,7 @@ EOF
         printf '%s' "$data" >"$WINDOWS"
         run bash "$SCRIPT" brave-browser
         [ "$status" -eq 1 ]
+        [[ "$output" = *"invalid window list"* ]]
         [ ! -s "$CALLS" ]
     done
 }

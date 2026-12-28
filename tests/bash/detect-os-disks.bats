@@ -213,6 +213,8 @@ run_plain() { # $1 = fixture json, $2 = current disk
         {"name":"sda2","size":"16M","type":"part","fstype":null,"parttypename":"Microsoft reserved"}
       ]}]}'
     run_json "$fx" "sda"
+    [ "$status" -eq 0 ]
+    [ "$(echo "$output" | jq -r '.disks[0].os')" = "esp-only" ]
     [ "$(echo "$output" | jq -r '.windows_disk')" = "" ]
 }
 

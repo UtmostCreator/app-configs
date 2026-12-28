@@ -9,7 +9,7 @@ load ../lib/update-all-fixture.bash
 
 # lock_is_free: the next update can start. lock.d matters too: the kernel frees
 # the flock when a process ends, but lock.d stays until somebody removes it.
-lock_is_free() { flock -n "$SYS_UPDATE_STATE_DIR/lock" true && [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]; }
+lock_is_free() { flock -n 9 9<"$SYS_UPDATE_STATE_DIR/lock" && [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]; }
 
 # ── T-0010 Gate B: rollback (T5) ────────────────────────────────────────────
 
@@ -31,7 +31,7 @@ do_rollback_cmd() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" r
   do_rollback_cmd
   [ "$status" -eq 0 ]
   local snap; snap="$(meta_value snapshot_dir)"
-  [[ "$output" == *"Restoring overwrites every later edit"*"diff -rq $snap $HOME | grep -v '^Only in'"*"cp -a $snap/. $HOME/"* ]]
+  [[ "$output" == *"Restoring overwrites every later edit"*"Files created since the snapshot remain"*"diff -rq $snap $HOME"* ]]
 }
 
 @test "sys-update rollback: any answer but y, or no answer -> nothing is rolled back" {
@@ -82,6 +82,18 @@ recorded_update() {
     hm_gen_before=1 "hm_path_before=$GEN_DIR" "flake_lock_backup=$runs/one.flake.lock" flake_lock_writer_started=1 \
     "flake_lock_hash_written=$(git hash-object "$FAKE/nix/flake.lock")" status=done > "$runs/one.meta"
   printf '%s\n' "$runs/one.meta" > "$SYS_UPDATE_STATE_DIR/last-run"
+}
+
+@test "rollback refuses an unrecognized run status before activating or restoring files" {
+  recorded_update
+  printf 'status=unexpected\n' >>"$SYS_UPDATE_STATE_DIR/runs/one.meta"
+  : >"$STUB_LOG"
+  do_rollback_cmd
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"unknown update status 'unexpected'"* ]]
+  run grep -q '^activate' "$STUB_LOG"
+  [ "$status" -eq 1 ]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
 }
 
 # rollback_fails_then_works: a failed activation is a failed rollback, and once
@@ -362,7 +374,8 @@ ACT
   updated_once
   cat > "$GEN_DIR/activate" <<'ACT'
 #!/usr/bin/env bash
-if flock -n "$SYS_UPDATE_STATE_DIR/lock" true; then echo free > "$BATS_TEST_TMPDIR/lock-state"
+if [ ! -f "$SYS_UPDATE_STATE_DIR/lock" ]; then echo missing > "$BATS_TEST_TMPDIR/lock-state"
+elif flock -n 9 9<"$SYS_UPDATE_STATE_DIR/lock"; then echo free > "$BATS_TEST_TMPDIR/lock-state"
 else echo held > "$BATS_TEST_TMPDIR/lock-state"; fi
 # Its parent is the shell that runs this step; the updater is above that.
 kill -TERM "$(ps -o ppid= -p "$PPID" | tr -d ' ')"
@@ -626,6 +639,7 @@ run_with_cleanup() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" 
 }
 
 @test "S45: GC roots older than KEEP_DAYS are removed, younger ones and the new run's stay" {
+  touch -d now "$BATS_TEST_TMPDIR" 2>/dev/null || skip "touch -d unavailable"
   roots="$SYS_UPDATE_STATE_DIR/gcroots"
   mkdir -p "$roots/20250101T000000Z-1" "$roots/20260101T000000Z-2"
   touch -d '30 days ago' "$roots/20250101T000000Z-1"
@@ -638,6 +652,7 @@ run_with_cleanup() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" 
 }
 
 @test "S45: KEEP_DAYS from the environment sets the GC root lifetime" {
+  touch -d now "$BATS_TEST_TMPDIR" 2>/dev/null || skip "touch -d unavailable"
   roots="$SYS_UPDATE_STATE_DIR/gcroots"
   mkdir -p "$roots/20260101T000000Z-2"
   touch -d '3 days ago' "$roots/20260101T000000Z-2"

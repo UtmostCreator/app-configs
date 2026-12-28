@@ -3,7 +3,8 @@
 #
 # An apply takes the update lock and creates run state before PRECHECK.
 #
-#   PRECHECK  canonical repo path, git state, upstream, tools, disk
+#   PRECHECK  repository, Git state, upstream, tools and disk. Less than 2 GiB
+#             free blocks the update; low or unknown space produces a warning.
 #   PLAN      what would run (this is all report mode does)
 #   PULL      git pull --ff-only; if it brought new commits the run restarts
 #             in the pulled script (same lock, run id and log) before anything
@@ -11,16 +12,18 @@
 #   SNAPSHOT  dotfiles, flake.lock, Home Manager generation (pinned by a GC
 #             root), tool versions
 #   PREPARE   in a private copy: update pins, check, build, list the changes
-#   CONFIRM   the only question. A no leaves everything as it was; a yes puts
-#             the new pins in the repository, unless it changed meanwhile
+#   CONFIRM   declining does not install prepared pins or activate managed files;
+#             pulled commits and snapshots remain. A yes installs the pins unless the
+#             repository changed meanwhile.
 #   ACTIVATE  apply dotfiles, switch and check the profile target.
 #             On failure the exit handler attempts guarded pin recovery.
 #             Dotfiles or the profile may have changed. Review the run log
 #             and use sys-update rollback for the supported recovery steps.
 #   VERIFY    browser gate on linux-desktop unless --skip-verify is set.
 #             Other profiles have no runtime gate.
-#   COMMIT    changed flake.lock and Brave release JSON, after activation
-#             and any required runtime gate. Git hooks guard the commit.
+#   COMMIT    attempt to commit changed pins after activation and any required
+#             runtime gate. Hook installation, hook checks and commit failures
+#             currently produce warnings.
 #   MAINTAIN  Homebrew on macOS, nix profile, mise and Syncthing ignores
 #   CHECKS    managed files, required commands, user services (advisory)
 #   CLEANUP   ops/cleanup.sh, including old versions with --gc
@@ -35,6 +38,8 @@
 #   bash ops/update-all.sh --apply --yes   # unattended
 #   bash ops/update-all.sh --apply --dry-run   # preview: --dry-run wins
 #   bash ops/update-all.sh rollback        # recover supported parts of the last run
+#     Restores supported recorded pins and the previous Home Manager generation.
+#     Dotfile snapshots and macOS system activation require manual recovery.
 #   bash ops/update-all.sh --selection-diff          # what the next --apply would change
 #   bash ops/update-all.sh --selection-diff --json   # the same, as one JSON envelope
 #
@@ -43,7 +48,8 @@
 #   --dry-run         change nothing: no lock, pull, lock-file change,
 #                     activation or cleanup. It wins over --apply in any order
 #                     (the wrappers put --apply first), and with rollback it
-#                     only shows what would be restored
+#                     only shows what would be restored; with --selection-diff
+#                     it runs the selection diff instead
 #   --yes, -y         skip the question, never a safety check
 #   --allow-dirty     update even though the worktree has local changes
 #   --no-pull         never fast-forward the repo from its upstream
@@ -296,18 +302,12 @@ meta_get() { sed -n "s/^$2=//p" "$1" | tail -1; }
 # before the switch (so do the new programs), before the commit, and before
 # success is reported (it is still true after a restart).
 to_disk() { files_to_disk "$HOME" "$STATE_DIR" "$REPO_ROOT" /nix/store || ui_warn "disk" "the latest files are not yet on the disk; do not cut the power now"; }
-# damaged_profile_hint: after a power cut, the newest nix profile can have an
-# empty list of programs. Nix still calls it valid and would use it again, so it
-# must go. Printed, not done: it deletes a version.
+# An empty profile manifest requires inspection before attempting recovery.
 damaged_profile_hint() {
-  local link="$HOME/.nix-profile" bad number
+  local link="$HOME/.nix-profile"
   [[ -f "$link/manifest.json" && ! -s "$link/manifest.json" ]] || return 0
-  bad="$(readlink -f -- "$link")"; link="$(readlink -- "$link")"
-  number="$(readlink -- "$link" | sed -n 's/.*-\([0-9]*\)-link$/\1/p')"
-  printf '      the list of programs in ~/.nix-profile is empty, probably after a power cut.\n'
-  [[ -n "$number" ]] || return 0
-  printf '      To go back to the one before it, run these, then sys-update again:\n'
-  printf '        nix profile rollback\n        nix-env --profile %q --delete-generations %s\n        nix-store --delete %q\n' "$link" "$number" "$bad"
+  printf '      the Nix profile manifest is empty; the cause is unknown.\n'
+  printf '      Inspect previous profile generations before attempting recovery.\n'
 }
 meta_failed() {
   ui_err "metadata" "cannot write '$1' to $(tilde "$RUN_META") — refusing to apply without a rollback record"
@@ -661,8 +661,8 @@ rollback_repo_hint() {
 restore_hint() {
   ui_info "dotfiles" "not restored; the copies are in $1"
   printf '  Restoring overwrites every later edit to these files. See which ones differ now:\n'
-  printf "    diff -rq %q %q | grep -v '^Only in'\n" "$1" "$HOME"
-  printf '  Then restore all of them: cp -a %q/. %q/\n' "$1" "$HOME"
+  printf '  Files created since the snapshot remain. Review differences and back up current files before restoring.\n'
+  printf '    diff -rq %q %q\n' "$1" "$HOME"
 }
 
 do_rollback() {
@@ -708,7 +708,7 @@ do_rollback() {
   case "$run_status" in
     started|failed:snapshot|failed:prepare) full=0 ;;
     ""|prepared|activating|activated|verified|verify-skipped|failed:activate|failed:verify|committed|commit-skipped|commit-failed|done|rolled-back) ;;
-    *) ui_warn "run status" "unrecognised status '$run_status'; treating the run as fully applied" ;;
+    *) ui_err "rollback" "unknown update status '$run_status'; changes cannot be determined. Inspect the run log."; exit 1 ;;
   esac
 
   if [[ "$full" == 0 ]]; then
@@ -1176,7 +1176,7 @@ if [[ "$PRECHECK_FAILED" == 1 ]]; then
     fi
     printf '  Resolve:   git -C %s status\n' "$REPO_ROOT"
     printf '             git -C %s add -- <your files> && git -C %s commit -m "chore(config): local changes" -- <your files>\n' "$REPO_ROOT" "$REPO_ROOT"
-    printf '             git -C %s diff --binary HEAD -- <your files> > <private dir>/wip.patch && git -C %s restore --staged --worktree -- <your files>\n' "$REPO_ROOT" "$REPO_ROOT"
+    printf '             Save and verify your local changes before restoring tracked files. Back up untracked files separately.\n'
     printf '             (name only the files you changed: another session may own the rest)\n'
     printf '             (never git stash: it is shared by every worktree; untracked files must be moved aside or committed by hand)\n'
     printf '  Override:  sys-update --allow-dirty\n\n'

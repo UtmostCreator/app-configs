@@ -71,8 +71,8 @@ dirty_it() {
 @test "the abort names both the fix and the override" {
   dirty_it
   run bash "$FAKE/ops/update-all.sh" --apply --yes
-  [[ "$output" == *"diff --binary HEAD -- <your files> > <private dir>/wip.patch"* ]]
-  [[ "$output" == *"restore --staged --worktree -- <your files>"* ]]
+  [[ "$output" == *"Save and verify your local changes before restoring tracked files."* ]]
+  [[ "$output" == *"Back up untracked files separately."* ]]
   # Without the paths, commit would take what another session has staged.
   [[ "$output" == *'commit -m "chore(config): local changes" -- <your files>'* ]]
   # Another session may own some of the changes: no advice may touch them all.

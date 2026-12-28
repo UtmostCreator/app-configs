@@ -231,6 +231,7 @@ STUB
 # `sys-update | tee log` and Ctrl-C: the reader dies with the step, so every
 # line the restore prints meets a closed pipe.
 @test "sys-update: stopped in the dotfiles step while its output goes to a pipe that is gone -> both pins are back, the failure is recorded and the lock is free" {
+  env --default-signal=PIPE true 2>/dev/null || skip "env signal reset unavailable"
   mkfifo "$BATS_TEST_TMPDIR/pipe"
   cat "$BATS_TEST_TMPDIR/pipe" >/dev/null 3>&- &
   export READER=$!

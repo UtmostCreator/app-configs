@@ -9,7 +9,7 @@ load ../lib/update-all-fixture.bash
 
 # lock_is_free: the next update can start. lock.d matters too: the kernel frees
 # the flock when a process ends, but lock.d stays until somebody removes it.
-lock_is_free() { flock -n "$SYS_UPDATE_STATE_DIR/lock" true && [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]; }
+lock_is_free() { flock -n 9 9<"$SYS_UPDATE_STATE_DIR/lock" && [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]; }
 
 # ── T-0010 lock, run id, metadata, pruning ──────────────────────────────────
 
@@ -270,7 +270,8 @@ if [[ "$*" == "flake update"* ]]; then
   for fd in /proc/$$/fd/*; do
     [[ "$(readlink -f "$fd" 2>/dev/null)" == "$SYS_UPDATE_STATE_DIR/lock" ]] && echo "lock-fd-inherited $fd" >> "$out"
   done
-  if flock -n "$SYS_UPDATE_STATE_DIR/lock" true; then echo lock-free >> "$out"; else echo lock-held >> "$out"; fi
+  if [ ! -f "$SYS_UPDATE_STATE_DIR/lock" ]; then echo lock-missing >> "$out"
+  elif flock -n 9 9<"$SYS_UPDATE_STATE_DIR/lock"; then echo lock-free >> "$out"; else echo lock-held >> "$out"; fi
   echo "reexec=${SYS_UPDATE_REEXEC-unset} runid=${SYS_UPDATE_RUN_ID-unset} pulled=${SYS_UPDATE_PULLED_FROM-unset}" >> "$out"
   exit 1
 fi
@@ -334,9 +335,10 @@ STUB
 }
 
 @test "S48: the progress ticker does not keep the lock after SIGINT on a terminal" {
-  command -v script >/dev/null || skip "script(1) not available"
+  script --version 2>/dev/null | grep -q util-linux || skip "util-linux script required"
+  env --default-signal=INT true 2>/dev/null || skip "env signal reset unavailable"
   export STUB_INT_AFTER_UPDATE=1
-  cmd="$(printf 'bash %q --apply --yes --no-cleanup --skip-verify; rc=$?; if flock -n %q true; then echo LOCK_FREE; else echo LOCK_HELD; fi; echo "rc=$rc"' \
+  cmd="$(printf 'bash %q --apply --yes --no-cleanup --skip-verify; rc=$?; if flock -n 9 9<%q; then echo LOCK_FREE; else echo LOCK_HELD; fi; echo "rc=$rc"' \
     "$FAKE/ops/update-all.sh" "$SYS_UPDATE_STATE_DIR/lock")"
   # bats -j runs tests as background jobs, which start with SIGINT ignored,
   # and bash can neither trap nor reset a signal ignored at startup. Restore
@@ -658,6 +660,7 @@ STUB
 
 # With `sys-update | head`, exit 0 would read as a finished run.
 @test "sys-update preview: the reader of its output stops early -> exit 141, not success" {
+  env --default-signal=PIPE true 2>/dev/null || skip "env signal reset unavailable"
   run env --default-signal=PIPE PATH="$STUBS:$PATH" bash -c 'bash "$1" 2>/dev/null | { read -r _; }; exit "${PIPESTATUS[0]}"' _ "$FAKE/ops/update-all.sh"
   [ "$status" -eq 141 ]
 }
@@ -666,7 +669,7 @@ STUB
 # saved lock empty, and the last commit damaged: none of it was on the disk yet.
 @test "sys-update: everything is written to the disk before the first change, before the switch and before the commit" {
   # run= says whether the rollback pointer exists yet; after it come the paths.
-  printf '#!/usr/bin/env bash\nrun=n; [ ! -f "$SYS_UPDATE_STATE_DIR/last-run" ] || run=y\necho "sync commits=$(git -C "$FAKE" rev-list --count HEAD) pins=$(grep -o "old\\|new" "$FAKE/nix/flake.lock") run=$run $*" >>"$STUB_LOG"\n' > "$STUBS/sync"
+  printf '#!/usr/bin/env bash\nrun=n; [ ! -f "$SYS_UPDATE_STATE_DIR/last-run" ] || run=y\necho "sync commits=$(git -C "$FAKE" rev-list --count HEAD) pins=$(grep -Eo "old|new" "$FAKE/nix/flake.lock") run=$run $*" >>"$STUB_LOG"\n' > "$STUBS/sync"
   chmod +x "$STUBS/sync"; export FAKE
   run_update
   [ "$status" -eq 0 ]
@@ -711,7 +714,7 @@ STUB
     : > "$SYS_UPDATE_STATE_DIR/lock.d/owner"
     [ "$mark" = unknown ] || : > "$SYS_UPDATE_STATE_DIR/lock.d/$mark"
     # An old date is no proof: a clock can jump.
-    touch -d 2001-01-01 "$SYS_UPDATE_STATE_DIR/lock.d"
+    touch -t 200101010000 "$SYS_UPDATE_STATE_DIR/lock.d"
     run_update
     [ "$status" -eq 5 ] || { echo "$mark: $output"; return 1; }
     [ -e "$SYS_UPDATE_STATE_DIR/lock.d/owner" ]
@@ -768,8 +771,7 @@ log_fsync() {
   run_update
   [ "$status" -eq 1 ]
   [[ "$output" == *"Nothing was activated"* ]]
-  [[ "$output" == *"the list of programs in ~/.nix-profile is empty"* ]]
-  [[ "$output" == *"nix profile rollback"*"--delete-generations 7"*"nix-store --delete $BATS_TEST_TMPDIR/damaged-profile"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"the Nix profile manifest is empty; the cause is unknown"*"Inspect previous profile generations"* ]] || { echo "$output"; return 1; }
   run grep -c '^home-manager switch' "$STUB_LOG"; [ "$output" = 0 ]
 }
 
@@ -812,10 +814,11 @@ unfinished_update() {
 @test "sys-update: a Git command that ends soon is waited for" {
   : >"$FAKE/.git/index.lock"
   # The other Git ends during the first wait.
-  printf '#!/usr/bin/env bash\n[ "$*" != 0.1 ] || rm -f "%s"\nexec "%s" "$@"\n' "$FAKE/.git/index.lock" "$(command -v sleep)" >"$STUBS/sleep"
+  printf '#!/usr/bin/env bash\nif [ -e "%s" ]; then rm -f "%s"; : > "$BATS_TEST_TMPDIR/git-waited"; fi\nexec "%s" "$@"\n' "$FAKE/.git/index.lock" "$FAKE/.git/index.lock" "$(command -v sleep)" >"$STUBS/sleep"
   chmod +x "$STUBS/sleep"
   run_update
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ -e "$BATS_TEST_TMPDIR/git-waited" ]
   [ "$(commits)" -eq 2 ]
 }
 

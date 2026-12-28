@@ -9,7 +9,7 @@ load ../lib/update-all-fixture.bash
 
 # lock_is_free: the next update can start. lock.d matters too: the kernel frees
 # the flock when a process ends, but lock.d stays until somebody removes it.
-lock_is_free() { flock -n "$SYS_UPDATE_STATE_DIR/lock" true && [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]; }
+lock_is_free() { flock -n 9 9<"$SYS_UPDATE_STATE_DIR/lock" && [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]; }
 
 # ── T-0010 Gate B: VERIFY gate, commit order, --skip-verify (T3) ────────────
 
@@ -175,7 +175,8 @@ NOT
   cat > "$STUBS/nix" <<'STUB'
 #!/usr/bin/env bash
 if [[ "$*" == "flake update"* ]]; then
-  if flock -n "$SYS_UPDATE_STATE_DIR/lock" true; then echo lock-free > "$BATS_TEST_TMPDIR/relock.out"
+  if [ ! -f "$SYS_UPDATE_STATE_DIR/lock" ]; then echo lock-missing > "$BATS_TEST_TMPDIR/relock.out"
+  elif flock -n 9 9<"$SYS_UPDATE_STATE_DIR/lock"; then echo lock-free > "$BATS_TEST_TMPDIR/relock.out"
   else echo lock-held > "$BATS_TEST_TMPDIR/relock.out"; fi
 fi
 [[ "$*" == *--print-out-paths* ]] && echo "$STUB_HM_OUT"
@@ -291,14 +292,15 @@ STUB
     printf 'env --default-signal=INT bash %q --apply --yes --no-cleanup --skip-verify\nrc=$?\n' "$FAKE/ops/update-all.sh"
     printf 'for _ in $(seq 40); do\n  alive=0\n  for p in $(cat %q 2>/dev/null); do kill -0 "$p" 2>/dev/null && alive=1; done\n  [ "$alive" = 0 ] && break\n  sleep 0.1\ndone\n' "$pids"
     printf 'if [ "$alive" = 0 ]; then echo TICKER_GONE; else echo TICKER_ALIVE; fi\n'
-    printf 'if flock -n %q true; then echo LOCK_FREE; else echo LOCK_HELD; fi\n' "$SYS_UPDATE_STATE_DIR/lock"
+    printf 'if flock -n 9 9<%q; then echo LOCK_FREE; else echo LOCK_HELD; fi\n' "$SYS_UPDATE_STATE_DIR/lock"
     printf 'echo "rc=$rc"\n'
   } > "$w"
   run env SHELL=/bin/sh script -qec "bash $w" /dev/null
 }
 
 @test "T-0011: after SIGKILL of the updater the ticker exits and the next run gets the lock" {
-  command -v script >/dev/null || skip "script(1) not available"
+  script --version 2>/dev/null | grep -q util-linux || skip "util-linux script required"
+  env --default-signal=INT true 2>/dev/null || skip "env signal reset unavailable"
   export STUB_KILL_MODE=kill9
   pty_update
   [ -s "$BATS_TEST_TMPDIR/ticker.pids" ]
@@ -312,7 +314,8 @@ STUB
 }
 
 @test "T-0011: a normal exit, SIGINT and SIGTERM leave no ticker behind" {
-  command -v script >/dev/null || skip "script(1) not available"
+  script --version 2>/dev/null | grep -q util-linux || skip "util-linux script required"
+  env --default-signal=INT true 2>/dev/null || skip "env signal reset unavailable"
   for mode in none int term; do
     reset_repo
     export STUB_KILL_MODE="$mode"

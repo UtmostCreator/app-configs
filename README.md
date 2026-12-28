@@ -32,7 +32,7 @@ preview before you use it.
 | NixOS with GNOME | Home Manager, plus `sys-setup` for the system | In daily use | [NixOS](docs/platforms/nixos/install.md) |
 | NixOS with Niri | One NixOS system that includes the home | Installed; [acceptance still open](docs/work/active/T-0032-niri-trial-session/ticket.md) | [Niri](docs/platforms/nixos/niri-install.md) |
 | Other Linux, desktop or CLI | Home Manager | Automated checks only | [Install](docs/getting-started/install.md) |
-| WSL2 | A Windows script, then Home Manager; command line only | NixOS-WSL installed, updated and restarted on a real PC, restore tested (December 2026). Ubuntu not yet | [WSL2](docs/platforms/wsl/setup.md) |
+| WSL2 | A Windows script, then Home Manager; command line only | NixOS-WSL installed, updated and restarted on a real PC, restore tested (December 2026). | [WSL2](docs/platforms/wsl/setup.md) |
 | macOS (Apple Silicon) | nix-darwin, Home Manager, Homebrew | **Never run on a real Mac.** [Open work](docs/work/active/T-0046-macos-first-run-readiness/ticket.md) | [macOS](docs/platforms/macos/setup.md) |
 
 On Windows itself, only [a small WSL setup](docs/architecture/project-scope.md) is automated.

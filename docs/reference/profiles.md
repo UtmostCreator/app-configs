@@ -34,9 +34,9 @@ documentation:
 1. Niri is one NixOS system with a smaller set: PHP, Node, Python and GitHub CLI, and a few apps.
 2. With the host `linux-desktop` it gets the GNOME apps. Not tried outside NixOS.
 3. You run one `winget import` file yourself. A small script prepares WSL; see the [project scope](../architecture/project-scope.md).
-4. On NixOS-WSL only, not on Ubuntu. Docker is optional there and was not tried yet.
+4. On NixOS-WSL. Docker is optional there and was not tried yet.
 5. Niri only reports until you add `--apply`, and a rollback needs a restart. On macOS a rollback also prints a command that you must run.
-6. Niri: acceptance is still open. WSL2: NixOS-WSL yes, Ubuntu no. Windows: the script that prepares WSL.
+6. Niri: acceptance is still open. WSL2: yes. Windows: the script that prepares WSL.
 
 ## By profile
 

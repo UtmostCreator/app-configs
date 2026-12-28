@@ -1,7 +1,7 @@
 ---
 adr: 42
 title: "WSL2 on corporate machines: Ubuntu when IT requires a standard distro, NixOS-WSL otherwise"
-status: proposed
+status: superseded
 date: 2026-11-21
 platforms: [wsl]
 domain: provisioning
@@ -10,13 +10,13 @@ permits: []
 forbids: [bootstrap-provisioning-ubuntu, system-setup-on-ubuntu, bypassing-employer-approval]
 amends: []
 supersedes: []
-superseded_by: []
+superseded_by: [97]
 related: [1, 11, 15, 19, 21, T-0040]
 documentation:
   schema_version: 1
   id: ADR-0042
   kind: adr
-  status: proposed
+  status: superseded
   summary: "Proposal: NixOS-WSL on a work PC when IT approves; otherwise follow ADR-0015"
   review:
     approval_ref: unknown
@@ -24,7 +24,7 @@ documentation:
 ---
 
 # ADR-0042: WSL2 on corporate machines: Ubuntu when IT requires a standard distro, NixOS-WSL otherwise
-Status: proposed 2026-11-21 (awaiting owner decision; the Ubuntu path has never run on a real distro) · Date: 2026-11-21 · Builds on: ADR-0015 (both distros, one `wsl` profile) · Sources: session estimate 2026-11-21, [WSL setup](../../platforms/wsl/setup.md), T-0047 evidence (NixOS-WSL run on a real PC, 2026-11-16)
+Status: superseded by ADR-0097 (2026-12-28, WSL2 runs NixOS only; the text below is history) · Date: 2026-11-21 · Sources: ADR-0097
 
 **Proposal:** Allow NixOS-WSL on a work PC when IT approves it, and list what to ask IT first.
 
@@ -32,7 +32,7 @@ Status: proposed 2026-11-21 (awaiting owner decision; the Ubuntu path has never 
 
 **Still open:** The owner's answer. See "Open decisions".
 
-[ADR-0015](0015-wsl-distro-selection-nixos-or-ubuntu.md) already holds the rest, although the owner has not confirmed its Ubuntu part: Ubuntu where an employer requires a standard distro, installed by hand, never by the bootstrap, and never with `ops/system-setup.sh`. The steps are in [setup.md](../../platforms/wsl/setup.md#alternative-ubuntu).
+[ADR-0015](0015-wsl-distro-selection-nixos-or-ubuntu.md) already holds the rest, although the owner has not confirmed its Ubuntu part: Ubuntu where an employer requires a standard distro, installed by hand, never by the bootstrap, and never with `ops/system-setup.sh`. The steps are in setup.md.
 
 ## Proposed decision
 - On a corporate Windows 11 machine, use **NixOS-WSL** when IT allows Nix and a distro imported from a download (the `nixos.wsl` release). The path is the same as on the personal PC: `ops/windows/bootstrap.ps1`.

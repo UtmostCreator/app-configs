@@ -14,7 +14,7 @@ Source: local
 
 # T-0040: Real WSL2 host acceptance pass (human verification)
 
-Status: NixOS-WSL pass done via T-0047 Slice 4 (2026-11-16); Ubuntu real-distro pass still needs a person on Windows
+Status: NixOS-WSL pass done via T-0047 Slice 4 (2026-11-16); the open gaps need a person on Windows
 Wave: 4
 Depends on: T-0034, T-0035, T-0036, T-0037, T-0038, T-0039, T-0045
 Order: last. Recommended implementation order for the WSL2 work: T-0035, T-0038, T-0037, T-0036, T-0034, T-0045 (Wave 2), T-0039 (its wsl.conf fix may land first), T-0040 last. Full test order and fix-before gates: T-0040.
@@ -35,21 +35,20 @@ they are not fixed here.
 ## Ordered checklist (mark only what ran; attach evidence)
 [C] = verifiable from a Linux host or CI; [W] = needs a real Windows 11 + WSL2 machine.
 
-- [ ] 1. [W, manual] PowerShell: `wsl --install -d Ubuntu`, `wsl --update`; `wsl --list --verbose` shows VERSION 2. Create the user named in `nix/vars/default.nix`.
+- [ ] 1. [W, manual] Set up NixOS-WSL with `ops/windows/bootstrap.ps1`; `wsl --list --verbose` shows VERSION 2.
 - [ ] 2. [W, manual] Back up: `wsl --shutdown`, then `wsl --export` (the tar stays out of the repo; note its size). Take the Windows "before" snapshots (`wsl --version`, `wsl --list --verbose`, `winget list`). Install the Windows prerequisites (VS Code, Windows Terminal, a Nerd Font) per setup.md section 1 (owned by T-0039), and T-0041's list if it has landed (T-0041 is not a dependency).
 - [ ] 3. [W] Write /etc/wsl.conf (`[boot] systemd=true`, `[user] default=`, `[interop] enabled=true`, `appendWindowsPath=true`), each comment on its own line. Run `wsl --shutdown` and reopen. Confirm `cat /proc/1/comm` prints `systemd` and `systemctl is-system-running` is not `offline`; no failed user units (`systemctl --user list-units --failed`).
-- [ ] 4. [W] `sudo apt update && sudo apt install -y git curl ca-certificates`. Clone into the Linux filesystem (under ~), never /mnt/c.
+- [ ] 4. [W] Clone into the Linux filesystem (under ~), never /mnt/c.
 - [ ] 5. [C+W] `bash ops/detect-host.sh` prints `wsl`; `--wsl-version` prints 2. Covered in CI by `tests/bash/detect-host.bats`.
 - [ ] 6. [W] WSL "before" snapshot: `bash ops/host-snapshot.sh --label before` (needs T-0034).
 - [ ] 7. [C+W] `bash ops/install.sh --dry-run </dev/null`. With no selection file and no TTY it prints the "no local selection ... nothing written" line and no macInput row; on a TTY it prompts. `--profile work` prints "would write .../selection.toml". With XDG_CONFIG_HOME under /mnt/c the ignore note prints once and the Linux path is used. Covered in CI by the AC15 tests in `tests/bash/selection.bats`.
-- [ ] 8. [W] Real `bash ops/install.sh`. systemd must be on (the Determinate Nix installer on Linux likely needs it: unverified). It seeds the chezmoi data with hostProfile wsl and gui false.
+- [ ] 8. [W] Real `bash ops/install.sh`. systemd must be on (NixOS-WSL has it on). It seeds the chezmoi data with hostProfile wsl and gui false.
 - [ ] 9. [W] T-0042 human check 4 (see `docs/work/archive/2026/T-0042-install-selection/evidence/t6-t8-results.md`), plus `mise run sync:dry-run` with no prompt.
 - [ ] 10. [W] Post-install: `sys-doctor`/doctor, `bash ops/wsl-check.sh`, `sys-readiness` (exit 0; exit 3 is acceptable only with explained TODOs: no Docker engine chosen, or `code` missing when Windows VS Code is not installed); `systemctl --user list-timers` (codebase-memory-mcp, audit, ai-cli-updates); `systemctl --user status codebase-memory-mcp-ui`; `curl 127.0.0.1:9749`.
 - [ ] 10b. [W] Add the GitHub SSH key to GitHub before step 11 (the first nvim run clones plugins over SSH). Observation: `CBM_ALLOWED_ROOT` is `$HOME/Projects` (dev.nix); record whether ~/Projects exists on this fresh home and that the repo clone under ~/app-configs (setup.md around line 52) is outside that root.
 - [ ] 11. [W] Behaviour checks: tmux copy of non-ASCII text (`café — Привет`) pastes into Notepad; `open https://example.com` and `open .` in fish and zsh; `gh auth login` opens the Windows browser; `git commit` without `-m` opens VS Code and waits; `docker compose version` (and `docker info` with the chosen engine); first `nvim` launch clones plugins over SSH. Observation only: `code --list-extensions` from WSL, recording which side it lists. Optional: the AI login-expiry toast.
 - [ ] 12. [W] Run `git status --short` and `git log -1` first (the weekly CBM updater can commit release.json or switch during the test window). `chezmoi diff` is empty; `bash ops/update-all.sh` in report mode is clean; WSL "after" and Windows "after" snapshots; `diff -ru` and `Compare-Object`; record unexpected changes.
 - [ ] 13. [W] Only then `sys-update --apply` (clean worktree, a GitHub SSH key, no concurrent codebase-memory-mcp updater run).
-- [ ] 14. [W] The [six Ubuntu checks](../../../platforms/wsl/setup.md#alternative-ubuntu) all pass. Steps 5, 7, 8, 10 and 13 cover part of them; also check that `--hm-attr` prints `wsl`, XDG_DATA_DIRS includes /usr/share, sys-setup refuses "not NixOS", and the NixOS distro is unaffected.
 
 ### Fix-before gates
 - T-0039's wsl.conf fix before step 3.
@@ -78,6 +77,10 @@ T-0035, T-0038, T-0037, T-0036, T-0034, T-0045 (Wave 2, not Wave 1), T-0039 (its
 - Windows app installs (T-0041).
 - Never `wsl --unregister` as part of this pass.
 
+## Decision 2026-12-28: NixOS only
+
+The owner said on 2026-12-28: "we fully remove all notes about Ubuntu on WSL" and "nixos is only required on wsl2". Recorded as [ADR-0097](../../../architecture/decisions/0097-wsl2-runs-nixos-only.md).
+
 ## Gaps from the ADR review (2026-12-22)
 
 The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.
@@ -87,7 +90,6 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | H01 | P0 | Docker on WSL | A container runs on the WSL PC | [ADR-0003](../../../architecture/decisions/0003-docker-on-wsl-one-engine-in-nixos.md) |
 | H02 | P0 | Tailscale reached from WSL | WSL reaches one host through Windows | [ADR-0004](../../../architecture/decisions/0004-tailscale-on-windows-only.md) |
 | H04 | P0 | Restore of a WSL export | A saved export imports and starts | [ADR-0007](../../../architecture/decisions/0007-safety-net-restore-points-and-pinned-downloads.md) |
-| H05 | P0 | Ubuntu on WSL | The Ubuntu checks pass | [ADR-0015](../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md) |
 | I01 | P1 | Only one real WSL install is recorded, at `531c4d8` | A clean install from a named current commit passes, and a second run changes nothing | [ADR-0015](../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md) |
 
 ## Checks from closed tickets

@@ -218,8 +218,7 @@ they stay manual.
 | 21 | Sign in to the desktop apps you use: Brave sync, Obsidian, Tailscale (Home only), Telegram (Home only), and open your KeePassXC database. | Personal accounts and secrets are never scripted. | Each app shows you as signed in. |
 
 Not available yet, nothing to do: the Windows safe-settings step
-(`-WindowsSettings`, T-0055) is not built, and the Ubuntu alternative (T-0040)
-is needed only where an employer requires a standard distro.
+(`-WindowsSettings`, T-0055) is not built.
 
 ## Desktop preferences after installing apps
 

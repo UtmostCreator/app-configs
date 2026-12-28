@@ -13,7 +13,7 @@
 0012	Built, checks open
 0013	In trial
 0014	Policy
-0015	Built, checks open
+0015	Superseded
 0016	Built, checks open
 0017	In trial
 0018	Needs owner
@@ -40,7 +40,7 @@
 0039	Selected, not built
 0040	Needs owner
 0041	Built, needs owner
-0042	Needs owner
+0042	Superseded
 0043	Built, checks open
 0044	Built, checks open
 0045	Superseded
@@ -95,3 +95,4 @@
 0094	Needs owner
 0095	Needs owner
 0096	Needs owner
+0097	Partly built

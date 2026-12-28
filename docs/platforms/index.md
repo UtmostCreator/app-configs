@@ -23,7 +23,7 @@ For the fresh Niri laptop start with [Claude and install preparation](nixos/niri
 | Existing NixOS desktop | [`nixos/install.md`](nixos/install.md), [`nixos/rebuild.md`](nixos/rebuild.md), [`nixos/desktop-stability.md`](nixos/desktop-stability.md) | System layer, when to rebuild, crash/OOM audit |
 | macOS | [`macos/setup.md`](macos/setup.md) | nix-darwin, Homebrew |
 | Windows 11 | [`windows/setup.md`](windows/setup.md) | Account, Git, SSH key, Claude Code |
-| WSL2 (NixOS-WSL default, Ubuntu supported; ADR-0015) | [`wsl/setup.md`](wsl/setup.md), [`wsl/windows-and-wsl.md`](wsl/windows-and-wsl.md) | Windows vs WSL2 choices |
+| WSL2 (NixOS-WSL only; ADR-0097) | [`wsl/setup.md`](wsl/setup.md), [`wsl/windows-and-wsl.md`](wsl/windows-and-wsl.md) | Windows vs WSL2 choices |
 
 ```mermaid
 flowchart LR

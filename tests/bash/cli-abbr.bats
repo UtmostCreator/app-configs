@@ -214,6 +214,21 @@ npm ci" ]
     [ -f "$P/.next/page" ]
 }
 
+@test "nreset: Git tracks a differently cased path -> keeps the build folder" {
+    nreset_proj
+    echo x >"$P/.next/page"
+    git -C "$P" init -q
+    local blob
+    blob=$(git -C "$P" hash-object -w .next/page)
+    # Model a case-insensitive worktree on any filesystem by using the casing
+    # Git recorded in its index and the casing nreset sees on disk.
+    git -C "$P" update-index --add --cacheinfo "100644,$blob,.NEXT/page"
+    nreset_run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *".next stays: Git tracks files in it"* ]]
+    [ -f "$P/.next/page" ]
+}
+
 @test "nreset says what is gone and how to retry when npm ci fails" {
     nreset_proj
     nreset_run NPM_EXIT=3

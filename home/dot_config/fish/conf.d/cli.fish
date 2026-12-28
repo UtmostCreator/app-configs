@@ -108,7 +108,8 @@ function nreset --description 'rm .nuxt .next, then npm ci (replaces node_module
             # A successful query against another index can hide tracked files.
             # A failed query is expected only outside a repository.
             if set -q GIT_DIR; or set -q GIT_INDEX_FILE; or set -q GIT_WORK_TREE; or set -q GIT_COMMON_DIR; or begin
-                set tracked (git ls-files -- $d 2>/dev/null)
+                # The filesystem can resolve a spelling that Git's index does not.
+                set tracked (git ls-files -- ":(icase)$d" 2>/dev/null)
                 test $status -ne 0; and begin
                     test -e $top/.git; or test -L $top/.git
                 end

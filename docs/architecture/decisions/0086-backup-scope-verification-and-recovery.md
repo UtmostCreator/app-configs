@@ -87,13 +87,13 @@ The disk encryption header is group A, but it has its own steps in [T-0080](../.
 
 ### 3. Ignore list
 
-Put these in `.kopiaignore` at the top of each source.
+Put these in `.kopiaignore` at the top of each source. The [backup list guide](../../guides/backup-list.md) has lists to copy and how Kopia reads them.
 
 | Ignore | Why | Check first |
 | --- | --- | --- |
-| `node_modules/`, `vendor/`, `.venv/` | Restored from a lock file | The lock file is saved |
+| `node_modules/`, `.venv/` | Restored from a lock file | The lock file is saved |
 | `.gradle/`, `.cache/`, `__pycache__/`, Trash | Caches and rubbish | - |
-| `target/`, `dist/`, `build/`, `result` | Build output | Some projects keep real files in `build/`; name the path |
+| `vendor/`, `target/`, `dist/`, `build/`, `result` | Dependencies or build output | Name the path, never the bare name: many `vendor/` and `build/` folders hold files that Git tracks |
 | Browser caches, not browser profiles | The profile holds bookmarks and settings | - |
 
 - **Never ignore `.git/`, `.env` or a file only because Git ignores it.** Git-ignored files often exist only here. They are encrypted in the backup.

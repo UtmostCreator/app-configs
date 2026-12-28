@@ -35,6 +35,7 @@ with [Install and maintain](getting-started/install.md). Otherwise pick a topic.
 | Karabiner / keyboard remapping (macOS) | [`keyboard.md`](reference/keyboard.md) |
 | Terminal scrollback: Ghostty, tmux, VS Code, Windows Terminal limits | [`terminal-scrollback.md`](reference/terminal-scrollback.md) |
 | Microsoft Teams not sending or reactions reverting (macOS) | [`teams-troubleshooting.md`](guides/teams-troubleshooting.md) |
+| Backup: what to include, what to leave out, and how to check the list | [`backup-list.md`](guides/backup-list.md) |
 | macOS disk cleanup: how to inspect and what to review before clearing anything | [`macos-cleanup.md`](guides/macos-cleanup.md) |
 | OpenClaw Telegram bot: secrets, pairing, service (Linux desktop) | [`openclaw-telegram.md`](guides/openclaw-telegram.md) |
 | Reach local services from another device over Tailscale (NixOS desktop): rules, audit, safe sharing | [`tailscale-local-services.md`](guides/tailscale-local-services.md) |

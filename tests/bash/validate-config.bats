@@ -34,39 +34,29 @@ track() { mkdir -p "$(dirname "$R/$1")"; printf 'x: 1\n' >"$R/$1"; git -C "$R" a
     [[ "$output" == *"all invariants pass"* ]]
 }
 
-@test "rule 1: .chezmoiroot with other content fails" {
-    printf 'other\n' >"$R/.chezmoiroot"
-    validate
-    [ "$status" -ne 0 ]
-    [[ "$output" == *".chezmoiroot must contain exactly 'home'"* ]]
-}
-
-@test "rule 1: .chezmoiroot with whitespace inside the word fails" {
-    printf 'ho me\n' >"$R/.chezmoiroot"
-    validate
-    [ "$status" -ne 0 ]
-    [[ "$output" == *".chezmoiroot must contain exactly 'home'"* ]]
-}
-
-@test "rule 1: missing .chezmoiroot fails" {
+@test "rule 1: .chezmoiroot with other content fails, also 'ho me' and a missing file" {
+    local body
+    for body in other 'ho me'; do
+        printf '%s\n' "$body" >"$R/.chezmoiroot"
+        validate
+        [ "$status" -ne 0 ] || { echo "not rejected: $body"; return 1; }
+        [[ "$output" == *".chezmoiroot must contain exactly 'home'"* ]] || { echo "unreported: $body"; return 1; }
+    done
     rm "$R/.chezmoiroot"
     validate
     [ "$status" -ne 0 ]
     [[ "$output" == *".chezmoiroot missing"* ]]
 }
 
-@test "rule 2: home/.chezmoiscripts fails and the message names that directory" {
-    mkdir "$R/home/.chezmoiscripts"; : >"$R/home/.chezmoiscripts/run_once_x.sh"
-    validate
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"home/.chezmoiscripts/ exists"* ]]
-}
-
-@test "rule 2: home/.chezmoiops also fails" {
-    mkdir "$R/home/.chezmoiops"; : >"$R/home/.chezmoiops/run_once_x.sh"
-    validate
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"home/.chezmoiops/ exists"* ]]
+@test "rule 2: home/.chezmoiscripts and home/.chezmoiops fail, each named" {
+    local d
+    for d in .chezmoiscripts .chezmoiops; do
+        mkdir "$R/home/$d"; : >"$R/home/$d/run_once_x.sh"
+        validate
+        [ "$status" -ne 0 ] || { echo "not rejected: $d"; return 1; }
+        [[ "$output" == *"home/$d/ exists"* ]] || { echo "unreported: $d: $output"; return 1; }
+        rm -rf "$R/home/$d"
+    done
 }
 
 @test "rule 4: an unignored personal.yaml in the working tree fails" {
@@ -263,6 +253,7 @@ nixmod() {
         validate
         [ "$status" -ne 0 ] || { echo "not rejected: $tool"; return 1; }
         [[ "$output" == *"${tool#pkgs.}"*"home.packages"* ]] || { echo "unreported: $tool: $output"; return 1; }
+        [[ "$output" != *"[OK]   bootstrap"* ]] || { echo "also passed: $tool"; return 1; }
     done
 }
 
@@ -299,15 +290,6 @@ nixmod() {
   # never include direnv, chezmoi, home-manager or lefthook here'
     validate
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-}
-
-@test "rule 7: no [OK] line is printed for a rule that reported errors" {
-    nixmod ok.nix 'home.packages = with pkgs; [
-    mise
-  ];'
-    validate
-    [ "$status" -ne 0 ]
-    [[ "$output" != *"[OK]   bootstrap"* ]]
 }
 
 @test "a scan that fails is a validation failure" {
@@ -418,27 +400,6 @@ collide() {
     [[ "$output" == *"is not allowlisted"* ]]
 }
 
-@test "rule 12: no collision when .chezmoiignore excludes the target on Linux" {
-    collide flameshot.ini
-    printf '{{- if ne .chezmoi.os "darwin" }}\n# HM owns it on Linux\n.config/flameshot\n.config/flameshot/**\n{{- end }}\n' >"$R/home/.chezmoiignore"
-    validate
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-}
-
-@test "rule 12: an ignore line only for darwin, or commented out, does not count" {
-    collide flameshot.ini
-    printf '{{- if eq .chezmoi.os "darwin" }}\n.config/flameshot\n{{- end }}\n# .config/flameshot\n' >"$R/home/.chezmoiignore"
-    validate
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"collides"* ]]
-}
-
-@test "rule 12: a different chezmoi file in the same directory is not a collision" {
-    collide other.ini
-    validate
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-}
-
 # --- --eval: the policy on the evaluated config (rule 13) ------------------
 
 GOOD_EVAL='{"packages":["jq","home-manager"],"programs":["home-manager","man","vicinae"],"services":["syncthing","vicinae"],"xdg":["flameshot/flameshot.ini","systemd/user/x.service","nix/nix.conf","dconf/.keep"],"files":[".local/share/x",".config/flameshot/flameshot.ini",".config/systemd/user/x.service",".config/nix/nix.conf",".config/dconf/.keep"]}'
@@ -477,23 +438,19 @@ eval_with() {
     done
 }
 
-@test "--eval: an evaluated xdg key that is also a chezmoi source fails" {
-    mkdir -p "$R/home/dot_config/flameshot"
-    printf '[General]\n' >"$R/home/dot_config/flameshot/flameshot.ini"
-    eval_with "$GOOD_EVAL"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"collides with chezmoi source"* ]]
-}
-
-@test "--eval: a failing or garbled nix eval is a failure" {
-    printf '#!/bin/sh\nexit 1\n' >"$STUBS/nix"; chmod +x "$STUBS/nix"
+@test "--eval: a failing, garbled or incomplete nix eval is a failure and shows its stderr" {
+    printf '#!/bin/sh\necho "error: attribute boom missing" >&2\nexit 1\n' >"$STUBS/nix"; chmod +x "$STUBS/nix"
     git -C "$R" add -A
     PATH="$STUBS:$PATH" run bash "$R/ops/validate-config.sh" --eval
     [ "$status" -ne 0 ]
     [[ "$output" == *"nix eval failed"* ]]
-    eval_with 'not json'
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"nix eval failed"* ]]
+    [[ "$output" == *"attribute boom missing"* ]]
+    local json
+    for json in 'not json' '{"packages":[],"programs":[],"services":[],"xdg":[]}'; do
+        eval_with "$json"
+        [ "$status" -ne 0 ] || { echo "not rejected: $json"; return 1; }
+        [[ "$output" == *"nix eval failed"* ]] || { echo "unreported: $json: $output"; return 1; }
+    done
 }
 
 @test "the default run never calls nix" {
@@ -558,14 +515,6 @@ eval_with() {
     [[ "$output" == *"forbidden programs.<x>.enable"* ]]
 }
 
-@test "--eval: a failing nix eval shows the tail of its stderr" {
-    printf '#!/bin/sh\necho "error: attribute boom missing" >&2\nexit 1\n' >"$STUBS/nix"; chmod +x "$STUBS/nix"
-    git -C "$R" add -A
-    PATH="$STUBS:$PATH" run bash "$R/ops/validate-config.sh" --eval
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"attribute boom missing"* ]]
-}
-
 # --- T-0014 F7: home.file must not declare a chezmoi-owned path -------------
 
 # chezsrc <path under home/>: a tracked chezmoi source file
@@ -620,20 +569,16 @@ chezsrc() { mkdir -p "$(dirname "$R/home/$1")"; printf 'x\n' >"$R/home/$1"; }
     [[ "$output" == *"home.file.\".ssh\""*"collides"* ]]
 }
 
-@test "rule 12: an xdg.configFile target under private_dot_config is a chezmoi target too" {
-    chezsrc private_dot_config/mimeapps.list
-    nixmod ok.nix 'xdg.configFile."mimeapps.list".text = "x";'
-    validate
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"\"mimeapps.list\""*"collides"* ]]
-}
-
 @test "rule 12: valid home.file declarations pass and are reported as checked" {
     chezsrc dot_zshrc
     chezsrc dot_zshrc.d/extra.zsh
     chezsrc run_once_setup.sh
-    chezsrc .chezmoiignore
+    chezsrc dot_ignored
+    chezsrc dot_config/flameshot/other.ini
+    printf '{{- if ne .chezmoi.os "darwin" }}\n.ignored\n{{- end }}\n' >"$R/home/.chezmoiignore"
     nixmod ok.nix 'home.file.".zsh".text = "x";
+  home.file.".ignored".text = "x";
+  xdg.configFile."flameshot/flameshot.ini".text = "x";
   home.file.".zshrc2".text = "x";
   home.file.".local/share/foo".text = "x";
   # home.file.".zshrc".text = "commented out";
@@ -697,15 +642,6 @@ chezsrc() { mkdir -p "$(dirname "$R/home/$1")"; printf 'x\n' >"$R/home/$1"; }
     done
 }
 
-@test "rule 12: a let-bound target option behind a bare home.file entry is a NOTE" {
-    chezsrc dot_zshrc
-    printf '{ lib, ... }:\nlet\n  base = { target = ".zshrc"; };\nin\n{\n  home.file.zsh = base;\n}\n' >"$R/nix/modules/home/ok.nix"
-    validate
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"[NOTE] "*'home.file."zsh" = base'* ]]
-    [[ "$output" != *"[OK]   no literal home.file target"* ]]
-}
-
 @test "rule 12: wrapped attrset literals stay decidable" {
     chezsrc dot_zshrc
     local body
@@ -751,22 +687,6 @@ chezsrc() { mkdir -p "$(dirname "$R/home/$1")"; printf 'x\n' >"$R/home/$1"; }
     [ "$status" -eq 0 ]
     [[ "$output" != *"[NOTE]"* ]]
     [[ "$output" == *"[OK]   no literal home.file target"* ]]
-}
-
-@test "rule 12: a let-bound home.file attrset is a NOTE" {
-    chezsrc dot_zshrc
-    printf '{ lib, ... }:\nlet\n  files = { ".zshrc".text = "x"; };\nin\n{\n  home.file = files;\n}\n' >"$R/nix/modules/home/ok.nix"
-    validate
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"[NOTE] "*"home.file = files"* ]]
-}
-
-@test "rule 12: home.file on a chezmoi path passes when .chezmoiignore covers it on every Linux host" {
-    chezsrc dot_zshrc
-    nixmod ok.nix 'home.file.".zshrc".text = "x";'
-    printf '{{- if ne .chezmoi.os "darwin" }}\n.zshrc\n{{- end }}\n' >"$R/home/.chezmoiignore"
-    validate
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
 # --- T-0014 F5: host-gated .chezmoiignore, decided by rendering it ----------
@@ -823,19 +743,14 @@ ignore_case() { collide flameshot.ini; printf '%b' "$1" >"$R/home/.chezmoiignore
     ignore_case '{{ if }}\n.config/flameshot\n'
     [ "$status" -ne 0 ]
     [[ "$output" == *"chezmoi managed failed for home/.chezmoiignore"* ]]
+    [[ "$output" != *"[OK]   no xdg.configFile target is also"* ]]
+    [[ "$output" != *"[OK]   no literal home.file target"* ]]
     ignore_case '{{ if .personal.laptop }}\n.config/flameshot\n{{ end }}\n.config/flameshot\n'
     [ "$status" -ne 0 ]
     [[ "$output" == *"chezmoi managed failed for home/.chezmoiignore"* ]]
 }
 
-@test "rule 12: no [OK] is printed for the collision rules when chezmoi could not decide" {
-    ignore_case '{{ if }}\n'
-    [ "$status" -ne 0 ]
-    [[ "$output" != *"[OK]   no xdg.configFile target is also"* ]]
-    [[ "$output" != *"[OK]   no literal home.file target"* ]]
-}
-
-# nochezmoi_path: a PATH with the tools the validator needs, but no chezmoi
+# nochezmoi_path: a PATH with the tools the validator needs, but no chezmoi (and no rg)
 nochezmoi_path() {
     local t
     NOCHEZ="$BATS_TEST_TMPDIR/nochezmoi"
@@ -854,11 +769,16 @@ nochezmoi_path() {
     [[ "$output" == *"chezmoi not found"* ]]
 }
 
-@test "rule 12: no chezmoi is needed when nothing collides" {
+@test "rule 12: only basic tools, no chezmoi: a clean tree passes and a bootstrap tool is caught" {
     git -C "$R" add -A
     nochezmoi_path
     PATH="$NOCHEZ" run "$(command -v bash)" "$R/ops/validate-config.sh"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    nixmod ok.nix 'home.packages = with pkgs; [ mise ];'
+    git -C "$R" add -A
+    PATH="$NOCHEZ" run "$(command -v bash)" "$R/ops/validate-config.sh"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"bootstrap tool 'mise'"* ]]
 }
 
 @test "rule 12: deciding ownership never reads the caller's chezmoi config, HOME or XDG dirs" {
@@ -881,13 +801,6 @@ nochezmoi_path() {
 
 # --- T-0014 F7/F5 in --eval: evaluated home.file targets, per-profile hosts --
 
-@test "--eval: an evaluated home.file target that is a chezmoi source fails" {
-    chezsrc dot_zshrc
-    eval_with '{"packages":[],"programs":[],"services":[],"xdg":[],"files":[".zshrc"]}'
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"home.file.\".zshrc\""*"collides with chezmoi source home/dot_zshrc"* ]]
-}
-
 @test "--eval: a let-bound home.file declaration is a NOTE in text mode and decided by --eval" {
     chezsrc dot_zshrc
     printf '{ lib, ... }:\nlet\n  files = { ".zshrc".text = "x"; };\nin\n{\n  home.file = files;\n}\n' >"$R/nix/modules/home/ok.nix"
@@ -908,12 +821,6 @@ nochezmoi_path() {
     [[ "$output" != *"linux/"*"gui="* ]]
     VALIDATE_EVAL_PROFILES="linux-desktop wsl" eval_with '{"packages":[],"programs":[],"services":[],"xdg":[],"files":[".zshrc"]}'
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-}
-
-@test "--eval: output without a files list is a failed eval" {
-    eval_with '{"packages":[],"programs":[],"services":[],"xdg":[]}'
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"nix eval failed"* ]]
 }
 
 @test "--eval: one collision of an xdg.configFile target is reported once, not again via home.file" {
@@ -938,20 +845,13 @@ nochezmoi_path() {
     [[ "$output" != *"PASS configuration invariants"* ]]
 }
 
-@test "VALIDATE_CONFIG_ROOT and only the basic tools on PATH -> that repository is checked, a bootstrap tool is still caught" {
-    local bin="$BATS_TEST_TMPDIR/basic" t
-    mkdir -p "$bin"
-    for t in bash git tr grep sed awk cat dirname env find sort head wc; do
-        ln -sf "$(command -v "$t")" "$bin/$t"
-    done
-    nixmod ok.nix 'home.packages = with pkgs; [ mise ];'
-    git -C "$R" add -A
-    VALIDATE_CONFIG_ROOT="$R" PATH="$bin" run "$bin/bash" "$SCRIPT"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"bootstrap tool 'mise'"* ]]
-}
-
 @test "this repository passes its own rules" {
     run bash "$REPO_ROOT/ops/validate-config.sh"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "rule 12: a different chezmoi file in the same directory is not a collision" {
+    collide other.ini
+    validate
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }

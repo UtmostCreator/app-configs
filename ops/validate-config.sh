@@ -39,8 +39,7 @@ for arg in "$@"; do
   esac
 done
 
-# VALIDATE_CONFIG_ROOT lets the tests point the checks at a scratch repo.
-ROOT_DIR="${VALIDATE_CONFIG_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR" || exit 1
 
 ERRORS=0

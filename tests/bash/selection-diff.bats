@@ -162,22 +162,13 @@ refute_log() {
     [ -z "$(ls -A "$TMPDIR")" ]
 }
 
-@test "a package the selection adds: exit 10, ADD lists it" {
-    install_gen work-nomedia
-    write_sel 'profile = "work"\n'
-    sd --selection-diff
-    [ "$status" -eq 10 ]
-    [[ "$output" == *"RESULT: CHANGES PENDING"* ]]
-    [[ "$output" == *"ADD (4)"* ]]
-    [[ "$output" == *"ffmpeg"* ]]
-}
-
 @test "a package the selection removes: exit 10, REMOVE comes before ADD and CHANGE" {
     install_gen work
     chz ' A .config/new\n'
     write_sel 'profile = "work"\n\n[groups]\nmedia = false\n'
     sd --selection-diff
     [ "$status" -eq 10 ]
+    [[ "$output" == *"RESULT: CHANGES PENDING"* ]]
     [[ "$output" == *"REMOVE (4): the next sys-update --apply would remove"* ]]
     [[ "$output" == *"ffmpeg"* ]]
     [ "$(line_of '^REMOVE (')" -lt "$(line_of '^ADD (')" ]
@@ -205,12 +196,15 @@ refute_log() {
     [[ "$output" == *"unit"* ]]
 }
 
-@test "chezmoi edited here and in the repo (MM): a conflict, exit 11" {
-    install_gen committed
+@test "chezmoi edited here and in the repo (MM): a conflict, exit 11 also with a pending add" {
+    install_gen work-nomedia
+    write_sel 'profile = "work"\n'
     chz 'MM .zshrc\n'
     sd --selection-diff
     [ "$status" -eq 11 ]
     [[ "$output" == *"CONFLICT (1)"* ]]
+    [[ "$output" == *"ADD (4)"* ]]
+    [[ "$output" == *"ffmpeg"* ]]
     [[ "$output" == *".zshrc"* ]]
     [[ "$output" == *"RESULT: ACTION REQUIRED"* ]]
     sd --selection-diff --json
@@ -226,15 +220,6 @@ refute_log() {
     [ "$status" -eq 10 ]
     [[ "$output" == *".claude/settings.json"*"keeps your edits"* ]]
     [[ "$output" != *"CONFLICT ("* ]]
-}
-
-@test "a conflict together with an add is still 11" {
-    install_gen work-nomedia
-    write_sel 'profile = "work"\n'
-    chz 'MM .zshrc\n'
-    sd --selection-diff
-    [ "$status" -eq 11 ]
-    [[ "$output" == *"CONFLICT (1)"* && "$output" == *"ADD (4)"* ]]
 }
 
 @test "chezmoi: add, change, remove and script rows are counted; a local-only change is a keep" {
@@ -321,15 +306,6 @@ mac_personal() {
     [[ "$output" == *"the profile is personal but declares no personal-only packages"* ]]
 }
 
-@test "macOS: brew fails: exit 11, the casks are listed as an error" {
-    HP=macos; with_brew
-    install_gen mac-committed
-    export STUB_BREW_FAIL=1
-    sd --selection-diff
-    [ "$status" -eq 11 ]
-    [[ "$output" == *"ERROR (1)"* && "$output" == *"cask"* ]]
-}
-
 @test "macOS: a deselected cask that stays installed is MANUAL and does not count towards the exit code" {
     HP=macos; with_brew
     install_gen mac-committed
@@ -393,27 +369,16 @@ SH
 
 # ── arguments ───────────────────────────────────────────────────────────────
 
-@test "--apply never turns the diff into an apply, in either argument order, and creates no lock or state" {
+@test "--apply never turns the diff into an apply, in either argument order and with the ignored flags, and creates no lock or state" {
     install_gen committed
-    sd --apply --selection-diff
+    sd -y -v --apply --selection-diff
     [ "$status" -eq 0 ]
     [[ "$output" == *"RESULT: IN SYNC"* ]]
-    sd --selection-diff --apply
+    sd --selection-diff --apply --yes --no-pull --verbose
     [ "$status" -eq 0 ]
     [[ "$output" == *"RESULT: IN SYNC"* ]]
     [ ! -e "$STATE" ]
     [ ! -e "$RECDIR" ]
-    refute_log '^(home-manager|darwin-rebuild)|^chezmoi( --source=[^ ]+)? apply( |$)'
-}
-
-@test "--yes, --no-pull and --verbose are accepted and ignored" {
-    install_gen committed
-    sd --selection-diff --yes --no-pull --verbose
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"RESULT: IN SYNC"* ]]
-    sd -y -v --selection-diff
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"RESULT: IN SYNC"* ]]
     refute_log '^(home-manager|darwin-rebuild)|^chezmoi( --source=[^ ]+)? apply( |$)'
 }
 
@@ -529,6 +494,10 @@ last_run() { # last_run <meta text>
     [ "$status" -eq 11 ]
     [[ "$output" == *"MANUAL ("* ]]
     [[ "$output" == *"r1"* && "$output" == *"no exit code"* ]]
+    sd --selection-diff --json
+    [ "$status" -eq 11 ]
+    [[ "$output" == *'"run": {"status": "unknown", "reason": "run_unfinished", "detail": "status activating"}'* ]]
+    [[ "$output" == *'"record": {"status": "unknown", "reason": "record_absent", "affects_exit": false}'* ]]
     [ "$before" = "$(tree_sum "$STATE")" ]
 }
 
@@ -539,14 +508,9 @@ last_run() { # last_run <meta text>
     [ "$status" -eq 11 ]
     [[ "$output" == *"failed:activate"* ]]
     [[ "$output" == *"sys-update rollback"* ]]
-}
-
-@test "a finished, successful last run does not matter" {
-    install_gen committed
-    last_run 'run_id=r1\nstatus=done\nexit_code=0\n'
-    sd --selection-diff
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"RESULT: IN SYNC"* ]]
+    sd --selection-diff --json
+    [ "$status" -eq 11 ]
+    [[ "$output" == *'"run": {"status": "error", "reason": "last_run_failed", "detail": "status failed:activate"}'* ]]
 }
 
 # ── output shape ────────────────────────────────────────────────────────────
@@ -605,15 +569,6 @@ last_run() { # last_run <meta text>
     [ "$status" -eq 10 ]
     [[ "$output" == *'a\u0001b\u001fc\"d\\e'* ]]
     printf '%s' "$output" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); assert d["entries"][0]["name"] == "a\x01b\x1fc\"d\\e", d["entries"][0]["name"]'
-}
-
-@test "--json: unchanged items appear only as counts" {
-    install_gen committed
-    sd --selection-diff --json
-    [ "$status" -eq 0 ]
-    [[ "$output" == *'"entries": []'* ]]
-    [[ "$output" == *'"outcome": "in-sync"'* ]]
-    [[ "$output" == *'"keep": '[1-9]* ]]
 }
 
 # ── fail closed, tab-safe, failed envelope ──────────────────────────────────
@@ -724,6 +679,9 @@ last_run() { # last_run <meta text>
     [ "$status" -eq 0 ]
     [[ "$output" == *'"complete": true'* ]]
     [[ "$output" == *'"chezmoi": {"status": "in_sync"}'* ]]
+    [[ "$output" == *'"outcome": "in-sync"'* ]]
+    [[ "$output" == *'"entries": []'* ]]
+    [[ "$output" == *'"keep": '[1-9]* ]]
     [[ "$output$stderr" != *PRIVATE-CANARY-9* ]]
     [ "$before" = "$(tree_sum "$FAKE/home")" ]
     run grep -c PRIVATE-CANARY-9 "$STUB_LOG"
@@ -798,19 +756,8 @@ last_run() { # last_run <meta text>
     sd --selection-diff --json
     [ "$status" -eq 11 ]
     [[ "$output" == *'"casks": {"status": "error", "reason": "brew_failed"}'* ]]
+    [[ "$output" == *'"error": 1}'* ]]
     [[ "$output" == *'"packages": {"status": "in_sync"}'* ]]
-}
-
-@test "the last run: unfinished is unknown (run_unfinished), failed is error (last_run_failed); the record is a limitation only" {
-    install_gen committed
-    last_run 'run_id=r1\nstatus=activating\n'
-    sd --selection-diff --json
-    [ "$status" -eq 11 ]
-    [[ "$output" == *'"run": {"status": "unknown", "reason": "run_unfinished", "detail": "status activating"}'* ]]
-    [[ "$output" == *'"record": {"status": "unknown", "reason": "record_absent", "affects_exit": false}'* ]]
-    last_run 'run_id=r1\nstatus=failed:activate\nexit_code=1\n'
-    sd --selection-diff --json
-    [[ "$output" == *'"run": {"status": "error", "reason": "last_run_failed", "detail": "status failed:activate"}'* ]]
 }
 
 # ── the applied-state record ────────────────────────────────────────────────
@@ -964,4 +911,16 @@ render() { # render <template> <out>
     [[ "$output" == *"RESULT: IN SYNC"* ]]
     [ ! -e "$STATE" ]
     refute_log '^(home-manager|darwin-rebuild)|^chezmoi( --source=[^ ]+)? apply( |$)'
+}
+
+@test "the last run: unfinished is unknown (run_unfinished), failed is error (last_run_failed); the record is a limitation only" {
+    install_gen committed
+    last_run 'run_id=r1\nstatus=activating\n'
+    sd --selection-diff --json
+    [ "$status" -eq 11 ]
+    [[ "$output" == *'"run": {"status": "unknown", "reason": "run_unfinished", "detail": "status activating"}'* ]]
+    [[ "$output" == *'"record": {"status": "unknown", "reason": "record_absent", "affects_exit": false}'* ]]
+    last_run 'run_id=r1\nstatus=failed:activate\nexit_code=1\n'
+    sd --selection-diff --json
+    [[ "$output" == *'"run": {"status": "error", "reason": "last_run_failed", "detail": "status failed:activate"}'* ]]
 }

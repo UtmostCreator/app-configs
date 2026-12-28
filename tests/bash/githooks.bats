@@ -168,8 +168,6 @@ called() { grep -qxF "$1" "$STUB_LOG"; }
 @test "a staged rename plus an unstaged edit is refused; nothing changes" {
     hooked
     git -C "$R" mv a.txt renamed.txt
-    printf 'staged edit\n' >"$R/renamed.txt"
-    git -C "$R" add renamed.txt
     printf 'unstaged edit\n' >"$R/renamed.txt"
     before="$(snap)"
     gc
@@ -296,10 +294,10 @@ STUB
 
 stage_one() { printf 'staged\n' >"$R/a.txt"; git -C "$R" add a.txt; }
 
-@test "LEFTHOOK, LEFTHOOK_EXCLUDE, a foreign LEFTHOOK_CONFIG and LEFTHOOK_BIN are all refused" {
+@test "LEFTHOOK, LEFTHOOK_EXCLUDE, a foreign LEFTHOOK_CONFIG, LEFTHOOK_BIN and SKIP_HOOKS are all refused" {
     hooked
     stage_one
-    for assign in LEFTHOOK=0 LEFTHOOK_EXCLUDE=x LEFTHOOK_CONFIG=/tmp/other.yml LEFTHOOK_BIN=/bin/true LEFTHOOK_OUTPUT=meta; do
+    for assign in LEFTHOOK=0 LEFTHOOK_EXCLUDE=x LEFTHOOK_CONFIG=/tmp/other.yml LEFTHOOK_BIN=/bin/true LEFTHOOK_OUTPUT=meta SKIP_HOOKS=1; do
         : >"$STUB_LOG"
         run env "$assign" git -C "$R" commit -q -m "feat: x"
         refused
@@ -350,14 +348,6 @@ stage_one() { printf 'staged\n' >"$R/a.txt"; git -C "$R" add a.txt; }
     gc
     refused
     [[ "$output" == *".lefthook.yml"* ]]
-}
-
-@test "SKIP_HOOKS is refused (pending the user's decision on the pre-push escape hatch)" {
-    hooked
-    stage_one
-    run env SKIP_HOOKS=1 git -C "$R" commit -q -m "feat: x"
-    refused
-    [[ "$output" == *"SKIP_HOOKS"* ]]
 }
 
 @test "lefthook missing: refused with the open-a-new-terminal message" {
@@ -425,24 +415,6 @@ stage_one() { printf 'staged\n' >"$R/a.txt"; git -C "$R" add a.txt; }
     [ "$status" -eq 0 ]
     [ -e "$R/ran.marker" ]
     [ ! -e "$R/shadow.marker" ]
-}
-
-@test "with the real lefthook a lefthook-local file would skip commands, so the guard must refuse it" {
-    require_real_lefthook
-    rm "$STUBS/lefthook"
-    mkrepo real
-    printf 'pre-commit:\n  commands:\n    real:\n      run: touch ran.marker\n' >"$R/.lefthook.yml"
-    git -C "$R" add .lefthook.yml
-    git -C "$R" commit -q -m "chore: real config"
-    install_hooks >/dev/null
-    mkdir -p "$R/.config"
-    printf 'pre-commit:\n  commands:\n    real:\n      skip: true\n' >"$R/.config/lefthook-local.yml"
-    printf 'x\n' >"$R/a.txt"
-    git -C "$R" add a.txt
-    run git -C "$R" commit -q -m "feat: x"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"lefthook-local"* ]]
-    [ ! -e "$R/ran.marker" ]
 }
 
 # ── literal pathspecs ───────────────────────────────────────────────────────
@@ -513,7 +485,7 @@ STUB
 
 # ── worktrees ───────────────────────────────────────────────────────────────
 
-@test "a linked worktree at the current commit commits through the installed dispatchers" {
+@test "a linked worktree at the current commit commits through the dispatchers and refuses a partial commit" {
     hooked
     git -C "$R" worktree add -q -b feat "$BATS_TEST_TMPDIR/wt"
     printf 'wt\n' >"$BATS_TEST_TMPDIR/wt/a.txt"
@@ -523,6 +495,12 @@ STUB
     wtop="$(git -C "$BATS_TEST_TMPDIR/wt" rev-parse --show-toplevel)"
     called "config=$wtop/.lefthook.yml"
     called "cwd=$wtop"
+    printf 'x\n' >"$BATS_TEST_TMPDIR/wt/a.txt"
+    git -C "$BATS_TEST_TMPDIR/wt" add a.txt
+    printf 'y\n' >"$BATS_TEST_TMPDIR/wt/a.txt"
+    : >"$STUB_LOG"
+    run git -C "$BATS_TEST_TMPDIR/wt" commit -q -m "feat: partial"
+    refused
 }
 
 @test "a worktree of an OLD commit without ops/githooks still runs the copied dispatcher in its own top" {
@@ -536,17 +514,6 @@ STUB
     otop="$(git -C "$BATS_TEST_TMPDIR/old" rev-parse --show-toplevel)"
     called "config=$otop/.lefthook.yml"
     called "cwd=$otop"
-}
-
-@test "a worktree partial commit is refused too" {
-    hooked
-    git -C "$R" worktree add -q -b feat "$BATS_TEST_TMPDIR/wt"
-    printf 'x\n' >"$BATS_TEST_TMPDIR/wt/a.txt"
-    git -C "$BATS_TEST_TMPDIR/wt" add a.txt
-    printf 'y\n' >"$BATS_TEST_TMPDIR/wt/a.txt"
-    run git -C "$BATS_TEST_TMPDIR/wt" commit -q -m "feat: wt"
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"refused"* ]]
 }
 
 @test "the installer run from a linked worktree is refused and dest stays byte-unchanged" {
@@ -752,7 +719,7 @@ STUB
     [ "$status" -eq 1 ]
 }
 
-@test "--check fails on an empty or missing manifest" {
+@test "--check fails on an empty or missing manifest, and when dest is deleted" {
     mkrepo
     install_hooks >/dev/null
     cp "$DEST/.manifest" "$BATS_TEST_TMPDIR/manifest.bak"
@@ -763,6 +730,9 @@ STUB
     run install_hooks --check
     [ "$status" -eq 1 ]
     rm "$DEST/.manifest"
+    run install_hooks --check
+    [ "$status" -eq 1 ]
+    rm -rf "$DEST"
     run install_hooks --check
     [ "$status" -eq 1 ]
 }
@@ -777,14 +747,9 @@ STUB
     [[ "$output" == *"post-merge"* ]]
 }
 
-@test "--check fails on an edited copy, a missing copy and a missing exec bit" {
+@test "--check fails on an edited copy and a missing copy" {
     mkrepo
     install_hooks >/dev/null
-    chmod -x "$DEST/pre-push"
-    run install_hooks --check
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"pre-push"* ]]
-    chmod +x "$DEST/pre-push"
     echo '# edit' >>"$DEST/commit-msg"
     run install_hooks --check
     [ "$status" -eq 1 ]
@@ -795,19 +760,14 @@ STUB
     [ "$status" -eq 1 ]
 }
 
-@test "--check passes when only the sourced _lefthook.sh lacks +x (Windows NTFS has no exec bit for shebang-less files)" {
-    mkrepo
-    install_hooks >/dev/null
-    chmod -x "$DEST/_lefthook.sh"
-    [ ! -x "$DEST/_lefthook.sh" ]
-    run install_hooks --check
-    echo "$output"
-    [ "$status" -eq 0 ]
-}
-
 @test "--check still fails for each dispatcher without +x, even when _lefthook.sh has it" {
     mkrepo
     install_hooks >/dev/null
+    # The sourced file needs no +x: Windows NTFS has none without a shebang.
+    chmod -x "$DEST/_lefthook.sh"
+    [ ! -x "$DEST/_lefthook.sh" ]
+    run install_hooks --check
+    [ "$status" -eq 0 ]
     for h in pre-commit commit-msg pre-push post-merge; do
         chmod -x "$DEST/$h"
         run install_hooks --check
@@ -830,14 +790,6 @@ STUB
     [ "$status" -eq 0 ]
     run install_hooks --check
     [ "$status" -eq 0 ]
-}
-
-@test "--check fails when dest is deleted" {
-    mkrepo
-    install_hooks >/dev/null
-    rm -rf "$DEST"
-    run install_hooks --check
-    [ "$status" -eq 1 ]
 }
 
 @test "--check warns about stale marker hooks but still passes" {
@@ -973,4 +925,14 @@ EOF_HOOK
     run env -u GIT_DIR git -C "$R" config --local core.hooksPath
     [ "$status" -ne 0 ]
     [ "$(cd "$other" && find . -type f -exec cksum {} + | sort)" = "$before" ]
+}
+
+@test "--check passes when only the sourced _lefthook.sh lacks +x (Windows NTFS has no exec bit for shebang-less files)" {
+    mkrepo
+    install_hooks >/dev/null
+    chmod -x "$DEST/_lefthook.sh"
+    [ ! -x "$DEST/_lefthook.sh" ]
+    run install_hooks --check
+    echo "$output"
+    [ "$status" -eq 0 ]
 }

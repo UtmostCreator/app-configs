@@ -100,22 +100,17 @@ niri-smart-monitoring.bats	Niri has persistent journaling and enables SMART only
 niri-window-actions-wiring.bats	evaluated: the Niri host installs the helpers with the niri backend inlined	Evaluates and checks the inlined Home Manager helpers with Nix.
 nixos-wsl-module.bats	wsl keeps targets.genericLinux; wsl-nixos turns it off	Evaluates multiple host configurations with Nix.
 path-contract.bats	seeded: a mise task pointing at a missing script is caught	Scans repository paths against a seeded source tree.
-selection-diff.bats	--apply never turns the diff into an apply, in either argument order, and creates no lock or state	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	--apply never turns the diff into an apply, in either argument order and with the ignored flags, and creates no lock or state	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	--json: a control character in a name is escaped and the envelope still parses	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
-selection-diff.bats	--json: unchanged items appear only as counts	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
-selection-diff.bats	--yes, --no-pull and --verbose are accepted and ignored	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	a Home Manager file link that differs is a change, a missing one an add	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	a changed package version: exit 10, CHANGE lists it with both versions	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
-selection-diff.bats	a conflict together with an add is still 11	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
-selection-diff.bats	a finished, successful last run does not matter	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	a group key that this host does not have is listed as unsupported	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	a last run that failed in activate is manual action required and says so	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
-selection-diff.bats	a package the selection adds: exit 10, ADD lists it	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	a package the selection removes: exit 10, REMOVE comes before ADD and CHANGE	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	a section lists 30 entries and then says how many more, with the full count in the header	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	a tab in a path never breaks the JSON: it is shown as \t and by_apply stays true	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	an unfinished last run (no exit code) is manual action required and its record is untouched	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
-selection-diff.bats	chezmoi edited here and in the repo (MM): a conflict, exit 11	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
+selection-diff.bats	chezmoi edited here and in the repo (MM): a conflict, exit 11 also with a pending add	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	chezmoi: a repo that is not the configured source is still diffed with --source	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	chezmoi: add, change, remove and script rows are counted; a local-only change is a keep	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	chezmoi: the configured source dir reached through a symlink is diffed without --source	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
@@ -134,7 +129,6 @@ selection-diff.bats	record ok: the causes are filled, and a selection that chang
 selection-diff.bats	record: repo_changed is no only when both sides are clean at the same rev; clean vs dirty is yes; dirty on both is unknown	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	the header names the selected profile and where each value comes from	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	the installed generation cannot be read: exit 11, unknown, never a zero keep	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
-selection-diff.bats	the last run: unfinished is unknown (run_unfinished), failed is error (last_run_failed); the record is a limitation only	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	the stub log shows evaluation and status only: no build, switch, apply, commit, pull or install	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	wrapper: the bash sys-update always adds --apply, and sys-update --selection-diff still runs the diff, not an apply	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection.bats	AC11: macInput is on by default and gates exactly karabiner-elements and linearmouse, in place	Evaluates or validates profiles and override fixtures with real Nix.
@@ -235,7 +229,6 @@ update-all-recovery.bats	rollback commits nothing when a file it wrote was kept	
 update-all-recovery.bats	rollback commits the restored files so the next sys-update starts clean	Exercises the updater failure and rollback paths in a writable Git fixture.
 update-all-recovery.bats	rollback does not commit a lock that had local edits before it ran	Exercises the updater failure and rollback paths in a writable Git fixture.
 update-all-recovery.bats	rollback leaves a Brave bump committed by another session on a host that never wrote it	Exercises the updater failure and rollback paths in a writable Git fixture.
-validate-config.bats	--eval: an evaluated xdg key that is also a chezmoi source fails	Runs repository policy and ownership checks against seeded fixtures.
 validate-config.bats	--eval: violations in the evaluated config fail	Runs repository policy and ownership checks against seeded fixtures.
 validate-config.bats	rule 12: an allowlisted target that is also a chezmoi source fails	Runs repository policy and ownership checks against seeded fixtures.
 validate-config.bats	rule 12: dynamic home.file declarations are a NOTE, never an [OK]	Runs repository policy and ownership checks against seeded fixtures.

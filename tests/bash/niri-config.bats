@@ -95,7 +95,6 @@ render() {
         --source "$BATS_TEST_TMPDIR/source" --override-data "$data" <"$IGNORE"
 }
 
-# bats test_tags=gnome
 @test "chezmoi: deploy the legacy KDL only on the standalone Linux desktop" {
     run render linux linux-desktop true
     [ "$status" -eq 0 ]

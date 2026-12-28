@@ -202,6 +202,8 @@ The trial did not measure `sys-update` itself and other commands (`mise run test
 
 On 2026-12-28 `adr-index.bats` and `docs-frontmatter.bats`, which test Python scripts, were ported to pytest in a copy. 16 faults planted in the two scripts were all caught by both versions. The pytest version has 162 lines against 121, so the Bats files stay: moving a test is worth it when the new one is shorter or catches more. Run alone, pytest took 0.7 to 2.0 s and Bats 2.0 to 3.9 s; in the full suite the Python tests run inside one Bats test, so this changes little.
 
+The same day `adr-layout.bats` was tried too: 15 planted faults were caught by both versions, and pytest had 250 lines against 227, so the Bats file stays.
+
 
 
 The owner's goal of 2026-12-28 is to be able to match or beat [khanelivim](https://github.com/khaneliman/khanelivim/tree/b3e5ed5). It is a packaged editor, not a computer setup, so only the way it is built compares. [ADR-0096](../../../architecture/decisions/0096-operational-command-implementation-language.md) does not plan this; its ratings cover the same author's `khanelinix`. Read at commit `b3e5ed5`; nothing was run.

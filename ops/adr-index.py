@@ -19,6 +19,19 @@ END = "<!-- end generated -->"
 STATE_FILE = "delivery-state.tsv"
 WAITS_FOR_OWNER = {"Needs owner", "Built, needs owner"}
 WAITS_FOR_PROOF = {"Built, checks open", "Needs evidence", "In trial"}
+# The status says who decided, the state says what exists today. These pairs fit.
+BUILD_STATES = {"Built, checks open", "Partly built"}
+ALLOWED_STATES = {
+    "decided": BUILD_STATES | {"Implemented", "Policy"},
+    "decided-unverified": BUILD_STATES | {"Selected, not built"},
+    "partly-decided": BUILD_STATES | {"Selected, not built", "Policy"},
+    "proposed": {"Built, needs owner", "Needs owner", "Needs evidence"},
+    "trial": {"In trial"},
+    "accepted": BUILD_STATES | {"Implemented", "Selected, not built", "In trial", "Policy"},
+    "superseded": {"Superseded"},
+    "retired": {"Retired"},
+    "rejected": {"Rejected"},
+}
 
 
 def read_states(path):
@@ -76,6 +89,9 @@ def main():
     problems += [f"{STATE_FILE} lists {number}, which is no record" for number in sorted(set(states) - numbers)]
     problems += [f"{record.path.name}: domain \"{record.value('domain')}\" is not valid" for record in records
                  if record.value("domain") not in DOMAINS]
+    problems += [f"{record.number}: state \"{states[record.number]}\" is not allowed for status "
+                 f"\"{record.value('status')}\"" for record in records
+                 if record.number in states and states[record.number] not in ALLOWED_STATES.get(record.value("status"), ())]
     index = folder / "index.md"
     text = index.read_text(encoding="utf-8")
     if text.count(START) != 1 or text.count(END) != 1:

@@ -12,7 +12,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
-from adr_records import DOMAINS, FOLDER, LAST_VERSION_1, PLATFORMS, STATUSES, load  # noqa: E402
+from adr_records import DOMAINS, FOLDER, LAST_VERSION_1, PLATFORMS, STATUSES, STATUSES_1, load  # noqa: E402
 
 DECISION_KEYS = [
     "adr", "title", "status", "date", "platforms", "domain", "areas", "permits", "forbids",
@@ -77,10 +77,6 @@ def reference_problem(record, reference):
 def version_2_problems(record):
     """One text per broken rule."""
     status, sections = record.value("status"), record.sections()
-    if status not in STATUSES:
-        yield f'status "{status}" is not valid; use one of: {", ".join(STATUSES)}'
-    if record.value("adr") != str(int(record.number)) or record.heading_number != record.number:
-        yield f"the adr field, the title line and the file name must all say {int(record.number)}"
     if not is_date(record.value("date")):
         yield 'date is not valid; example: 2026-03-01'
     if record.value("status", "  ") or record.value("approval_ref", "    ") or re.search(r"^Status:", record.body, re.M):
@@ -91,8 +87,6 @@ def version_2_problems(record):
         yield "documentation.summary is empty; write the answer in one line"
 
     platforms = record.items("platforms")
-    if not platforms or set(platforms) - PLATFORMS:
-        yield f'platforms {platforms} is not valid; use: {", ".join(sorted(PLATFORMS))}'
     if "cross" in platforms and set(platforms) - {"cross", "windows"}:
         yield "`cross` already means every platform; only `windows` may stand beside it"
 
@@ -123,10 +117,36 @@ def version_2_problems(record):
             yield f"{status} needs approval.by and approval.ref, a link to the exact words; without them keep it proposed"
     if status == "proposed" and (record.value("decided_on") or reference):
         yield "a proposed record has no decided_on or approval yet"
-    if status == "superseded" and not record.items("superseded_by"):
-        yield "superseded needs superseded_by"
     if status == "retired" and not (is_date(record.value("retired_on")) and record.value("retirement_ref")):
         yield "retired needs retired_on and retirement_ref"
+
+
+def field_problems(record, by_number):
+    """Both versions: the values of the fields, and the records they name."""
+    status, platforms = record.value("status"), record.items("platforms")
+    allowed = STATUSES if record.version == 2 else STATUSES_1
+    if status not in allowed:
+        yield f'status "{status}" is not valid; use one of: {", ".join(allowed)}'
+    if record.value("adr") != str(int(record.number)) or record.heading_number != record.number:
+        yield f"the adr field, the title line and the file name must all say {int(record.number)}"
+    if not platforms or set(platforms) - PLATFORMS:
+        yield f'platforms {platforms} is not valid; use: {", ".join(sorted(PLATFORMS))}'
+    if status == "superseded" and not record.items("superseded_by"):
+        yield "superseded needs superseded_by"
+    # by_number has plain numbers only, so "010" and words are refused too.
+    for key in ("amends", "supersedes", "superseded_by"):
+        for item in record.items(key):
+            if item not in by_number:
+                yield f'{key} names "{item}", which is no record'
+            elif key == "amends" and f"ADR-{record.number}" not in by_number[item].text:
+                yield f"amends {item}, but ADR {item} never mentions ADR-{record.number}"
+    if int(record.number) > 19 and "windows" in platforms and "19" not in record.items("amends") + record.items("related"):
+        yield "windows needs ADR 19 in amends or related"
+    formats = {"areas": r"[\w.-]+", "permits": r"[\w.-]+", "forbids": r"[\w.-]+", "related": r"T-\d+|[1-9]\d*"}
+    for key, pattern in formats.items():
+        for item in record.items(key):
+            if not re.fullmatch(pattern, item, re.ASCII):
+                yield f'{key} item "{item}" has a bad format'
 
 
 def shared_problems(record, by_number):
@@ -184,6 +204,7 @@ def main():
             problems[record.path.name].append(f"number {record.number} is also used by {by_number[number].path.name}")
         by_number.setdefault(number, record)
     for record in records:
+        problems[record.path.name] += field_problems(record, by_number)
         problems[record.path.name] += shared_problems(record, by_number)
         if record.version == 2:
             problems[record.path.name] += version_2_problems(record)

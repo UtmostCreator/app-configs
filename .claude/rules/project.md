@@ -395,4 +395,4 @@ Before writing any ADR, follow the "Before writing a new ADR" rule in
 `permits`, `forbids` and `platforms`, then add frontmatter and rebuild the index
 (`python3 ops/adr-index.py --write`).
 
-`tests/bash/adr-contract.bats` checks the frontmatter and the index row.
+`ops/check-adr-layout.py` checks the frontmatter and `ops/adr-index.py` the index.

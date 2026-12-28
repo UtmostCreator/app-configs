@@ -51,7 +51,7 @@ Implementation contract (catalogue tables, boundary rules, seams, tests): [spec.
 | AC4 | Report-only items print a NOTICE and never change the exit code. |
 | AC5 | Step W is opt-in, supports `-DryRun`, runs on PowerShell 5.1, and uses the documented exit codes (2 usage, 3 refusal). |
 | AC6 | Boundary tests R1 to R10 are added or strengthened; none is weakened. |
-| AC7 | `bats tests/bash/adr-contract.bats` passes. |
+| AC7 | `bats tests/bash/adr-layout.bats tests/bash/adr-index.bats` passes. |
 | AC8 | Dated entries exist in the T-0041 and T-0048 tickets. |
 | AC9 | The snapshot passes redaction: positive schema validation, then a deny-list; no identifiers. |
 | AC10 | undo.json is written before the first write. |

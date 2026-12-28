@@ -56,7 +56,7 @@ The **state** says what exists today. It is one line per record in [delivery-sta
 | In trial | Being used to decide | Finish the trial |
 | Superseded, Rejected, Retired | Kept as history | Nothing |
 
-A State never upgrades a Status. `tests/bash/adr-contract.bats` checks that the pair fits. `platforms: [cross]` means all targets. `windows` means the ADR adds or changes something on the Windows host, and is bounded by ADR-0019.
+A State never upgrades a Status. `ops/adr-index.py` refuses a pair that does not fit. `platforms: [cross]` means all targets. `windows` means the ADR adds or changes something on the Windows host, and is bounded by ADR-0019.
 
 ## Decisions by question
 

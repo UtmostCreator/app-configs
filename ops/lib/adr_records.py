@@ -22,6 +22,7 @@ DOMAINS = {
 }
 PLATFORMS = {"linux", "nixos", "macos", "wsl", "windows", "cross"}
 STATUSES = ["proposed", "accepted", "rejected", "superseded", "retired"]
+STATUSES_1 = ["decided", "decided-unverified", "partly-decided", "proposed", "trial", "superseded", "rejected"]
 
 
 class Record:

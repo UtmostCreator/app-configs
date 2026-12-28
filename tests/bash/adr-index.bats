@@ -48,6 +48,13 @@ index() { python3 -I "$REPO_ROOT/ops/adr-index.py" "$@"; }
     [ "$status" -eq 1 ]
     [[ "$output" == *"0101 has no line in delivery-state.tsv"* && "$output" == *"lists 0102, which is no record"* ]] || { echo "$output"; return 1; }
     cmp "$DIR/index.md" "$BATS_TEST_TMPDIR/before"
+    printf '0101\tIn trial\n' >"$DIR/delivery-state.tsv"
+    sed -i 's/^status: .*/status: proposed/' "$DIR/0101-example.md"
+    run index --write --root "$BATS_TEST_TMPDIR"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'0101: state "In trial" is not allowed for status "proposed"'* ]] || { echo "$output"; return 1; }
+    cmp "$DIR/index.md" "$BATS_TEST_TMPDIR/before"
+    sed -i 's/^status: .*/status: accepted/' "$DIR/0101-example.md"
     printf '0101\tPolicy\n' >"$DIR/delivery-state.tsv"
     sed -i '/end generated/d' "$DIR/index.md"
     run index --write --root "$BATS_TEST_TMPDIR"

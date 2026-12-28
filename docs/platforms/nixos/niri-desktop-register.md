@@ -304,7 +304,7 @@ flowchart TD
 - [ ] Every **declared** component links to its real source file or owning ticket; every **selected/proposed** component links to an ADR with compatible status.
 - [ ] All unselected permanent components show **—**, a gap ID and P0/P1/P2 priority. No unverified fact is labelled installed or tested.
 - [ ] When a gap is resolved, change its owner ADR/ticket **first**, then this matrix and any stale cross-references **in the same change**. Avoid a separate ADR when a narrow amendment suffices.
-- [ ] `tests/bash/adr-contract.bats`, link validation, relevant Nix evaluation and `bash ops/validate-config.sh` pass. This documentation update alone does not claim these runtime/build tests have run.
+- [ ] `ops/check-adr-layout.py`, `ops/adr-index.py`, link validation, relevant Nix evaluation and `bash ops/validate-config.sh` pass. This documentation update alone does not claim these runtime/build tests have run.
 - [ ] No bootloader, disk, greeter, desktop services, live host or permanent session is changed by this register. A separate human-approved implementation and recovery gate remains mandatory.
 
 ## Tool coverage audit (2026-12-22)

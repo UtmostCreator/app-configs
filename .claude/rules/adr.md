@@ -77,7 +77,7 @@ back, for speed, cost or waste.
 ```bash
 python3 ops/adr-index.py --write      # rebuild the index lists
 python3 ops/check-adr-layout.py       # required parts, approval, links between records
-bash ops/run-bats.sh tests/bash/adr-contract.bats tests/bash/adr-layout.bats tests/bash/adr-index.bats
+bash ops/run-bats.sh tests/bash/adr-layout.bats tests/bash/adr-index.bats
 ```
 
 These prove that a record is complete. They do not prove that the decision is good, approved or safe.

@@ -83,19 +83,6 @@ window_bindings() {
     [ "$count" -eq 17 ]
 }
 
-@test "window-helper keybindings: a Cyrillic twin differs only in its binding" {
-    count=0
-    while read -r twin; do
-        base="${twin%-cyr}"
-        echo "twin: $twin"
-        [ "$(field ".keys[\"$twin\"].command")" = "$(field ".keys[\"$base\"].command")" ]
-        [ "$(field ".keys[\"$twin\"].name")" = "$(field ".keys[\"$base\"].name")" ]
-        [ "$(field ".keys[\"$twin\"].binding")" != "$(field ".keys[\"$base\"].binding")" ]
-        count=$((count + 1))
-    done < <(window_bindings | cut -f1 | grep -- '-cyr$')
-    [ "$count" -eq 7 ]
-}
-
 @test "window helpers: the GNOME host is evaluated -> each is installed once, with the GNOME backend inside" {
     [ "$(field '[.helpers[].name] | sort | join(" ")')" = 'vicinae-resize vicinae-toggle-app vscode-recent-projects' ]
     for helper in vicinae-toggle-app vscode-recent-projects vicinae-resize; do

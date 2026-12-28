@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # bats file_tags=component:agents
-# .claude/rules: the index names every rule, its links work, and the paths that
-# decide when a rule loads still match a file.
+# .claude/rules: the index names every rule, and the paths that decide when a
+# rule loads still match a file. path-contract.bats checks the links.
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -20,9 +20,6 @@ for name in sorted(os.listdir(rules)):
     text = open(os.path.join(rules, name), encoding="utf-8").read()
     if name != "index.md" and not re.search(rf"[\[`]{re.escape(name)}[\]`]", index):
         bad.append(f"{name}: not in index.md")
-    for link in re.findall(r"\]\((?!https?:)([^)#]+)", text):
-        if not os.path.exists(os.path.join(rules, link)):
-            bad.append(f"{name}: dead link {link}")
     if name == "project.md":  # loads for every task
         continue
     head = re.match(r"---\npaths:\n((?:  - \"[^\"\n]+\"\n)+)---\n", text)
@@ -37,20 +34,19 @@ sys.exit(bool(bad))
 PY
 }
 
-@test "every rule is in the index, its links work and its paths match a file" {
+@test "every rule is in the index and its paths match a file" {
     run check_rules "$REPO_ROOT"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
 @test "seeded: each kind of broken rule is reported" {
     rules="$BATS_TEST_TMPDIR/repo/.claude/rules"; mkdir -p "$rules"
-    printf -- '---\npaths:\n  - ".claude/rules/**"\n---\n[gone.md](gone.md) [old.md](old.md)\n' >"$rules/index.md"
+    printf -- '---\npaths:\n  - ".claude/rules/**"\n---\n[old.md](old.md)\n' >"$rules/index.md"
     printf -- '---\npaths:\n  - "nowhere/**"\n---\n' >"$rules/old.md"
     printf '# No paths\n' >"$rules/new.md"
     run check_rules "$BATS_TEST_TMPDIR/repo"
     [ "$status" -eq 1 ]
-    [ "${#lines[@]}" -eq 4 ]
-    [[ "$output" == *"index.md: dead link gone.md"* ]]
+    [ "${#lines[@]}" -eq 3 ]
     [[ "$output" == *"new.md: not in index.md"* ]]
     [[ "$output" == *"new.md: no valid paths at the top"* ]]
     [[ "$output" == *"old.md: paths match no file: nowhere/**"* ]]

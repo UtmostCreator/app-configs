@@ -82,7 +82,8 @@ CASES
     run layout "$ROOT"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [[ "$output" == *"   0     0     0           1  Section: open decisions"* ]] || { echo "$output"; return 1; }
-    sed -i -E 's/^( *status: )decided/\1superseded/; s/^Status: decided/Status: superseded/; /^## /d; /^\*\*/d' "$RECORD"
+    sed -i -E 's/^( *status: )decided/\1superseded/; s/^Status: decided/Status: superseded/; /^## /d; /^\*\*/d; s/^superseded_by: .*/superseded_by: [101]/' "$RECORD"
+    version_2 0101 's/^(tags: .*)/\1\nsupersedes: [89]/'
     run layout "$ROOT"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
@@ -144,14 +145,29 @@ approval reference "gone.md" names no file|s/^  ref: .*/  ref: "gone.md"/
 superseded needs superseded_by|s/^status: .*/status: superseded/
 retired needs retired_on and retirement_ref|s/^status: .*/status: retired/
 supersedes itself through a circle|s/^(tags: .*)/\1\nsupersedes: [127]\nsuperseded_by: [127]/
+amends names "9999", which is no record|s/^(tags: .*)/\1\namends: [9999]/
+amends names "010", which is no record|s/^(tags: .*)/\1\namends: [010]/
+amends 101, but ADR 101 never mentions ADR-0130|s/^(tags: .*)/\1\namends: [101]/
+windows needs ADR 19 in amends or related|s/^platforms: .*/platforms: [windows]/
+related item "bad tag" has a bad format|s/^(tags: .*)/\1\nrelated: [bad tag]/
 CASES
     run layout "$ROOT"
     [ "$status" -eq 1 ]
-    [ "${#want[@]}" -eq 27 ]
+    [ "${#want[@]}" -eq 32 ]
     for line in "${want[@]}"; do
         [[ "$output" == *"FAIL  $line"* ]] || { echo "missing: $line"; echo "$output"; return 1; }
     done
-    [[ "$output" == *"FAIL  adr-layout  0 of 27 records are complete"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"FAIL  adr-layout  0 of 32 records are complete"* ]] || { echo "$output"; return 1; }
+}
+
+@test "a version 1 record keeps its own statuses, platforms and number" {
+    one_record
+    sed -i -E 's/^( *status: )proposed/\1accepted/; s/^Status: proposed/Status: accepted/; s/^adr: .*/adr: 7/; s/^platforms: .*/platforms: [beos]/' "$RECORD"
+    run layout "$ROOT"
+    [ "$status" -eq 1 ]
+    for text in 'status "accepted" is not valid' 'the adr field, the title line and the file name' "platforms ['beos'] is not valid"; do
+        [[ "$output" == *"0089-example.md  $text"* ]] || { echo "missing: $text"; echo "$output"; return 1; }
+    done
 }
 
 @test "permits lists only what the owner approved, in both versions" {

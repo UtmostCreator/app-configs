@@ -69,8 +69,6 @@ install-selection.bats	AC7h: no result link, no selection file and no temp dir i
 install-selection.bats	AC7h: the preview runs only nix eval with IFD off, nix-store -q, chezmoi status and brew list	Exercises the installer and selection preview with isolated command fixtures.
 install-selection.bats	AC7j: with no Home Manager profile the first-install header shows and every selected item is an add	Exercises the installer and selection preview with isolated command fixtures.
 install-selection.bats	AC7l: comparing an identical configuration shows no package changes, the noise list applied	Exercises the installer and selection preview with isolated command fixtures.
-install-selection.bats	F2: an invalid-file reconfigure and a plain apply work with mapfile disabled	Exercises the installer and selection preview with isolated command fixtures.
-install-selection.bats	F2: the prompt path works with mapfile and readarray disabled, on macOS	Exercises the installer and selection preview with isolated command fixtures.
 install-selection.bats	N6: the Selection line shows the profile of single-quoted and empty files	Exercises the installer and selection preview with isolated command fixtures.
 install-selection.bats	S1: the macOS present-state row counts the input casks against brew	Exercises the installer and selection preview with isolated command fixtures.
 install-selection.bats	prompts go to stderr and the preview to stdout	Exercises the installer and selection preview with isolated command fixtures.

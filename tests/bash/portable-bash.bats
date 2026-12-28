@@ -27,9 +27,9 @@ bash4_features() {
 # ops/install.sh, what it sources and what it runs. The review of T5 found mapfile there.
 @test "portable-bash: every script of a first install on a Mac -> no bash 4 feature" {
     cd "$REPO_ROOT"
-    run bash4_features ops/install.sh ops/lib/{preflight,bootstrap-nix,wait-feedback,hm-switch,profile-conflicts,chezmoi-source}.sh \
+    run bash4_features ops/install.sh ops/lib/{preflight,bootstrap-nix,wait-feedback,to-disk,hm-switch,profile-conflicts,chezmoi-source}.sh \
         ops/lib/{selection,selection-facts,selection-preview,install-record}.sh \
-        ops/{detect-host,flake-check,snapshot-home,install-git-hooks,doctor,detect-timezone,seed-personal-yaml}.sh \
+        ops/{detect-host,flake-check,snapshot-home,install-git-hooks,doctor,detect-timezone,seed-personal-yaml,update-version-report}.sh \
         ops/{vscode-extensions,syncthing-obsidian-stignore}.sh ops/unix/ssh-agent-setup.sh
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }

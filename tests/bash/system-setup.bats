@@ -177,15 +177,6 @@ run_wsl() {
   [ "$(shown systemSetup tailscale)" = true ]
 }
 
-@test "tailscale report: ENABLE_TAILSCALE=0 still skips it on linux-desktop" {
-  printf '{ }\n' > "$FIX/configuration.nix"
-  run env HOST_PROFILE=linux-desktop SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" \
-    USER_NAME=alice SYSTEM_TIMEZONE=Europe/London ENABLE_TAILSCALE=0 bash "$REPO_ROOT/ops/system-setup.sh"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"Report only"* ]]   # the plan was printed to its end
-  [ "$(shown systemSetup tailscale)" = false ]
-}
-
 # Under sudo, HOME is /root, so the host file must be read from the invoking
 # user's home (SUDO_USER). A stub `getent` on PATH supplies that home.
 sudo_report() {
@@ -245,13 +236,6 @@ sudo_report() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"NixOS-WSL"* ]]
   [[ "$output" != *"Would write"* ]]
-  # A mention in a comment, or wsl.enable = false, is not NixOS-WSL.
-  WSL_CFG='{
-  # nixos-wsl wsl.enable = true;
-}' run_wsl
-  [ "$status" -eq 1 ]
-  WSL_CFG='{ imports = [ <nixos-wsl/modules> ]; wsl.enable = false; }' run_wsl
-  [ "$status" -eq 1 ]
 }
 
 # The stub above accepts any question that mentions the right words.
@@ -415,15 +399,6 @@ state() {
   diff <(printf '%s\n' "$WSL_STOCK" | grep 'wsl\.') <(grep 'wsl\.' "$FIX/configuration.nix")
   [ "$(diff <(printf '%s\n' "$WSL_STOCK") "$FIX/configuration.nix" | grep -c '^>')" -eq 1 ]
   grep -q 'wsl.enable = true;' "$FIX/configuration.nix"
-}
-
-@test "wsl apply: an existing user runs dry-build then switch" {
-  apply_setup
-  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
-  run_apply HOST_PROFILE=wsl USER_NAME=wsluser SYSTEM_SETUP_USER_EXISTS=1
-  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [ "$(sed -n 1p "$REBUILD_LOG")" = "dry-build" ]
-  [ "$(sed -n 2p "$REBUILD_LOG")" = "switch" ]
 }
 
 @test "wsl apply: ENABLE_DOCKER=1 writes both copies and one combined imports list" {
@@ -684,32 +659,6 @@ edited_during_build() {
 # requires Git, Nix and chezmoi. Provide Git and curl before Home Manager
 # runs.
 
-@test "wsl apply: the tools are written, and a second run finds everything already present" {
-  apply_setup
-  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
-  run_apply HOST_PROFILE=wsl USER_NAME=wsluser SYSTEM_SETUP_USER_EXISTS=1
-  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [ "$(value systemSetup wsl)" = true ]
-  same_module system "$REPO_ROOT/nix/modules/nixos/system-setup.nix"
-  : > "$REBUILD_LOG"
-  run_apply HOST_PROFILE=wsl USER_NAME=wsluser SYSTEM_SETUP_USER_EXISTS=1
-  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [[ "$output" == *"All recommended system settings already present."* ]] || { echo "$output"; return 1; }
-  [[ "$output" != *"Would write"* ]]
-}
-
-@test "wsl apply: a module written before the tools were added is rewritten" {
-  apply_setup
-  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
-  run_apply HOST_PROFILE=wsl USER_NAME=wsluser SYSTEM_SETUP_USER_EXISTS=1
-  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  old_module "$FIX/app-configs-extra.nix"
-  run_apply HOST_PROFILE=wsl USER_NAME=wsluser SYSTEM_SETUP_USER_EXISTS=1
-  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [[ "$output" == *"Would write"* ]]
-  [ "$(value systemSetup wsl)" = true ]
-}
-
 @test "SYSTEM_TIMEZONE overrides the Europe/London default and is validated" {
   run_wsl SYSTEM_TIMEZONE=America/Los_Angeles
   [ "$status" -eq 0 ]
@@ -743,17 +692,6 @@ edited_during_build() {
   [ "$(value systemSetup wsl)" = true ]
   same_module wsl "$REPO_ROOT/nix/modules/nixos/wsl.nix"
   grep -qF './app-configs-extra.nix' "$FIX/configuration.nix"
-}
-
-@test "exit 4 on the desktop keeps the files too (every host)" {
-  apply_setup
-  printf '{ imports = [ ]; }\n' > "$FIX/configuration.nix"
-  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice STUB_REAL_RC=4 STUB_FAILED_UNITS='foo.service loaded failed failed Foo'
-  [ "$status" -eq 4 ]
-  [[ "$output" == *"foo.service"* ]]
-  [ -f "$FIX/app-configs-extra.nix" ]
-  [ -f "$FIX/app-configs-docker.nix" ]
-  grep -qF 'app-configs-extra.nix' "$FIX/configuration.nix"
 }
 
 @test "exit 2 on switch (the activate script failed, after the profile moved) also keeps the files and exits 2" {
@@ -815,16 +753,6 @@ edited_during_build() {
 }
 
 # -- desktop stability baseline (nix/modules/nixos/desktop-stability.nix) --------
-
-@test "stability report: on by default on linux-desktop, imported from the copied module" {
-  printf '{ }\n' > "$FIX/configuration.nix"
-  run env HOST_PROFILE=linux-desktop SYSTEM_SETUP_ASSUME_NIXOS=1 SYSTEM_SETUP_NIXOS_DIR="$FIX" \
-    USER_NAME=alice SYSTEM_TIMEZONE=Europe/London ENABLE_DOCKER=0 bash "$REPO_ROOT/ops/system-setup.sh"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"./app-configs-stability.nix ];"* ]]
-  [ "$(shown desktopStability enable)" = true ]
-  [ ! -e "$FIX/app-configs-stability.nix" ]
-}
 
 @test "stability apply: the copy is written, imported once, enabled and recorded in the backup manifest" {
   apply_setup

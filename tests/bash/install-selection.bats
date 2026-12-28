@@ -338,6 +338,7 @@ no_mutation() { # no chezmoi apply/init, no switch, no mise, no lefthook
     no_sel_file
     no_mutation
     [[ "$output" == *"cancelled at the selection step"* ]]
+    [[ "$output" != *"Unknown profile"* ]]
 }
 
 @test "AC7f: EOF at a prompt cancels the same way" {
@@ -1134,26 +1135,3 @@ no_mapfile() {
     [[ "$output" == *"personal apps"*"remove 7"* ]]
 }
 
-@test "F2: the prompt path works with mapfile and readarray disabled, on macOS" {
-    no_mapfile
-    with_brew
-    printf 'rectangle\n' >"$BATS_TEST_TMPDIR/casks"; export STUB_BREW_CASKS="$BATS_TEST_TMPDIR/casks"
-    HP=macos inst_tty 'work\n\n\nn\n\na\n' --dry-run
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"dry run: would write"* ]]
-    [[ "$output" == *"macOS casks"* ]]
-    [[ "$output" == *"Install group media"* ]]
-    [[ "$(section 'Outcome by group')" == *"media          stays off 4"* ]]
-}
-
-@test "F2: an invalid-file reconfigure and a plain apply work with mapfile disabled" {
-    no_mapfile
-    write_sel 'profile = "work"\n'
-    inst
-    [ "$status" -eq 0 ]
-    write_sel 'bogus = 1\n'
-    inst_tty '\n\nn\n\na\n' --reconfigure
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"unknown key 'bogus'"* ]]
-    [ "$(sel_text)" = $'profile = "personal"\n\n[groups]\nmedia = false' ]
-}

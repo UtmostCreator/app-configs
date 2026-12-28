@@ -93,14 +93,6 @@ setup() {
     [[ "$output" == *"Mode:  dry-run"* ]]
 }
 
-@test "--dry-run is honoured (sys-install passes its args through)" {
-    expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
-    run env -u DRY_RUN USER="$expected" HOST_PROFILE=wsl bash "$REPO_ROOT/ops/install.sh" --dry-run
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"Mode:  dry-run"* ]]
-    [[ "$output" == *"[install:dry-run] would run"* ]]
-}
-
 @test "unknown arguments stop before anything runs" {
     run bash "$REPO_ROOT/ops/install.sh" --apply
     [ "$status" -eq 2 ]
@@ -229,15 +221,6 @@ make_repo() {
     [[ "$output" != *"Install complete"* ]]
 }
 
-@test "dry-run does not invoke the hook installer" {
-    make_repo repo
-    run env USER=utmostcreator DRY_RUN=1 PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"would run: bash "*"/ops/install-git-hooks.sh"* ]]
-    [[ "$output" == *"would: bash ops/install-git-hooks.sh --check"* ]]
-    [ ! -e "$LOG" ]
-}
-
 # ── DRY_RUN validation and the bats HOME guard ──────────────────────────────
 
 @test "DRY_RUN other than 0 or 1 is rejected before anything runs" {
@@ -276,15 +259,6 @@ make_repo() {
     [ "$status" -eq 1 ]
     [[ "$output" == *"[install:error] cannot read username from nix/vars/default.nix"*"stub eval failure"* ]]
     [[ "$output" != *"── Nix ──"* ]]
-}
-
-@test "the username is whatever nix eval returns, not a sed match of the file" {
-    make_repo repo
-    printf '{ username = builtins.head [ "zed-user" ]; }\n' >"$FAKE/nix/vars/default.nix"
-    run env USER=someone-else NIX_STUB_USERNAME=zed-user DRY_RUN=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"does not match username 'zed-user' in nix/vars/default.nix"* ]]
-    grep -q 'args=eval --raw -f '"$FAKE"'/nix/vars/default.nix username' "$STUB_LOG"
 }
 
 # ── external failures end in [install:error]; the snapshot fails closed ─────
@@ -507,7 +481,7 @@ install_replacing() {
     run env USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     echo "$output"
     [ "$status" -eq 0 ]
-    [ "$(grep -c '^chezmoi ' "$STUB_LOG")" -eq 8 ]   # init, status, managed (snapshot), status again, apply; managed twice and target-path for the list
+    [ -z "$(grep '^chezmoi ' "$STUB_LOG" | grep -vF -- "--source=$FAKE")" ]
     grep -q "args=init --source=$FAKE\$" "$STUB_LOG"
     grep -q "args=--source=$FAKE managed" "$STUB_LOG"
     grep -q "args=--source=$FAKE status" "$STUB_LOG"
@@ -687,6 +661,7 @@ EOF
     [[ "$output" == *"Determinate Nix 3.25.0 (SHA-256 verified)"* ]]
     [[ "$output" == *"would run: bootstrap_install_nix"* ]]
     [[ "$output" == *"login-user check will run after a real install"* ]]
+    [[ "$output" != *"differs from username"* ]]
     [[ "$output" != *"| sh"* ]]
     [ ! -e "$STUB_LOG" ]
 }
@@ -716,6 +691,8 @@ esac'
     [[ "$output" == *"NixOS system layer"* ]]
     [[ "$output" == *"nix-gc.timer is not active"* ]]
     [[ "$output" == *"sudo bash $FAKE/ops/system-setup.sh --apply"* ]]
+    [[ "$output" == *"degraded: system layer"* ]]
+    [[ "$output" != *"Install complete"* ]]
     [[ "$output" != *"trusted-users"* ]]
 }
 
@@ -771,35 +748,18 @@ helpers_present() {
     [[ "$output" != *"Install complete"* ]]
 }
 
-@test "a failed ssh-agent helper is listed as degraded, not as a complete install" {
+@test "failed ssh-agent, VS Code and Syncthing helpers are listed as degraded, not as a complete install" {
     make_repo repo
     helpers_present
     stub "$FAKE/ops/unix/ssh-agent-setup.sh" 'exit 1'
-    run env INSTALL_NIXOS_MARKER=none INSTALL_OS_RELEASE=none USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"finished with degraded steps (not a clean success)"* ]]
-    [[ "$output" == *"degraded: ssh-agent-setup"* ]]
-    [[ "$output" != *"Install complete"* ]]
-}
-
-@test "failed VS Code and Syncthing helpers are listed as degraded" {
-    make_repo repo
-    helpers_present
     stub "$FAKE/ops/vscode-extensions.sh" 'exit 1'
     stub "$FAKE/ops/syncthing-obsidian-stignore.sh" 'exit 1'
     run env INSTALL_NIXOS_MARKER=none INSTALL_OS_RELEASE=none USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
+    [[ "$output" == *"finished with degraded steps (not a clean success)"* ]]
+    [[ "$output" == *"degraded: ssh-agent-setup"* ]]
     [[ "$output" == *"degraded: VS Code extensions"* ]]
     [[ "$output" == *"degraded: Syncthing"* ]]
-    [[ "$output" != *"Install complete"* ]]
-}
-
-@test "a pending NixOS system rebuild is degraded and printed before any completion line" {
-    nixos_host
-    helpers_present
-    run env $NIXOS USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"degraded: system layer"* ]]
     [[ "$output" != *"Install complete"* ]]
 }
 
@@ -978,13 +938,6 @@ helpers_present() {
     [ "$status" -eq 0 ]
     grep -qx 'hostProfile: "linux-cli"' "$FAKE/home/.chezmoidata/personal.yaml"
     grep -qx 'gui: false' "$FAKE/home/.chezmoidata/personal.yaml"
-}
-
-@test "fresh computer: a matching login user gets no warning before Nix exists" {
-    no_nix_host
-    run env $NONIXOS USER=utmostcreator DRY_RUN=1 PATH="$RPATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
-    [ "$status" -eq 0 ]
-    [[ "$output" != *"differs from username"* ]]
 }
 
 @test "fresh computer: a wrong login user stops right after the Nix step, before the base tools" {

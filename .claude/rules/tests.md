@@ -10,9 +10,9 @@ Read its "Naming a test" section before you add a Bash test.
 
 ## Test necessity and scope
 
-**Add a test only** for a meaningful failure that can really happen, a documented requirement or a safety invariant that design, native tooling or an existing test does not already enforce. If the code can make the fault impossible, do that instead. Check a contract once, not in every consumer, variation or later preference change.
+Before adding a test, prefer eliminating the fault by design or enforcing the invariant centrally. Add only unique, meaningful behavioural coverage; do not test cosmetic preferences, incidental implementation details or guarantees already enforced elsewhere.
 
-No tests for cosmetic preferences, exact wording, colours, trivial configuration values or interchangeable implementation details unless explicitly required. A status line needs tests for crashes, malformed input, wrong reporting, running too long and unreadable output, not for each colour or spacing change. Changing a cosmetic preference should change its configuration only, not its tests.
+A documented requirement or safety invariant is meaningful. Check a contract once, not in every consumer or variation. Exact wording, colours and trivial configuration values are cosmetic unless explicitly required: a status line needs tests for crashes, malformed input, wrong reporting, running too long and unreadable output, and changing a preference should change its configuration only.
 
 Before adding, changing or removing a test, ask:
 

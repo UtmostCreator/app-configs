@@ -87,6 +87,23 @@ Missing, and small to add:
 - **The weekly audit looks only at your own services.** A failed system service, such as the weekly clean-up, is not reported.
 - **The Niri laptop does not wait for the disk** when Nix stores files ([S07](../work/active/T-0066-btrfs-niri-storage/findings.md)). Measure the cost first.
 
+## Languages and tests, 2026-12-28
+
+**Does another setup show a better language or test tool for our commands?** Not a reason to rewrite: the ones below mix languages, and none shows our lock, preview and rollback together. The choice is proposed in [ADR-0096](../architecture/decisions/0096-operational-command-implementation-language.md).
+
+This is a shortened review that the owner supplied. It read selected files of 18 repositories and ran nothing. We checked only the Mic92 and yadm files again.
+
+| Idea | Seen in | Use here |
+| --- | --- | --- |
+| Test a shell command from Python by starting it as a program | [yadm][y1]. It redirects two settings folders, not the whole home folder | Only if Bats cannot do the job. Our test box is stricter |
+| Python for tasks | [Mic92][i1]. It uses the Invoke task runner, and still builds many shell commands as text | Python for logic, yes. No second task runner |
+| Offline tests apart from tests on a real system; one linter and one type checker | [ahmedelgabri][g1] | When there is more Python to check |
+| Check the macOS setup on a real Mac runner | [dustinlyons][l1], [caillou][c1] | Same gap as above: no check runs on macOS |
+| Install into a throw-away home folder as a check | [anishathalye][s1] | Fits idea 8 |
+| Keep chezmoi and Bats, and add Python where data is complex | [caillou][c1] | Closest to our own mix |
+
+The other repositories in that review (Misterio77, ryan4yin, hlissner, fufexan, khaneliman, mathiasbynens, thoughtbot, holman, bashdot, rverst) gave no further idea that we need. Another dotfile manager, task runner or flake framework would give one job two owners.
+
 ## Do not copy
 
 | Practice | Seen in | Why not here |
@@ -129,3 +146,9 @@ Proposed: look at it again on 24 June 2027. Delete each idea whose moment has no
 [n1]: https://github.com/natsukium/dotfiles/blob/5b72bd00b59b652af0c945f1c38780eeac18edeb/.github/workflows/pr-dix-diff.yml
 [n3]: https://github.com/natsukium/dotfiles/blob/5b72bd00b59b652af0c945f1c38780eeac18edeb/configuration.org
 [n2]: https://github.com/natsukium/dotfiles/blob/5b72bd00b59b652af0c945f1c38780eeac18edeb/Makefile
+[y1]: https://github.com/yadm-dev/yadm/blob/bbb58e6625de5d934fd49b4b81c1981e137e3057/test/conftest.py
+[i1]: https://github.com/Mic92/dotfiles/blob/d66e6d7faab71ea60dd77894c5515cede7d25d74/tasks.py
+[g1]: https://github.com/ahmedelgabri/dotfiles/blob/54f876dd1019bcf8672a539606254a4ca5ca6593/tests/README.md
+[l1]: https://github.com/dustinlyons/nixos-config/blob/1b84d120cdbbad698e5ebbeda8921f29a1ce8b98/.github/workflows/ci.yml
+[c1]: https://github.com/caillou/dotfiles/blob/6f5d5d5405e37fb2b4ce6feb7f3b0875049a3420/.github/workflows/ci.yml
+[s1]: https://github.com/anishathalye/dotfiles/blob/54c0977019e79abe08ed98b2c3a8862ce4523669/.github/workflows/ci.yml

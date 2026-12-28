@@ -9,8 +9,9 @@ setup_file() {
     if ! command -v zsh >/dev/null 2>&1; then
         local p
         p="$(nix build --no-link --print-out-paths \
-            "path:$REPO_ROOT/nix#homeConfigurations.wsl.pkgs.zsh.out" 2>/dev/null | head -n1)"
-        [ -n "$p" ] && export BATS_ZSH="$p/bin/zsh"
+            "$REPO_ROOT/nix#homeConfigurations.wsl.pkgs.zsh.out" 2>/dev/null | head -n1)"
+        # A failed build skips only the zsh tests; the rest of the file still runs.
+        if [ -n "$p" ]; then export BATS_ZSH="$p/bin/zsh"; fi
     else
         BATS_ZSH="$(command -v zsh || true)"   # empty means: the zsh tests skip
         export BATS_ZSH

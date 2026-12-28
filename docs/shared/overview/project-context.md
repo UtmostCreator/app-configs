@@ -36,7 +36,7 @@ in the [README](../../../README.md#platforms).
 | --- | --- | --- |
 | `linux-desktop` | A Linux or NixOS desktop with GNOME | Home Manager |
 | `linux-cli` | Linux without a desktop | Home Manager |
-| `wsl`, `wsl-nixos` | WSL2: NixOS-WSL | Home Manager |
+| `wsl-nixos` (host profile `wsl`) | WSL2: NixOS-WSL | Home Manager |
 | `macos` | Apple Silicon Mac | nix-darwin with Home Manager |
 | `linux-niri` | The Niri laptop | One NixOS system that includes the home |
 

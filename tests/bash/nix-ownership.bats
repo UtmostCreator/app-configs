@@ -11,7 +11,7 @@ setup_file() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     export REPO_NIX="$REPO_ROOT/nix"
     local p
-    for p in linux-desktop linux-cli wsl macos; do
+    for p in linux-desktop linux-cli wsl-nixos macos; do
         PROFILE="$p" nix eval --json --impure --expr '
           let
             flake = builtins.getFlake "path:${builtins.getEnv "REPO_NIX"}";
@@ -53,7 +53,7 @@ darwin() {
 
 @test "linux profiles: user nix.conf appends experimental features, no auto-optimise-store" {
     local p
-    for p in linux-desktop linux-cli wsl; do
+    for p in linux-desktop linux-cli wsl-nixos; do
         run hm "$p" '.settings["extra-experimental-features"]'
         [ "$status" -eq 0 ]
         [ "$output" = '["nix-command","flakes"]' ]
@@ -64,7 +64,7 @@ darwin() {
 
 @test "the gc timer never deletes generations, on every profile (ADR-0063)" {
     local p
-    for p in linux-desktop linux-cli wsl macos; do
+    for p in linux-desktop linux-cli wsl-nixos macos; do
         run hm "$p" .gcOptions
         [ "$status" -eq 0 ]
         [ "$output" = null ]
@@ -73,7 +73,7 @@ darwin() {
 
 @test "gc timer: on for Linux profiles, off on macOS (launchd passes options as one argv)" {
     local p
-    for p in linux-desktop linux-cli wsl; do
+    for p in linux-desktop linux-cli wsl-nixos; do
         run hm "$p" .gcAutomatic
         [ "$output" = true ]
     done
@@ -89,7 +89,7 @@ darwin() {
 
 @test "packages: the removed tools are declared by no profile (T-0089 R1)" {
     local p
-    for p in linux-desktop linux-cli wsl macos; do
+    for p in linux-desktop linux-cli wsl-nixos macos; do
         # Guard against the check passing on an empty or renamed list.
         run hm "$p" '.packages | index("docker") != null and index("repomix") != null'
         [ "$status" -eq 0 ]

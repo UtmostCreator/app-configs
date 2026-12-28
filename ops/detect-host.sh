@@ -28,8 +28,8 @@
 #   HOST_PROFILE=wsl bash ops/detect-host.sh
 #
 # --hm-attr prints the Home Manager flake output for this host: the profile,
-# except `wsl` on a NixOS host (NixOS-WSL), which is `wsl-nixos`. The host
-# profile itself stays wsl for Ubuntu-on-WSL and NixOS-WSL alike. NixOS is
+# except `wsl`, whose output is `wsl-nixos`. WSL2 runs NixOS-WSL only
+# (ADR-0097): on a WSL host that is not NixOS it fails. NixOS is
 # DETECT_HOST_NIXOS_MARKER (default /etc/NIXOS) existing, or ID=nixos in
 # DETECT_HOST_OS_RELEASE (default /etc/os-release). HOST_PROFILE still applies.
 #
@@ -137,14 +137,18 @@ detect_wsl_version() {
   fi
 }
 
-if [[ "$mode" == wslver ]]; then
-  # No uname here: wsl-check.sh runs this with a minimal PATH. $OSTYPE is a
-  # bash builtin variable.
+# No uname here: wsl-check.sh runs this with a minimal PATH. $OSTYPE is a
+# bash builtin variable.
+wsl_version() {
   case "$OSTYPE" in
     darwin*) echo none ;;
     linux*) detect_wsl_version ;;
     *) die "unsupported OS: $OSTYPE" ;;
   esac
+}
+
+if [[ "$mode" == wslver ]]; then
+  wsl_version
   exit 0
 fi
 
@@ -253,7 +257,12 @@ is_nixos() {
 if [[ "$mode" == source ]]; then
   echo "$SOURCE"
 elif [[ "$mode" == hmattr ]]; then
-  if [[ "$PROFILE" == wsl ]] && is_nixos; then
+  if [[ "$PROFILE" == wsl ]]; then
+    # A host that is not WSL may still preview the profile.
+    if ! is_nixos; then
+      version="$(wsl_version)" || exit 1
+      [[ "$version" == none ]] || die "WSL2 runs NixOS-WSL only; this distro is not NixOS. Set up NixOS-WSL (docs/platforms/wsl/setup.md)."
+    fi
     echo wsl-nixos
   else
     echo "$PROFILE"

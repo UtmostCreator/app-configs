@@ -31,6 +31,9 @@ repo-docs/migration-*.md | *               | historical record, kept as written
 # Reference-only docs of a dev stack whose Compose files, scripts and tests
 # are not in this repository (each page says so in a banner).
 ops/dev-stack/docs/* | *                   | reference-only, stack files not in this repo
+# Records written before ADR-0097 removed the second WSL output.
+docs/architecture/decisions/0001-*.md | nix/hosts/wsl/home.nix | historical record, kept as written
+docs/work/archive/* | nix/hosts/wsl/home.nix | historical record, kept as written
 # The flake of the virtual machine: both paths are made inside it.
 nix/tests/home-acceptance.nix | ./selection | exists only in the virtual machine
 nix/tests/home-acceptance.nix | ./acceptance.nix | exists only in the virtual machine

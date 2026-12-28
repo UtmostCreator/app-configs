@@ -54,20 +54,6 @@ eval_wsl() {
     [[ "$stderr" == *"conflicting definition values"* ]]
 }
 
-# One host profile (wsl) for Ubuntu-on-WSL and NixOS-WSL, two Home Manager
-# outputs: wsl keeps targets.genericLinux (Ubuntu needs the XDG dirs, locale
-# archive and Nix profile paths), wsl-nixos turns it off (NixOS provides them).
-@test "wsl keeps targets.genericLinux; wsl-nixos turns it off" {
-    run --separate-stderr nix eval --json \
-        "path:$REPO_ROOT/nix#homeConfigurations.wsl.config.targets.genericLinux.enable"
-    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
-    [ "$output" = true ]
-    run --separate-stderr nix eval --json \
-        "path:$REPO_ROOT/nix#homeConfigurations.wsl-nixos.config.targets.genericLinux.enable"
-    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
-    [ "$output" = false ]
-}
-
 # NixOS-WSL 2605.7.2 creates /bin/{bash,mount,sh,wslpath,...} but not /bin/true,
 # while WSL generates wsl-mnt-guard.service with ExecStart=/bin/true. On NixOS
 # that unit failed (203/EXEC) and made `nixos-rebuild switch` exit 4. NixOS-WSL

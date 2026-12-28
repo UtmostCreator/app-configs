@@ -83,7 +83,7 @@ SH
     [ ! -e "$MET/overlap" ]
     # the output of a step stays under its own heading
     [[ "$output" == *"== nix flake check =="$'\n'"nix flake check --no-update-lock-file --no-write-lock-file ./nix"$'\n'* ]]
-    [ "$(grep -c '^nix build .*activationPackage$' <<<"$output")" -eq 3 ]
+    [ "$(grep -c '^nix build .*activationPackage$' <<<"$output")" -eq 2 ]
 }
 
 @test "ci.sh fails when one Nix step fails, and still runs the others" {

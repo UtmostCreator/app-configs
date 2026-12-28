@@ -175,7 +175,7 @@ _sel_eval_for() {
   return "$rc"
 }
 
-# The Home Manager flake output for SELECTION_HOST (wsl on NixOS is wsl-nixos):
+# The Home Manager flake output for SELECTION_HOST (wsl is wsl-nixos):
 # hm_attr in ops/lib/hm-switch.sh is the one implementation. It prints nothing
 # and fails for wsl when the NixOS probe cannot answer, so the evaluation that
 # uses this attribute fails instead of looking at the wrong output.

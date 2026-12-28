@@ -6,7 +6,7 @@
 #   release      Clean-candidate validation and JSON evidence for one release target.
 #
 # CI_BUILD_PROFILES selects the fast level's Linux activation builds when
-# running this script directly. It defaults to "linux-cli wsl wsl-nixos".
+# running this script directly. It defaults to "linux-cli wsl-nixos".
 # An empty value skips those builds. ops/ci-local.sh clears the environment.
 set -uo pipefail
 
@@ -90,7 +90,7 @@ build_homes() {
   local h ok=0 build=""
   trap 'kill "$build" 2>/dev/null; exit 143' TERM
   # shellcheck disable=SC2086 # word-splitting the profile list is intended
-  for h in ${CI_BUILD_PROFILES-linux-cli wsl wsl-nixos}; do
+  for h in ${CI_BUILD_PROFILES-linux-cli wsl-nixos}; do
     nix build "${lock_flags[@]}" --no-link "./nix#homeConfigurations.$h.activationPackage" &
     build=$!
     wait "$build" || { echo "build failed: $h"; ok=1; }
@@ -120,7 +120,7 @@ else
   every=("${native[@]}" --all-systems --no-build)
   build=1
   if [[ "$(uname -s)" != Linux ]]; then build="not Linux"
-  elif [[ -z "${CI_BUILD_PROFILES-linux-cli wsl wsl-nixos}" ]]; then build="CI_BUILD_PROFILES is empty"
+  elif [[ -z "${CI_BUILD_PROFILES-linux-cli wsl-nixos}" ]]; then build="CI_BUILD_PROFILES is empty"
   fi
   trap stop_nix_steps EXIT
   trap 'exit 130' INT

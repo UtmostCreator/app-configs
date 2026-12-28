@@ -15,7 +15,7 @@
 #   hm_switch_describe FLAKE_DIR PROFILE   the command line, for dry-run output
 #
 # PROFILE is the host profile; hm_switch and hm_switch_describe map it to the
-# flake output with hm_attr (wsl on NixOS is wsl-nixos). hm_check_conflicts and
+# flake output with hm_attr (wsl is wsl-nixos). hm_check_conflicts and
 # hm_switch_raw take the attribute as given.
 #
 # FLAKE_DIR is the directory holding flake.nix (a "path:" prefix is fine).
@@ -54,13 +54,13 @@ HM_BIN=""   # set by hm_switch only, never taken from the caller's environment
 # check and switch site uses (update-all, install, hm_switch, the selection
 # facts, audit; the fish `hms` function asks detect-host.sh --hm-attr directly).
 # ops/detect-host.sh owns the mapping (--hm-attr; HOST_PROFILE=<profile> pins the
-# profile, and wsl on NixOS is wsl-nixos). Prints the attribute and returns 0.
+# profile, and wsl is wsl-nixos). Prints the attribute and returns 0.
 # If detect-host cannot answer, for ANY profile, it prints a message on stderr and
 # returns 1: there is no fallback to the plain profile name. Callers that change
 # something stop; read-only callers report "unknown".
 hm_attr() {
   local profile="$1" attr
-  if attr="$(HOST_PROFILE="$profile" bash "${BASH_SOURCE[0]%/*}/../detect-host.sh" --hm-attr 2>/dev/null)" && [[ -n "$attr" ]]; then
+  if attr="$(HOST_PROFILE="$profile" bash "${BASH_SOURCE[0]%/*}/../detect-host.sh" --hm-attr)" && [[ -n "$attr" ]]; then
     printf '%s\n' "$attr"
     return 0
   fi

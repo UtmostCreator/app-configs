@@ -1,12 +1,13 @@
-{ lib, ... }:
 {
-  # NixOS-WSL: the wsl host plus a NixOS system layer. Same modules as
-  # ../wsl/home.nix, but NixOS already provides the XDG dirs, locale archive and
-  # Nix profile paths that targets.genericLinux sets up for Ubuntu and other
-  # non-NixOS distros. Built when the wsl host profile runs on NixOS
-  # (ops/detect-host.sh --hm-attr). The system layer is ops/system-setup.sh and
-  # nix/modules/nixos/wsl.nix.
-  imports = [ ../wsl/home.nix ];
+  # NixOS-WSL, the output of the wsl host profile (ADR-0097): the shared CLI/dev
+  # modules, no GUI module, no Windows-side management. The system layer is
+  # ops/system-setup.sh and nix/modules/nixos/wsl.nix.
+  # Setup and checks: docs/platforms/wsl/setup.md, ops/wsl-check.sh.
+  imports = [
+    ../../modules/common
+    ../../modules/home
+  ];
 
-  targets.genericLinux.enable = lib.mkForce false;
+  # CLI-only host: no GPU driver hook.
+  targets.genericLinux.gpu.enable = false;
 }

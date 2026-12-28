@@ -128,6 +128,7 @@ The WSL2 section of sys-readiness checks:
 | systemd is PID 1 | Set `systemd=true` under `[boot]` in `/etc/wsl.conf`, then `wsl --shutdown` (install refuses WSL2 without systemd) |
 | repo on the Linux filesystem | re-clone under `~` |
 | `node`/`npm`/`npx`/`pnpm` not resolving to Windows copies | run `sys-update`; or uninstall Windows Node |
+| NixOS-WSL, no other distro | Set up NixOS-WSL (install and `sys-update` refuse another distro) |
 | WSL2, not WSL1 (`ops/detect-host.sh --wsl-version`) | `wsl --set-version <distro> 2` (install refuses WSL1) |
 | Docker daemon reachable | Off by default. Enable the one engine: `sudo ENABLE_DOCKER=1 sys-setup --apply` (unverified on WSL; see [`windows-and-wsl.md`](windows-and-wsl.md#docker) for `DOCKER_GROUP=1` and `DOCKER_ROOTLESS=1`; export first: `bootstrap.ps1 -Export before-docker`). Docker Desktop's WSL integration is a second daemon and is not supported |
 | `clip.exe` reachable | `[interop] appendWindowsPath=true` |

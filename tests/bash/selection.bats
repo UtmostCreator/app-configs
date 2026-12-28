@@ -414,7 +414,7 @@ validate_fixture() {
 # ── Phase 3: WSL2 (AC15) ──
 
 @test "AC15: the wsl profile evaluates with a non-default selection" {
-    run --separate-stderr hmjson wsl media-go-off "" --apply 'c: {
+    run --separate-stderr hmjson wsl-nixos media-go-off "" --apply 'c: {
         inherit (c.myConfig) groups;
         packages = map (x: x.pname or x.name or "") c.home.packages;
     }'

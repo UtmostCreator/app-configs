@@ -129,6 +129,7 @@ STUB
 }
 
 @test "checks: on WSL2 an offline user manager names the wsl.conf fix (T-0045)" {
+  : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
   cat > "$STUBS/systemctl" <<'STUB'
 #!/usr/bin/env bash
 [[ "$*" == "--user is-system-running" ]] && echo offline

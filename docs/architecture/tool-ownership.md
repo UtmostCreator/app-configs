@@ -133,7 +133,7 @@ a new one needs a row here.
 | `home.activation.checkNiriDirectories` and `home.activation.createNiriDirectories` | [Niri first-login directories](../../nix/hosts/linux-niri/home.nix) |
 | `home.activation.mutableMimeApps` (Linux) | `nix/modules/home/default-apps.nix` |
 | `home.activation.defaultBrowser` (macOS) | `nix/modules/home/default-browser-macos.nix` |
-| `targets.genericLinux` (linux-cli, WSL) | `nix/hosts/linux-cli/home.nix`, `nix/hosts/wsl/home.nix` |
+| `targets.genericLinux` (linux-cli) | `nix/hosts/linux-cli/home.nix` |
 | `nix.*` client settings and user GC | see "Nix installation ownership per host" |
 
 ## Runtimes

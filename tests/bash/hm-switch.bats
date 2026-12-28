@@ -266,14 +266,10 @@ mk_selection() {
     [ -z "$stderr" ]
 }
 
-@test "T6: the selection facts evaluate homeConfigurations.wsl-nixos on NixOS-WSL and .wsl otherwise" {
+@test "T6: the selection facts evaluate homeConfigurations.wsl-nixos for the wsl host" {
     source "$REPO_ROOT/ops/lib/selection.sh"
     source "$REPO_ROOT/ops/lib/selection-facts.sh"
     SELECTION_REPO_ROOT="$REPO_ROOT" SELECTION_HOST=wsl
-    export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-NIXOS" DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release"
-    [ "$(_sel_attr_state)" = homeConfigurations.wsl.config ]
-    [ "$(_sel_attr_members)" = homeConfigurations.wsl ]
-    [ "$(_sel_attr_check)" = homeConfigurations.wsl.config.myConfig ]
     : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
     [ "$(_sel_attr_state)" = homeConfigurations.wsl-nixos.config ]
     [ "$(_sel_attr_members)" = homeConfigurations.wsl-nixos ]
@@ -305,9 +301,10 @@ home-manager switch --flake /repo/nix#linux-desktop" ]
 }
 
 @test "selection: the description shows the override" {
+    : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
     mk_selection
     run hm_switch_describe /repo/nix wsl
-    [ "$output" = "home-manager switch --flake /repo/nix#wsl --override-input selection path:$SEL" ]
+    [ "$output" = "home-manager switch --flake /repo/nix#wsl-nixos --override-input selection path:$SEL" ]
 }
 
 @test "selection: a selection that fails the pre-check build stops before the switch" {
@@ -371,13 +368,6 @@ home-manager switch --flake path:/my%20repo/nix#linux-desktop" ]
     [ "$(hm_switch_describe /repo/nix wsl)" = 'home-manager switch --flake /repo/nix#wsl-nixos' ]
 }
 
-@test "wsl without NixOS (Ubuntu-on-WSL) still builds and switches #wsl" {
-    run hm_switch /repo/nix wsl
-    [ "$status" -eq 0 ]
-    grep -qx 'nix build --no-link --print-out-paths /repo/nix#homeConfigurations.wsl.activationPackage' "$CALLS"
-    grep -qx 'home-manager switch --flake /repo/nix#wsl' "$CALLS"
-}
-
 @test "NixOS does not change another profile's attribute" {
     : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
     run hm_switch /repo/nix linux-cli
@@ -391,9 +381,10 @@ home-manager switch --flake path:/my%20repo/nix#linux-desktop" ]
     run hm_attr no-such-profile
     [ "$status" -eq 1 ]
     [[ "$output" == *"cannot choose the Home Manager output for host profile 'no-such-profile'"* ]]
-    run hm_attr wsl
+    : >"$BATS_TEST_TMPDIR/NIXOS"
+    DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS" run hm_attr wsl
     [ "$status" -eq 0 ]
-    [ "$output" = wsl ]
+    [ "$output" = wsl-nixos ]
     # The real profile names, with a detect-host.sh that fails: no plain name.
     mkdir -p "$BATS_TEST_TMPDIR/ops/lib"
     cp "$REPO_ROOT"/ops/lib/{hm-switch,selection}.sh "$BATS_TEST_TMPDIR/ops/lib/"

@@ -430,8 +430,8 @@ hf_setup() {
 }
 
 # -- --hm-attr: the Home Manager output for this host ------------------------
-# wsl is one host profile for Ubuntu-on-WSL and NixOS-WSL; NixOS-WSL builds the
-# wsl-nixos output (nix/hosts/wsl-nixos/home.nix). NixOS is detected from
+# The wsl host profile builds the wsl-nixos output; WSL2 runs NixOS only
+# (ADR-0097). NixOS is detected from
 # DETECT_HOST_NIXOS_MARKER (default /etc/NIXOS) or ID=nixos in
 # DETECT_HOST_OS_RELEASE (default /etc/os-release).
 
@@ -454,23 +454,28 @@ nixos_no() { export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-NIXOS" DETECT
     [ "$output" = wsl-nixos ]
 }
 
-@test "--hm-attr: WSL2 without NixOS (Ubuntu-on-WSL) stays wsl" {
+@test "--hm-attr: WSL2 without NixOS is refused, detected or HOST_PROFILE=wsl" {
     kernel 6.6.87.2-microsoft-standard-WSL2
     nixos_no
     printf 'NAME=Ubuntu\nID=ubuntu\n' >"$BATS_TEST_TMPDIR/os-release"
-    DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/os-release" detect --hm-attr
-    [ "$status" -eq 0 ]
-    [ "$output" = wsl ]
+    export DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+    local p
+    for p in "" wsl; do
+        HOST_PROFILE="$p" detect --hm-attr
+        [ "$status" -eq 1 ]
+        [ -z "$output" ]
+        [[ "$stderr" == *"WSL2 runs NixOS-WSL only"* ]]
+    done
 }
 
-@test "--hm-attr: HOST_PROFILE=wsl on NixOS is wsl-nixos; without NixOS it is wsl" {
+@test "--hm-attr: HOST_PROFILE=wsl is wsl-nixos, also to preview it on a host that is not WSL" {
     kernel 6.18.33
     nixos_yes
     HOST_PROFILE=wsl detect --hm-attr
     [ "$output" = wsl-nixos ]
     nixos_no
     HOST_PROFILE=wsl detect --hm-attr
-    [ "$output" = wsl ]
+    [ "$output" = wsl-nixos ]
 }
 
 @test "--hm-attr: linux-desktop, linux-cli and macos are unchanged, even on NixOS" {

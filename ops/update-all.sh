@@ -571,7 +571,7 @@ if [[ "$SUBCOMMAND" != rollback && "$HOST_PROFILE" == wsl ]] \
 fi
 
 # The Home Manager flake output for this host, computed ONCE and used by the
-# host build and the switch (wsl on NixOS is wsl-nixos). hm_attr fails closed for
+# host build and the switch (wsl is wsl-nixos). hm_attr fails closed for
 # every profile: no answer stops the run (exit 4) before anything is changed.
 # --selection-diff is read-only and reports through the selection facts instead
 # (they use the same hm_attr). Rollback can detect the host for older records.

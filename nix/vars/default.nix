@@ -20,13 +20,8 @@ in
       homeDirectory = "/home/${username}";
       stateVersion = "24.11";
     };
-    wsl = {
-      system = "x86_64-linux";
-      homeDirectory = "/home/${username}";
-      stateVersion = "24.11";
-    };
-    # NixOS-WSL: the wsl host profile on NixOS, built by ops/detect-host.sh
-    # --hm-attr. Same values as wsl.
+    # NixOS-WSL: the output of the wsl host profile (ops/detect-host.sh
+    # --hm-attr).
     wsl-nixos = {
       system = "x86_64-linux";
       homeDirectory = "/home/${username}";

@@ -417,8 +417,8 @@ eval_with() {
     eval_with "$GOOD_EVAL"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [[ "$output" == *"evaluated Home Manager config follows the policy"* ]]
-    [ "$(grep -c -- " --no-write-lock-file " "$BATS_TEST_TMPDIR/nix.log")" -eq 6 ]
-    [ "$(wc -l <"$BATS_TEST_TMPDIR/nix.log")" -eq 6 ]  # Five standalone profiles and the integrated Niri home
+    [ "$(grep -c -- " --no-write-lock-file " "$BATS_TEST_TMPDIR/nix.log")" -eq 5 ]
+    [ "$(wc -l <"$BATS_TEST_TMPDIR/nix.log")" -eq 5 ]  # Four standalone profiles and the integrated Niri home
 }
 
 @test "--eval: violations in the evaluated config fail" {

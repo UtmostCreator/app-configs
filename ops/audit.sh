@@ -457,7 +457,7 @@ live_nix_profile() {
     *) warn "nix-profile: unknown host profile '$host'; conflicts not checked"; return ;;
   esac
   manifest="${HM_PROFILE_MANIFEST:-$HOME/.nix-profile/manifest.json}"
-  # The flake output for this host (wsl on NixOS is wsl-nixos).
+  # The flake output for this host (wsl is wsl-nixos).
   attr="$(hm_attr "$host")" || { warn "nix-profile: cannot choose the Home Manager output for host $host; conflicts not checked"; return; }
   if ! have jq || ! have nix; then warn "nix-profile: needs jq and nix; conflicts not checked"; return; fi
   if [[ ! -f "$manifest" ]]; then pass "nix-profile: no profile manifest, nothing hand-installed"; return; fi

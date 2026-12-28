@@ -98,7 +98,6 @@ memory-pressure-monitor.bats	transient stalls and high some/I/O stay diagnostic;
 niri-config.bats	niri config: the pinned niri accepts it (niri validate)	Runs validation with the pinned Niri executable.
 niri-smart-monitoring.bats	Niri has persistent journaling and enables SMART only for an explicit whole-disk identity	Evaluates NixOS storage monitoring policy with Nix.
 niri-window-actions-wiring.bats	evaluated: the Niri host installs the helpers with the niri backend inlined	Evaluates and checks the inlined Home Manager helpers with Nix.
-nixos-wsl-module.bats	wsl keeps targets.genericLinux; wsl-nixos turns it off	Evaluates multiple host configurations with Nix.
 path-contract.bats	seeded: a mise task pointing at a missing script is caught	Scans repository paths against a seeded source tree.
 selection-diff.bats	--apply never turns the diff into an apply, in either argument order and with the ignored flags, and creates no lock or state	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
 selection-diff.bats	--json: a control character in a name is escaped and the envelope still parses	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.
@@ -277,7 +276,6 @@ update-all-rollback.bats	S44: an intact previous generation records no lost hand
 update-all-apply-steps.bats	a lock that already had local edits is never committed for you	Runs the whole updater against stubs: about 270 program starts, over 1 s on an idle WSL2 laptop.	3000	1283 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23
 update-all-plan.bats	selection: no prompt runs in an update (nothing is read from stdin, selection present)	Runs the whole updater against stubs: about 270 program starts, over 1 s on an idle WSL2 laptop.	3000	1277 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23
 update-all-plan.bats	a package list that fails prints WARN and the update goes on	Runs the whole updater against stubs: about 270 program starts, over 1 s on an idle WSL2 laptop.	3000	1262 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23
-update-all-plan.bats	T5: on Ubuntu-on-WSL the host build and the switch both use wsl	Runs the whole updater against stubs: about 270 program starts, over 1 s on an idle WSL2 laptop.	3000	1260 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23
 update-all-plan.bats	selection: without a local file every host command line is unchanged	Runs the whole updater against stubs: about 270 program starts, over 1 s on an idle WSL2 laptop.	3000	1259 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23
 update-all-plan.bats	after a pull that restarts the updater, the question is still asked	Runs the whole updater against stubs: about 270 program starts, over 1 s on an idle WSL2 laptop.	3000	1248 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23
 update-all-plan.bats	logs of cancelled runs are removed once there are more than the limit	Runs the whole updater against stubs: about 270 program starts, over 1 s on an idle WSL2 laptop.	3000	1246 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23

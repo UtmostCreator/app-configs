@@ -72,19 +72,12 @@ first_install() { # first_install <host>
     [ ! -e "$FRESH/home/.chezmoidata/personal.yaml" ]
 }
 
-@test "first install on wsl: seeds for wsl, uses home-manager, writes nothing" {
-    first_install wsl
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"seed-personal-yaml.sh"*"personal.yaml wsl"* ]]
-    [[ "$output" == *"home-manager switch --flake $FRESH/nix#wsl"* ]]
-    [[ "$output" != *"darwin-rebuild"* ]]
-    [ ! -e "$FRESH/home/.chezmoidata/personal.yaml" ]
-}
-
-@test "first install on NixOS-WSL: the switch is planned for wsl-nixos" {
+@test "first install on NixOS-WSL: seeds for wsl, plans the switch for wsl-nixos, writes nothing" {
     : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
     first_install wsl
     [ "$status" -eq 0 ]
+    [[ "$output" == *"seed-personal-yaml.sh"*"personal.yaml wsl"* ]]
     [[ "$output" == *"home-manager switch --flake $FRESH/nix#wsl-nixos"* ]]
-    [[ "$output" != *"nix#wsl "* && "$output" != *"nix#wsl"$'\n'* ]]
+    [[ "$output" != *"darwin-rebuild"* ]]
+    [ ! -e "$FRESH/home/.chezmoidata/personal.yaml" ]
 }

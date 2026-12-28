@@ -130,7 +130,7 @@ mk_selection() {
   [ ! -e "$APP_CONFIGS_STATE_DIR/installed.meta" ]
 }
 
-# -- wsl: one host profile, two Home Manager outputs (wsl, wsl-nixos on NixOS) --
+# -- wsl: one host profile, its output is wsl-nixos --
 
 @test "T5: on NixOS-WSL the host build and the switch both use wsl-nixos" {
   : > "$BATS_TEST_TMPDIR/NIXOS"
@@ -139,16 +139,15 @@ mk_selection() {
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   grep -q 'nix build --no-link .*#homeConfigurations.wsl-nixos.activationPackage' "$STUB_LOG"
   grep -q '^home-manager switch .*--flake .*#wsl-nixos' "$STUB_LOG"
-  if grep -E 'homeConfigurations\.wsl\.|--flake [^ ]*#wsl( |$)' "$STUB_LOG"; then echo 'wsl attribute used on NixOS-WSL' >&2; return 1; fi
 }
 
-@test "T5: on Ubuntu-on-WSL the host build and the switch both use wsl" {
-  export HOST_PROFILE=wsl
+@test "T5: on a WSL2 distro that is not NixOS the apply stops, before anything is built" {
+  printf 'Linux version 6.6.87.2-microsoft-standard-WSL2 (r@h) #1 SMP\n' >"$BATS_TEST_TMPDIR/wsl-version"
+  export HOST_PROFILE=wsl DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/wsl-version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/none"
   run_update
-  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  grep -q 'nix build --no-link .*#homeConfigurations.wsl.activationPackage' "$STUB_LOG"
-  grep -q '^home-manager switch .*--flake .*#wsl\( \|$\)' "$STUB_LOG"
-  if grep -q 'wsl-nixos' "$STUB_LOG"; then echo 'wsl-nixos used on Ubuntu' >&2; return 1; fi
+  [ "$status" -eq 4 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"WSL2 runs NixOS-WSL only"* ]]
+  if grep -q 'nix flake update\|nix build\|home-manager switch\|chezmoi apply' "$STUB_LOG"; then cat "$STUB_LOG" >&2; return 1; fi
 }
 
 @test "F14: a failing Home Manager target resolver stops the apply before anything is mutated, for every profile" {

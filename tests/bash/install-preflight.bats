@@ -59,7 +59,23 @@ setup() {
     [[ "$output" != *"── Nix ──"* ]]
 }
 
+nixos_wsl() { : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"; }
+
+@test "WSL2 on a distro that is not NixOS is refused before Nix" {
+    printf 'Linux version 6.6.87.2-microsoft-standard-WSL2 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
+    printf 'init\n' >"$PREFLIGHT_PROC1_COMM"
+    expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
+    run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl \
+        DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-NIXOS" DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release" \
+        DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" bash "$REPO_ROOT/ops/install.sh"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"WSL2 runs NixOS-WSL only"* ]]
+    [[ "$output" != *"Systemd is disabled"* ]]
+    [[ "$output" != *"── Nix ──"* ]]
+}
+
 @test "a WSL2 kernel and the matching login user pass the preflight" {
+    nixos_wsl
     printf 'Linux version 6.6.87.2-microsoft-standard-WSL2 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
     expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
     run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl \
@@ -71,6 +87,7 @@ setup() {
 }
 
 @test "WSL2 without systemd is refused with the wsl.conf fix, before Nix" {
+    nixos_wsl
     printf 'Linux version 6.6.87.2-microsoft-standard-WSL2 (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
     printf 'init\n' >"$PREFLIGHT_PROC1_COMM"
     expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"

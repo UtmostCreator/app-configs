@@ -12,7 +12,7 @@
 #                                             when this Nix lacks them (once)
 #   preflight_check_login_user REPO_ROOT      login user == `nix eval` username
 #                                             (enables the features first)
-#   preflight_wsl_check REPO_ROOT PROFILE     refuse WSL1, and WSL2 without systemd
+#   preflight_wsl_check REPO_ROOT PROFILE     refuse WSL1, non-NixOS WSL2, and no systemd
 #   preflight_host_checks REPO_ROOT PROFILE   WSL refusals + username check. With
 #                                             nix: nix eval. Without nix: a sed
 #                                             match that only warns.
@@ -129,8 +129,9 @@ preflight_check_login_user() {
   fi
 }
 
-# The wsl profile means WSL2 with systemd. Refuse WSL1, and WSL2 without
-# systemd, before installing anything: managed services and timers need it.
+# The wsl profile means NixOS-WSL on WSL2 with systemd. Refuse WSL1, another
+# distro (detect-host.sh --hm-attr owns that rule), and WSL2 without systemd,
+# before installing anything: managed services and timers need it.
 # A host that is not WSL ("none") may still preview the wsl profile.
 # PREFLIGHT_PROC1_COMM overrides /proc/1/comm for tests.
 preflight_wsl_check() {
@@ -140,6 +141,8 @@ preflight_wsl_check() {
   if [[ "$version" == 1 ]]; then
     fail "WSL1 is not supported (no systemd, no real Linux kernel for Nix). Convert from PowerShell: wsl --set-version <distro> 2   (list distros: wsl --list --verbose)"
   fi
+  HOST_PROFILE=wsl bash "$repo_root/ops/detect-host.sh" --hm-attr >/dev/null \
+    || fail "this host cannot use the wsl profile (see above); nothing was installed"
   [[ "$version" != none ]] || return 0
   if [[ "$(head -n1 "${PREFLIGHT_PROC1_COMM:-/proc/1/comm}" 2>/dev/null)" != systemd ]]; then
     fail "Systemd is disabled in this WSL distro. This setup requires it for managed services and timers. Set systemd=true under [boot] in /etc/wsl.conf, save your work in all WSL distros, run wsl --shutdown in PowerShell, reopen the distro and retry."

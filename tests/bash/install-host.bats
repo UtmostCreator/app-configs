@@ -463,6 +463,7 @@ niri_storage_fixture() {
 
 @test "WSL2 never asks and never writes, with --reconfigure too" {
     kernel 6.6.87.2-microsoft-standard-WSL2
+    : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
     echo systemd >"$BATS_TEST_TMPDIR/pid1"; export PREFLIGHT_PROC1_COMM="$BATS_TEST_TMPDIR/pid1"
     hinst_tty '\n\n\n\na\n' --reconfigure --dry-run
     [ "$status" -eq 0 ]

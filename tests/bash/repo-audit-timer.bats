@@ -156,7 +156,7 @@ setup_file() {
               env = u.services.repo-audit.Service.Environment;
             };
           };
-      in builtins.listToAttrs (map (h: { name = h; value = facts h; }) [ "linux-desktop" "linux-cli" "wsl" ])' \
+      in builtins.listToAttrs (map (h: { name = h; value = facts h; }) [ "linux-desktop" "linux-cli" "wsl-nixos" ])' \
         >"$HM_JSON" 2>"$BATS_FILE_TMPDIR/hm.err" || true
 }
 

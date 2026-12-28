@@ -21,7 +21,7 @@
 # switch nix/modules/home/vicinae.nix to the upstream `vicinae` flake build AND
 # that cache has a matching prebuilt (otherwise it still compiles from source).
 
-{ lib, ... }:
+{ ... }:
 let
   caches = [
     "https://nix-community.cachix.org"

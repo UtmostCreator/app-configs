@@ -761,8 +761,8 @@ This repo ships a small Nix maintenance toolchain (in
 `nix/modules/home/dev.nix`):
 
 ```bash
-mise run nix:fmt           # nixfmt (RFC 166 style) — format all .nix files
-mise run nix:lint          # fails on wrong formatting; statix and deadnix only advise
+mise run nix:fmt           # nixfmt (RFC 166 style) — format all .nix files; `nix fmt ./nix` also removes unused names
+mise run nix:lint          # fails on wrong formatting and unused names; statix only advises
 nix shell nixpkgs#nix-index -c nix-locate <file>  # which package provides a file; run `nix run nixpkgs#nix-index` once first
 ```
 

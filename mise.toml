@@ -243,13 +243,13 @@ description = "Format all Nix files (nixfmt RFC style)"
 run = "git ls-files -z '*.nix' | xargs -0 nixfmt"
 
 [tasks."nix:lint"]
-description = "Lint Nix config (statix + deadnix advisory; nixfmt --check required, fails if nixfmt is missing)"
+description = "Lint Nix config (deadnix and nixfmt --check required, fails if one is missing; statix advisory)"
 run = """
 set -e
 echo '=== statix ==='
 if command -v statix >/dev/null 2>&1; then statix check nix/ || true; else echo 'missing: statix'; fi
 echo '=== deadnix ==='
-if command -v deadnix >/dev/null 2>&1; then deadnix nix/ || true; else echo 'missing: deadnix'; fi
+if command -v deadnix >/dev/null 2>&1; then deadnix --fail nix/; else echo 'missing: deadnix' >&2; exit 1; fi
 echo '=== nixfmt --check ==='
 if command -v nixfmt >/dev/null 2>&1; then git ls-files -z '*.nix' | xargs -0 nixfmt --check; else echo 'missing: nixfmt' >&2; exit 1; fi
 """

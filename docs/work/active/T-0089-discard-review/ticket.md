@@ -117,7 +117,7 @@ Suggested wording is in the [findings](findings.md#proposed-wording). The first 
 
 ## Small follow-ups
 
-- **Nix lint hides its findings** (`|| true` in `mise.toml`). Fix the two deadnix findings and let deadnix fail; decide about statix separately. P3.
+- **Nix lint hid its findings:** done on 2026-12-28. The two deadnix findings are fixed, and unused names now fail `nix flake check` (also in CI) and `mise run nix:lint`. statix stays advice: 14 of its 20 findings are repeated keys, a matter of taste, and none was a fault.
 - **Packages installed by hand with `nix profile`** move outside the lock. Declare or remove them in [T-0086](../T-0086-one-installer-per-command/ticket.md). P2.
 
 ## Not included

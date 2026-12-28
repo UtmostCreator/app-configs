@@ -211,7 +211,7 @@
           formatting = treefmtEval.${system}.config.build.check self;
         }
         // nixpkgs.lib.mapAttrs' (
-          name: profile:
+          name: _profile:
           nixpkgs.lib.nameValuePair "home-${name}" (
             # Evaluation-level check only (see CHECK LEVELS above): forces
             # evaluation of the profile without building its closure. The

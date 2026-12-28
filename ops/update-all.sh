@@ -192,15 +192,12 @@ set_run_paths() {
 }
 set_run_paths
 ADOPTED=0      # 1 when this process continues a parent's run after a re-exec
-# Home Manager's own activate rule decides where its profile lives: the XDG
-# state directory when it exists, else the per-user Nix profile directory.
-HM_PROFILE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles"
 HM_PROFILE_DIR_OK=1
-if [[ ! -d "$HM_PROFILE_DIR" ]]; then
-  _hm_alt="${NIX_STATE_DIR:-/nix/var/nix}/profiles/per-user/${USER:-$(id -un)}"
-  if [[ -d "$_hm_alt" ]]; then HM_PROFILE_DIR="$_hm_alt"; else HM_PROFILE_DIR_OK=0; fi
-fi
-HM_PROFILE="$HM_PROFILE_DIR/home-manager"
+HM_PROFILE="$(selection_hm_profile)" || {
+  HM_PROFILE_DIR_OK=0
+  HM_PROFILE="${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles/home-manager"
+}
+HM_PROFILE_DIR="${HM_PROFILE%/home-manager}"
 LOCK_FILE="$STATE_DIR/lock"
 LOCK_DIR="$STATE_DIR/lock.d"
 

@@ -54,6 +54,18 @@ _sel_xdg_on_drive() {
   return 1
 }
 
+# selection_hm_profile: prints the Home Manager profile link by Home Manager's
+# own activate rule (the XDG state directory when it exists, else the per-user
+# Nix profile directory), or returns 1 when neither exists.
+selection_hm_profile() {
+  local dir="${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles" alt
+  if [[ ! -d "$dir" ]]; then
+    alt="${NIX_STATE_DIR:-/nix/var/nix}/profiles/per-user/${USER:-$(id -un)}"
+    if [[ -d "$alt" ]]; then dir="$alt"; else return 1; fi
+  fi
+  printf '%s\n' "$dir/home-manager"
+}
+
 selection_dir() {
   local base
   if [[ -n "${APP_CONFIGS_SELECTION_DIR:-}" ]]; then

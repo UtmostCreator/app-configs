@@ -879,7 +879,7 @@ preview_sourcers() {
 # update-all.sh only sources the facts (inside its --selection-diff branch); the
 # diff library calls them.
 facts_callers() {
-    (cd "$1" && grep -rEl 'selection_(facts|group_defaults|valid_profile|profile_of|hm_profile|profiles)([^[:alnum:]_]|$)|_sel_(eval|facts|chezmoi_status|files_delta)' ops scripts home nix mise.toml 2>/dev/null \
+    (cd "$1" && grep -rEl 'selection_(facts|group_defaults|valid_profile|profile_of|profiles)([^[:alnum:]_]|$)|_sel_(eval|facts|chezmoi_status|files_delta)' ops scripts home nix mise.toml 2>/dev/null \
         | grep -vE '^ops/(install\.sh|lib/selection-(facts|preview|diff)\.sh)$' || true)
 }
 
@@ -927,7 +927,7 @@ facts_sourcers() {
     run facts_callers "$copy"
     [ -z "$output" ]
     printf '\nselection_facts\n' >>"$copy/ops/lib/hm-switch.sh"
-    printf '\nselection_hm_profile\n' >>"$copy/ops/audit.sh"
+    printf '\nselection_valid_profile\n' >>"$copy/ops/audit.sh"
     printf '\n_sel_eval x y z w\n' >>"$copy/ops/lib/selection.sh"
     printf '\nselection_facts\n' >>"$copy/ops/update-all.sh"
     run facts_callers "$copy"
@@ -1051,25 +1051,17 @@ record_sourcers() {
     [ "$(ls -A "$APP_CONFIGS_SELECTION_DIR")" = selection.toml ]
 }
 
-@test "selection_hm_profile mirrors update-all: the XDG state profile, else the per-user Nix profile" {
-    # update-all.sh has its own copy of the rule: run both against the same folders.
-    sed -n '/^HM_PROFILE_DIR=/,/^HM_PROFILE=/p' "$REPO_ROOT/ops/update-all.sh" >"$BATS_TEST_TMPDIR/rule.sh"
-    printf 'echo "ok=$HM_PROFILE_DIR_OK $HM_PROFILE"\n' >>"$BATS_TEST_TMPDIR/rule.sh"
-    run env -i PATH="$TPATH" HOME="$HOME_T" USER=zed NIX_STATE_DIR="$BATS_TEST_TMPDIR/nixstate" bash "$BATS_TEST_TMPDIR/rule.sh"
-    [[ "$output" == "ok=0 "* ]]
-    run env -i PATH="$TPATH" HOME="$HOME_T" USER=zed NIX_STATE_DIR="$BATS_TEST_TMPDIR/nixstate" bash -c 'source "$1/ops/lib/selection.sh"; source "$1/ops/lib/selection-facts.sh"; source "$1/ops/lib/selection-preview.sh"; selection_hm_profile; echo "rc=$?"' _ "$REPO_ROOT"
-    [[ "$output" == *"rc=1"* ]]
-    mkdir -p "$HOME_T/.local/state/nix/profiles"
-    run env -i PATH="$TPATH" HOME="$HOME_T" bash -c 'source "$1/ops/lib/selection.sh"; source "$1/ops/lib/selection-facts.sh"; source "$1/ops/lib/selection-preview.sh"; selection_hm_profile' _ "$REPO_ROOT"
-    [ "$output" = "$HOME_T/.local/state/nix/profiles/home-manager" ]
-    run env -i PATH="$TPATH" HOME="$HOME_T" bash "$BATS_TEST_TMPDIR/rule.sh"
-    [ "$output" = "ok=1 $HOME_T/.local/state/nix/profiles/home-manager" ]
-    rm -r "$HOME_T/.local/state"
+@test "selection_hm_profile: the XDG state profile, else the per-user Nix profile, else rc 1" {
+    hm() { run env -i PATH="$TPATH" HOME="$HOME_T" USER=zed NIX_STATE_DIR="$BATS_TEST_TMPDIR/nixstate" bash -c 'source "$1/ops/lib/selection.sh"; selection_hm_profile' _ "$REPO_ROOT"; }
+    hm
+    [ "$status" -eq 1 ]
+    [ -z "$output" ]
     mkdir -p "$BATS_TEST_TMPDIR/nixstate/profiles/per-user/zed"
-    run env -i PATH="$TPATH" HOME="$HOME_T" USER=zed NIX_STATE_DIR="$BATS_TEST_TMPDIR/nixstate" bash -c 'source "$1/ops/lib/selection.sh"; source "$1/ops/lib/selection-facts.sh"; source "$1/ops/lib/selection-preview.sh"; selection_hm_profile' _ "$REPO_ROOT"
+    hm
     [ "$output" = "$BATS_TEST_TMPDIR/nixstate/profiles/per-user/zed/home-manager" ]
-    run env -i PATH="$TPATH" HOME="$HOME_T" USER=zed NIX_STATE_DIR="$BATS_TEST_TMPDIR/nixstate" bash "$BATS_TEST_TMPDIR/rule.sh"
-    [ "$output" = "ok=1 $BATS_TEST_TMPDIR/nixstate/profiles/per-user/zed/home-manager" ]
+    mkdir -p "$HOME_T/.local/state/nix/profiles"
+    hm
+    [ "$output" = "$HOME_T/.local/state/nix/profiles/home-manager" ]
 }
 
 @test "a selection directory with a space works end to end: write, then the switch arguments" {

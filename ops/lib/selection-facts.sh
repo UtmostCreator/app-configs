@@ -108,21 +108,6 @@ selection_profile_of() {
   printf '%s' "${p:-default}"
 }
 
-# ── the Home Manager profile of the installed generation ────────────────────
-
-# selection_hm_profile: prints the Home Manager profile link, or returns 1 when
-# neither profile directory exists. This mirrors the resolution at the top of
-# ops/update-all.sh (HM_PROFILE_DIR); a follow-up should make update-all use
-# this function so the two cannot drift.
-selection_hm_profile() {
-  local dir="${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles" alt
-  if [[ ! -d "$dir" ]]; then
-    alt="${NIX_STATE_DIR:-/nix/var/nix}/profiles/per-user/${USER:-$(id -un)}"
-    if [[ -d "$alt" ]]; then dir="$alt"; else return 1; fi
-  fi
-  printf '%s\n' "$dir/home-manager"
-}
-
 # ── evaluation ──────────────────────────────────────────────────────────────
 
 # The evaluated shapes, all plain text so no jq is needed on a first install:

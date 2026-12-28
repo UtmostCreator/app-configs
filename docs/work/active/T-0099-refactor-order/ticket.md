@@ -182,7 +182,7 @@ The goals show a direction. They never stop a change, and never justify removing
 
 Also note at the end of each piece, from Git and the existing test runner: repaired faults that are still caught, checks passed, failed and skipped, which platforms were checked, new programs we depend on, and how long the full check takes (`mise run test:overview` also names the slowest tests).
 
-**Speed.** The tool runs the baseline, HEAD and the staged files here, once to warm up and three times in turn, and takes the middle run. More than 15% and 50 ms slower gives a warning to investigate, never a block. When runs of the same version differ by more than 15%, it says `UNSURE` and exits with 2.
+**Speed trial (retired on 2026-12-28).** The trial timed the baseline, HEAD and the staged files on the same computer. It used one warm-up and the middle of three measured runs. It warned about slowdowns over 15% and at least 50 ms, and returned `UNSURE` with exit code 2 when runs of the same version differed by more than 15%.
 
 | Tried on 2026-12-28, 38 tests of `update-facts` | Result |
 | --- | --- |
@@ -190,7 +190,7 @@ Also note at the end of each piece, from Git and the existing test runner: repai
 | Same code, with a warm-up, on a busy computer, three times | -4% to +4% |
 | A pause planted in the script | Warned: +38% |
 
-Not measured by it: `sys-update` itself and other commands (`mise run test:speed` covers five), Nix evaluation and builds with an empty or a filled cache, macOS and WSL2.
+The trial did not measure `sys-update` itself and other commands (`mise run test:speed` covers five), Nix evaluation and builds with an empty or a filled cache, macOS and WSL2.
 
 ## Trial: two Bats files in pytest
 

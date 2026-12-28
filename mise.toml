@@ -51,7 +51,7 @@ run = "python3 -I ops/refactor.py report"
 
 [tasks."test:python"]
 description = "Run the Python tests with pytest (changes nothing)"
-run = "pytest -q"
+run = "RUN_BATS_PROFILE=0 bash ops/run-bats.sh -f 'Python tests' tests/bash/unit-suites.bats"
 
 [tasks."test:guests"]
 description = "Install, update, cut the power, roll back and clean up in virtual machines"

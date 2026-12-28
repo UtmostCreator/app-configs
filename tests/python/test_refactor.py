@@ -86,9 +86,10 @@ def test_only_staged_lines_count(repo: Path, capsys: Capture) -> None:
 
 
 FAKE_RES = """#!/usr/bin/env python3
-import json, pathlib, sys
+import json, os, pathlib, sys
 if sys.argv[1] == "arch":
-    full = pathlib.Path("ops/extra.sh").exists()
+    policy = pathlib.Path(os.environ.get("DIR_FILE_CONFIG", ".directory-size.env"))
+    full = pathlib.Path("ops/extra.sh").exists() and not (policy.exists() and "ERROR_AT=99" in policy.read_text())
     print("unchanged  ERROR  41  ops  +1 since base" if full else "fine")
     sys.exit(3 if full else 0)
 files = sorted(pathlib.Path(sys.argv[3]).iterdir())
@@ -132,6 +133,16 @@ def test_the_gate_blocks_only_what_got_worse(
     assert refactor.gate() == status
     printed = capsys.readouterr()
     assert shown in printed.out + printed.err
+
+
+def test_structure_uses_the_staged_policy(gated: Path, capsys: Capture) -> None:
+    policy = gated / ".directory-size.env"
+    policy.write_text("DIR_FILE_ERROR_AT=40\n")
+    (gated / "ops/extra.sh").write_text("x\n")
+    git(gated, "add", policy.name, "ops/extra.sh")
+    policy.write_text("DIR_FILE_ERROR_AT=99\n")
+    assert refactor.gate() == 1
+    assert "+1 since base" in capsys.readouterr().err
 
 
 def test_without_restsift_the_gate_says_it_did_not_run(

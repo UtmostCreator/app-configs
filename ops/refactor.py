@@ -173,6 +173,21 @@ def copy_of(revision: str, target: Path) -> Path:
 # ── Gate ────────────────────────────────────────────────────────────────────
 
 
+def check_structure() -> subprocess.CompletedProcess[str]:
+    """Measure the index under the policy that will be committed with it."""
+    with tempfile.TemporaryDirectory(prefix="refactor-policy.") as folder:
+        env = os.environ.copy()
+        for variable, name in (
+            ("DIR_FILE_CONFIG", ".directory-size.env"),
+            ("ARCH_CLASSES_CONFIG", ".arch-path-classes.txt"),
+        ):
+            path = Path(folder) / name
+            content = run("git", "show", f":{name}") if run("git", "ls-files", "--", name) else b""
+            path.write_bytes(content)
+            env[variable] = str(path)
+        return subprocess.run(ARCH, cwd=REPO, env=env, capture_output=True, text=True, check=False)
+
+
 def staged_python() -> list[str]:
     return [path for path in staged_moves() if path.endswith(".py")]
 
@@ -313,7 +328,7 @@ def gate() -> int:
     if shutil.which("res") is None:
         print("NOT RUN  structure and complexity  RestSift (res) is not installed; the commit was not checked for them")
         return faults
-    structure = subprocess.run(ARCH, cwd=REPO, capture_output=True, text=True, check=False)
+    structure = check_structure()
     found = tangled(staged_python())
     if structure.returncode:
         lines = [

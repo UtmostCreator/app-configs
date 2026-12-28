@@ -137,6 +137,16 @@ npm ci" ]
     [ ! -e "$P/.next" ] && [ -f "$P/package-lock.json" ] && [ -f "$P/package.json" ]
 }
 
+@test "nreset deletes nothing when Git cannot say what it tracks" {
+    nreset_proj; mkdir "$P/.git" # a damaged repository: every Git query fails
+    nreset_run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  nreset  Git cannot say whether it tracks files in .next"* ]]
+    [[ "$output" == *"Nothing was deleted."* ]]
+    [[ "$output" != *"npm ci"* ]]   # the stub prints this when npm runs
+    [ -d "$P/.next" ]
+}
+
 @test "nreset without a lock file fails and deletes nothing" {
     nreset_proj; rm "$P/package-lock.json"
     nreset_run

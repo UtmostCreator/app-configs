@@ -91,7 +91,7 @@ Missing, and small to add:
 
 **Does another setup show a better language or test tool for our commands?** Not a reason to rewrite: the ones below mix languages, and none shows our lock, preview and rollback together. The choice is proposed in [ADR-0096](../architecture/decisions/0096-operational-command-implementation-language.md).
 
-This is a shortened review that the owner supplied. It read selected files of 18 repositories and ran nothing. We checked only the Mic92 and yadm files again.
+This is a shortened review that the owner supplied. It read selected files of 18 repositories and ran nothing. We checked only the Mic92 and yadm files again for this table. Languages and tools of all 18 were counted later the same day: see the [comparison in ADR-0096](../architecture/decisions/0096-operational-command-implementation-language.md#comparison-with-18-public-setups).
 
 | Idea | Seen in | Use here |
 | --- | --- | --- |

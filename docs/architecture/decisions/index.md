@@ -217,7 +217,7 @@ How do I update and check a machine, why is it slow, and what protects it?
 | [0081](0081-autostart-apps-and-services.md) | **What starts at login, at boot or on demand.** Proposed: start input, session, protection and always-listening services; open the rest by hand | proposed | Needs owner | 2026-12-22 | linux, nixos, macos |
 | [0084](0084-logs-on-nixos-and-niri.md) | **Logs on NixOS and Niri: one store, one tool per goal.** Proposed: the system journal stays the only store; lazyjournal to browse, lnav to analyse | proposed | Needs owner | 2026-12-22 | linux, nixos |
 | [0088](0088-nix-build-and-update-performance.md) | **Reduce repeated work in Nix builds and updates.** Proposed: measure phases, reuse verified output and try resource settings | proposed | Needs evidence | 2026-12-23 | linux, nixos, macos, wsl |
-| [0096](0096-operational-command-implementation-language.md) | **Which language for the repository's own commands.** Proposed: Nix stays the core and Bash starts tools; Python only for new or often-broken logic, first in sys-backup; no rewrite | proposed | Needs owner | 2026-12-28 | linux, nixos, macos, wsl |
+| [0096](0096-operational-command-implementation-language.md) | **Which language for the repository's own commands.** Proposed: Nix stays the core and Bash starts tools; Python only for new or often-broken logic, first in sys-backup; tidy update-all.sh before moving it; no rewrite | proposed | Needs owner | 2026-12-28 | linux, nixos, macos, wsl |
 
 ### Networking
 

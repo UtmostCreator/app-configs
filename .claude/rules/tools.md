@@ -89,7 +89,7 @@ never a reason to keep it.
 2. Export its data and check that the export opens.
 3. Remove the declaration, settings, shortcuts, startup entry and documentation together.
 4. Keep its data for 30 days. If nobody misses the tool, ask before deleting the data, and remove its tokens.
-5. If chezmoi installed files for it, list them in chezmoi's `.chezmoiremove` file. Removing them from the repository does not remove them from the computer. Homebrew apps and VS Code extensions must be uninstalled by hand.
+5. Remove managed files only through a verified ownership and removal procedure. Repair the protections in [T-0096](../../docs/work/active/T-0096-critical-script-faults/ticket.md) before introducing `.chezmoiremove`, `exact_` or `remove_` sources. Removing a source alone does not remove the live file. Homebrew apps and VS Code extensions must be uninstalled by hand.
 6. In its decision record, write `Removed: DATE, because REASON. Data kept until: DATE. Left on disk: PATHS.` Nobody should suggest it again without something new.
 
 The same review covers this repository's own commands, rules and tickets: drop second

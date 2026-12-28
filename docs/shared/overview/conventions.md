@@ -140,6 +140,9 @@ To take the change out of the repository, run `git revert COMMIT` and apply agai
 8. **Each fact in one place.** A value, list or rule is written once, and other code reads it from there. Tests keep their own expected values, so they can catch a wrong one. Code that only looks alike may stay separate.
 9. **Group by what code knows, not by when it runs.** One part sets the order of the steps. Each other part owns one job, with everything needed to know about it. Length alone is no reason to split.
 
-The owner approved 1 to 7 on 2026-12-24, asked for 8 and 9 on 2026-12-28, and can change any of these when it stops helping.
+10. **Reduce responsibilities.** Prefer removing a responsibility, using an existing tool or simplifying an interface before adding an abstraction. Prefer designs that make whole classes of faults impossible and need fewer checks; retain existing protection until the design has demonstrated it is equivalent.
+11. **Change in steps.** Refactor in independently verifiable, reversible steps. Preserve observable behaviour unless the owner approves a change.
+
+The owner approved 1 to 7 on 2026-12-24, asked for 8 to 11 on 2026-12-28, and can change any of these when it stops helping.
 
 The full rules, by task, are in the [rules index](../../../.claude/rules/index.md).

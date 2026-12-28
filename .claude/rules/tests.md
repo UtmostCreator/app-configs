@@ -1,13 +1,12 @@
 ---
 paths:
-  - "tests/bash/**"
-  - "tests/lib/**"
+  - "tests/**"
 ---
 
-# Bash tests
+# Tests
 
 Methods and bug types are in [bug detection](../../docs/reference/bug-detection.md).
-Read its "Naming a test" section before you add a test.
+Read its "Naming a test" section before you add a Bash test.
 
 ## Test necessity and scope
 
@@ -17,25 +16,32 @@ Before adding, changing or removing a test, ask:
 - Which existing test or native check would miss it? Can that check be reused or extended?
 - Could a preference change or internal refactor break it? Check the outcome. Pin exact values, wording or layout only for a documented contract, safety boundary, operational guarantee or explicit owner request.
 
-Reuse equivalent checks. Add only missing coverage. Preserve security, recovery, isolation, data protection and false-success coverage. Never weaken assertions to make a change pass.
+Reuse equivalent checks, including native Nix validation when it detects the same failure. Combine equivalent cases when that retains the distinct failure coverage. Preserve security, recovery, isolation, data protection, false-success and historical critical-defect coverage. Never weaken assertions to make a change pass.
 
 **Sufficient evidence.** In an isolated copy, show the check fail for the intended reason on the old code or with a planted fault, then pass on the fix. A test of a script must also reject stubs that only exit 0 or exit 1. Keep project files and Git state intact.
 
-Remove or consolidate tests with the owner's authorisation. Show the retained check catch each meaningful fault in an isolated copy, or trace the entry points to confirm retired behaviour is gone. For a preference-only assertion, show it rejects only a valid preference change. Record the evidence in the commit.
+**Retiring or moving tests.** Simplify before you delete, and when unsure keep the test. It needs the owner's authorisation, one component at a time.
+
+1. List what the old tests protect: safety boundaries, repaired faults, failure paths, edge cases and behaviour a user or caller sees.
+2. For each, name the check that stays. Plant that fault in an isolated copy and show it caught. An item without a check keeps its test.
+3. A test may also go when its fault can no longer happen, through a Nix assertion, a type or a simpler design: show the attempt being refused.
+4. A redundant, obsolete or cosmetic test, or one tied to the implementation, goes only after step 2 or 3, or after you trace the entry points and show the behaviour is gone. For a preference-only assertion, show it rejects a valid preference change.
+
+Record the list and the evidence in the commit.
 
 Run the checks required by the change and repository rules. Stop when the requested behaviour is verified. Keep optional coverage outside that gate and use the existing test tools.
 
-## Run
+## Bash-specific: run
 
-- Full suite: `mise run test:bash`. Every run is in a box (bubblewrap on Linux, sandbox-exec on macOS): only a scratch folder can be written; your home, services, network and the Nix store in use are out of reach. A test cannot opt out.
+- Full suite: `mise run test:bash`. Run tests only through the approved isolated runner; a test cannot opt out. Its [platform-specific guarantees](../../docs/shared/overview/test-box.md) differ: macOS does not isolate the network or services. If isolation is insufficient for the risk, use a disposable environment or defer the check.
 - Some tests only: `bash ops/run-bats.sh -f '<name regex>'`. Add `tests/bash/<name>.bats` to load only that file: about 1 second instead of 11.
 - One group: `bash ops/run-bats.sh --filter-tags component:update`. The critical scripts: `--filter-tags risk:critical`. With a comma a test needs both tags, `!` leaves a tag out. A group is never the full suite.
 - The Niri trial: `--filter-tags niri-trial`. Its code: `git grep -n "TODO(niri-trial)"`. A new file or block for the trial gets both, so that it can be found and removed.
 - What exists, how long it takes and whether the last complete run passed: `mise run test:overview`. A run of some tests never counts as complete.
 - Calling `bats` directly is refused: there is no box then.
-- In the box `/tmp` is empty and Nix works offline on a store of its own, so a test must not build a package: read the value or `.text` from the evaluation.
+- On Linux the box gives `/tmp` and Nix a scratch store; the macOS isolation limits are in the test-box guide. Do not build a package in a test: read the value or `.text` from evaluation.
 
-## Write
+## Bash-specific: write
 
 - A new file needs `# bats file_tags=component:<name>` on line 2; add `,risk:critical` when the script installs, updates, restores or deletes. `test-hygiene.bats` has the list of names.
 - Give the test its own `HOME` under `$BATS_TEST_TMPDIR`. Put stubs first on `PATH`.
@@ -59,7 +65,7 @@ Run the checks required by the change and repository rules. Stop when the reques
 - Write the expected result out in the test; do not compute it the way the script does. Someone who reads only this test must see why the result is right. `setup` and helpers hold what does not matter to it.
 - Wait for a state, with a limit. Do not wait a fixed time.
 - A test that fails now and then is a bug. Find the cause; do not run it again until it passes.
-- A refactor or speed-up leaves the assertions alone. If one must change, behaviour changed: say so in the commit.
+- A refactor or optimisation preserves observable behaviour and existing fault detection. An equivalent replacement check must demonstrate that it detects the same meaningful failures.
 - A script with an apply mode needs `preflight_bats_guard`. `tests/bash/single-owner.bats` checks this.
 
 ## Keep or remove

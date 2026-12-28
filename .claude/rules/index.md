@@ -23,7 +23,7 @@ every task. `CLAUDE.md` and `AGENTS.md` name them.
 | Open a ticket, or bring in a new tool | [intake.md](intake.md) |
 | Recommend, compare, try or remove a tool | [tools.md](tools.md) |
 | Change a file under `home/`, or who owns it | [home.md](home.md) |
-| Write, run or review Bash tests | [tests.md](tests.md) |
+| Write, run or review tests | [tests.md](tests.md) |
 | Change the Windows setup | [windows.md](windows.md) |
 
 ## Keep the rules in order
@@ -31,7 +31,7 @@ every task. `CLAUDE.md` and `AGENTS.md` name them.
 - A rule file holds what an agent must do. Reasons and long examples live in the document it links to.
 - The `paths:` at the top of a rule decide when it loads. Do not repeat them here.
 - Add a rule only for a mistake that really happened or a decision the owner made. Every rule costs each reader time.
-- If a program can decide it, write a check instead, and prove that it catches a planted mistake. Name the check in one line of the rule file.
+- Reuse an existing automated check when possible. Add a check only for a meaningful gap, and demonstrate that it catches the fault. Name the check in one line of the rule file.
 - When the reason for a rule is gone, or people keep working around it, propose to change or drop it. The owner decides.
 - A rule without `paths:` loads every time. Keep only safety and commit rules there.
 - Add a line here when you add, rename or remove a rule. `tests/bash/rules-index.bats` checks this.

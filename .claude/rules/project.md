@@ -28,9 +28,12 @@ answers and the smallest version, then follow the owner's choice.
   - what it must stop, and how that is checked.
 
   Work out the plan without changing anything, then apply that plan. A second run is safe or is refused. A failed or interrupted run never reports success.
-- **A search or review has an end.** Say what it covers and when it stops. Only a fault from the list above holds up a release. Any other finding is one row in an existing ticket. After a repair, check the repair; do not start a new round.
+- **A search or review has an end.** Say what it covers and when it stops. Optional findings do not extend the agreed scope. Failed, blocked or incomplete required verification prevents declaring a change fully verified or release-ready. Record other findings in an existing ticket. After a repair, check the repair; do not start a new round.
 - **Bash connects tools.** Do not let it keep new state, own files or parse Nix. Do not rewrite it all either.
 - **The test runner is done** once it is isolated, honest about results and repeatable. Change it only for a real failure.
+- **New code or infrastructure.** Identify what it removes or simplifies, whether an existing tool can do the job, the added maintenance and how safety is preserved.
+- **Substantial refactors.** Compare equivalent workloads on identifiable revisions: operational code, test and helper lines, dependencies, verification time and critical-defect detection. Report unstable, incomplete or incomparable measurements separately. Skipping required behaviour or checks is not a reduction.
+- **Testing in every language.** Apply [test necessity and scope](tests.md#test-necessity-and-scope): reuse equivalent checks and preserve safety, recovery and regression coverage.
 - **Slow is not broken.** A missed time limit on a busy computer is `not judged`. Never cut a useful test to meet it.
 - **Tests that pass are not proof of use.** Say what was seen working on a real computer.
 
@@ -44,7 +47,7 @@ update, so do not leave validated build-affecting changes lying in the worktree.
 
 - `nix/**`: modules, packages, `flake.nix`, release locks
 - `home/**`: chezmoi sources, templates, `modify_` scripts
-- `ops/*.sh` scripts used by `sys-update`, bootstrap, or systemd units
+- Operational code, shared libraries, entry points and their dependencies under `ops/`, regardless of language, when they affect what gets built, installed, updated or applied
 - `.lefthook.yml`, `mise.toml`, `.vscode/mcp.json`, and other configs that
   tooling installs or reads
 
@@ -88,9 +91,6 @@ Run every check that applies to the change and is supported by the current host:
 ```bash
 nix flake check ./nix
 
-nix build --no-link \
-  "./nix#homeConfigurations.$(bash ops/detect-host.sh).activationPackage"
-
 mise run test:bash
 
 chezmoi diff
@@ -111,7 +111,7 @@ Apply these commands according to their scope:
 
 Additional requirements:
 
-- Build only activation packages supported by the current host.
+- Build the current host output: macOS uses `./nix#darwinConfigurations.macos.system`; integrated linux-niri uses its applicable `nixosConfigurations` system output. Other hosts use `./nix#homeConfigurations.$(bash ops/detect-host.sh --hm-attr).activationPackage`. The resolver maps NixOS-WSL to `wsl-nixos`.
 - Do not require a NixOS system build on macOS.
 - Do not assume Nix checks are inapplicable on macOS: run them when the
   affected outputs and tools support Darwin.

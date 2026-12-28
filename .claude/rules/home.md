@@ -20,7 +20,7 @@ The live file arrives on stdin and the script prints the new one. They do not al
 
 | Target | Same key in repo and live file | Live file cannot be parsed | Test |
 | --- | --- | --- | --- |
-| Claude settings | Repo wins; lists are replaced | Replaced by the repo version | `tests/bash/claude-settings-modify.bats` |
+| Claude settings | Repo wins; lists are replaced | Left unchanged, with a warning; empty input is initialised | `tests/bash/claude-settings-modify.bats` |
 | VS Code settings | Repo wins | Left unchanged, with a warning | `tests/bash/vscode-settings-modify.bats` |
 | VS Code MCP servers | Live server is kept | Left unchanged, with a warning | `tests/bash/vscode-mcp-qmd-modify.bats` |
 

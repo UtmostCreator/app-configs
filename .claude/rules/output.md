@@ -77,7 +77,7 @@ A good message answers two questions: what went wrong, and how do I fix it? [G]
 | No double negatives or exceptions to exceptions | `cannot run without --apply unless not a preview` | `add --apply to make the change` | G |
 | Short and active, but never cryptic | `Unsupported.` | `macOS does not support sys-setup timers` | G |
 | One word for one thing in every message | `folder`, then `directory` | `folder` both times | G |
-| Words this reader knows. Rewrite a raw tool error; keep the original in the log | `EACCES: open` | `cannot read <path>: permission denied` | G, C |
+| Words this reader knows. Rewrite a raw tool error; preserve the original diagnostic where useful, after removing secrets and private data | `EACCES: open` | `cannot read <path>: permission denied` | G, C |
 | Group repeated errors under one line | 12 similar lines | `FAIL  12 files are not formatted` and the command | C |
 
 No "sorry", "please" or jokes [G]. Never fail silently [G]. Put a risk
@@ -99,7 +99,7 @@ rule, is in [rules for writing command output](../../docs/reference/output-writi
 - A question names the action, the exact items and what is lost for good. Not `Continue?`, but `Delete 4 versions (12 to 15) for good? [y/N]`.
 - Everything needed to answer comes before the question. Ask when the plan is known, once. No answer can mean two things.
 - Before applying, check that the target and the plan are still the ones that were approved. If not, stop.
-- `--yes` answers the question. It never skips a check, a limit or a conflict.
+- `--yes` answers the question. It never skips a check, a limit or a conflict. General confirmation does not authorise replacing user-owned or locally modified files: each conflicting path needs explicit authorisation under [ADR-0074](../../docs/architecture/decisions/0074-command-names-and-safe-defaults.md). A backup is not permission to overwrite.
 - Say whether this is a preview, and which computer or profile it is for.
 - Stop when a defined limit is passed, or when a number needed for safety is unknown.
 

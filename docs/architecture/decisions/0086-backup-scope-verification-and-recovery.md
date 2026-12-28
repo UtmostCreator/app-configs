@@ -92,7 +92,7 @@ Put these in `.kopiaignore` at the top of each source. The [backup list guide](.
 | Ignore | Why | Check first |
 | --- | --- | --- |
 | `node_modules/`, `.venv/` | Restored from a lock file | The lock file is saved |
-| `.gradle/`, `.cache/`, `__pycache__/`, Trash | Caches and rubbish | - |
+| `.gradle/`, `.cache/`, `__pycache__/`, Trash | Caches and rubbish | In your home folder, name the parts of `.gradle`: `gradle.properties` can hold your own settings |
 | `vendor/`, `target/`, `dist/`, `build/`, `result` | Dependencies or build output | Name the path, never the bare name: many `vendor/` and `build/` folders hold files that Git tracks |
 | Browser caches, not browser profiles | The profile holds bookmarks and settings | - |
 

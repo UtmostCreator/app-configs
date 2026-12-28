@@ -62,6 +62,35 @@ __pycache__
 .turbo
 ```
 
+**For your home folder, do not use the bare `.gradle` line.** It also leaves out
+`~/.gradle/gradle.properties` and `init.gradle`, which can hold your own settings,
+and a `!` line does not bring them back. Name the parts instead:
+
+```gitignore
+/.cache
+/.gradle/caches
+/.gradle/daemon
+/.gradle/wrapper/dists
+/.gradle/kotlin-profile
+/.gradle/native
+/.gradle/.tmp
+/.npm/_cacache
+/.npm/_npx
+/.npm/_logs
+/.bun/install/cache
+/go/pkg/mod
+/.cargo/registry
+/.local/share/pnpm/store
+/.local/share/Trash
+/.android/avd
+/.android/cache
+/Android/Sdk
+```
+
+- `/.android/avd` holds the Android emulators, with everything inside them. Leave it in the list only when you can set them up again. Keep `~/.android/debug.keystore`: it signs your test builds.
+- Look in `~/.cache` first. Scripts and people sometimes leave real work there.
+- Installer images (`.iso`) that this repository builds can stay out too.
+
 For `~/.config` only, browsers and desktop apps make these again:
 
 ```gitignore
@@ -88,6 +117,23 @@ Do not reuse these lists for a backup:
 - **`.gitignore`:** what Git ignores often exists only here.
 - **Lists made for searching or bundling code,** such as RestSift's: they skip `vendor`, `dist`, `logs` and `tmp`.
 
+### Free the space as well
+
+Most of these can also be deleted at any time. The next build or download is
+slower once, and needs the network. Close running builds first.
+
+| Cache | Command |
+| --- | --- |
+| Go builds | `go clean -cache` |
+| npm downloads | `npm cache clean --force` |
+| `uv` and pnpm, unused entries only | `uv cache prune`, `pnpm store prune` |
+| Gradle builds | `gradle --stop`, then delete the files in `~/.gradle/caches/build-cache-1` |
+| Nix files that no version uses | `nix-collect-garbage` |
+
+- **Never add `-d` to `nix-collect-garbage`.** It deletes the versions you can go back to. See [ADR-0063](../architecture/decisions/0063-nixos-recovery-retention.md).
+- `uv cache clean` can free much less than the size of its folder: `uv` can share those files with your project environments.
+- `sys-cleanup --dry-run` shows the largest caches and deletes nothing.
+
 ## 3. Know how Kopia reads the list
 
 Put the list in a file named `.kopiaignore` at the top of the folder you back up.
@@ -99,6 +145,7 @@ Tested with Kopia 0.23.1 on Linux and made-up files, on 2026-12-28:
 | `/build` | Left out only at the top; `a/build` is saved |
 | `.kopiaignore` is a link to a file | Works |
 | That link points nowhere | The backup stops with an error |
+| `.gradle`, then `!/.gradle/gradle.properties` | The file is still left out |
 | `!name` in the file, when a Kopia policy leaves `name` out | `name` is saved again |
 | A folder with a valid `CACHEDIR.TAG` | Left out by default, without being on your list |
 | A `CACHEDIR.TAG` with other text in it | Saved |

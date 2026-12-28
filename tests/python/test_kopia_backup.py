@@ -473,3 +473,19 @@ def test_a_kopiaignore_file_counts_and_a_contradicting_plan_stops(box: Box) -> N
     box.plan.write_text(PLAN + 'exclude:\n  - { path: "~/a" }\n')
     code, output = box.run()
     assert code == 2 and "both selects" in output, output
+
+
+def test_an_older_run_can_be_listed_and_restored(box: Box) -> None:
+    (box.home / "a/kept.txt").write_text("before")
+    assert box.run()[0] == 0
+    (box.home / "a/kept.txt").unlink()
+    assert box.run()[0] == 0
+    copy = box.repository()
+    code, output = box.run("runs", copy)
+    lines = [line for line in output.splitlines() if "complete" in line]
+    assert code == 0 and len(lines) == 2, output
+    target = box.root / "old"
+    code, output = box.run("restore-test", "--run", lines[0].split()[0], str(target), copy)
+    assert code == 0 and [f.read_text() for f in target.rglob("kept.txt")] == ["before"], output
+    code, output = box.run("restore-test", "--run", "no-such-run", str(box.root / "none"), copy)
+    assert code == 2 and not (box.root / "none").exists(), output

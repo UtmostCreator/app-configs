@@ -18,6 +18,7 @@ Settings: ~/.config/kopia-backup.env (or KOPIA_BACKUP_SETTINGS), NAME=value line
 Exit codes: 0 success, 1 failure, 2 precondition failed, 64 invalid usage, 130 interrupted.
 """
 
+import argparse
 import fcntl
 import json
 import os
@@ -51,7 +52,7 @@ from kopia_common import (  # noqa: E402
 )
 from kopia_exclusions import check_exclusions
 from kopia_exports import export_all  # noqa: E402
-from kopia_runs import RECORD, check_run, connected, latest_run, new_run_id, restore_latest, write_record  # noqa: E402
+from kopia_runs import RECORD, check_run, chosen_run, connected, list_runs, new_run_id, restore_latest, write_record  # noqa: E402
 
 KEEP_ALL = 100000
 
@@ -315,7 +316,7 @@ def cmd_verify(folder: str | None) -> bool:
                 file=sys.stderr,
             )
             return False
-        record, missing = latest_run(kopia)
+        record, missing = chosen_run(kopia)
         if not check_run(record, missing):
             print("Repository contents passed, but the latest run is not complete here.", file=sys.stderr)
             return False
@@ -328,25 +329,38 @@ def cmd_verify(folder: str | None) -> bool:
     return True
 
 
-def cmd_restore_test(target: str, folder: str | None, *, allow_incomplete: bool) -> bool:
+def cmd_restore_test(target: str, folder: str | None, *, allow_incomplete: bool, run: str | None) -> bool:
     repository = repository_folder(folder)
     with connected(repository) as kopia:
-        return restore_latest(kopia, target, repository, allow_incomplete=allow_incomplete)
+        return restore_latest(kopia, target, repository, allow_incomplete=allow_incomplete, run=run)
+
+
+def cmd_runs(folder: str | None) -> bool:
+    with connected(repository_folder(folder)) as kopia:
+        list_runs(kopia)
+    return True
+
+
+def parser() -> argparse.ArgumentParser:
+    """argparse refuses a misspelt option, which must never be taken for a folder name."""
+    top = argparse.ArgumentParser(prog="ops/kopia/kopia-backup.py", allow_abbrev=False)
+    commands = top.add_subparsers(dest="command", required=True)
+    for name in ("list", "git", "run", "runs", "verify", "restore-test"):
+        command = commands.add_parser(name, allow_abbrev=False)
+        if name == "restore-test":
+            command.add_argument("--run", metavar="ID", help="an older run, from 'runs'")
+            command.add_argument("--allow-incomplete", action="store_true")
+            command.add_argument("target", metavar="FOLDER")
+        if name in ("runs", "verify", "restore-test"):
+            command.add_argument("folder", metavar="DIR", nargs="?")
+    return top
 
 
 def main(arguments: list[str]) -> int:
-    commands = {"list": cmd_list, "git": cmd_git, "run": cmd_run}
-    command = arguments[0] if arguments else ""
-    allow_incomplete = command == "restore-test" and "--allow-incomplete" in arguments
-    if allow_incomplete:
-        arguments = [argument for argument in arguments if argument != "--allow-incomplete"]
-    fewest, most = {"verify": (1, 2), "restore-test": (2, 3)}.get(command, (1, 1))
-    if command not in (*commands, "verify", "restore-test") or not fewest <= len(arguments) <= most:
-        print(
-            "Usage: ops/kopia/kopia-backup.py list | git | run | verify [DIR] | restore-test [--allow-incomplete] FOLDER [DIR]",
-            file=sys.stderr,
-        )
-        return 0 if command in ("-h", "--help") else 64
+    try:
+        options = parser().parse_args(arguments)
+    except SystemExit as end:  # --help ends with 0, a wrong call with 2, which here means "stopped"
+        return 64 if end.code else 0
     os.umask(0o077)
     load_settings()
     os.environ.pop("KOPIA_CACHE_DIRECTORY", None)  # with a zero cache size this crashes Kopia 0.23.1
@@ -354,19 +368,19 @@ def main(arguments: list[str]) -> int:
     if os.geteuid() == 0 and not os.environ.get("ALLOW_ROOT"):
         print("Run without sudo. Only the system-file export requires elevated privileges.", file=sys.stderr)
         return 64
-    if command == "run":
-        STATE.mkdir(parents=True, exist_ok=True)
-    if command == "verify":
-        return 0 if cmd_verify(arguments[1] if len(arguments) > 1 else None) else 1
-    if command == "restore-test":
-        return (
-            0
-            if cmd_restore_test(
-                arguments[1], arguments[2] if len(arguments) > 2 else None, allow_incomplete=allow_incomplete
-            )
-            else 1
+    if options.command == "runs":
+        return 0 if cmd_runs(options.folder) else 1
+    if options.command == "verify":
+        return 0 if cmd_verify(options.folder) else 1
+    if options.command == "restore-test":
+        passed = cmd_restore_test(
+            options.target, options.folder, allow_incomplete=options.allow_incomplete, run=options.run
         )
-    return 0 if commands[command](Plan()) else 1
+        return 0 if passed else 1
+    if options.command == "run":
+        STATE.mkdir(parents=True, exist_ok=True)
+    commands = {"list": cmd_list, "git": cmd_git, "run": cmd_run}
+    return 0 if commands[options.command](Plan()) else 1
 
 
 if __name__ == "__main__":

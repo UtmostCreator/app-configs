@@ -75,33 +75,64 @@ def connected(repository: str) -> Generator[Kopia]:
         yield Kopia(command, env)
 
 
-def latest_run(kopia: Kopia) -> tuple[dict[str, Any], list[str]]:
-    """The newest run's record, and the paths whose snapshots are not in this repository."""
+Tagged = list[tuple[dict[str, str], dict[str, Any]]]
+
+
+def tagged_snapshots(kopia: Kopia) -> tuple[Tagged, list[str]]:
+    """Every snapshot with its tags, and the runs they belong to, oldest first."""
     text = output(*kopia.command, "snapshot", "list", "--all", "--json", env=kopia.env)
     if text is None:
         stop("Could not list the snapshots.")
     items: list[dict[str, Any]] = json.loads(text or "[]")
     tagged = [(cast("dict[str, str]", item.get("tags") or {}), item) for item in items]
-    runs = [tags["tag:run"] for tags, _ in tagged if "tag:run" in tags]
+    runs = sorted({tags["tag:run"] for tags, _ in tagged if "tag:run" in tags})
     if not runs:
         stop("No backup run found in this repository.")
-    newest = max(runs)
-    records = [i for tags, i in tagged if tags.get("tag:run") == newest and tags.get("tag:kind") == "record"]
+    return tagged, runs
+
+
+def read_run(kopia: Kopia, tagged: Tagged, run: str) -> tuple[dict[str, Any], list[str]] | None:
+    """A run's record and the paths whose snapshots are not here. None: the run did not finish."""
+    records = [i for tags, i in tagged if tags.get("tag:run") == run and tags.get("tag:kind") == "record"]
     if not records:
-        stop(f"The newest run {newest} did not finish: it has no run record.")
+        return None
     shown = output(*kopia.command, "show", f"{records[-1]['rootEntry']['obj']}/run.json", env=kopia.env)
     if not shown:
-        stop(f"Could not read the record of run {newest}.")
+        stop(f"Could not read the record of run {run}.")
     record: dict[str, Any] = json.loads(shown)
     # The ID, the root object and the path must all belong to one snapshot of this run.
     present: set[tuple[str, str, str]] = set()
     for tags, item in tagged:
-        if tags.get("tag:run") == newest:
+        if tags.get("tag:run") == run:
             root = cast("dict[str, str]", item.get("rootEntry") or {})
             source = cast("dict[str, str]", item.get("source") or {})
             present.add((str(item.get("id")), str(root.get("obj")), str(source.get("path"))))
     stored = {entry["path"] for entry in record["snapshots"] if (entry["id"], entry["obj"], entry["path"]) in present}
     return record, [path for path in record["sources"] if path not in stored]
+
+
+def chosen_run(kopia: Kopia, wanted: str | None = None) -> tuple[dict[str, Any], list[str]]:
+    """The wanted run, or the newest one. A newest run that did not finish is never skipped."""
+    tagged, runs = tagged_snapshots(kopia)
+    if wanted is not None and wanted not in runs:  # an empty ID is not "the newest"
+        stop(f"No run {wanted} in this repository. 'runs' lists them.")
+    run = runs[-1] if wanted is None else wanted
+    found = read_run(kopia, tagged, run)
+    if not found:
+        stop(f"Run {run} did not finish: it has no run record.")
+    return found
+
+
+def list_runs(kopia: Kopia) -> None:
+    tagged, runs = tagged_snapshots(kopia)
+    for run in runs:
+        found = read_run(kopia, tagged, run)
+        if not found:
+            print(f"{run}  unfinished")
+            continue
+        record, missing = found
+        state = "complete" if record["status"] == "complete" and not missing else "incomplete"
+        print(f"{run}  {state}  {len(record['sources']) - len(missing)} of {len(record['sources'])} paths")
 
 
 def check_run(record: dict[str, Any], missing: list[str]) -> bool:
@@ -160,8 +191,10 @@ def new_folder(wanted: str, sources: list[str]) -> Path:
     return target
 
 
-def restore_latest(kopia: Kopia, wanted: str, repository: str, *, allow_incomplete: bool) -> bool:
-    record, missing = latest_run(kopia)
+def restore_latest(
+    kopia: Kopia, wanted: str, repository: str, *, allow_incomplete: bool, run: str | None = None
+) -> bool:
+    record, missing = chosen_run(kopia, run)
     complete = check_run(record, missing)
     if not complete and not allow_incomplete:
         print(

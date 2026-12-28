@@ -329,6 +329,13 @@ Inside this repository, `mise run backup:list`, `backup:run`, `backup:verify` an
 `restore-test` writes nothing when the latest run is incomplete. To recover what that run does hold,
 add `--allow-incomplete`; it names what is missing and still ends as failed.
 
+To get back something deleted earlier, do not take the newest run. List the runs and name one:
+
+```bash
+python3 ops/kopia/kopia-backup.py runs
+python3 ops/kopia/kopia-backup.py restore-test --run RUN_ID ~/Scratch/restore-old
+```
+
 Know its limits:
 
 - Each run records what it took inside the repository itself. To restore on another computer you

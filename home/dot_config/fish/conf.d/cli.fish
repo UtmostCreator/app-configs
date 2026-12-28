@@ -107,7 +107,9 @@ function nreset --description 'rm .nuxt .next, then npm ci (replaces node_module
             # A folder that Git tracks is no build output.
             set -l tracked (git ls-files -- $d 2>/dev/null)
             # Outside a repository Git fails too, and then nothing is tracked.
-            if test $status -ne 0; and test -e $top/.git
+            if test $status -ne 0; and begin
+                test -e $top/.git; or set -q GIT_DIR
+            end
                 echo "FAIL  nreset  Git cannot say whether it tracks files in $d" >&2
                 echo "      required: repair the repository (see: git status), then run nreset again" >&2
                 echo "Nothing was deleted." >&2

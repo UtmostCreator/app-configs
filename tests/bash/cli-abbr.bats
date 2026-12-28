@@ -136,6 +136,15 @@ npm ci" ]
     [ -d "$P/.next" ]
 }
 
+@test "nreset deletes nothing when GIT_DIR points where Git cannot read" {
+    nreset_proj
+    export GIT_DIR="$BATS_TEST_TMPDIR/no-repository"
+    nreset_run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Nothing was deleted."* ]]
+    [ -d "$P/.next" ]
+}
+
 @test "nreset without a lock file fails and deletes nothing" {
     nreset_proj; rm "$P/package-lock.json"
     nreset_run

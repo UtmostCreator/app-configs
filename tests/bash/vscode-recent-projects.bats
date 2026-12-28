@@ -122,6 +122,7 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     [ ! -s "$LIST_COUNT" ]
 }
 
+# bats test_tags=gnome
 @test "the selection is opened with code, quietly" {
     export SELECTED="/work/my projects/app-configs"
     run bash "$SCRIPT"
@@ -130,6 +131,7 @@ sleeps() { grep -c '^sleep ' "$CALLS" || true; }
     grep -qx 'code /work/my projects/app-configs' "$CALLS"
 }
 
+# bats test_tags=gnome
 @test "a failed code exits 1 with its output and focuses nothing" {
     export CODE_FAIL=1
     run bash "$SCRIPT"
@@ -432,6 +434,7 @@ niri|msg|action|spawn|--|code|/work/app-configs' ]
     [ "$output" = 0 ]
 }
 
+# bats test_tags=gnome
 @test "GNOME: code is still run by the helper, and its failure still exits 1" {
     export CODE_FAIL=1
     WINDOW_BACKEND=gnome run bash "$SCRIPT"

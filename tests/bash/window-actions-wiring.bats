@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# bats file_tags=component:desktop
+# bats file_tags=component:desktop,gnome
 # Wiring of the window-action helpers on the Linux desktop (T-0031).
 #
 # Sources: nix/modules/home/gnome-keybindings.nix (custom keybindings)

@@ -58,6 +58,7 @@ hm_value() {
     [ "$status" -eq 0 ]
 }
 
+# bats test_tags=gnome
 @test "gnome: grand-theft-focus is neither enabled nor installed" {
     local key
     for key in gtfNotEnabled gtfNotInstalled; do

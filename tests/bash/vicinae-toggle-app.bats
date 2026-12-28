@@ -37,6 +37,7 @@ EOF
 
 # GNOME's List order comes from the extension and has no recency guarantee, so
 # the focus tracker's state file stays the source of "last used" there (T-0031).
+# bats test_tags=gnome
 @test "F1 returns to the most recently used browser window" {
     echo 21 >"$XDG_RUNTIME_DIR/vicinae-toggle-app/brave-browser"
     run bash "$SCRIPT" brave-browser
@@ -45,6 +46,7 @@ EOF
     [ "$(wc -l <"$CALLS")" -eq 1 ]
 }
 
+# bats test_tags=gnome
 @test "a closed remembered browser window falls back to an existing one" {
     echo 999 >"$XDG_RUNTIME_DIR/vicinae-toggle-app/brave-browser"
     run bash "$SCRIPT" brave-browser
@@ -52,6 +54,7 @@ EOF
     [[ "$(cat "$CALLS")" = *".Activate 20" ]]
 }
 
+# bats test_tags=gnome
 @test "unavailable D-Bus never launches a duplicate" {
     export BUS_FAIL=1
     run bash "$SCRIPT" brave-browser
@@ -79,6 +82,7 @@ EOF
     [ "$(wc -l <"$CALLS")" -eq 1 ]
 }
 
+# bats test_tags=gnome
 @test "focus tracker remembers the focused window despite escaped titles" {
     jq '.[2].has_focus = true' "$WINDOWS" >"$WINDOWS.tmp"
     mv "$WINDOWS.tmp" "$WINDOWS"
@@ -92,6 +96,7 @@ EOF
     [ "$(cat "$XDG_RUNTIME_DIR/vicinae-toggle-app/brave-browser")" = 21 ]
 }
 
+# bats test_tags=gnome
 @test "focus tracker and toggle use the same file name, also for an unusual window class" {
     printf '#!/usr/bin/env bash\nkill -TERM "$PPID"\n' >"$BATS_TEST_TMPDIR/bin/sleep"; chmod +x "$BATS_TEST_TMPDIR/bin/sleep"
     local class dir="$XDG_RUNTIME_DIR/vicinae-toggle-app" tracked
@@ -157,6 +162,7 @@ EOF
     [ ! -e "$XDG_RUNTIME_DIR/vicinae-toggle-app/org.keepassxc.keepassxc" ]
 }
 
+# bats test_tags=gnome
 @test "an explicit wm_class with no window launches by app id" {
     jq -n '[{id: 30, wm_class: "org.keepassxc.KeePassXC", title: "decoy", has_focus: false}]' >"$WINDOWS"
     run bash "$SCRIPT" org.keepassxc.KeePassXC keepassxc
@@ -164,6 +170,7 @@ EOF
     [ "$(cat "$CALLS")" = "launch app launch org.keepassxc.KeePassXC" ]
 }
 
+# bats test_tags=gnome
 @test "a failed Vicinae launch falls back to the ghostty or brave executable" {
     echo '[]' >"$WINDOWS"
     stub_failed_launch
@@ -177,6 +184,7 @@ ghostty --gtk-single-instance=true" ]
     [[ "$(cat "$CALLS")" = *$'\n'"brave "* ]]
 }
 
+# bats test_tags=gnome
 @test "a failed Vicinae launch of any other app exits 1 with no fallback" {
     echo '[]' >"$WINDOWS"
     stub_failed_launch
@@ -185,6 +193,7 @@ ghostty --gtk-single-instance=true" ]
     [ "$(cat "$CALLS")" = "launch app launch obsidian" ]
 }
 
+# bats test_tags=gnome
 @test "focus tracker writes nothing and keeps polling when D-Bus is unavailable or nothing has focus" {
     stub_tracker_sleep
     local fail
@@ -201,6 +210,7 @@ ghostty --gtk-single-instance=true" ]
 # Only a backend that starts applications itself (niri) uses the command. GNOME
 # keeps launching through Vicinae.
 
+# bats test_tags=gnome
 @test "GNOME: a command after -- is ignored and the app starts through Vicinae" {
     echo '[]' >"$WINDOWS"
     printf '#!/usr/bin/env bash\necho "brave $*" >>"$CALLS"\n' >"$BATS_TEST_TMPDIR/bin/brave"
@@ -210,6 +220,7 @@ ghostty --gtk-single-instance=true" ]
     [ "$(cat "$CALLS")" = "launch app launch brave-browser" ]
 }
 
+# bats test_tags=gnome
 @test "GNOME: -- is not taken for the wm_class, and a wm_class before it still counts" {
     run bash "$SCRIPT" brave-browser -- brave
     [ "$status" -eq 0 ]
@@ -222,6 +233,7 @@ ghostty --gtk-single-instance=true" ]
     [[ "$(cat "$CALLS")" = *".Activate 31" ]]
 }
 
+# bats test_tags=gnome
 @test "-- with no command is a usage error before any call" {
     run bash "$SCRIPT" brave-browser --
     [ "$status" -eq 2 ]
@@ -229,6 +241,7 @@ ghostty --gtk-single-instance=true" ]
     [ ! -s "$CALLS" ]
 }
 
+# bats test_tags=gnome
 @test "GNOME: a second press still minimises and never asks for the previous window" {
     jq '.[0].has_focus = true' "$WINDOWS" >"$WINDOWS.tmp"
     mv "$WINDOWS.tmp" "$WINDOWS"

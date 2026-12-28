@@ -66,6 +66,7 @@ inactive() {
     [[ "$first" == include*outputs.local.kdl* ]]
 }
 
+# bats test_tags=gnome
 @test "legacy GNOME pilot: the example KDL leaves its bar and locker inactive" {
     [ -f "$KDL" ]
     inactive 'spawn-at-startup "waybar"'
@@ -94,6 +95,7 @@ render() {
         --source "$BATS_TEST_TMPDIR/source" --override-data "$data" <"$IGNORE"
 }
 
+# bats test_tags=gnome
 @test "chezmoi: deploy the legacy KDL only on the standalone Linux desktop" {
     run render linux linux-desktop true
     [ "$status" -eq 0 ]

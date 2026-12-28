@@ -61,6 +61,7 @@ list_argv='busctl|--user|--json=short|call|org.gnome.Shell|/org/gnome/Shell/Exte
 focused_argv='busctl|--user|--json=short|call|org.gnome.Shell|/org/gnome/Shell/Extensions/Windows|org.gnome.Shell.Extensions.Windows|GetFocusedWindowSync'
 gdbus_prefix='gdbus|call|--session|--dest|org.gnome.Shell|--object-path|/org/gnome/Shell/Extensions/Windows|--method|org.gnome.Shell.Extensions.Windows'
 
+# bats test_tags=gnome
 @test "wb_list: prints the window array, compact, from the List call" {
     dbus_string '[{"id": 10, "wm_class": "code", "title": "it'\''s \"x\"", "has_focus": true}]'
     wb wb_list
@@ -70,6 +71,7 @@ gdbus_prefix='gdbus|call|--session|--dest|org.gnome.Shell|--object-path|/org/gno
 jq|-ce|.data[0] | fromjson | select(type == \"array\")" ]
 }
 
+# bats test_tags=gnome
 @test "wb_list: a failed List call returns 1, prints nothing, and skips jq" {
     dbus_string '[]'
     BUS_FAIL=1 wb wb_list
@@ -78,6 +80,7 @@ jq|-ce|.data[0] | fromjson | select(type == \"array\")" ]
     [ "$(cat "$CALLS")" = "$list_argv" ]
 }
 
+# bats test_tags=gnome
 @test "wb_list: a payload that is not a window array returns 2 and prints nothing" {
     dbus_string '{"id": 10}'
     wb wb_list
@@ -90,6 +93,7 @@ jq|-ce|.data[0] | fromjson | select(type == \"array\")" ]
     [ -z "$output" ]
 }
 
+# bats test_tags=gnome
 @test "wb_focused: prints the focused window object from GetFocusedWindowSync" {
     dbus_string '{"id": 7, "x": 1, "y": 2, "width": 3, "height": 4}'
     wb wb_focused
@@ -99,6 +103,7 @@ jq|-ce|.data[0] | fromjson | select(type == \"array\")" ]
 jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
 }
 
+# bats test_tags=gnome
 @test "wb_focused: a failed call or a non-object payload fails and prints nothing" {
     dbus_string '{"id": 7}'
     BUS_FAIL=1 wb wb_focused
@@ -111,6 +116,7 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
     [ -z "$output" ]
 }
 
+# bats test_tags=gnome
 @test "wb_outputs: prints the Mutter DisplayConfig state as busctl returns it" {
     printf '{"type":"ua","data":[1,[],[],{}]}\n' >"$PAYLOAD"
     wb wb_outputs
@@ -119,6 +125,7 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
     [ "$(cat "$CALLS")" = 'busctl|--user|--json=short|call|org.gnome.Mutter.DisplayConfig|/org/gnome/Mutter/DisplayConfig|org.gnome.Mutter.DisplayConfig|GetCurrentState' ]
 }
 
+# bats test_tags=gnome
 @test "wb_outputs: a failed call fails and prints nothing" {
     : >"$PAYLOAD"
     BUS_FAIL=1 wb wb_outputs
@@ -126,24 +133,28 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
     [ -z "$output" ]
 }
 
+# bats test_tags=gnome
 @test "wb_focus: calls Activate with the window id" {
     wb wb_focus 42
     [ "$status" -eq 0 ]
     [ "$(cat "$CALLS")" = "$gdbus_prefix.Activate|42" ]
 }
 
+# bats test_tags=gnome
 @test "wb_hide: calls Minimize with the window id" {
     wb wb_hide 42
     [ "$status" -eq 0 ]
     [ "$(cat "$CALLS")" = "$gdbus_prefix.Minimize|42" ]
 }
 
+# bats test_tags=gnome
 @test "wb_move_resize: calls MoveResize with id, x, y, width, height" {
     wb wb_move_resize 42 430 32 2580 1408
     [ "$status" -eq 0 ]
     [ "$(cat "$CALLS")" = "$gdbus_prefix.MoveResize|42|430|32|2580|1408" ]
 }
 
+# bats test_tags=gnome
 @test "window actions pass the gdbus exit status through" {
     for fn in wb_focus wb_hide wb_move_resize; do
         echo "fn: $fn"
@@ -152,6 +163,7 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
     done
 }
 
+# bats test_tags=gnome
 @test "WB_BUSCTL, WB_JQ and WB_GDBUS name the tools, bypassing PATH" {
     alt="$BATS_TEST_TMPDIR/alt"
     mkdir -p "$alt"
@@ -195,6 +207,7 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
     [[ "$output" = usage:* ]]
 }
 
+# bats test_tags=gnome
 @test "sourcing the library twice, or after its backend, is harmless" {
     dbus_string '[]'
     run bash -c '. "$1/window-backend-gnome.sh"; . "$1/window-backend.sh"; . "$1/window-backend.sh"; wb_list' wb "$SCRIPTS"
@@ -202,6 +215,7 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
     [ "$output" = '[]' ]
 }
 
+# bats test_tags=gnome
 @test "the library has no side effects on shell options or PATH" {
     run bash -c 'before="$-:$PATH"; . "$1" || exit 3; [ "$before" = "$-:$PATH" ]' wb "$LIB"
     [ "$status" -eq 0 ]
@@ -209,6 +223,7 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
 
 # Niri implements wb_launch. On GNOME the toggle helper tries Vicinae and the
 # recent-projects helper runs code directly.
+# bats test_tags=gnome
 @test "wb_launch: unsupported on GNOME, fails without calling anything" {
     wb wb_supports launch
     [ "$status" -ne 0 ]
@@ -219,6 +234,7 @@ jq|-ce|.data[0] | fromjson | select(type == \"object\")" ]
 
 # GNOME hides the focused window on a second press; going back to the previous
 # window is what a backend without hide offers instead.
+# bats test_tags=gnome
 @test "wb_focus_previous: unsupported on GNOME, fails without calling anything" {
     wb wb_supports focus_previous
     [ "$status" -ne 0 ]

@@ -40,6 +40,7 @@ Run the checks required by the change and repository rules. Stop when the reques
 - Full suite: `mise run test:bash`. Run tests only through the approved isolated runner; a test cannot opt out. Its [platform-specific guarantees](../../docs/shared/overview/test-box.md) differ: macOS does not isolate the network or services. If isolation is insufficient for the risk, use a disposable environment or defer the check.
 - Some tests only: `bash ops/run-bats.sh -f '<name regex>'`. Add `tests/bash/<name>.bats` to load only that file: about 1 second instead of 11.
 - One group: `bash ops/run-bats.sh --filter-tags component:update`. The critical scripts: `--filter-tags risk:critical`. With a comma a test needs both tags, `!` leaves a tag out. A group is never the full suite.
+- GNOME only, to delete with GNOME: `--filter-tags gnome`; never tag behaviour that Niri also needs.
 - The Niri trial: `--filter-tags niri-trial`. Its code: `git grep -n "TODO(niri-trial)"`. A new file or block for the trial gets both, so that it can be found and removed.
 - What exists, how long it takes and whether the last complete run passed: `mise run test:overview`. A run of some tests never counts as complete.
 - Calling `bats` directly is refused: there is no box then.

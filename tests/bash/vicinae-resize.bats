@@ -95,6 +95,7 @@ display_state() {
 resize() { run bash "$SCRIPT" "$@"; }
 moved() { cat "$CALLS"; }
 
+# bats test_tags=gnome
 @test "regression: a resolution change is followed, stale xrandr is ignored" {
     display_state 1 "DP-1:1920:1080:0:0:1:0:true"
     window 100 100 800 600
@@ -102,6 +103,7 @@ moved() { cat "$CALLS"; }
     [ "$(moved)" = "MoveResize 42 240 32 1440 1048" ]
 }
 
+# bats test_tags=gnome
 @test "fractional scale in logical layout: sizes use logical pixels" {
     # 2560x1600 at 133% is a 1920x1200 logical monitor.
     display_state 1 "DP-1:0:0:0:0:1:0:false" "eDP-2:2560:1600:0:0:1.3333333730697632:0:true"
@@ -110,6 +112,7 @@ moved() { cat "$CALLS"; }
     [ "$(moved)" = "MoveResize 42 240 32 1440 1168" ]
 }
 
+# bats test_tags=gnome
 @test "physical layout mode: sizes and the panel margin are in device pixels" {
     display_state 2 "eDP-2:2560:1600:0:0:2:0:true"
     window 100 100 800 600
@@ -117,6 +120,7 @@ moved() { cat "$CALLS"; }
     [ "$(moved)" = "MoveResize 42 640 448 1280 768" ]
 }
 
+# bats test_tags=gnome
 @test "two monitors: the window is sized for the monitor it is on" {
     display_state 1 "eDP-2:2560:1600:0:0:1.3333333730697632:0:true" "DP-1:3440:1440:1920:0:1:0:false"
     window 2500 200 1000 700
@@ -125,6 +129,7 @@ moved() { cat "$CALLS"; }
     [ "$(moved)" = "MoveResize 42 2350 0 2580 1440" ]
 }
 
+# bats test_tags=gnome
 @test "two monitors: a window on the primary still gets the panel margin" {
     display_state 1 "eDP-2:2560:1600:0:0:1.3333333730697632:0:true" "DP-1:3440:1440:1920:0:1:0:false"
     window 100 100 800 600
@@ -132,6 +137,7 @@ moved() { cat "$CALLS"; }
     [ "$(moved)" = "MoveResize 42 240 32 1440 1168" ]
 }
 
+# bats test_tags=gnome
 @test "rotated monitor: width and height swap" {
     display_state 1 "DP-1:3440:1440:0:0:1:1:true"
     window 100 100 800 600
@@ -139,6 +145,7 @@ moved() { cat "$CALLS"; }
     [ "$(moved)" = "MoveResize 42 0 884 1440 1704" ]
 }
 
+# bats test_tags=gnome
 @test "window centered off every monitor falls back to the primary" {
     display_state 1 "DP-1:1920:1080:0:0:1:0:true"
     window 5000 5000 400 300
@@ -146,6 +153,7 @@ moved() { cat "$CALLS"; }
     [ "$(moved)" = "MoveResize 42 240 32 1440 1048" ]
 }
 
+# bats test_tags=gnome
 @test "top margin can be overridden" {
     display_state 1 "DP-1:1920:1080:0:0:1:0:true"
     window 100 100 800 600
@@ -153,6 +161,7 @@ moved() { cat "$CALLS"; }
     [ "$(moved)" = "MoveResize 42 480 270 960 540" ]
 }
 
+# bats test_tags=gnome
 @test "window D-Bus service missing: exits 0 without resizing" {
     display_state 1 "DP-1:1920:1080:0:0:1:0:true"
     : >"$WIN_JSON"
@@ -162,6 +171,7 @@ moved() { cat "$CALLS"; }
     [ -z "$(moved)" ]
 }
 
+# bats test_tags=gnome
 @test "display config unavailable: exits 0 without resizing" {
     : >"$DISPLAY_JSON"
     window 100 100 800 600

@@ -266,6 +266,7 @@ EOF
     [ ! -s "$CALLS" ]
 }
 
+# bats test_tags=gnome
 @test "wb_resize_percent: on GNOME -> fails without calling anything" {
     # The GNOME backend's own tools, so that a call to them is seen too.
     for tool in gdbus busctl; do

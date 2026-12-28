@@ -41,7 +41,8 @@ answers and the smallest version, then follow the owner's choice.
 
 `sys-update` (`ops/update-all.sh`) refuses to run on a dirty worktree or on
 hand-edited managed files. A change left uncommitted blocks the next system
-update, so do not leave validated build-affecting changes lying in the worktree.
+update. If that update is needed to test unfinished work, say so and ask before
+making a checkpoint commit.
 
 **Build-affecting** means anything that changes what gets built or applied:
 
@@ -135,14 +136,16 @@ Do not modify unrelated configuration merely to make a validation command pass.
 Authorisation to implement a change includes permission to create a safe local
 commit for that change, subject to these rules and stricter host permissions.
 
-A separate commit authorisation is not required when all local commit
-conditions are satisfied.
-
 Reviews, explanations, diagnoses, audits and plans remain read-only unless
 implementation or committing has been authorised.
 
-Commit once all of the following hold:
+Commit without being asked only a finished feature or fix, never each step,
+and only when every condition below holds. If the user asks for the commit or a
+handover, the first three do not apply; say what is unfinished.
 
+- An independent reviewer passed the diff, later fixes included.
+- No confirmed bug is open, whoever found it.
+- Problems the user reported are accepted as fixed, or the user moved on.
 - All applicable checks supported by the current host have passed.
 - Required verification on other platforms, if any, is explicitly recorded
   as deferred with its reason and affected platforms.
@@ -154,7 +157,8 @@ Commit once all of the following hold:
 - The staged diff only contains work you made or verified.
 - The commit belongs to the current authorised task and branch.
 - Use conventional commits (`feat(scope): …`, `fix(scope): …`),
-  one logical change per commit.
+  one logical change per commit, with its tests, docs, ticket update and review
+  fixes.
 - Omit all `Co-authored-by` trailers while the repository uses single-author
   commits.
 
@@ -181,9 +185,9 @@ A local commit containing deferred cross-platform verification is not fully
 verified or release-ready. Required deferred checks must pass before
 integrating that change into another branch or publishing it to shared `main`.
 
-If an applicable local check fails or is blocked, or a change is otherwise
-unsafe to commit, leave it uncommitted and report exactly what prevented
-the commit.
+If a condition is unmet or a change is otherwise unsafe to commit, leave it
+uncommitted and report exactly what prevented the commit. This overrides any
+wider commit permission in `AGENTS.md`, `CLAUDE.md`, an agent or a skill.
 
 Do not commit a known broken build.
 

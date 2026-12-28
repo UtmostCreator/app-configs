@@ -722,6 +722,25 @@ This script **never** runs `nix-collect-garbage -d` (delete all old
 generations) — that would wipe every rollback point. Run that yourself only if
 you are certain.
 
+### Clear other caches by hand
+
+Some caches can also be deleted to free space. Close apps and running builds first,
+and make sure the files can be made again. Later builds can be slower and need the
+network.
+
+| Cache | Command |
+| --- | --- |
+| Go builds | `go clean -cache` |
+| npm downloads | `npm cache clean --force` |
+| `uv` and pnpm, unused entries only | `uv cache prune`, `pnpm store prune` |
+| Gradle builds | `gradle --stop`, then delete the files in `~/.gradle/caches/build-cache-1` |
+| Nix store paths that nothing uses | `nix-collect-garbage` |
+
+- **Never add `-d` to `nix-collect-garbage`.** It deletes the versions you can go back to. See [ADR-0063](../architecture/decisions/0063-nixos-recovery-retention.md).
+- **Do not empty `~/.cache` as a whole.** It can hold review logs, search indexes and downloaded models.
+- **Do not delete `~/.npm/_npx` while an AI session runs.** It can hold a running tool.
+- `uv cache clean` can free much less than the size of its folder: `uv` can share those files with your project environments.
+
 ### Declarative GC (already configured)
 
 > The weekly timers never delete a generation ([ADR-0063](../architecture/decisions/0063-nixos-recovery-retention.md)).

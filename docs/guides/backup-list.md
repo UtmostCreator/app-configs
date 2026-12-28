@@ -266,11 +266,12 @@ with your list. Do not rely on Kopia to notice a file that changes while it is r
   kopia --config-file=CHECK.config snapshot verify --verify-files-percent=100 SNAPSHOT_ID
   ```
 
-- Restore one folder into a new, empty folder and compare it. Compare against the source as it was
-  when captured, and look into any difference you did not expect:
+- Restore one folder into a new, empty folder and compare it. Use its root object ID
+  (`ROOT_ID`, starting with `k`) from `kopia snapshot list` for the snapshot you just verified.
+  Compare against the source as it was when captured, and look into any unexpected difference.
 
   ```bash
-  kopia --config-file=CHECK.config snapshot restore --no-overwrite-files SNAPSHOT_ID NEW_FOLDER
+  kopia --config-file=CHECK.config snapshot restore --no-overwrite-files ROOT_ID NEW_FOLDER
   diff -rq --no-dereference FOLDER NEW_FOLDER
   ```
 

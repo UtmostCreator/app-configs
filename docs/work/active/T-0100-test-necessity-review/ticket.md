@@ -87,7 +87,7 @@ Lines and tests on 2026-12-28.
 | `git-shortcuts.bats` | 784 | 59 | | | | |
 | `git-switch-pick.bats` | 304 | 19 | | | | |
 | `gitconfig-template.bats` | 172 | 12 | | | | |
-| `githooks.bats` | 973 | 61 | | | | |
+| `githooks.bats` | 973 | 61 | done | done | yes | no |
 | `gitignore-global.bats` | 79 | 4 | | | | |
 | `heavy-queue.bats` | 93 | 6 | | | | |
 | `heavy-run.bats` | 310 | 22 | | | | |
@@ -136,7 +136,7 @@ Lines and tests on 2026-12-28.
 | `rules-index.bats` | 57 | 2 | | | | |
 | `run-bats.bats` | 692 | 47 | | | | |
 | `seed-personal-yaml.bats` | 57 | 6 | | | | |
-| `selection-diff.bats` | 968 | 61 | | | | |
+| `selection-diff.bats` | 968 | 61 | done | done | yes | low (one review: high for the classifier) |
 | `selection-facts-parallel.bats` | 77 | 4 | | | | |
 | `selection.bats` | 451 | 22 | | | | |
 | `shell-os-parity.bats` | 102 | 7 | | | | |
@@ -172,7 +172,7 @@ Lines and tests on 2026-12-28.
 | `update-facts.bats` | 336 | 35 | | | | |
 | `update-ui.bats` | 321 | 24 | | | | |
 | `update-version-report.bats` | 123 | 9 | | | | |
-| `validate-config.bats` | 957 | 76 | | | | |
+| `validate-config.bats` | 957 | 76 | done | done | yes | low (one review: high) |
 | `vicinae-resize.bats` | 287 | 19 | | | | |
 | `vicinae-toggle-app.bats` | 271 | 23 | | | | |
 | `vscode-extensions-wsl.bats` | 62 | 5 | | | | |

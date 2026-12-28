@@ -299,6 +299,9 @@ Do not publish unverified changes to shared `main`.
 ### Regression scope
 
 - Reproduce a defect before fixing it.
+- Before you finish a fix, look for the same fault in similar places: other callers, other modes of the
+  command, the other platform. Say which ones you checked. (In four of the owner's repositories,
+  267 of 786 fixes were a further fix of the same topic.)
 - For every changed script that other scripts source or call, find its direct
   and indirect callers, related tests and shared dependencies; check the
   `source`/`bash` call sites and the Bats files that load it, not one name

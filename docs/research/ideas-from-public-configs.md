@@ -100,6 +100,7 @@ This is a shortened review that the owner supplied. It read selected files of 18
 | Offline tests apart from tests on a real system; one linter and one type checker | [ahmedelgabri][g1] | When there is more Python to check |
 | Check the macOS setup on a real Mac runner | [dustinlyons][l1], [caillou][c1] | Same gap as above: no check runs on macOS |
 | Install into a throw-away home folder as a check | [anishathalye][s1] | Fits idea 8 |
+| Start the built program without the computer's own programs, so that a missing one shows | [khanelivim](https://github.com/khaneliman/khanelivim/blob/b3e5ed5/tests/run.sh) | Now in the [test rules](../../.claude/rules/tests.md) |
 | Keep chezmoi and Bats, and add Python where data is complex | [caillou][c1] | Closest to our own mix |
 
 The other repositories in that review (Misterio77, ryan4yin, hlissner, fufexan, khaneliman, mathiasbynens, thoughtbot, holman, bashdot, rverst) gave no further idea that we need. Another dotfile manager, task runner or flake framework would give one job two owners.

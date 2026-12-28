@@ -24,6 +24,10 @@ max_points:
 # second_review: total from another review that the owner supplied, on the same six criteria.
 # It scores about 11 points higher on average, so compare its order, not its numbers.
 # It is not mixed into our score.
+# A score never makes up for a failed must-have, such as a restore that does not work.
+# Ours are the finish line in docs/work/active/T-0097-real-computer-acceptance/ticket.md.
+# Not scored on their own, because reading files cannot show them: proven recovery, speed,
+# memory use, and the hours or AI cost of upkeep. Measure those here before setting a target.
 # kind: setup = whole computer, dotfiles = personal settings, tool or template = not a full setup
 # philosophy: stated = written by the author, implied = the rater's reading, none = not found
 setups:

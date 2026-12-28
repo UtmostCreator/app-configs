@@ -27,7 +27,7 @@ Proposed: we will match each check to the kind of change, and give every test a 
 | Text in a page | The document checks |
 | One script | Its lint, its own tests and the tests of its callers |
 | A Nix option or module | Evaluate the affected output; build only that part |
-| A package or overlay | Build that package |
+| A package or overlay | Build that package. If it starts other programs, also start the built one with only the programs it declares |
 | `ops/update-all.sh`, `ops/lib/*`, disks, recovery, secrets | The full suite, as today |
 
 **2. A test may exist only when** it catches a mistake that lint, evaluation and a build do not catch, and it names what runs it. It checks behaviour, not a value or a wording that somebody chose. It goes when the thing it guards goes.
@@ -61,7 +61,7 @@ This proposal does not grant permission to remove tests. Before replacing a test
 ## Confirmation
 
 - Before acceptance: replay ten past fixes, and check that the chosen level would have caught each fault.
-- Record how long the checks take before and after.
+- Record before and after: the time until the first useful failure, the time of the whole run, and every fault that got past its level.
 
 ## Open questions and revisit triggers
 

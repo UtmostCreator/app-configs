@@ -110,6 +110,10 @@ Not tried: `linux-niri`, a removed or reversed assertion, an unrelated evaluatio
 
 **The next candidate, `programs.<x>.enable` and `services.<x>.enable`, was tried the same day.** An assertion over the built configuration passed all five homes unchanged and the allowed service. It failed for a switch set directly, through a variable or another module, behind `mkDefault` or a true `mkIf`, for a service and on one computer only. A comment passed. A switch behind a false `mkIf` passed too, where the text check reports it.
 
+Not tried: the `linux-niri` system, a setting that fails with `throw`, and a removed or reversed check. So the trial did not settle the rule.
+
+**The text check stays.** It also covers the NixOS and darwin modules. NixOS turns on `bash`, `dconf`, `fuse`, `info`, `less`, `man` and `nano` itself (seen in `linux-niri`). An evaluated check would need that list, which changes with nixpkgs, and would miss a repeat of one of them. Replacing only the Home Manager part removes no script.
+
 So for homes it is enough if only what is really built matters. **Owner:** is that enough? Even then the parser stays, because the tool, `xdg` and `home.file` rules use it, and the NixOS and nix-darwin modules would need their own rule. Not tried: `linux-niri`.
 
 ## Second piece: `package_delta`
@@ -205,6 +209,14 @@ The owner's goal of 2026-12-28 is to be able to match or beat [khanelivim](https
 
 Where this repository already has more: a tested way back from a failed update, and virtual machine tests. Proven recovery on a real computer is still open, so none of this is a claim to be better.
 
+## Removing what nothing needs (2026-12-28)
+
+43 Bats checks went in three commits (`e0f226fd`, `bd8c8415`, `1e45cd70`). For each one a planted fault was caught by a check that stays, or the check only fixed a preference. Without that proof the check stayed. The commit messages list the faults that no check catches.
+
+The full suite on a clean copy then had one failure: `shell-os-parity.bats` lost all seven tests where `zsh` could not be built. Repaired in `55872df9`.
+
+Against `fe5e9d7d`, before this refactor began, the tests are smaller and the code and configuration are bigger, mostly the checks on each commit. `mise run refactor:report` shows the numbers.
+
 ## Looked at and not taken now
 
 | Idea | Why not |
@@ -218,4 +230,10 @@ Where this repository already has more: a tested way back from a failed update, 
 
 ## Next step
 
-**Owner:** choose when the first piece starts. The order says after the finish line.
+The owner approved starting before the finish line. What waits, and for what:
+
+| Piece | Waits for |
+| --- | --- |
+| `update-all.sh`, `install.sh`, the selection scripts they use | Uncommitted work by another session |
+| `system-setup.sh` | ADR-0092, and a real NixOS run |
+| Any claim for macOS or WSL2 | A run on those systems |

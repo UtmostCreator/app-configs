@@ -230,10 +230,9 @@ Against `fe5e9d7d`, before this refactor began, the tests are smaller and the co
 
 ## Next step
 
-The owner approved starting before the finish line. What waits, and for what:
+The owner approved starting before the finish line. `update-all.sh`, `install.sh` and the selection scripts they use are free to start; no refactoring of them has been done. What waits, and for what:
 
 | Piece | Waits for |
 | --- | --- |
-| `update-all.sh`, `install.sh`, the selection scripts they use | Uncommitted work by another session |
 | `system-setup.sh` | ADR-0092, and a real NixOS run |
 | Any claim for macOS or WSL2 | A run on those systems |

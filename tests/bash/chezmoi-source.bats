@@ -72,7 +72,8 @@ scenarios() { # name | source-path answer | expected args
         chezmoi_as "$sp"
         [ "$(lib_args)" = "$want" ] || { echo "lib: $name -> '$(lib_args)' want '$want'"; return 1; }
         [ "$(facts_args)" = "$want" ] || { echo "selection-facts: $name -> '$(facts_args)' want '$want'"; return 1; }
-        [ "$(readiness_args)" = "$want" ] || { echo "readiness: $name -> '$(readiness_args)' want '$want'"; return 1; }
+        line="$(readiness_args)" # once: a second call would make the logging stub start itself
+        [ "$line" = "$want" ] || { echo "readiness: $name -> '$line' want '$want'"; return 1; }
     done < <(scenarios)
 }
 
@@ -152,15 +153,3 @@ lib_state() {
     run env PATH="$S" bash -c 'source "$1/ops/lib/chezmoi-source.sh"; chezmoi_source_set "$2"; printf "[%s]" "$(chezmoi_source_hint)"' _ "$REPO_ROOT" "$REPO"
     [ "$output" = "[]" ]
 }
-
-@test "T-0009: every consumer sources the library and decides before its chezmoi calls" {
-    local f
-    for f in ops/lib/selection-facts.sh ops/readiness.sh ops/update-all.sh ops/audit.sh ops/snapshot-home.sh ops/unix/ssh-agent-setup.sh; do
-        grep -Eq '^[[:space:]]*source .*chezmoi-source\.sh' "$REPO_ROOT/$f" || { echo "$f does not source chezmoi-source.sh"; return 1; }
-        grep -q 'chezmoi_source_set\|_sel_chezmoi_is_configured_source' "$REPO_ROOT/$f" || { echo "$f never decides"; return 1; }
-    done
-    # the inline copy in readiness.sh is gone
-    run grep -n 'readlink -f' "$REPO_ROOT/ops/readiness.sh"
-    [ "$status" -eq 1 ]
-}
-

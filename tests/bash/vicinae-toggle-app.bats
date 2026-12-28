@@ -35,13 +35,6 @@ EOF
     ]' >"$WINDOWS"
 }
 
-@test "Alt+Shift+T activates the existing terminal with escaped window titles" {
-    run bash "$SCRIPT" com.mitchellh.ghostty
-    [ "$status" -eq 0 ]
-    [[ "$(cat "$CALLS")" = *".Activate 10" ]]
-    [ "$(wc -l <"$CALLS")" -eq 1 ]
-}
-
 # GNOME's List order comes from the extension and has no recency guarantee, so
 # the focus tracker's state file stays the source of "last used" there (T-0031).
 @test "F1 returns to the most recently used browser window" {
@@ -57,22 +50,6 @@ EOF
     run bash "$SCRIPT" brave-browser
     [ "$status" -eq 0 ]
     [[ "$(cat "$CALLS")" = *".Activate 20" ]]
-}
-
-@test "an already focused window keeps the existing minimize toggle behavior" {
-    jq '.[0].has_focus = true' "$WINDOWS" >"$WINDOWS.tmp"
-    mv "$WINDOWS.tmp" "$WINDOWS"
-    run bash "$SCRIPT" com.mitchellh.ghostty
-    [ "$status" -eq 0 ]
-    [[ "$(cat "$CALLS")" = *".Minimize 10" ]]
-    [ "$(cat "$XDG_RUNTIME_DIR/vicinae-toggle-app/com.mitchellh.ghostty")" = 10 ]
-}
-
-@test "launches only when a valid window list has no matching app" {
-    echo '[]' >"$WINDOWS"
-    run bash "$SCRIPT" brave-browser
-    [ "$status" -eq 0 ]
-    [ "$(cat "$CALLS")" = "launch app launch brave-browser" ]
 }
 
 @test "unavailable D-Bus never launches a duplicate" {

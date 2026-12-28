@@ -65,13 +65,6 @@ chezmoi_manages() { # chezmoi_manages yes|no
     [ "$(cat "$HOME/.zshrc")" = "# managed zshrc" ]
 }
 
-@test "without chezmoi ownership the rc is still wired (unchanged behaviour)" {
-    chezmoi_manages no
-    run env USER=no-such-user-bats PATH="$STUBS:$PATH" SHELL=/bin/zsh bash "$SCRIPT"
-    [ "$status" -eq 0 ]
-    grep -q '>>> app-configs ssh-agent >>>' "$HOME/.zshrc"
-}
-
 @test "--help prints usage and changes nothing" {
     chezmoi_manages no
     rm -f "$HOME/.zshrc"

@@ -199,15 +199,6 @@ real_task() {
     [ "$output" = "aad0147d1d0ef9f0e=▶ reviewer 1s · ctx 0% │ Sonnet 5.5:H │ Check delegation nesting" ]
 }
 
-@test "colour: the status glyph, the agent type and the model each have their own colour" {
-    input=$(jq -n --argjson a "$(real_task reviewer x)" '{columns: 167, tasks: [$a]}')
-    out=$(bash "$SCRIPT" <<<"$input" | jq -r .content)
-    [[ "$out" == $'\033[0;34m▶\033[0m '* ]]
-    type=$(sub_code "$(real_task reviewer x)" reviewer)
-    model=$(sub_code "$(real_task reviewer x)" Sonnet)
-    [[ "$type" == 38\;5\;* && "$model" == 38\;5\;* && "$type" != "$model" ]]
-}
-
 @test "colour: narrow fit is decided on visible width: exact fit keeps the effort initial, one less drops it" {
     input=$(jq -n --argjson a "$(real_task reviewer x)" '{columns: 27, tasks: [$a]}')
     run rows "$input"

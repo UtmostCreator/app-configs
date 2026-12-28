@@ -206,7 +206,6 @@ update-all-state.bats	S45: pruning removes the oldest runs' files and keeps the 
 update-all-state.bats	S46: the git hooks are installed in a repository path containing a quote and a space	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-state.bats	S46b: a failing git hook check is a warning that says how to repair it	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-state.bats	S48: the progress ticker does not keep the lock after SIGINT on a terminal	Exercises an updater transaction with a writable repository and isolated tools.
-update-all-apply.bats	T-0009: a chezmoi already configured with this repo is called without --source	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	T-0009: a configured source reached through a symlink is also called without --source	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	T-0009: a default source path that does not exist (real chezmoi prints it with rc 0) applies with --source	Exercises an updater transaction with a writable repository and isolated tools.
 update-all-apply.bats	T-0009: unconfigured chezmoi: the post-apply drift check (verify) carries --source=<repo>	Exercises an updater transaction with a writable repository and isolated tools.

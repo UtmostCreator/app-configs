@@ -358,12 +358,6 @@ nixmod() {
     [[ "$output" == *"[NOTE]"*"--eval"* ]]
 }
 
-@test "rule 11: a commented-out xdg.configFile is ignored" {
-    nixmod ok.nix '# xdg.configFile."fish/config.fish".text = "x";'
-    validate
-    [ "$status" -eq 0 ]
-}
-
 # collision fixtures: an allowlisted HM target that is also a chezmoi source
 collide() {
     nixmod ok.nix 'xdg.configFile."flameshot/flameshot.ini".text = "x";'

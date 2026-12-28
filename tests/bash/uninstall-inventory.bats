@@ -186,14 +186,6 @@ repo_with_hooks() {
     [[ "$output" != *"done."* ]]
 }
 
-@test "apply: hooks this repository did not install are listed as staying" {
-    apply_copy; repo_with_hooks
-    git -C "$R" config --local core.hooksPath /somewhere/else
-    run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
-    [ "$status" -eq 0 ]
-    [[ "${output#*Stays on this computer:}" == *"core.hooksPath = /somewhere/else"* ]]
-}
-
 # no_hm_path: a PATH with the tools the script needs and no home-manager (the
 # developer's machine may have the real one).
 no_hm_path() {

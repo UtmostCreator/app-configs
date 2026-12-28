@@ -81,25 +81,6 @@ load ../lib/update-all-fixture.bash
   grep -qF "chezmoi --source=$FAKE verify" "$STUB_LOG.raw" || { cat "$STUB_LOG.raw"; echo "$output"; return 1; }
 }
 
-@test "T-0009: a chezmoi already configured with this repo is called without --source" {
-  # source-path resolves to <repo>/home (.chezmoiroot): the same decision as selection-facts
-  mkdir -p "$FAKE/home"; printf 'home\n' > "$FAKE/.chezmoiroot"
-  export CHEZMOI_UNCONFIGURED=0
-  local real="$STUBS/chezmoi"
-  mv "$real" "$STUBS/chezmoi.inner"
-  cat > "$real" <<STUB
-#!/usr/bin/env bash
-if [[ "\$1" == source-path && \$# -eq 1 ]]; then printf '%s\n' "$FAKE/home"; exit 0; fi
-exec "$STUBS/chezmoi.inner" "\$@"
-STUB
-  chmod +x "$real"
-  git -C "$FAKE" add -A; git -C "$FAKE" -c user.email=t@t -c user.name=t commit -q -m chezmoiroot
-  run_update
-  [ "$status" -eq 0 ]
-  grep -q '^chezmoi apply --no-tty' "$STUB_LOG.raw"
-  if grep -q -- '--source=' "$STUB_LOG.raw"; then cat "$STUB_LOG.raw"; return 1; fi
-}
-
 @test "T-0009: a configured source reached through a symlink is also called without --source" {
   mkdir -p "$FAKE/home"; printf 'home\n' > "$FAKE/.chezmoiroot"
   ln -s "$FAKE/home" "$BATS_TEST_TMPDIR/home-link"

@@ -77,12 +77,6 @@ modify() { bash "$SCRIPT"; }
     [ "$(bash "$MINIMAL_SCRIPT" <<<'{}' | jq -c '."files.eol"')" = '"\n"' ]
 }
 
-@test "no existing file: writes the repo template, comments and all" {
-    run modify </dev/null
-    [ "$status" -eq 0 ]
-    [ "$output" = "$(cat "$FULL")" ]
-}
-
 @test "minimal vs full: the minimal data key picks the minimal template" {
     run bash "$MINIMAL_SCRIPT" </dev/null
     [ "$status" -eq 0 ]

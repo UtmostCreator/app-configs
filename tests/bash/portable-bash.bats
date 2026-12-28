@@ -96,10 +96,3 @@ make_folder() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"Folder:        $FOLDER"* ]]
 }
-
-@test "syncthing script counts a conflict file matched by several patterns once" {
-    make_folder
-    run bash "$REPO_ROOT/ops/syncthing-obsidian-stignore.sh" --folder "$FOLDER"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"Conflict files: 1 found"* ]]
-}

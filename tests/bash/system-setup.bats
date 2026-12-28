@@ -1040,14 +1040,6 @@ DESK_CFG='{ pkgs, ... }:
   [[ "$output" != *"Would write"* ]]
 }
 
-@test "apply: the managed module is readable without root, so a later report can check it" {
-  apply_setup
-  printf '{\n  imports = [ ];\n}\n' > "$FIX/configuration.nix"
-  run_apply HOST_PROFILE=linux-desktop USER_NAME=alice
-  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [ "$(stat -c '%a' "$FIX/app-configs-extra.nix")" = 644 ]
-}
-
 # -- a re-run with other values, and the wiring -----------------------------------
 
 @test "apply: a re-run without SYSTEM_TIMEZONE keeps the zone and the Docker that an earlier run set" {

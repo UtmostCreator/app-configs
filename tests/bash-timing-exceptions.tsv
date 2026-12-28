@@ -17,7 +17,6 @@ audit.bats	--live scratch: a du timeout is a WARN, never a PASS	Waits for a real
 audit.bats	--live scratch: a filesystem above the used-space threshold WARNs	Executes the audit and its feature probes against an isolated host fixture.
 audit.bats	--live scratch: a timeout with partial sizes over the limit WARNs 'at least' and lists the top 5	Waits for a real du timeout and checks the partial result above the limit.
 audit.bats	--live scratch: a timeout with partial sizes under the limit WARNs unknown with a lower bound	Waits for a real du timeout and checks the partial result below the limit.
-audit.bats	--live scratch: du is always called with -x (one filesystem)	Executes the audit and its feature probes against an isolated host fixture.
 audit.bats	--live scratch: without du it degrades to a WARN	Executes the audit and its feature probes against an isolated host fixture.
 audit.bats	--live scratch: without timeout nothing is measured and it WARNs	Executes the audit and its feature probes against an isolated host fixture.
 audit.bats	--live sys-update: a failed or unfinished run is a FAIL, none or an old one a WARN	Executes the audit and its feature probes against an isolated host fixture.

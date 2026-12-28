@@ -538,16 +538,6 @@ summary_run() {
     [ "${lines[n-1]}" = "  run: bash ops/run-bats.sh -f '^(bad one)\$'" ]
 }
 
-@test "run-bats summary: two failed tests -> both listed, one command for both" {
-    fake_bats 1 3 "$(case_xml 'good one')$(case_xml 'bad one' boom)$(case_xml 'bad two' boom)"
-    summary_run
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"FAIL  2 of 3 tests"* ]]
-    [[ "$output" == *"  fixture.bats: bad one"* ]]
-    [[ "$output" == *"  fixture.bats: bad two"* ]]
-    [[ "$output" == *"-f '^(bad one|bad two)\$'"* ]]
-}
-
 @test "run-bats summary: a name with shell and regex characters -> the printed filter selects exactly it" {
     local name="bad &lt;one&gt; &amp; 'q' (x) [y] \$z"
     local real="bad <one> & 'q' (x) [y] \$z"

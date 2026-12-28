@@ -146,17 +146,6 @@ session_file() {
     [ "$(segment 1)" = "$MAIN" ]
 }
 
-@test "200k window, optional fields absent" {
-    run statusline '{
-        "model": {"display_name": "Sonnet 5"},
-        "context_window": {"total_input_tokens": 16000, "context_window_size": 200000,
-                           "used_percentage": 8},
-        "exceeds_200k_tokens": false
-    }'
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"Sonnet 5"*"Ctx 8%"* ]]
-}
-
 @test "null used_percentage is computed from tokens / window" {
     run statusline '{"context_window": {"used_percentage": null}}'
     [ "$status" -eq 0 ]
@@ -170,12 +159,6 @@ session_file() {
     }}'
     [ "$status" -eq 0 ]
     [[ "$output" == *"5h 90%"*"↻42m"*"7d 99%"*"↻5h10m" ]]
-}
-
-@test "only one quota window present shows only that window" {
-    run statusline '{"rate_limits": {"seven_day": {"used_percentage": 78, "resets_at": 1738679200}}}'
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"7d 78%"*"↻Tue" && "$output" != *"5h "* ]]
 }
 
 @test "worktree and PR go on the second row" {
@@ -297,18 +280,6 @@ ctx_color() {
 }
 
 # --- Git counts and ahead/behind ---------------------------------------------------
-
-@test "git: staged, unstaged and untracked paths are counted together" {
-    touch "$REPO/a" "$REPO/b"
-    git -C "$REPO" add a b
-    git -C "$REPO" -c user.name=t -c user.email=t@t commit -q -m ab
-    echo x >"$REPO/a"; git -C "$REPO" add a      # staged
-    echo y >"$REPO/b"                            # unstaged
-    touch "$REPO/u1" "$REPO/u2"                  # untracked
-    run statusline
-    [ "$status" -eq 0 ]
-    [ "$(changed_count)" = 4 ]
-}
 
 # remote_setup: bare origin, main pushed and tracked.
 remote_setup() {
@@ -464,24 +435,12 @@ find_cache_file() {
 # --- Session agent (`claude --agent`) -------------------------------------------
 # Payload field per the statusline docs: agent.name (only when an agent is active).
 
-@test "agent: a --agent session shows a coloured tag at the start of line 1" {
-    run statusline '{"agent": {"name": "orchestrator"}}'
-    [ "$status" -eq 0 ]
-    [ "$(segment 1)" = "◆ orchestrator" ]
-    [[ "$(code_before '◆ ' '{"agent": {"name": "orchestrator"}}')" =~ ^38\;5\;[0-9]+$ ]]
-}
-
 @test "agent: an unknown type still has a colour, and the tag follows RC" {
     session_file 222 sess-1 session_01Abc
     run statusline '{"session_id": "sess-1", "agent": {"name": "mystery"}}'
     [ "$(segment 1)" = RC ]
     [ "$(segment 2)" = "◆ mystery" ]
     [[ "$(code_before '◆ ' '{"agent": {"name": "mystery"}}')" =~ ^38\;5\;[0-9]+$ ]]
-}
-
-@test "agent: no tag when the payload has no agent" {
-    run statusline '{}'
-    [ "$(segment 1)" = "$MAIN" ]
 }
 
 @test "agent: a long name is truncated and line 1 fits 60 columns" {

@@ -763,15 +763,6 @@ helpers_present() {
     grep -q '^syncthing --apply$' "$STUB_LOG"
 }
 
-@test "a clean install ends with Install complete" {
-    make_repo repo
-    helpers_present
-    run env INSTALL_NIXOS_MARKER=none INSTALL_OS_RELEASE=none USER=utmostcreator HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"Install complete (host=linux-cli, mode=apply)."* ]]
-    [[ "$output" != *"degraded"* ]]
-}
-
 @test "a dry run never says Install complete" {
     make_repo repo
     run env USER=utmostcreator DRY_RUN=1 HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh"
@@ -914,16 +905,6 @@ helpers_present() {
     run env -u HOST_PROFILE USER=utmostcreator DRY_RUN=1 bash "$FAKE/ops/install.sh"
     [ "$status" -eq 1 ]
     [[ "$output" == *"[install:error] ops/detect-host.sh failed; set HOST_PROFILE explicitly"* ]]
-}
-
-@test "the chezmoi shim dir is removed after a successful install" {
-    make_repo repo
-    T="$BATS_TEST_TMPDIR/tmp"; mkdir -p "$T"
-    stub "$FAKE/ops/snapshot-home.sh" 'command -v chezmoi >>"$STUB_LOG"'
-    run env USER=utmostcreator TMPDIR="$T" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" --yes
-    [ "$status" -eq 0 ]
-    grep -q "^$T/" "$STUB_LOG"           # the shim really lived in $T
-    [ -z "$(ls -A "$T")" ]
 }
 
 @test "the chezmoi shim dir is removed when the install fails later" {

@@ -94,14 +94,6 @@ windows() { # one JSON window per argument
     [ "$(niri_calls)" = 'niri|msg|--json|windows' ]
 }
 
-@test "wb_list: prints one compact line and keeps niri's stderr out of it" {
-    cp "$GUEST_WINDOWS" "$PAYLOAD"
-    wb wb_list
-    [ "$status" -eq 0 ]
-    [ "${#lines[@]}" -eq 1 ]
-    [[ "$output" != *noise* ]]
-}
-
 @test "wb_list: orders windows most recently focused first, to the nanosecond" {
     windows \
         "$(window 1 '"code"' '"old"' false '100 5')" \

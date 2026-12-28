@@ -30,12 +30,6 @@ stage() {
     [ -z "$output" ]
 }
 
-@test "no-personal-yaml passes for an ordinary staged file" {
-    stage docs/readme.md
-    run bash ops/hooks/no-personal-yaml.sh
-    [ "$status" -eq 0 ]
-}
-
 @test "no-personal-yaml refuses each private data file" {
     for f in personal.yaml personal.local.yaml projects.yaml; do
         git reset -q

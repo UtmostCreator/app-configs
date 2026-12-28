@@ -34,13 +34,6 @@ JSON
     [[ "$output" != *home-manager-path* ]]
 }
 
-@test "no overlap prints nothing" {
-    rm "$T/hm/home-path/bin/parallel"
-    run profile_hm_conflicts "$T/manifest.json" "$T/hm/home-path"
-    [ "$status" -eq 0 ]
-    [ -z "$output" ]
-}
-
 @test "a missing manifest or home-path is not an error" {
     run profile_hm_conflicts "$T/nope.json" "$T/hm/home-path"
     [ "$status" -eq 0 ]

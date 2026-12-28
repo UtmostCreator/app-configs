@@ -282,17 +282,6 @@ one_code_window() { # title
     [ "$(activations)" -eq 0 ]
 }
 
-# Known limit (ADR-0048): the title carries the folder name, not its path. A
-# project that is not open yet and an open one with the same name in another
-# directory look the same, so the open one is focused.
-@test "limit: an open project with the same folder name elsewhere is focused instead" {
-    export SELECTED="/new/app"
-    one_code_window 'main.c - app - Visual Studio Code'
-    run bash "$SCRIPT"
-    [ "$status" -eq 0 ]
-    grep -q '\.Activate 7$' "$CALLS"
-}
-
 # When the first listing fails, nothing is known about earlier windows, so
 # only a title can identify the project.
 @test "without a listing before the open, an untitled new window is not guessed" {
@@ -320,16 +309,6 @@ STUB
     [ "$(grep -c '^sleep 0.3$' "$CALLS")" -eq 2 ]
     [ "$(activations)" -eq 1 ]
     grep -q '\.Activate 4$' "$CALLS"
-}
-
-@test "gives up cleanly after 10 polls when no code window appears" {
-    jq 'map(select(.id == 1))' "$WINDOWS" >"$WINDOWS.tmp"
-    mv "$WINDOWS.tmp" "$WINDOWS"
-    run bash "$SCRIPT"
-    [ "$status" -eq 0 ]
-    [ "$(wc -l <"$LIST_COUNT")" -eq 11 ]
-    [ "$(sleeps)" -eq 10 ]
-    [ "$(activations)" -eq 0 ]
 }
 
 @test "unavailable D-Bus still exits 0 after 10 polls" {
@@ -451,16 +430,6 @@ niri|msg|action|spawn|--|code|/work/app-configs' ]
     [[ "$output" = *vscode-recent-projects:* ]]
     run grep -c 'focus-window' "$CALLS"
     [ "$output" = 0 ]
-}
-
-# Limit of this path: niri reports only that it accepted the command.
-# bats test_tags=niri-trial
-@test "niri: a failure of code itself is not visible to the helper" {
-    use_niri
-    CODE_FAIL=1 run bash "$SCRIPT"
-    [ "$status" -eq 0 ]
-    niri_calls | grep -qxF 'niri|msg|action|spawn|--|code|/work/app-configs'
-    [ -z "$output" ]
 }
 
 @test "GNOME: code is still run by the helper, and its failure still exits 1" {

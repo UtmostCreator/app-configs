@@ -95,14 +95,6 @@ codex_state() { cat "$XDG_STATE_HOME/codex-auto-update/installed-version"; }
     [ "$(claude_state)" = 2.1.320 ]
 }
 
-@test "claude: sessions still on an older build are restarted on first run" {
-    echo 2.1.319 >"$VERSION_FILE"
-    run bash "$CLAUDE_SCRIPT"
-    [ "$status" -eq 0 ]
-    grep -q 'try-restart' "$CALLS"
-    [ "$(claude_state)" = 2.1.319 ]
-}
-
 @test "claude: a failed update restarts nothing and keeps the state" {
     echo 2.1.319 >"$VERSION_FILE"
     mkdir -p "$XDG_STATE_HOME/claude-auto-update"

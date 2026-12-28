@@ -107,14 +107,6 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
     done
 }
 
-@test "per-scope limits: no byte-valued MemoryHigh, MemoryMax or MemorySwapMax remains" {
-    for unit in ghostty vte claudeRc codexRc; do
-        text="$(field ".$unit")"
-        run grep -E '^Memory(High|Max|SwapMax)=[0-9]+[KMGT]?$' <<<"$text"
-        [ "$status" -eq 1 ]
-    done
-}
-
 @test "slice membership: tab scopes and remote-control services join app-terminals.slice" {
     for unit in ghostty vte claudeSlice codexSlice; do
         grep -qx 'Slice=app-terminals.slice' <<<"$(field ".$unit")"

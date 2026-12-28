@@ -111,12 +111,6 @@ bind_of() {
     fi
 }
 
-# Letter bindings work under the Russian layout in the guest (T-0031 probe).
-@test "the KDL has no Cyrillic twins" {
-    run grep -c 'Cyrillic' "$KDL"
-    [ "$output" = 0 ]
-}
-
 # --- Evaluated config (needs nix) ---------------------------------------------
 
 @test "evaluated: the Niri host installs the helpers with the niri backend inlined" {
@@ -171,4 +165,9 @@ bind_of() {
     [ "$status" -eq 0 ]
     [ -z "$output" ]
     [ "$(tail -n1 "$BATS_TEST_TMPDIR/calls")" = 'msg action spawn -- true' ]
+}
+
+@test "the KDL has no Cyrillic twins" {
+    run grep -c 'Cyrillic' "$KDL"
+    [ "$output" = 0 ]
 }

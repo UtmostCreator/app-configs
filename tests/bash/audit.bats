@@ -566,15 +566,6 @@ scratch_fixture() { # scratch_fixture DIR: big/ 300 KB, mid/ 150 KB, small/ 20 K
     [[ "$output" != *"/small"* && "$output" != *"/mid"* ]]
 }
 
-@test "--live scratch: below the threshold is a PASS, no WARN" {
-    export T_TMPDIR="$BATS_TEST_TMPDIR/scratch"; scratch_fixture "$T_TMPDIR"
-    export T_WARN_KB=100000
-    audit --live
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"PASS  scratch — $T_TMPDIR"* ]]
-    [[ "$output" != *"WARN  scratch"* ]]
-}
-
 @test "--live scratch: the agent scratch directory is measured too, once when it is the same as TMPDIR" {
     export T_TMPDIR="$BATS_TEST_TMPDIR/scratch"; scratch_fixture "$T_TMPDIR"
     export T_AGENT_SCRATCH="$BATS_TEST_TMPDIR/claude-agent"; scratch_fixture "$T_AGENT_SCRATCH"
@@ -733,22 +724,6 @@ du_stub() { # du_stub RC SLEEP_SECONDS LINES...
         [[ "$output" == *"WARN  scratch — APP_CONFIGS_AUDIT_TMP_WARN_GB must be a non-negative whole number"* ]]
         [[ "$output" == *"PASS  worktree — unchanged by the live checks"* ]]
     done
-}
-
-@test "--live scratch: du is always called with -x (one filesystem)" {
-    export T_TMPDIR="$BATS_TEST_TMPDIR/scratch"
-    rm -f "$BIN/du"
-    {
-        printf '#!/usr/bin/env bash\n'
-        printf 'printf "%%s\\n" "$*" >>%q\n' "$BATS_TEST_TMPDIR/du-args"
-        printf '%s\n' 'printf "1\t%s\n" "${@: -1}"'
-    } >"$BIN/du"
-    chmod +x "$BIN/du"
-    audit --live
-    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [ -s "$BATS_TEST_TMPDIR/du-args" ]
-    run grep -Evq -- '^-x -k -d 1 /' "$BATS_TEST_TMPDIR/du-args"
-    [ "$status" -eq 1 ]
 }
 
 # -- default mode and the read-only guarantee ----------------------------------

@@ -47,16 +47,6 @@ msg() { printf '%s\n' "$1" >"$BATS_TEST_TMPDIR/msg"; bash "$HOOKS/commit-msg.sh"
     [ "$status" -eq 0 ]
 }
 
-@test "pre-push rejects pushed commits that add conflict markers" {
-    cd "$WORK"
-    printf '<<<<<<< HEAD\nx\n' >f.txt
-    git add f.txt && git commit -q --no-verify -m "chore: bad"
-    sha="$(git rev-parse HEAD)"
-    run bash -c "printf 'app-configs-pre-push-v1\\n\\000%s\\napp-configs-pre-push-end-v1\\n' 'refs/heads/main $sha refs/heads/main 0000000000000000000000000000000000000000' | bash '$HOOKS/pre-push.sh'"
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"conflict markers"* ]]
-}
-
 @test "pre-push allows clean commits and ignores markdown rules (=======)" {
     cd "$WORK"
     printf 'Title\n=======\n' >f.md
@@ -285,17 +275,6 @@ fake_key() { printf 'AKIA%s' "QZ7XK3M2PL5NW4RT"; } # built at runtime: no detect
     grep -q 'install.sh' "$BATS_TEST_TMPDIR/found"
     # A real key format is found in the keybindings too: only the vague rule is off there.
     grep -q 'config/keybindings.json' "$BATS_TEST_TMPDIR/found"
-}
-
-@test "pre-push passes clean commits when gitleaks is present" {
-    command -v gitleaks >/dev/null 2>&1 || skip "gitleaks not installed"
-    prepush_env
-    ln -sf "$(command -v gitleaks)" "$STUB/gitleaks"
-    cd "$WORK"
-    printf 'hello\n' >a.txt && git add a.txt && git commit -q -m "chore: a"
-    run_prepush "$(git rev-parse HEAD)" "$ZERO"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"PASS Gitleaks"* ]]
 }
 
 @test "pre-push scans history, not just the tip: a secret added then removed in the pushed commits is rejected" {

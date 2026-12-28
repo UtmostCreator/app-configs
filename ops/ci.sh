@@ -91,7 +91,7 @@ build_homes() {
   trap 'kill "$build" 2>/dev/null; exit 143' TERM
   # shellcheck disable=SC2086 # word-splitting the profile list is intended
   for h in ${CI_BUILD_PROFILES-linux-cli wsl wsl-nixos}; do
-    nix build "${lock_flags[@]}" --no-link "path:./nix#homeConfigurations.$h.activationPackage" &
+    nix build "${lock_flags[@]}" --no-link "./nix#homeConfigurations.$h.activationPackage" &
     build=$!
     wait "$build" || { echo "build failed: $h"; ok=1; }
   done
@@ -116,7 +116,7 @@ if [[ "$level" == integration ]]; then
     step "$output" nix build "${lock_flags[@]}" --no-link "$source_ref#$output"
   done
 else
-  native=(nix flake check "${lock_flags[@]}" "path:./nix")
+  native=(nix flake check "${lock_flags[@]}" "./nix")
   every=("${native[@]}" --all-systems --no-build)
   build=1
   if [[ "$(uname -s)" != Linux ]]; then build="not Linux"

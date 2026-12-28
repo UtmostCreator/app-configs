@@ -255,7 +255,7 @@ verdicts() {
         grep -qF 'bash "$REPO_ROOT/ops/flake-check.sh"' "$REPO_ROOT/ops/$f.sh"
         if grep -vE '^[[:space:]]*#' "$REPO_ROOT/ops/$f.sh" | grep -E '(^|[^"])nix flake check'; then return 1; fi
     done
-    grep -qF 'native=(nix flake check "${lock_flags[@]}" "path:./nix")' "$REPO_ROOT/ops/ci.sh"
+    grep -qF 'native=(nix flake check "${lock_flags[@]}" "./nix")' "$REPO_ROOT/ops/ci.sh"
 }
 
 # ── real Nix: the same verdict as `nix flake check` ─────────────────────────

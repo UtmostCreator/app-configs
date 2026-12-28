@@ -81,7 +81,7 @@ SH
     # One evaluation needs up to 10 GB, so no two Nix steps may overlap.
     [ ! -e "$MET/overlap" ]
     # the output of a step stays under its own heading
-    [[ "$output" == *"== nix flake check =="$'\n'"nix flake check --no-update-lock-file --no-write-lock-file path:./nix"$'\n'* ]]
+    [[ "$output" == *"== nix flake check =="$'\n'"nix flake check --no-update-lock-file --no-write-lock-file ./nix"$'\n'* ]]
     [ "$(grep -c '^nix build .*activationPackage$' <<<"$output")" -eq 3 ]
 }
 

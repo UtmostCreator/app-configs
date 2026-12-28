@@ -465,12 +465,12 @@ live_nix_profile() {
   # store (sys-update built it) the check is free, otherwise skip it.
   selection_args || { warn "nix-profile: the saved choice of groups cannot be read; conflicts not checked"; return; }
   live_progress "Checking the $host Home Manager activation package…"
-  if ! out="$(nix eval --no-write-lock-file --raw "path:$ROOT/nix#homeConfigurations.$attr.activationPackage.outPath" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null)" || [[ -z "$out" ]]; then
+  if ! out="$(nix eval --no-write-lock-file --raw "$ROOT/nix#homeConfigurations.$attr.activationPackage.outPath" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null)" || [[ -z "$out" ]]; then
     warn "nix-profile: could not evaluate the $host activation package; conflicts not checked"
     return
   fi
   if [[ ! -d "$out/home-path" ]]; then
-    warn "nix-profile: the $host activation package is not built yet; run: nix build --no-link \"path:$ROOT/nix#homeConfigurations.$attr.activationPackage\"$(selection_args_text) then re-run"
+    warn "nix-profile: the $host activation package is not built yet; run: nix build --no-link \"$ROOT/nix#homeConfigurations.$attr.activationPackage\"$(selection_args_text) then re-run"
     return
   fi
   if ! conflicts="$(profile_hm_conflicts "$manifest" "$out/home-path")"; then

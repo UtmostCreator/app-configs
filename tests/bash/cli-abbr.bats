@@ -145,6 +145,28 @@ npm ci" ]
     [ -d "$P/.next" ]
 }
 
+@test "nreset: alternate Git index hides tracked files -> keeps the build directory" {
+    nreset_proj
+    git -C "$P" init -q
+    echo tracked >"$P/.next/page"
+    git -C "$P" add .next/page
+    nreset_run GIT_INDEX_FILE="$BATS_TEST_TMPDIR/missing-index"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Nothing was deleted."* ]]
+    [[ "$output" != *"npm ci"* ]]
+    [ -f "$P/.next/page" ]
+}
+
+@test "nreset: dangling .git marker -> keeps the build directory" {
+    nreset_proj
+    ln -s missing "$P/.git"
+    nreset_run
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Nothing was deleted."* ]]
+    [[ "$output" != *"npm ci"* ]]
+    [ -d "$P/.next" ]
+}
+
 @test "nreset without a lock file fails and deletes nothing" {
     nreset_proj; rm "$P/package-lock.json"
     nreset_run

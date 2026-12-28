@@ -99,16 +99,19 @@ function nreset --description 'rm .nuxt .next, then npm ci (replaces node_module
     end
     set -l dirs
     set -l top $PWD
-    while test $top != /; and not test -e $top/.git
+    while test $top != /; and not test -e $top/.git; and not test -L $top/.git
         set top (path dirname $top)
     end
     for d in .nuxt .next
         if test -e $d; or test -L $d
-            # A folder that Git tracks is no build output.
-            set -l tracked (git ls-files -- $d 2>/dev/null)
-            # Outside a repository Git fails too, and then nothing is tracked.
-            if test $status -ne 0; and begin
-                test -e $top/.git; or set -q GIT_DIR
+            set -l tracked
+            # A successful query against another index can hide tracked files.
+            # A failed query is expected only outside a repository.
+            if set -q GIT_DIR; or set -q GIT_INDEX_FILE; or set -q GIT_WORK_TREE; or set -q GIT_COMMON_DIR; or begin
+                set tracked (git ls-files -- $d 2>/dev/null)
+                test $status -ne 0; and begin
+                    test -e $top/.git; or test -L $top/.git
+                end
             end
                 echo "FAIL  nreset  Git cannot say whether it tracks files in $d" >&2
                 echo "      required: repair the repository (see: git status), then run nreset again" >&2

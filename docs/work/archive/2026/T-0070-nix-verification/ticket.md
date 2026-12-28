@@ -82,7 +82,7 @@ The mixed main checkout still contains the separate Vicinae edit.
   Link the result to [T-0046](../../../active/T-0046-macos-first-run-readiness/ticket.md)
   for the real-Mac acceptance sequence.
 - [ ] **P2 evidence.** Use the
-  [existing verification template](../../../../shared/templates/verification-evidence.template.md)
+  verification template (removed 2026-12-28; in Git history)
   for one candidate. Label each result as evaluation, native build, VM
   boot/integration or real-host runtime. Record exact command, revision,
   host/platform and outcome. Use the project result vocabulary for

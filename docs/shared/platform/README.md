@@ -16,7 +16,7 @@ documentation:
 Cross-cutting mechanism that is not a business domain: graphql, caching, apis, auth,
 messaging. One directory per mechanism, same shape as a domain.
 
-If something here has business rules in it, it is a domain — move it to `../domains/`.
+If something here has business rules in it, it is a domain, not a platform mechanism.
 
 ## Contract Data
 

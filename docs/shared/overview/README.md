@@ -25,5 +25,4 @@ What this project is and how to work on it. To change something, start with
 | Can a broken test damage this computer? | [The test box](test-box.md) |
 
 Everything else is in the [documentation index](../../index.md). Keep these pages
-short, and link to the page that owns a detail. Blank copies are in the
-[templates](../templates/overview/README.md).
+short, and link to the page that owns a detail.

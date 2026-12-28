@@ -42,7 +42,7 @@ Lines and tests on 2026-12-28.
 
 | File | Lines | Tests | Reviewer A | Reviewer B | Done | Python |
 | --- | ---: | ---: | --- | --- | --- | --- |
-| `adr-contract.bats` | 355 | 16 | | | | |
+| `adr-contract.bats` | 355 | 16 | - | - | removed: the Python ADR checkers own it | - |
 | `adr-index.bats` | 56 | 3 | | | | |
 | `adr-layout.bats` | 211 | 12 | | | | |
 | `ai-auth-status.bats` | 202 | 15 | | | | |
@@ -97,9 +97,9 @@ Lines and tests on 2026-12-28.
 | `install-fresh-copy.bats` | 90 | 4 | | | | |
 | `install-hm-first-run.bats` | 138 | 6 | | | | |
 | `install-host.bats` | 680 | 49 | | | | |
-| `install-preflight.bats` | 1206 | 83 | | | | |
+| `install-preflight.bats` | 1206 | 83 | done | done | yes | low (one review: no) |
 | `install-record.bats` | 265 | 18 | | | | |
-| `install-selection.bats` | 1159 | 81 | | | | |
+| `install-selection.bats` | 1159 | 81 | done | done | yes | low (one review: no) |
 | `install-vscode-extensions.bats` | 84 | 3 | | | | |
 | `lint-shell.bats` | 136 | 13 | | | | |
 | `macos-memory-report.bats` | 41 | 4 | | | | |
@@ -120,7 +120,7 @@ Lines and tests on 2026-12-28.
 | `nix-verification.bats` | 137 | 4 | | | | |
 | `nixos-pilot.bats` | 86 | 7 | | | | |
 | `nixos-wsl-module.bats` | 79 | 4 | | | | |
-| `ops-script-args.bats` | 81 | 4 | | | | |
+| `ops-script-args.bats` | 81 | 4 | - | - | removed: joined into arg-contract.bats | - |
 | `output-standard.bats` | 124 | 5 | | | | |
 | `path-contract.bats` | 142 | 12 | | | | |
 | `plant-faults.bats` | 99 | 7 | | | | |
@@ -149,7 +149,7 @@ Lines and tests on 2026-12-28.
 | `sync-open.bats` | 83 | 5 | | | | |
 | `syncthing-obsidian-stignore.bats` | 208 | 10 | | | | |
 | `sys-commands.bats` | 75 | 7 | | | | |
-| `system-setup.bats` | 1877 | 121 | | | | |
+| `system-setup.bats` | 1877 | 121 | done | done | yes | low |
 | `terminal-memory-guard.bats` | 182 | 13 | | | | |
 | `terminal-memory-limits.bats` | 165 | 12 | | | | |
 | `test-guests.bats` | 51 | 4 | | | | |

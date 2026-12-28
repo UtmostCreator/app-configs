@@ -124,22 +124,49 @@ One function of `ops/lib/update-facts.sh`, moved to Python after the `sys-backup
 - Tests that protect against lost data, wrong deletion, a broken way back, false success or leaving the test box stay.
 - Over the whole piece, code and tests together get smaller.
 
+## What a commit is checked for
+
+The owner asked for this on 2026-12-28. `python3 -I ops/refactor.py gate` runs in the pre-commit hook. It checks the staged files, never unstaged work.
+
+| Check | Blocks when | Does not judge |
+| --- | --- | --- |
+| Ruff lint and format, BasedPyright, Python tests in the test box | Python is staged and one of them fails | Format and types only for the files listed in `pyproject.toml` |
+| Length | A Python file passes 500 lines (tests 600), or one already longer grows. These limits are proposed | Other languages |
+| Structure (`res arch check`) | A folder with 40 or more files (`.directory-size.env`) gets more, such as `ops/`. Put new scripts in a subfolder | Folders that were full already and did not grow |
+| Complexity (`res refactor scan`) | A staged Python file, tests included, reaches priority 70, or one at 70 or more gets higher | Shell and Bats: RestSift cannot rank them |
+
+A tool that is not installed prints `NOT RUN` and the commit passes. Make that a failure once `sys-update` has installed them everywhere. CI runs Ruff and BasedPyright, not the two RestSift checks. ShellCheck is not in the commit hook: `mise run lint:shell`. Gitleaks runs at push.
+
+For length and complexity, do not squeeze lines together or split code that belongs together: write the reason in the commit and change the limit in its own commit.
+
+At a refactoring milestone, also use `res refactor audit` (responsibilities, dependencies, tests) and `res git review` (weakened tests, missing companion changes). They advise; they block nothing.
+
+## Settings of the Python tools
+
+All three are in [pyproject.toml](../../../../pyproject.toml), with their reasons: Ruff (complexity 10, 12 branches, 50 statements; old files keep a list of exemptions that may only shrink), BasedPyright (`strict` for the listed files) and pytest (`tests/python/`; unknown marks or settings and warnings fail).
+
+## Well-known Python mistakes
+
+Read on 2026-12-28 for their lists of mistakes, not every page: [The Little Book of Python Anti-Patterns](https://github.com/quantifiedcode/python-anti-patterns) (not updated since 2021), [clean-code-python](https://github.com/zedr/clean-code-python), [flake8-bugbear](https://github.com/PyCQA/flake8-bugbear) and the [Ruff rule list](https://docs.astral.sh/ruff/rules/). The mistakes that a tool can find are rules in `pyproject.toml`; naming and design advice stays a matter for review.
+
+Old files are exempt from the rules they already break; `pyproject.toml` lists them by path, so move the entry together with a moved file.
+
 ## A first checkpoint
 
-The measuring tool added 259 lines of operational code and 131 lines of tests (390 together). The first finished pieces, taken together, should remove at least that much without weakening any safety guarantee. This is a checkpoint, not a reason to remove a useful test or to hold back a good piece.
+The measuring tool added 259 lines of operational code and 131 lines of tests (390 together). The commit checks added on 2026-12-28 made it 489 lines of script and 254 of tests (743 together). The first finished pieces, taken together, should remove at least that much without weakening any safety guarantee. This is a checkpoint, not a reason to remove a useful test or to hold back a good piece.
 
 Until the tool has proved useful in a piece, add no more measuring tools, metrics, rules or test frameworks for this work.
 
 ## How we measure it
 
-`mise run refactor:report` counts line ends in the files that Git tracks, comments included, at the start commit, at HEAD and staged. `mise run refactor:speed` times tests. Both change nothing and are run by hand, at the start and end of a piece. Neither is in a commit hook.
+`mise run refactor:report` counts line ends in the files that Git tracks, comments included, at the start commit, at HEAD and staged. `mise run refactor:speed` times tests. Both change nothing and are run by hand, at the start and end of a piece.
 
 | Lines at `fe5e9d7d` | Start | Goal, proposed |
 | --- | ---: | ---: |
 | Shell outside the tests | 22,312 | 10,000 |
 | Python outside the tests | 3,255 | none |
 | PowerShell outside the tests | 2,798 | none |
-| All operational code | 28,365 | none |
+| All operational code | 28,365 | 20,000 (proposed) |
 | All tests, in every language | 52,915 | 15,000 |
 | of which Bats | 39,731 | 5,000 |
 
@@ -182,7 +209,7 @@ Where this repository already has more: a tested way back from a failed update, 
 | Python or other rewrites of everything, a new folder layout or task runner | Out of scope |
 | ShellCheck's `check-extra-masked-returns` and `check-set-e-suppressed` | 531 and 144 reports in `ops/`. Too many to read before the scripts get smaller |
 | ast-grep rules, a shared module that starts programs | After a fault or a second command that needs it |
-| Fixed limits for the length of files and functions, a maximum number of tests | A reason to look, not to split what belongs together |
+| A maximum number of tests | A reason to look, not to remove a useful one |
 | Mutmut, new analysis tools | `ops/plant-faults.py`, Git and `scc` do this |
 
 ## Next step

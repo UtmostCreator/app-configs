@@ -141,7 +141,7 @@ in
         ps.pytest
       ]))
       ruff # Python linter; required by `mise run lint:python` and ops/ci.sh
-      basedpyright # Python types, strict for the files in pyrightconfig.json
+      basedpyright # Python types, strict for the files listed in pyproject.toml
       scc
       semgrep
       shellcheck

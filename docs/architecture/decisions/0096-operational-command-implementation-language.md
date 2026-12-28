@@ -60,7 +60,7 @@ Tried on 2026-12-28 on the 25 Python files here (6,929 lines), in a copy.
 | Tasks and hooks | mise, Lefthook | In use | just or Task would do the same job again |
 | Setup and starting tools | Bash, ShellCheck | In use | Works before Nix and Python are there |
 | Data, state, recovery | Python, standard library | New logic, `sys-backup` first | See the decision above |
-| Python faults | Ruff, rules `F` and `PLW1510` only | **Now**: `mise run lint:python` and CI | Nothing checked our Python. It reports a misspelt name that Python accepts until that line runs. Today it found one unused import and one call without a stated failure rule; neither was a fault |
+| Python faults | Ruff, the rules in `pyproject.toml` | **Now**: `mise run lint:python` and CI | Nothing checked our Python. It reports a misspelt name that Python accepts until that line runs. Today it found one unused import and one call without a stated failure rule; neither was a fault |
 | Python types | BasedPyright, strict | With the first new Python code, for that code only | The owner chose it. On the old files it gave 23 reports and ty 13, none a confirmed fault; strict gave 2,907, so old files stay out |
 | Tests of commands | Bats in our test box | In use, until a script has moved | They judge a command from outside, whatever its language |
 | Tests inside Python | pytest | With the first new Python code | Already installed; `unittest` would be a second way |

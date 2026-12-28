@@ -71,6 +71,7 @@ SH
     [ "$(grep '^== ' <<<"$output")" = "== validate-config ==
 == lint:shell ==
 == lint:python ==
+== format:python ==
 == types:python ==
 == bats ==
 == nix flake check ==

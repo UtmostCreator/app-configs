@@ -30,7 +30,7 @@ run = "bash ops/lint-shell.sh"
 
 [tasks."lint:python"]
 description = "Check the Python scripts with Ruff for undefined names and unhandled program failures, and the types of the new ones (changes nothing)"
-run = "ruff check --no-cache && basedpyright"
+run = "ruff check --no-cache && ruff format --no-cache --check ops/refactor.py tests/python && basedpyright"
 
 [tasks."test:bash"]
 description = "Run bats tests for shell scripts (deterministic, no live hardware)"
@@ -52,6 +52,10 @@ run = "python3 -I ops/refactor.py report"
 [tasks."refactor:speed"]
 description = "Compare the speed of the changed tests with HEAD and the baseline, and warn (changes nothing)"
 run = "python3 -I ops/refactor.py speed"
+
+[tasks."test:python"]
+description = "Run the Python tests with pytest (changes nothing)"
+run = "pytest -q"
 
 [tasks."test:guests"]
 description = "Install, update, cut the power, roll back and clean up in virtual machines"

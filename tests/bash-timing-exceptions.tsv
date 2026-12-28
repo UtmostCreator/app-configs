@@ -327,3 +327,4 @@ update-all-reexec.bats	a git pull that fails on a diverged history says so and n
 update-all-reexec.bats	a git pull that cannot fetch says so and does not claim a diverged history	An update up to a real git pull between two repositories.	2000	1081 ms alone, NixOS desktop with other work running, 2026-12-25
 update-all-reexec.bats	sys-update --allow-dirty: the worktree has changes and the server has new commits -> it does not pull	An update up to a real git pull between two repositories.	2000	1075 ms alone, NixOS desktop with other work running, 2026-12-25
 update-ui.bats	the caller's exit trap never runs inside a ticker, without a terminal	Runs 100 updater steps on one processor to provoke the race.	2000	1469 ms alone, NixOS desktop with other work running, 2026-12-25
+unit-suites.bats	the Python tests pass (tests/python)	starts pytest, which loads once and runs real Git in its tests	6000	2.3 s for 34 tests alone, Linux desktop, 2026-12-28

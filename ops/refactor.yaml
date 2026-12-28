@@ -5,6 +5,7 @@
 start: fe5e9d7d
 goals:
   shell: 10000 # lines of shell outside the tests
+  operational: 20000 # shell, Python and PowerShell outside the tests
   bats: 5000
   all_tests: 15000 # every hand-written test line, in any language
 speed:

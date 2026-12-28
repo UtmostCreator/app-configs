@@ -1,0 +1,65 @@
+# Settings of Ruff, BasedPyright and pytest. Nix supplies the programs; this is
+# not a package and has no dependencies.
+
+# Python checks on each commit, in `mise run lint:python` and in ops/ci.sh.
+# Settings and reasons: docs/work/active/T-0099-refactor-order/ticket.md.
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+# Virtual machine tests get names such as `machine` from the NixOS test driver,
+# which checks these scripts itself with ty.
+extend-exclude = ["nix/tests"]
+
+[tool.ruff.lint]
+# E4 E7 E9 F: faults and misleading code. I: import order. B: likely bugs.
+# UP: outdated forms. S602 S605 S307 S608: text run as a command, code or query.
+# C901 and PLR09xx: functions too tangled. The rest are well-known mistakes:
+# accepting any error (BLE001, S110), no word on a failed program (PLW1510),
+# changing a global (PLW0603), hiding a built-in name (A001, A002), a value
+# shared by all objects of a class (RUF012).
+select = [
+    "E4", "E7", "E9", "F", "I", "B", "UP", "S602", "S605", "S307", "S608", "S110",
+    "C901", "PLR0912", "PLR0915", "BLE001", "PLW1510", "PLW0603", "A001", "A002", "RUF012",
+    # From the sources in T-0099; no file makes these mistakes today.
+    "PLE", "PLC0206", "SIM118", "S102", "S324", "S506", "FBT001",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-branches = 12
+max-statements = 50
+
+# Files older than these rules. A list may only get shorter: when you change one
+# of these files, fix what it lists and remove the entry. A new file gets every rule.
+[tool.ruff.lint.per-file-ignores]
+"nix/modules/home/scripts/memory-pressure-monitor.py" = ["I001", "C901", "PLR0912", "B905", "PLR0915", "UP017"]
+"nix/modules/home/scripts/merge-mimeapps.py" = ["I001", "C901", "PLR0912", "B904"]
+"ops/adr-index.py" = ["I001", "B023"]
+"ops/check-adr-layout.py" = ["I001", "C901", "PLR0912"]
+"ops/check-bats-timings.py" = ["I001", "B007", "C901"]
+"ops/check-docs-frontmatter.py" = ["I001", "C901", "PLR0912", "B905"]
+"ops/history-report.py" = ["E401", "I001", "E741", "UP031", "E702", "UP033", "E731", "UP017", "B905", "C901", "E701"]
+"ops/lib/adr_records.py" = ["I001", "B905"]
+"ops/plant-faults.py" = ["I001", "B007", "C901", "PLR0915"]
+"ops/profile-bats.py" = ["I001", "C901", "PLR0912"]
+"ops/summarize-bats.py" = ["I001"]
+"ops/test-runs.py" = ["I001", "C901", "PLR0912"]
+"tests/lib/find-managed-writes.py" = ["C901", "PLR0912", "PLR0915"]
+"tests/lib/find-missing-paths.py" = ["C901", "PLR0912", "PLR0915"]
+
+[tool.basedpyright]
+# Strict, and only for the files listed here. Add each new Python file.
+include = ["ops/refactor.py", "tests/python"]
+typeCheckingMode = "strict"
+pythonVersion = "3.14"
+
+# The Python tests run in the Bats test box (tests/bash/unit-suites.bats), or
+# with `mise run test:python` while you write them.
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+addopts = "-p no:cacheprovider --strict-markers --strict-config"
+# A warning is a fault that has not happened yet.
+filterwarnings = ["error"]
+xfail_strict = true

@@ -80,7 +80,8 @@ Where: **CI** = `mise run ci` / `ci:local` and GitHub CI on every push to
 | Scratch HOME and leak check (`ops/run-bats.sh`) | A test that writes to the real `~/.config`, `~/.local/state`, tmux server | 3 | CI |
 | Bats apply guards (`preflight_bats_guard` in `ops/lib/preflight.sh`, `tests/bash/apply-guards.bats`) | An apply run from a test that reaches the real HOME or repo | 3, 10 | CI |
 | `mise run lint:shell` (`ops/lint-shell.sh`): `bash -n` per file, rendered chezmoi shell templates, ShellCheck on every script (the curated list at every level, the rest for warnings and errors); fails when a tool is missing | Syntax errors, `bash -n a b` parsing only `a`, a lint that skips | 1, 9 | CI |
-| `mise run lint:python` (Ruff, settings in `ruff.toml`) on every Python script outside `nix/tests`; fails when Ruff is missing | A misspelt or unused name; a started program whose failure nobody decided on | 1, 9 | CI |
+| `mise run lint:python` (Ruff, settings in `pyproject.toml`) on every Python script outside `nix/tests`; fails when Ruff is missing | A misspelt or unused name; a started program whose failure nobody decided on | 1, 9 | CI |
+| `ops/refactor.py gate` (RestSift `arch check` and `refactor scan`) on each commit; says `NOT RUN` without `res` | A full folder that grows; staged Python that gets too complex | structure | pre-commit |
 | CI-identical clean environment (`ops/ci-local.sh`) and GitHub CI (`.github/workflows/ci.yml`) | Tests that silently use `~/.nix-profile`, `/run/current-system`, your HOME or login shell | 3, 5, 12 | CI |
 | Doc contracts (`tests/bash/doc-contracts.bats`) | Docs or workflows naming a `mise run` task that does not exist; private data files not gitignored | 7 | CI |
 | `arg-contract.bats` | Every script reachable from mise, `~/.local/bin`, fish functions and zsh aliases: `--help` exits 0 with usage, an unknown flag exits non-zero, neither calls a mutating tool (sandbox of recording stubs) | 2 | CI |

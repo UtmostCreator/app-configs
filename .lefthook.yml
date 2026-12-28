@@ -7,6 +7,8 @@ pre-commit:
       run: bash ops/hooks/no-personal-yaml.sh
     shared-precommit:
       run: bash ops/hooks/pre-commit.sh
+    structure-and-complexity:
+      run: python3 -I ops/refactor.py gate
 
 pre-push:
   commands:

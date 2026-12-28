@@ -10,6 +10,10 @@ Read its "Naming a test" section before you add a Bash test.
 
 ## Test necessity and scope
 
+**Add a test only** for a meaningful failure that can really happen, a documented requirement or a safety invariant that design, native tooling or an existing test does not already enforce. If the code can make the fault impossible, do that instead. Check a contract once, not in every consumer, variation or later preference change.
+
+No tests for cosmetic preferences, exact wording, colours, trivial configuration values or interchangeable implementation details unless explicitly required. A status line needs tests for crashes, malformed input, wrong reporting, running too long and unreadable output, not for each colour or spacing change. Changing a cosmetic preference should change its configuration only, not its tests.
+
 Before adding, changing or removing a test, ask:
 
 - What observable failure would a user or caller see? Which safety boundary, platform difference or documented contract matters?

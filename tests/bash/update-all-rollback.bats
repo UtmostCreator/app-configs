@@ -84,16 +84,24 @@ recorded_update() {
   printf '%s\n' "$runs/one.meta" > "$SYS_UPDATE_STATE_DIR/last-run"
 }
 
-@test "rollback refuses an unrecognized run status before activating or restoring files" {
+@test "update-all rollback: unknown or missing run status -> keeps the generation and pins" {
   recorded_update
-  printf 'status=unexpected\n' >>"$SYS_UPDATE_STATE_DIR/runs/one.meta"
+  local meta="$SYS_UPDATE_STATE_DIR/runs/one.meta"
+  local metadata profile="$HOME/.local/state/nix/profiles/home-manager"
+  local recorded_status
+  metadata="$(sed '/^status=/d' "$meta")"
   : >"$STUB_LOG"
-  do_rollback_cmd
-  [ "$status" -eq 1 ]
-  [[ "$output" == *"unknown update status 'unexpected'"* ]]
+
+  for recorded_status in status=unexpected status= ''; do
+    printf '%s\n' "$metadata" "$recorded_status" >"$meta"
+    do_rollback_cmd
+    [ "$status" -eq 1 ] || return 1
+    [[ "$output" == *"unknown update status '${recorded_status#status=}'"* ]] || return 1
+    [ "$(readlink "$profile")" = home-manager-2-link ] || return 1
+    grep -q '"rev":"new"' "$FAKE/nix/flake.lock" || return 1
+  done
   run grep -q '^activate' "$STUB_LOG"
   [ "$status" -eq 1 ]
-  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
 }
 
 # rollback_fails_then_works: a failed activation is a failed rollback, and once

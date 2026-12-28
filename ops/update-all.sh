@@ -704,7 +704,7 @@ do_rollback() {
   local full=1
   case "$run_status" in
     started|failed:snapshot|failed:prepare) full=0 ;;
-    ""|prepared|activating|activated|verified|verify-skipped|failed:activate|failed:verify|committed|commit-skipped|commit-failed|done|rolled-back) ;;
+    prepared|activating|activated|verified|verify-skipped|failed:activate|failed:verify|committed|commit-skipped|commit-failed|done|rolled-back) ;;
     *) ui_err "rollback" "unknown update status '$run_status'; changes cannot be determined. Inspect the run log."; exit 1 ;;
   esac
 

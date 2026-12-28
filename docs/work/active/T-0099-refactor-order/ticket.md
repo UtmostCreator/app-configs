@@ -124,6 +124,12 @@ One function of `ops/lib/update-facts.sh`, moved to Python after the `sys-backup
 
 `ops/install.sh` reaches `package_delta` through the selection preview, and a new computer has no Python yet. So the piece is not tried.
 
+## Third piece: the selection scripts
+
+### Looked at on 2026-12-28: no change
+
+No unused function, and nothing more to hand to Nix. Some rules are written twice: the keep, add and remove tally, the JSON list printers and the entry counts. Joining them was tried in a throwaway copy without tests: about 60 of 2,002 lines. That is too little for code that the installer and the update preview both use. A larger cut needs the owner to drop output or behaviour.
+
 ## What must hold for each piece
 
 - A piece may take several commits. Each one can be undone alone.

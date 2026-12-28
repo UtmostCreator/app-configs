@@ -77,3 +77,13 @@ window_bindings() {
     [ "$(field '.tracker.Service.ExecStart | if type == "array" then join("\n") else . end')" \
         = "$(field .profile)/bin/vicinae-focus-tracker" ]
 }
+
+@test "vicinae-focus-tracker unit: restarts on failure" {
+    [ "$(field .tracker.Service.Restart)" = "on-failure" ]
+}
+
+@test "vicinae-focus-tracker unit: bound to graphical-session.target" {
+    [ "$(field '.tracker.Install.WantedBy | join(",")')" = "graphical-session.target" ]
+    [ "$(field '.tracker.Unit.PartOf | join(",")')" = "graphical-session.target" ]
+    [ "$(field '.tracker.Unit.After | join(",")')" = "graphical-session.target" ]
+}

@@ -63,11 +63,14 @@ FOUR_AGENTS() {
     [ "${lines[3]}" = "a4=▶ Architecture 7m31 · ctx 84% ! │ Opus 5:max" ]
 }
 
-@test "a task with an empty model name keeps the panel" {
-    run bash -c 'printf %s "$1" | bash "$2"' _ '{"tasks":[{"id":"1","name":"a","model":"","status":"running"}]}' \
-        "$BATS_TEST_DIRNAME/../../home/dot_claude/executable_subagent-statusline.sh"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *'"id":"1"'* && "$output" == *inherit* ]]
+@test "a task with a model name of nothing keeps the panel" {
+    local m
+    for m in "" "claude-"; do
+        run bash -c 'printf %s "$1" | bash "$2"' _ "{\"tasks\":[{\"id\":\"1\",\"name\":\"a\",\"model\":\"$m\",\"status\":\"running\"}]}" \
+            "$BATS_TEST_DIRNAME/../../home/dot_claude/executable_subagent-statusline.sh"
+        [ "$status" -eq 0 ]
+        [[ "$output" == *'"id":"1"'* && "$output" == *inherit* ]]
+    done
 }
 
 @test "every output line is valid {id, content} JSON" {

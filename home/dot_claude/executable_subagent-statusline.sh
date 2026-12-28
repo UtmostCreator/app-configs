@@ -70,8 +70,10 @@ jq -c --arg sep "$SEP" --arg dot "$DOT" --arg models "$MODEL_CODES" --arg effort
     def model_name:
         sub("^claude-"; "") | sub("\\[.*\\]$"; "") | sub("-[0-9]{8}$"; "")
         | split("-")
-        | [(.[0][0:1] | ascii_upcase) + .[0][1:]] + (if length > 1 then [.[1:] | join(".")] else [] end)
-        | join(" ");
+        | if length == 0 then "" else
+            [(.[0][0:1] | ascii_upcase) + .[0][1:]] + (if length > 1 then [.[1:] | join(".")] else [] end)
+            | join(" ")
+          end;
     # "key=value key=value" from statusline.sh, and one of its codes as an SGR colour.
     def table: [splits("\\s+") | split("=") | {key: .[0], value: .[1]}] | from_entries;
     def sgr: if . then "38;5;\(.)" else "" end;
@@ -112,7 +114,7 @@ jq -c --arg sep "$SEP" --arg dot "$DOT" --arg models "$MODEL_CODES" --arg effort
         kind: (.agentType // .name // "" | clean),
         # Task text trails the row, only when the name column is not already it.
         task: (if (.name // .agentType) != null then (.label // "" | clean) else "" end),
-        model: (if (.model // "") != "" then .model | model_name else "" end),
+        model: (if .model then .model | model_name else "" end),
         effort: (if .effort == null then ""
                  elif (.effort | type) == "number" then .effort | tokens
                  else (.effort | tostring | eff_i) end),

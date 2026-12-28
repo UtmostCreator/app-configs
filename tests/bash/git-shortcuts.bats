@@ -375,14 +375,6 @@ Discard 1 change? [y/N] OK    undohard  main is now at $(git log -1 --format='%h
     [[ "$output" == *"usage: git wtn"* ]]
 }
 
-@test "commit template is configured and contains only comments" {
-    t="$(git config --global --get commit.template)"
-    [ "$t" = "~/.config/git/commit-template.txt" ]
-    f="$REPO_ROOT/home/dot_config/git/commit-template.txt"
-    [ -f "$f" ]
-    [ -z "$(grep -vE '^(#.*)?$' "$f")" ]
-}
-
 @test "acp stages tracked changes, commits with hooks, and pushes" {
     ORIGIN="$BATS_TEST_TMPDIR/o.git"; git init -q --bare -b main "$ORIGIN"
     git clone -q "$ORIGIN" "$BATS_TEST_TMPDIR/w" 2>/dev/null; cd "$BATS_TEST_TMPDIR/w"

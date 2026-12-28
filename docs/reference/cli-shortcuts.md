@@ -93,8 +93,7 @@ is wrong: review replayed files before `git add`, drop a bad resolution with
 stays off (commented out).
 
 `help.autocorrect = prompt` offers the fix for typos such as `commi`, `stas`
-or `pul`. `commit.template` shows the conventional-commit format when you
-commit without `-m`.
+or `pul`.
 
 Safety rules (enforced by `tests/bash/git-shortcuts.bats`): no alias skips
 hooks (`--no-verify` is typed out on purpose), force pushes always use a

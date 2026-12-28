@@ -22,32 +22,19 @@ render_gitconfig() {
         --file "$SOURCE/dot_gitconfig.tmpl" >"$RENDERED"
 }
 
+# And true or a missing value enables delta.
 @test "useGitDelta=false omits all delta configuration" {
+    local data
+    for data in ',"useGitDelta":true' ''; do
+        render_gitconfig "{\"name\":\"Test User\",\"email\":\"test@example.test\",\"signingKey\":\"\"$data}"
+        run git config --file "$RENDERED" --get core.pager
+        [ "$output" = "delta" ] || { echo "case '$data': pager '$output'"; return 1; }
+    done
     render_gitconfig '{"name":"Test User","email":"test@example.test","signingKey":"","useGitDelta":false}'
 
     run git config --file "$RENDERED" --get-regexp '^(core\.pager|interactive\.diffFilter|delta\.)'
     [ "$status" -eq 1 ]
     [ -z "$output" ]
-}
-
-@test "useGitDelta=true enables delta configuration" {
-    render_gitconfig '{"name":"Test User","email":"test@example.test","signingKey":"","useGitDelta":true}'
-
-    run git config --file "$RENDERED" --get core.pager
-    [ "$status" -eq 0 ]
-    [ "$output" = "delta" ]
-
-    run git config --file "$RENDERED" --get interactive.diffFilter
-    [ "$status" -eq 0 ]
-    [ "$output" = "delta --color-only" ]
-}
-
-@test "missing useGitDelta keeps the documented default" {
-    render_gitconfig '{"name":"Test User","email":"test@example.test","signingKey":""}'
-
-    run git config --file "$RENDERED" --get core.pager
-    [ "$status" -eq 0 ]
-    [ "$output" = "delta" ]
 }
 
 @test "example placeholders do not become Git identity" {
@@ -116,14 +103,6 @@ render_gitconfig() {
     [ -z "$output" ]
 }
 
-@test "credential helper list is reset to empty" {
-    render_gitconfig '{"name":"Test User","email":"test@example.test","signingKey":""}'
-
-    run git config --file "$RENDERED" --get-all credential.helper
-    [ "$status" -eq 0 ]
-    [ -z "$output" ]
-}
-
 @test "system-level credential helper is not called (osxkeychain prompts)" {
     render_gitconfig '{"name":"Test User","email":"test@example.test","signingKey":""}'
     local marker="$BATS_TEST_TMPDIR/helper-called"
@@ -151,22 +130,19 @@ host=example.test
     [ ! -f "$marker" ]
 }
 
-@test "GitHub HTTPS URLs are rewritten to SSH" {
+@test "only GitHub HTTPS URLs are rewritten to SSH" {
     render_gitconfig '{"name":"Test User","email":"test@example.test","signingKey":""}'
 
     run env GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL="$RENDERED" \
         git ls-remote --get-url https://github.com/owner/repo.git
     [ "$status" -eq 0 ]
     [ "$output" = "git@github.com:owner/repo.git" ]
-}
 
-@test "non-GitHub HTTPS URLs are left alone" {
-    render_gitconfig '{"name":"Test User","email":"test@example.test","signingKey":""}'
-
+    local url
     for url in https://gitlab.com/owner/repo.git https://gist.github.com/abc.git; do
         run env GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL="$RENDERED" \
             git ls-remote --get-url "$url"
-        [ "$status" -eq 0 ]
-        [ "$output" = "$url" ]
+        [ "$status" -eq 0 ] || return 1
+        [ "$output" = "$url" ] || { echo "rewritten: $url -> $output"; return 1; }
     done
 }

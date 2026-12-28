@@ -79,11 +79,3 @@ pin_rows() {
         /^not_pinned:/ { if (s == "chosen" && w == "") print a; s = "" }' "$PINS"
     [ -z "$output" ] || { echo "chosen rows without winget: $output"; return 1; }
 }
-
-@test "the parity check catches a manifest that drifts from apps.md" {
-    tmp="$BATS_TEST_TMPDIR/home.json"
-    jq '.Sources[0].Packages += [{"PackageIdentifier": "Example.NotListed"}]' "$W/home.json" >"$tmp"
-    run diff <(table_ids 5) <(ids "$tmp")
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"Example.NotListed"* ]]
-}

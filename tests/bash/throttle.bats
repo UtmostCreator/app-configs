@@ -10,28 +10,19 @@ setup() {
 
 free_mb() { printf 'MemTotal: 99999999 kB\nMemAvailable: %s kB\n' "$(($1 * 1024))" >"$BG_CAP_MEMINFO"; }
 
-@test "bg_cap: the free memory lowers the number of jobs" {
-    free_mb 6500
-    [ "$(bg_cap 8 "" 2000)" = 3 ]
-}
-
-@test "bg_cap: too little memory for one job still allows one" {
-    free_mb 500
-    [ "$(bg_cap 8 "" 2000)" = 1 ]
-}
-
-@test "bg_cap: much memory never raises the limit of the caller" {
-    free_mb 64000
-    [ "$(bg_cap 8 "" 2000)" = 8 ]
-}
-
-@test "bg_cap: an explicit number wins over the free memory" {
-    free_mb 500
-    [ "$(bg_cap 8 5 2000)" = 5 ]
-}
-
-@test "bg_cap: without a memory file, or without a size, only the processors count" {
-    [ "$(bg_cap 8 "" 2000)" = 8 ]
-    free_mb 500
-    [ "$(bg_cap 8)" = 8 ]
+@test "bg_cap: free memory only lowers the limit, never below one job; an explicit number wins" {
+    # free MB | arguments after the limit of 8 (explicit number, MB per job) | jobs
+    local free explicit size want got
+    [ "$(bg_cap 8 "" 2000)" = 8 ] || { echo "no memory file"; return 1; }
+    while IFS='|' read -r free explicit size want; do
+        free_mb "$free"
+        got="$(bg_cap 8 "$explicit" "$size")"
+        [ "$got" = "$want" ] || { echo "$free|$explicit|$size: $got, want $want"; return 1; }
+    done <<'CASES'
+6500||2000|3
+500||2000|1
+64000||2000|8
+500|5|2000|5
+500|||8
+CASES
 }

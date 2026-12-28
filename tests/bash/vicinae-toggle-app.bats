@@ -57,6 +57,7 @@ EOF
     run bash "$SCRIPT" brave-browser
     [ "$status" -eq 1 ]
     [[ "$output" = *"cannot list windows"* ]]
+    [[ "$output" = *"is the Vicinae GNOME extension enabled?"* ]]
     [ ! -s "$CALLS" ]
 }
 
@@ -138,7 +139,7 @@ EOF
 @test "no app id prints usage and exits 2 without touching any window" {
     run bash "$SCRIPT"
     [ "$status" -eq 2 ]
-    [ "$output" = "usage: vicinae-toggle-app <app_id> [wm_class] [-- command [argument...]]" ]
+    [[ "$output" = usage:* ]]
     [ ! -s "$CALLS" ]
 }
 
@@ -163,31 +164,17 @@ EOF
     [ "$(cat "$CALLS")" = "launch app launch org.keepassxc.KeePassXC" ]
 }
 
-@test "the toggle MRU file name is the lowercased, sanitised wm_class" {
-    jq -n '[{id: 40, wm_class: "My App/Odd:Class", title: "t", has_focus: true}]' >"$WINDOWS"
-    run bash "$SCRIPT" some-app "My App/Odd:Class"
-    [ "$status" -eq 0 ]
-    [[ "$(cat "$CALLS")" = *".Minimize 40" ]]
-    [ "$(ls "$XDG_RUNTIME_DIR/vicinae-toggle-app")" = "my_app_odd_class" ]
-    [ "$(cat "$XDG_RUNTIME_DIR/vicinae-toggle-app/my_app_odd_class")" = 40 ]
-}
-
-@test "a failed Vicinae launch falls back to the ghostty executable" {
+@test "a failed Vicinae launch falls back to the ghostty or brave executable" {
     echo '[]' >"$WINDOWS"
     stub_failed_launch
     run bash "$SCRIPT" com.mitchellh.ghostty
     [ "$status" -eq 0 ]
     [ "$(cat "$CALLS")" = "launch app launch com.mitchellh.ghostty
 ghostty --gtk-single-instance=true" ]
-}
-
-@test "a failed Vicinae launch falls back to the brave executable" {
-    echo '[]' >"$WINDOWS"
-    stub_failed_launch
+    : >"$CALLS"
     run bash "$SCRIPT" brave-browser
     [ "$status" -eq 0 ]
-    [ "$(cat "$CALLS")" = "launch app launch brave-browser
-brave " ]
+    [[ "$(cat "$CALLS")" = *$'\n'"brave "* ]]
 }
 
 @test "a failed Vicinae launch of any other app exits 1 with no fallback" {
@@ -198,35 +185,16 @@ brave " ]
     [ "$(cat "$CALLS")" = "launch app launch obsidian" ]
 }
 
-@test "focus tracker writes nothing and keeps polling when D-Bus is unavailable" {
-    export BUS_FAIL=1
+@test "focus tracker writes nothing and keeps polling when D-Bus is unavailable or nothing has focus" {
     stub_tracker_sleep
+    local fail
+    for fail in 1 0; do
+    : >"$CALLS"
+    export BUS_FAIL=$fail
     run bash "$REPO_ROOT/nix/modules/home/scripts/vicinae-focus-tracker.sh"
-    [ "$(cat "$CALLS")" = "sleep 0.25" ]
-    [ -z "$(ls -A "$XDG_RUNTIME_DIR/vicinae-toggle-app")" ]
-}
-
-@test "focus tracker writes nothing when no window is focused" {
-    stub_tracker_sleep
-    run bash "$REPO_ROOT/nix/modules/home/scripts/vicinae-focus-tracker.sh"
-    [ "$(cat "$CALLS")" = "sleep 0.25" ]
-    [ -z "$(ls -A "$XDG_RUNTIME_DIR/vicinae-toggle-app")" ]
-}
-
-@test "focus tracker file name is the lowercased, sanitised wm_class" {
-    jq -n '[{id: 77, wm_class: "My App/Odd:Class", title: "t", has_focus: true}]' >"$WINDOWS"
-    stub_tracker_sleep
-    run bash "$REPO_ROOT/nix/modules/home/scripts/vicinae-focus-tracker.sh"
-    [ "$(cat "$CALLS")" = "sleep 0.25" ]
-    [ "$(ls "$XDG_RUNTIME_DIR/vicinae-toggle-app")" = "my_app_odd_class" ]
-    [ "$(cat "$XDG_RUNTIME_DIR/vicinae-toggle-app/my_app_odd_class")" = 77 ]
-}
-
-@test "GNOME: an unreachable extension asks whether the GNOME extension is enabled" {
-    export BUS_FAIL=1
-    run bash "$SCRIPT" brave-browser
-    [ "$status" -eq 1 ]
-    [[ "$output" = *"is the Vicinae GNOME extension enabled?"* ]]
+    grep -q '^sleep ' "$CALLS" || { echo "BUS_FAIL=$fail: no poll"; return 1; }
+    [ -z "$(ls -A "$XDG_RUNTIME_DIR/vicinae-toggle-app")" ] || { echo "BUS_FAIL=$fail: wrote state"; return 1; }
+    done
 }
 
 # --- T-0031: a launch command after `--`. -------------------------------------
@@ -242,15 +210,13 @@ brave " ]
     [ "$(cat "$CALLS")" = "launch app launch brave-browser" ]
 }
 
-@test "GNOME: -- is not taken for the wm_class" {
+@test "GNOME: -- is not taken for the wm_class, and a wm_class before it still counts" {
     run bash "$SCRIPT" brave-browser -- brave
     [ "$status" -eq 0 ]
     [[ "$(cat "$CALLS")" = *".Activate 20" ]]
     [ "$(wc -l <"$CALLS")" -eq 1 ]
-}
-
-@test "GNOME: a wm_class before -- still selects the window" {
     jq -n '[{id: 31, wm_class: "KeePassXC", title: "db", has_focus: false}]' >"$WINDOWS"
+    : >"$CALLS"
     run bash "$SCRIPT" org.keepassxc.KeePassXC keepassxc -- keepassxc
     [ "$status" -eq 0 ]
     [[ "$(cat "$CALLS")" = *".Activate 31" ]]

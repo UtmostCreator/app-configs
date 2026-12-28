@@ -56,24 +56,14 @@ slow() { sleep 3; echo "payload"; return "${1:-0}"; }
     hb="$(printf '%s\n' "$stderr" | grep -c 'still running, [0-9]')"
     [ "$hb" -ge 2 ]
     [[ "${stderr_lines[-1]}" == *"done"*"exit 0"* ]]
-}
-
-@test "the ticker is gone afterwards on success" {
-    shared ok
-    [ "$status" -eq 0 ]
     no kill -0 "$ticker" 2>/dev/null
 }
 
 @test "the ticker is gone afterwards on failure, and the exit code is kept" {
     shared fail
     [ "$status" -eq 7 ]
-    no kill -0 "$ticker" 2>/dev/null
-}
-
-@test "a failure ends with a result line carrying the exit code" {
-    shared fail
-    [ "$status" -eq 7 ]
     [[ "${stderr_lines[-1]}" == *"failed after"*"exit 7"* ]]
+    no kill -0 "$ticker" 2>/dev/null
 }
 
 @test "no escape sequences or carriage returns (non-TTY and CI logs stay plain)" {

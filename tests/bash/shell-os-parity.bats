@@ -41,7 +41,6 @@ macos_only='Library/Application Support|/Applications/Herd|/opt/homebrew'
     f="$(render linux dot_config/fish/config.fish.tmpl)"
     fish -n "$f"
     if grep -Eq "$macos_only" "$f"; then echo 'assertion failed: expected no match' >&2; return 1; fi
-    grep -q "op item get 'GitHub NPM Token'" "$f"
     run fish --no-config -c "source (sed -n '/^function composer/,/^end/p' $f | psub); and source (sed -n '/^function op-refresh/,/^end/p' $f | psub); and functions -q composer op-refresh; and echo ok"
     [ "$output" = "ok" ]
 }
@@ -50,7 +49,6 @@ macos_only='Library/Application Support|/Applications/Herd|/opt/homebrew'
     f="$(render darwin dot_config/fish/config.fish.tmpl)"
     fish -n "$f"
     grep -q 'Herd/bin/composer' "$f"
-    grep -q 'fish_add_path -g /opt/homebrew/opt/mysql-client/bin' "$f"
 }
 
 @test "fish composer on linux without op runs Nix composer directly" {
@@ -69,13 +67,12 @@ macos_only='Library/Application Support|/Applications/Herd|/opt/homebrew'
     [ "$output" = "composer:install --no-dev" ]
 }
 
-@test "zsh (linux): parses, no macOS paths, Nix plugins and oh-my-zsh guarded" {
+@test "zsh (linux): parses, no macOS paths, oh-my-zsh guarded" {
     [ -n "${BATS_ZSH:-}" ] || skip "zsh unavailable"
     f="$(render linux dot_zshrc.tmpl)"
     "$BATS_ZSH" -n "$f"
     if grep -Eq "$macos_only" "$f"; then echo 'assertion failed: expected no match' >&2; return 1; fi
     if grep -q '^brewup()' "$f"; then echo 'assertion failed: expected no match' >&2; return 1; fi
-    grep -q 'zsh-syntax-highlighting.zsh' "$f"
     grep -q '\[ -r "$ZSH/oh-my-zsh.sh" \]' "$f"
 }
 

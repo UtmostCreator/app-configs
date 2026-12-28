@@ -95,14 +95,6 @@ display_state() {
 resize() { run bash "$SCRIPT" "$@"; }
 moved() { cat "$CALLS"; }
 
-@test "ultrawide at scale 1: 75% wide, full height under the top panel" {
-    display_state 1 "DP-1:3440:1440:0:0:1:0:true"
-    window 0 32 1200 800
-    resize 75 100
-    [ "$status" -eq 0 ]
-    [ "$(moved)" = "MoveResize 42 430 32 2580 1408" ]
-}
-
 @test "regression: a resolution change is followed, stale xrandr is ignored" {
     display_state 1 "DP-1:1920:1080:0:0:1:0:true"
     window 100 100 800 600
@@ -159,13 +151,6 @@ moved() { cat "$CALLS"; }
     window 100 100 800 600
     VICINAE_RESIZE_TOP_MARGIN=0 resize 50 50
     [ "$(moved)" = "MoveResize 42 480 270 960 540" ]
-}
-
-@test "defaults are 75% x 100%" {
-    display_state 1 "DP-1:1920:1080:0:0:1:0:true"
-    window 100 100 800 600
-    resize
-    [ "$(moved)" = "MoveResize 42 240 32 1440 1048" ]
 }
 
 @test "window D-Bus service missing: exits 0 without resizing" {

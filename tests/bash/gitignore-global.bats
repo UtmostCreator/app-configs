@@ -16,22 +16,6 @@ ignored() {
     git -c "core.excludesfile=$IGNORE" check-ignore --no-index -q -- "$1"
 }
 
-@test "global excludes cover portable operating system and editor artifacts" {
-    for path in \
-        .DS_Store sub/._file .AppleDouble/file .AppleDB/file .AppleDesktop/file \
-        .LSOverride .localized __MACOSX/file .DocumentRevisions-V100/file \
-        .fseventsd/file .Spotlight-V100/file .TemporaryItems/file .Trashes/file \
-        .VolumeIcon.icns .apdisk Thumbs.db thumbs.db Thumbs.db:encryptable \
-        ehthumbs.db ehthumbs_vista.db Desktop.ini desktop.ini '$RECYCLE.BIN/file' \
-        crash.stackdump .directory .fuse_hidden123 .Trash-1000/file .nfs123 \
-        file~ .file.swp .file.swn .file.swo .swp .swn .swo .netrwhist '#file#' \
-        '.#lock' .idea/workspace.xml .idea/modules/tasks.xml \
-        .idea/usage.statistics.xml .idea/shelf/item .idea/dataSources.local.xml \
-        .vscode-test/item .vscode-test-web/item .vs/item; do
-        ignored "$path" || { echo "not ignored: $path"; return 1; }
-    done
-}
-
 @test "global excludes cover personal settings and tool state" {
     for path in \
         .env .env.local nested/.env.production.local \

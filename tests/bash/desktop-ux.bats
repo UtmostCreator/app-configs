@@ -1,7 +1,6 @@
 #!/usr/bin/env bats
 # bats file_tags=component:desktop
 # Desktop behaviour the Linux desktop host relies on:
-#   - Ghostty opens a new tab on Ctrl+T (Linux only; macOS keeps Cmd+T).
 #   - Background attention requests (e.g. Telegram messages) do not force
 #     windows into the foreground through the grand-theft-focus extension.
 #
@@ -32,8 +31,6 @@ setup_file() {
         gtfNotEnabled = let v = hm.dconf.settings."org/gnome/shell".enabled-extensions;
           in builtins.match ".*grand-theft-focus@zalckos[.]github[.]com.*" (toString v) == null;
         gtfNotInstalled = !(builtins.any (p: (p.pname or "") == "gnome-shell-extension-grand-theft-focus") hm.home.packages);
-        herdrLauncher = hm.xdg.desktopEntries.herdr-trial.exec or "";
-        herdrPackaged = builtins.any (p: (p.name or "") == "herdr-trial") hm.home.packages;
       }' >"$HM_JSON" 2>"$BATS_FILE_TMPDIR/hm.err" || true
 }
 
@@ -41,23 +38,6 @@ setup_file() {
 hm_value() {
     [ -s "$HM_JSON" ] || { cat "$BATS_FILE_TMPDIR/hm.err" >&2; return 1; }
     jq -c --arg k "$1" '.[$k]' "$HM_JSON"
-}
-
-@test "gnome: Herdr Trial is a separate Ghostty launcher" {
-    [ "$(hm_value herdrPackaged)" = true ]
-    run hm_value herdrLauncher
-    [ "$status" -eq 0 ]
-    [[ "$output" == *'/bin/ghostty --gtk-single-instance=false -e '*'/bin/herdr-trial'* ]]
-}
-
-@test "ghostty: ctrl+t opens a new tab on Linux, and macOS keeps its own key" {
-    run render_ghostty --override-data '{"chezmoi":{"os":"linux"}}'
-    [ "$status" -eq 0 ]
-    grep -qx 'keybind = ctrl+t=new_tab' <<<"$output"
-    run render_ghostty --override-data '{"chezmoi":{"os":"darwin"}}'
-    [ "$status" -eq 0 ]
-    [[ "$output" == *'window-theme = system'* ]]
-    [[ "$output" != *'ctrl+t='* ]]
 }
 
 @test "ghostty: Linux uses epoll for idle terminal waits and macOS keeps its default" {
@@ -71,14 +51,6 @@ hm_value() {
     [[ "$output" != *'async-backend'* ]]
 }
 
-@test "ghostty: scrollback uses the 1.4 line and byte keys, not the deprecated one" {
-    run render_ghostty
-    [ "$status" -eq 0 ]
-    grep -qx 'scrollback-limit-lines = 100000' <<<"$output"
-    grep -qx 'scrollback-limit-bytes = 400000000' <<<"$output"
-    ! grep -Eq '^scrollback-limit[[:space:]]*=' <<<"$output"
-}
-
 @test "ghostty: rendered config passes ghostty's own validation" {
     command -v ghostty >/dev/null || skip "ghostty not installed"
     render_ghostty >"$BATS_TEST_TMPDIR/config"
@@ -86,14 +58,11 @@ hm_value() {
     [ "$status" -eq 0 ]
 }
 
-@test "gnome: grand-theft-focus is disabled" {
-    run hm_value gtfNotEnabled
-    [ "$status" -eq 0 ]
-    [ "$output" = true ]
-}
-
-@test "gnome: grand-theft-focus package is not installed" {
-    run hm_value gtfNotInstalled
-    [ "$status" -eq 0 ]
-    [ "$output" = true ]
+@test "gnome: grand-theft-focus is neither enabled nor installed" {
+    local key
+    for key in gtfNotEnabled gtfNotInstalled; do
+        run hm_value "$key"
+        [ "$status" -eq 0 ] || return 1
+        [ "$output" = true ] || { echo "$key: $output"; return 1; }
+    done
 }

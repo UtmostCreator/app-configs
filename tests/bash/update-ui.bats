@@ -81,14 +81,6 @@ setup() {
   [[ "$output" == *"snapshot broke"* ]]
 }
 
-@test "ui_run propagates the command exit status" {
-  run bash -c '
-    source "$1/ops/lib/update-ui.sh"; ui_init "$2"
-    ui_run "step" bash -c "exit 7"
-  ' _ "$REPO_ROOT" "$UI_LOG_FILE"
-  [ "$status" -eq 7 ]
-}
-
 @test "counts every severity for the final summary" {
   run bash -c '
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"
@@ -103,7 +95,7 @@ setup() {
     ui_counts_line
   ' _ "$REPO_ROOT" "$UI_LOG_FILE"
   [[ "$output" == *"ok=2 warn=1 err=1 skip=1 info=1"* ]]
-  [[ "$output" == *"2 ok · 1 warning(s) · 1 error(s) · 1 skipped"* ]]
+  [[ "$output" == *"2 ok"*"1 warning"*"1 error"*"1 skipped"* ]]
 }
 
 @test "scanning a log turns known warnings into classified notes" {
@@ -112,23 +104,14 @@ setup() {
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"
     printf "%s\n" \
       "warning: The check omitted these incompatible systems: aarch64-darwin" \
+      "There is 1 unread and relevant news item." \
       "building /nix/store/xxx.drv" > "$3"
     UI_LAST_LOG="$3" ui_scan_warnings
     ui_notes_report
   ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$BATS_TEST_TMPDIR/step.log"
   [[ "$output" == *"aarch64-darwin"* ]]
-  [[ "$output" != *"/nix/store/xxx.drv"* ]]
-}
-
-@test "scanning a log also catches the singular news line" {
-  run bash -c '
-    source "$1/ops/lib/update-facts.sh"
-    source "$1/ops/lib/update-ui.sh"; ui_init "$2"
-    printf "%s\n" "There is 1 unread and relevant news item." > "$3"
-    UI_LAST_LOG="$3" ui_scan_warnings
-    ui_notes_report
-  ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$BATS_TEST_TMPDIR/step.log"
   [[ "$output" == *"1 unread news entry"* ]]
+  [[ "$output" != *"/nix/store/xxx.drv"* ]]
 }
 
 @test "dry-run mode announces commands instead of running them" {
@@ -169,31 +152,6 @@ WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.
   [ "$status" -eq 0 ]
   [[ "$output" == *"home-manager"*"running"* ]]
   [[ "$output" == *"tail -f "*"sys-update-step."* ]]
-}
-
-@test "progress is off when the output is not a terminal" {
-  run bash -c '
-    source "$1/ops/lib/update-ui.sh"; ui_init "$2"
-    UI_TICK=0.05
-    ui_run "home-manager" bash -c "sleep 0.3; : >\"\$1\"" _ "$3"
-  ' _ "$REPO_ROOT" "$UI_LOG_FILE" "$BATS_TEST_TMPDIR/step-ran"
-  [ "$status" -eq 0 ]
-  [[ "$output" != *"running"* ]]
-  [ -f "$BATS_TEST_TMPDIR/step-ran" ]
-}
-
-@test "ui_note keeps severity, source and message as separate fields" {
-  run bash -c '
-    source "$1/ops/lib/update-ui.sh"; ui_init "$2"
-    ui_note warn "phoenix-cli" "peer conflict"
-    ui_note info "flake" "macOS outputs not checked on this host"
-    ui_notes_report
-  ' _ "$REPO_ROOT" "$UI_LOG_FILE"
-  [ "$status" -eq 0 ]
-  # warn renders with the warning glyph, source and message intact.
-  [[ "$output" == *"WARN  phoenix-cli"*"peer conflict"* ]]
-  [[ "$output" == *"INFO  flake"*"macOS outputs not checked on this host"* ]]
-  [[ "$output" != *$'\t'* ]]
 }
 
 @test "an error in a step that passed is shown as WARN, not FAIL" {

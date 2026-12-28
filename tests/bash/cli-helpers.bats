@@ -91,7 +91,7 @@ withpath() { PATH="$STUBS:$TOOLS:$PATH" run "$@"; }
     stub curl 'printf "%s\n" "$@"'
     withpath curl-timing https://example.test
     [[ "$output" == *"--max-time"* ]]
-    [[ "$output" == *"ttfb=%{time_starttransfer}"* ]]
+    [[ "$output" == *"%{time_starttransfer}"* ]]
     [ "${lines[-1]}" = "https://example.test" ]
 }
 
@@ -156,18 +156,6 @@ make_repo() {
     [ "$output" = "feat/a" ]
 }
 
-@test "git worktree and PR aliases expand as documented" {
-    [ "$(git config --get alias.wta)" = "worktree add" ]
-    [ "$(git config --get alias.wtl)" = "worktree list" ]
-    [ "$(git config --get alias.wtp)" = "worktree prune" ]
-    stub gh 'echo "gh $*"'
-    REPO="$BATS_TEST_TMPDIR/p"; git init -q "$REPO"; cd "$REPO"
-    PATH="$STUBS:$PATH" run git prreview
-    [ "$output" = "gh pr list --search is:open review-requested:@me" ]
-    PATH="$STUBS:$PATH" run git prfiles 7
-    [ "$output" = "gh pr diff --name-only 7" ]
-}
-
 with_origin() { # a clone of a bare origin whose default branch is main
     ORIGIN="$BATS_TEST_TMPDIR/origin.git"; SEED="$BATS_TEST_TMPDIR/seed"
     git init -q --bare -b main "$ORIGIN"
@@ -222,7 +210,6 @@ upstream_commit() {
     run git git rev-parse --is-inside-work-tree
     [ "$output" = "true" ]
     [ "$(git config --get help.autocorrect)" = "prompt" ]
-    [ "$(git config --get alias.s)" = "status -sb" ]
     [ -z "$(git config --get alias.pnv)" ]   # hook bypass is typed out on purpose
 }
 

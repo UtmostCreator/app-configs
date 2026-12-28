@@ -108,7 +108,9 @@ By the stop rule above, the rule does not move. It also would not have made the 
 
 Not tried: `linux-niri`, a removed or reversed assertion, an unrelated evaluation error, and macOS builds (the macOS home was evaluated from Linux).
 
-The next candidate for this step is the `programs.<x>.enable` and `services.<x>.enable` rule, which is most of the parser. It needs the same case table first.
+**The next candidate, `programs.<x>.enable` and `services.<x>.enable`, was tried the same day.** An assertion over the built configuration passed all five homes unchanged and the allowed service. It failed for a switch set directly, through a variable or another module, behind `mkDefault` or a true `mkIf`, for a service and on one computer only. A comment passed. A switch behind a false `mkIf` passed too, where the text check reports it.
+
+So for homes it is enough if only what is really built matters. **Owner:** is that enough? Even then the parser stays, because the tool, `xdg` and `home.file` rules use it, and the NixOS and nix-darwin modules would need their own rule. Not tried: `linux-niri`.
 
 ## Second piece: `package_delta`
 

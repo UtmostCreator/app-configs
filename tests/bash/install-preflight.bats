@@ -1161,7 +1161,7 @@ nothing_changed() {
     echo from-this-repo >"$FAKE/home/dot_own"
     mkdir -p "$APP_CONFIGS_SELECTION_DIR"; printf 'profile = "work"\n' >"$APP_CONFIGS_SELECTION_DIR/selection.toml"
     # A y does not cover files of yours either: they are named, with the command.
-    install_tty y y
+    install_tty y
     [ "$status" -eq 1 ]
     [[ "$output" == *"files of yours are in the way (2)"*"sys-install --replace=~/.file1 --replace=~/.own"* ]] || { echo "$output"; return 1; }
     INSTALL_ARGS="--replace=~/.file1 --replace=~/.own" install_tty y n

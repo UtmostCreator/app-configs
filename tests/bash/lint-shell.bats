@@ -18,19 +18,13 @@ setup() {
 
 lint() { git -C "$R" add -A; PATH="$STUBS:$PATH" run bash "$R/ops/lint-shell.sh"; }
 
-@test "a syntax error in ANY file fails, not just the first (bash -n a b only parses a)" {
-    printf 'if then\n' >"$R/ops/z-broken.sh"
-    lint
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"ops/z-broken.sh"* ]]
-}
-
-@test "every broken file is reported, not only the first" {
+@test "every broken file is reported, not only the first (bash -n a b only parses a)" {
     printf 'if then\n' >"$R/ops/a-broken.sh"
     printf 'case x in\n' >"$R/ops/b-broken.sh"
     lint
     [ "$status" -ne 0 ]
     [[ "$output" == *"ops/a-broken.sh"* && "$output" == *"ops/b-broken.sh"* ]]
+    [[ "$output" != *"ops/good.sh"* ]]
 }
 
 @test "clean scripts pass and non-shell executables are skipped" {

@@ -51,7 +51,7 @@ max-statements = 50
 
 [tool.basedpyright]
 # Strict, and only for the files listed here. Add each new Python file.
-include = ["ops/refactor.py", "tests/python"]
+include = ["ops/refactor.py", "ops/kopia", "tests/python"]
 typeCheckingMode = "strict"
 pythonVersion = "3.14"
 

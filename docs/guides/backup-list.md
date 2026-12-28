@@ -278,6 +278,66 @@ with your list. Do not rely on Kopia to notice a file that changes while it is r
   `diff` compares contents, not permissions or owners. For keys, system settings and
   app data, also check those and the links.
 
+### The backup script
+
+`ops/kopia/kopia-backup.py` does the capture and check steps from a private plan, on Linux only.
+**It is tested with made-up files only. Do not rely on it until you have restored your own data.**
+It does not create the repository, set exclusions or retention, make the second copy or restore.
+Do those as this page describes. It refuses to run unless every path keeps at least 100000 snapshots.
+
+The plan is a YAML file that you keep outside Git. Every item needs `backup-status: true` or `false`:
+
+```yaml
+include:
+  - priority: P0 # P0, P1 and P2 are all taken by default
+    items:
+      - { path: "~/Documents", backup-status: true }
+system_needs_root:
+  - { path: /etc/nixos, backup-status: true }
+databases_export_first:
+  - { volume: example_pgdata, backup-status: true } # a PostgreSQL Docker volume
+```
+
+The settings file is `~/.config/kopia-backup.env`. It is read, never run: only `NAME=value`
+lines, with `$HOME` or `~` for your home folder.
+
+```bash
+PLAN=$HOME/path/to/plan.yaml
+MOUNT=/run/media/example/disk                  # the repository is in $MOUNT/kopia
+DISK_UUID=0000-0000                            # findmnt -no UUID --mountpoint "$MOUNT"
+REPO_ID=0000                                   # uniqueIDHex in: kopia repository status --json
+SQLITE_DIRS="$HOME/one/folder:$HOME/another"    # optional, separated by ":"
+```
+
+Connect to the repository and start the database containers first. Then:
+
+```bash
+python3 ops/kopia/kopia-backup.py list   # changes nothing
+python3 ops/kopia/kopia-backup.py git    # borrowed Git data outside the plan; changes nothing
+python3 ops/kopia/kopia-backup.py run    # asks for sudo only for the system files
+python3 ops/kopia/kopia-backup.py verify # reads every file back, and checks the latest run is all there
+python3 ops/kopia/kopia-backup.py restore-test ~/Scratch/restore-1 # restores the latest run into a new folder
+```
+
+Know its limits:
+
+- Each run records what it took inside the repository itself. To restore on another computer you
+  need this script, the repository, its password, and a settings file with `REPO_ID`
+  (and `MOUNT` and `DISK_UUID`, or give the repository folder after the command).
+- `restore-test` checks file counts, sizes and SQLite copies. It does not test that applications
+  work: open the password vault, run `git fsck` and load the database dumps yourself.
+- `run` can save what it can and still fail. Read every `FAILED:` line.
+- It prints the files and bytes in each snapshot and saves them in
+  `~/.local/state/kopia-backup/receipts.tsv`. After a test restore, compare them with what came out:
+  `find RESTORED -type f -printf '%s\n' | awk '{n++; s+=$1} END {print n, s}'`.
+  Excluded files are not counted, and equal numbers do not prove equal contents.
+- It reads only the lists shown above. Kopia's own policies decide what is left out.
+- A file that changes during the run counts as a failure, even in an excluded folder.
+  Close browsers and agents first.
+- Database exports and the system file archive stay unencrypted in
+  `~/.local/state/kopia-backup/exports`. Delete them after the check.
+- Keep a copy of the plan outside the encrypted repository, so you can read it before a restore.
+
 ## 7. Make and check the second copy
 
 Make it only after the first copy passed its check. `kopia repository sync-to` can copy

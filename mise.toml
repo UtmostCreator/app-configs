@@ -30,7 +30,7 @@ run = "bash ops/lint-shell.sh"
 
 [tasks."lint:python"]
 description = "Check the Python scripts with Ruff for undefined names and unhandled program failures, and the types of the new ones (changes nothing)"
-run = "ruff check --no-cache && ruff format --no-cache --check ops/refactor.py tests/python && basedpyright"
+run = "ruff check --no-cache && ruff format --no-cache --check ops/refactor.py ops/kopia tests/python && basedpyright"
 
 [tasks."test:bash"]
 description = "Run bats tests for shell scripts (deterministic, no live hardware)"

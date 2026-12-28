@@ -132,7 +132,7 @@ else
   step "validate-config" bash ops/validate-config.sh
   step "lint:shell" bash ops/lint-shell.sh
   step "lint:python" ruff check --no-cache
-  step "format:python" ruff format --no-cache --check ops/refactor.py tests/python
+  step "format:python" ruff format --no-cache --check ops/refactor.py ops/kopia tests/python
   step "types:python" basedpyright
   # Without the 1,000 ms limit per test: it is meant for an idle computer, and
   # GitHub's shared one is slower. `mise run test:bash` still enforces it.

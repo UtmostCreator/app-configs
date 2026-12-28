@@ -194,3 +194,16 @@ Not tried: a real USB disk and its cable, a disk that lies about what it wrote, 
 ## Next step
 
 **Owner:** try `sys-backup projects` with a private list. **Agent:** wait for a yes before step 4 of the order of work.
+
+## Interim capture script (2026-12-28)
+
+The owner asked for `ops/kopia/kopia-backup.py` to be kept in the repository, with the private plan
+outside it ([guide](../../../guides/backup-list.md#the-backup-script)). `sys-backup` stays read-only.
+
+- Python replaced the Bash version on 2026-12-28, at the owner's request.
+- Seen: its tests use stubs. One manual run of each version used real Kopia 0.23.1 on made-up files with a stubbed
+  disk check: capture, full check, restore and comparison passed, and a damaged repository file failed.
+- Not seen: a real disk, real data, Docker, the system file archive, macOS or WSL2.
+- Next: after the first real backup and restore, move the proven parts into `sys-backup` and delete
+  this script.
+- Run records and `restore-test` added on 2026-12-28; tried with real Kopia on made-up files only.

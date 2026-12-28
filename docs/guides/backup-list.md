@@ -341,7 +341,11 @@ Know its limits:
   `~/.local/state/kopia-backup/receipts.tsv`. After a test restore, compare them with what came out:
   `find RESTORED -type f -printf '%s\n' | awk '{n++; s+=$1} END {print n, s}'`.
   Excluded files are not counted, and equal numbers do not prove equal contents.
-- It reads only the lists shown above. Kopia's own policies decide what is left out.
+- Kopia's own rules decide what is left out; the script never changes them. `run` stops, and
+  prints the `kopia policy set` commands, while something under `exclusion_lists` or an `exclude`
+  path inside a selected folder is not covered. A `.kopiaignore` file in the folder counts too.
+  Extra rules in Kopia that the plan does not name are not reported. In Kopia, rules on a folder
+  replace the repository-wide ones, so set them with the printed commands, one per folder.
 - A file that changes during the run counts as a failure, even in an excluded folder.
   Close browsers and agents first.
 - Database exports and the system file archive stay unencrypted in

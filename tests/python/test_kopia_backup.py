@@ -54,7 +54,8 @@ def copy(source, target):
 if args == ["repository", "status", "--json"]:
     print(json.dumps({"uniqueIDHex": "R1", "storage": {"config": {"path": env("REPO", "/disk/kopia")}}}))
 elif args[:3] == ["policy", "show", "--json"] and len(args) == 4:
-    print(json.dumps({"retention": {"keepLatest": int(env("KEEP", "1000000"))}}))
+    print(json.dumps({"retention": {"keepLatest": int(env("KEEP", "1000000"))},
+                      "files": {"ignore": json.loads(env("IGNORE", "[]"))}}))
 elif args == ["snapshot", "list", "--all", "--json"]:
     print(json.dumps(items))
 elif args[:5] == ["snapshot", "create", "--no-progress", "--json", "--tags"]:
@@ -440,3 +441,35 @@ def test_restore_refuses_the_repository_folder_and_a_record_that_does_not_match(
     index.write_text(json.dumps(items))
     code, output = box.run("verify", copy)
     assert code == 1 and f"no snapshot here of {box.home / 'a'}" in output, output
+
+
+EXCLUSIONS = """exclusion_lists:
+  - { source: all sources, patterns: [node_modules] }
+  - { source: "~", patterns: ["/a/top", "/elsewhere/x"] }
+exclude:
+  - { path: "~/a/private" }
+  - { docker_volume: v }
+"""
+
+
+def test_a_run_stops_until_kopia_leaves_out_what_the_plan_excludes(box: Box) -> None:
+    box.plan.write_text(PLAN + EXCLUSIONS)
+    # A parent's "/a/top" is listed for ~/a by Kopia, yet means ~/a/a/top, so it does not count.
+    code, output = box.run(IGNORE='["/a/top"]')
+    assert code == 2 and not box.store.exists(), output
+    # A folder's own rules replace the repository-wide ones, so its command names both kinds.
+    wanted = "--add-ignore /private --add-ignore /top --add-ignore node_modules"
+    assert f"kopia policy set {box.home / 'a'} {wanted}" in output and "--global" not in output, output
+    assert "elsewhere" not in output, output
+    code, output = box.run(IGNORE='["node_modules", "/top", "/private"]')
+    assert code == 0, output
+
+
+def test_a_kopiaignore_file_counts_and_a_contradicting_plan_stops(box: Box) -> None:
+    box.plan.write_text(PLAN + EXCLUSIONS)
+    (box.home / "a/.kopiaignore").write_text("# own rules\n/top\n/private\n")
+    code, output = box.run(IGNORE='["node_modules"]')
+    assert code == 0, output
+    box.plan.write_text(PLAN + 'exclude:\n  - { path: "~/a" }\n')
+    code, output = box.run()
+    assert code == 2 and "both selects" in output, output

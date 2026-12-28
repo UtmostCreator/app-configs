@@ -49,6 +49,7 @@ from kopia_common import (  # noqa: E402
     succeeds,
     walk,
 )
+from kopia_exclusions import check_exclusions
 from kopia_exports import export_all  # noqa: E402
 from kopia_runs import RECORD, check_run, connected, latest_run, new_run_id, restore_latest, write_record  # noqa: E402
 
@@ -270,6 +271,7 @@ def cmd_run(plan: Plan) -> bool:
             stop("Required backup paths are missing or inaccessible:\n" + "\n".join(missing))
         sources = [*plan.paths, str(EXPORTS)]
         check_keeps_everything([*sources, str(RECORD)])
+        check_exclusions(plan.raw, plan.paths)
         run = new_run_id()
         if not cmd_git(plan):
             fail("Git dependency check failed. Review the missing, inaccessible or excluded dependencies above.")

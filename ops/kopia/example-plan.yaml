@@ -6,6 +6,8 @@ include:
       - { path: "~/Documents/vault.kdbx", backup-status: true }
       - { path: "~/Projects/example", backup-status: true }
 
-# Exclusions do NOT go in this file: the script would ignore them. Tell Kopia once per repository:
-#   kopia policy set --global --add-ignore node_modules --add-ignore .venv --add-ignore '*.tmp'
-# or put a .kopiaignore file, one pattern per line, in the folder itself.
+# What to leave out. Kopia does the leaving out; "run" stops and prints the "kopia policy set"
+# commands until Kopia's rules cover these. A .kopiaignore file in the folder counts too.
+exclusion_lists:
+  - { source: all sources, patterns: [node_modules, .venv, "*.tmp"] }
+  - { source: "~/Projects/example", patterns: ["/build"] }

@@ -29,6 +29,7 @@ class Plan:
         plan = output_json("yq", "-o=json", ".", setting("PLAN"))
         if not plan:
             stop(f"Could not read the backup plan {setting('PLAN')}.")
+        self.raw: dict[str, Any] = plan
         groups, system = rows(plan, "include"), rows(plan, "system_needs_root")
         databases = rows(plan, "databases_export_first")
         everything = [item for group in groups for item in rows(group, "items")] + system + databases

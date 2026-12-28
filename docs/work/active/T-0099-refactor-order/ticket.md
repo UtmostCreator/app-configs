@@ -103,6 +103,12 @@ One function of `ops/lib/update-facts.sh`, moved to Python after the `sys-backup
 - Tests that protect against lost data, wrong deletion, a broken way back, false success or leaving the test box stay.
 - Over the whole piece, code and tests together get smaller.
 
+## A first checkpoint
+
+The measuring tool added 259 lines of operational code and 131 lines of tests (390 together). The first finished pieces, taken together, should remove at least that much without weakening any safety guarantee. This is a checkpoint, not a reason to remove a useful test or to hold back a good piece.
+
+Until the tool has proved useful in a piece, add no more measuring tools, metrics, rules or test frameworks for this work.
+
 ## How we measure it
 
 `mise run refactor:report` counts line ends in the files that Git tracks, comments included, at the start commit, at HEAD and staged. `mise run refactor:speed` times tests. Both change nothing and are run by hand, at the start and end of a piece. Neither is in a commit hook.

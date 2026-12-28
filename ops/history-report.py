@@ -19,7 +19,7 @@ Also: `mise run history:report`. Never commit a report from a work machine
 without reading it: the sanitiser is allowlist-based, but review is cheap.
 """
 import atexit, functools, argparse, collections, datetime as dt, json, os, re, shlex, shutil
-import sqlite3, statistics, sys
+import sqlite3, sys
 
 # ---------------------------------------------------------------- vocab
 KNOWN = set("""

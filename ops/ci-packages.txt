@@ -23,6 +23,7 @@ yq-go
 python3
 ripgrep
 shellcheck
+ruff
 parallel
 lnav
 tmux

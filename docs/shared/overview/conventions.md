@@ -72,6 +72,7 @@ None of these commands changes your settings or programs.
 | --- | --- |
 | A script | `mise run lint:shell`, then its tests: `bash ops/run-bats.sh -f 'part of the test name'` |
 | `ops/update-all.sh` or a file in `ops/lib/` | `mise run test:bash`, which runs every test |
+| A Python script | `mise run lint:python`, then the tests of the command that uses it |
 | A Nix file | `mise run nix:lint`, then `mise run nix:check` |
 | A file in `home/` | `chezmoi diff`, which shows what would change on this computer |
 | A page | `python3 ops/check-docs-frontmatter.py`, then `bash ops/run-bats.sh tests/bash/path-contract.bats tests/bash/doc-contracts.bats` |

@@ -1,0 +1,11 @@
+# Python checks for `mise run lint:python` and ops/ci.sh (ADR-0096).
+# Only faults, no style: undefined or unused names, a string that cannot be
+# formatted, and a started program without a word on what happens when it fails.
+# The formatter is not used.
+target-version = "py314"
+# Virtual machine tests get names such as `machine` from the NixOS test driver,
+# which checks these scripts itself with ty.
+extend-exclude = ["nix/tests"]
+
+[lint]
+select = ["F", "PLW1510"]

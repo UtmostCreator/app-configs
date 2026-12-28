@@ -140,6 +140,7 @@ in
         ps.lizard
         ps.pytest
       ]))
+      ruff # Python linter; required by `mise run lint:python` and ops/ci.sh
       scc
       semgrep
       shellcheck

@@ -32,7 +32,7 @@ def verify(roots):
     return subprocess.run(
         ["res", "verify", "frontmatter", *roots, "--require",
          "--schema", "docs/frontmatter.schema.json", "--json"],
-        stdout=subprocess.PIPE, text=True,
+        stdout=subprocess.PIPE, text=True, check=False,
     )
 
 

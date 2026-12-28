@@ -54,6 +54,7 @@ The `sys-*` commands exist after the first install. Before that, run the script:
 | `mise run ci:local` | The same checks as GitHub, on Linux only: same tools, and your time zone, services and files are hidden. Commit first: GitHub tests the commit | No |
 | `mise run test:bash` | All test suites. [Time limit and debugging](bug-detection.md#test-time-limit) | No |
 | `mise run lint:shell` | Syntax check and ShellCheck on the scripts | No |
+| `mise run lint:python` | Finds undefined names and unhandled program failures in the Python scripts | No |
 | `mise run nix:fmt` | Formats the Nix files | **Yes** |
 | `mise run nix:lint` | Checks the Nix files | No |
 | `mise run audit` | All checks plus this computer. [Parts](bug-detection.md) | No |

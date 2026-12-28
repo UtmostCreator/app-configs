@@ -28,6 +28,10 @@ run = "git diff --check && git diff --cached --check"
 description = "bash -n on every committed shell script + ShellCheck (fails if shellcheck is missing)"
 run = "bash ops/lint-shell.sh"
 
+[tasks."lint:python"]
+description = "Check the Python scripts with Ruff for undefined names and unhandled program failures (changes nothing)"
+run = "ruff check --no-cache"
+
 [tasks."test:bash"]
 description = "Run bats tests for shell scripts (deterministic, no live hardware)"
 # A missing Bats runner fails the task. Individual tests can report skips.

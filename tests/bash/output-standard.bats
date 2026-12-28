@@ -30,7 +30,7 @@ setup() {
     printf 'exit 1\n' >"$fake/ops/run-bats.sh"
     printf '{}\n' >"$fake/nix/flake.lock"
     git -C "$fake" init -q
-    printf '#!/bin/sh\nexit 0\n' >"$STUBS/nix"; chmod +x "$STUBS/nix"
+    printf '#!/bin/sh\nexit 0\n' | tee "$STUBS/nix" >"$STUBS/ruff"; chmod +x "$STUBS"/*
     run env CI_BUILD_PROFILES= PATH="$STUBS:$PATH" bash "$fake/ops/ci.sh"
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL  bats"*"run: bash ops/run-bats.sh"* ]]
@@ -49,6 +49,7 @@ ci_fixture() {
     mkdir "$fake/ops/lib"; cp "$REPO_ROOT/ops/lib/heavy-queue.sh" "$fake/ops/lib/"
     for s in validate-config lint-shell run-bats; do printf 'echo "ran %s"\n' "$s" >"$fake/ops/$s.sh"; done
     printf '{}\n' >"$fake/nix/flake.lock"
+    printf '#!/bin/sh\necho "ran ruff"\n' >"$STUBS/ruff"; chmod +x "$STUBS/ruff"
     git -C "$fake" init -q
 }
 
@@ -69,6 +70,7 @@ SH
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [ "$(grep '^== ' <<<"$output")" = "== validate-config ==
 == lint:shell ==
+== lint:python ==
 == bats ==
 == nix flake check ==
 == nix flake check --all-systems --no-build ==

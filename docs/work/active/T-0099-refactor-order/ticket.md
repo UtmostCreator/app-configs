@@ -16,7 +16,7 @@ Source: local
 
 # T-0099: In which order do we refactor this repository?
 
-Status: open. This is a plan. Work on scripts starts after the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line), one piece at a time, each with the owner's yes.
+Status: open. The owner, 2026-12-28: "all is approved and we have to meet our ticket goal". So pieces start before the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line), one at a time. That yes covers no push, no activation and no accepted decision record.
 
 The owner, 2026-12-28: "document into ticket or new or adrs how to refactor a project now". The languages and tools are decided in [ADR-0096](../../../architecture/decisions/0096-operational-command-implementation-language.md), still proposed.
 
@@ -115,6 +115,10 @@ So for homes it is enough if only what is really built matters. **Owner:** is th
 ## Second piece: `package_delta`
 
 One function of `ops/lib/update-facts.sh`, moved to Python after the `sys-backup` trial. The callers in Bash do not change. Done when its Bats tests pass on both versions, the planted faults are found as before, and code and tests together are shorter. Otherwise undo it and stay in Bash.
+
+### Closed on 2026-12-28: it stays in Bash
+
+`ops/install.sh` reaches `package_delta` through the selection preview, and a new computer has no Python yet. So the piece is not tried.
 
 ## What must hold for each piece
 

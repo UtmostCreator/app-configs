@@ -91,6 +91,25 @@ Once per piece, look at the five to ten files that are repaired most often, with
 
 **Stop** when Nix misses a case, or when a commit has to wait for a Nix evaluation of many seconds.
 
+### Tried on 2026-12-28: the rule stays in the validator
+
+The owner set the goal to complete this ticket, so the piece was tried before the finish line, in a copy. The assertion compared both the package name and the program name of every entry in `home.packages`.
+
+| Case | Result |
+| --- | --- |
+| Correct configuration, each of the five homes unchanged | Passes. `home-manager` adds its own package, which the assertion had to allow |
+| Named directly, through a variable, through another module, behind a true condition, on one computer only | Fails, as wanted |
+| Renamed, under another name through an overlay, `home-manager` added by hand | Fails, as wanted |
+| Name only in a comment | Passes, as wanted |
+| Behind a false condition | Passes. The text check reports it |
+| **Wrapped in another package** (`symlinkJoin` with `mise` inside) | **Passes: a miss** |
+
+By the stop rule above, the rule does not move. It also would not have made the repository smaller: the parser stays for the `programs` and `services` rules, so only about 20 lines would go.
+
+Not tried: `linux-niri`, a removed or reversed assertion, an unrelated evaluation error, and macOS builds (the macOS home was evaluated from Linux).
+
+The next candidate for this step is the `programs.<x>.enable` and `services.<x>.enable` rule, which is most of the parser. It needs the same case table first.
+
 ## Second piece: `package_delta`
 
 One function of `ops/lib/update-facts.sh`, moved to Python after the `sys-backup` trial. The callers in Bash do not change. Done when its Bats tests pass on both versions, the planted faults are found as before, and code and tests together are shorter. Otherwise undo it and stay in Bash.
@@ -135,6 +154,19 @@ Also note at the end of each piece, from Git and the existing test runner: repai
 | A pause planted in the script | Warned: +38% |
 
 Not measured by it: `sys-update` itself and other commands (`mise run test:speed` covers five), Nix evaluation and builds with an empty or a filled cache, macOS and WSL2.
+
+## Against khanelivim
+
+The owner's goal of 2026-12-28 is to be able to match or beat [khanelivim](https://github.com/khaneliman/khanelivim/tree/b3e5ed5). It is a packaged editor, not a computer setup, so only the way it is built compares. [ADR-0096](../../../architecture/decisions/0096-operational-command-implementation-language.md) does not plan this; its ratings cover the same author's `khanelinix`. Read at commit `b3e5ed5`; nothing was run.
+
+| Its strength | Here now | What closes the gap |
+| --- | --- | --- |
+| Tests start the built program with an empty environment, and one without the computer's programs on `PATH` | Bats runs commands in a test box with stand-ins; NixOS virtual machines run a built system | Run installed commands with only their declared programs ([test rules](../../../../.claude/rules/tests.md)); no ticket yet |
+| CI builds on Linux and macOS | Linux and Windows only | A macOS runner; needs a push ([T-0097](../T-0097-real-computer-acceptance/ticket.md#what-happens-to-each-piece-of-advice)) |
+| Flake split with flake-parts, one folder for each part | One plain flake | Not wanted: no need shown ([ADR-0096](../../../architecture/decisions/0096-operational-command-implementation-language.md)) |
+| Separate checks for unused Nix code, format and lint | deadnix and format required; Ruff for Python in CI | Done |
+
+Where this repository already has more: a tested way back from a failed update, and virtual machine tests. Proven recovery on a real computer is still open, so none of this is a claim to be better.
 
 ## Looked at and not taken now
 

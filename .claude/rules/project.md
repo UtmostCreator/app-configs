@@ -89,7 +89,7 @@ Run every check that applies to the change and is supported by the current host:
 nix flake check ./nix
 
 nix build --no-link \
-  "path:$PWD/nix#homeConfigurations.$(bash ops/detect-host.sh).activationPackage"
+  "./nix#homeConfigurations.$(bash ops/detect-host.sh).activationPackage"
 
 mise run test:bash
 
@@ -121,6 +121,9 @@ Additional requirements:
   blocked or inapplicable check.
 - `git add` new `*.nix` files before evaluating.
   Flakes ignore untracked files, and the pre-commit hook rejects them.
+- Name the flake `./nix`, not `path:…/nix`, and never keep a private file under
+  `nix/`. The `path:` form also copies files that Git ignores into the Nix store,
+  where every user of the computer can read them (shown with a dummy file on 2026-12-28).
 - If a live managed file (for example `~/.claude/settings.json`) drifted,
   port the edit into its repository source rather than discarding it,
   unless the user says the repository version should win.
@@ -344,7 +347,7 @@ repository functionality cannot adequately solve the problem.
 For lost data, a leaked secret, a system that does not work, or a change that stopped halfway:
 
 1. **Stop.** Do not retry or clean up. Say what happened and what may already have changed.
-2. **Look without changing anything.** Keep the logs and the affected files: a repair can destroy what shows the cause.
+2. **Look without changing anything.** Keep the logs and the affected files: a repair can destroy what shows the cause. Keep what you saw apart from what you suspect.
 3. **Limit the damage.** Undo only your own change, and only if that cannot lose more. Ask the owner before you touch a live system, an account or someone else's files.
 4. **Recover** with the written steps, starting at [Which undo do I need?](../../docs/reference/glossary.md#which-undo-do-i-need) Then check that it works.
 5. **Write down** the cause, or `cause not known`, in the ticket. Never put private details there.

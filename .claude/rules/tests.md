@@ -52,6 +52,7 @@ Run the checks required by the change and repository rules. Stop when the reques
 - After a change to how `sys-install`, `sys-update` or `sys-cleanup` applies, commits, restores or removes something, run `mise run test:guests`: about 10 minutes, in virtual machines. Stubs do not show what a power cut leaves behind.
 - Do not set `BATS_TEST_TIMEOUT` for the whole suite: with Bats 1.14 each failed test then takes the full limit.
 - Check what the user gets: the file, link, exit code or message. Check a call log only when the call is the risk: an apply before the yes, a `--force`, the order or the number of calls.
+- When the risk is that a program is missing, start the installed command or built package with a `PATH` that holds only what it declares. A program that happens to be on this computer hides the fault.
 - Use the real tool when it is fast and works in a temporary folder: Git, jq, files. Otherwise use a stub that answers as the real tool does, exit code included, and fails on a call it does not know. A stub proves nothing about the real tool, so say what still needs a real run.
 - Test the failure too: the tool is missing, fails or is interrupted. "Failed" must never look like "nothing found".
 - A script that gives a verdict: in one test, make each program whose answer it uses exit 1, one at a time, and require that the success verdict never appears.

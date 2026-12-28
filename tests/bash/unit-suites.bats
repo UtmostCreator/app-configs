@@ -15,3 +15,10 @@ setup() {
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [[ "$output" == *" 0 fail"* ]]
 }
+
+@test "the Python tests pass (tests/python)" {
+    command -v pytest >/dev/null || { echo "pytest not found"; return 1; }
+    run pytest -q -p no:cacheprovider "$REPO_ROOT/tests/python"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *" passed"* ]]
+}

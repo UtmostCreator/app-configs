@@ -1,0 +1,13 @@
+# Where the refactoring began, where it should end, and what its speed is compared with.
+# Read by ops/refactor.py. Plan: docs/work/active/T-0099-refactor-order/ticket.md.
+# The goals show a direction. They are proposed and never stop anything.
+# History is in Git: change a value in its own commit and give the reason there.
+start: fe5e9d7d
+goals:
+  shell: 10000 # lines of shell outside the tests
+  bats: 5000
+  all_tests: 15000 # every hand-written test line, in any language
+speed:
+  baseline: fe5e9d7d # timed again here each time, so no stored time can be wrong
+  warn_percent: 15
+  ignore_below_ms: 50

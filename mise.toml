@@ -29,8 +29,8 @@ description = "bash -n on every committed shell script + ShellCheck (fails if sh
 run = "bash ops/lint-shell.sh"
 
 [tasks."lint:python"]
-description = "Check the Python scripts with Ruff for undefined names and unhandled program failures (changes nothing)"
-run = "ruff check --no-cache"
+description = "Check the Python scripts with Ruff for undefined names and unhandled program failures, and the types of the new ones (changes nothing)"
+run = "ruff check --no-cache && basedpyright"
 
 [tasks."test:bash"]
 description = "Run bats tests for shell scripts (deterministic, no live hardware)"
@@ -44,6 +44,14 @@ run = "python3 -I ops/test-runs.py overview"
 [tasks."test:speed"]
 description = "Compare the speed of the main commands with an older revision (default: HEAD)"
 run = "bash ops/compare-speed.sh"
+
+[tasks."refactor:report"]
+description = "Show the lines of operational code and tests at the start, now and at the goal (changes nothing)"
+run = "python3 -I ops/refactor.py report"
+
+[tasks."refactor:speed"]
+description = "Compare the speed of the changed tests with HEAD and the baseline, and warn (changes nothing)"
+run = "python3 -I ops/refactor.py speed"
 
 [tasks."test:guests"]
 description = "Install, update, cut the power, roll back and clean up in virtual machines"

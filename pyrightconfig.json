@@ -1,0 +1,5 @@
+{
+  "include": ["ops/refactor.py"],
+  "typeCheckingMode": "strict",
+  "pythonVersion": "3.14"
+}

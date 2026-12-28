@@ -178,13 +178,3 @@ report_mise_changes() {
   # available=1 means the snapshots succeeded, so an empty one is an empty set.
   render_package_delta "mise tools" "${before:-$UVR_EMPTY_SET}" "${after:-$UVR_EMPTY_SET}"
 }
-
-# report_nix_changes <label> <before profile path> <after profile path>
-#
-# Kept for callers that hold store paths rather than package lists.
-report_nix_changes() {
-  local label="$1" before_path="$2" after_path="$3" before="" after=""
-  [[ -n "$before_path" ]] && before="$(nix_toplevel_packages "$before_path" || true)"
-  [[ -n "$after_path" ]] && after="$(nix_toplevel_packages "$after_path" || true)"
-  render_package_delta "$label" "$before" "$after"
-}

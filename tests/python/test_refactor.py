@@ -16,8 +16,6 @@ refactor = importlib.util.module_from_spec(spec)
 sys.modules["refactor"] = refactor
 spec.loader.exec_module(refactor)
 
-LIMITS = refactor.Settings("a", {}, "b", warn_percent=15, ignore_below_ms=50)
-
 
 @pytest.mark.parametrize(
     ("path", "content", "expected"),
@@ -37,36 +35,9 @@ def test_each_file_counts_in_the_right_group(path: str, content: bytes, expected
     assert refactor.kinds(path, content) == expected
 
 
-@pytest.mark.parametrize(
-    ("old", "new", "slow"),
-    [
-        (1000, 1150, False),  # exactly the limit
-        (1000, 1151, True),
-        (100, 149, False),  # 49% slower, but too few ms to mean anything
-        (1000, 500, False),
-    ],
-)
-def test_the_limit(old: int, new: int, *, slow: bool) -> None:
-    assert refactor.too_slow(old, new, LIMITS) is slow
-
-
 def test_growth_is_negative_progress() -> None:
     assert refactor.done_percent(100, 110, 50) == -20
     assert refactor.done_percent(100, 75, 50) == 50
-
-
-def test_only_passed_tests_have_a_time() -> None:
-    output = "1..3\nok 1 a in b in 12ms\nnot ok 2 c in 900ms\nok 3 d in 5ms # skip no nix\n"
-    assert refactor.read_times(output) == {"a in b": 12.0}
-
-
-def test_a_new_or_removed_test_is_not_compared() -> None:
-    assert refactor.middle([{"a": 1.0, "gone": 9.0}, {"a": 3.0}, {"a": 2.0, "new": 5.0}]) == {"a": 2.0}
-
-
-def test_a_script_selects_the_tests_named_after_it() -> None:
-    known = ["tests/bash/backup.bats", "tests/bash/backup-projects.bats", "tests/bash/audit.bats"]
-    assert refactor.related_tests(["ops/backup.sh", "docs/audit.md"], known) == known[1::-1]
 
 
 def git(repo: Path, *command: str) -> None:
@@ -80,12 +51,9 @@ def git(repo: Path, *command: str) -> None:
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A repository with one script, its test and a test runner that prints RESULT."""
+    """A repository with one script."""
     (tmp_path / "ops").mkdir()
-    (tmp_path / "tests/bash").mkdir(parents=True)
     (tmp_path / "ops/tool.sh").write_text("one\ntwo\n")
-    (tmp_path / "ops/run-bats.sh").write_text("cat tests/bash/tool.bats\n")
-    (tmp_path / "tests/bash/tool.bats").write_text("ok 1 works in 100ms\n")
     git(tmp_path, "init", "-q")
     git(tmp_path, "add", "-A")
     git(tmp_path, "commit", "-qm", "start")
@@ -100,7 +68,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(
         refactor,
         "read_settings",
-        lambda: refactor.Settings("HEAD", {"shell": 0, "bats": 0, "all_tests": 0, "operational": 0}, "HEAD", 15, 50),
+        lambda: refactor.Settings("HEAD", {"shell": 0, "bats": 0, "all_tests": 0, "operational": 0}),
     )
     return tmp_path
 
@@ -111,46 +79,10 @@ original = refactor.run
 def test_only_staged_lines_count(repo: Path, capsys: Capture) -> None:
     (repo / "ops/tool.sh").write_text("one\n")
     refactor.report()
-    assert "Operational shell              3       3       0     0%      +0" in capsys.readouterr().out
+    assert "Operational shell              2       2       0     0%      +0" in capsys.readouterr().out
     git(repo, "add", "ops/tool.sh")
     refactor.report()
-    assert "Operational shell              3       2       0    33%      -1" in capsys.readouterr().out
-
-
-@pytest.mark.parametrize(
-    ("result", "word"),
-    [
-        ("ok 1 works in 101ms\n", "OK    test speed  against HEAD: 100 ms -> 101 ms"),
-        ("ok 1 works in 200ms\n", "WARN  test speed  against HEAD: 100 ms -> 200 ms"),
-    ],
-)
-def test_speed_compares_the_staged_version(repo: Path, capsys: Capture, result: str, word: str) -> None:
-    (repo / "tests/bash/tool.bats").write_text(result)
-    git(repo, "add", "-A")
-    (repo / "tests/bash/tool.bats").write_text("ok 1 works in 9000ms\n")  # not staged
-    assert refactor.speed([]) == 0  # a slowdown warns, it does not fail
-    assert word in capsys.readouterr().out
-
-
-def test_runs_that_differ_among_themselves_are_not_judged(
-    repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: Capture
-) -> None:
-    answers = iter([100.0] * 3 + [100.0] * 6 + [300.0, 100.0, 100.0])  # three are warm-up
-
-    def next_time(copy: Path, tests: list[str]) -> dict[str, float]:
-        return {"a": next(answers)}
-
-    monkeypatch.setattr(refactor, "time_tests", next_time)
-    assert refactor.speed(["tests/bash/tool.bats"]) == 2
-    assert "UNSURE" in capsys.readouterr().err
-
-
-def test_a_run_without_a_passed_test_is_never_a_success(repo: Path) -> None:
-    (repo / "tests/bash/tool.bats").write_text("not ok 1 works in 5ms\n")
-    git(repo, "add", "-A")
-    with pytest.raises(SystemExit) as stopped:
-        refactor.speed([])
-    assert stopped.value.code == 2
+    assert "Operational shell              2       1       0    50%      -1" in capsys.readouterr().out
 
 
 FAKE_RES = """#!/usr/bin/env python3

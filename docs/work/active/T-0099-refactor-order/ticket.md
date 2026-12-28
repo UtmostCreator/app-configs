@@ -167,7 +167,7 @@ Until the tool has proved useful in a piece, add no more measuring tools, metric
 
 ## How we measure it
 
-`mise run refactor:report` counts line ends in the files that Git tracks, comments included, at the start commit, at HEAD and staged. `mise run refactor:speed` times tests. Both change nothing and are run by hand, at the start and end of a piece.
+`mise run refactor:report` counts line ends in the files that Git tracks, comments included, at the start commit, at HEAD and staged. It changes nothing and is run by hand, at the start and end of a piece.
 
 | Lines at `fe5e9d7d` | Start | Goal, proposed |
 | --- | ---: | ---: |
@@ -221,7 +221,7 @@ Against `fe5e9d7d`, before this refactor began, the tests are smaller and the co
 
 | Idea | Why not |
 | --- | --- |
-| The speed check in the commit hook, and a history in a YAML file | It can take minutes. Git already keeps the history. Look again after two pieces |
+| A speed comparison (`refactor:speed`, removed on 2026-12-28) and a history in a YAML file | No piece used it. The test runner already reports slow tests, and Git keeps the history |
 | Python or other rewrites of everything, a new folder layout or task runner | Out of scope |
 | ShellCheck's `check-extra-masked-returns` and `check-set-e-suppressed` | 531 and 144 reports in `ops/`. Too many to read before the scripts get smaller |
 | ast-grep rules, a shared module that starts programs | After a fault or a second command that needs it |

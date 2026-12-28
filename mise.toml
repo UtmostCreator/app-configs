@@ -49,10 +49,6 @@ run = "bash ops/compare-speed.sh"
 description = "Show the lines of operational code and tests at the start, now and at the goal (changes nothing)"
 run = "python3 -I ops/refactor.py report"
 
-[tasks."refactor:speed"]
-description = "Compare the speed of the changed tests with HEAD and the baseline, and warn (changes nothing)"
-run = "python3 -I ops/refactor.py speed"
-
 [tasks."test:python"]
 description = "Run the Python tests with pytest (changes nothing)"
 run = "pytest -q"

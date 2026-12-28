@@ -136,7 +136,9 @@ To take the change out of the repository, run `git revert COMMIT` and apply agai
 5. **Everything earns its place.** Tools, scripts, tests and pages stay while they do a real job. A second one needs a reason. The owner decides what goes.
 6. **Write down why, briefly.** A few lines for an ordinary choice, a full record for a real trade-off. A workaround also says when it can be removed.
 7. **Report disagreements.** If a page and the code differ, the code shows what happens now, not what should happen. Report it, then fix whichever is wrong. If it concerns safety, stop first.
+8. **Each fact in one place.** A value, list or rule is written once, and other code reads it from there. Tests keep their own expected values, so they can catch a wrong one. Code that only looks alike may stay separate.
+9. **Group by what code knows, not by when it runs.** One part sets the order of the steps. Each other part owns one job, with everything needed to know about it. Length alone is no reason to split.
 
-The owner approved this list on 2026-12-24 and can change any of these when it stops helping.
+The owner approved 1 to 7 on 2026-12-24, asked for 8 and 9 on 2026-12-28, and can change any of these when it stops helping.
 
 The full rules, by task, are in the [rules index](../../../.claude/rules/index.md).

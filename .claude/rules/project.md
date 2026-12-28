@@ -22,7 +22,12 @@ ticket, page, record or rule), first tell the owner in one line each:
 Without good answers, do not build it. When the owner asks for something new, give the
 answers and the smallest version, then follow the owner's choice.
 
-- **Risky code first gets its limits.** For a security boundary, or code that deletes, overwrites or restores, write down what it must stop and how that is checked before you write it.
+- **Risky code first gets its limits.** For a security boundary, or code that deletes, overwrites, restores, installs or updates, write down before you write it:
+  - what it needs, what it may change, and what must stay true;
+  - what counts as success, and what a failure leaves behind;
+  - what it must stop, and how that is checked.
+
+  Work out the plan without changing anything, then apply that plan. A second run is safe or is refused. A failed or interrupted run never reports success.
 - **A search or review has an end.** Say what it covers and when it stops. Only a fault from the list above holds up a release. Any other finding is one row in an existing ticket. After a repair, check the repair; do not start a new round.
 - **Bash connects tools.** Do not let it keep new state, own files or parse Nix. Do not rewrite it all either.
 - **The test runner is done** once it is isolated, honest about results and repeatable. Change it only for a real failure.

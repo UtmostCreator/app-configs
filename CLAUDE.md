@@ -2,6 +2,8 @@
 
 Project rules are in `.claude/rules/project.md`.
 
+Before you plan, edit or check something, read the [rules index](.claude/rules/index.md) and every rule in it that fits the task. Do not rely on rules that load by themselves.
+
 When adding, reviewing or removing tests, use the shared [Bash testing rules](.claude/rules/tests.md#test-necessity-and-scope).
 
 <!-- glyphbrace:managed:begin guidance-claude:v1 -->

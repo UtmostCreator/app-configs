@@ -5,13 +5,13 @@ status: proposed
 date: 2026-12-28
 platforms: [linux, nixos, macos, wsl]
 domain: operations
-tags: [bash, python, pytest, unittest, bats, scripts, stack, language, rewrite, sys-backup, sys-update]
+tags: [bash, python, pytest, unittest, hypothesis, ruff, ty, bats, scripts, stack, language, rewrite, sys-backup, sys-update]
 related: [14, 18, 74, 76, 78, 86, 94, T-0090, T-0097]
 documentation:
   schema_version: 1
   id: ADR-0096
   kind: adr
-  summary: "Proposed: Nix stays the core and Bash starts tools; Python only for new or often-broken logic, first in sys-backup; tidy update-all.sh before moving it; no rewrite"
+  summary: "Proposed: Nix stays the core and Bash starts tools; Python only for new or often-broken logic, first in sys-backup; tidy update-all.sh before moving it; Ruff checks Python now; no rewrite"
 ---
 
 # ADR-0096: Which language for the repository's own commands
@@ -23,10 +23,10 @@ Proposed: we will keep Nix for configuration and Bash for setup and for starting
 1. **New logic** of that kind is written in Python with its standard library. The first case is the part of `sys-backup` that does not exist yet ([T-0090](../../work/active/T-0090-sys-backup/ticket.md)).
 2. **An existing script moves only when** its limits are shown by faults that happened, and the new version does the same with less upkeep. It moves one part at a time, and the old part goes in the same change.
 3. **Tidy before you move.** `ops/update-all.sh` is first put in order in Bash: one list of the files an update may write, then rollback in its own file. Only then is Python judged for it.
-4. **Command tests stay in Bats.** They run a command from outside, so they can judge both versions. Parts inside new Python code are tested with `unittest`, which comes with Python.
-5. **The rest of the stack stays** as in the [comparison below](#comparison-with-18-public-setups).
+4. **Command tests stay in Bats.** They run a command from outside, so they can judge both versions. Parts inside new Python code are tested with pytest, which is already installed, and with Hypothesis where a rule must hold for every input.
+5. **The rest of the stack stays.** The [chosen stack](#the-chosen-stack) names one tool for each job.
 
-This does not allow: a rewrite of all scripts, a new folder layout, a framework or second task runner, `pip` or another package owner, Python before setup has installed it, or any change to Windows scripts, confirmation questions, locks, backup rules or kept versions. It allows no work before the [finish line](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line).
+This does not allow: a rewrite of all scripts, a new folder layout, a framework or second task runner, `pip` or another package owner, Python before setup has installed it, or any change to Windows scripts, confirmation questions, locks, backup rules or kept versions. It allows no work before the [finish line](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line), except the Ruff check. The owner asked for that part on 2026-12-28: "build our ideal stack now".
 
 ## Context and decision drivers
 
@@ -49,6 +49,28 @@ This does not allow: a rewrite of all scripts, a new folder layout, a framework 
 
 Others do parts of this: [yadm][y1] tests a command from pytest by starting it as a program. Its isolation is weaker than our test box. More ideas from these setups are in the [research page](../../research/ideas-from-public-configs.md#languages-and-tests-2026-12-28).
 
+### The chosen stack
+
+Tried on 2026-12-28 on the 25 Python files here (6,929 lines), in a copy.
+
+| Job | Tool | When | Why |
+| --- | --- | --- | --- |
+| Computer and programs | Nix, Home Manager, nix-darwin, NixOS-WSL, disko | In use | One lock, and a way back |
+| Personal settings files | chezmoi | In use | Programs may change these files |
+| Tasks and hooks | mise, Lefthook | In use | just or Task would do the same job again |
+| Setup and starting tools | Bash, ShellCheck | In use | Works before Nix and Python are there |
+| Data, state, recovery | Python, standard library | New logic, `sys-backup` first | See the decision above |
+| Python faults | Ruff, rules `F` and `PLW1510` only | **Now**: `mise run lint:python` and CI | Nothing checked our Python. It reports a misspelt name that Python accepts until that line runs. Today it found one unused import and one call without a stated failure rule; neither was a fault |
+| Python types | ty | With the first new Python code, for that code | The NixOS test driver already uses it. It gave 13 reports here and BasedPyright 23; we could not confirm a fault in either list. Strict BasedPyright gave 2,907 |
+| Tests of commands | Bats in our test box | In use | They judge a command from outside, whatever its language |
+| Tests inside Python | pytest | With the first new Python code | Already installed; `unittest` would be a second way |
+| Rules for every input | Hypothesis | With the first new Python code | In a trial, three rules for `merge-mimeapps.py` caught all five planted faults. Its nine Bats tests caught four |
+| Do the tests notice a fault? | `ops/plant-faults.py` | In use, for shell | Mutmut only when there is Python logic to try it on |
+| Whole system | NixOS virtual machines, then a real computer | In use | Only these show that it works |
+| Backup | Kopia | [Not finished](0086-backup-scope-verification-and-recovery.md) | A second tool would split the restore proof |
+
+Not chosen: Rust, Go, Lua and Nushell, because our faults come from other programs, state and interrupted runs, which a compiler cannot see. A [repeat of a large study](https://arxiv.org/abs/1901.10220) found that the effect of the language on faults was "exceedingly small". Also not chosen: proof tools such as Dafny and CrossHair, a second type checker, and a goal for the share of lines that tests run.
+
 ### Comparison with 18 public setups
 
 Counted on 2026-12-28 from the newest commit of each. Files were read and searched; none of their code or tests was run. A tool counts when code or settings use it, so a use that is only described can be missing.
@@ -63,7 +85,7 @@ Counted on 2026-12-28 from the newest commit of each. Files were read and search
 | Tests of commands | Bats, 145 files | Bats: caillou (28), rverst (8), bashdot (1); pytest: yadm; `unittest`: ahmedelgabri, khaneliman, wimpysworld | Keep Bats |
 | Tests of a whole system | NixOS virtual machines | ryan4yin, khaneliman, wimpysworld | Keep |
 | Checks before a commit | Lefthook | Lefthook: caillou; hooks from Nix: khaneliman, fufexan | Keep |
-| Python checks | None required | Ruff: ahmedelgabri, khaneliman, Mic92 | When there is more Python |
+| Python checks | Ruff, since 2026-12-28 | Ruff: ahmedelgabri, khaneliman, Mic92 | Faults only, no style |
 | Encrypted secrets in Nix | None | agenix: ahmedelgabri, dustinlyons, hlissner, ryan4yin; sops-nix: khaneliman, wimpysworld | Only when Nix needs a secret; own record |
 | Backup | Kopia, not finished | restic: khaneliman, ryan4yin, wimpysworld; Borg: Mic92, wimpysworld | Finish Kopia ([ADR-0086](0086-backup-scope-verification-and-recovery.md)) |
 
@@ -74,7 +96,7 @@ A large amount of Python does not show that Python runs a setup. In khaneliman a
 ## Consequences
 
 - **Better:** backup receipts, file lists and Kopia's JSON need no shell parsing.
-- **Cost:** contributors read two languages, and Python code needs its own lint rules once there is more of it.
+- **Cost:** contributors read two languages, and Python code has its own check.
 - **Risk:** a moved command can lose an exit code, a message or a way back that people rely on.
 
 ## Confirmation
@@ -88,6 +110,6 @@ A large amount of Python does not show that Python runs a setup. In khaneliman a
 - **Owner:** may the missing part of `sys-backup` be written in Python after the finish line?
 - **Owner:** may `ops/update-all.sh` be tidied in Bash after the finish line? The missing line in the rollback list is a fault and can be repaired before it.
 - **After both:** decide whether parts of `ops/update-all.sh` still gain from Python. It is not approved here.
-- **pytest:** look again only if new Python code needs tests that Bats and `unittest` cannot express well.
+- **Python tools:** add ty, pytest tests and Hypothesis together with the first new Python code, not before. Drop Ruff if it has found no real fault after a year.
 
 [y1]: https://github.com/yadm-dev/yadm/blob/bbb58e6625de5d934fd49b4b81c1981e137e3057/test/conftest.py

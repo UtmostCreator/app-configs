@@ -65,6 +65,30 @@ run = "bash ops/ci.sh"
 description = "Run the CI checks in a clean, CI-identical environment (pinned tools, empty HOME)"
 run = "bash ops/ci-local.sh"
 
+[tasks."backup:list"]
+description = "Show what the private backup plan selects (changes nothing)"
+dir = "{{cwd}}" # a folder given by name means a folder where you are
+raw = true         # the password and sudo prompts need the terminal
+run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' list"
+
+[tasks."backup:run"]
+description = "Back up what the private plan lists (needs the disk and the settings file)"
+dir = "{{cwd}}" # a folder given by name means a folder where you are
+raw = true         # the password and sudo prompts need the terminal
+run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' run"
+
+[tasks."backup:verify"]
+description = "Read the backup back and check the latest run is complete (changes nothing)"
+dir = "{{cwd}}" # a folder given by name means a folder where you are
+raw = true         # the password and sudo prompts need the terminal
+run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' verify"
+
+[tasks."backup:restore-test"]
+description = "Restore the latest run into a new folder and check it: mise run backup:restore-test FOLDER"
+dir = "{{cwd}}" # a folder given by name means a folder where you are
+raw = true         # the password and sudo prompts need the terminal
+run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' restore-test"
+
 [tasks."arch:check"]
 description = "restsift arch check: directory structure, gated at error (policy: .directory-size.env)"
 run = "res arch check --grade source --loc --fragmentation --subdirs-warn-at 12 --depth-warn-at 6 --fail-on-findings --fail-grade error"

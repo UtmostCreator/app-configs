@@ -282,7 +282,8 @@ with your list. Do not rely on Kopia to notice a file that changes while it is r
 
 `ops/kopia/kopia-backup.py` does the capture and check steps from a private plan, on Linux only.
 **It is tested with made-up files only. Do not rely on it until you have restored your own data.**
-It does not create the repository, set exclusions or retention, make the second copy or restore.
+It does not create the repository, set exclusions or retention, make the second copy or put files
+back in their places.
 Do those as this page describes. It refuses to run unless every path keeps at least 100000 snapshots.
 
 The plan is a YAML file that you keep outside Git. Every item needs `backup-status: true` or `false`:
@@ -319,6 +320,9 @@ python3 ops/kopia/kopia-backup.py verify # reads every file back, and checks the
 python3 ops/kopia/kopia-backup.py restore-test ~/Scratch/restore-1 # restores the latest run into a new folder
 ```
 
+Inside this repository, `mise run backup:list`, `backup:run`, `backup:verify` and
+`backup:restore-test FOLDER` do the same.
+
 Know its limits:
 
 - Each run records what it took inside the repository itself. To restore on another computer you
@@ -347,6 +351,19 @@ restore from it in the same way. It has its own stage.
 ## 8. Prepare for recovery
 
 - Make sure you can install Kopia on another computer without this one.
+- With the script: `mise run backup:restore-test ~/Scratch/restore-1`. It restores the latest run
+  into folders named `01-…`, `02-…`; move what you need from there.
+- Without the script, Kopia alone is enough:
+
+  ```bash
+  kopia repository connect filesystem --path=/path/to/disk/kopia --readonly
+  kopia snapshot list --all
+  kopia restore ROOT_ID ~/Scratch/restored   # ROOT_ID starts with "k" in the list
+  ```
+
+- System files are in `system-config.tar` in the restored exports folder. Unpack it into a
+  folder and copy only what you need. Load PostgreSQL `roles.sql` first, then each `.dump` with
+  `pg_restore`.
 - Restore to a new folder first. A usual order is vault, SSH and GPG keys, this repository, settings, projects, databases.
 - Before you reinstall a system or wipe a disk, make a new backup and get it to
   **Approved**. Before wiping, have two copies on separate disks, each checked and

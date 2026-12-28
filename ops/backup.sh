@@ -360,7 +360,7 @@ found() {
 
 check_settings() {
   echo "Check settings:"
-  echo "  Remote check:      off"
+  echo "  Remote verification: unavailable"
   echo "  Project programs:  blocked"
   echo "  Changes made:      none"
   echo "Full settings:       sys-backup --settings"
@@ -368,6 +368,7 @@ check_settings() {
 
 check_projects() {
   local i dir root listed shown=0 when
+  echo "Report only. No backup was created or verified."
   if ! read_list; then
     line TODO Projects "no project list yet, so nothing was checked"
     more "required: create $(tilde "$LIST") with lines such as:"
@@ -414,7 +415,7 @@ check_projects() {
   fi
   if ((OLDEST >= 0)); then
     case "$OLDEST" in 0) when="today" ;; 1) when="1 day ago" ;; 999999) when="date not known" ;; *) when="$OLDEST days ago" ;; esac
-    echo "Compared with the last known server state; oldest: $(clean "$OLDEST_NAME"), $when"
+    echo "Remote comparison uses locally cached references. Oldest known reference update: $(clean "$OLDEST_NAME"), $when"
   fi
   check_settings
   if ((AT_RISK > 0)); then return 1; fi

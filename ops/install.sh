@@ -379,7 +379,7 @@ host_choice_write() {
   # -d follows symlinks. mv -f would otherwise move the temp file INTO the
   # directory and report success (mv -T is GNU-only, not on macOS).
   if [[ -d "$file" ]]; then
-    printf '[install:error] %s is a directory; remove it\n' "$file" >&2
+    printf '[install:error] %s is a directory but a file is required. Inspect its contents and move it to a safe location before retrying.\n' "$file" >&2
     return 1
   fi
   dir="$(dirname "$file")"

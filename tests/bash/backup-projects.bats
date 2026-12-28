@@ -40,8 +40,8 @@ same_size() { sleep 0.02; printf 'two\n' >"$1"; }
     check
     [ "$status" -eq 0 ]
     [[ "$output" == *"OK    Projects"*"1 project: working tree clean; remote status unverified"* ]]
-    [[ "$output" == *"last known server state"*"today"* ]]
-    [[ "$output" == *"Remote check:"*"off"* ]]
+    [[ "$output" == *"Remote comparison uses locally cached references"*"today"* ]]
+    [[ "$output" == *"Remote verification:"*"unavailable"* ]]
 }
 
 local_only() {
@@ -494,7 +494,7 @@ old_server() {
     touch -d "@$at" .git/logs/refs/remotes/origin/main
     list 'critical ~/Projects/shop'
     check
-    [[ "$output" == *"oldest: shop, 20 days ago"* ]]
+    [[ "$output" == *"Oldest known reference update: shop, 20 days ago"* ]]
 }
 @test "projects: a failed fetch does not count as seeing the server" {
     old_server
@@ -504,7 +504,7 @@ old_server() {
     [ -e .git/FETCH_HEAD ]
     check
     [ "$status" -eq 0 ]
-    [[ "$output" == *"oldest: shop, 20 days ago"* ]]
+    [[ "$output" == *"Oldest known reference update: shop, 20 days ago"* ]]
 }
 @test "projects: a fetch or pull from the project itself does not count as seeing the server" {
     old_server
@@ -513,21 +513,21 @@ old_server() {
     git fetch -q . origin/main:main
     check
     [ "$status" -eq 0 ]
-    [[ "$output" == *"oldest: shop, 20 days ago"* ]] || { echo "fetch: $output"; return 1; }
+    [[ "$output" == *"Oldest known reference update: shop, 20 days ago"* ]] || { echo "fetch: $output"; return 1; }
     git pull -q . HEAD
     check
-    [[ "$output" == *"oldest: shop, 20 days ago"* ]] || { echo "pull: $output"; return 1; }
+    [[ "$output" == *"Oldest known reference update: shop, 20 days ago"* ]] || { echo "pull: $output"; return 1; }
     # The server itself does count, also when it has nothing new.
     git fetch -q origin
     check
-    [[ "$output" == *"oldest: shop, today"* ]]
+    [[ "$output" == *"Oldest known reference update: shop, today"* ]]
 }
 @test "projects: Git's own clean-up does not count as seeing the server" {
     old_server
     git reflog expire --all   # part of "git gc", which Git starts by itself
     check
     [ "$status" -eq 0 ]
-    [[ "$output" == *"oldest: shop, 20 days ago"* ]]
+    [[ "$output" == *"Oldest known reference update: shop, 20 days ago"* ]]
 }
 
 @test "projects: a listed worktree of a submodule names the submodule, not its Git folder" {
@@ -552,7 +552,7 @@ old_server() {
     git remote set-head upstream main
     check
     [ "$status" -eq 0 ]
-    [[ "$output" == *"oldest: shop, 20 days ago"* ]]
+    [[ "$output" == *"Oldest known reference update: shop, 20 days ago"* ]]
 }
 
 @test "projects: rewriting the history here does not count as seeing the server" {
@@ -561,7 +561,7 @@ old_server() {
     FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch --msg-filter 'echo new' -- --all >/dev/null
     [ "$(git rev-parse origin/main)" != "$(git -C "$BATS_TEST_TMPDIR/server/shop.git" rev-parse main)" ]
     check
-    [[ "$output" == *"oldest: shop, 20 days ago"* ]]
+    [[ "$output" == *"Oldest known reference update: shop, 20 days ago"* ]]
 }
 @test "projects: a project with a file called HEAD is checked like any other" {
     project shop

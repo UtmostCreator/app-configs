@@ -259,7 +259,7 @@ offers() {
     mkdir -p "$HF"
     hinst --host linux-cli
     [ "$status" -eq 1 ]
-    [[ "$output" == *"$HF is a directory; remove it"* ]]
+    [[ "$output" == *"$HF is a directory but a file is required"* ]]
     [[ "$output" != *"wrote"* ]]
     [ -z "$(ls -A "$HF")" ]
     rmdir "$HF"
@@ -267,7 +267,7 @@ offers() {
     ln -s "$BATS_TEST_TMPDIR/realdir" "$HF"
     hinst --host linux-cli
     [ "$status" -eq 1 ]
-    [[ "$output" == *"is a directory; remove it"* ]]
+    [[ "$output" == *"is a directory but a file is required"* ]]
     [ -z "$(ls -A "$BATS_TEST_TMPDIR/realdir")" ]
 }
 

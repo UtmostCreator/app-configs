@@ -326,19 +326,22 @@ def cmd_verify(folder: str | None) -> bool:
     return True
 
 
-def cmd_restore_test(target: str, folder: str | None) -> bool:
+def cmd_restore_test(target: str, folder: str | None, *, allow_incomplete: bool) -> bool:
     repository = repository_folder(folder)
     with connected(repository) as kopia:
-        return restore_latest(kopia, target, repository)
+        return restore_latest(kopia, target, repository, allow_incomplete=allow_incomplete)
 
 
 def main(arguments: list[str]) -> int:
     commands = {"list": cmd_list, "git": cmd_git, "run": cmd_run}
     command = arguments[0] if arguments else ""
+    allow_incomplete = command == "restore-test" and "--allow-incomplete" in arguments
+    if allow_incomplete:
+        arguments = [argument for argument in arguments if argument != "--allow-incomplete"]
     fewest, most = {"verify": (1, 2), "restore-test": (2, 3)}.get(command, (1, 1))
     if command not in (*commands, "verify", "restore-test") or not fewest <= len(arguments) <= most:
         print(
-            "Usage: ops/kopia/kopia-backup.py list | git | run | verify [DIR] | restore-test FOLDER [DIR]",
+            "Usage: ops/kopia/kopia-backup.py list | git | run | verify [DIR] | restore-test [--allow-incomplete] FOLDER [DIR]",
             file=sys.stderr,
         )
         return 0 if command in ("-h", "--help") else 64
@@ -354,7 +357,13 @@ def main(arguments: list[str]) -> int:
     if command == "verify":
         return 0 if cmd_verify(arguments[1] if len(arguments) > 1 else None) else 1
     if command == "restore-test":
-        return 0 if cmd_restore_test(arguments[1], arguments[2] if len(arguments) > 2 else None) else 1
+        return (
+            0
+            if cmd_restore_test(
+                arguments[1], arguments[2] if len(arguments) > 2 else None, allow_incomplete=allow_incomplete
+            )
+            else 1
+        )
     return 0 if commands[command](Plan()) else 1
 
 

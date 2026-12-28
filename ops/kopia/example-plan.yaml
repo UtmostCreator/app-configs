@@ -1,0 +1,11 @@
+# Example plan for kopia-backup.py: two files and one folder. Copy it outside Git and edit it.
+include:
+  - priority: P0
+    items:
+      - { path: "~/Documents/notes.txt", backup-status: true }
+      - { path: "~/Documents/vault.kdbx", backup-status: true }
+      - { path: "~/Projects/example", backup-status: true }
+
+# Exclusions do NOT go in this file: the script would ignore them. Tell Kopia once per repository:
+#   kopia policy set --global --add-ignore node_modules --add-ignore .venv --add-ignore '*.tmp'
+# or put a .kopiaignore file, one pattern per line, in the folder itself.

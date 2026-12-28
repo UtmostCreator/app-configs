@@ -11,6 +11,7 @@ import os
 import shutil
 import sqlite3
 import stat
+import sys
 import tempfile
 from collections.abc import Generator
 from datetime import UTC, datetime
@@ -159,15 +160,21 @@ def new_folder(wanted: str, sources: list[str]) -> Path:
     return target
 
 
-def restore_latest(kopia: Kopia, wanted: str, repository: str) -> bool:
+def restore_latest(kopia: Kopia, wanted: str, repository: str, *, allow_incomplete: bool) -> bool:
     record, missing = latest_run(kopia)
+    complete = check_run(record, missing)
+    if not complete and not allow_incomplete:
+        print(
+            "Nothing was restored. To recover what this run does hold, add --allow-incomplete.",
+            file=sys.stderr,
+        )
+        return False
     target = new_folder(wanted, [*record["sources"], repository])
     needed = sum(entry["bytes"] for entry in record["snapshots"])
     free = shutil.disk_usage(next(folder for folder in [target, *target.parents] if folder.exists())).free
     if needed >= free:
         stop(f"The restore needs {needed} bytes and {free} are free.")
     target.mkdir(parents=True, exist_ok=True)
-    complete = check_run(record, missing)
     databases, matched = 0, 0
     for number, entry in enumerate(record["snapshots"], 1):
         if entry["path"] in missing:
@@ -193,5 +200,11 @@ def restore_latest(kopia: Kopia, wanted: str, repository: str) -> bool:
             f"sizes match; {databases} SQLite copies pass their integrity check.\n"
             "Kopia authenticates what it reads; contents were not compared with the originals. "
             "Application recovery not tested."
+        )
+    elif not complete:
+        print(
+            f"Partial recovery only: {matched} of {len(record['sources'])} paths of run {record['run']} were "
+            "restored. This is not a passed restore test.",
+            file=sys.stderr,
         )
     return passed

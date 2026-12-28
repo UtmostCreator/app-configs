@@ -299,6 +299,9 @@ databases_export_first:
   - { volume: example_pgdata, backup-status: true } # a PostgreSQL Docker volume
 ```
 
+A small example with two files, a folder and how to exclude things is in
+[`ops/kopia/example-plan.yaml`](../../ops/kopia/example-plan.yaml).
+
 The settings file is `~/.config/kopia-backup.env`. It is read, never run: only `NAME=value`
 lines, with `$HOME` or `~` for your home folder.
 
@@ -322,6 +325,9 @@ python3 ops/kopia/kopia-backup.py restore-test ~/Scratch/restore-1 # restores th
 
 Inside this repository, `mise run backup:list`, `backup:run`, `backup:verify` and
 `backup:restore-test FOLDER` do the same.
+
+`restore-test` writes nothing when the latest run is incomplete. To recover what that run does hold,
+add `--allow-incomplete`; it names what is missing and still ends as failed.
 
 Know its limits:
 

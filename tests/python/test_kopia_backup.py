@@ -341,8 +341,12 @@ def test_a_missing_snapshot_or_an_unfinished_run_is_not_a_success(box: Box) -> N
     index.write_text(json.dumps([item for item in items if item is not newest_a]))
     code, output = box.run("verify", copy)
     assert code == 1 and f"no snapshot here of {box.home / 'a'}" in output, output
-    code, output = box.run("restore-test", str(box.root / "partial"), copy)
-    assert code == 1 and "completeness check passed" not in output, output
+    partial = box.root / "partial"
+    code, output = box.run("restore-test", str(partial), copy)
+    assert code == 1 and "Nothing was restored" in output and not partial.exists(), output
+    code, output = box.run("restore-test", "--allow-incomplete", str(partial), copy)
+    assert code == 1 and "Partial recovery only" in output and "completeness check passed" not in output, output
+    assert any(partial.iterdir())
     index.write_text(json.dumps(items[:-1]))
     code, output = box.run("verify", copy)
     assert code == 2 and "did not finish" in output, output

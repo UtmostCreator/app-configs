@@ -381,7 +381,7 @@
 {{- end }}
 {{- end }}
 [includeIf "gitdir/i:{{ .chezmoi.homeDir }}/herd/"]
-	path = {{ .chezmoi.homeDir }}/.gitconfig-work
+	path = ~/.config/git/work-identity
 
 [fetch]
 	prune = true

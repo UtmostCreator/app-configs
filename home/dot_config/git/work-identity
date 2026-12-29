@@ -1,0 +1,18 @@
+# Git silently ignores a missing include. Clear the personal defaults first.
+[user]
+	name =
+	email =
+[include]
+	path = ~/.gitconfig-work
+
+# Git accepts a name with <>. Config hooks coexist with repository hooks.
+[hook "work-identity"]
+	event = prepare-commit-msg
+	command = "check_identity() { \
+		for role in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do \
+			ident=$(git var \"$role\") || exit 1; \
+			case \"$ident\" in *' <> '*) \
+				echo 'Work email missing. Set user.email in ~/.gitconfig-work or this repository.' >&2; exit 1 ;; \
+			esac; \
+		done; \
+	}; check_identity"

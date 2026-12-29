@@ -47,16 +47,101 @@ render_gitconfig() {
     [ "$status" -eq 1 ]
 }
 
-@test "configured identity is rendered" {
-    render_gitconfig '{"name":"Test User","email":"test@example.test","signingKey":"","useGitDelta":false}'
+identity_repos() {
+    export HOME="$BATS_TEST_TMPDIR/home" GIT_CONFIG_GLOBAL="$RENDERED" GIT_CONFIG_NOSYSTEM=1 LC_ALL=C
+    unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL EMAIL
+    work="$HOME/herd/project"
+    personal="$HOME/herd-other/project"
+    mkdir -p "$HOME/.config/git"
+    cp "$REPO_ROOT/home/dot_config/git/work-identity" "$HOME/.config/git/"
+    render_gitconfig '{"name":"Personal Test","email":"personal@example.test","signingKey":"fixture-key","useGitDelta":false}'
+    git init -q "$work"
+    git init -q "$personal"
+}
 
-    run git config --file "$RENDERED" --get user.name
-    [ "$status" -eq 0 ]
-    [ "$output" = "Test User" ]
+assert_identity() {
+    local role
+    for role in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+        run git -C "$1" var "$role"
+        [ "$status" -eq 0 ]
+        [[ "$output" == "$2 "* ]]
+    done
+}
 
-    run git config --file "$RENDERED" --get user.email
+@test "work identity: missing, empty and partial files cannot create a commit" {
+    identity_repos
+    local state role
+    for state in missing empty email-only name-only; do
+        case "$state" in
+            empty) : >"$HOME/.gitconfig-work" ;;
+            email-only) printf '[user]\nemail = work@example.test\n' >"$HOME/.gitconfig-work" ;;
+            name-only) printf '[user]\nname = Work Test\n' >"$HOME/.gitconfig-work" ;;
+        esac
+        assert_identity "$personal" 'Personal Test <personal@example.test>'
+        for role in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+            run git -C "$work" var "$role"
+            [[ "$output" != *personal@example.test* ]]
+            if [[ "$state" == name-only ]]; then
+                [[ "$output" == "Work Test <> "* ]]
+            else
+                [ "$status" -ne 0 ]
+                [[ "$output" == *'fatal: empty ident name'* ]]
+            fi
+        done
+        run git -C "$work" commit --no-gpg-sign --allow-empty -m fixture
+        [ "$status" -ne 0 ]
+        [[ "$output" != *personal@example.test* ]]
+        if [[ "$state" == name-only ]]; then
+            [[ "$output" == *'Work email missing. Set user.email in ~/.gitconfig-work or this repository.'* ]]
+        else
+            [[ "$output" == *'fatal: empty ident name'* ]]
+        fi
+    done
+    # With only a work name, either empty role must block the commit.
+    local override
+    for override in GIT_AUTHOR_EMAIL GIT_COMMITTER_EMAIL; do
+        run env "$override=override@example.test" git -C "$work" commit --no-verify --no-gpg-sign --allow-empty -m fixture
+        [ "$status" -ne 0 ]
+        [[ "$output" == *'Work email missing.'* ]]
+    done
+    run env GIT_AUTHOR_EMAIL=a@example.test GIT_COMMITTER_EMAIL=c@example.test \
+        git -C "$work" commit -q --no-gpg-sign --allow-empty -m fixture
     [ "$status" -eq 0 ]
-    [ "$output" = "test@example.test" ]
+    [ -z "$output" ]
+    [ "$(git -C "$work" log -1 --format='%ae %ce')" = 'a@example.test c@example.test' ]
+    git -C "$work" config user.name 'Local Test'
+    git -C "$work" config user.email local@example.test
+    assert_identity "$work" 'Local Test <local@example.test>'
+    run git -C "$work" commit -q --no-gpg-sign --allow-empty -m fixture
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+}
+
+@test "work identity: reset precedes work settings and linked worktrees keep them" {
+    identity_repos
+    printf '[user]\nname = Work Test\nemail = work@example.test\nsigningKey = work-key\n' >"$HOME/.gitconfig-work"
+    assert_identity "$personal" 'Personal Test <personal@example.test>'
+    assert_identity "$work" 'Work Test <work@example.test>'
+    [ "$(git -C "$work" config --get-all user.name)" = $'Personal Test\n\nWork Test' ]
+    [ "$(git -C "$work" config --get-all user.email)" = $'personal@example.test\n\nwork@example.test' ]
+    [ "$(git -C "$personal" config user.signingKey)" = fixture-key ]
+    [ "$(git -C "$work" config user.signingKey)" = work-key ]
+    [ "$(git -C "$work" config commit.gpgsign)" = true ]
+    printf '#!/bin/sh\ntouch existing-hook-ran\n' >"$work/.git/hooks/prepare-commit-msg"
+    chmod +x "$work/.git/hooks/prepare-commit-msg"
+    run git -C "$work" commit -q --no-gpg-sign --allow-empty -m fixture
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    [ -f "$work/existing-hook-ran" ]
+    run git -C "$personal" commit -q --no-gpg-sign --allow-empty -m fixture
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+    git -C "$work" worktree add -q --detach "$HOME/herd/linked"
+    assert_identity "$HOME/herd/linked" 'Work Test <work@example.test>'
+    : >"$HOME/.gitconfig-work"
+    run git -C "$HOME/herd/linked" commit --no-gpg-sign --allow-empty -m fixture
+    [ "$status" -ne 0 ]
+    [[ "$output" == *'fatal: empty ident name'* ]]
 }
 
 @test "gitconfig: any credential section -> no helper that stores passwords as plain text" {

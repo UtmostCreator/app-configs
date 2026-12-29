@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0032
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "Prove the Niri installation and trial session"
   review:
     approval_ref: unknown
@@ -14,7 +14,11 @@ Source: local
 
 # T-0032: Prove the Niri installation and trial session
 
-Status: in progress (system and session built, VM installation and recovery exercised, physical Niri login reported, storage follow-up and laptop acceptance open)
+Status: waiting. P0 kit freeze waits for independent recovery, target choice and T-0066. Older VM evidence remains valid for its tested revision.
+
+System and session built. VM installation and recovery passed. Physical Niri login was reported. Storage and laptop acceptance remain open.
+
+**Since 2026-12-29** the owner plans Niri as the only desktop, after a backup. [T-0101](../T-0101-replace-gnome-with-niri/ticket.md) has the order; this ticket keeps the evidence.
 
 ## Everything that belongs to the trial
 

@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0080
   kind: ticket
-  status: proposed
+  status: open
   summary: "Set up backups and prove a restore"
   review:
     approval_ref: unknown
@@ -29,20 +29,33 @@ Status: open, P0 (first real backup made and compared on 2026-12-26; one copy, t
 | S08 | P0 | The disk encryption header has no backup. If it is damaged, the right passphrase no longer opens the disk | Restoring a damaged header is rehearsed in an encrypted guest. The owner then saves the real one encrypted, outside the laptop and never in Git, and repeats it after a passphrase change. A second, long recovery key is added, kept on paper outside the laptop, and has opened the disk once: with one key, a forgotten passphrase locks the disk for good | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S09 | P0 | Nobody has shown that a backup opens without the password vault | The owner opens the repository on another computer with only the paper password, and restores the vault from it | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S14 | P0 | There is no list of what to do when a computer is stolen or an account is taken over | One page says in which order to end access: e-mail and password manager, code hosting keys and tokens, AI tools with remote control, private network, chat bots, file sync, browser sessions. It also exists on paper, names no accounts in Git, and was walked through once from another device | None |
+| S15 | P0 | A failed attempt can appear successful. A weekly audit misses a one-day recovery objective | [Capture evidence and monitoring](#capture-evidence-and-monitoring) must pass, including interruptions, an overdue copy and an absent disk | [T-0090](../T-0090-sys-backup/ticket.md#capture-and-verification) |
+| S16 | P1 | New items outside the plan can be missed | Both `list` and `run` now report undecided sibling folders before copying. Open for individual files and unreadable inventory. Keep one private plan | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
+| S17 | P1 | Our script predicts what Kopia will leave out, by repeating Kopia's rules. Five of the 18 known bugs come from such rules (001, 002, 003, 010, 011) | Tried in a copy first, after the present repairs are in: read the list of files in the finished snapshots (`kopia ls -r`) and compare it with the plan, **before** the run counts as good. Unwanted or missing files make the run fail. Then see which part of the prediction can go. Tried on 2026-12-29 with Kopia 0.23.1 and five made-up files: the list showed at once that a rule for `report[1].txt` had left out `report1.txt` instead. Open: names with line breaks, the time for a large backup, and an unwanted file is already in the encrypted store when it is found | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | B02 | P0 | **Done 2026-12-23:** ADR-0033 links to ADR-0086, and the backup notes of ADR-0061 moved there. Was: no link | ADR-0033 keeps the tool choice and links to ADR-0086 for how to use it. The backup notes still kept in ADR-0061 move to one of the two | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
+
+## Capture evidence and monitoring
+
+S15 remains open. Keep the latest attempt, successful capture, verified contents and compared restore separate for each copy. A failed or interrupted operation never advances a later stage. A capture receipt alone cannot advance the last approved recovery point.
+
+- [ ] Test file sync, rename and directory sync separately. A reader must never accept a partial write. Rehearse power loss in a disposable guest before claiming crash durability.
+- [ ] Measure the age of the recovered data at the incident and elapsed time until the restored applications work. Include obtaining keys and setting up a clean computer. Keep private proof off Git.
+- [ ] Check daily or more often, early enough to act before the proposed 24-hour data loss limit. Distinguish a failed attempt, unavailable disk, missing or unreadable evidence and overdue recovery point. Notify on actionable changes, deduplicate continuing failures and test delivery. Leave the weekly audit timer alone during the freeze.
 
 ## Order of work
 
 1. The owner names the external disk for copy 1 and allows the first real repository on it. Before that, the owner settles Kopia's history: its default deletes older backups and is not approved.
 2. Back up one real project, its settings and the credential data needed to use it.
 3. Restore them to separate storage without using the original disk. Check contents, permissions and access in private.
-4. Do one separate restore from Time Machine on the Mac.
-5. Open the repository on another computer with only the paper password.
-6. Make the second copy, and restore from it.
+4. Open the repository on another computer with only the paper password.
+5. Make the second copy and restore from it while the first is disconnected.
+6. Separately, test Time Machine on the Mac. This does not block the Linux gate.
 7. Use `sys-backup` from [T-0090](../T-0090-sys-backup/ticket.md) once it passes its tests.
 8. File sync copies a deletion too. Turn on its file versions, delete a test file on one device, and bring it back.
 9. Add a schedule only after a restore works and the owner approves it.
 10. Done 2026-12-23: ADR-0033 links to ADR-0086.
+
+The backup is step 1 of [replacing GNOME by Niri](../T-0101-replace-gnome-with-niri/ticket.md). Before that installation, every needed folder counts, not only a sample, and one restore must run with the old disk disconnected.
 
 ## Not included
 
@@ -69,6 +82,6 @@ Looked at on 2026-12-26, reading only: no external disk that can hold a backup w
 
 ## Next step
 
-**Owner:** say which other folders go on the flash drive, and get a lasting external disk. Recommended: finish this before personal data moves to the Niri laptop.
+Use the existing private inventory. Keep irreplaceable data, recovery material and critical databases first. Include local-only work, application state and machine settings. Check capacity plus growth and confirm two independent destinations before use. Neither the proposed installer USB nor the Kingston is designated backup storage. Keep the repository password off both backup media and offline recovery material separately accessible.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

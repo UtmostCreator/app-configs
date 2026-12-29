@@ -42,9 +42,11 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0052](0052-sys-update-downlo
 | GitHub Actions, pinned by commit | By hand | No owner or interval |
 | Nix installer and its checksums | By hand (`ops/lib/bootstrap-nix.sh`) | No owner or interval |
 | WSL base image | By hand (`ops/windows/bootstrap.ps1`) | No owner or interval |
-| Temporary hash fix for opencode | By hand in `nix/overlays/default.nix`; it applies to one version only | Nobody removes it |
+| Temporary workarounds | By hand. Since 2026-12-29 one list says when each may go ([T-0081](../../work/active/T-0081-nix-trust-caches-and-pins/ticket.md#temporary-workarounds)) | Nobody has tried yet which can go |
 
 There is no Renovate or Dependabot configuration. ADR-0052 covers how an update shows its progress, and [ADR-0073](0073-partial-sys-update-runs.md) covers updating only some inputs. Neither says who starts an update.
+
+**On Niri nobody updates the lock (found on 2026-12-29).** The `sys-update` of that system builds the versions in `nix/flake.lock` and never changes them. Another computer must run `ops/update-all.sh`. The owner plans to delete the GNOME system, so this needs an answer first: [T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#questions-for-the-owner), question 3.
 
 ## Proposed decision
 

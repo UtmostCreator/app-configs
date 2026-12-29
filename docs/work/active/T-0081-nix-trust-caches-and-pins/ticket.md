@@ -29,7 +29,21 @@ Three trust choices were made without a review. `sys-setup --apply` put your use
 | C12 | P0 | Pins for GitHub Actions, the installer and the WSL image have no owner or review date | The owner accepts an interval | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
 | D18 | P0 | The system follows `nixpkgs-unstable`, which does not wait for the NixOS boot and install tests | The owner chooses. Recommended: try `nixos-unstable`, which does wait. macOS and WSL share this input, so every host is evaluated first, and `sys-update` writes the lock | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
 | V01 | P0 | Nothing reports known vulnerabilities in the installed programs. Fixed older inputs (`nixpkgs-last-good`) can keep one for ever | An existing report (`sys-readiness` or the audit) names the affected packages, the computer, and which nixpkgs revision each one comes from. "Not known" and "none found" are two different results. It only reports and never upgrades | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
+| W01 | P1 | Temporary workarounds have no common list, so one can outlive its cause | The [list](#temporary-workarounds) is complete, each row says when it may go, and it is read before each change of `flake.lock` | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
 | I02 | P1 | A bad dependency update is noticed only when `sys-update` runs | A scheduled check builds newer inputs in a temporary copy and only reports. It never writes the lock | [ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md) |
+
+## Temporary workarounds
+
+The only list. The comment in the code explains the fault; this table says when it can go. ADR-0076 keeps the pins that are meant to stay. Add a row with the workaround and delete it in the commit that removes it. The idea is from [colemickens and ryan4yin](../../../research/ideas-from-public-configs.md#all-53-again-2026-12-29).
+
+| Where | Since | Remove when | How to try |
+| --- | --- | --- | --- |
+| `semgrep` from `nixpkgs-last-good`, `nix/overlays/default.nix` | 2026-10-26 | It builds from the current nixpkgs | `nix build --no-link --inputs-from ./nix nixpkgs#semgrep` |
+| Ghostty with the simple input method, `nix/overlays/default.nix` | 2026-11-16 | Ghostty is no longer 1.4.0 **and** starts under ibus. The version check already switches the workaround off, but silently | Start the unwrapped Ghostty with `GTK_IM_MODULE=ibus` |
+| OpenClaw from `nixpkgs-last-good`, `nix/flake.nix` | 2026-10-26 (from Git) | The desktop home builds with the normal overlay | The command is in the comment there |
+| The input `nixpkgs-last-good`, `nix/flake.nix` | 2026-10-26 (from Git) | The two rows that use it are gone | `git grep nixpkgs-last-good` |
+
+Read on 2026-12-29 by searching for `TEMPORARY`. None of the tries was run that day. Marks of the Niri trial are not here: [T-0032](../T-0032-niri-trial-session/ticket.md#everything-that-belongs-to-the-trial) owns them.
 
 ## Before the user loses the right
 

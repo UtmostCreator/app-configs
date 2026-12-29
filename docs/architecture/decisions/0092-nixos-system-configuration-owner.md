@@ -6,7 +6,7 @@ date: 2026-12-24
 platforms: [nixos, wsl]
 domain: provisioning
 tags: [nixos, etc-nixos, flake-lock, ownership, wsl, system-setup]
-related: [1, 7, 12, 63, 66, 76, T-0029, T-0047]
+related: [1, 7, 12, 63, 66, 76, T-0029, T-0047, T-0099, T-0101]
 documentation:
   schema_version: 1
   id: ADR-0092
@@ -18,9 +18,11 @@ documentation:
 
 ## Decision
 
-Proposed: we will describe every NixOS system completely in this repository, WSL first and the GNOME desktop second, because two owners mean two lock files, and one of them can fall behind without anyone noticing.
+Proposed: we will describe every NixOS system completely in this repository, because two owners mean two lock files, and one of them can fall behind without anyone noticing.
 
+- **WSL moves. The GNOME desktop does not (changed on 2026-12-29).** The owner plans to install Niri and then delete GNOME ([ADR-0012](0012-desktop-compositor-gnome-niri-hyprland.md#owner-directions-summarised)). `linux-niri` is already described here, so installing it replaces the move. The desktop moves only if Niri is not accepted.
 - Each computer gets one entry in the flake, as `linux-niri` already has.
+- A shared function that builds every computer comes only if it removes repeated lines. It is no goal of its own.
 - The repository's `flake.lock` then decides the version of the system as well as of the user programs.
 - `ops/system-setup.sh` shrinks to what a first installation needs.
 - Moving and updating are separate steps. A computer first moves with the lock it has now, and the new build must match the running system or differ only in ways we can explain. Only then does it change to the shared lock. If something breaks, we know which step did it.
@@ -41,6 +43,7 @@ This does **not** authorise a build on, or a change to, any computer. Until it i
 | Keep `/etc/nixos` and its scripts | No migration | Two locks and two owners; versions drift apart | Stays until acceptance |
 | Keep it, and let `sys-update` report the age of the second lock | Small and safe | The two owners remain | Good first step |
 | Describe the whole system here, WSL first | One lock, one owner, fewer script lines | Hardware settings, drivers and boot must be carried over exactly | Recommended |
+| Move the GNOME desktop too, after WSL | One owner everywhere, also before Niri | A large and risky move of a system that will be deleted | Only if Niri is not accepted |
 | Desktop first | Solves the main case sooner | The daily computer becomes the test | Rejected |
 
 WSL goes first because a copy of it can be exported and restored.
@@ -54,12 +57,13 @@ WSL goes first because a copy of it can be exported and restored.
 ## Confirmation
 
 - The new system builds with its old lock, and the owner has reviewed its differences from the running one. The change to the shared lock is reviewed the same way, on its own.
-- A copy of the WSL distribution starts, and an earlier version can be restored, before the desktop is considered.
+- On an exported NixOS-WSL copy, record the current boot, login, mounts and service behaviour before changing ownership. Repeat those checks after migration and after rollback. Compare [affected derivations](../../work/active/T-0099-refactor-order/ticket.md#what-the-plan-for-niri-changes-2026-12-29) separately. A matching derivation cannot prove that the restored distribution starts.
 - The desktop starts its previous version from the boot menu.
 
 ## Open questions and revisit triggers
 
+- 2026-12-29: only `ops/update-all.sh` writes newer versions into `flake.lock`, and it does not run on Niri. Decide who does it before GNOME is deleted ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#questions-for-the-owner)).
 - 2026-12-26: this comes after a real restore and a real update with rollback, see the [finish line](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line). The record is still a proposal.
-- Owner: is WSL first the right order?
+- Owner: is it right that only WSL moves, and that Niri replaces the GNOME system instead of a move?
 - Decide how `sys-update` handles a lock update that also changes the system ([ADR-0076](0076-dependency-update-ownership.md)).
 - Stop if the WSL trial needs more code than it removes.

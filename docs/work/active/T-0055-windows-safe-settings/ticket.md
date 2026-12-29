@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0055
   kind: ticket
-  status: in_progress
+  status: open
   summary: "Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0055: Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)
 
-Status: in progress (T1-T3 landed: ADRs 86ff52e, boundary checker 98d200d, catalogue ace86dd; T4 -WindowsSnapshot next; T5+ need Windows)
+Status: open. Waiting until the freeze ends for the snapshot step. Later checks need Windows.
+
+T1–T3 landed in `86ff52e`, `98d200d` and `ace86dd`. T4 covers `-WindowsSnapshot`.
 Relates to: ADR-0020, ADR-0034, ADR-0035, T-0041, T-0042, T-0047, T-0048, T-0052
 Note: ADR numbers 0021 to 0033 are reserved for the Windows tool-selection ADRs.
 

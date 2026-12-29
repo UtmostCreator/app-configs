@@ -11,13 +11,13 @@ forbids: [unauthorised-niri-migration]
 amends: []
 supersedes: []
 superseded_by: []
-related: [41, 46, 47, 48, 49]
+related: [41, 46, 47, 48, 49, T-0101]
 documentation:
   schema_version: 1
   id: ADR-0012
   kind: adr
   status: partly-decided
-  summary: "GNOME stays on the existing PC; Niri runs on the new laptop"
+  summary: "Niri is the desktop to come. GNOME stays on the existing PC until Niri is accepted, and is then deleted"
   review:
     approval_ref: "#owner-directions-summarised"
     summary_by: agent
@@ -30,7 +30,7 @@ Status: partly-decided (GNOME decided for the existing system (stay for now); a 
 
 **Why:** The owner wants Niri without carrying GNOME as a spare. A separate install on its own disk leaves the working GNOME PC untouched.
 
-**Still open:** Laptop acceptance (suspend and monitor hotplug), when GNOME is retired on the existing PC, and Hyprland, which is deferred.
+**Still open:** Laptop acceptance (suspend and monitor hotplug), the day on which GNOME is deleted (the owner plans it after Niri, 2026-12-29), and Hyprland, which is deferred.
 
 **Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 
@@ -46,6 +46,10 @@ The exact words were not recorded. These are dated summaries:
 
 - 2026-11-20: GNOME 51 parity is no gate for the Niri migration, and the owner checks keybindings by hand (commit `4e9cf784`).
 - 2026-11-22: the Niri install carries no GNOME desktop, where that is safe (commit `a4608e47`).
+
+Exact words, 2026-12-29: "next plan to backup and install later nixos niri gnome would be deleted".
+
+This answers **whether** GNOME goes: yes, after a backup and the Niri installation. It does not say when, on which disk, or that anything may be erased now. Until the owner confirms Niri for daily use, GNOME stays. [T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md) has the order and the open questions.
 
 No dated owner answer was found for keeping GNOME on the existing PC or for deferring Hyprland.
 
@@ -100,5 +104,5 @@ KDE (no reason recorded beyond an opinion score), COSMIC (recorded on 2026-11-15
 
 | Question | Recommended | Why |
 | --- | --- | --- |
-| May GNOME be removed from the existing PC? | Not yet; after you confirm that the Niri laptop works for daily use | It is the working fallback. |
+| May GNOME be removed now? | Not yet; after a restored backup and after you confirm that Niri works for daily use ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md)) | It is the working fallback. |
 | Reopen Hyprland? | No, unless Niri fails acceptance | The old plan no longer matches its configuration format. |

@@ -6,7 +6,7 @@ date: 2026-12-24
 platforms: [cross]
 domain: governance
 tags: [testing, verification, bats, agents, process]
-related: [54, 66, 83, 88, T-0020, T-0070]
+related: [54, 66, 83, 88, T-0020, T-0070, T-0099, T-0100]
 documentation:
   schema_version: 1
   id: ADR-0094
@@ -60,7 +60,7 @@ This proposal does not grant permission to remove tests. Before replacing a test
 
 ## Confirmation
 
-- Before acceptance: replay ten past fixes, and check that the chosen level would have caught each fault.
+- Before acceptance, replay ten past fixes. For each fault, show the proposed check fails for the right reason and passes on the repair. Include failures on both sides of a state change, such as a backup interrupted before and after its final record becomes visible. Record any lost coverage in [T-0100](../../work/active/T-0100-test-necessity-review/ticket.md) before retiring a check.
 - Record before and after: the time until the first useful failure, the time of the whole run, and every fault that got past its level.
 
 ## Open questions and revisit triggers

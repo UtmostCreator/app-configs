@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0083
   kind: ticket
-  status: in_progress
+  status: open
   summary: "Fix unreachable pages and weak documentation checks"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0083: Fix unreachable pages and weak documentation checks
 
-Status: in progress, P0 (C15 and C17 are done, C18 mostly; the support page and the files held by another session are open)
+Status: open. Ready for the support-page evidence check when capacity permits. Shared files wait for the other editing session.
+
+C15 and C17 are complete. C18 is partly complete.
 
 ## Problem
 

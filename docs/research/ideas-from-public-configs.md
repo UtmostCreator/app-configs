@@ -4,17 +4,17 @@ documentation:
   id: DOC-0160
   kind: research
   status: recorded
-  summary: "Ideas from nine public Nix and chezmoi configurations, ranked, each with the moment it becomes useful"
+  summary: "Ideas from 53 public configurations, ranked, each with the moment it becomes useful and what not to copy"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
-# Ideas from nine public configurations
+# Ideas from public configurations
 
-**Which ideas from other people's setups could help here, and when?** Three are strong enough to propose now, and the owner has chosen one to build. The others wait for the event in their "Right moment" column. Being listed here is not approval.
+**Which ideas from other people's setups could help here, and when?** Three are strong enough to propose now, and the owner has chosen one to build. The others wait for the event in their "Right moment" column. Being listed here is not approval. The newest review, of all 53 setups that we compare with, is [here](#all-53-again-2026-12-29).
 
-Read on 2026-12-24 by reading files only. No code from these repositories was run, and large parts of the bigger ones were not read. The [earlier bpavlo review](niri-reference-bpavlo-nix-config.md) covers Niri components in more detail.
+The first nine were read on 2026-12-24 by reading files only. No code from these repositories was run, and large parts of the bigger ones were not read. The [earlier bpavlo review](niri-reference-bpavlo-nix-config.md) covers Niri components in more detail.
 
 ## How the ranking works
 
@@ -46,7 +46,7 @@ These are judgements, not measurements.
 | --- | --- | --- | --- | --- | --- | --- |
 | 5 | **Lock through the login service**: the shortcut calls `loginctl lock-session`, so manual and automatic locking use one path ([dc0d32][d2]) | The next change to the lock screen, or two lockers at once | High | Medium | One line; then a manual lock needs `swayidle` running, so test that it does | T-0032 |
 | 6 | **Warn before a large local build.** A preview lists what would be compiled instead of downloaded ([dc0d32][d3]) | An update compiles a browser or compiler without warning | High | High | A few lines in `sys-update`, plus a list of names to maintain | [ADR-0088](../architecture/decisions/0088-nix-build-and-update-performance.md) |
-| 7 | **"Remove after update" notes.** A fixed comment marks each temporary workaround, and the updater lists them after new versions arrive ([addg0][a2]). EdenEast goes further: a check follows the linked upstream issues ([code][e1]) | A workaround outlives its cause. We have five `TEMPORARY` notes today | High | Medium | About ten lines and one test | [ADR-0076](../architecture/decisions/0076-dependency-update-ownership.md) |
+| 7 | Since 2026-12-29 there is a [list](../work/active/T-0081-nix-trust-caches-and-pins/ticket.md#temporary-workarounds); a check for it waits. **"Remove after update" notes.** A fixed comment marks each temporary workaround, and the updater lists them after new versions arrive ([addg0][a2]). EdenEast goes further: a check follows the linked upstream issues ([code][e1]) | A workaround outlives its cause. We have five `TEMPORARY` notes today | High | Medium | About ten lines and one test | [ADR-0076](../architecture/decisions/0076-dependency-update-ownership.md) |
 | 8 | **Install twice, expect no change.** The setup runs again in a clean container, and the second run must change nothing ([kergoth][k1]). We test this for single scripts, not for the whole setup | The next change to the first installation | Medium | High | Containers and a slow test; run it outside the normal suite | [T-0071](../work/archive/2026/T-0071-reproducible-bootstrap/ticket.md) |
 
 ## Good ideas that need a trigger
@@ -81,10 +81,10 @@ From five more configurations, the tools they use, and the books on NixOS in pro
 
 No tool replaces `sys-update`, `sys-setup` or `sys-cleanup`: `nh`, for example, deletes old versions by age and number, and does not know which one was verified.
 
-Missing, and small to add:
+Small gaps and follow-up status
 
 - **No check runs on macOS.** Three of these configurations run theirs there. It needs a job of its own.
-- **The weekly audit looks only at your own services.** A failed system service, such as the weekly clean-up, is not reported.
+- **Closed locally on 2026-12-29.** The weekly audit checks system and user units independently. The obsolete user timer still needs cleanup ([T-0096, C58](../work/active/T-0096-critical-script-faults/ticket.md)).
 - **The Niri laptop does not wait for the disk** when Nix stores files ([S07](../work/active/T-0066-btrfs-niri-storage/findings.md)). Measure the cost first.
 
 ## Languages and tests, 2026-12-28
@@ -105,6 +105,111 @@ This is a shortened review that the owner supplied. It read selected files of 18
 
 The other repositories in that review (Misterio77, ryan4yin, hlissner, fufexan, khaneliman, mathiasbynens, thoughtbot, holman, bashdot, rverst) gave no further idea that we need. Another dotfile manager, task runner or flake framework would give one job two owners.
 
+## All 53 again, 2026-12-29
+
+**What is the best thing to take from each of the 53 setups?** Little: 20 have nothing for us, and 16 have an idea that waits for its moment. The [ratings file](../architecture/decisions/0096-setup-ratings.yaml) has every one of them, with why it is strong or weak, what to borrow, which file to open and what to avoid. This part holds only what matters now.
+
+Files were read, nothing was run, and large parts of the biggest setups were skipped. The scores were not changed.
+
+| Level | Idea | Seen in | What it repairs here | Where it goes |
+| --- | --- | --- | --- | --- |
+| P0 | The time of the last **good** backup is written last, and a warning comes when it is old or missing | ryan4yin | A failed run can be recorded as complete | [T-0080](../work/active/T-0080-backup-and-restore-proof/ticket.md), S15 |
+| P1 | Ask for failed services of the system too | khaneliman, max-baz | Done on 2026-12-29. The audit asked only for those of the user | [T-0096](../work/active/T-0096-critical-script-faults/ticket.md), C58 |
+| P1 | Test which Git identity applies | caillou | Done on 2026-12-29. Work commits could carry the personal name without a word | [T-0087](../work/active/T-0087-small-git-and-prompt-defects/ticket.md), C02 |
+| P1 | One list of workarounds with "remove when" | colemickens, ryan4yin | They were only comments in the code | [T-0081](../work/active/T-0081-nix-trust-caches-and-pins/ticket.md#temporary-workarounds), list made |
+| P1 | A job that builds the Mac system on a Mac runner | dustinlyons, isabelroses, jessfraz, malob | It was only evaluated, on Linux | [T-0046](../work/active/T-0046-macos-first-run-readiness/ticket.md#a-mac-in-ci-2026-12-29) |
+| P1 | Compare all affected derivation paths with identical inputs before and after a pure refactor | kclejeune | Detect changed build instructions. Runtime checks remain separate | [T-0099](../work/active/T-0099-refactor-order/ticket.md#what-the-plan-for-niri-changes-2026-12-29) |
+| P1 after recovery and acceptance | NixOS-WSL as an ordinary computer of the flake | mitchellh, nmasur | Two owners and two lock files | [ADR-0092](../architecture/decisions/0092-nixos-system-configuration-owner.md) |
+| P2 | Before a physical host switch, check the identity of the expected boot disks as well as their presence | dustinlyons | A hardware file of another computer | ADR-0092, only for a physical host with managed boot disks |
+| P2 | After three failed starts, start the last good version by itself (`boot.loader.systemd-boot.bootCounting`) | ryan4yin | A version that does not start | [T-0032](../work/active/T-0032-niri-trial-session/ticket.md), only after a test in a virtual machine: it changes the names of the start entries, which `maintenance.sh` matches. His computers unlock the disk without a password; ours do not |
+| P2 | A test of memory pressure from the disk | joshsymonds | A computer that only waits, below every limit | [T-0064](../work/active/T-0064-niri-workload-isolation/ticket.md#a-stronger-pressure-test-2026-12-29) |
+| P2 | Encrypted secrets with a recovery key kept elsewhere | lovesegfault, rverst, ryan4yin | Nothing today | Only when a system service needs a secret; own decision record |
+| P2 | Tests of Nix values in Nix (`lib.runTests`) | hlissner | Slow Bash tests that only read a value | [T-0100](../work/active/T-0100-test-necessity-review/ticket.md), where it replaces a test |
+| P2 | A workaround that says when it is no longer needed (`lib.warnIf`) | gvolpe | Ours for Ghostty ends silently | At its next change |
+
+### What the other reviews said
+
+The owner supplied more reviews of the same setups on 2026-12-29. We compared them with the code here.
+
+| Advice | Result |
+| --- | --- |
+| Finish the backup and the real restore first; make no broad restructuring | Agreed. It is the [finish line](../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line) |
+| Keep the last try and the last good backup apart | Taken over (S15) |
+| The missing question for system services is a gap, not a P0 fault | Taken over: P1 |
+| Move the whole NixOS system into the repository, WSL first and then the desktop | Only WSL. The owner will delete the GNOME system, so moving it is lost work |
+| One function that builds every computer | Only where it removes repeated lines |
+| Do not measure quality by the share of Nix; reproducible is not the same as recoverable | Agreed, noted in T-0099 |
+| Separate the kind of computer from the personal or work profile, with a checked list of computers | Later, together with ADR-0092. No second list beside `nix/vars` |
+| Put a feature's code, scripts and tests in one folder | Only when a feature is changed anyway. No move of the whole tree |
+| Package commands with the programs they need | Only for a command that failed because a program was missing (T-0097) |
+| Encrypted secrets as part of the basic design | Not now: a key to keep and to recover, and no service that needs it |
+| `rasdaemon` for hardware faults, `statix`, `nix-fast-build`, diagrams of the network | No need shown. Nothing installed |
+| Ideas for Herdr from wimpysworld | The Herdr trial decides ([ADR-0053](../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md)) |
+
+Their scores are not used. They come from other questions and do not say how they were counted.
+
+### Should the idea of this repository change?
+
+Yes, in one point: **from "prepared for every computer" to "small, used and recoverable".** The good setups are not better because they use another language or tool. They have fewer kinds of computers and fewer ways to do one thing. The ideas below are proposals. None is approved.
+
+Numbers were counted on 2026-12-29, without tests unless it says so.
+
+| # | Change | What goes away | Risk | Advice |
+| --- | --- | --- | --- | --- |
+| 1 | **NixOS with Niri is the main system.** The Linux desktop profile for other systems ends | GNOME code, one profile, one of two desktop updaters | Niri is not complete yet | Do it, in the order of [T-0101](../work/active/T-0101-replace-gnome-with-niri/ticket.md) |
+| 2 | **WSL as a computer of the flake** | Most of `ops/system-setup.sh` (757 lines, and 1,797 of tests) and a second lock file | A WSL that does not start | After Niri works ([ADR-0092](../architecture/decisions/0092-nixos-system-configuration-owner.md)) |
+| 3 | **No menu for choosing programs.** A profile in Nix says what is installed | Up to 2,000 lines in `ops/lib/selection*.sh`, and their tests | Someone else, or a work computer, may use the choice | Ask the owner first. The largest saving for one person |
+| 4 | **One small updater.** Niri needs 253 lines, `ops/update-all.sh` has 2,203 | Much of it, but only after 1 to 3 | It keeps the way back; a careless cut loses that | Later ([T-0099](../work/active/T-0099-refactor-order/ticket.md)). Do not rewrite it before |
+| 5 | **Restic in place of our Kopia scripts.** NixOS has a ready module for restic: schedule, a command before, a check after, no sleep during a backup. It has none for Kopia | Perhaps much of the 1,255 lines in `ops/kopia/`. Not the list of folders, the database copies or the restore test | A second tool to learn. On macOS the Home Manager module only gives a command, without a schedule | Not now. [ADR-0033](../architecture/decisions/0033-communication-sync-notes-and-backup.md) chose Kopia. Compare both for one day if our scripts report a false success again, and before the lasting disk is filled |
+| 6 | **A Mac only when there is one.** Until then it only has to build | Work on a system that nobody has run | Faults show later | Yes, with the CI job in [T-0046](../work/active/T-0046-macos-first-run-readiness/ticket.md#a-mac-in-ci-2026-12-29) |
+| 7 | **Fewer pages.** 34 of 97 decisions still wait for an answer. One that nothing depends on becomes a line in a ticket | Reading time for people and agents | A reason gets lost | Yes, after the 14 days. No new decision record without a real choice |
+
+**Languages: no new one.** Nix says what a computer is, Python decides and handles data, Bash starts programs, and the present languages stay for editor and terminal settings ([ADR-0096](../architecture/decisions/0096-operational-command-implementation-language.md)). Go, Rust, Janet or Nushell would add a language and remove none.
+
+**What must not change:** chezmoi beside Nix with one owner per file, one lock with tested versions, the way back, and asking before something is deleted. Most of the 53 are weaker here.
+
+**Programs and settings worth having.** Most are here already, so the list is short:
+
+| Level | What | Why | State |
+| --- | --- | --- | --- |
+| P0 | Processor microcode updates on Niri | Security repairs from the maker of the processor | Off ([T-0082](../work/active/T-0082-niri-laptop-missing-tools/ticket.md), G45) |
+| P1 | `smartd` and `fwupd` on Niri | A warning before a disk fails; firmware repairs, installed by hand | Off, module exists (G30) |
+| P1 | A list of package changes before a Niri update | You see what changes | `nix store diff-closures` is part of Nix |
+| P2 | `nix-diff`, started once with `nix run` | Says **why** two builds differ, when idea 4 or a refactor needs it | Not installed, need not be |
+| No | `sops` or agenix, USBGuard, AppArmor, Secure Boot, `rasdaemon`, `comma`, `direnv`, a second Git tool | No need shown, or a way to lock yourself out | Look again when a need appears |
+
+### Tried before, or not as good as it looked
+
+- **The validator's rules as Nix assertions.** Wimpysworld shows the place for it, but our trial of 2026-12-28 missed a program inside another package ([T-0099](../work/active/T-0099-refactor-order/ticket.md#tried-on-2026-12-28-the-rule-stays-in-the-validator)).
+- **Home Manager without its manual page** (srid reports 33% less evaluation). Measured here once on the desktop home: 9% less counted work, and no time saved.
+- **A fixed start entry for a good version** (EmergentMind). The need is real ([ADR-0063](../architecture/decisions/0063-nixos-recovery-retention.md)), but its script uses a wrong variable, and by our reading the kernel files can still be deleted.
+
+### What none of them has
+
+No setup restores a backup from another computer as an automatic test, and none has a smaller updater that keeps a lock, tested versions and one way back together. Files were searched, not run, so something may have been missed.
+
+## From the owner's books, 2026-12-29
+
+**Do the books show something that the 53 setups did not?** Yes, five things. Most of their other advice is already done here.
+
+The follow-up consulted relevant chapters in 27 indexed texts, including summaries. These are repository findings. The scores do not predict recovery.
+
+| Priority | Finding | Evidence or next step |
+| --- | --- | --- |
+| P0 | A newer run inherited an earlier scan. Invalid records could pass, even with zero sources. A failed operation could leave a confirmation. | [T-0090](../work/active/T-0090-sys-backup/ticket.md#capture-and-verification) |
+| P0 | A weekly audit cannot warn in time for a one-day recovery objective. | [T-0080 S15](../work/active/T-0080-backup-and-restore-proof/ticket.md#capture-evidence-and-monitoring) |
+| P1 | Name undecided items before copying. Compare what the plan requires with what Kopia actually saved. | [T-0080 S16 and S17](../work/active/T-0080-backup-and-restore-proof/ticket.md#done-when) |
+| P1 | Run the daily tasks on GNOME first, so existing faults can be distinguished from Niri regressions. | [T-0101](../work/active/T-0101-replace-gnome-with-niri/ticket.md#order) |
+| P1 after recovery and acceptance | Start with frequently repaired update and rollback decisions. Keep behavioural tests until equivalent fault detection is demonstrated. | [T-0099](../work/active/T-0099-refactor-order/ticket.md) |
+
+**Work in progress, 2026-12-29.** Of the 16 tickets previously marked in progress, only T-0090 was under active implementation. Eleven were blocked, two had a next action ready when capacity allows, and two were deferred. The [work index](../work/index.md#in-progress) keeps separate review and waiting states and names what each ticket needs.
+
+**Evidence still needed.** The private recovery plan, opening the backup independently and measuring the time to usable data belong to [T-0080](../work/active/T-0080-backup-and-restore-proof/ticket.md). A successful test with made-up files cannot close those checks. The [publication hold](../work/active/T-0097-real-computer-acceptance/ticket.md#publication-hold-2026-12-29) applies to the whole unpublished range.
+
+**Already used here.** Reusing the tested build, checking observable behaviour, planting faults, recording existing behaviour before a refactor, measuring memory pressure by group, assigning document owners and keeping a single workaround list.
+
+Keep updates attended so the owner can approve and roll back. Measure workload pressure locally before changing settings. Two indexed texts were third-party summaries and were excluded as primary evidence.
+
 ## Do not copy
 
 | Practice | Seen in | Why not here |
@@ -120,6 +225,17 @@ The other repositories in that review (Misterio77, ryan4yin, hlissner, fufexan, 
 ## What we did not find in the nine
 
 An update that takes a lock, protection for versions that were tested, and one rollback for both programs and settings. Search covered file names and text, so something may have been missed. Before replacing that code with a smaller tool such as `nh`, check that these three stay.
+
+More practices to avoid, found on 2026-12-29:
+
+| Practice | Seen in | Why not here |
+| --- | --- | --- |
+| A backup job that ends well although the backup failed | EmergentMind | It is the fault that S15 repairs |
+| Removing every backup lock before each run | budimanjojo | It also removes the lock of a backup that is running |
+| "Done" after re-encrypting, although a file failed | rverst | A secret can be lost without a word |
+| A backup of keys, not encrypted, inside the repository folder | mitchellh | One wrong `git add` publishes it |
+| Merging new versions after a fixed wait, or while ignoring tests | isabelroses, budimanjojo, natsukium | Nobody has seen the new version start |
+| A framework of one's own | hlissner, jakehamilton | Everyone who helps must learn it first |
 
 ## Keep this page short
 

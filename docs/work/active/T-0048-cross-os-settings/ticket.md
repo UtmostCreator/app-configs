@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0048
   kind: ticket
-  status: in_progress
+  status: open
   summary: "Cross-OS settings inventory, baseline and per-host overrides (feature)"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0048: Cross-OS settings inventory, baseline and per-host overrides (feature)
 
-Status: in progress (Windows and macOS inventories done; NixOS desktop capture, baseline, overrides and apply open)
+Status: open. Waiting until after acceptance to choose a Linux baseline. Windows and Mac inventories are recorded.
+
+Windows and macOS inventories are done. NixOS capture, baseline, overrides and application remain open.
 Depends on: none to start (phase 1 is read-only).
 Blocks: none.
 Relation to T-0047: independent. Apply and automation wait until the WSL2 milestone (T-0047) is done. Inventory only now.

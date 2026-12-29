@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0079
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "Stop clean-up from deleting safe rollback versions"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0079: Stop clean-up from deleting safe rollback versions
 
-Status: in progress, P0 (the weekly timers and `sys-cleanup --gc` are fixed in the repository and live on the WSL PC since 2026-12-24; the `linux-desktop` system timer and a guest test are left)
+Status: waiting. P0 desktop timer check needs the owner. Keep real pruning on hold until S01 closes.
+
+The weekly timers and `sys-cleanup --gc` are fixed in the repository and live on the WSL PC since 2026-12-24. The desktop timer and a guest test remain.
 
 ## Problem
 

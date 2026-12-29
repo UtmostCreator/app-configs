@@ -6,7 +6,7 @@ documentation:
   status: open
   summary: "How to make this repository smaller: the order of the work, the first piece, and how progress and speed are measured"
   relations:
-    related: [T-0095, T-0096, T-0097, T-0098]
+    related: [T-0029, T-0095, T-0096, T-0097, T-0098, T-0100, T-0101]
   review:
     approval_ref: unknown
     summary_by: agent
@@ -16,22 +16,47 @@ Source: local
 
 # T-0099: In which order do we refactor this repository?
 
-Status: open. The owner, 2026-12-28: "all is approved and we have to meet our ticket goal". So pieces start before the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line), one at a time. That yes covers no push, no activation and no accepted decision record.
+Status: open. The owner, 2026-12-28: "all is approved and we have to meet our ticket goal". Keep one piece active. Until the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line), prioritise the backup and recovery blockers. Broader refactoring waits. That yes covers no push, no activation and no accepted decision record.
 
 The owner, 2026-12-28: "document into ticket or new or adrs how to refactor a project now". The languages and tools are decided in [ADR-0096](../../../architecture/decisions/0096-operational-command-implementation-language.md), still proposed.
+
+## What the plan for Niri changes (2026-12-29)
+
+GNOME will be deleted after Niri is accepted ([T-0101](../T-0101-replace-gnome-with-niri/ticket.md)). So:
+
+- **Do not refactor what only GNOME uses.** It goes with step 8 there.
+- **`ops/system-setup.sh` is no longer needed for a desktop** after that, only for WSL. Its row below becomes "describe WSL in this repository", not "move GNOME".
+- **`ops/update-all.sh` does not run on Niri.** Before a large rewrite, count which computers still use it.
+
+**Proof for a change in Nix that should change nothing:** compare the derivation paths (`drvPath`) of every affected NixOS, Darwin and Home Manager output before and after with identical inputs and evaluation options. Equal paths show unchanged derivations. They say nothing about files and services that change while the computer runs. Commit the change before you compare: a dirty tree or a new revision can alter an id that contains the revision. [kclejeune](../../../research/ideas-from-public-configs.md#all-53-again-2026-12-29) does this with one `nix eval`; a script for it is not needed yet.
+
+**Which code costs the most repairs?** Counted from Git, 1 October to 29 December 2026, 1,191 commits:
+
+| File | Commits | Of these repairs | Lines | Meaning |
+| --- | ---: | ---: | ---: | --- |
+| `ops/update-all.sh` | 69 | 44 | 2,203 | The most expensive file |
+| `ops/install.sh` | 54 | 35 | 964 | As many repairs for each change |
+| `do_rollback` in `ops/update-all.sh` | 16 | 13 | 229 | The one large function that is often repaired |
+| `ops/windows/bootstrap.ps1` | 11 | 2 | 2,262 | Large, but quiet: leave it alone |
+
+About 910 of the 1,590 lines of code in `ops/update-all.sh`, and 505 of 640 in `ops/install.sh`, are in no function. A test can only reach them by running the whole script, which makes the tests long: `update-all-apply.bats` changed in half of the commits that changed the script. So when this file is due, first move **decisions** (what to do, from facts already read) into functions or Python, and leave the commands in Bash. Do not cut the file into more files only to make it shorter. See the [change history and test review](../../../research/ideas-from-public-configs.md#from-the-owners-books-2026-12-29). It does not change the order: after the 14 days.
+
+**P1 after recovery and acceptance.** In the last 200 commits touching `ops/` or `tests/bash/` through `fbb60581`, 23 changed `ops/update-all.sh` and 11 of those also changed `update-all-rollback.bats`. Inspect the rollback boundary before splitting files. Frequent joint edits alone do not justify deletion. Apply [ADR-0094](../../../architecture/decisions/0094-how-much-to-check-and-test.md) and [T-0100](../T-0100-test-necessity-review/ticket.md) to any candidate replacement.
+
+**Do not count success in lines alone.** Also note: how many places own one setting, how long a usual change takes to check, how long a new computer takes, and whether the last rollback and restore worked. The share of Nix in all lines says nothing.
 
 ## Priorities around the Niri installation
 
 1. **Before erasing anything**, resolve outstanding backup failures in [T-0090](../T-0090-sys-backup/ticket.md)
    and prove recovery from independent copies in [T-0080](../T-0080-backup-and-restore-proof/ticket.md).
-   Verify the exact ext4 installer candidate in [T-0032](../T-0032-niri-trial-session/ticket.md).
+   Follow [T-0101](../T-0101-replace-gnome-with-niri/ticket.md#order) for the layout decision, kit verification and separate USB and installation approvals.
 2. **First boots**, check login, storage, network, suspend, workload isolation and
    the previous generation. Follow [T-0097](../T-0097-real-computer-acceptance/ticket.md)
    through a real update, rollback and repeat update. Retain the recovery media.
-3. **After the trial**, decide which desktop stays. Remove trial-only code and tests
+3. **After the trial**, confirm Niri acceptance and explicit permission to retire GNOME. Remove trial-only code and tests
    together only after checking surviving hosts. Keep Btrfs experimental. Test the
    native Mac build and activation on a Mac before claiming cross-platform acceptance.
-4. **After recovery evidence**, revisit the WSL copy under ADR-0092. Consolidate
+4. **After acceptance**, revisit the NixOS-WSL copy under [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md). Consolidate
    feature options only where they replace repeated policy. Defer host discovery.
 
 The [ADR-0096 comparison](../../../architecture/decisions/0096-operational-command-implementation-language.md)
@@ -330,7 +355,25 @@ runner failed because the repository status changed and the three-signal rollbac
 case in `system-setup.bats` took 1,084 ms alone against a 1,000 ms limit. Keep the
 rollback assertions and timing limit. The full gate remains open.
 
+The 30-second Python suite budget is provisional. On 2026-12-29 the 73 tests took 29.6 seconds, then 29.786, 29.180 and 30.140 seconds in repeated isolated runs. The third passed alone in 28.991 seconds. The same cases crossed the threshold without a code change. Profile repeated interpreter and subprocess startup under comparable load before making the budget permanent. Preserve the real CLI, rollback limits and recovery assertions.
+
 ### Which folders to borrow
+
+**P2 after acceptance, root review at fbb60581.** Git tracked 11 root dotfiles.
+Keep the discovery paths for Git, Chezmoi, editors, hooks, scanning and MCP.
+Keep `.directory-size.env` with its consumers in `ops/refactor.py` and the audit.
+Keep `.repomixignore` while the context exporter is in use. Moving ignore files
+can silently change the set of files processed.
+
+The only rule in `.prettierignore` matches `**/*.blade.php`. Git tracks no such
+files. Retire that rule and file only if local and generated templates also
+need no protection. Keep `.prettierrc` for editor discovery.
+If consolidating documentation, move the two `repo-docs/` guides to
+`docs/reference/` with their links and `ops/doctor.sh` checks in one change.
+Keep operational templates in place. The Syncthing script reads its template
+directly from `reference/`. The desktop still imports `gnome-files.nix`.
+Retire it with the GNOME profile only after the owner releases the fallback.
+Neovim is still packaged. Check actual plugin use before pruning its configuration.
 
 Upstream groups [feature code and tests](https://github.com/natsukium/dotfiles/tree/95f359a8ae67a31653f2858cc560b79d7b65194f/modules/features/renovate)
 and keeps [host selection](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/modules/hosts.nix)

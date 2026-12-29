@@ -29,6 +29,12 @@ max_points:
 # Not scored on their own, because reading files cannot show them: proven recovery, speed,
 # memory use, and the hours or AI cost of upkeep. Measure those here before setting a target.
 # kind: setup = whole computer, dotfiles = personal settings, tool or template = not a full setup
+# Added on 2026-12-29, after all 53 were read again. The scores were not changed.
+# read_again: the newer commit that was read, where it is not the rated one
+# why: what makes the score high or low
+# borrow: the best thing for us. level: P0 to P2 as in docs/research/ideas-from-public-configs.md,
+#   idea = useful when its moment comes, none = nothing for us
+# look_at: files to open first, in that repository. avoid: what not to copy
 # philosophy: stated = written by the author, implied = the rater's reading, none = not found
 setups:
   - name: khaneliman/khanelinix
@@ -40,6 +46,11 @@ setups:
     philosophy: {source: stated, text: "Small modules, one namespace, user settings first"}
     pro: "Seven clear layers and one naming scheme"
     con: "Many layers to learn; very large"
+    read_again: "bce49ca"
+    why: "Strong on checks and platforms, because CI tests its modules on Linux and macOS. Weak on simplicity: about 2,200 files"
+    borrow: {level: P1, text: "Ask systemd for failed system services, with a time limit"}
+    look_at: "flake/apps/scripts/fleet_status.py:47; flake/apps/scripts/audit_overrides.py"
+    avoid: "Its size, and 2,151 lines that only update screenshots"
   - name: dustinlyons/nixos-config
     commit: "1b84d12"
     kind: setup
@@ -49,6 +60,11 @@ setups:
     philosophy: {source: stated, text: "One source of truth; verify and compare before applying"}
     pro: "One user.nix holds people, computers and programs"
     con: "760 lines of commands packed into one Nix file"
+    read_again: "ccbe228"
+    why: "Strong because one file holds people and computers, and CI builds the Mac system. Loses points for shell packed into Nix"
+    borrow: {level: P2, text: "Refuse to switch when the disks it boots from do not exist here; also a very small Mac job"}
+    look_at: "lib/mkApps.nix:41-55; .github/workflows/ci.yml:36-56"
+    avoid: "It compares one build and then builds again to switch; it deletes versions by age"
   - name: ryan4yin/nix-config
     commit: "125673a"
     kind: setup
@@ -58,6 +74,11 @@ setups:
     philosophy: {source: stated, text: "Share behaviour and plan for named threats"}
     pro: "Clear place for each change; security and backup designs written down"
     con: "The author warns that it is hard for beginners"
+    read_again: "5d55f42"
+    why: "Strong because backup, threats and workarounds are written down with reasons. Weak on simplicity: many hosts and tools"
+    borrow: {level: P0, text: "Write the time of the last good backup only after every step passed, and warn when it is old or missing"}
+    look_at: "modules/nixos/base/restic-backup.nix:221-234; docs/WORKAROUNDS.md; docs/BACKUP.md; hosts/README.md:195"
+    avoid: "Deleting all old versions; its own restore drill is still only planned"
   - name: wimpysworld/nix-config
     commit: "d8851b7"
     kind: setup
@@ -67,6 +88,10 @@ setups:
     philosophy: {source: stated, text: "Every module goes everywhere and decides itself whether to switch on"}
     pro: "A new feature is one new folder; computers are described by properties"
     con: "Hard to see why a feature is on; very large"
+    why: "Strong because a feature is one folder and tests must earn their place. Weak on simplicity: every module goes to every computer"
+    borrow: {level: idea, text: "Test rules: check a boundary and not a value, and remove a test with its module"}
+    look_at: "AGENTS.md:73-82; home-manager/_mixins/terminal/herdr.nix"
+    avoid: "Its typed list of computers: too much machinery for about five"
   - name: dc-tec/nixos-config
     commit: "eb17cd5"
     kind: setup
@@ -76,6 +101,10 @@ setups:
     philosophy: {source: stated, text: "Share only where useful; servers never inherit desktop settings or secrets"}
     pro: "NixOS, macOS and WSL with a clear wall between desktop and server"
     con: "Several separately pinned Nix versions to keep up"
+    why: "Strong because desktop, server and WSL are kept apart. Loses points for several Nix versions to keep up"
+    borrow: {level: idea, text: "After a restore, compare fingerprints of keys, so that no secret is printed; never create a missing backup store automatically"}
+    look_at: "docs/machine-forge.md:150-152; modules/nixos/server/forge/backup.nix:30-75"
+    avoid: "Two systems for secrets side by side"
   - name: natsukium/dotfiles
     commit: "95f359a"
     kind: setup
@@ -85,6 +114,10 @@ setups:
     philosophy: {source: stated, text: "Explain each decision beside the setting it produces"}
     pro: "Each feature keeps its Nix, its Python and its tests in one folder"
     con: "Settings are generated from about 11000 lines of documents, one more step for every change"
+    why: "Strong because a feature keeps its code and tests in one folder. Weak on simplicity: settings are generated from long documents"
+    borrow: {level: idea, text: "Say of each workaround how long it is expected to live"}
+    look_at: "overlays/configuration.org:14-24; modules/hosts.nix:13-59; .github/workflows/test.yml:76"
+    avoid: "Generating settings from documents; merging updates without a person"
   - name: ahmedelgabri/dotfiles
     commit: "54f876d"
     kind: setup
@@ -94,6 +127,10 @@ setups:
     philosophy: {source: stated, text: "Personal first, reusable structure, smallest reasonable change"}
     pro: "Computers are built from small features"
     con: "A new feature module must also be added to an import list"
+    why: "Strong because offline and live tests have separate, written promises. Loses points for a hand-kept import list"
+    borrow: {level: idea, text: "Real passwords stay in the password manager; Nix encrypts only private files of lower risk"}
+    look_at: "AGENTS.md:53; tests/README.md; scripts/doctor"
+    avoid: "Every lint rule, preview rules too, as an error"
   - name: UtmostCreator/app-configs
     commit: "597d939d"
     kind: setup
@@ -103,6 +140,7 @@ setups:
     philosophy: {source: stated, text: "One owner, look first, keep a way back, everything earns its place"}
     pro: "One owner per file; strong way back; decisions explained"
     con: "ops/update-all.sh has 2206 lines and repeats knowledge; many tools"
+    why: "Strong on updates and checks: no other setup here has a lock, tested versions and one way back together. Weak on protection, because the backup is not finished, and on simplicity, because of much own code, many tests and many pages"
   - name: kclejeune/system
     commit: "81b2969"
     kind: setup
@@ -112,6 +150,11 @@ setups:
     philosophy: {source: stated, text: "Every file is one feature that registers itself"}
     pro: "Modules named once and reused by every computer"
     con: "Module order matters; two files have 1000 lines or more"
+    read_again: "f51fdf9"
+    why: "Strong because features register themselves once. Loses points for two very long files"
+    borrow: {level: P1, text: "Print the build id of every computer before and after a refactor; the same id proves that the build did not change"}
+    look_at: "flake.nix:731-750; AGENTS.md:116-123; .github/workflows/promote.yml"
+    avoid: "Its backup copies live databases, and no restore test was found"
   - name: lovesegfault/nix-config
     commit: "93ca590"
     kind: setup
@@ -121,6 +164,10 @@ setups:
     philosophy: {source: stated, text: "One framework for consistent settings on every platform"}
     pro: "Folders per platform and one command to apply"
     con: "Depends on the nixos-unified framework"
+    why: "Strong because the layout is the same on every platform. Average on checks: mostly builds"
+    borrow: {level: P2, text: "Encrypted secrets with one master key that stays in the password manager"}
+    look_at: "modules/flake-parts/agenix-rekey.nix:18-31; modules/nixos/agenix-rekey.nix:60-71"
+    avoid: "CI files generated from Nix, which need a second job that force-pushes"
   - name: joshsymonds/nix-config
     commit: "ba66a24"
     kind: setup
@@ -130,6 +177,11 @@ setups:
     philosophy: {source: stated, text: "Minimal abstraction"}
     pro: "Many tests, including virtual machines"
     con: "Has grown far beyond minimal; no public CI found"
+    read_again: "06b9977"
+    why: "Strong on checks: tests run the real services in virtual machines. Weak on simplicity: 663 files against its own rule"
+    borrow: {level: P2, text: "Put a limit under real pressure: a program that reads more from disk than fits in its memory limit"}
+    look_at: "tests/ec2-memory.nix; tests/ec2-memory-thrash.py; tests/orrery-store-backup.nix:114-155"
+    avoid: "Its processor and swap values, which fit its own computers; cleaning up all Docker volumes on a timer"
   - name: caillou/dotfiles
     commit: "6f5d5d5"
     kind: dotfiles
@@ -139,6 +191,10 @@ setups:
     philosophy: {source: stated, text: "One command turns a fresh Mac into the owner's Mac"}
     pro: "Lists are data; numbered scripts show the order"
     con: "macOS only; the order depends on file numbers"
+    why: "Strong because small scripts are tested on a real Mac runner. Weak on platforms: macOS only"
+    borrow: {level: P1, text: "Test which Git identity applies inside and outside the work folder"}
+    look_at: "tests/git-github-ssh.bats:63-82; .github/workflows/ci.yml; .chezmoiscripts/run_after_90-report.sh.tmpl"
+    avoid: "The whole test suite before every commit; own search patterns for secrets"
   - name: isabelroses/dotfiles
     commit: "7891a4a"
     kind: setup
@@ -148,6 +204,11 @@ setups:
     philosophy: {source: stated, text: "Personal, modular, with sensible defaults"}
     pro: "One data file lists all computers"
     con: "Tests mainly cover one of its programs"
+    read_again: "cb0fc93"
+    why: "Good because one file lists all computers. Average on checks: tests mainly cover one program"
+    borrow: {level: P1, text: "One small job that checks Linux and macOS alike; a restore page that says what a good result looks like"}
+    look_at: "docs/src/content/docs/guides/restoring-backups.md:37-79; modules/flake/checks/mk-test-check.nix"
+    avoid: "Merging updates after waiting 30 seconds"
   - name: hlissner/dotfiles
     commit: "4791370"
     kind: setup
@@ -157,6 +218,11 @@ setups:
     philosophy: {source: stated, text: "A personal experiment, openly over-engineered"}
     pro: "Tests both its own tool and its Nix modules"
     con: "You must learn Janet and a private framework"
+    read_again: "b4971ac"
+    why: "Strong on checks: Nix options are tested by Nix. Weak on simplicity: a private framework in Janet"
+    borrow: {level: P2, text: "Tests of Nix values written in Nix; a wrongly named test fails instead of being skipped"}
+    look_at: "test/nixos/_lib.nix:126-216; test/nixos/modules/profiles.nix"
+    avoid: "Its own command framework"
   - name: mitchellh/nixos-config
     commit: "baee990"
     kind: setup
@@ -166,6 +232,10 @@ setups:
     philosophy: {source: stated, text: "Simple Nix; working matters more than optimal"}
     pro: "One small function builds NixOS, macOS and WSL"
     con: "Checks only that it still evaluates; no tests of behaviour found"
+    why: "Strong on simplicity: one function of 98 lines builds NixOS, macOS and WSL. Weak on checks"
+    borrow: {level: P2, text: "WSL as an ordinary computer of the flake"}
+    look_at: "lib/mksystem.nix:30-98; machines/wsl.nix"
+    avoid: "A backup of keys that is not encrypted, inside the repository folder"
   - name: juspay/nixos-unified-template
     commit: "5b3be42"
     kind: template
@@ -175,15 +245,23 @@ setups:
     philosophy: {source: implied, text: "Hide the wiring so that a user edits little"}
     pro: "Small and works on several platforms"
     con: "Depends on the nixos-unified framework"
+    why: "Good because it is small and clear. Weak on checks and protection: it is a starting point"
+    borrow: {level: idea, text: "How short the way out of /etc/nixos can be: move two files, then build from the repository"}
+    look_at: "README.md:47-62; configurations/home/runner.nix"
+    avoid: "The framework underneath"
   - name: nmasur/dotfiles
     commit: "868aee8"
     kind: setup
     overall: {score: 66, rebuild: 18, platforms: 14, tests: 10, updates: 6, protection: 13, simplicity: 5}
     architecture: {score: 63, maintain: 19, checks: 13, debug: 7, platforms: 14, updates: 6, simple: 4}
     second_review: 73
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: implied, text: "One switch per profile, defaults for the rest"}
     pro: "NixOS, macOS and WSL from presets and profiles"
     con: "Little explanation; one file of 2623 lines"
+    why: "Strong on platforms: WSL sits beside the other computers. Weak on explanation"
+    borrow: {level: P2, text: "WSL as an ordinary computer of the flake"}
+    look_at: "platforms/nixos/modules/nmasur/profiles/wsl.nix:11-20; hosts/x86_64-linux/hydra/default.nix"
+    avoid: "Its failure mail, which would not name the failed service; decrypted files on disk"
   - name: malob/nix-config
     commit: "e97f773"
     kind: setup
@@ -193,6 +271,10 @@ setups:
     philosophy: {source: stated, text: "One file per tool holds everything about it"}
     pro: "Roles group features; a new computer is one short file"
     con: "A feature added in the wrong list is dropped without an error"
+    why: "Strong because one file holds everything about a tool. Weak on protection and checks"
+    borrow: {level: P1, text: "A Mac computer only for CI: the real settings without Homebrew, really switched on"}
+    look_at: "modules/hosts/githubCI.nix:14-28; .github/workflows/ci.yml:40-49"
+    avoid: "A weekly job that commits new versions by itself"
   - name: Mic92/dotfiles
     commit: "d66e6d7"
     kind: setup
@@ -202,6 +284,11 @@ setups:
     philosophy: {source: none, text: "none found"}
     pro: "Powerful, with reusable parts"
     con: "Settings, servers and own programs share one repository"
+    read_again: "2010dc6"
+    why: "Good because its parts are reusable. Loses points for servers, programs and settings in one place"
+    borrow: {level: idea, text: "A password for the shell that opens when an early start fails, so that a laptop can be repaired"}
+    look_at: "nixosModules/emergency-access/default.nix; nixosModules/borgbackup.nix:35-40; nixosModules/update-prefetch.nix"
+    avoid: "Committing password hashes; its own secret server and deployment tool"
   - name: budimanjojo/nix-config
     commit: "741e3f3"
     kind: setup
@@ -211,6 +298,11 @@ setups:
     philosophy: {source: stated, text: "As reproducible as possible; chezmoi only where NixOS is not"}
     pro: "Clear border between Nix and chezmoi"
     con: "Two ways to set up a computer; little beyond build checks"
+    read_again: "72ac5eb"
+    why: "Good because the border between Nix and chezmoi is clear. Average on checks"
+    borrow: {level: idea, text: "Explain that border in one sentence"}
+    look_at: "README.md:24-26; modules/modules/homeManager/core/myHome/programs/chezmoi/default.nix:20-31"
+    avoid: "Removing all backup locks before each backup; merging while ignoring tests"
   - name: colemickens/nixcfg
     commit: "36509d9"
     kind: setup
@@ -220,6 +312,11 @@ setups:
     philosophy: {source: implied, text: "Write down every workaround and when it can go"}
     pro: "Builds computers in CI; keeps a list of workarounds to undo"
     con: "Mixed mixins and profiles; experimental hardware"
+    read_again: "726f998"
+    why: "Good because CI builds the computers and workarounds have an end. Loses points for a mixed layout"
+    borrow: {level: P1, text: "One list of workarounds: added, where, why, undo when, how to test"}
+    look_at: "AGENTS-TODO.md:3-29; AGENTS.md:3-7"
+    avoid: "Own forks of nixpkgs as the main source"
   - name: yadm-dev/yadm
     commit: "bbb58e6"
     kind: tool
@@ -229,6 +326,10 @@ setups:
     philosophy: {source: implied, text: "Extend Git, do not replace it"}
     pro: "Well tested, and works like Git"
     con: "One script of 2302 lines"
+    why: "Strong on checks: many cases per platform. Low overall, because it is a tool and no setup"
+    borrow: {level: idea, text: "Tests inside a real WSL on a Windows runner"}
+    look_at: ".github/workflows/test.yml:24-61; test/test_alt.py"
+    avoid: "Tests that are skipped when a tool has another version"
   - name: rverst/dotfiles
     commit: "be765b2"
     kind: dotfiles
@@ -238,6 +339,10 @@ setups:
     philosophy: {source: stated, text: "Pure Bash and Stow, no framework"}
     pro: "Small scripts with one job each; careful encryption"
     con: "Personal files only, not programs or system settings"
+    why: "Good because small scripts have one job. Low overall: only personal files"
+    borrow: {level: P2, text: "A recovery key that can always open every secret, tested with the computer's key taken away"}
+    look_at: "tests/age.bats:45-65; tests/reencrypt.bats:11-27; .githooks/pre-commit:82-109"
+    avoid: "Re-encrypting reports success when a file failed; it prints the private key"
   - name: redyf/nixdots
     commit: "11ec083"
     kind: setup
@@ -247,6 +352,10 @@ setups:
     philosophy: {source: stated, text: "Roles describe a computer; one source for the theme"}
     pro: "Each option sits at the path of its file"
     con: "NixOS only"
+    why: "Good because an option sits at the path of its file. Weak on platforms: NixOS only"
+    borrow: {level: idea, text: "Remove an old option; do not extend it"}
+    look_at: "AGENTS.md:10,57; ci/font-flake-fallback/flake.nix"
+    avoid: "System and home that nothing compares"
   - name: bashdot/bashdot
     commit: "b840f42"
     kind: tool
@@ -256,6 +365,10 @@ setups:
     philosophy: {source: stated, text: "Minimal, one script, no dependencies"}
     pro: "Easy to read and audit in full"
     con: "Only links files"
+    why: "Good because it can be read in full. Low overall: it only links files"
+    borrow: {level: none, text: "Nothing: chezmoi does this job"}
+    look_at: "test.bats:167-222"
+    avoid: "Filled-in secrets inside the repository folder"
   - name: MatthiasBenaets/nix-config
     commit: "6a7df4f"
     kind: setup
@@ -265,6 +378,10 @@ setups:
     philosophy: {source: stated, text: "Organise by feature, not by target"}
     pro: "Small modules found automatically on three kinds of system"
     con: "Its checks run only by hand"
+    why: "Good because modules are small and found by themselves. Weak on checks: run by hand only"
+    borrow: {level: idea, text: "Encrypted secrets on macOS, only if ever needed"}
+    look_at: "modules/general/sops.nix; modules/hosts/options.nix"
+    avoid: "Lists of computer names inside modules"
   - name: EmergentMind/nix-config
     commit: "8aa0d7e"
     kind: setup
@@ -274,6 +391,11 @@ setups:
     philosophy: {source: implied, text: "Notes to a future self"}
     pro: "Good guides for a new computer; own backup module"
     con: "Needs local folders of the author, so others cannot build it"
+    read_again: "745abfb"
+    why: "Good guides and protection. Loses points because nobody else can build it"
+    borrow: {level: idea, text: "A start entry for a version that is known to work, which stays when others go"}
+    look_at: "justfile:166-203; hosts/common/core/base.nix:43-48"
+    avoid: "Copying that script: it uses a wrong variable, and the kernel files can still be deleted. Its backup hides a failure"
   - name: srid/nixos-config
     commit: "7b0a97d"
     kind: setup
@@ -283,24 +405,37 @@ setups:
     philosophy: {source: implied, text: "One small settings file, the rest found automatically"}
     pro: "Short path from settings to a running computer"
     con: "Few checks; no written simplicity rule found"
+    read_again: "fa27160"
+    why: "Good because the way from settings to computer is short. Weak on checks"
+    borrow: {level: idea, text: "Compare evaluation by counted work, which is the same in each run, and not by time"}
+    look_at: "docs/eval-bench.sh:5-10; modules/home/default.nix:9-12"
+    avoid: "Deleting old versions after one day"
   - name: fufexan/dotfiles
     commit: "980a024"
     kind: setup
     overall: {score: 52, rebuild: 15, platforms: 8, tests: 7, updates: 5, protection: 7, simplicity: 10}
     architecture: {score: 54, maintain: 18, checks: 9, debug: 8, platforms: 8, updates: 3, simple: 8}
     second_review: 75
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: stated, text: "Own settings first, borrowed parts on top"}
     pro: "Tidy split into system, home and computers; WSL is just one more computer"
     con: "Few tests; each computer is wired by hand"
+    why: "Good, tidy split. Weak on checks"
+    borrow: {level: none, text: "Nothing now"}
+    look_at: "hosts/wsl/default.nix"
+    avoid: "No password for sudo; a second tool for pins"
   - name: NotAShelf/nyx
     commit: "d407b4d"
     kind: setup
     overall: {score: 52, rebuild: 17, platforms: 5, tests: 13, updates: 5, protection: 8, simplicity: 4}
     architecture: {score: 54, maintain: 19, checks: 16, debug: 8, platforms: 5, updates: 3, simple: 3}
     second_review: 51
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: stated, text: "Pure builds only; calls itself over-engineered"}
     pro: "Options separated from settings; many checks"
     con: "Abandoned since August 2024; very large"
+    why: "Good because options and settings are apart. Weak on simplicity, and abandoned"
+    borrow: {level: idea, text: "Say when a restart is needed, by comparing the started and the installed kernel"}
+    look_at: "parts/apps/check-restart/app.nix:6-17; parts/lib/systemd.nix:19"
+    avoid: "Its layout of 943 files; the GPL-3 licence also covers copied code"
   - name: donovanglover/nix-config
     commit: "3c9abd6"
     kind: setup
@@ -310,24 +445,36 @@ setups:
     philosophy: {source: stated, text: "Clean, readable code that is easy to change"}
     pro: "Small and easy to read"
     con: "NixOS only; one test file"
+    why: "Average: small and readable, with few checks and one platform"
+    borrow: {level: idea, text: "A new test file becomes a check by itself"}
+    look_at: "flake.nix:46-64"
+    avoid: "A container that gets the whole session folder"
   - name: TheMaxMur/NixOS-Configuration
     commit: "f4e8e97"
     kind: setup
     overall: {score: 51, rebuild: 17, platforms: 10, tests: 5, updates: 4, protection: 7, simplicity: 8}
     architecture: {score: 50, maintain: 19, checks: 7, debug: 5, platforms: 10, updates: 3, simple: 6}
     second_review: 65
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: implied, text: "One data file describes every computer"}
     pro: "One data file describes every computer"
     con: "No change since March 2025; only style checks found"
+    why: "Average: one data file for all computers, but no checks of behaviour and no recent work"
+    borrow: {level: none, text: "Nothing: the idea is already on our list"}
+    look_at: "hosts.nix"
+    avoid: "Choosing the Nix version from stateVersion"
   - name: gvolpe/nix-config
     commit: "79cd175"
     kind: setup
     overall: {score: 48, rebuild: 15, platforms: 6, tests: 7, updates: 4, protection: 6, simplicity: 10}
     architecture: {score: 50, maintain: 17, checks: 9, debug: 8, platforms: 6, updates: 3, simple: 7}
     second_review: 63
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: implied, text: "A working desktop that keeps evolving, with notes"}
     pro: "Builds in CI; keeps notes"
     con: "Mostly one person's desktop choices"
+    why: "Average: CI builds it, but it is mostly one desktop"
+    borrow: {level: P2, text: "A workaround that says by itself when the fixed version has arrived"}
+    look_at: "notes/overlays-expire.md:8-28; home/wm/niri/systemd.nix:4-17"
+    avoid: "Pins outside flake.lock"
   - name: jessfraz/dotfiles
     commit: "4c5e35a"
     kind: dotfiles
@@ -337,6 +484,11 @@ setups:
     philosophy: {source: stated, text: "Change the source, never the live file"}
     pro: "ShellCheck on every script"
     con: "Old Linux setup and newer Nix setup side by side"
+    read_again: "3448144"
+    why: "Average: good script checks, but an old and a new setup side by side"
+    borrow: {level: P1, text: "Checks that are really built on a Mac runner"}
+    look_at: ".github/workflows/nix.yml:13-29; bin/render-switchboard-config:120-160"
+    avoid: "Deleting and rewriting a live file at each switch"
   - name: erictossell/nixflakes
     commit: "c7960d3"
     kind: setup
@@ -346,6 +498,10 @@ setups:
     philosophy: {source: implied, text: "Learning in public"}
     pro: "WSL is one more computer"
     con: "No longer maintained"
+    why: "Average, and no longer maintained"
+    borrow: {level: none, text: "Nothing"}
+    look_at: "docs/minimal-install.md"
+    avoid: "More teaching pages"
   - name: ryan4yin/nix-darwin-kickstarter
     commit: "1823fa1"
     kind: template
@@ -355,6 +511,10 @@ setups:
     philosophy: {source: stated, text: "Teach beginners the minimum first"}
     pro: "A safe minimal version beside a full demo"
     con: "macOS only; the demo can overwrite settings"
+    why: "Low, because it is a macOS starting point. Best possible on simplicity"
+    borrow: {level: none, text: "Nothing: its Mac job only evaluates, as ours does"}
+    look_at: "minimal/"
+    avoid: "Removing every Homebrew app that is not listed"
   - name: Misterio77/nix-starter-configs
     commit: "fe4c4b1"
     kind: template
@@ -364,15 +524,23 @@ setups:
     philosophy: {source: implied, text: "Start minimal and add structure later"}
     pro: "Easiest to learn from"
     con: "Only a starting point"
+    why: "Low, because it is a starting point. Best possible on simplicity"
+    borrow: {level: none, text: "Nothing; a yardstick for how small a setup can be"}
+    look_at: "minimal/; standard/"
+    avoid: "A first password in the settings"
   - name: max-baz/dotfiles
     commit: "4ffb27a"
     kind: setup
     overall: {score: 45, rebuild: 15, platforms: 7, tests: 2, updates: 4, protection: 6, simplicity: 11}
     architecture: {score: 45, maintain: 18, checks: 3, debug: 6, platforms: 7, updates: 3, simple: 8}
     second_review: 62
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: stated, text: "Look around and take what you like"}
     pro: "Clear split into common, Linux and macOS"
     con: "The macOS output is empty; few checks"
+    why: "Average layout, almost no checks"
+    borrow: {level: P1, text: "Count failed services of the system and of the user"}
+    look_at: "modules/linux/bin/waybar-systemd:3-7; overlay/bin/backup:16-18"
+    avoid: "A private source at a fixed local path"
   - name: anishathalye/dotfiles
     commit: "54c0977"
     kind: dotfiles
@@ -382,6 +550,10 @@ setups:
     philosophy: {source: implied, text: "A shared base plus local changes"}
     pro: "Safe to run again; computer-specific settings kept apart"
     con: "Little checking beyond the install"
+    why: "Average: safe to run again, little else checked"
+    borrow: {level: idea, text: "Git refuses to guess who you are"}
+    look_at: "gitconfig:110"
+    avoid: "A second dotfile manager"
   - name: raexera/yuki
     commit: "719f884"
     kind: setup
@@ -391,6 +563,10 @@ setups:
     philosophy: {source: none, text: "none found"}
     pro: "Compact and tidy"
     con: "No change since December 2024"
+    why: "Average layout; old versions, one platform"
+    borrow: {level: none, text: "Nothing"}
+    look_at: "flake/pre-commit-hooks.nix"
+    avoid: "Versions from 2024"
   - name: jakehamilton/config
     commit: "bf9898e"
     kind: setup
@@ -400,6 +576,10 @@ setups:
     philosophy: {source: stated, text: "Replace flakes with an own, more automatic system"}
     pro: "Interesting ideas for reuse"
     con: "Built on an experimental framework by the same author"
+    why: "Low, because it depends on an experimental framework by its author"
+    borrow: {level: none, text: "Nothing"}
+    look_at: "nilla/"
+    avoid: "A framework of one's own"
   - name: holman/dotfiles
     commit: "99f306e"
     kind: dotfiles
@@ -409,15 +589,23 @@ setups:
     philosophy: {source: stated, text: "Organise by topic; meant to be forked"}
     pro: "Everything about a topic is in one folder"
     con: "No tests found; hidden rules in file names"
+    why: "Strong only on its layout by topic. No checks"
+    borrow: {level: none, text: "Nothing: topic folders would give files a second owner"}
+    look_at: "README.md:17"
+    avoid: "Deleting an existing file after one key press, without a copy"
   - name: Frost-Phoenix/nixos-config
     commit: "66cc581"
     kind: setup
     overall: {score: 36, rebuild: 14, platforms: 5, tests: 1, updates: 3, protection: 1, simplicity: 12}
     architecture: {score: 39, maintain: 18, checks: 1, debug: 4, platforms: 5, updates: 2, simple: 9}
     second_review: 46
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: stated, text: "Always changing; expect it to break"}
     pro: "Simple split into core and home"
     con: "No checks found; archived"
+    why: "Low: simple layout, no checks, archived"
+    borrow: {level: none, text: "Nothing"}
+    look_at: "scripts/scripts/monitor-watcher.sh"
+    avoid: "A setup without checks"
   - name: thoughtbot/dotfiles
     commit: "939a270"
     kind: dotfiles
@@ -427,6 +615,10 @@ setups:
     philosophy: {source: implied, text: "A shared standard with personal .local files"}
     pro: "Team defaults with personal overrides"
     con: "No tests of the settings"
+    why: "Low: a good shared standard, but the settings are not tested"
+    borrow: {level: none, text: "Nothing: we already read local files last"}
+    look_at: "rcrc"
+    avoid: "Running programs from any repository that is marked safe"
   - name: librephoenix/nixos-config
     commit: "7b11edd"
     kind: setup
@@ -436,33 +628,49 @@ setups:
     philosophy: {source: implied, text: "Everything is a switchable module"}
     pro: "Easy to switch parts and themes; template for a computer"
     con: "No checks found"
+    why: "Low: easy to switch parts, no checks"
+    borrow: {level: none, text: "Nothing"}
+    look_at: "hosts/TEMPLATE/"
+    avoid: "A command that changes owners, stashes, pulls and switches without a check"
   - name: Sly-Harvey/NixOS
     commit: "a632484"
     kind: setup
     overall: {score: 33, rebuild: 14, platforms: 5, tests: 1, updates: 4, protection: 1, simplicity: 8}
     architecture: {score: 34, maintain: 15, checks: 2, debug: 4, platforms: 5, updates: 3, simple: 5}
     second_review: 48
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: implied, text: "Easy to install for other people"}
     pro: "Friendly install steps"
     con: "Install script of 970 lines; no checks found"
+    why: "Low: friendly to install, no checks"
+    borrow: {level: none, text: "Nothing"}
+    look_at: "modules/scripts/rollback.nix"
+    avoid: "An installer of 970 lines"
   - name: Aylur/dotfiles
     commit: "5ee45cb"
     kind: setup
     overall: {score: 30, rebuild: 8, platforms: 5, tests: 1, updates: 2, protection: 1, simplicity: 13}
     architecture: {score: 34, maintain: 14, checks: 1, debug: 4, platforms: 5, updates: 1, simple: 9}
     second_review: 51
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: implied, text: "Edit settings live, without a rebuild"}
     pro: "Small"
     con: "Needs local and private folders, so others cannot build it"
+    why: "Low: small, but nobody else can build it"
+    borrow: {level: none, text: "Nothing: chezmoi does this job"}
+    look_at: "home/default.nix"
+    avoid: "A source at a local path"
   - name: notusknot/dotfiles-nix
     commit: "a034dcb"
     kind: setup
     overall: {score: 29, rebuild: 9, platforms: 4, tests: 0, updates: 2, protection: 0, simplicity: 14}
     architecture: {score: 34, maintain: 14, checks: 0, debug: 5, platforms: 4, updates: 1, simple: 10}
     second_review: 54
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: stated, text: "Look around and copy"}
     pro: "Very small"
     con: "No change since July 2022"
+    why: "Low: very small, unchanged since 2022"
+    borrow: {level: none, text: "Nothing"}
+    look_at: "modules/template.nix"
+    avoid: "Deleting every old version before an update"
   - name: paulirish/dotfiles
     commit: "03ed72a"
     kind: dotfiles
@@ -472,6 +680,10 @@ setups:
     philosophy: {source: implied, text: "Personal; take only the pieces you like"}
     pro: "Rich collection of shell functions"
     con: "Long manual setup script"
+    why: "Low: useful functions, long manual setup"
+    borrow: {level: idea, text: "Compare wanted and real macOS settings, after a first run on a real Mac"}
+    look_at: "bin/macos-prefs-diff.sh:87-137"
+    avoid: "Its eval of lines from a file"
   - name: XNM1/linux-nixos-hyprland-config-dotfiles
     commit: "9518598"
     kind: setup
@@ -481,24 +693,36 @@ setups:
     philosophy: {source: stated, text: "Newest versions over stability"}
     pro: "Complete desktop"
     con: "Not simple, as it says itself; stability may suffer"
+    why: "Low: complete desktop, few checks, newest before stable"
+    borrow: {level: none, text: "Nothing"}
+    look_at: "nixos/security-services.nix"
+    avoid: "Blocking USB devices with example ids, which can lock out the keyboard"
   - name: FelixKratz/dotfiles
     commit: "67ad686"
     kind: dotfiles
     overall: {score: 23, rebuild: 6, platforms: 3, tests: 0, updates: 1, protection: 0, simplicity: 13}
     architecture: {score: 30, maintain: 14, checks: 0, debug: 3, platforms: 3, updates: 1, simple: 9}
     second_review: 43
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: implied, text: "A show of the author's own macOS tools"}
     pro: "Small, focused on one desktop bar"
     con: "macOS only; no tests found"
+    why: "Low: a show of its author's macOS tools"
+    borrow: {level: none, text: "Nothing"}
+    look_at: ".config/sketchybar/"
+    avoid: "Running a script straight from the internet"
   - name: mathiasbynens/dotfiles
     commit: "b7c7894"
     kind: dotfiles
     overall: {score: 24, rebuild: 6, platforms: 4, tests: 0, updates: 1, protection: 0, simplicity: 13}
     architecture: {score: 28, maintain: 11, checks: 0, debug: 3, platforms: 4, updates: 1, simple: 9}
     second_review: 49
-    philosophy: {source: none, text: "none found; it only advises to review before use"}
+    philosophy: {source: stated, text: "Do not use these settings without knowing what they do"}
     pro: "Very easy to understand"
     con: "Copies over your files; macOS script of 951 lines"
+    why: "Low: easy to read, but it copies over your files"
+    borrow: {level: none, text: "Nothing"}
+    look_at: ".macos"
+    avoid: "Copying over the home folder without a backup"
   - name: geerlingguy/dotfiles
     commit: "575f77a"
     kind: dotfiles
@@ -508,17 +732,26 @@ setups:
     philosophy: {source: stated, text: "Minimalist: save keystrokes"}
     pro: "Nine files"
     con: "The real setup is in another repository"
+    why: "Low, because nine files are all there is. That is its point"
+    borrow: {level: none, text: "Nothing"}
+    look_at: "README.md"
+    avoid: "A fixed path to one Python version"
   - name: namishh/crystal
     commit: "b43ab1d"
     kind: setup
     overall: {score: 27, rebuild: 10, platforms: 5, tests: 0, updates: 2, protection: 1, simplicity: 9}
     architecture: {score: 27, maintain: 13, checks: 0, debug: 3, platforms: 5, updates: 1, simple: 5}
     second_review: 49
-    philosophy: {source: none, text: "none found"}
+    philosophy: {source: implied, text: "Looks first"}
     pro: "Creative desktops"
     con: "No checks found; hard to reuse"
+    why: "Low: made for looks, no checks"
+    borrow: {level: none, text: "Nothing"}
+    look_at: "hosts/shared/default.nix"
+    avoid: "Patching programs for looks"
 # Estimated gain for app-configs in the overall score. Finish the backup first.
 gains:
+  - {change: "Replace the GNOME desktop by the Niri system (T-0101), then remove what only GNOME used", points: "not estimated; helps maintain and simple"}
   - {change: "Finish Kopia and prove a restore", points: "about 7"}
   - {change: "Tidy ops/update-all.sh and remove tests that are not needed", points: "3 to 5"}
   - {change: "Run the checks on a real Mac", points: "2 to 3"}

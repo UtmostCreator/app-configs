@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0064
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "Protect the integrated Niri session from runaway developer workloads"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0064: Protect the integrated Niri session from runaway developer workloads
 
-Status: in progress (5 of 7 criteria met in evaluation and a disposable guest. Open: in AC3 only what Claude or Codex start for a task on Niri and a VS Code terminal opened by hand; the laptop session in AC6; one owner decision on a limit for VS Code. Nothing was activated on a physical host)
+Status: waiting. P1 session checks need the recovered laptop and an owner decision on VS Code. The P2 pressure test is conditional.
+
+Five of seven criteria passed in evaluation and a disposable guest. AC3 still needs Claude or Codex task descendants and a manually opened VS Code terminal. AC6 needs the laptop session. No physical activation was performed.
 
 Priority: P1 (P0 gate before an unbounded or prolonged AI/developer workload on the trial laptop); complexity: medium.
 
@@ -207,6 +209,14 @@ Proposed there, not approved. The numbers and gates are unchanged.
 The commands and staged procedure are in the [stability guide](../../../platforms/nixos/desktop-stability.md#staged-memory-policy-rollout).
 
 STOP WHEN: T-0064's existing gates pass, expected swap loss and effective-limit drift are visible, bounded VM proof shows the intended workload failure domain, representative host workloads remain usable and rollback is proven. Remaining uncovered launch paths and external owners must be explicit. No additional memory daemon, global tuning, or new monitoring subsystem without a measured need.
+
+## A stronger pressure test (2026-12-29)
+
+P2, conditional and not approved. The guest test kills a program that asks for too much memory. It does not cover a program that stays below its limit but keeps reading more from disk than fits, so that the computer only waits. joshsymonds tests this ([ec2-memory-thrash.py](https://github.com/joshsymonds/nix-config/blob/06b9977/tests/ec2-memory-thrash.py), 59 lines).
+
+- **Worth it when:** the desktop stops responding although no limit was reached.
+- **Then:** one more part in `nix/tests/niri-workload-isolation.py`, with the question "does the desktop still answer?". Compare the same interaction before, during and after a bounded read workload larger than the guest memory limit. Record response time, memory and I/O pressure, paging and any kills. Keep this separate from the existing out-of-memory test.
+- **Do not copy** its limits or processor settings. They fit other computers.
 
 ## Gaps from the ADR review (2026-12-22)
 

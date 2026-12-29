@@ -107,7 +107,7 @@ What does the desktop use, and why? The full Niri component list and its open ga
 
 | ID | Decision in one line | Status | State | Date | Platforms |
 |----|----------------------|--------|-------|------|-----------|
-| [0012](0012-desktop-compositor-gnome-niri-hyprland.md) | **Desktop compositor: GNOME, Niri or Hyprland.** GNOME stays on the existing PC; Niri runs on the new laptop | partly-decided | Built, checks open | 2026-11-15 | linux, nixos |
+| [0012](0012-desktop-compositor-gnome-niri-hyprland.md) | **Desktop compositor: GNOME, Niri or Hyprland.** Niri is the desktop to come. GNOME stays on the existing PC until Niri is accepted, and is then deleted | partly-decided | Built, checks open | 2026-11-15 | linux, nixos |
 | [0013](0013-desktop-shell-bar-notifications-trial.md) | **Desktop shell for Niri: bar, notifications and tray.** Trial Dux first, then Noctalia; nothing selected | trial | In trial | 2026-11-15 | linux, nixos |
 | [0027](0027-launcher-clipboard-windows-input-macos-ux.md) | **Launcher, clipboard, window and input tools by platform.** Raycast and PowerToys on Windows; the Linux and macOS tools are proposed | partly-decided | Partly built | 2026-11-16 | cross, windows |
 | [0034](0034-nvidia-3d-settings-as-code.md) | **Windows NVIDIA 3D settings: captured profile, personal PCs only.** Import a captured NVIDIA profile on personal PCs only | decided-unverified | Selected, not built | 2026-11-16 | windows |

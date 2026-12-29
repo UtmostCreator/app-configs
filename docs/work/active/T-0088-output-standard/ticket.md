@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0088
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "Bring every command output to one format"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0088: Bring every command output to one format
 
-Status: in progress, P0 (the misleading outputs and the first small fixes are done; 9 P0 places are open)
+Status: waiting. P0 output changes need owner approval of the remaining samples.
+
+The misleading outputs and the first small fixes are done. Nine P0 cases remain.
 
 ## Goal
 

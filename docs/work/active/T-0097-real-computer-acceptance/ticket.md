@@ -6,7 +6,7 @@ documentation:
   status: open
   summary: "Install, update, power cut, rollback and clean-up tested in virtual machines, and what they promise"
   relations:
-    related: [T-0096]
+    related: [T-0032, T-0080, T-0090, T-0096, T-0101]
   review:
     approval_ref: unknown
     summary_by: agent
@@ -16,7 +16,7 @@ Source: local
 
 # T-0097: Does it safely set up, update and repair a real computer?
 
-Status: open (the standalone Home Manager setup and a NixOS system change are covered; macOS and WSL2 are not)
+Status: open, P0. Guests covered standalone Home Manager and a NixOS system change. Real recovery, rollback and 14 days of normal use remain open.
 
 The Bash tests use stubs. They cannot show what is on the disk after a power cut. `mise run test:guests` runs the real scripts in five virtual machines without a network. A sixth part, `backup`, tests the Kopia commands and is described in [T-0090](../T-0090-sys-backup/ticket.md#tried-with-the-kopia-commands-2026-12-25).
 
@@ -28,23 +28,31 @@ The order comes from outside reviews that the owner asked to follow. The owner, 
 
 | Step | Done when | Who |
 | --- | --- | --- |
-| 1. Finish the current repairs | The last review has no fault that holds up a release, every check passed on one exact commit, and that commit is on local `main`. **Done 2026-12-26** on `045aaf97`: 2,721 tests and six virtual machines passed. Speed was not judged, because the computer was busy | Agent |
-| 2. Real backup | Files were restored from a separate disk and compared ([T-0080](../T-0080-backup-and-restore-proof/ticket.md)); a second copy follows. First copy done 2026-12-26, two folders | Owner: other folders and a lasting disk |
+| 1. Finish the current repairs | The last review has no fault that holds up a release, every check passed on one exact commit, and that commit is on local `main`. **Passed for the earlier revision only** on 2026-12-26 at `045aaf97`: 2,721 tests and six virtual machines passed. Speed was not judged, because the computer was busy | Agent |
+| 2. Real backup | Two folders from the first copy were compared on 2026-12-26. Still required before installation per [T-0101](../T-0101-replace-gnome-with-niri/ticket.md#order) are the full scope, second copy and independent recovery in [T-0080](../T-0080-backup-and-restore-proof/ticket.md) | Owner: other folders and a lasting disk |
 | 3. Real Linux computer | With the owner present: update, restart, normal work, rollback, update again. Results are written here | Owner and agent |
 | 4. Use it | 14 days of normal use without new features, and all five results below are met | Owner |
 | 5. Maintenance | Security updates, repairs and removals only. Each new idea needs the three answers | Everyone |
 
 The owner, 2026-12-26: "Create an off-device backup before further major restructuring" and "Do not add new features to either repository yet."
 
+**On which computer?** The owner plans to replace GNOME by Niri ([T-0101](../T-0101-replace-gnome-with-niri/ticket.md), 2026-12-29). Niri has its own `sys-update`, so steps 3 and 4 on GNOME would not prove it. Proposed, not approved: they count on Niri.
+
 The 14 days count when all of these are true:
 
 - [ ] No file of yours was replaced unexpectedly.
 - [ ] Every update worked, and one rollback.
-- [ ] One backup and one restore worked in this time.
+- [ ] One backup and one restore worked in this time. Record the recovery point and the time to usable data. Open the restored application state and check access privately. Keep only the result here.
 - [ ] No command said that it worked when it had not.
 - [ ] No new critical fault. If one is found, repair it and start the 14 days again. A small or cosmetic fault does not restart them.
 
 macOS and WSL2 are not needed for this line. Until they are checked, say "not checked", never "works".
+
+### Publication hold (2026-12-29)
+
+The owner requested that all publication wait for [T-0090](../T-0090-sys-backup/ticket.md) P0 repairs, independent recovery and this finish line. Keep the audit and Git guard local. A separate branch at the audit commit would publish its ancestors too.
+
+Before publication, review the entire unpublished range against the current remote tip, scan its history for secrets and private backup settings, and run the required checks on the exact clean commit to publish. Stop on divergence, a finding, a changed revision or an incomplete check. A local installer can use the reviewed revision from an offline bundle under [T-0101](../T-0101-replace-gnome-with-niri/ticket.md#order).
 
 ### Why there were so many repairs
 
@@ -184,7 +192,7 @@ Result on 2026-12-25: all scenarios passed. `system` and `system-recovery` ran o
 The owner accepted the `sys-setup` rewrite and the protection against power cuts on 2026-12-25 as implemented and tested on this kind of computer, **not** as proven in daily use. Before anything is switched on for real:
 
 - Measure how much longer a whole, usual update takes with `fsync-store-paths` (P1).
-- Have a backup that was restored and compared ([T-0090](../T-0090-sys-backup/ticket.md)). NixOS and WSL2 come after it, macOS later.
+- Have a backup that was restored and compared ([T-0080](../T-0080-backup-and-restore-proof/ticket.md)). NixOS and WSL2 come after it, macOS later.
 
 Reopened on 2026-12-25: a full disk while `sys-setup` puts files back, and settings that the caller exported, were never part of these scenarios. See [T-0096](../T-0096-critical-script-faults/ticket.md#reopened-on-2026-12-25-safety).
 

@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0040
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "Real WSL2 host acceptance pass (human verification)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0040: Real WSL2 host acceptance pass (human verification)
 
-Status: NixOS-WSL pass done via T-0047 Slice 4 (2026-11-16); the open gaps need a person on Windows
+Status: waiting. The remaining NixOS-WSL checks need a person at the Windows host.
 Wave: 4
 Depends on: T-0034, T-0035, T-0036, T-0037, T-0038, T-0039, T-0045
 Order: last. Recommended implementation order for the WSL2 work: T-0035, T-0038, T-0037, T-0036, T-0034, T-0045 (Wave 2), T-0039 (its wsl.conf fix may land first), T-0040 last. Full test order and fix-before gates: T-0040.

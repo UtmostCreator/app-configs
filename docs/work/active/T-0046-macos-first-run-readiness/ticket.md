@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0046
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)
 
-Status: in progress (fix 3 aerospace tap e9bc4fd landed; fixes 1, 2, 4, 5, 6 and AC-B/C open; no real-Mac run yet)
+Status: waiting. P1 hosted build waits for publication. Activation and permissions need the real Mac.
+
+Fix 3 for the aerospace tap landed in `e9bc4fd`. Fixes 1, 2, 4, 5, 6 and AC-B/C remain open. No real-Mac run yet.
 Wave: unassigned
 Depends on: none
 Related: T-0042 (on main; this ticket closes its human checks AC14, bash 3.2
@@ -289,6 +291,16 @@ tracks the Apple Silicon build of the reviewed Darwin closure with the
 committed lock. Link its exact revision and result here before the
 supervised Mac activation. Keep the existing real-host acceptance for
 Bash 3.2, activation, Homebrew, GUI permissions and service checks.
+
+## A Mac in CI (2026-12-29)
+
+Proposed, not built. A Mac runner at GitHub can build the system now; it does not need the owner's Mac. It proves that the system **builds**, not that it works: the check on Linux only evaluates it.
+
+1. A job on a Mac runner that builds `./nix#darwinConfigurations.macos.system` and runs the native flake checks. `nix flake check` alone is not enough: `darwin-macos` there writes only a name into a file.
+2. Later, a computer only for CI that is really switched on, with Homebrew off, as [malob](../../../research/ideas-from-public-configs.md#all-53-again-2026-12-29) does.
+3. On the real Mac, a list of what a person still has to allow by hand (Accessibility, Input Monitoring, login items). Use `sys-readiness` for it, not a new command.
+
+Step 1 needs a push, which needs the owner's yes, and its running time is not known.
 
 ## Checks from closed tickets
 

@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0087
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "Fix the Git pull setting and the failing prompt test"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0087: Fix the Git pull setting and the failing prompt test
 
-Status: in progress, P0 (the prompt test is fixed; the Git setting waits for the owner)
+Status: waiting. P0 pull policy C01 waits for the owner. The prompt and work identity guard C02 are fixed locally.
 
 ## Problem
 

@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0076
   kind: ticket
-  status: in_progress
+  status: open
   summary: "Stop heavy developer jobs from freezing the desktop and AI sessions"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ documentation:
 
 Source: local
 
-Status: active on the GNOME desktop since 2026-12-19. Guest test passed.
+Status: open. Ready for the P1 start-limit failure investigation when capacity permits. Daily-host acceptance is separate.
+
+The policy has been active on the GNOME desktop since 2026-12-19. The guest test passed.
 Daily-host trial and caller adoption are pending.
 
 Opened 2026-12-19. Priority: P1. Decision:
@@ -208,3 +210,10 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | H12 | P0 | Heavy-job limits for a real job. The full check (`ops/ci.sh`, `ops/ci-local.sh`) uses `heavy-run` since 2026-12-23; the baseline is missing | A baseline exists and one real job uses `heavy-run` | [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) |
+
+
+## P1 follow-up after recovery
+
+The 2026-12-20 Codex stall predates the queued CI path. Do not apply `aa87b217` unchanged. It removes a soft limit across standalone Linux profiles including NixOS-WSL, while integrated Niri uses different settings. Compare the same queued workload with a direct run. Record elapsed time, parent and child memory events, responsiveness and peak use. Keep the hard limit and swap policy under review if a queued run still stalls. Herdr is a separate unit.
+
+The declaration checks in `tests/bash/terminal-memory-limits.bats` are a possible [T-0099](../T-0099-refactor-order/ticket.md) move to `nix/tests/linux-config.nix`. Both profiles are already evaluated for other cases. Move them only when seeded failures still fail and the change removes duplicate work. Retain runtime queue and rollback tests.

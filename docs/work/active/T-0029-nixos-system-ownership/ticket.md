@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0029
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "NixOS system ownership via nixosConfigurations (feature)"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0029: NixOS system ownership via nixosConfigurations (feature)
 
-Status: in progress (PC 2 pilot host linux-desktop-pilot on main 450e78e, 4c57049; PC 1 linux-desktop takeover not started, live gate needs owner)
+Status: waiting. P1 ownership change waits for recovery proof and an owner decision on the NixOS-WSL copy. The GNOME pilot is built.
+
+The PC 2 pilot `linux-desktop-pilot` landed in `450e78e` and `4c57049`. The PC 1 takeover never started.
 
 **Niri delivery · 23 November 2026 · 50% (2/4) · P0 laptop / independent PC work · high complexity.** GNOME pilot built. Dedicated laptop output built. Review the destination module, then resolve the existing PC takeover separately. The existing PC takeover has its own live approval and recovery procedure. [T-0032](../T-0032-niri-trial-session/ticket.md) · [ADR-0012](../../../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md) · [ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md) · [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md)
 Niri desktop installation and component decision register: [ADR-0046](../../../architecture/decisions/0046-niri-desktop-installation-decision-register.md). Related register gaps: G01 (physical pilot layout), G13 (PC 1 backup/rollback), G14 (validation). The PC 2 flake host exists; PC 1 system takeover is still open.
@@ -23,6 +25,8 @@ Depends on: none
 Blocks: T-0032
 Evidence: `docs/research/desktop-migration-claim-audit.md`
 Live gate: record the evidence from the existing-PC backup and rollback procedure below before the first live `/etc/nixos` takeover.
+
+**29 December 2026, paused for the GNOME PC.** The owner plans to install Niri and then delete GNOME ([T-0101](../T-0101-replace-gnome-with-niri/ticket.md)). So the takeover of the running GNOME system below is not started: it would move settings of a system that goes away. It stays written down in case Niri is not accepted. When GNOME is deleted, this ticket closes and the pilot host goes with it.
 
 **13 December direction:** prepare PC 1 as a build-only GNOME baseline first.
 Review the exact candidate and require separate approval for activation. The

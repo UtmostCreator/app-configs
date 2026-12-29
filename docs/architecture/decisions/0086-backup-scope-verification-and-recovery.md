@@ -55,6 +55,7 @@ Later that day the owner sent an approval note and asked to extend this record. 
 | Backups are tested and verified; a lost password is planned for; large or important files get extra care; Git branches, commits and uncommitted changes are compared with the server | **Quoted** above. These are goals, not approval of the rules below |
 | Kopia, plus Time Machine on macOS | **Quoted**, in ADR-0033 |
 | Encrypted external disk first, a separately protected copy elsewhere second; at least three approved backups; a private project list; a check for files that changed; a separate check of each copy; **no real repository without separate approval** | **Passed on:** from the approval note, without its exact words |
+| Capture evidence, approved 2026-12-29 | Save a separate portable receipt after all capture checks. Require a matching receipt and run record before verification. Check the same snapshot IDs before and after the scan. Keep explicit salvage available without declaring success. |
 | Everything else: groups and time targets, ignore list, password rules, stages and pins, Kopia's default history, all automation, storage classes, object lock | **Only proposed** |
 
 ## Proposed decision
@@ -142,9 +143,9 @@ Kopia already stores the time, and pins can hold the stage. Never rename backup 
 - A failed step never removes or demotes an older approved backup.
 - A pin protects a backup from automatic deletion. Keep at least three approved ones, or all of them while there are fewer. Remove the oldest pin only after a fourth is approved.
 - **Proposed, not approved:** all other backups follow Kopia's default history: 10 latest, 48 hourly, 7 daily, 4 weekly, 24 monthly and 3 yearly. Kopia applies it at each new backup, so it deletes older backups without a pin ([tested](../../work/active/T-0080-backup-and-restore-proof/evidence/2026-12-22-kopia-behaviour.md)). The owner sets history and schedule after a restore has worked. Until then nothing may be pruned, so a first real repository must be set to delete nothing before its first backup.
-- **A pin changes the snapshot ID.** The old ID stops working. After every pin, find the snapshot again by its root object ID (it starts with `k`), which stays the same, and check that the pin is there. The receipt keeps the old ID, the new ID and the root ID. If the root ID differs, stop.
+- **A pin changes the snapshot ID.** Defer automated pinning until a reviewed transition preserves evidence across ID changes. Never silently substitute another manifest or recreate a missing receipt.
 
-The **receipt** is a small private file next to the logs: time, source, IDs, repository ID, file count, skipped count, stage, and which copy. No file names, no password.
+A portable receipt beside the repository binds its identity, run, capture time and exact manifest and object IDs to a checksum and a digest of the run record. It omits paths, host names and credentials. The checksum detects accidental change. It does not authenticate a writer. Keep evidence for attempts, captures, verification, restoration and approval distinct. A receipt only attests to capture. See [T-0090](../../work/active/T-0090-sys-backup/ticket.md#capture-and-verification).
 
 ### 7. Commands
 
@@ -211,7 +212,7 @@ Kopia saves the files. This check shows which projects hold work that exists **o
 | Daily backup when the disk is present | Later: after a proven restore **and** the owner's approval | A backup you must remember is not reliable |
 | Check every file | Later: each new backup of group A; everything monthly | Reads the full data, so it runs as a [heavy job](0068-heavy-job-slice-and-queue.md) |
 | Restore a small sample and compare | Later, weekly | Finds damage early |
-| Warn when the last good backup is over two days old, or a backup disk has not been seen for two days | Later, in `sys-readiness` | A silent failure is the usual one |
+| Detect failed or overdue backups and inaccessible media | Proposed daily or more often, with margin before the recovery objective | A weekly check cannot enforce a one-day objective |
 | Full restore on another disk or computer | **Person,** every three months | Proves the whole path |
 | Open the vault and use the paper password | **Person,** every three months | A script would need the password |
 | New destination, new group A item, removing an approved backup | **Person** | These can expose or lose data |
@@ -262,7 +263,7 @@ Moving to restic would cost a migration and a new recovery test, and no advantag
 - [ ] P1: A successful run without a terminal asks nothing.
 - [ ] P1: The report names the right source for a default, a private setting and a command-line value.
 - [ ] P1: The report shows the last restore time and the age of the newest backup next to their goals.
-- [ ] P1: A backup missed, or a disk not seen, for two days shows a warning.
+- [ ] P0: Test notification delivery for failed or overdue backups and unavailable media. See [T-0080 S15](../../work/active/T-0080-backup-and-restore-proof/ticket.md#capture-evidence-and-monitoring).
 - [ ] P2: Measure disk use, space saved by storing equal data once, and the cost of a full check.
 
 ## Consequences and rollback

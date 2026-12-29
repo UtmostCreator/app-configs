@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0066
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "Adopt Btrfs for NixOS/Niri storage"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0066: Adopt Btrfs for NixOS/Niri storage
 
-Status: in progress (6 of 9 work items closed as of 2026-12-05. Disposable guests verified installation, staged update, rollback, snapshots and health. The workload comparison completed and the performance thresholds were missed. Independent restore and physical acceptance remain open.)
+Status: waiting. P0 before a fresh kit. Independent restore and physical acceptance remain open. Guest performance missed the proposed limits.
+
+Six of nine work items closed by 2026-12-05. Disposable guests verified installation, staged update, rollback, snapshots and health.
 Opened: 2026-12-05
 Priority: P0 before the Niri kit freeze and any new installation (recovering the existing ext4 installation does not wait for it)
 

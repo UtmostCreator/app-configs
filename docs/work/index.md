@@ -27,9 +27,10 @@ closes, move its directory from [`active/`](active/README.md) to
 Since 2026-12-26 only this is worked on, in this order. The [finish line](active/T-0097-real-computer-acceptance/ticket.md#finish-line) has the details.
 
 1. ~~Finish the repairs of the install and update scripts.~~ Done on 2026-12-26, on `045aaf97`.
-2. Make a real backup and restore it: [T-0080](active/T-0080-backup-and-restore-proof/ticket.md). A first copy was restored and compared. **Waits for the owner: which other folders, and later a lasting disk.**
-3. Update, restart and roll back a real Linux computer: [T-0097](active/T-0097-real-computer-acceptance/ticket.md). Start with the owner present, after step 2.
-4. Use it for 14 days, and repair only what holds up a release.
+2. **P0 now.** Fix false backup success in [T-0090](active/T-0090-sys-backup/ticket.md), then prove independent recovery in [T-0080](active/T-0080-backup-and-restore-proof/ticket.md). The first comparison covered two folders. Use the private inventory. The owner still needs to confirm the backup destinations.
+   This is also step 1 of the plan to [replace GNOME by Niri](active/T-0101-replace-gnome-with-niri/ticket.md).
+3. Follow the [Niri installation order](active/T-0101-replace-gnome-with-niri/ticket.md#order) for storage, kit, USB and destination checks. Prove update, restart and rollback on the real computer with the owner present.
+4. Complete 14 days of normal use. Counting those days on Niri is proposed and awaits the owner’s decision. Keep publication on hold until the [T-0097 checks](active/T-0097-real-computer-acceptance/ticket.md#publication-hold-2026-12-29) pass.
 
 | Priority | Meaning |
 | --- | --- |
@@ -44,30 +45,15 @@ The headings follow the `status` in each ticket. They show what the ticket says,
 
 ## In progress
 
-Work has started and more is left to do.
+Only implementation under way belongs here. Move a finished change awaiting independent checks to review. Record the reason for a wait, and resume the next item when capacity is free.
 
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
-| Next | [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | active on the GNOME desktop, guest test passed (daily-host trial and caller adoption pending) | 2026-12-19 |
-| Next | [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | in progress, P0 (the weekly timers and `sys-cleanup --gc` are fixed in the repository and live on the WSL PC since 2026-12-24; the `linux-desktop` system timer and a guest test are left) | 2026-12-22 |
-| Next | [T-0087: Fix the Git pull setting and the failing prompt test](active/T-0087-small-git-and-prompt-defects/ticket.md) | in progress, P0 (the prompt test is fixed; the Git setting waits for the owner) | 2026-12-22 |
-| Waits | [T-0031: Compositor-neutral window actions (refactor)](active/T-0031-compositor-neutral-window-actions/ticket.md) | in progress, P0 daily-use cutover; Niri guest baseline verified; GNOME diagnosis, same-app MRU and hardware shortcut parity open | 2026-12-15 |
-| Waits | [T-0032: Prove the Niri installation and trial session](active/T-0032-niri-trial-session/ticket.md) | 5/10 delivery milestones complete. Build, VM install, VM rescue, handoff fixtures and operator-reported hardware discovery. Freezing the destination kit is next; physical recovery and daily acceptance need the operator. | 2026-11 |
-| Waits | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | NixOS-WSL pass done via T-0047 Slice 4 (2026-11-16); the open gaps need a person on Windows | 2026-11 |
-| Waits | [T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)](active/T-0046-macos-first-run-readiness/ticket.md) | in progress (fix 3 aerospace tap e9bc4fd landed; fixes 1, 2, 4, 5, 6 and AC-B/C open; no real-Mac run yet) | 2026-11 |
-| Waits | [T-0055: Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)](active/T-0055-windows-safe-settings/ticket.md) | in progress (T1-T3 landed: ADRs 86ff52e, boundary checker 98d200d, catalogue ace86dd; T4 -WindowsSnapshot next; T5+ need Windows) | 2026-11-16 |
-| Waits | [T-0064: Protect the integrated Niri session from runaway developer workloads](active/T-0064-niri-workload-isolation/ticket.md) | in progress (5/7 criteria met in evaluation and a disposable guest; the Vicinae window launch is fixed and the VS Code terminal and Claude/Codex placements measured on 2026-12-04; open: Claude/Codex task processes on Niri, an owner decision on a VS Code limit, laptop session after recovery and owner approval) | 2026-12-02 |
-| Waits | [T-0066: Adopt Btrfs for NixOS/Niri storage](active/T-0066-btrfs-niri-storage/ticket.md) | in progress (8/9 implemented, 6/9 verified. Guest installation, update, recovery, snapshots and health passed. Paired VM benchmarks missed workload and write-latency limits. Independent restore and physical acceptance remain open) | 2026-12-05 |
-| Later | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | in progress (PC 2 pilot host linux-desktop-pilot on main 450e78e, 4c57049; PC 1 linux-desktop takeover not started, live gate needs owner) | 2026-11 |
-| Later | [T-0048: Cross-OS settings inventory, baseline and per-host overrides (feature)](active/T-0048-cross-os-settings/ticket.md) | in progress (Windows and macOS inventories done; NixOS desktop capture, baseline, overrides and apply open) | 2026-11-15 |
-| Later | [T-0083: Fix unreachable pages and weak documentation checks](active/T-0083-documentation-checks/ticket.md) | in progress, P0 (C15 and C17 are done, C18 mostly; the support page and the files held by another session are open) | 2026-12-22 |
-| Later | [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | in progress, P0 (the misleading outputs and the first small fixes are done; 9 P0 places are open) | 2026-12-22 |
-| Later | [T-0089: Drop what is not used](active/T-0089-discard-review/ticket.md) | in progress, P0 (O1 to O9, R1, R2, R3 and R5 are built on Linux, not yet active on any computer; R4 is partly checked; R6 is put off) | 2026-12-22 |
-| Later | [T-0090: Build `sys-backup`](active/T-0090-sys-backup/ticket.md) | in progress, P0 (the report and the local Git check are built and tested with made-up projects only; nothing makes a backup yet) | 2026-12-22 |
+| **Now** | [T-0090: Build `sys-backup`](active/T-0090-sys-backup/ticket.md) | in progress, P0 (Kopia scripts under repair, independent recovery tracked in T-0080) | 2026-12-22 |
 
 ## Waiting for a review, the owner or another computer
 
-The work is built. Someone still has to review it, answer a question or check it on a real computer.
+In review. An implementation or assessment is ready for a separate verdict. Keep a missing prerequisite under Blocked.
 
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
@@ -76,31 +62,50 @@ The work is built. Someone still has to review it, answer a question or check it
 
 ## Blocked
 
-None.
-
-## Not being worked on
-
-Open or proposed.
+Waiting for a prerequisite. The owner or check needed to resume is listed below.
 
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
+| Later | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | P1 ownership change waits for recovery proof and an owner decision on the NixOS-WSL copy. The GNOME pilot is built. | 2026-11 |
+| Waits | [T-0031: Compositor-neutral window actions (refactor)](active/T-0031-compositor-neutral-window-actions/ticket.md) | P0 shortcut parity needs an operator on the Niri hardware. | 2026-12-15 |
+| Waits | [T-0032: Prove the Niri installation and trial session](active/T-0032-niri-trial-session/ticket.md) | P0 kit freeze waits for independent recovery, target choice and T-0066. Older VM evidence remains valid for its tested revision. | 2026-11 |
+| Waits | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | The remaining NixOS-WSL checks need a person at the Windows host. | 2026-11 |
+| Waits | [T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)](active/T-0046-macos-first-run-readiness/ticket.md) | P1 hosted build waits for publication. Activation and permissions need the real Mac. | 2026-11 |
+| Waits | [T-0064: Protect the integrated Niri session from runaway developer workloads](active/T-0064-niri-workload-isolation/ticket.md) | P1 session checks need the recovered laptop and an owner decision on VS Code. The P2 pressure test is conditional. | 2026-12-02 |
+| Waits | [T-0066: Adopt Btrfs for NixOS/Niri storage](active/T-0066-btrfs-niri-storage/ticket.md) | P0 before a fresh kit. Independent restore and physical acceptance remain open. Guest performance missed the proposed limits. | 2026-12-05 |
+| Next | [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | P0 desktop timer check needs the owner. Keep real pruning on hold until S01 closes. | 2026-12-22 |
+| Next | [T-0087: Fix the Git pull setting and the failing prompt test](active/T-0087-small-git-and-prompt-defects/ticket.md) | P0 pull policy C01 waits for the owner. The prompt and work identity guard C02 are fixed locally. | 2026-12-22 |
+| Later | [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | P0 output changes need owner approval of the remaining samples. | 2026-12-22 |
+| Later | [T-0089: Drop what is not used](active/T-0089-discard-review/ticket.md) | P0 removals await the R6 decision and live verification. Linux builds alone do not close them. | 2026-12-22 |
+
+## Not being worked on
+
+Open or proposed. **Ready** means the next action only needs capacity. **Waiting** means it is deferred until the stated condition changes.
+
+| Priority | Ticket | Status | Opened |
+|---|---|---|---|
+| Later | [T-0048: Cross-OS settings inventory, baseline and per-host overrides (feature)](active/T-0048-cross-os-settings/ticket.md) | Waiting until after acceptance to choose a Linux baseline. Windows and Mac inventories are recorded. | 2026-11-15 |
+| Waits | [T-0055: Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)](active/T-0055-windows-safe-settings/ticket.md) | Waiting until the freeze ends for the snapshot step. Later checks need Windows. | 2026-11-16 |
+| Next | [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | Ready for the P1 start-limit failure investigation when capacity permits. Daily-host acceptance is separate. | 2026-12-19 |
+| Later | [T-0083: Fix unreachable pages and weak documentation checks](active/T-0083-documentation-checks/ticket.md) | Ready for the support-page evidence check when capacity permits. Shared files wait for the other editing session. | 2026-12-22 |
 | **Now** | [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | open, P0 (first real backup compared; one copy, two folders) | 2026-12-22 |
-| **Now** | [T-0097: Does it safely set up, update and repair a real computer?](active/T-0097-real-computer-acceptance/ticket.md) | open (the Home Manager setup is covered; a NixOS system change, macOS and WSL2 are not) | 2026-12-24 |
+| **Now** | [T-0097: Does it safely set up, update and repair a real computer?](active/T-0097-real-computer-acceptance/ticket.md) | open, P0 (guest evidence only for system changes, real recovery, rollback and normal use outstanding) | 2026-12-24 |
+| Next | [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | open, P0 (waits for independent recovery and a confirmed target and layout) | 2026-12-29 |
 | Next | [T-0081: Review Nix trust, caches and version pins](active/T-0081-nix-trust-caches-and-pins/ticket.md) | open (`sys-setup` no longer adds the user; removing an old entry on each computer, caches and pins are left) | 2026-12-22 |
 | Later | [T-0036: WSL open/BROWSER in zsh and the bash fallback (bug)](active/T-0036-wsl-open-zsh-bash/ticket.md) | not started (zsh and bash still lack the WSL BROWSER=wsl-open block) | 2026-11 |
 | Later | [T-0059: OpenCode OTel plugin: verify against a live session, redact at the source (bug)](active/T-0059-opencode-otel-plugin-verification/ticket.md) | open (verified 2026-11-21 from an external audit; owner to decide keep or remove) | 2026-11-21 |
 | Later | [T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)](active/T-0060-github-date-userscript-modifier-clicks/ticket.md) | open (verified 2026-11-21 from an external audit) | 2026-11-21 |
 | Later | [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | proposed, P1 (design documented; implementation and live safety/history gates pending) | 2026-12-16 |
-| Later | [T-0082: Add the tools and services the Niri laptop lacks](active/T-0082-niri-laptop-missing-tools/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
+| Next | [T-0082: Add the tools and services the Niri laptop lacks](active/T-0082-niri-laptop-missing-tools/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
 | Later | [T-0084: Start only the apps and services that need it](active/T-0084-startup-apps-and-services/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
 | Later | [T-0085: Test and choose the remaining everyday tools](active/T-0085-everyday-tool-choices/ticket.md) | proposed, P0 (disk usage and archive tools are measured; the rest has not started) | 2026-12-22 |
 | Later | [T-0086: Give each command one installer](active/T-0086-one-installer-per-command/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
 | Later | [T-0093: Small follow-ups after the NixOS-WSL setup](active/T-0093-wsl-follow-ups/ticket.md) | open (nothing here blocks daily use of WSL2) | 2026-12-24 |
 | Later | [T-0094: Messages that are still wrong or incomplete](active/T-0094-output-findings/ticket.md) | open (waits for the owner's choice; nothing here is changed) | 2026-12-24 |
 | Later | [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | open (the owner chose R1 to R4 and R6 on 2026-12-24, and they are done; the rest waits) | 2026-12-24 |
-| Later | [T-0096: Choices left over from the fault search](active/T-0096-critical-script-faults/ticket.md) | open (the safety repairs are done and on `main` since 2026-12-26; the other rows wait for the owner) | 2026-12-25 |
+| Later | [T-0096: Choices left over from the fault search](active/T-0096-critical-script-faults/ticket.md) | open (C58 audit fixed locally, obsolete user timer cleanup still pending) | 2026-12-25 |
 | Later | [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | open (faults 1 to 11, 13, 15, 20 and 21 and most test repairs are done; the rest is listed) | 2026-12-25 |
-| Later | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | open (a plan; starts after the finish line) | 2026-12-28 |
+| Later | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | P1 after recovery and acceptance. Start with the rollback changes that repeatedly touch tests. | 2026-12-28 |
 | Later | [T-0100: Which tests are useless, and which can the code make unnecessary?](active/T-0100-test-necessity-review/ticket.md) | open (the file list is ready; no file has its two reviews) | 2026-12-28 |
 
 ## Finished, not archived yet

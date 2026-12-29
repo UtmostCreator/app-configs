@@ -43,6 +43,27 @@ The Niri laptop setup leaves out tools and services that the other computers hav
 | G48 | P0 | `sys-update-log` finds nothing on Niri, because its updater saves no log | A failed Niri update leaves a private log that `sys-update-log` opens | [ADR-0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
 | U11 | P0 | The `op` command is absent on Niri | The owner says whether the laptop needs it | [ADR-0023](../../../architecture/decisions/0023-password-managers-and-secrets-cli.md) |
 
+## Compared with the GNOME profile, 2026-12-29
+
+The owner plans to delete GNOME after Niri is accepted ([T-0101](../T-0101-replace-gnome-with-niri/ticket.md)). Then a gap here is a loss, and not only a difference. Evaluated with `nix eval`; nothing was run on a Niri computer.
+
+| Part | On Niri | Suggested |
+| --- | --- | --- |
+| Microcode updates (G45), `fwupd` and `smartd` (G30) | Off | On before the installation. The module for the last two exists |
+| NVIDIA driver | Off | Only if the computer that gets Niri has such a card. Test it before GNOME goes: it decides whether the screen works |
+| Docker (G36), Tailscale | Off | When a project or a remote login uses them. The modules exist |
+| `keyd`, for F1 (G33) | Off | Test the key first |
+| Printing (G38) | Off | The owner says whether there is a printer |
+| Checks and Git: `just`, `lazygit`, `delta`, `gitleaks`, `shellcheck`, `shfmt`, `ruff`, `bats`, `actionlint` | Missing | Yes: this repository needs most of them. Look first which ones `mise` already brings |
+| Nix: `nh`, `nvd`, `nix-output-monitor`, `nixfmt`, `statix`, `deadnix` | Missing | Those that the checks use |
+| Go, PHP, database and security tools (about 20) | Missing | In the project that uses them, not in the system |
+| Programs: Firefox, Obsidian, Telegram, Vesktop, Android Studio, LocalSend, Syncthing, 1Password CLI | Missing | One answer for each |
+| Only for GNOME: two extensions, the focus tracker, Flameshot | Missing | No |
+
+The owner, 2026-12-29: Docker, Tailscale, printing, Android Studio, Obsidian, Telegram and Syncthing are all used, and both laptops have an NVIDIA card. So these parts and the NVIDIA driver are needed. The other rows are still open.
+
+The full list comes from comparing `home.packages` of `linux-desktop` with the packages of `linux-niri`.
+
 ## Order of work
 
 1. Add what is already recommended: the font, drive health and firmware services, and the time zone.

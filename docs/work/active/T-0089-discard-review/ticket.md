@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0089
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "Drop unused packages, second command names and old rules"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0089: Drop what is not used
 
-Status: in progress, P0 (O1 to O9, R1, R2, R3 and R5 are built on Linux, not yet active on any computer; R4 is partly checked; R6 is put off)
+Status: waiting. P0 removals await the R6 decision and live verification. Linux builds alone do not close them.
+
+O1 to O9, R1, R2, R3 and R5 built on Linux. None are active on a computer. R4 is partly checked. R6 is deferred.
 
 ## Problem
 

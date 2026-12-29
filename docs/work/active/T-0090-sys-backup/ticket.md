@@ -14,7 +14,7 @@ Source: local
 
 # T-0090: Build `sys-backup`
 
-Status: in progress, P0 (the report and the local Git check are built and tested with made-up projects only; nothing makes a backup yet)
+Status: in progress, P0 (Kopia capture and restore tested on synthetic Linux data. Independent recovery and monitoring remain open.)
 
 ## Problem
 
@@ -35,7 +35,23 @@ Only throw-away repositories with dummy data may be used. Real backups are [T-00
 | K7 | P0 | Never repair, and never delete a source or a damaged copy. Mark the copy as unusable and say how to make a new one from a good copy |
 | K10 | P0 | The Git check changes nothing, runs no program that a project names, and contacts only the servers of projects on the private list. See [the rules](#git-check-rules) |
 | K8 | P1 | The report shows each setting and where it came from |
-| K9 | P1 | The receipt also holds the Kopia version and how the check was done |
+| K9 | P1 | The verification report records the Kopia version and method separately from the capture receipt |
+
+## Capture and verification
+
+[ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md#acceptance-criteria) governs recovery. [S15](../T-0080-backup-and-restore-proof/ticket.md#capture-evidence-and-monitoring) owns freshness and power-loss testing. Follow the [copy instructions](../../../guides/backup-list.md#the-backup-script). These checks concern one run on one copy.
+
+| Priority | Failure reproduced before repair | Regression evidence, 2026-12-29 |
+| --- | --- | --- |
+| P0 | A newer run with a missing object appeared after the scan and inherited success | Select validated IDs before scanning and read the latest run again afterwards. Refuse a change. The fixture publishes a second index during verification. |
+| P0 | Empty and wrong-run records passed both commands. Malformed JSON raised a traceback | Validate the run and nonempty coverage before verification or restore, even with a receipt present. Reject invalid input before creating a destination. |
+| P0 | [BUG-013](../../../known-bugs.md) and a failure after confirmation publication | Require successful capture, matching record and confirmation objects and the separate receipt. Tests interrupt the directory sync, block a concurrent reader, fail publication and recover the previous run. |
+| P0 | A missing receipt or a changed manifest could be mistaken for proof | Verify exact IDs, repository, checksum and record. Pinning changes IDs. Only explicit salvage is available after ID changes. Keep the original capture evidence. |
+| P0 | A restore could follow a link ending in a slash or write under a system archive source | Reject both. New records preserve system source paths. Old records may lack them, so salvage only into separate storage. |
+| P0 | K1 allowed environment overrides | A private connection now uses a small environment and zero cache flags. Independent readback of effective cache settings remains open. |
+| P1 | Intended and saved coverage may differ | Compare the actual saved inventory against the required plan before retiring any preflight checks. Include exclusions, database names, symlinks and unusual filenames. See T-0080 S16 and S17. |
+
+Real Kopia 0.23.1 on Linux with synthetic data and simulated mount identity passed capture, verification and byte comparison. A repository-only copy allowed explicit salvage with a failing status. Copying the receipts enabled ordinary verification and restore. Both copies used the same physical filesystem. This leaves independent media, real application recovery, abrupt power loss and the [Niri gate](../T-0101-replace-gnome-with-niri/ticket.md#order) open.
 
 ## Git check rules
 
@@ -87,7 +103,7 @@ Moved from ADR-0086 on 2026-12-23. **For throw-away repositories only**, until t
 | Check every file, with that connection | `kopia --config-file=CHECK.config snapshot verify --verify-files-percent=100 SNAPSHOT_ID` |
 | Restore into a **new, empty** folder, with that connection | `kopia --config-file=CHECK.config snapshot restore --no-overwrite-files ROOT_ID NEW_FOLDER` |
 | Restore one folder or file, with that connection | `kopia --config-file=CHECK.config snapshot restore --no-overwrite-files ROOT_ID/sub/file NEW_PATH` |
-| Mark a stage | `kopia snapshot pin SNAPSHOT_ID --add restored-DATE` |
+| Mark a stage | Deferred. Pinning changes IDs and invalidates capture evidence. Do not pin a receipted run. |
 | Make copy 2 | `kopia repository sync-to filesystem --path=DISK2/kopia --must-exist` |
 
 Creating a backup also deletes older ones that have no pin and that Kopia's history settings no longer keep. That history is **not approved**; see section 6 of ADR-0086.
@@ -207,3 +223,19 @@ outside it ([guide](../../../guides/backup-list.md#the-backup-script)). `sys-bac
 - Next: after the first real backup and restore, move the proven parts into `sys-backup` and delete
   this script.
 - Run records and `restore-test` added on 2026-12-28; tried with real Kopia on made-up files only.
+
+### Recovery checks (2026-12-29)
+
+Before relying on a backup, complete the [recovery checks in ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md#acceptance-criteria).
+Keep the results for each copy separate. Record dates, elapsed time and outcomes here. Keep private details outside Git.
+
+| Priority | What to demonstrate | Evidence so far |
+| --- | --- | --- |
+| P0 | On another computer, with the original disk and copy 1 disconnected, open the independently stored copy 2 using the paper password. Restore and open the vault, check a Git project and compare required files and permissions. | Open. A local test made copy 1 inaccessible. Both temporary copies were on the same machine. |
+| P0 | Check the restored exports against the expected database list. Load roles and dumps into an empty disposable PostgreSQL instance, query known rows and open them in the application. | Open. Only simulated PostgreSQL dumps were restored. A real SQLite export from an open database restored the committed row. |
+| P0 | Recover a file deleted before the latest run. Verify the current restore omits it and a chosen older run restores its original contents. | Passed with Kopia 0.23.1 on Linux and synthetic data. With copy 1 inaccessible, verifying copy 2 and restoring both runs took about 3 seconds. Repeat on independent media. |
+| P1 | For each copy, record the age of the last usable recovery point and time the drill through application startup. Compare both with the [proposed targets](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md#1-what-to-back-up). Demonstrate a warning when a scheduled backup is missed, including when no job starts. | Open. Timing the small local test covers only verification and file recovery. Scheduling still needs an owner decision. |
+
+The interim script checks for repository overlap with its working files before export cleanup.
+It refuses linked lock and receipt files, keeps PostgreSQL names literal and checks SQLite
+write activity according to the connection mode. Regression tests use disposable sources.

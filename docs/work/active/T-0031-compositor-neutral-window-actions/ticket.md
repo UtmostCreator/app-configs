@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0031
   kind: ticket
-  status: in_progress
+  status: blocked
   summary: "Compositor-neutral window actions (refactor)"
   review:
     approval_ref: unknown
@@ -14,7 +14,9 @@ Source: local
 
 # T-0031: Compositor-neutral window actions (refactor)
 
-Status: in progress (backend interface and GNOME backend on main dea74d4, 25d7ca8; niri backend library exists and the helpers are packaged on the Niri host; four application keys, Alt+E and the Alt+Shift+F resize bound and passing in the graphical guest, not verified on hardware; no focus tracker on Niri, which keeps the order itself; remaining: the laptop checks and the open refinement items)
+Status: waiting. P0 shortcut parity needs an operator on the Niri hardware.
+
+The interface and GNOME backend landed in `dea74d4` and `25d7ca8`. The Niri host packages the helpers. The graphical guest passed four application keys, Alt+E and Alt+Shift+F resize. Niri tracks focus order itself. Laptop checks and the refinements below remain open.
 
 **Niri delivery · updated 4 December 2026 · 75% (3/4) · P0 daily-use cutover · high complexity.** Priority raised from P1 by the owner on 2026-12-03: the Niri install has no GNOME fallback, so the Niri backend is mandatory before that install becomes the daily system. Backend contract recorded. GNOME backend landed. Niri backend implemented and the helpers and keys wired to it, pressed in the graphical guest. Open: verify focus and keyboard parity on hardware. The Niri session provides a test platform before the daily-use decision. [T-0032](../T-0032-niri-trial-session/ticket.md) · [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) · [ADR-0045](../../../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md) · [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md)
 Niri desktop installation and component register: [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md). Related register gap: G05 (Niri window/MRU/hide/restore and bilingual parity).

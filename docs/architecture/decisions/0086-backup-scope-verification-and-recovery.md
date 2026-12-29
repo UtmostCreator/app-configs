@@ -34,6 +34,8 @@ Status: proposed (a few points come from the owner, the rest is open; see [what 
 
 **Built so far:** only the read-only report and the local Git check of `sys-backup` ([T-0090](../../work/active/T-0090-sys-backup/ticket.md)). It cannot make, check, restore or copy a backup, and it refuses `--apply`. Each of those needs a new yes from the owner.
 
+**Added 2026-12-29:** an interim script, `ops/kopia/kopia-backup.py`, which the owner asked for on 2026-12-28, now sets up a repository, captures, verifies and test-restores on Linux. What it does and what is not proven is in [T-0090](../../work/active/T-0090-sys-backup/ticket.md#what-the-interim-script-does-2026-12-29). It runs only when a person starts it. It does not make copy 2, and this record stays proposed.
+
 **Not approved:** a real repository, a timer, Kopia's default history (which can delete old backups), any other pruning, and deleting originals.
 
 [ADR-0033](0033-communication-sync-notes-and-backup.md) chose Kopia plus Time Machine; that stays. This record says how to use Kopia. NixOS versions belong to [ADR-0063](0063-nixos-recovery-retention.md). Windows itself is not covered ([ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md)).
@@ -56,7 +58,7 @@ Later that day the owner sent an approval note and asked to extend this record. 
 | Kopia, plus Time Machine on macOS | **Quoted**, in ADR-0033 |
 | Encrypted external disk first, a separately protected copy elsewhere second; at least three approved backups; a private project list; a check for files that changed; a separate check of each copy; **no real repository without separate approval** | **Passed on:** from the approval note, without its exact words |
 | Capture evidence, approved 2026-12-29 | Save a separate portable receipt after all capture checks. Require a matching receipt and run record before verification. Check the same snapshot IDs before and after the scan. Keep explicit salvage available without declaring success. |
-| Everything else: groups and time targets, ignore list, password rules, stages and pins, Kopia's default history, all automation, storage classes, object lock | **Only proposed** |
+| Everything else: groups and time targets, ignore list, password rules, stage labels, Kopia's default history, all automation, storage classes, object lock | **Only proposed** |
 
 ## Proposed decision
 
@@ -117,6 +119,8 @@ Put these in `.kopiaignore` at the top of each source. The [backup list guide](.
 - Disk names, addresses and account names stay in the private file, never in Git.
 - For cloud storage, turn on object lock when creating the bucket, so that stolen access cannot delete the backup. No provider is chosen. This record owns that choice for backups; [ADR-0061](0061-linux-cloud-storage-transfer-and-recovery.md) covers only copies made by hand for other reasons.
 
+**Choosing the disk (proposed, built in the interim script 2026-12-29):** the person picks a mounted USB data drive from a list. A drive with a detected system partition is not offered, and detection cannot promise to find every system. Nothing formats, partitions or erases a drive. Later runs stop unless the saved disk ID and repository ID match.
+
 ### 5. Password
 
 - **One password per repository, not per file.** Kopia encrypts the whole repository. A password per file would only add more ways to lose data.
@@ -143,7 +147,7 @@ Kopia already stores the time, and pins can hold the stage. Never rename backup 
 - A failed step never removes or demotes an older approved backup.
 - A pin protects a backup from automatic deletion. Keep at least three approved ones, or all of them while there are fewer. Remove the oldest pin only after a fourth is approved.
 - **Proposed, not approved:** all other backups follow Kopia's default history: 10 latest, 48 hourly, 7 daily, 4 weekly, 24 monthly and 3 yearly. Kopia applies it at each new backup, so it deletes older backups without a pin ([tested](../../work/active/T-0080-backup-and-restore-proof/evidence/2026-12-22-kopia-behaviour.md)). The owner sets history and schedule after a restore has worked. Until then nothing may be pruned, so a first real repository must be set to delete nothing before its first backup.
-- **A pin changes the snapshot ID.** Defer automated pinning until a reviewed transition preserves evidence across ID changes. Never silently substitute another manifest or recreate a missing receipt.
+- **Pin at creation.** New snapshots, including the run record, use `--pin=backup`. Changing a pin later changes the snapshot ID and can invalidate the receipt. Never silently substitute another manifest or recreate a missing receipt.
 
 A portable receipt beside the repository binds its identity, run, capture time and exact manifest and object IDs to a checksum and a digest of the run record. It omits paths, host names and credentials. The checksum detects accidental change. It does not authenticate a writer. Keep evidence for attempts, captures, verification, restoration and approval distinct. A receipt only attests to capture. See [T-0090](../../work/active/T-0090-sys-backup/ticket.md#capture-and-verification).
 
@@ -205,11 +209,13 @@ Kopia saves the files. This check shows which projects hold work that exists **o
 
 ### 11. What to automate
 
+**On 2026-12-29 nothing is scheduled:** no timer or service exists for a backup, a check or a reminder.
+
 **No timer and no unattended run is approved.** The table shows what is proposed for later. For now a person approves every backup, also a routine one ([list](../../work/active/T-0090-sys-backup/ticket.md#when-a-person-must-approve)).
 
 | Step | Automatic? | Why |
 | --- | --- | --- |
-| Daily backup when the disk is present | Later: after a proven restore **and** the owner's approval | A backup you must remember is not reliable |
+| Daily backup when the disk is present | After a proven restore, [incremental capacity tests](../../work/active/T-0090-sys-backup/ticket.md#incremental-backup-capacity) and owner approval | A backup you must remember is not reliable |
 | Check every file | Later: each new backup of group A; everything monthly | Reads the full data, so it runs as a [heavy job](0068-heavy-job-slice-and-queue.md) |
 | Restore a small sample and compare | Later, weekly | Finds damage early |
 | Detect failed or overdue backups and inaccessible media | Proposed daily or more often, with margin before the recovery objective | A weekly check cannot enforce a one-day objective |

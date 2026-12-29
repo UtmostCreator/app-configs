@@ -14,8 +14,10 @@ new_worktree = ""
 new_cwd = "follow"
 
 [ui]
+agent_panel_sort = "priority"
 mouse_capture = true
 show_agent_labels_on_pane_borders = true
+status_indicators = "symbols"
 window_title = "Herdr Trial: {workspace}"
 
 [ui.toast]

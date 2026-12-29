@@ -92,7 +92,7 @@ class Wanted:
     def from_place(self, path: str) -> None:
         unwanted = Path(expand(path))
         for chosen in self.selected:
-            if chosen.is_relative_to(unwanted):
+            if any(place.full_match(literal(str(unwanted))) for place in (chosen, *chosen.parents)):
                 stop(f"The backup plan both selects {chosen} and excludes {path}.")
             if unwanted.is_relative_to(chosen):
                 self.need(chosen, f"/{literal(unwanted.relative_to(chosen).as_posix())}", path)

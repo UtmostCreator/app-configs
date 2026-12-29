@@ -43,13 +43,25 @@ def volume_container(volume: str) -> str | None:
     return None
 
 
+def database_names(listed: str | None) -> list[str]:
+    """The names in psql's JSON answer, or none when it is not a list of names."""
+    try:
+        names: object = json.loads(listed or "null")
+    except ValueError:
+        return []
+    if not isinstance(names, list):
+        return []
+    found = cast("list[object]", names)
+    return [str(name) for name in found] if all(isinstance(name, str) and name for name in found) else []
+
+
 def export_volume(volume: str) -> None:
     """Every database of the one container that uses this volume, or nothing."""
     container = volume_container(volume)
     if container is None:
         return
     shell = ("docker", "exec", container, "sh", "-c")
-    databases = output(*shell, f'psql {PG_USER} -d postgres -Atc "{LIST_DATABASES}"')
+    databases = database_names(output(*shell, f'psql {PG_USER} -d postgres -Atc "{LIST_DATABASES}"'))
     if not databases:
         return fail(f"Could not list PostgreSQL databases in volume {volume}.")
     folder = EXPORTS / "postgres" / volume
@@ -57,7 +69,7 @@ def export_volume(volume: str) -> None:
     before, written = len(failures), [folder / "roles.sql"]
     if not save(written[0], *shell, f"pg_dumpall --globals-only {PG_USER}"):
         fail(f"PostgreSQL roles and global objects export failed: {volume}.")
-    for database in cast("list[str]", json.loads(databases) or []):
+    for database in databases:
         if "/" in database:
             fail(f"Cannot export database '{database}': its name cannot be used as an export filename.")
             continue

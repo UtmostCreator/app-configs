@@ -19,6 +19,7 @@ Exit codes: 0 success, 1 failure, 2 precondition failed, 64 invalid usage, 130 i
 """
 
 import argparse
+import contextlib
 import fcntl
 import json
 import os
@@ -45,6 +46,7 @@ from kopia_common import (  # noqa: E402
     failures,
     output,
     output_json,
+    rows,
     setting,
     stop,
     succeeds,
@@ -52,7 +54,17 @@ from kopia_common import (  # noqa: E402
 )
 from kopia_exclusions import check_exclusions, excluded
 from kopia_exports import export_all  # noqa: E402
-from kopia_runs import RECORD, check_run, chosen_run, connected, list_runs, new_run_id, restore_latest, write_record  # noqa: E402
+from kopia_runs import (
+    RECORD,
+    check_run,
+    chosen_run,
+    connected,
+    list_runs,
+    new_run_id,
+    restore_latest,
+    tally,
+    write_record,
+)  # noqa: E402
 
 KEEP_ALL = 100000
 
@@ -78,7 +90,7 @@ def load_settings() -> None:
             value = re.sub(r"\$(HOME\b|\{HOME\})", lambda _: HOME, value)
             if not (equals and name.isidentifier()) or "$" in value or "`" in value:
                 stop(f"{SETTINGS} line {number}: only NAME=value is read, with $HOME or ~ for your home folder.")
-            os.environ[name] = expand(value)
+            os.environ[name] = expand(value) if name in ("PLAN", "MOUNT") else value
 
 
 def cmd_list(plan: Plan) -> bool:
@@ -93,7 +105,26 @@ def cmd_list(plan: Plan) -> bool:
         print(f"DATABASE EXPORT  {volume}")
     for folder in filter(None, os.environ.get("SQLITE_DIRS", "").split(":")):
         print(f"SQLITE EXPORT    {expand(folder)}")
+    for folder in undecided(plan):
+        print(f"UNDECIDED        {folder}")
     return not plan.missing()
+
+
+def undecided(plan: Plan) -> list[str]:
+    """Folders beside the selected ones that the plan neither names nor excludes."""
+    named = [expand(str(item.get("path"))) for group in rows(plan.raw, "include") for item in rows(group, "items")]
+    named += plan.system
+    beside = {os.path.dirname(path) for path in named if path.startswith(f"{HOME}/")}
+    found: list[str] = []
+    for parent in sorted(beside):
+        with contextlib.suppress(OSError):
+            found += sorted(entry.path for entry in os.scandir(parent) if entry.is_dir(follow_symlinks=False))
+    return [
+        folder
+        for folder in found
+        if not any(f"{path}/".startswith(f"{folder}/") or folder.startswith(f"{path}/") for path in named)
+        and not excluded(plan.raw, folder, plan.paths)
+    ]
 
 
 # --- files and Git links ---
@@ -263,6 +294,13 @@ def readable(size: int) -> str:
     return f"{size} B" if unit == "B" else f"{value:.1f} {unit}"
 
 
+def check_all_taken(entry: dict[str, Any]) -> None:
+    """A Kopia rule such as "*.db" would leave out the script's own exports without an error."""
+    wanted, size = tally(entry["path"])
+    if (entry["files"], entry["bytes"]) != (wanted, size):
+        fail(f"The snapshot of {entry['path']} holds {entry['files']} of {wanted} files. Check Kopia's ignore rules.")
+
+
 def cmd_run(plan: Plan) -> bool:
     with (STATE / "lock").open("w") as lock:
         try:
@@ -287,8 +325,11 @@ def cmd_run(plan: Plan) -> bool:
             print(f"Creating snapshot: {path}")
             if entry := snapshot(path, run):
                 done.append(entry)
+                if path == str(EXPORTS):
+                    check_all_taken(entry)
         # Last, so that a run without a record is known to be unfinished.
-        snapshot(write_record(run, sources, done, len(failures)), run, "--tags", "kind:record")
+        if record := snapshot(write_record(run, sources, done, len(failures)), run, "--tags", "kind:record"):
+            check_all_taken(record)
     if failures:
         summary = f"{len(failures)} failure(s). Some snapshots may have been created."
         print(f"\nBackup incomplete - {summary}", file=sys.stderr)

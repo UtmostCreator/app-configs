@@ -316,7 +316,7 @@ SQLITE_DIRS="$HOME/one/folder:$HOME/another"    # optional, separated by ":"
 Connect to the repository and start the database containers first. Then:
 
 ```bash
-python3 ops/kopia/kopia-backup.py list   # changes nothing
+python3 ops/kopia/kopia-backup.py list   # changes nothing; UNDECIDED means a new folder to decide on
 python3 ops/kopia/kopia-backup.py git    # borrowed Git data outside the plan; changes nothing
 python3 ops/kopia/kopia-backup.py run    # asks for sudo only for the system files
 python3 ops/kopia/kopia-backup.py verify # reads every file back, and checks the latest run is all there

@@ -70,6 +70,8 @@ elif args[:5] == ["snapshot", "create", "--no-progress", "--json", "--tags"]:
     files = [f for f in [path, *path.rglob("*")] if f.is_file() and not f.is_symlink()]
     if env("TOUCH") == str(path):
         (path / "written-meanwhile").write_text("x")
+    if env("DROP") and path.name == env("DROP"):
+        files = files[1:]
     summary = {"files": len(files), "size": sum(f.stat().st_size for f in files),
                "numFailed": int(env("UNREAD", "0")), "numIgnoredErrors": int(env("IGNORED", "0"))}
     tags = dict(("tag:" + tag).rsplit(":", 1) for tag in extra if tag != "--tags")
@@ -431,6 +433,9 @@ def test_restore_refuses_the_repository_folder_and_a_record_that_does_not_match(
     assert not Path(copy, "restored").exists()
     index = box.store / "index.json"
     items = json.loads(index.read_text())
+    items[0]["id"] = "i-after-pinning"  # pinning gives a snapshot a new ID
+    index.write_text(json.dumps(items))
+    assert box.run("verify", copy)[0] == 0
     first = next(item for item in items if item["source"]["path"] == str(box.home / "a"))
     other = next(item for item in items if item["source"]["path"] == str(box.home / "repo"))
     first["rootEntry"], first["inside"] = other["rootEntry"], other["inside"]  # another, existing object
@@ -511,7 +516,20 @@ def test_a_plan_cannot_make_the_script_delete_or_write_outside_its_own_folder(bo
     box.plan.write_text(PLAN.replace('"~/repo"', f'"{mine}"'))
     code, output = box.run()
     assert code == 2 and mine.read_text() == "keep", output
+    box.plan.write_text(
+        PLAN.replace("system_needs_root: []", f'system_needs_root: [{{path: "{mine}", backup-status: true}}]')
+    )
+    code, output = box.run()
+    assert code == 2 and mine.read_text() == "keep", output
     box.plan.write_text(PLAN.replace("volume: vol", "volume: ../../../escaped"))
     code, output = box.run()
     assert code == 2 and "not a Docker volume name" in output, output
     assert not list(box.home.rglob("escaped")) and not box.snapshots()
+
+
+def test_exports_kopia_left_out_fail_the_run_and_undecided_folders_are_listed(box: Box) -> None:
+    (box.home / "new-project").mkdir()
+    code, output = box.run("list")
+    assert code == 0 and f"UNDECIDED        {box.home / 'new-project'}" in output, output
+    code, output = box.run(DROP="exports")
+    assert code == 1 and "Check Kopia's ignore rules" in output, output

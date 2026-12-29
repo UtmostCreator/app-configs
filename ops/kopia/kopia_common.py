@@ -22,7 +22,7 @@ def output_json(*command: str, env: dict[str, str] | None = None) -> dict[str, A
 
 
 def rows(table: dict[str, Any], name: str) -> list[dict[str, Any]]:
-    found: Any = table.get(name) or []
+    found: Any = [] if table.get(name) is None else table.get(name)
     if not isinstance(found, list) or not all(isinstance(item, dict) for item in cast("list[object]", found)):
         stop(f"Backup plan: {name} must be a list of entries.")
     return cast("list[dict[str, Any]]", found)
@@ -55,6 +55,11 @@ class Plan:
             for item in system
             if not str(item.get("path", "")).startswith("/")
         ]
+        broken += [
+            f"  {item[key]}: a path must start with / or ~/"
+            for item, key in wanted
+            if key == "path" and isinstance(item.get(key), str) and not expand(item[key]).startswith("/")
+        ]
         if broken:
             stop("Backup plan entries are missing a path or volume:\n" + "\n".join(broken))
         priorities = os.environ.get("PRIORITIES") or "P0 P1 P2"
@@ -83,7 +88,8 @@ class Plan:
         if STATE.is_symlink():
             stop(f"{STATE} is a link. Replace it with a normal folder.")
         own = STATE.resolve()
-        if inside := [path for path in [*self.paths, *sqlite_dirs()] if Path(path).resolve().is_relative_to(own)]:
+        theirs = [*self.paths, *self.system, *sqlite_dirs(), setting("PLAN"), SETTINGS]
+        if inside := [path for path in theirs if Path(path).resolve().is_relative_to(own)]:
             stop(f"The script empties and rewrites {STATE}, so it cannot back up from there: {inside[0]}")
         if bad := [volume for volume in self.volumes if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", volume)]:
             stop(f"This is not a Docker volume name: {bad[0]}")

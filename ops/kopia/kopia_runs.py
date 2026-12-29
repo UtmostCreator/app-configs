@@ -100,14 +100,17 @@ def read_run(kopia: Kopia, tagged: Tagged, run: str) -> tuple[dict[str, Any], li
     if not shown:
         stop(f"Could not read the record of run {run}.")
     record: dict[str, Any] = json.loads(shown)
-    # The ID, the root object and the path must all belong to one snapshot of this run.
-    present: set[tuple[str, str, str]] = set()
+    listed = [entry["path"] for entry in record["snapshots"]]
+    if len(set(record["sources"])) != len(record["sources"]) or len(set(listed)) != len(listed):
+        stop(f"The record of run {run} lists a path twice, so it cannot show that every snapshot is there.")
+    # The root object and the path must belong to one snapshot of this run. Not the ID: pinning changes it.
+    present: set[tuple[str, str]] = set()
     for tags, item in tagged:
         if tags.get("tag:run") == run:
             root = cast("dict[str, str]", item.get("rootEntry") or {})
             source = cast("dict[str, str]", item.get("source") or {})
-            present.add((str(item.get("id")), str(root.get("obj")), str(source.get("path"))))
-    stored = {entry["path"] for entry in record["snapshots"] if (entry["id"], entry["obj"], entry["path"]) in present}
+            present.add((str(root.get("obj")), str(source.get("path"))))
+    stored = {entry["path"] for entry in record["snapshots"] if (entry["obj"], entry["path"]) in present}
     return record, [path for path in record["sources"] if path not in stored]
 
 

@@ -50,7 +50,7 @@ from kopia_common import (  # noqa: E402
     succeeds,
     walk,
 )
-from kopia_exclusions import check_exclusions
+from kopia_exclusions import check_exclusions, excluded
 from kopia_exports import export_all  # noqa: E402
 from kopia_runs import RECORD, check_run, chosen_run, connected, list_runs, new_run_id, restore_latest, write_record  # noqa: E402
 
@@ -99,6 +99,10 @@ def cmd_list(plan: Plan) -> bool:
 # --- files and Git links ---
 
 
+def backed_up(plan: Plan, target: str) -> bool:
+    return plan.covers(target) and not excluded(plan.raw, target, plan.paths)
+
+
 def git_targets(file: str) -> Iterator[str]:
     """The folders that an alternates file or a worktree's .git file names."""
     borrowed = file.endswith("/objects/info/alternates")
@@ -124,7 +128,7 @@ def git_problems(plan: Plan, top: str) -> Iterator[str]:
             for target in git_targets(path):
                 if not os.path.exists(target):
                     yield f"MISSING TARGET  {path} -> {target}"
-                elif not plan.covers(target):
+                elif not backed_up(plan, target):
                     yield f"OUTSIDE PLAN    {path} -> {target}"
         except OSError:
             yield f"CANNOT READ  {path}"

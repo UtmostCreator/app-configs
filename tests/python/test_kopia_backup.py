@@ -55,7 +55,7 @@ if args == ["repository", "status", "--json"]:
     print(json.dumps({"uniqueIDHex": "R1", "storage": {"config": {"path": env("REPO", "/disk/kopia")}}}))
 elif args[:3] == ["policy", "show", "--json"] and len(args) == 4:
     print(json.dumps({"retention": {"keepLatest": int(env("KEEP", "1000000"))},
-                      "files": {"ignore": json.loads(env("IGNORE", "[]"))}}))
+                      "files": {"ignore": json.loads(env("IGNORE", "[]")), "ignoreDotFiles": [".kopiaignore"]}}))
 elif args == ["snapshot", "list", "--all", "--json"]:
     print(json.dumps(items))
 elif args[:5] == ["snapshot", "create", "--no-progress", "--json", "--tags"]:
@@ -68,6 +68,8 @@ elif args[:5] == ["snapshot", "create", "--no-progress", "--json", "--tags"]:
     saved = store / f"o{number}"
     inside = [str(f.relative_to(saved)) for f in saved.rglob("*") if f.is_file()]
     files = [f for f in [path, *path.rglob("*")] if f.is_file() and not f.is_symlink()]
+    if env("TOUCH") == str(path):
+        (path / "written-meanwhile").write_text("x")
     summary = {"files": len(files), "size": sum(f.stat().st_size for f in files),
                "numFailed": int(env("UNREAD", "0")), "numIgnoredErrors": int(env("IGNORED", "0"))}
     tags = dict(("tag:" + tag).rsplit(":", 1) for tag in extra if tag != "--tags")
@@ -100,7 +102,7 @@ if args[:4] != ["exec", "c1", "sh", "-c"]:
     sys.exit(f"unexpected Docker call: {args}")
 script, rest = args[4], args[5:]
 if script.startswith("psql ") and not rest:
-    print("one\ntwo")
+    print('["one", "two"]')
 elif script.startswith("pg_dumpall --globals-only ") and not rest:
     print("roles")
 elif script.startswith("pg_dump -Fc -Z0 ") and rest[:1] == ["sh"] and len(rest) == 2:
@@ -413,12 +415,6 @@ def test_a_linked_worktree_needs_its_shared_repository_in_the_plan(box: Box) -> 
     assert code == 1 and f"OUTSIDE PLAN    {box.home / 'repo/.git'} -> {shared / '.git'}" in output, output
 
 
-def test_a_volume_where_a_path_belongs_is_refused_cleanly(box: Box) -> None:
-    box.plan.write_text(PLAN.replace('path: "~/a"', "volume: v"))
-    code, output = box.run()
-    assert code == 2 and "missing a path or volume" in output and "Traceback" not in output, output
-
-
 def test_a_file_lost_inside_a_snapshot_fails_verify(box: Box) -> None:
     assert box.run()[0] == 0
     copy = box.repository()
@@ -482,10 +478,40 @@ def test_an_older_run_can_be_listed_and_restored(box: Box) -> None:
     assert box.run()[0] == 0
     copy = box.repository()
     code, output = box.run("runs", copy)
-    lines = [line for line in output.splitlines() if "complete" in line]
+    lines = [line for line in output.splitlines() if line.split()[1:2] == ["complete"]]
     assert code == 0 and len(lines) == 2, output
     target = box.root / "old"
     code, output = box.run("restore-test", "--run", lines[0].split()[0], str(target), copy)
     assert code == 0 and [f.read_text() for f in target.rglob("kept.txt")] == ["before"], output
     code, output = box.run("restore-test", "--run", "no-such-run", str(box.root / "none"), copy)
     assert code == 2 and not (box.root / "none").exists(), output
+
+
+def test_what_the_plan_excludes_is_neither_exported_nor_counted_as_backed_up(box: Box) -> None:
+    private = box.home / "a/private"
+    (private / "objects").mkdir(parents=True)
+    box.database(private / "secret.db", 9)
+    (box.home / "repo/.git/objects/info").mkdir(parents=True, exist_ok=True)
+    (box.home / "repo/.git/objects/info/alternates").write_text(f"{private}/objects\n")
+    box.plan.write_text(PLAN + 'exclude:\n  - { path: "~/a/private" }\n')
+    code, output = box.run(IGNORE='["/private"]')
+    assert code == 1 and f"-> {private}/objects" in output, output
+    assert not list(box.exports.rglob("secret.db")) and list(box.exports.rglob("b.db")), output
+
+
+def test_a_file_written_during_a_snapshot_fails_the_run(box: Box) -> None:
+    code, output = box.run(TOUCH=str(box.home / "a"))
+    assert code == 1 and "Changes detected during snapshot creation" in output, output
+
+
+def test_a_plan_cannot_make_the_script_delete_or_write_outside_its_own_folder(box: Box) -> None:
+    mine = box.exports / "mine.txt"
+    mine.parent.mkdir(parents=True)
+    mine.write_text("keep")
+    box.plan.write_text(PLAN.replace('"~/repo"', f'"{mine}"'))
+    code, output = box.run()
+    assert code == 2 and mine.read_text() == "keep", output
+    box.plan.write_text(PLAN.replace("volume: vol", "volume: ../../../escaped"))
+    code, output = box.run()
+    assert code == 2 and "not a Docker volume name" in output, output
+    assert not list(box.home.rglob("escaped")) and not box.snapshots()

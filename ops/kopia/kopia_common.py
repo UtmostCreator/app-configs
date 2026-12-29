@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -21,7 +22,10 @@ def output_json(*command: str, env: dict[str, str] | None = None) -> dict[str, A
 
 
 def rows(table: dict[str, Any], name: str) -> list[dict[str, Any]]:
-    return table.get(name) or []
+    found: Any = table.get(name) or []
+    if not isinstance(found, list) or not all(isinstance(item, dict) for item in cast("list[object]", found)):
+        stop(f"Backup plan: {name} must be a list of entries.")
+    return cast("list[dict[str, Any]]", found)
 
 
 class Plan:
@@ -59,7 +63,7 @@ class Plan:
         unknown += [name for name in priorities.split() if name not in known]
         if unknown:
             stop(f"Unknown priority: {', '.join(unknown)}. Use P0, P1 or P2.")
-        self.paths = [
+        chosen = [
             expand(item["path"])
             for priority in priorities.split()
             for group in groups
@@ -67,10 +71,22 @@ class Plan:
             for item in rows(group, "items")
             if item["backup-status"]
         ]
+        self.paths = list(dict.fromkeys(chosen))
         self.system: list[str] = [item["path"] for item in system if item["backup-status"]]
         self.volumes: list[str] = [item["volume"] for item in databases if item["backup-status"]]
+        self.check_safe()
         if not self.paths:
             stop(f"No regular file paths selected. Review the backup plan and selected priorities: {priorities}.")
+
+    def check_safe(self) -> None:
+        """A run empties its own folder and names folders after volumes. Neither may reach yours."""
+        if STATE.is_symlink():
+            stop(f"{STATE} is a link. Replace it with a normal folder.")
+        own = STATE.resolve()
+        if inside := [path for path in [*self.paths, *sqlite_dirs()] if Path(path).resolve().is_relative_to(own)]:
+            stop(f"The script empties and rewrites {STATE}, so it cannot back up from there: {inside[0]}")
+        if bad := [volume for volume in self.volumes if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", volume)]:
+            stop(f"This is not a Docker volume name: {bad[0]}")
 
     def missing(self) -> list[str]:
         return [path for path in self.paths + self.system if not os.path.exists(path)]
@@ -119,7 +135,12 @@ def save(target: Path, *command: str) -> bool:
 
 
 def expand(path: str) -> str:
-    return HOME + path[1:] if path == "~" or path.startswith("~/") else path
+    full = HOME + path[1:] if path == "~" or path.startswith("~/") else path
+    return os.path.normpath(full) if full else full  # as Kopia cleans it: no "..", no trailing "/"
+
+
+def sqlite_dirs() -> list[str]:
+    return [expand(folder) for folder in os.environ.get("SQLITE_DIRS", "").split(":") if folder]
 
 
 def setting(name: str) -> str:

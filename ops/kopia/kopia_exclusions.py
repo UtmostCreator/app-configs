@@ -1,8 +1,9 @@
 """Stop a backup whose plan excludes something that Kopia would still copy. Policies are only read."""
 
+import os
 import shlex
 from fnmatch import fnmatch
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Any, cast
 
 from kopia_common import expand, output_json, rows, stop
@@ -24,6 +25,30 @@ def below(pattern: str, folders: tuple[str, ...]) -> str | None:
             return None
         parts = parts[1:]
     return "/" + "/".join(parts) if parts else ""
+
+
+def literal(path: str) -> str:
+    """An excluded place may use "*", but "[" in it is part of the name."""
+    return path.replace("[", "[[]")
+
+
+def excluded(plan: dict[str, Any], path: str, roots: list[str]) -> bool:
+    """Whether the plan leaves this path out. "roots" are the folders patterns count from."""
+    place = PurePath(path)
+    chain = (place, *place.parents)
+    for entry in rows(plan, "exclude"):
+        if isinstance(name := entry.get("path"), str) and any(p.full_match(literal(expand(name))) for p in chain):
+            return True
+    for entry in rows(plan, "exclusion_lists"):
+        source = str(entry.get("source"))
+        tops = [PurePath(root) for root in roots] if source == "all sources" else [PurePath(expand(source))]
+        for top in tops:
+            below_top = [p.relative_to(top) for p in chain if p != top and p.is_relative_to(top)]
+            for pattern in map(str, cast("list[object]", entry.get("patterns") or [])):
+                glob = pattern.strip("/") if pattern.startswith("/") else f"**/{pattern.strip('/')}"
+                if any(relative.full_match(glob) for relative in below_top):
+                    return True
+    return False
 
 
 class Wanted:
@@ -70,7 +95,7 @@ class Wanted:
             if chosen.is_relative_to(unwanted):
                 stop(f"The backup plan both selects {chosen} and excludes {path}.")
             if unwanted.is_relative_to(chosen):
-                self.need(chosen, f"/{unwanted.relative_to(chosen).as_posix()}", path)
+                self.need(chosen, f"/{literal(unwanted.relative_to(chosen).as_posix())}", path)
 
 
 def required(plan: dict[str, Any], selected: list[str]) -> Wanted:
@@ -94,25 +119,31 @@ def required(plan: dict[str, Any], selected: list[str]) -> Wanted:
 
 def ignored(folder: str) -> set[str]:
     """What Kopia leaves out of this folder: its policies and its .kopiaignore file."""
-    policy = output_json("kopia", "policy", "show", "--json", folder) or {}
-    files = cast("dict[str, list[str]]", policy.get("files") or {})
-    patterns = set(files.get("ignore") or [])
+    policy = output_json("kopia", "policy", "show", "--json", folder)
+    if not policy:
+        stop(f"Could not read Kopia's rules for {folder}.")
+    files = cast("dict[str, Any]", policy.get("files") or {})
+    if files.get("maxFileSize"):
+        stop(f"Kopia would leave out large files of {folder} (max file size), which the plan does not say.")
+    patterns = set(cast("list[str]", files.get("ignore") or []))
     local = Path(folder, ".kopiaignore")
-    if local.is_file():
+    if ".kopiaignore" in (files.get("ignoreDotFiles") or []) and local.is_file():
         lines = (line.strip() for line in local.read_text(errors="replace").splitlines())
         patterns.update(line for line in lines if line and not line.startswith("#"))
+    if negated := sorted(p for p in patterns if p.startswith("!")):
+        stop(f"Cannot tell what Kopia leaves out of {folder}: the rule {negated[0]} takes others back. Remove it.")
     return patterns
 
 
 def check_exclusions(plan: dict[str, Any], selected: list[str]) -> None:
     # Kopia's rules on a folder replace the repository-wide ones, so each command names them all.
-    commands = [
-        " ".join(
-            ["kopia policy set", shlex.quote(folder), *(f"--add-ignore {shlex.quote(p)}" for p in sorted(patterns))]
-        )
-        for folder, patterns in sorted(required(plan, selected).patterns.items())
-        if patterns - ignored(folder)
-    ]
+    wanted = required(plan, selected).patterns
+    commands: list[str] = []
+    for folder in sorted({*wanted, *(path for path in selected if os.path.isdir(path))}):
+        patterns = wanted.get(folder, set())
+        if patterns - ignored(folder):  # read for every folder, so that a size limit is seen
+            options = (f"--add-ignore {shlex.quote(p)}" for p in sorted(patterns))
+            commands.append(" ".join(["kopia policy set", shlex.quote(folder), *options]))
     if commands:
         stop(
             "Kopia would still copy what the plan excludes. Nothing was backed up. "

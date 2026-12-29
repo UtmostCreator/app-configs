@@ -1,5 +1,6 @@
 """The exports of kopia-backup.py: system files, PostgreSQL, SQLite and the plan."""
 
+import json
 import os
 import shutil
 import sqlite3
@@ -7,13 +8,15 @@ import stat
 import time
 from contextlib import closing
 from pathlib import Path
+from typing import cast
 from urllib.parse import quote
 
-from kopia_common import EXPORTS, HOME, STATE, Plan, expand, fail, failures, output, save, setting, stop, walk
+from kopia_common import EXPORTS, HOME, STATE, Plan, fail, failures, output, save, setting, sqlite_dirs, stop, walk
+from kopia_exclusions import excluded
 
 SQLITE_WAIT = 30  # seconds to wait for a locked database
 PG_USER = '-U "${POSTGRES_USER:-postgres}"'
-LIST_DATABASES = "SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate"
+LIST_DATABASES = "SELECT json_agg(datname) FROM pg_database WHERE datallowconn AND NOT datistemplate"
 
 
 def export_system(plan: Plan) -> None:
@@ -54,7 +57,7 @@ def export_volume(volume: str) -> None:
     before, written = len(failures), [folder / "roles.sql"]
     if not save(written[0], *shell, f"pg_dumpall --globals-only {PG_USER}"):
         fail(f"PostgreSQL roles and global objects export failed: {volume}.")
-    for database in databases.splitlines():
+    for database in cast("list[str]", json.loads(databases) or []):
         if "/" in database:
             fail(f"Cannot export database '{database}': its name cannot be used as an export filename.")
             continue
@@ -93,12 +96,15 @@ def copy_sqlite(source: str, target: Path) -> None:
         raise sqlite3.DatabaseError("the database was written to during the copy")
 
 
-def export_sqlite(folder: str) -> None:
+def export_sqlite(folder: str, plan: Plan) -> None:
     errors: list[OSError] = []
     for path, info in walk(folder, errors):
         if not stat.S_ISREG(info.st_mode) or not path.endswith((".db", ".sqlite", ".sqlite3")):
             continue
         if path.startswith(f"{STATE}/"):  # never our own exports
+            continue
+        if excluded(plan.raw, path, [*plan.paths, folder]):
+            print(f"Not exported, the plan excludes it: {path}")
             continue
         # The same folders as the original, under "home" or "root", so two files never share a name.
         inside = path.startswith(HOME + "/")
@@ -126,8 +132,8 @@ def export_all(plan: Plan) -> None:
     export_system(plan)
     for volume in plan.volumes:
         export_volume(volume)
-    for folder in filter(None, os.environ.get("SQLITE_DIRS", "").split(":")):
-        export_sqlite(expand(folder))
+    for folder in sqlite_dirs():
+        export_sqlite(folder, plan)
     # The plan travels with every run, whichever priorities are selected.
     shutil.copyfile(setting("PLAN"), EXPORTS / "backup-plan-used.yaml")
     code = ("code", "--list-extensions", "--show-versions")

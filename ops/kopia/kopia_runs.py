@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, NamedTuple, cast
 from urllib.parse import quote
 
-from kopia_common import STATE, fail, failures, output, output_json, setting, stop, succeeds, walk
+from kopia_common import STATE, fail, failures, output, output_json, setting, sqlite_dirs, stop, succeeds, walk
 
 RECORD = STATE / "record"
 
@@ -202,8 +202,8 @@ def restore_latest(
             file=sys.stderr,
         )
         return False
-    target = new_folder(wanted, [*record["sources"], repository])
-    needed = sum(entry["bytes"] for entry in record["snapshots"])
+    target = new_folder(wanted, [*record["sources"], repository, *sqlite_dirs()])
+    needed = sum(entry["bytes"] for entry in record["snapshots"] if entry["path"] not in missing)
     free = shutil.disk_usage(next(folder for folder in [target, *target.parents] if folder.exists())).free
     if needed >= free:
         stop(f"The restore needs {needed} bytes and {free} are free.")

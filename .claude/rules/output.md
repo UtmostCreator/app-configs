@@ -22,9 +22,9 @@ numbers and format are proposed: use them, and do not call them approved.
 
 ## 1. Agree on it before you build it
 
-1. **Research.** Who reads this, and what do they decide with it? Run the command, or read its code. Search tests and scripts for the old text. For a new tool, look at what it prints by default and which quiet setting it has.
-2. **Cut.** Remove one line at a time. If the reader would still do the right thing, leave it out.
-3. **Show the owner** the output before and after, for success, for failure and for a long wait. Name what was removed and where it can still be found.
+1. **Trace the outcome before writing.** Identify the reader’s decision, then follow the command’s exit status and side effects for each affected mode. Check what can happen before confirmation and after an interruption. Search scripts and tests for consumers of the old output. For a new tool, check its default output and its quiet setting.
+2. **Draft the whole exchange.** Read the preview, question, progress and result in order. Draft the affected paths, including failure and partial success when possible. Put each fact where it changes the decision. Keep routine detail in the log or behind `--verbose`.
+3. **Show the owner** the before and after for the affected paths, with safe example runs where available. Include success, failure and a long wait when they apply. Name what was removed and where it can still be found.
 4. **Wait for a yes.** One yes can cover a group of outputs shown together. A spelling fix needs none. This yes is about the text only. It never replaces the question to the person who runs the command.
 
 ## 2. What may stay on screen
@@ -136,6 +136,7 @@ rule, is in [rules for writing command output](../../docs/reference/output-writi
 ## Before you finish
 
 - Can someone who has never seen the command tell what happened and what to do?
+- Do the preview, confirmation and result match what happens in each affected mode, including any later cleanup? Check the actual exit status and what changed when the command fails partway through.
 - Does it still make sense without colour, in a narrow window and in a log?
 - Does a test check the failure text and its next step?
 - For a risky command: did someone who did not write it say what happened and what they would do next? See [the short test](../../docs/reference/output-writing-rules.md#test-it-with-a-reader).

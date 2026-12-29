@@ -130,6 +130,11 @@ To take the change out of the repository, run `git revert COMMIT` and apply agai
 
 ## What we hold to
 
+Prefer the simplest effective form that preserves correctness, safety, clarity
+and necessary information. Make code, tests, documentation and communication
+easy to understand, use and maintain. Remove complexity and detail that serve
+no useful purpose.
+
 1. **One owner.** One tool owns each file and program on a computer. [Who owns what](../../architecture/tool-ownership.md)
 2. **Look first.** A new command only reports, unless its name or `--apply` says that it acts.
 3. **Keep a way back.** Before a risky change, know how to undo it. If something fails, say what failed, what may already have changed and what to do next.

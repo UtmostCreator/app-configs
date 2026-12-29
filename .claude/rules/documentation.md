@@ -8,6 +8,11 @@ paths:
 
 The shared rules are in [communication](communication.md). Metadata rules are in [documentation maintenance](../../docs/shared/operations/documentation-maintenance.md).
 
+## Before drafting
+
+- Find the page that already answers the reader’s question. Fix it there and link to it from other entry points. Write a new page only for a distinct task or question that needs its own place.
+- For a claim about setup, defaults, safety or recovery, read the current entry point and follow the relevant platform or profile branch. Check what the command actually changes and leaves behind. Use an observed result where one exists and label the scope of that evidence. Put exceptions beside the claim they limit.
+
 ## Explain in this order
 
 1. The question the reader has.
@@ -28,6 +33,16 @@ an example when it shows something the rule does not.
 | Numbered list | Steps done in order |
 | Mermaid | How parts connect, when text is not enough |
 | Code block | A command someone can copy, with its effect stated |
+
+## Make Markdown easy to scan
+
+- Use real headings in order, with one page title. Name the task or question each section answers. Read the headings on their own to check that the page makes sense to someone arriving from search.
+- Write link text that names the destination or what the reader will find there, even when the link is read on its own.
+- Give informative images useful alt text. Put essential instructions and the takeaway from complex diagrams in the surrounding text too.
+- Label fenced code blocks with the language when known. Keep sample output separate from commands so readers can copy the command safely.
+
+Sources: *Letting Go of the Words* (headings and links) and *Docs for Developers*
+(accessible visuals and code examples).
 
 ## Write steps
 

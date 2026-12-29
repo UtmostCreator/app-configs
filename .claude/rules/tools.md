@@ -104,7 +104,10 @@ names, text that repeats another page, and tickets that are finished or never st
 
 Do not keep a wish list. A tool that matters will come up again.
 
-## Answer format
+## Example recommendation
+
+Use a short answer for a simple choice. Use the structure below when it makes
+the recommendation easier to compare or act on.
 
 ```text
 Job:      open large log files (weekly)

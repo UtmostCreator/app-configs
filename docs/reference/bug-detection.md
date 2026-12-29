@@ -110,10 +110,11 @@ separated by tabs. Remove the line when the test is fast enough.
 
 #### Naming a test
 
-Name each new or touched test `<component>: <condition> -> <observable result>`,
-for example `update-all: --help -> prints exactly the header comment block`.
-Put ticket ids in a comment above the test, not in the name. Existing names are
-not renamed in bulk; nothing enforces this.
+Follow the [test readability rules](../../.claude/rules/tests.md#test-readability).
+For example, `failed backup preserves previous snapshots` works as a Bats title
+and `test_cleanup_preserves_protected_generation` works in Python. Include the
+component if the name would otherwise be ambiguous in test output. Put ticket IDs
+in a comment above the test. Rename tests only when working on them.
 
 The Windows PowerShell suite (`tests/windows/bootstrap.tests.ps1`) runs in the
 `windows` job of `.github/workflows/ci.yml`.

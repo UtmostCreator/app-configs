@@ -15,7 +15,7 @@ every task. `CLAUDE.md` and `AGENTS.md` name them.
 
 | When you | Read |
 | --- | --- |
-| Write any text a person will read | [communication.md](communication.md) |
+| Write text a person will read, including agent responses, comments and UI copy, or name an identifier | [communication.md](communication.md) |
 | Write a README, guide or reference page | [documentation.md](documentation.md) |
 | Change output, an error, a question, help or a notification | [output.md](output.md) |
 | Add, rename or change a command | [commands.md](commands.md) |

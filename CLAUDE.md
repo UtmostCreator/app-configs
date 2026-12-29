@@ -4,7 +4,15 @@ Project rules are in `.claude/rules/project.md`.
 
 Before you plan, edit or check something, read the [rules index](.claude/rules/index.md) and every rule in it that fits the task. Do not rely on rules that load by themselves.
 
-When adding, reviewing or removing tests, use the shared [Bash testing rules](.claude/rules/tests.md#test-necessity-and-scope).
+When adding, reviewing or removing tests, use the shared [testing rules](.claude/rules/tests.md#test-necessity-and-scope).
+
+## Simplicity and communication
+
+Establish what the reader needs and verify the relevant facts. Use the simplest form that preserves correctness, safety, clarity and necessary information.
+
+Answer directly and match the detail and structure to the task. Apply the same principle to implementation, documentation, output, comments, identifiers and tests. Before finishing, remove repetition, filler and complexity that add no useful information, behaviour or protection. Keep material evidence, warnings, limits and required verification.
+
+Use the shared [communication rules](.claude/rules/communication.md) for responses, docs, comments, identifiers and UI copy.
 
 <!-- glyphbrace:managed:begin guidance-claude:v1 -->
 # Repository Instructions

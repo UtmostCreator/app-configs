@@ -6,7 +6,6 @@ paths:
 # Tests
 
 Methods and bug types are in [bug detection](../../docs/reference/bug-detection.md).
-Read its "Naming a test" section before you add a Bash test.
 
 ## Test necessity and scope
 
@@ -34,6 +33,13 @@ Reuse equivalent checks, including native Nix validation when it detects the sam
 Record the list and the evidence in the commit.
 
 Run the checks required by the change and repository rules. Stop when the requested behaviour is verified. Keep optional coverage outside that gate and use the existing test tools.
+
+## Test readability
+
+Apply the [communication rules](communication.md#identifiers) in every language.
+
+- Name the observable behaviour and the condition that matters. Omit component names and generic prefixes when the surrounding context supplies them. Keep framework prefixes such as Python’s `test_` and distinctions between failure conditions. See [examples](../../docs/reference/bug-detection.md#naming-a-test).
+- Keep setup and assertions focused on the behaviour under test. Comment only non-obvious setup, constraints or assertions. Simplify without weakening assertions or losing meaningful coverage.
 
 ## Bash-specific: run
 

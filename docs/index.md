@@ -41,6 +41,7 @@ with [Install and maintain](getting-started/install.md). Otherwise pick a topic.
 | Reach local services from another device over Tailscale (NixOS desktop): rules, audit, safe sharing | [`tailscale-local-services.md`](guides/tailscale-local-services.md) |
 | Kanto ORA4 / USB audio validation | [`ora4-audio.md`](reference/ora4-audio.md) |
 | Which apps are installed on which system | [App catalogue](reference/app-catalog.md) |
+| Find a desktop tool for a task across platforms | [Desktop tools by task](reference/desktop-apps.md) |
 | Packages that are different or missing on NixOS, and what replaces them | [Nix package replacements](reference/nix-package-replacements.md) |
 | Which app opens a file or link | [Default apps](reference/default-apps.md) |
 | What differs between the systems, and between work and personal | [Systems and profiles](reference/profiles.md) |
@@ -52,6 +53,8 @@ with [Install and maintain](getting-started/install.md). Otherwise pick a topic.
 | How to write what a command prints: rules by priority, with examples and sources | [Rules for writing command output](reference/output-writing-rules.md) |
 | How bugs are found: every check, the bug types it catches, where it runs (`mise run audit`) | [`bug-detection.md`](reference/bug-detection.md) |
 | Setup index: base requirements, then your platform | [`platforms/index.md`](platforms/index.md) |
+| Look up machine-specific checks or automation contracts | [Platform guides and contracts](shared/platform/README.md) |
+| Maintain a system, recover from machine loss, or handle a security incident | [Operations](shared/operations/README.md) |
 | Investigate Niri memory pressure, workload limits, OOM or GPU usage | [Niri resource diagnostics](platforms/nixos/niri-resource-diagnostics.md) |
 | Find Nix packages and run temporary tools | [Nix package discovery](platforms/nixos/nix-package-discovery.md) |
 | Windows 11 fresh setup: local account, Brave, Git, SSH key, Claude Code | [`windows/setup.md`](platforms/windows/setup.md) |

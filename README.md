@@ -2,96 +2,105 @@
 
 # app-configs
 
-**My dotfiles and system configuration for NixOS, Linux and WSL2.**
-macOS is written, but was never run on a real Mac.
+**Personal dotfiles and system configuration for NixOS, other Linux distributions, WSL2 and macOS.**
 
-Built with Nix, Home Manager, nix-darwin, chezmoi and mise.
+[![CI status for pushes to main](https://github.com/UtmostCreator/app-configs/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/UtmostCreator/app-configs/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 
-[Something broke?](#safety-and-recovery) · [Quick start](#quick-start) · [Platforms](#platforms) ·
-[Commands](#daily-use) · [Documentation](#documentation)
+[Installation](#quick-start) · [Platforms and validation](#platforms) ·
+[Maintenance commands](#daily-use) · [Recovery](#safety-and-recovery) ·
+[Documentation index](docs/index.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/brand/hero-light.svg">
+  <img src=".github/assets/brand/hero-light.svg" alt="One Git repository with configurations for NixOS, other Linux distributions, NixOS-WSL and Apple Silicon Macs" width="960">
+</picture>
 
 </div>
 
 ## Why
 
-A new computer should not depend on remembering every package, setting and tool
-of the old one. Here those decisions are in Git.
-
-- **See package changes first.** `sys-update` builds the new version, lists what will be added, changed and removed, and then asks once. On the Niri laptop it does not list packages yet.
-- **A way back.** Dotfiles are copied before they are replaced, and the previous version of your programs stays available. This is not a backup of your files.
-- **Choose what you install.** Work and personal profiles, with optional groups of tools.
-- **One owner for each thing.** On each computer, one tool is responsible for a package or file, and checks look for conflicts.
-
-This is a personal setup, not a general installer. Read it for ideas, or try the
-preview before you use it.
+- **Preview updates.** The standalone updater shows candidate package changes before asking to activate. Niri reports the booted system and checkout.
+- **Recover after an update.** The installer saves managed dotfiles before replacing them. Nix rollback uses a retained generation. macOS rollback requires manual activation and is untested on hardware.
+- **Choose tools by machine.** Use work or personal profiles with optional tool groups.
+- **Find the right place to edit.** Each managed package or file has one owner. Checks look for conflicts.
 
 ## Platforms
 
-| Platform | Set up by | Proven so far | Guide |
+| Platform | Configuration tools | Validation status | Installation guide |
 | --- | --- | --- | --- |
 | NixOS with GNOME | Home Manager, plus `sys-setup` for the system | In daily use | [NixOS](docs/platforms/nixos/install.md) |
 | NixOS with Niri | One NixOS system that includes the home | Installed; [acceptance still open](docs/work/active/T-0032-niri-trial-session/ticket.md) | [Niri](docs/platforms/nixos/niri-install.md) |
 | Other Linux, desktop or CLI | Home Manager | Automated checks only | [Install](docs/getting-started/install.md) |
-| WSL2 | A Windows script, then Home Manager; command line only | NixOS-WSL installed, updated and restarted on a real PC, restore tested (December 2026). | [WSL2](docs/platforms/wsl/setup.md) |
+| WSL2 (NixOS-WSL) | Windows bootstrap and Home Manager; command line only | Tested on a real PC; WSL export restored (December 2026) | [WSL2](docs/platforms/wsl/setup.md) |
 | macOS (Apple Silicon) | nix-darwin, Home Manager, Homebrew | **Never run on a real Mac.** [Open work](docs/work/active/T-0046-macos-first-run-readiness/ticket.md) | [macOS](docs/platforms/macos/setup.md) |
 
-On Windows itself, only [a small WSL setup](docs/architecture/project-scope.md) is automated.
-What differs between the systems, and between work and personal: [comparison](docs/reference/profiles.md).
+On Windows itself, automation is limited to the [WSL bootstrap](docs/architecture/project-scope.md).
+See [systems and profiles](docs/reference/profiles.md) for the package and setting differences.
 
 ## Quick start
 
 > [!WARNING]
-> The installer replaces existing dotfiles, after copying the ones it manages.
-> Read the preview before you answer `a` for apply.
+> Back up your data separately before installing. The installer snapshots managed
+> dotfiles before writing them. A conflicting file of yours requires its own
+> `--replace` approval. Read the diff before answering `y` to write dotfiles.
 
-These steps are for Linux, an existing NixOS, and a WSL2 that already runs. On a
-Windows PC without it, start with the [WSL2 guide](docs/platforms/wsl/setup.md): its
-script installs NixOS for you. For a new Niri laptop use
-the [USB walkthrough](docs/platforms/nixos/kingston-install-walkthrough.md); once it
-is installed, the [first-login guide](docs/platforms/nixos/niri-first-boot-handoff.md). On a
-Mac, read the [macOS guide](docs/platforms/macos/setup.md) first.
+Follow the steps below on an existing GNOME-based NixOS system or another Linux
+distribution. These setups use standalone Home Manager, which manages your
+user environment separately from the operating system. Niri includes Home
+Manager in the system itself.
+
+- **Niri:** Use the [USB walkthrough](docs/platforms/nixos/kingston-install-walkthrough.md) for a fresh install or the [first-boot and upgrade guide](docs/platforms/nixos/niri-first-boot-handoff.md) for an installed system.
+- **NixOS-WSL:** Use the [WSL2 guide](docs/platforms/wsl/setup.md) for Windows bootstrap, updating an existing setup, and readiness checks.
+- **macOS:** Use the [macOS setup guide](docs/platforms/macos/setup.md).
 
 **Before you start**
 
-- You need Git, Bash and internet access.
-- Your login name must be the `username` in `nix/vars/default.nix`. Otherwise the installer stops. For your own copy, change it there first; the comment names a second file to change.
-- `sudo` is needed for step 3, for the macOS switch, and perhaps to install Nix.
-- A first install downloads about 8 GB and usually takes 15 to 35 minutes.
+- You need Git, Bash, curl and internet access.
+- The installer requires your login name to match the configured username. Step 2 shows where to set it.
+- You may need `sudo` to install Nix. Applying NixOS system settings also requires it.
+- Allow several gigabytes and time to download or build the packages for your profile.
 
 **Steps**
 
-1. Get the repository and try a dry run. It asks the same questions as the installer, but applies nothing. It can use temporary files and caches.
+1. Clone the repository and enter the checkout. If you maintain a fork, clone your fork instead.
 
    ```bash
    git clone https://github.com/UtmostCreator/app-configs.git ~/app-configs
    cd ~/app-configs
+   ```
+
+2. Set `username` in [nix/vars/default.nix](nix/vars/default.nix) and the matching username default in [nix/modules/nixos/docker.nix](nix/modules/nixos/docker.nix) to your login name.
+
+   On an unfamiliar machine, check the selected profile against the
+   [platform guide](docs/platforms/index.md) first. Use that machine’s disk
+   layout, graphics settings, and local identity. Keep private settings and
+   credentials out of Git. Make sure you can open an independent backup before
+   replacing an existing system.
+
+3. Preview the install. It may ask for a host or profile choice and use temporary files or caches. Without Nix it cannot list package changes. It may also be unable to identify existing file conflicts on a fresh checkout.
+
+   ```bash
    bash ops/install.sh --dry-run
    ```
 
-   Without Nix it cannot list packages yet. Step 2 shows that list and waits for your answer.
-
-2. Install.
+4. Install once the preview matches the intended host and profile.
 
    ```bash
    bash ops/install.sh
    ```
 
-   It asks before its first change, and again, with the changes shown, before it replaces your dotfiles.
+   It asks before installing tools and again before writing dotfiles and switching. If you decline the second question, tools installed earlier stay in place.
 
-3. On NixOS only, once: look at the system changes, then apply them. They include fish as the login shell and the London time zone, and on a desktop Docker and Tailscale.
+5. On the GNOME-based NixOS system, [review and apply any needed system settings](docs/getting-started/install.md#do-i-need-nixos-rebuild-switch).
 
-   ```bash
-   bash ops/system-setup.sh
-   sudo bash ops/system-setup.sh --apply
-   ```
-
-4. Open a new terminal in `~/app-configs`. Replace the example name and email in `home/.chezmoidata/personal.yaml`, then apply them. Git ignores this file; never commit it.
+6. Open a new terminal in `~/app-configs`. Replace the example name and email in `home/.chezmoidata/personal.yaml`, then apply them. Git ignores this file. Never commit it.
 
    ```bash
    mise run apply
    ```
 
-5. Check the result. It names what is still open.
+7. Check the result. `ALL SET` means the readiness checks passed and no TODOs remain.
 
    ```bash
    sys-readiness
@@ -102,80 +111,58 @@ To change your choice later, run `bash ops/install.sh --reconfigure`.
 
 ## Daily use
 
-| Command | What it does | Changes something? |
+| Command | What it does | Side effects |
 | --- | --- | --- |
-| `sys-readiness` | Checks whether this computer is set up | No |
-| `sys-update --dry-run` | Shows the update steps | No |
-| `sys-update` | Updates programs, tools and dotfiles | After a yes |
-| `sys-update-log` | Shows the last update | No |
+| `sys-readiness` | Checks tools, configuration and remaining setup work | Report only |
+| `sys-update --dry-run` | Shows the update steps | Skips pull, activation and the update log. Git or tool checks may refresh local metadata |
+| `sys-update` | Prepares an update and asks before activation on standalone hosts | May pull commits and save snapshots before the question |
+| `sys-update-log` | Shows the last standalone update | Opens its saved log in `less` |
 | `sys-cleanup` | Clears caches; keeps every version | After a yes |
-| `sys-backup projects` | Lists Git projects with work that may exist only here. It makes no backup | No |
-| `sys-setup` | Shows the NixOS system changes | Only with `sudo` and `--apply` |
+| `sys-backup projects` | Lists Git projects with work that may exist only here | Uses temporary files. Creates no backup |
+| `sys-setup` | Previews system changes on standalone NixOS | Uses temporary files. Writing configuration and rebuilding require `sudo` and `--apply` |
 
-On the Niri laptop, `sys-update` and `sys-cleanup` only report until you add
-`--apply`. [All maintenance commands](docs/reference/commands.md)
-
-What `sys-update` shows before it asks (from a test repository):
-
-```text
-Plan
-  INFO  package changes      Will change: 1 upgraded, 1 downgraded, 1 added, 2 removed
-  INFO  will add             fd
-  INFO  will downgrade       fzf 2.0 → 1.9
-  INFO  will remove          docker-buildx, navi
-  INFO  managed files        1 to write
-  INFO  not listed           new versions from mise and nix profile; they come after this step
-Install this version on linux-desktop? 2 package entries will be removed. [y/N]
-```
+On Niri, `sys-update --apply` stages the system for the next boot. `sys-update`
+and `sys-cleanup` report by default. [Example update plan from a test repository](docs/reference/commands.md#example-update-preview)
 
 ## Safety and recovery
 
 | Something broke | Start here |
 | --- | --- |
-| Programs, after an update | `sys-update rollback`. On Niri add a version number and restart. On macOS also run the command it prints. [Details](docs/reference/glossary.md#which-undo-do-i-need) |
+| Programs or the operating system | [Choose the rollback for your platform](docs/reference/glossary.md#which-undo-do-i-need) |
 | A dotfile | [Restore it from a snapshot](docs/getting-started/install.md#restore-dotfiles-from-a-snapshot), one file at a time |
-| The system, or you are not sure | [Which undo do I need?](docs/reference/glossary.md#which-undo-do-i-need) |
+| A lost disk or computer | [Recover on a replacement machine](docs/shared/operations/README.md#machine-loss-recovery) |
 
-What this does **not** protect:
-
-- Snapshots hold only the dotfiles managed here, not your whole home folder.
-- An older version brings back programs and settings, not deleted documents. It does not undo upgrades by Homebrew or `mise`.
-- Backups are not built yet. Keep your own.
+Dotfile snapshots cover managed files only. A rollback restores the recorded
+Nix programs and settings. It cannot recover deleted documents or undo
+Homebrew and `mise` upgrades. Keep a separate backup. A sample Kopia restore
+succeeded, and [full independent recovery](docs/work/active/T-0080-backup-and-restore-proof/ticket.md)
+is still open.
 
 ## How it works
 
-Each tool owns its own part. They are not steps of one pipeline.
+| Tool | Role |
+| --- | --- |
+| Nix and Home Manager | Pinned packages and user services |
+| nix-darwin and Homebrew | macOS system settings and apps |
+| chezmoi | Managed dotfiles |
+| mise | Repository tasks and language runtimes |
 
-```mermaid
-flowchart TB
-  ops["sys-* commands<br/>install · update · clean · check"]
-  ops --> hm["Nix + Home Manager<br/>programs, user services"]
-  ops --> chezmoi["chezmoi<br/>dotfiles"]
-  ops --> mise["mise<br/>language versions, repository tasks"]
-  ops --> darwin["nix-darwin + Homebrew<br/>macOS system and apps"]
-  ops --> nixos["sys-setup<br/>NixOS system"]
-```
-
-The programs from the Nix flake are locked to exact versions. Homebrew apps,
-and tools you add yourself with `mise` or `nix profile`, are not, so two computers
-can differ there.
-[Who owns what](docs/architecture/tool-ownership.md)
+Homebrew apps and tools installed separately can differ between machines.
+[Tool ownership by platform](docs/architecture/tool-ownership.md)
 
 ## Checks
 
-`mise run ci:local` runs the same checks as GitHub on every push to `main`: shell
-tests, configuration rules and Nix. GitHub also tests the Windows setup scripts.
-These checks do not prove that an installation works on a real computer; the
-[platform table](#platforms) says where that was done.
-[How bugs are found](docs/reference/bug-detection.md)
+`mise run ci:local` runs the Linux CI checks, including shell tests, configuration
+rules and Nix checks. GitHub also tests the Windows setup scripts. See
+[what each check proves](docs/reference/bug-detection.md#what-a-passed-check-proves).
+The [platform table](#platforms) records where the setup has run on hardware.
 
 ## Documentation
 
 | I want to | Read |
 | --- | --- |
 | Install, update, clean up or remove | [Install and maintain](docs/getting-started/install.md) |
-| Change something in this repository | [Make a change](docs/shared/overview/conventions.md) |
-| Know the rules behind it | [What we hold to](docs/shared/overview/conventions.md#what-we-hold-to) |
+| Change something in this repository | [Make a change](docs/shared/overview/conventions.md) and [project principles](docs/shared/overview/conventions.md#what-we-hold-to) |
 | Fix a common problem | [Common problems](docs/getting-started/install.md#common-problems) |
 | See which apps are installed | [App catalogue](docs/reference/app-catalog.md) |
 | Look up a shortcut | [CLI shortcuts](docs/reference/cli-shortcuts.md) |
@@ -183,4 +170,6 @@ These checks do not prove that an installation works on a real computer; the
 | Report a security problem | [Security](SECURITY.md) |
 | Find anything else | [All documentation](docs/index.md) |
 
-No licence has been chosen yet.
+## Licence
+
+No licence has been chosen. Ask the owner before reusing or redistributing the repository’s own material.

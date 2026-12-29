@@ -41,7 +41,7 @@ Every `sudo`, `systemctl` and `sys-*` command in these guides runs **inside NixO
 
 To update, inside NixOS:
 
-1. `sys-update --dry-run` shows the steps. `sys-update --selection-diff` lists what would change with the current lock file. Neither changes anything.
+1. `sys-update --dry-run` shows the steps. `sys-update --selection-diff` compares the current declaration with what is installed. These modes skip activation. Checks may use temporary files or update caches.
 2. `sys-update` fetches newer versions, builds them, shows the changes and asks before it activates them.
 3. `sys-readiness` checks the result.
 
@@ -81,8 +81,12 @@ The first install seeds `home/.chezmoidata/personal.yaml` with `hostProfile: wsl
 
 ## 4. Verify (inside WSL)
 
+Check that the login account matches the configured Nix username and that the
+checkout is on the Linux filesystem. Verify the configured Git identity, then
+run these checks from the checkout inside NixOS-WSL:
+
 ```bash
-id utmostcreator                          # the user from nix/vars/default.nix
+id -un                                    # matches nix/vars/default.nix
 bash ops/detect-host.sh                   # wsl
 bash ops/detect-host.sh --hm-attr         # wsl-nixos
 systemctl --failed                        # no failed units
@@ -91,7 +95,10 @@ bash ops/install-git-hooks.sh --check     # exit 0 in WSL
 sys-readiness                             # includes the WSL2 section from ops/wsl-check.sh
 ```
 
-`sys-readiness` is a fish function wrapping `bash $DOTFILES_DIR/ops/readiness.sh`. From bash (for example `wsl -d NixOS --exec bash -lc '...'`) use `bash ~/app-configs/ops/readiness.sh` or `fish -c sys-readiness`.
+If `sys-readiness` is missing from PATH, run `bash ops/readiness.sh` from the
+checkout. Try clipboard and Windows interoperability only if your work needs
+them. Confirm access to the [WSL restore points](windows-and-wsl.md#restore-points)
+before a risky change.
 
 Latest run (2026-12-24, `df66cec1`, [evidence](../../work/archive/2026/T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md)): doctor 31 of 31; 0 pending changes; sys-readiness exit 3 with 45 OK and 1 TODO (no Docker daemon, opt-in). Exit 3 means that only TODO lines are left.
 
@@ -99,7 +106,13 @@ Earlier runs (full table: [evidence](../../work/archive/2026/T-0047-nixos-wsl/ev
 
 Known false positive: on WSL the readiness TODO "chezmoi pending" appears because no chezmoi source dir is persisted. Fixed on origin/main (ca3b67b, 70bb32b) and verified on WSL at 46c4ec7 (the TODO is gone); a clone from before them still shows it. Check with `chezmoi --source="$HOME/app-configs" verify`.
 
-Known issue (clones from before d03a095): the user unit codebase-memory-mcp-ui restart-loops on a fresh WSL home ("daemon session context was rejected") until `~/Projects` exists (section 5). d03a095 (on origin/main) makes the unit create the directory (T-0047 open item (c)); it applies after a pull plus a Home Manager switch (applied by `update-all.sh --apply` at 46c4ec7; unit healthy, NRestarts=0; the fresh-home path was not exercised on this PC). On WSL, run `sys-install` (`bash ~/app-configs/ops/install.sh`) or re-run `ops/windows/bootstrap.ps1`, which runs it in step 12. Note: install.sh snapshots `$HOME`, then runs `chezmoi apply --force`, so it overwrites hand edits to managed files.
+On clones older than `d03a095`, `codebase-memory-mcp-ui` can restart repeatedly
+until `~/Projects` exists. Pull the fix and apply the Home Manager profile, or
+use the [workaround below](#5-after-the-bootstrap-wsl-git-over-ssh-and-projects).
+At `46c4ec7` the updated unit was healthy with zero restarts. The fresh-home
+path was untested on that PC. If you rerun `sys-install`, review the diff. The
+installer snapshots managed dotfiles and stops on conflicting files of yours
+unless you approve them individually. [Installer behaviour](../../getting-started/install.md#1-install)
 
 Known issue (clones from before adedbb2): `sys-update --apply`, `ops/audit.sh` and the old `bootstrap.sh` called chezmoi without `--source`, so on WSL they could not apply dotfiles and the whole apply stopped, including the Home Manager switch. origin/main now passes `--source` automatically in sys-update, readiness, audit and bootstrap (adedbb2, 5617787, 70bb32b). Verified on WSL at 46c4ec7 for sys-update (`update-all.sh` report and `--apply --yes` exit 0), readiness and audit (repo-audit.service PASS); `bootstrap.sh` not re-run: unknown. Plain `chezmoi` commands still need it on WSL: `chezmoi --source="$HOME/app-configs" apply` for dotfiles; `sys-install` for a Home Manager switch.
 

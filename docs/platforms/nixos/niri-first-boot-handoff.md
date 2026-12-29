@@ -19,7 +19,7 @@ Use this checklist with the [step-by-step external Kingston installation](kingst
 1. Unlock the encrypted disk and sign in at **tuigreet**. Integrated Home Manager provisions the work folders and private SSH directory as part of system activation. The ordinary user's timer starts the local setup about 30 seconds after their user manager starts.
 2. Open **Documents → app-configs-setup → Latest → Summary.txt**. Open **Details.log** alongside it for step results, exit codes on failure and individual health checks. For installations made with the maintained helper, the detail log also includes installer stage start times, elapsed time and the account/loader verification milestone. The last stage starts before unmounting. Each login attempt has its own private directory. The original installer copy and disk-preparation logs are available with `sudo ls -lt /var/log/app-configs/`. They may contain device identities and remain private.
 3. A healthy storage check permits the runner to recover a missing checkout from the recorded offline bundle. It keeps an existing checkout and local edits. It adds missing Chezmoi, Mise and Lefthook from the pinned local Nix store to the user's bootstrap profile. It seeds the canonical Bash startup and Bash/Fish SSH client loaders only where those files are absent. Open a **new terminal** to use the shell configuration. Fish, Atuin, Starship, PHP/Composer, Node/pnpm, Python/uv and the selected Go group come from the integrated home. `DEV_ROOT`, `SCRATCH_ROOT` and `ARCHIVE_ROOT` name the work folders.
-4. Connect to your chosen Wi-Fi and enrol your assistant accounts and SSH identity when you need them. Keychain handles client agent setup in the interactive shell. Keep existing keys, passphrases and local shell customisations. To check the agent locally, `ssh-add -l` reports its status. A new account can legitimately have no identities. Pair Bluetooth, test sound, suspend and verify your backup restore with your own devices. Select any desired display mode in your own session.
+4. Complete the physical checks below before accepting this laptop for regular use.
 5. To repeat the automatic steps after correcting a failure, run the following in Ghostty as your ordinary user. Look for `RESULT  Automatic steps passed`. Offline operation skips external probes. If no report appeared, the user journal shows early failures including the storage gate. On `emergency_ro`, follow the storage rescue instructions below.
 
 ```bash
@@ -41,6 +41,19 @@ For a suspected damaged checkout, run `git -C ~/Projects/app-configs fsck --full
 If checkout recovery fails, compare `cat /var/lib/app-configs/install-revision` with `git bundle list-heads /var/lib/app-configs/install.bundle` and inspect `git -C ~/Projects/app-configs status --short --branch`. If a bootstrap tool is missing, check `nix profile list` and `type -a chezmoi mise lefthook` in a fresh terminal. For an existing custom Bash startup file, source `~/.config/app-configs/ssh-agent.sh` from the interactive shell to opt into the client agent.
 
 A login or interrupted setup can be repeated without another reboot. User configuration, credential enrolment and evidence of successful authentication remain separate. Automatic setup uses the local install receipt and leaves boot entry, driver, firmware and external drives under operator control.
+
+### Checks to do on the laptop
+
+- Check that the expected login and graphics entry booted. Try your keyboard
+  layout, launcher, [display mode](#choose-a-display-mode-for-this-session),
+  sound and any Bluetooth devices you use. Suspend and resume once.
+- Connect to Wi-Fi and sign in to the accounts you use. Verify Git identity
+  locally before the first commit. Enrol your SSH identity if needed;
+  `ssh-add -l` reports the agent’s current identities. Keep existing keys,
+  passphrases and shell customisations.
+- Run `sys-readiness` from the installed system. Check the backup destination
+  and prove the restore separately. Keep a known-working boot entry and follow
+  the [laptop acceptance procedure](niri-install.md#6-accept-the-laptop-and-recover-the-data).
 
 ## Adopt this profile on an existing Niri installation
 

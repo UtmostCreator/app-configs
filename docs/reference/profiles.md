@@ -59,11 +59,57 @@ Everything that is not listed here is the same in both.
 
 ## Which profile does this computer have?
 
-The GNOME desktop is `personal`. All others are `work`, unless you chose another one during the install.
+Without a local override, `linux-desktop` defaults to `personal` and the other standalone hosts default to `work`.
 
-`sys-update --selection-diff` shows your choice. To change it, run `bash ops/install.sh --reconfigure`; it shows the result before it applies it. [Profiles and groups](../getting-started/install.md#choose-what-to-install-install-selection)
+`sys-update --selection-diff` shows your choice. To change it, run `bash ops/install.sh --reconfigure`; it shows the result before it applies it. [Selection procedure](../getting-started/install.md#choose-packages-and-profiles)
 
 On Windows you choose by file: `home.json` is personal, `work.json` is work. [Windows apps](../platforms/windows/apps.md)
+
+## Optional groups and local selection
+
+**Groups** (declared in `nix/modules/home/profile.nix`; core tools such as
+fish, git, ripgrep and the tools `sys-update` needs are never in a group):
+
+| Group | What it gates |
+| --- | --- |
+| `media` | ffmpeg, yt-dlp, imagemagick, viu |
+| `security` | trivy, osv-scanner |
+| `go` | the Go toolchain and Go tooling (go, gopls, golangci-lint, delve and the rest of the Go block in `nix/modules/home/dev.nix`) |
+| `macInput` | macOS only: the `karabiner-elements` and `linearmouse` casks and their configs. It has no effect on Linux and WSL2, and the Linux prompt does not offer it. |
+| `dualPane` | The dual-pane file manager: Double Commander on `linux-desktop`, the `nimble-commander` cask on macOS. Not offered without a desktop. |
+
+**Profiles** are `work` and `personal` (the values of `myConfig.profile`). Each
+is a table of group toggles in `nix/profiles/work.toml` and
+`nix/profiles/personal.toml`; both turn every group on. On `linux-desktop`,
+`personal` also installs the personal-only apps (Vesktop, Telegram, Syncthing
+helpers, OpenClaw, Android Studio, LocalSend) and `work` installs Bruno. On macOS
+`personal` adds the Granola and LocalSend casks and `work` adds Bruno; on
+`linux-cli` and `wsl` neither adds anything. This selection profile is not the same thing as `HOST_PROFILE`
+(`macos`, `linux-desktop`, `linux-cli`, `wsl`), which says what kind of machine
+this is. The host default selection profile is `personal` on `linux-desktop`
+and `work` everywhere else.
+
+**The selection file** is per machine and never synced or committed:
+
+```text
+${XDG_CONFIG_HOME:-$HOME/.config}/app-configs/selection/selection.toml
+```
+
+```toml
+profile = "work"      # required whenever [groups] is present
+
+[groups]              # only the differences from the profile
+media = false
+go = false
+```
+
+The committed `nix/selection/selection.toml` is empty and means "no selection".
+When your file exists the scripts pass it to Nix as
+`--override-input selection path:<dir>`; `flake.lock` is not touched. The
+directory comes from `XDG_CONFIG_HOME`, else `$HOME/.config`. On WSL2 an
+`XDG_CONFIG_HOME` on a Windows drive mount (`/mnt/<letter>/...`) is ignored in
+favour of `$HOME/.config`, with a note on stderr; any other location, and
+`APP_CONFIGS_SELECTION_DIR` (a test and preview override), is honoured as given.
 
 ## Where it is decided
 

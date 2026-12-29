@@ -23,6 +23,8 @@ Instead:
 - include reproduction steps if they are safe to share privately
 
 If the issue involves credentials, local-machine secrets, private endpoints, or a workflow that could cause destructive behavior, treat it as sensitive.
+For a lost device or a credential that may already be exposed, follow the
+[security operations guide](docs/shared/operations/security/README.md#respond-to-loss-or-exposure).
 
 ## Scope
 

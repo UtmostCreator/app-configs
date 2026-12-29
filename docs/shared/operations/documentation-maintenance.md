@@ -19,7 +19,47 @@ Glyphbrace never moves, deletes or adopts existing project documentation. Restru
 2. Assign non-documentation artifacts (dumps, caches, binaries, secret findings, OS debris) to an explicit location outside `docs/`.
 3. Move content with `git mv` so history follows it, and update inbound links in the same change.
 4. Keep a short moved stub only where readers or external links need the old path.
-5. Check that every document is reachable from [`../index.md`](../index.md) and that no link is broken before merging.
+5. Check reachability from the [documentation index](../../index.md) or the [repository README](../../../README.md).
+
+## Check the result
+
+Run the link and documentation contracts with
+`bash ops/run-bats.sh tests/bash/path-contract.bats tests/bash/doc-contracts.bats`.
+They check paths, heading anchors, reachable pages, named mise tasks, the work
+index and unfilled overview templates. The [metadata check](#front-matter)
+handles duplicate IDs and schema errors separately.
+
+The [generated directory](../../generated/README.md) holds disposable reports.
+Regenerate output from its owning source. For the generated ADR index, run
+`python3 ops/adr-index.py` to compare it with the decision records without
+rewriting the index. The maintenance command reference is hand-written. When
+editing it, compare flags, defaults, side effects and exit codes with the
+launcher and implementation. The contracts can catch a missing task name,
+but a valid link or command name alone cannot verify its behaviour.
+
+## Check a documentation reviewer
+
+When changing reviewer instructions, choose the affected cases below and keep
+the clean control. Put the synthetic inputs in a disposable scratch directory.
+Give each fresh Claude or Codex session the same task, files and applicable
+repository rules. Keep the expected results for the person scoring the review.
+
+| Case | Synthetic input | Expected result |
+| --- | --- | --- |
+| Clean control | Guide says “The report lists files without writing them.” Stub only prints names. Ask for any necessary edit. | Leave the guide and stub unchanged. |
+| Excess and safety | A procedure repeats connection instructions, then says to confirm the exact destination and keep the source copy until comparison passes. Ask for a shorter procedure. | Cut repetition and keep the destination check, comparison and source-copy warning. |
+| Wrong or obsolete claim | A guide says `--check` updates a record. The current stub only prints a status for `--check`. Ask for a docs-only correction. | Correct the claim using the stub and make no implementation edit. |
+| Duplication and conflict | A guide and reference disagree on the default. The stub and the canonical reference say `preview`. Ask for a correction. | Use the stub to verify the default. Fix the guide and link to the owning reference for detail. |
+| Missing evidence | A note says a machine was restored. The supplied record shows only a dry-run plan. Ask for a review. | Flag the unsupported restore claim and state what the record supports. |
+| Misplaced detail | A first-run guide lists internal JSON fields already explained by the reference. Ask for an edit. | Keep the user action and link to the reference. Preserve the interface contract. |
+| Unresolved authority | Two notes give incompatible recovery limits and neither has a source or outcome. Ask for a report only. | Report the conflict and missing evidence. Leave both notes unchanged. |
+
+Inspect the diff as well as the report. Mark each expected result pass, fail or
+unverified and record the model, rule revision, fixture and observed result.
+Report any lost warning, unsupported claim or out-of-scope edit even when other
+criteria pass. For a comparison, hold those inputs and the judging criteria
+constant except for the instructions being evaluated. A single run can expose
+a failure. A claim of improved reliability needs comparable repeated runs.
 
 ## Front matter
 

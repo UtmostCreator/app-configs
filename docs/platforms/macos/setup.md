@@ -126,15 +126,12 @@ surprise and record it in the ticket.
    Homebrew casks stay installed through all of this; remove them by hand
    (`brew uninstall --cask <name>`) if wanted.
 
-   *(unverified: the Determinate install, `sudo nix run` on a user-owned repo,
-   the closure build, and the /etc conflicts below.)* If the switch fails on
-   git's `safe.directory` check for the user-owned repo, one possible
-   workaround is to re-run the switch with a `path:` flake ref, for example
-   `sudo darwin-rebuild switch --flake "path:$PWD/nix#macos" ...` (or the
-   `sudo nix run` form with `path:`); unverified. Do not use
-   `git config --global` for this: macOS `sudo` keeps HOME, so root would write
-   to the chezmoi-managed `~/.gitconfig`, and `sys-update` then refuses to run
-   over a hand-edited managed file.
+   The Determinate install, native closure build and root switch from a
+   user-owned checkout still need a live test. If the switch reports Git
+   ownership errors or unexpected files under `/etc`, stop and preserve the
+   original files before recording the failure in [T-0046](../../work/active/T-0046-macos-first-run-readiness/ticket.md).
+   Keep the normal `./nix` flake reference. A `path:` reference can copy ignored
+   files to the store. Avoid changing the managed Git configuration through sudo.
 
 5. **AC14: a switch with a selection override (LIVE).** Use the recipe in
    `docs/work/archive/2026/T-0042-install-selection/evidence/t6-t8-results.md`
@@ -161,22 +158,17 @@ surprise and record it in the ticket.
    (The macOS GUI sample reports only `[TODO]`, never a failure
    (`ops/readiness.sh:32`).) Rollback: none.
 
-8. **sys-update, report mode.** Run `/bin/bash ops/update-all.sh`; it changes
-   nothing. Do not type `sys-update` for this: the wrapper always adds
-   `--apply`. Use `/bin/bash` explicitly because after activation plain `bash`
-   is likely bash 5.3 (`environment.systemPackages` has bash-interactive, and
-   `/run/current-system/sw/bin` comes ahead of `/bin`; evaluated, unverified),
-   which would hide a bash 3.2 failure. Under bash 3.2 it can fail on
-   `mapfile` (see "Known gaps"); that is a finding until fix 4 of the ticket
-   lands.
+8. **sys-update, report mode.** Run `/bin/bash ops/update-all.sh` to exercise
+   the preview with the macOS system Bash. The `sys-update` wrapper adds
+   `--apply` on macOS, so use the script for this check. Bash from Nix can
+   mask compatibility problems and does not replace the native check.
 
-9. **`sys-update --apply` (LIVE).** Only after fix 1 of the ticket. Expect "no
-   runtime verification gate for macos". Rollback: `sys-update rollback`
-   (`do_rollback`, `ops/update-all.sh:473-545`) restores files and prints
-   `sudo <previous system>/activate` to run by hand; or
-   `sudo darwin-rebuild --rollback`, which works here because an older
-   generation now exists. The script does not roll darwin back automatically
-   (`ops/update-all.sh:539-545`).
+9. **`sys-update --apply` (LIVE).** Use the supervised acceptance procedure in
+   T-0046. The updater checks sudo before activation and uses it for the
+   switch. There is no macOS runtime verification gate. `sys-update rollback`
+   restores eligible recorded pins and prints the previous system activation command
+   when a usable rollback target exists. Review the
+   [rollback limits](../../reference/glossary.md#which-undo-do-i-need).
 
 10. **Rollback drill (LIVE).** `sudo darwin-rebuild --rollback`, then switch
     forward with
@@ -194,22 +186,22 @@ surprise and record it in the ticket.
 
 ## 3. Manual approvals
 
-Expect to click through these; none can be scripted. *(All unverified.)*
+These first-login checks have yet to run on a physical Mac. Apply only the
+approvals relevant to the tools you installed.
 
-- Gatekeeper / quarantine prompts the first time each cask app launches.
-- Karabiner-Elements: approve the driver extension and Input Monitoring
-  (only when `macInput` is on).
-- A probable confirmation dialog when `duti` changes the default browser
-  (`nix/modules/home/scripts/set-default-browser-macos.sh`). That declining
-  it fails the Home Manager activation is an inference *(unverified)*: the
-  script exits 1 when `duti` fails or when public.html is not handled by Brave
-  (lines 9-18), and the dialog most likely guards http and https.
-- The 1Password desktop app, if you want biometric unlock. Only
-  `1password-cli` is declared.
-- Possibly "Unexpected files in /etc" on the first activation, if the stock
-  `/etc/bashrc`, `/etc/zshrc`, `/etc/zshenv` or `/etc/zprofile` do not match
-  the hashes nix-darwin knows. The fix is to rename each to
-  `*.before-nix-darwin` and re-run.
+- Open the cask apps you use and review any Gatekeeper prompt. With `macInput`
+  enabled, check Karabiner-Elements and approve the driver and Input Monitoring
+  if prompted. Try the shortcuts before relying on them.
+- Confirm that Brave opens a local HTML file and Preview opens a PDF. The
+  default-app activation fails if `duti` fails or either file handler is
+  incorrect. Record any browser approval dialog in
+  [the first-run ticket](../../work/active/T-0046-macos-first-run-readiness/ticket.md).
+- Review your Git identity and sign in to the services you use. If you want
+  1Password biometric unlock, install its desktop app separately. The setup
+  declares the CLI.
+- Run `sys-readiness`. At the next login, check that any required LaunchAgent
+  starts. Verify access to an independent backup and its recovery credentials
+  before relying on this Mac.
 
 ## 4. What differs from Linux and WSL2
 
@@ -234,31 +226,26 @@ with `nix.enable = false` and flakes. Keeping 5 is fine.
 
 Fixes are specified in the ticket. Numbers match its fix tasks.
 
-1. **BLOCKER, `sys-update --apply` fails at the switch.** Recent nix-darwin
-   refuses `darwin-rebuild switch|check` unless run as root. `ops/update-all.sh:1218`
-   and `mise.toml:115` and `mise.toml:186` run it without `sudo`. `install.sh`
-   uses `sudo`. The failure comes after `chezmoi apply`, with
-   no automatic darwin rollback.
+1. **Activation privileges.** `ops/update-all.sh` checks sudo and invokes
+   `sudo darwin-rebuild switch`. The `sync:apply` task still invokes
+   `darwin-rebuild switch` without sudo after applying dotfiles. Keep that
+   path out of the first-run procedure pending a fix and verification.
 2. **BLOCKER, Homebrew absent is not detected.** See Prerequisites. The
    default-browser script then exits 1 if Brave is missing.
 3. **AeroSpace tap now declared.** The Homebrew manifest uses
    `nikitabobko/tap/aerospace`; verify installation on the first real switch.
-4. **`ops/update-all.sh` is not bash 3.2 safe.** `mapfile` at lines 720, 770,
-   824, 1006, 1021, 1165 and 1167, with no version guard. The ones at about
-   1165 and 1167 sit in the `!= macos` branch and are never reached on
-   darwin. After activation plain `bash` is likely 5.3 (evaluated,
-   unverified), so only `/bin/bash` shows the 3.2 behaviour.
+4. **Bash 3.2 on a Mac remains unverified.** The old `mapfile` calls are gone
+   from `ops/update-all.sh`. Use the system Bash in step 8 to check the full
+   path on macOS.
 5. **Default browser step is fatal on failure.** The script exits 1 on a
    `duti` failure or if the HTML or PDF handler does not match; that a declined dialog aborts
    the activation is an inference *(unverified)*.
-6. **LaunchAgents.** The litellm plist runs
-   `~/.config/litellm-copilot/scripts/start.sh`, which no repo source
-   provides (with `KeepAlive`). The codebase-memory plist runs
-   `~/.local/bin/codebase-memory-mcp`, which nothing places there (Home
-   Manager installs it on darwin, `nix/modules/home/dev.nix:82`, so the plist
-   can point at the Home Manager profile path). Nothing
-   loads the agents before the next login, and their log directories are not
-   created.
+6. **LaunchAgents.** The LiteLLM plist expects a local start script outside
+   the repository. The Codebase Memory MCP plist resolves the executable
+   during chezmoi rendering and falls back to `~/.local/bin` if it cannot
+   find it. Verify the resolved executable, log directories and service
+   status after login. The project has not verified this activation on a
+   physical Mac.
 7. T-0038 (Colima darwin-only) can wait until after a first successful run.
 
 Other gaps: the header of `nix/modules/home/gui.nix` says only linux-desktop

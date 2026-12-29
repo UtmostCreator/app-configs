@@ -16,7 +16,7 @@ Every way this repo finds bugs, what each one catches, and where it runs. The
 bug types are the twelve found on 2026-11-14 (about 40 fixes in 70 commits);
 the table at the end maps each type to the checks that now guard it.
 
-Run it all: `mise run audit` (CI gate, restsift, live machine). The parts:
+Run the CI, RestSift and live checks with `mise run audit`. The parts:
 `bash ops/audit.sh --ci`, `mise run audit:deep`,
 `mise run audit:live`. Findings use PASS, WARN or FAIL. The live report
 shows failures and warnings first and keeps the supporting paths and
@@ -42,23 +42,23 @@ passes and warnings exits 0.
 
 ## What a passed check proves
 
-Each level shows something the one before it cannot. Name the highest level you
-reached, and what is still open.
+Record the revision, command, host or fixture, and observed result. Name the
+limits that matter to the claim, including any skipped or blocked check.
 
-| Level | Proves | Does not prove | Run |
-|---|---|---|---|
-| 0 Static | The files are well formed and refer to things that exist | That anything works | `mise run lint:shell`, contract tests |
-| 1 Behaviour | A script reacts correctly to the answers its stubs give | That the real tool answers like that | `mise run test:bash` |
-| 2 Evaluation | Nix accepts the options for each platform | That it builds | `nix flake check ./nix --all-systems --no-build`. `mise run nix:check` covers only this platform |
-| 3 Build | The exact package set can be made | That it starts | The host build command in the [project rules](../../.claude/rules/project.md#validate-first). `mise run ci` builds only `linux-cli`, `wsl` and `wsl-nixos`, and only on Linux |
-| 4 Virtual machine | The Niri system and the login screen pilot start, and the memory limits work | That it works with this hardware, or on GNOME, macOS or WSL | `bash ops/ci.sh --level integration`, on x86_64 Linux |
-| 5 Real computer | It works here, after a restart | That it works on another platform | By hand; record it in the ticket |
+| Level | What a pass establishes | What still needs evidence | Where it runs |
+| --- | --- | --- | --- |
+| Static | Syntax, lint rules and checked document contracts | Runtime results and whether prose matches behaviour | Fast CI and local checks |
+| Isolated behaviour | The tested command paths handle supplied inputs and simulated failures | Real services and system effects outside the test box | Fast Linux CI runs the Bash suite, including Python and OpenCode tests through it. Windows CI tests PowerShell scripts with stubbed native calls and some real Git Bash and Git processes |
+| Nix evaluation | The selected configuration and assertions evaluate | Build, activation and boot | Fast CI evaluates all systems with `nix flake check ./nix --all-systems --no-build`. Home profile checks are derived from the profile definitions. Additional checks name particular configurations, such as `niri-config` for `linux-niri` |
+| Build | The named output can be realised with the pinned inputs | Activation and boot on the target | Fast Linux CI builds the `linux-cli` and `wsl-nixos` Home Manager activation packages and native flake checks. Evaluation sentinel builds do not realise the full host. Build other affected targets using the [project rules](../../.claude/rules/project.md#validate-first) |
+| VM integration | The tested system or operation works in its virtual environment | Physical hardware, real accounts and host-specific recovery | The [manual Nix workflow](../../.github/workflows/nix-verification.yml) runs the GDM pilot, Niri session and workload isolation checks on x86_64 Linux. `mise run test:guests` separately exercises install, update, interruption, recovery, cleanup and Kopia with test data. Fast CI does not run either set |
+| Physical acceptance | Tested boot, devices and daily workflows work on the recorded machine | Other machines and untested services or workflows | Run on the target hardware. Where applicable, use the real external service or account and record only the outcome. [Real-computer acceptance](../work/active/T-0097-real-computer-acceptance/ticket.md) |
+| Recovery rehearsal | The chosen backup or generation restores the checked data or system | Other failure scenarios, untested data and recovery prerequisites | Use a representative restore target. For independent Kopia recovery, open a separate copy, recover with the original disk unavailable, and compare the restored data. [Recovery acceptance](../work/active/T-0080-backup-and-restore-proof/ticket.md) |
 
-Use the lowest level that can show the fault: it is the fastest and says most
-clearly what broke. Go higher when the risk sits between the parts. A backup is
-proven only when files come back from it and match the originals.
-[ADR-0066](../architecture/decisions/0066-immutable-nix-verification.md) says
-which levels a release needs.
+A new Home Manager profile can inherit evaluation coverage without entering the
+fast build list or any VM test. A physical or service-dependent check needs its
+own result. [ADR-0066](../architecture/decisions/0066-immutable-nix-verification.md)
+defines the required release checks.
 
 This table and the test rules use ideas from Winters, Manshreck and Wright,
 [*Software Engineering at Google*](https://abseil.io/resources/swe-book/html/toc.html),
@@ -85,7 +85,7 @@ Where: **CI** = `mise run ci` / `ci:local` and GitHub CI on every push to
 | CI-identical clean environment (`ops/ci-local.sh`) and GitHub CI (`.github/workflows/ci.yml`) | Tests that silently use `~/.nix-profile`, `/run/current-system`, your HOME or login shell | 3, 5, 12 | CI |
 | Doc contracts (`tests/bash/doc-contracts.bats`) | Docs or workflows naming a `mise run` task that does not exist; private data files not gitignored | 7 | CI |
 | `arg-contract.bats` | Every script reachable from mise, `~/.local/bin`, fish functions and zsh aliases: `--help` exits 0 with usage, an unknown flag exits non-zero, neither calls a mutating tool (sandbox of recording stubs) | 2 | CI |
-| `path-contract.bats` | A repo path named by shell, nix, `mise.toml` or markdown that does not exist | 7 | CI |
+| `path-contract.bats` | Missing repository paths and Markdown anchors, and maintained pages unreachable from an entry point | 7 | CI |
 | `managed-writers.bats` | A script writing to a chezmoi-managed path without a `chezmoi_managed` check; Home Manager `xdg.configFile` / `home.file` on a chezmoi path | 4 | CI |
 | `single-owner.bats` | `home-manager switch` outside `ops/lib/hm-switch.sh`; WSL1, username and bats guards copied out of `ops/lib/preflight.sh`; an apply mode without the bats guard; fish and zsh `ws-*` twins running different scripts | 10 | CI |
 | `stable-order.bats` | The history report changing with Python's hash seed | 11 | CI |

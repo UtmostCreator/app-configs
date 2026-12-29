@@ -22,13 +22,13 @@ What does this word mean in this repository? Each entry gives a short meaning an
 
 | What broke | Use | What it changes | What it does not change |
 | --- | --- | --- | --- |
-| Your programs or user services after `sys-update`, on a standalone Home Manager host | `sys-update rollback` | Switches your user profile back **now**, and restores `flake.lock` unless it was edited since | The operating system. Dotfiles: it prints the snapshot path and you copy them back |
+| Your programs or user services after `sys-update`, on a standalone Home Manager host | `sys-update rollback` | Reactivates the recorded previous user generation if available and restores eligible recorded pins | The operating system and your dotfiles. It prints the dotfile snapshot path for manual recovery |
 | The system on the Niri laptop | `sys-update rollback <number>` | Selects that whole system for the **next boot only** | The running session, until you reboot. The permanent default |
 | The system on the Niri laptop, and it does not start | Hold **Space** at startup and choose an earlier entry with the same graphics variant | Which system starts this time | Your files |
 | The system on the GNOME desktop | `sudo nixos-rebuild switch --rollback` | Switches to the previous system **now** | Your Home Manager profile, which is separate there |
-| macOS after `sys-update` | `sys-update rollback`, then the `sudo …/activate` command it prints | The first restores files; the second switches the system | Nothing switches the system automatically |
+| macOS after `sys-update` | `sys-update rollback`, then the `sudo …/activate` command it prints if the previous system is available | Rollback restores eligible recorded pins. The activation command switches the system | Dotfiles require a separate restore |
 | A file in your home, on the Btrfs Niri profile | A Snapper snapshot | The file you copy back | Anything, if the disk itself is lost: snapshots are on the same disk |
-| A lost or broken disk | A Kopia backup on separate storage | Your data | Not proven here yet: the backup location and a real restore are still open |
+| A lost or broken disk | A Kopia backup on separate storage | The data included in the backup | [Full independent recovery is still open](../work/active/T-0080-backup-and-restore-proof/ticket.md) |
 
 Details: [undo an update](../getting-started/install.md#undo-an-update) · [system rebuild](../platforms/nixos/rebuild.md) · [Niri laptop](../platforms/nixos/niri-first-boot-handoff.md#adopt-this-profile-on-an-existing-niri-installation) · [recover one file](../platforms/nixos/niri-install.md#recover-one-file-from-a-local-home-snapshot) · [backup decision](../architecture/decisions/0033-communication-sync-notes-and-backup.md)
 
@@ -54,7 +54,7 @@ Deleting store paths that nothing refers to any more. Deleting old generations f
 
 ### GC root
 
-A link that tells Nix "keep this". While it exists, garbage collection leaves that closure alone. On standalone Home Manager hosts, `sys-update` creates one for the version it replaces, and on macOS for the system. No NixOS system version is protected this way yet ([ADR-0063](../architecture/decisions/0063-nixos-recovery-retention.md#state)). [Undo an update](../getting-started/install.md#undo-an-update)
+A link that tells Nix to keep a closure. `sys-update` creates one for the previous Home Manager generation or macOS system. The [Niri recovery procedure](../platforms/nixos/niri-install.md#5-prove-recovery-before-selecting-a-shell) also shows how to protect a boot-tested closure and retain its boot entry.
 
 ### Substituter
 

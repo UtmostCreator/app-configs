@@ -47,10 +47,14 @@ bash ops/install-git-hooks.sh --check
 | --- | --- | --- |
 | A terminal program | `nix/modules/home/cli.nix`, or `dev.nix` for developer tools | [Choosing tools](../../../.claude/rules/tools.md) and its [safety questions](../../../.claude/rules/intake.md#new-tool) |
 | A desktop app | Linux: `nix/modules/home/gui.nix`. macOS: `nix/modules/darwin/homebrew.nix`. Niri laptop: `nix/hosts/linux-niri/workflow-apps.nix` | The same, and the [app catalogue](../../reference/app-catalog.md), which needs a row |
-| A setting in your home folder | `home/`. Never the live file: the next apply can overwrite it | [Managed home files](../../../.claude/rules/home.md) |
-| A NixOS system setting | `ops/system-setup.sh`. Niri laptop: `nix/hosts/linux-niri/` | [System layer](../../architecture/tool-ownership.md#nixos-system-layer) |
+| One computer’s NixOS hardware or services | Niri: [host configuration](../../../nix/hosts/linux-niri). Standalone NixOS: [system setup](../../../ops/system-setup.sh) and the [shared NixOS modules](../../../nix/modules/nixos) it uses | [System layer](../../architecture/tool-ownership.md#nixos-system-layer) |
+| macOS system settings | [Darwin defaults](../../../nix/modules/darwin/system-defaults.nix) or the [macOS host](../../../nix/hosts/macos/darwin.nix) | [macOS setup](../../platforms/macos/setup.md) |
+| An application’s managed file in your home folder | [chezmoi source](../../../home). The next apply can overwrite changes to the live file | [Managed home files](../../../.claude/rules/home.md) |
+| Default optional tools for a profile | [Profile files](../../../nix/profiles). To change this computer’s selection, use the installer instead | [Systems and profiles](../../reference/profiles.md) |
+| Language versions for one project | That project’s mise configuration. This repository’s [mise configuration](../../../mise.toml) owns its own tasks | [Tool ownership](../../architecture/tool-ownership.md) |
 | A command | A script in `ops/` with a short task in `mise.toml`, and a row in [maintenance commands](../../reference/commands.md) | [Commands](../../../.claude/rules/commands.md) |
 | What a command prints | The script | [Output](../../../.claude/rules/output.md): agree on the text before you build it |
+| An automated check | [Test suites](../../../tests) or the [flake’s Nix checks](../../../nix/flake.nix) | [What each check proves](../../reference/bug-detection.md#what-a-passed-check-proves) |
 | A page | The page that owns the fact | [Documentation](../../../.claude/rules/documentation.md) |
 | Why something was chosen | A [decision record](../../architecture/decisions/index.md) | [Decision records](../../../.claude/rules/adr.md) |
 
@@ -97,10 +101,54 @@ git commit -m "fix(update): keep the old version when the build fails"
 
 The form is `type(part): what changed`. The hook lists the allowed types when it
 refuses one. If it refuses a file that is only partly staged, follow
-[partial commits](../../getting-started/install.md#partial-commits-and-the-git-hooks).
+[Git hooks and partial commits](#git-hooks-and-partial-commits).
 
 Before a push, run `mise run ci:local` on Linux. It runs the same Linux checks as
 GitHub. Then look at the result on GitHub: the Windows tests run only there.
+
+### Git hooks and partial commits
+
+Check the tracked hook installation with `bash ops/install-git-hooks.sh --check`.
+Install or refresh it from the main worktree with `bash ops/install-git-hooks.sh`.
+It copies the hooks from committed `HEAD` and shares the installed hooks across
+worktrees. Commit through Git so the hooks run. The hooks reject local overrides
+and files with both staged and unstaged edits so Lefthook cannot stash them.
+If a moved clone points to another clone's hook directory, inspect that local
+setting before replacing it. See [push scanning](../../../SECURITY.md).
+
+Prefer committing complete paths. If you must split your own changes in one
+file, ensure nobody else is editing it. Run each step separately from the
+repository root. Stop at any failure and keep the saved patch private.
+
+1. Set `path` to the repo-relative file. Save the unstaged patch and check that
+   it applies to the staged version. Continue only if the whole block succeeds.
+
+   ```bash
+   path='REPLACE_WITH_REPO_RELATIVE_PATH'
+   saved=$(mktemp -d) && patch="$saved/unstaged.patch" &&
+     git diff --binary -- "$path" > "$patch" && test -s "$patch" &&
+     git apply --cached --check -- "$patch"
+   ```
+
+2. Check that the worktree edits still match the saved patch, then use the
+   staged file as the working copy for the commit.
+
+   ```bash
+   test -n "$patch" && test -s "$patch" &&
+     git diff --binary -- "$path" > "$saved/current.patch" &&
+     cmp "$saved/current.patch" "$patch" &&
+     git apply --cached --check -- "$patch" && git restore --worktree -- "$path"
+   ```
+
+3. Check `git diff --cached` and make the intended commit. Whether Git accepts
+   or rejects it, check and restore your unstaged edits before doing more work.
+
+   ```bash
+   git apply --check -- "$patch" && git apply -- "$patch"
+   ```
+
+   If restoring fails, keep the patch and inspect the working file. Keep the
+   copy until `git diff -- "$path"` confirms your edits are back.
 
 ## 6. Apply it
 

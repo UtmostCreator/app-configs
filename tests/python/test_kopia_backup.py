@@ -583,5 +583,8 @@ def test_lossy_names_stop_before_capture(box: Box, names: tuple[bytes, ...]) -> 
         (box.home / "repo" / os.fsdecode(name)).write_text("x")
     code, output = box.run()
     assert code == 2 and "Cannot preserve this filename in Kopia" in output, output
-    assert any(repr(name)[2:-1] in output for name in names)
+    (log,) = box.exports.parent.glob("errors-*/errors.log")
+    for name in names:
+        escaped = repr(os.fsencode(box.home / "repo") + b"/" + name)
+        assert escaped in output and escaped in log.read_text()
     assert not box.snapshots() and not box.exports.exists()

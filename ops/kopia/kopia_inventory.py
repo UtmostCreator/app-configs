@@ -74,12 +74,13 @@ def source_entries(
 
 
 def selected_entries(
-    top: str, errors: list[OSError], plan: Plan | None, *, preflight: bool = False
+    top: str, errors: list[OSError], plan: Plan | None, *, invalid_names: list[str] | None = None
 ) -> Iterator[tuple[str, os.stat_result]]:
+    """Preflight collects all invalid names. During capture a new one stops the run immediately."""
     rules = Rules(plan.raw, [top]) if plan else None
     for path, info in source_entries(top, errors, rules):
         # An ignored policy file can still change what Kopia saves.
-        if preflight and plan and rules and path != top and path.endswith("/.kopiaignore"):
+        if invalid_names is not None and plan and rules and path != top and path.endswith("/.kopiaignore"):
             check_nested_rules(plan.raw, rules, Path(path))
         if not stat.S_ISDIR(info.st_mode):
             if rules and path != top and rules.excluded(path, is_directory=False):
@@ -87,7 +88,12 @@ def selected_entries(
             if not (stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)):
                 continue
         if NOT_UTF8.search(path):
-            stop(f"Cannot preserve this filename in Kopia: {os.fsencode(path)!r}. Rename it and retry.")
+            message = f"Cannot preserve this filename in Kopia: {os.fsencode(path)!r}. Rename it and retry."
+            if invalid_names is None:
+                stop(message)
+            if path == top or NOT_UTF8.search(os.path.basename(path)):
+                invalid_names.append(message)
+            continue
         yield path, info
 
 

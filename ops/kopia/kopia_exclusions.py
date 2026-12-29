@@ -48,6 +48,7 @@ class Rules:
     def __init__(self, plan: dict[str, Any], roots: list[str]) -> None:
         places = [expand(name) for entry in rows(plan, "exclude") if isinstance(name := entry.get("path"), str)]
         self.exact = {name for name in places if not set(name) & WILD}
+        self.exact_folders: set[str] = set()
         self.places = [literal(name) for name in places if set(name) & WILD]
         # For each top: plain names found at any depth, the same for folders only, and all other patterns.
         self.tops: dict[PurePath, tuple[set[str], set[str], list[tuple[str, bool]]]] = {}
@@ -55,10 +56,15 @@ class Rules:
             source = str(entry.get("source"))
             tops = [PurePath(root) for root in roots] if source == "all sources" else [PurePath(expand(source))]
             for top in tops:
-                names, folder_names, others = self.tops.setdefault(top, (set(), set(), []))
                 for pattern in map(str, cast("list[object]", entry.get("patterns") or [])):
                     # "name/" leaves out folders only, never a file or link of that name.
                     name, folders_only = pattern.strip("/"), pattern.endswith("/")
+                    # Index only literal paths below the source. Leave glob and unusual path syntax to full_match.
+                    canonical = name != "." and str(PurePath(name)) == name
+                    if canonical and anchored(pattern) and not WILD.intersection(name):
+                        (self.exact_folders if folders_only else self.exact).add(str(top / name))
+                        continue
+                    names, folder_names, others = self.tops.setdefault(top, (set(), set(), []))
                     if pattern.startswith("/") or not name or set(name) & {*WILD, "/"}:
                         others.append((name if anchored(pattern) else f"**/{name}", folders_only))
                     else:
@@ -73,8 +79,11 @@ class Rules:
         def folder() -> bool:
             return not os.path.islink(path) and os.path.isdir(path) if is_directory is None else is_directory
 
+        if str(place) in self.exact_folders and folder():
+            return True
         for top, (names, folder_names, others) in self.tops.items():
-            if place == top or not place.is_relative_to(top):
+            # Compare whole components without constructing every parent of every file.
+            if place == top or place.parts[: len(top.parts)] != top.parts:
                 continue
             if place.name in names or (place.name in folder_names and folder()):
                 return True

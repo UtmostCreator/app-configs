@@ -32,6 +32,10 @@ def test_real_kopia_restores_the_plan_and_refuses_stale_exclusions(box: Box) -> 
     source.write_bytes(b"single file")
     (box.home / "a/cache").mkdir()
     (box.home / "a/cache/discard").write_bytes(b"skip")
+    (box.home / "a/build/tmp").mkdir(parents=True)
+    (box.home / "a/build/tmp/discard").write_bytes(b"skip")
+    (box.home / "a/sub/build/tmp").mkdir(parents=True)
+    (box.home / "a/sub/build/tmp/keep").write_bytes(b"nested")
     # Names and links that the listing of a snapshot must give back to the restore check.
     (box.home / "a/ two").write_bytes(b"prefix")
     (box.home / "a" / ODD_NAME).write_bytes(b"odd")
@@ -47,7 +51,7 @@ include:
       - {path: "~/README.md", backup-status: true}
       - {path: "~/a", backup-status: true}
 exclusion_lists:
-  - {source: "~/a", patterns: ["b.db/", "cache/"]}
+  - {source: "~/a", patterns: ["b.db/", "cache/", "/build/tmp/", "/link/"]}
 """
     )
 
@@ -81,7 +85,7 @@ def create_repository(box: Box) -> None:
                 break
         assert setup.returncode == 0
         assert b"Setting policy for" not in output and b"ignore rules" not in output
-        assert b"Planned exclusions: 2 rules" in output
+        assert b"Planned exclusions: 4 rules" in output
         assert b"2 exclusions" not in output and output.count(b"Exclusions are in place.") == 1
     finally:
         os.close(master)
@@ -100,6 +104,9 @@ def check_recovery(box: Box, source: Path) -> None:
     assert (restored / "02-a/ two").read_bytes() == b"prefix"
     assert (restored / "02-a" / ODD_NAME).read_bytes() == b"odd"
     assert not (restored / "02-a/cache").exists()
+    assert not (restored / "02-a/build/tmp").exists()
+    assert (restored / "02-a/sub/build/tmp/keep").read_bytes() == b"nested"
+    assert (restored / "02-a/link").is_symlink()
     assert (restored / "03-exports/backup-plan-used.yaml").read_bytes() == box.plan.read_bytes()
     receipts = box.root / "kopia-captures"
     (receipt,) = receipts.glob("*.json")

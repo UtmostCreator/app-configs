@@ -155,16 +155,25 @@ def unreadable_file(path: str) -> bool:
     return True
 
 
+def stop_invalid_names(messages: list[str]) -> NoReturn:
+    if common.error_log and common.interactive():
+        for message in messages[1:]:
+            common.error_log.write(message, detail=True)
+        stop(messages[0])
+    stop("\n".join(messages))
+
+
 def selected_sizes(plan: Plan, *, check_readable: bool = False) -> dict[str, int]:
     """Logical bytes in the plan. Never assume compression or deduplication savings."""
     sizes: dict[str, int] = {}
     errors: list[OSError] = []
+    invalid_names: list[str] = []
     with scan_progress(len(plan.paths)) as progress:
         for source in plan.paths:
             unreadable = 0
             first = ""
             sizes[source] = 0
-            for name, info in selected_entries(source, errors, plan, preflight=True):
+            for name, info in selected_entries(source, errors, plan, invalid_names=invalid_names):
                 if progress:
                     progress.entries += 1
                 if stat.S_ISREG(info.st_mode):
@@ -178,6 +187,8 @@ def selected_sizes(plan: Plan, *, check_readable: bool = False) -> dict[str, int
                 stop(f"Cannot measure {source}. Check access and retry. {errors[0]}")
             if progress:
                 progress.completed += 1
+    if invalid_names:
+        stop_invalid_names(invalid_names)
     return sizes
 
 

@@ -395,6 +395,43 @@ Excluding files from a backup does not make them safe to delete. To free disk sp
 start with `sys-cleanup --dry-run`, which deletes nothing, and read
 [clearing other caches](../getting-started/install.md#clear-other-caches-by-hand).
 
+## If an NTFS drive does not open on Linux
+
+Windows can open an NTFS drive that Linux refuses to mount. Look for the reason:
+
+```bash
+journalctl -k -b | grep ntfs3
+```
+
+`volume is dirty and "force" flag is not set!` means the file system is marked as not
+cleanly closed. Ejecting the drive in Windows does not always clear the mark.
+
+**Do not format the drive, mount it with `force` or run `ntfsfix`.**
+
+To copy files off without writing to the drive, mount it read-only. Device names
+such as `sda1` change between connections, so read the name first:
+
+```bash
+lsblk -o NAME,SIZE,FSTYPE,LABEL,MODEL,MOUNTPOINTS
+udisksctl mount -b /dev/<partition> -o ro
+```
+
+To repair it, use Windows. Copy anything that has no second copy first. Then, in a
+terminal opened as administrator, with the drive's letter in place of `E:`:
+
+```powershell
+Get-Volume
+fsutil dirty query E:
+chkdsk E:
+chkdsk E: /f
+fsutil dirty query E:
+```
+
+`chkdsk E:` only reports. `chkdsk E: /f` writes repairs to the drive. The last
+command should say that the volume is not dirty. Eject the drive, connect it to
+Linux again and mount it normally. See Microsoft's
+[chkdsk reference](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/chkdsk).
+
 ## Validation status
 
 | What | Status |

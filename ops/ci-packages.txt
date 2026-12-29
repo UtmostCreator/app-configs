@@ -20,12 +20,11 @@ fish
 chezmoi
 jq
 yq-go
-python3
+# Python and pytest share the ci-python environment in nix/flake.nix.
 ripgrep
 shellcheck
 ruff
 basedpyright
-python3Packages.pytest
 parallel
 lnav
 tmux

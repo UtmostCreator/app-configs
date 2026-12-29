@@ -287,6 +287,9 @@
       packages.aarch64-darwin.darwin-rebuild =
         nix-darwin.packages.${vars.profiles.macos.system}.darwin-rebuild;
 
+      packages.x86_64-linux.ci-python = nixpkgs.legacyPackages.x86_64-linux.python3.withPackages (ps: [
+        ps.pytest
+      ]);
       packages.x86_64-linux.chezmoi = (bootstrapPackages "x86_64-linux").chezmoi;
       packages.x86_64-linux.mise = (bootstrapPackages "x86_64-linux").mise;
       packages.x86_64-linux.lefthook = (bootstrapPackages "x86_64-linux").lefthook;

@@ -318,6 +318,11 @@ a temporary copy caused three failures. The Linux desktop, CLI and WSL activatio
 packages built without activation. The Darwin Python derivation evaluated. A native
 macOS build and live WSL audit remain unverified.
 
+The original CI shell supplied pytest and Python separately. BasedPyright
+could not import pytest on the original file or the revised file. CI now uses
+one pinned Python environment with pytest. Running `bash ops/ci-local.sh basedpyright`
+on Linux checked all strict targets with zero errors and warnings.
+
 Native Linux flake checks and all-system evaluation passed. The isolated audit,
 unit-suite and Niri configuration files passed together (20 cases). The full Bats
 rerun reported 2,542 cases including six skips, with no assertion failures. The

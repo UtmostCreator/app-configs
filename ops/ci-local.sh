@@ -25,7 +25,9 @@ if (($# == 0)) || [[ " $* " == *" ops/ci.sh "* ]]; then
 fi
 
 mapfile -t pkgs < <(grep -vE '^\s*(#|$)' ops/ci-packages.txt)
-installables=()
+# BasedPyright asks the interpreter for its import paths. A standalone
+# pytest executable on PATH does not make pytest importable by Python.
+installables=(./nix#ci-python)
 for p in "${pkgs[@]}"; do installables+=("nixpkgs#$p"); done
 
 NIXBIN="$(dirname "$(readlink -f "$(command -v nix)")")"

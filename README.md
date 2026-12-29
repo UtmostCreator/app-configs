@@ -4,7 +4,12 @@
 
 **Personal dotfiles and system configuration for NixOS, other Linux distributions, WSL2 and macOS.**
 
-[![CI status for pushes to main](https://github.com/UtmostCreator/app-configs/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/UtmostCreator/app-configs/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+<p>
+  <a href="https://github.com/UtmostCreator/app-configs/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/UtmostCreator/app-configs?style=for-the-badge&amp;labelColor=363a4f&amp;logoColor=cad3f5&amp;logo=github&amp;label=Stars&amp;color=eed49f"></a>
+  <a href="https://github.com/UtmostCreator/app-configs/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/UtmostCreator/app-configs/main?style=for-the-badge&amp;labelColor=363a4f&amp;logoColor=cad3f5&amp;logo=git&amp;color=a6da95"></a>
+  <a href="https://github.com/UtmostCreator/app-configs/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img alt="CI status for pushes to main" src="https://img.shields.io/github/actions/workflow/status/UtmostCreator/app-configs/ci.yml?branch=main&amp;event=push&amp;style=for-the-badge&amp;labelColor=363a4f&amp;logoColor=cad3f5&amp;logo=githubactions&amp;label=CI"></a>
+  <a href="docs/index.md"><img alt="Read the documentation" src="https://img.shields.io/badge/Docs-Read-c6a0f6?style=for-the-badge&amp;labelColor=363a4f&amp;logoColor=cad3f5&amp;logo=readthedocs"></a>
+</p>
 
 [Installation](#quick-start) · [Platforms and validation](#platforms) ·
 [Maintenance commands](#daily-use) · [Recovery](#safety-and-recovery) ·
@@ -173,3 +178,21 @@ The [platform table](#platforms) records where the setup has run on hardware.
 ## Licence
 
 No licence has been chosen. Ask the owner before reusing or redistributing the repository’s own material.
+
+---
+
+<div align="center">
+
+**Built with**
+
+<p>
+  <a href="https://nixos.org/"><img alt="Nix" src="https://img.shields.io/badge/Nix-5277C3?style=for-the-badge&amp;logo=nixos&amp;logoColor=white"></a>
+  <a href="https://github.com/nix-community/home-manager"><img alt="Home Manager" src="https://img.shields.io/badge/Home_Manager-41439A?style=for-the-badge&amp;logo=nixos&amp;logoColor=white"></a>
+  <a href="https://github.com/nix-darwin/nix-darwin"><img alt="nix-darwin" src="https://img.shields.io/badge/nix--darwin-333333?style=for-the-badge&amp;logo=apple&amp;logoColor=white"></a>
+  <a href="https://www.chezmoi.io/"><img alt="chezmoi" src="https://img.shields.io/badge/chezmoi-2B7A78?style=for-the-badge&amp;logo=gnubash&amp;logoColor=white"></a>
+  <a href="https://mise.jdx.dev/"><img alt="mise" src="https://img.shields.io/badge/mise-8B5CF6?style=for-the-badge&amp;logo=gnometerminal&amp;logoColor=white"></a>
+</p>
+
+<a href="#app-configs">Back to top</a>
+
+</div>

@@ -293,6 +293,7 @@ History stays as it is. Read this instead:
 
 ## Left for later, does not hold up a release
 
+- [ ] C58 follow-up, 2026-12-29. Retire the old **user** updater on the affected host. Commit `2aeec52b` removed the Home Manager definitions, but `codebase-memory-mcp-update.timer` is still enabled and active and its linked service exited 1. At the next approved switch, check who owns both links and remove the obsolete pair through that owner. Keep the UI and health timer. Verify the updater is no longer scheduled and no longer appears in `systemctl --user --failed` or `sys-audit --live`. Investigate other failures separately.
 - `validate-config.sh --eval` reads a setting that fails with `throw` as "off", so it can miss a program that is broken in this way. A setting that does not exist does stop it. Tried with `nix eval` on 2026-12-26. CI does not run `--eval` yet, so no result so far depended on it. Repair it when the rules move into Nix: first plant a fault for each rule.
 - From the last ownership review, 2026-12-26. Nothing is lost today in any of these:
   - A folder that the repository deletes goes away with your files in it when you name it with `--replace`, and no copy is kept. The repository deletes no folder now. **Repair this before the first `.chezmoiremove`, `exact_` or `remove_` source.**

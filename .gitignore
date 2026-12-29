@@ -22,6 +22,8 @@ Thumbs.db
 .restsift/
 .repomix-context/
 graphify-out/
+/tmp/combined_output.md
+/tmp/keyword-density-report.md
 
 # Dependency and build noise
 node_modules/

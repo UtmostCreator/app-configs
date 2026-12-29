@@ -88,6 +88,16 @@ run = "bash ops/ci-local.sh"
 
 # ─── Backup and recovery ──────────────────────────────────────────────────
 
+[tasks."backup:setup"]
+description = "Choose a USB drive and create or connect to a Kopia repository after confirmation"
+raw = true
+run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' setup"
+
+[tasks."backup:check"]
+description = "Check the backup plan, repository and free space without taking snapshots"
+raw = true
+run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' check"
+
 [tasks."backup:list"]
 description = "Show sources selected by the private backup plan"
 dir = "{{cwd}}" # a folder given by name means a folder where you are
@@ -95,19 +105,20 @@ raw = true         # the password and sudo prompts need the terminal
 run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' list"
 
 [tasks."backup:run"]
+quiet = true
 description = "Create a backup from the private plan (requires backup disk and configuration)"
 dir = "{{cwd}}" # a folder given by name means a folder where you are
 raw = true         # the password and sudo prompts need the terminal
 run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' run"
 
 [tasks."backup:verify"]
-description = "Read back all backed-up file contents and verify that the latest run is complete"
+description = "Read back all backed-up file contents and verify that the selected run is complete"
 dir = "{{cwd}}" # a folder given by name means a folder where you are
 raw = true         # the password and sudo prompts need the terminal
 run = "python3 -I '{{config_root}}/ops/kopia/kopia-backup.py' verify"
 
 [tasks."backup:restore-test"]
-# Checks file counts, sizes and SQLite integrity. --allow-incomplete is only
+# Checks file counts and sizes. --allow-incomplete is only
 # for partial recovery. Application recovery is not tested.
 description = "Test recovery of the latest backup into a new or empty folder: mise run backup:restore-test FOLDER"
 dir = "{{cwd}}" # a folder given by name means a folder where you are

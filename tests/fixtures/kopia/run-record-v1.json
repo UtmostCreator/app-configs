@@ -1,0 +1,29 @@
+{
+ "run": "20261228T100000.000000Z",
+ "plan_sha256": "d93a651399fbab653c3a77ad2fcc4421267203d469d1164a0f25590134a285cb",
+ "host": "example-host",
+ "finished": "2026-12-28T10:00:00+00:00",
+ "status": "complete",
+ "left_out": [],
+ "sources": [
+  "/home/example/documents",
+  "/home/example/.local/state/kopia-backup/exports"
+ ],
+ "system_sources": [],
+ "snapshots": [
+  {
+   "path": "/home/example/documents",
+   "id": "i0",
+   "obj": "o0",
+   "files": 2,
+   "bytes": 8
+  },
+  {
+   "path": "/home/example/.local/state/kopia-backup/exports",
+   "id": "i1",
+   "obj": "o1",
+   "files": 1,
+   "bytes": 5
+  }
+ ]
+}

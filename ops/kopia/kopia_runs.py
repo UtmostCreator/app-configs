@@ -6,22 +6,21 @@ the record survives the loss of this computer.
 
 import contextlib
 import getpass
+import hashlib
 import json
 import os
-import shutil
-import sqlite3
 import stat
-import sys
 import tempfile
 from collections.abc import Generator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple, cast
-from urllib.parse import quote
 
-from kopia_common import STATE, fail, failures, output, output_json, setting, stop, succeeds, walk
-from kopia_receipts import Entry, confirmation_checksum, receipt_folder, validate
-from kopia_safety import sqlite_dirs
+from kopia_common import PINNED, STATE, fail, output, output_json, setting, stop, succeeds, walk
+from kopia_exports import reset_stage
+from kopia_plan import Plan
+from kopia_receipts import Entry, confirmation_checksum, validate
+from kopia_safety import pin_folder
 
 RECORD = STATE / "record"
 
@@ -37,29 +36,40 @@ class Run(NamedTuple):
     missing: list[str]
     ids: tuple[str, ...]
     checksum: str
+    single_files: frozenset[str] = frozenset()  # objects of the sources that are one file
 
 
-def new_run_id() -> str:
-    return datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
+def new_run_id(snapshots: list[dict[str, object]]) -> str:
+    """Keep run IDs increasing across clock corrections, including unfinished runs."""
+    fmt = "%Y%m%dT%H%M%S.%fZ"
+    now = datetime.now(UTC).strftime(fmt)
+    try:
+        tags = (cast("dict[str, str]", item.get("tags") or {}) for item in snapshots)
+        latest = max((tag.get("tag:run", "") for tag in tags), default="")
+        if now > latest:
+            return now
+        return (datetime.strptime(latest, fmt) + timedelta(microseconds=1)).strftime(fmt)
+    except AttributeError, TypeError, ValueError, OverflowError:
+        stop("Could not list the snapshots.")
 
 
-def write_record(
-    run: str, sources: list[str], snapshots: list[dict[str, Any]], failed: int, left_out: list[str], system: list[str]
-) -> Entry:
+def write_record(run: str, sources: list[str], snapshots: list[dict[str, Any]], failed: int, plan: Plan) -> Entry:
     """Return the exact record to bind to the capture receipt."""
-    shutil.rmtree(RECORD, ignore_errors=True)
-    RECORD.mkdir()
-    complete = not failed and len(snapshots) == len(sources)
-    record = {
+    reset_stage(RECORD)
+    complete = not failed and [entry["path"] for entry in snapshots] == sources
+    record: Entry = {
         "run": run,
+        "plan_sha256": hashlib.sha256(plan.content).hexdigest(),
         "host": os.uname().nodename,
         "finished": datetime.now(UTC).isoformat(timespec="seconds"),
-        "status": ("partial" if left_out else "complete") if complete else "incomplete",
-        "left_out": left_out,
+        "status": ("partial" if plan.left_out else "complete") if complete else "incomplete",
+        "left_out": plan.left_out,
         "sources": sources,
-        "system_sources": system,
+        "system_sources": plan.system,
         "snapshots": snapshots,
     }
+    if plan.restore_reminder:
+        record["restore_reminder"] = True
     (RECORD / "run.json").write_text(json.dumps(record, indent=1))
     return record
 
@@ -74,7 +84,7 @@ def connected(repository: str) -> Generator[Kopia]:
         stop(f"Kopia repository not found at {repository}. Check the repository directory.")
     expected = setting("REPO_ID")
     password = os.environ.get("KOPIA_PASSWORD") or getpass.getpass("Kopia repository password: ")
-    with tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR")) as private:
+    with pin_folder(repository), tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR")) as private:
         env = {
             "PATH": os.environ["PATH"],
             "HOME": private,
@@ -83,7 +93,7 @@ def connected(repository: str) -> Generator[Kopia]:
             "KOPIA_CHECK_FOR_UPDATES": "false",
         }
         command = ("kopia", f"--config-file={private}/check.config")
-        connect = ("repository", "connect", "filesystem", f"--path={repository}", "--readonly")
+        connect = ("repository", "connect", "filesystem", f"--path={PINNED}", "--readonly")
         no_cache = ("--no-persist-credentials", "--content-cache-size-mb=0", "--metadata-cache-size-mb=0")
         if not succeeds(*command, *connect, *no_cache, env=env):
             stop(f"Could not connect to the repository at {repository}.")
@@ -92,7 +102,8 @@ def connected(repository: str) -> Generator[Kopia]:
             stop(f"Could not establish the identity of the repository at {repository}.")
         if found != expected:
             stop(f"Wrong Kopia repository in {repository}. Expected: {expected}. Detected: {found}.")
-        yield Kopia(command, env, receipt_folder(Path(repository)))
+        # "..": the receipts beside the folder that is held open, wherever its name now leads.
+        yield Kopia(command, env, PINNED / ".." / "kopia-captures")
 
 
 Tagged = list[tuple[dict[str, str], dict[str, Any]]]
@@ -136,16 +147,16 @@ def load_run(kopia: Kopia, tagged: Tagged, run: str) -> Run | None:
     manifests = [{"id": i["id"], "obj": i["rootEntry"]["obj"]} for i in ordered]
     checksum = ""
     if (
-        len(done) == 1
-        and len(items) == len(ordered)
-        and done[0]["rootEntry"]["obj"] == obj
-        and done[0]["source"]["path"] == metadata["source"]["path"]
-        and [i["id"] for i in manifests[:-2]] == [e["id"] for e in record["snapshots"]]
+        len(items) == len(ordered)
+        and len(done) <= 1
+        and all(i["rootEntry"]["obj"] == obj and i["source"]["path"] == metadata["source"]["path"] for i in done)
+        and [i["id"] for i in stored if i] == [e["id"] for e in record["snapshots"]]
     ):
         checksum = confirmation_checksum(kopia.receipts, record, manifests)
     if record["status"] == "complete" and not checksum:
         record["status"] = "unconfirmed"
-    return Run(record, missing, tuple(i["id"] for i in manifests), checksum)
+    single = frozenset(i["rootEntry"]["obj"] for i in stored if i and i["rootEntry"].get("type") == "f")
+    return Run(record, missing, tuple(i["id"] for i in manifests), checksum, single)
 
 
 def read_run(kopia: Kopia, tagged: Tagged, run: str) -> Run | None:
@@ -155,12 +166,31 @@ def read_run(kopia: Kopia, tagged: Tagged, run: str) -> Run | None:
         stop(f"Run {run} has an invalid or mismatched record")
 
 
+def default_run(tagged: Tagged, runs: list[str], here: str) -> str:
+    """The newest run of this computer. A new computer may take the only other one's."""
+    hosts: dict[str, str] = {}
+    for tags, item in tagged:
+        if "tag:run" in tags:
+            host = str(cast("dict[str, object]", item.get("source") or {}).get("host", ""))
+            host = host.rstrip(".").lower()
+            if hosts.setdefault(tags["tag:run"], host) != host:
+                stop(f"Run {tags['tag:run']} has an invalid or mismatched record")
+    mine = [run for run in runs if hosts[run] == here.rstrip(".").lower()]
+    if mine:
+        return mine[-1]
+    if len(set(hosts.values())) > 1:
+        stop(
+            "This repository holds runs of several computers, none of this one. Use verify --run ID or restore-test --run ID."
+        )
+    return runs[-1]
+
+
 def chosen_run(kopia: Kopia, wanted: str | None = None) -> Run:
     """The wanted run, or the newest one. A newest run that did not finish is never skipped."""
     tagged, runs = tagged_snapshots(kopia)
     if wanted is not None and wanted not in runs:  # an empty ID is not "the newest"
         stop(f"No run {wanted} in this repository. 'runs' lists them.")
-    run = runs[-1] if wanted is None else wanted
+    run = default_run(tagged, runs, os.uname().nodename) if wanted is None else wanted
     found = read_run(kopia, tagged, run)
     if not found:
         stop(f"Run {run} did not finish: it has no run record.")
@@ -202,102 +232,3 @@ def tally(top: str) -> tuple[int, int]:
     if errors:
         fail(f"Could not read the restored files: {errors[0]}.")
     return len(sizes), sum(sizes)
-
-
-def check_databases(top: str) -> int:
-    """How many restored SQLite copies pass their integrity check."""
-    passed = 0
-    errors: list[OSError] = []
-    for path, info in walk(top, errors):
-        if not stat.S_ISREG(info.st_mode):
-            continue
-        with open(path, "rb") as file:
-            if file.read(16) != b"SQLite format 3\0":
-                continue
-        address = f"file:{quote(os.fsencode(path))}?mode=ro&immutable=1"
-        try:
-            with contextlib.closing(sqlite3.connect(address, uri=True)) as database:
-                result = database.execute("PRAGMA integrity_check").fetchall()
-        except sqlite3.Error:
-            result = []
-        if result == [("ok",)]:
-            passed += 1
-        else:
-            fail(f"SQLite integrity check failed after restore: {path}.")
-    if errors:
-        fail(f"Could not check the restored databases: {errors[0]}.")
-    return passed
-
-
-def new_folder(wanted: str, sources: list[str]) -> Path:
-    """A new or empty folder that no backed-up path contains, or lies inside."""
-    if Path(wanted).is_symlink():
-        stop(f"{wanted} is a link. Choose a new folder.")
-    target = Path(wanted).resolve()
-    if target.exists() and (not target.is_dir() or any(target.iterdir())):
-        stop(f"{target} is not empty. Choose a new folder.")
-    for source in [*sources, str(STATE)]:
-        real = Path(source).resolve()  # a backed-up path may itself be a link
-        if target.is_relative_to(real) or real.is_relative_to(target):
-            stop(f"{target} overlaps {source}. Choose a folder outside the backed-up paths.")
-    return target
-
-
-def restore_latest(
-    kopia: Kopia, wanted: str, repository: str, *, allow_incomplete: bool, run: str | None = None
-) -> bool:
-    selected = chosen_run(kopia, run)
-    record, missing = selected.record, selected.missing
-    complete = check_run(record, missing)
-    if not complete and not allow_incomplete:
-        print(
-            "Nothing was restored. To recover what this run does hold, add --allow-incomplete.",
-            file=sys.stderr,
-        )
-        return False
-    protected = [*record["sources"], *record.get("system_sources", []), repository, *sqlite_dirs()]
-    target = new_folder(wanted, [*protected, str(kopia.receipts)])
-    needed = sum(entry["bytes"] for entry in record["snapshots"] if entry["path"] not in missing)
-    free = shutil.disk_usage(next(folder for folder in [target, *target.parents] if folder.exists())).free
-    if needed >= free:
-        stop(f"The restore needs {needed} bytes and {free} are free.")
-    target.mkdir(parents=True, exist_ok=True)
-    databases, matched = 0, 0
-    for number, entry in enumerate(record["snapshots"], 1):
-        if entry["path"] in missing:
-            continue
-        place = str(target / f"{number:02d}-{Path(entry['path']).name}")
-        print(f"Restoring: {entry['path']} -> {place}")
-        keep = ("--no-overwrite-files", "--no-overwrite-directories", "--no-overwrite-symlinks")
-        if not succeeds(*kopia.command, "restore", *keep, entry["obj"], place, env=kopia.env):
-            fail(f"Restore failed: {entry['path']}. Some files may have been restored.")
-            continue
-        files, size = tally(place)
-        if (files, size) != (entry["files"], entry["bytes"]):
-            expected = f"{entry['files']} files, {entry['bytes']} bytes"
-            fail(f"Restored {files} files, {size} bytes of {entry['path']}; the run holds {expected}.")
-            continue
-        matched += 1
-        databases += check_databases(place)
-    # Any FAILED line, such as a damaged database, means the restore did not pass.
-    passed = complete and not failures and matched == len(record["sources"])
-    if passed:
-        print(
-            f"Restore completeness check passed for run {record['run']}: {matched} snapshots, file counts and "
-            f"sizes match; {databases} SQLite copies pass their integrity check.\n"
-            "Kopia authenticates what it reads; contents were not compared with the originals. "
-            "Application recovery not tested."
-        )
-    elif not complete:
-        print(
-            f"Partial recovery only: {matched} of {len(record['sources'])} paths of run {record['run']} were "
-            "restored. This is not a passed restore test.",
-            file=sys.stderr,
-        )
-    else:
-        print(
-            f"Restore incomplete: {matched} of {len(record['sources'])} sources restored and checked. "
-            f"Partial files remain at {target}.",
-            file=sys.stderr,
-        )
-    return passed

@@ -1,79 +1,192 @@
-"""The exports of kopia-backup.py: system files, PostgreSQL, SQLite and the plan."""
+"""The exports of kopia-backup.py: system files, PostgreSQL and the plan."""
 
+import errno
+import io
 import json
 import os
+import select
 import shutil
-import sqlite3
 import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
 import time
-from contextlib import closing
-from pathlib import Path, PurePath
-from typing import cast
+from collections.abc import Callable
+from pathlib import Path
+from typing import BinaryIO, cast
 from urllib.parse import quote
 
+import kopia_common as common
 from kopia_common import (
     EXPORTS,
-    HOME,
-    STATE,
-    Plan,
-    expand,
     fail,
     failures,
     output,
-    rows,
-    save,
-    setting,
     stop,
-    walk,
 )
-from kopia_exclusions import excluded, literal
-from kopia_safety import sqlite_dirs
+from kopia_exclusions import Rules
+from kopia_plan import Plan
+from kopia_safety import check_system_roots, reject_system_link
+from kopia_ui import stage
 
-SQLITE_WAIT = 30  # seconds to wait for a locked database
 PG_USER = '-U "${POSTGRES_USER:-postgres}"'
-LIST_DATABASES = "SELECT json_agg(datname) FROM pg_database WHERE datallowconn AND NOT datistemplate"
+# Only the built-in, closed template0 is outside the logical backup.
+# pg_dump must fail visibly for any other database that refuses connections.
+PG_DATABASES = "FROM pg_database WHERE NOT (oid = 4 AND datname = 'template0' AND datistemplate AND NOT datallowconn)"
+LIST_DATABASES = f"SELECT json_object_agg(datname, oid) {PG_DATABASES}"
 
 
-def tar_exclusions(plan: Plan) -> list[str]:
-    """What the plan leaves out of the system folders, as tar options."""
-    sources = [PurePath(path) for path in plan.system]
-    places: list[str] = []
-    for entry in rows(plan.raw, "exclude"):
-        if not isinstance(name := entry.get("path"), str):
+class Staging:
+    """Limit local writes even when an export grows beyond the preflight estimate."""
+
+    def __init__(self, reserve: int, destination: Callable[[], int] | None = None) -> None:
+        self.reserve = reserve
+        self.destination = destination
+        self.next_check = 0.0
+
+    def poll(self, extra: int | None = None) -> None:
+        # Throttle identity checks, but always check local space before a write.
+        try:
+            if time.monotonic() >= self.next_check:
+                self.next_check = time.monotonic() + 1
+                if self.destination:
+                    self.destination()
+            elif extra is None:
+                return
+            if shutil.disk_usage(EXPORTS).free <= self.reserve + (extra or 0):
+                stop("Backup stopped — local exports reached the safety reserve. Free local disk space and retry.")
+        except OSError as error:
+            stop(f"Operation failed: {error}. Check the drive and permissions before retrying.")
+
+    def stream(self, sink: BinaryIO, command: tuple[str, ...], stdin: BinaryIO | None = None) -> bool:
+        # Keep checking the disk even when a slow export produces no output.
+        with subprocess.Popen(command, stdin=stdin, stdout=subprocess.PIPE) as child:
+            common.active_writer = child
+            try:
+                assert child.stdout is not None
+                while True:
+                    self.poll()
+                    if not select.select([child.stdout], [], [], 0.25)[0]:
+                        continue
+                    chunk = os.read(child.stdout.fileno(), 4 << 20)
+                    if not chunk:
+                        break
+                    self.poll(len(chunk))
+                    sink.write(chunk)
+                while child.poll() is None:
+                    self.poll()
+                    try:
+                        child.wait(timeout=0.25)
+                    except subprocess.TimeoutExpired:
+                        continue
+                return child.returncode == 0
+            finally:
+                common.active_writer = None
+                common.reap(child)
+
+    def save(self, target: Path, *command: str, stdin: BinaryIO | None = None) -> bool:
+        with target.open("wb") as file:
+            return self.stream(file, command, stdin)
+
+    def collect(self, *command: str) -> str | None:
+        buffer = io.BytesIO()
+        return os.fsdecode(buffer.getvalue()) if self.stream(buffer, command) else None
+
+
+type SystemInventory = dict[str, tuple[str, int, str]]
+
+
+def system_inventory(budget: Staging, plan: Plan) -> SystemInventory:
+    check_system_roots(plan.system)
+    # GNU find defaults to physical traversal. NUL separates even names containing newlines.
+    listing = budget.collect("sudo", "find", "-P", *plan.system, "-printf", r"%y\0%p\0%s\0%l\0")
+    if not listing or not listing.endswith("\0"):
+        stop("System-file export failed.")
+    if listing.count("\0") % 4:
+        stop("System-file export failed.")
+    fields = iter(listing[:-1].split("\0"))
+    expected: SystemInventory = {}
+    rules = Rules(plan.raw, plan.system)
+    for kind, path, size, link in zip(fields, fields, fields, fields, strict=True):
+        budget.poll()
+        if kind == "l" and path in plan.system:
+            reject_system_link(Path(path))
+        # A socket, pipe or device holds no data, as in the selected user folders.
+        if kind in ("s", "p", "b", "c") or rules.excluded(path, is_directory=kind == "d"):
             continue
-        unwanted = PurePath(expand(name))
-        if any(p.full_match(literal(str(unwanted))) for source in sources for p in (source, *source.parents)):
-            stop(f"The backup plan both selects and excludes a system path: {name}.")
-        if any(unwanted.is_relative_to(source) for source in sources):
-            places.append(f"--exclude={literal(str(unwanted).lstrip('/'))}")
-    anywhere: list[str] = []
-    for entry in rows(plan.raw, "exclusion_lists"):
-        patterns = [str(pattern).rstrip("/") for pattern in cast("list[object]", entry.get("patterns") or [])]
-        if str(entry.get("source")) == "all sources" and not any("/" in pattern for pattern in patterns):
-            anywhere += [f"--exclude={pattern}" for pattern in patterns]
-            continue
-        top = PurePath(expand(str(entry.get("source"))))
-        if str(entry.get("source")) == "all sources" or any(
-            top.is_relative_to(source) or source.is_relative_to(top) for source in sources
-        ):
-            stop(f"Cannot apply this exclusion list to the system archive: {entry.get('source')}. Use exclude paths.")
-    wild = ["--wildcards", "--no-wildcards-match-slash"]
-    return ["--anchored", *wild, *places, "--no-anchored", *anywhere]
+        if kind not in ("f", "d", "l") or not size.isdecimal():
+            stop("System-file export failed.")
+        expected[path.lstrip("/")] = (kind, int(size) if kind == "f" else 0, link)
+    if any(path.lstrip("/") not in expected for path in plan.system):
+        stop("System-file export failed.")
+    return expected
 
 
-def export_system(plan: Plan) -> None:
-    relative = [path.lstrip("/") for path in plan.system]
-    options = tar_exclusions(plan) if relative else []
+def archive_matches(budget: Staging, target: Path, expected: SystemInventory) -> bool:
+    actual: SystemInventory = {}
+    try:
+        with tarfile.open(target, "r:") as archive:
+            for member in archive:
+                budget.poll()
+                if member.name in actual:
+                    return False
+                if member.islnk():
+                    linked = actual.get(member.linkname)
+                    if not linked or linked[0] != "f":
+                        return False
+                    actual[member.name] = linked
+                elif member.isfile():
+                    actual[member.name] = ("f", member.size, "")
+                elif member.isdir():
+                    actual[member.name] = ("d", 0, "")
+                elif member.issym():
+                    actual[member.name] = ("l", 0, member.linkname)
+                else:
+                    return False
+    except tarfile.TarError:
+        return False
+    return actual == expected
+
+
+def export_system(budget: Staging, plan: Plan) -> None:
+    if not plan.system:
+        return
+    expected = system_inventory(budget, plan)
     target = EXPORTS / "system-config.tar"
-    tar = ("sudo", "tar", "--acls", "--xattrs", "--numeric-owner", "-C", "/", "-cf", "-", *options, "--", *relative)
-    if relative and not save(target, *tar):
-        target.unlink()
-        fail("System-file export failed.")
+    tar = (
+        "sudo",
+        "tar",
+        "--acls",
+        "--xattrs",
+        "--numeric-owner",
+        "-C",
+        "/",
+        "-cf",
+        "-",
+        "--no-recursion",
+        "--null",
+        "-T",
+        "-",
+    )
+    with tempfile.TemporaryFile() as names:
+        for name in expected:
+            budget.poll()
+            names.write(os.fsencode(name) + b"\0")
+        names.seek(0)
+        check_system_roots(plan.system)
+        if (
+            not budget.save(target, *tar, stdin=names)
+            or not archive_matches(budget, target, expected)
+            or system_inventory(budget, plan) != expected
+        ):
+            target.unlink()
+            stop("System-file export failed.")
 
 
-def volume_container(volume: str) -> str | None:
-    """The one running container that uses this volume. Says why when there is not exactly one."""
-    found = output("docker", "ps", "--filter", f"volume={volume}", "--format", "{{.Names}}")
+def volume_container(volume: str, budget: Staging | None = None) -> str | None:
+    read = budget.collect if budget else output
+    found = read("docker", "ps", "--filter", f"volume={volume}", "--format", "{{.Names}}")
     names = (found or "").split()
     if found is None:
         fail(f"Could not ask Docker about PostgreSQL volume {volume}.")
@@ -86,31 +199,32 @@ def volume_container(volume: str) -> str | None:
     return None
 
 
-def database_names(listed: str | None) -> list[str]:
-    """The names in psql's JSON answer, or none when it is not a list of names."""
+def database_oids(listed: str | None) -> dict[str, object]:
+    """Name to OID from psql's JSON answer, or nothing when it is not such a list."""
     try:
-        names: object = json.loads(listed or "null")
+        found: object = json.loads(listed or "null")
     except ValueError:
-        return []
-    if not isinstance(names, list):
-        return []
-    found = cast("list[object]", names)
-    return [str(name) for name in found] if all(isinstance(name, str) and name for name in found) else []
+        return {}
+    if not isinstance(found, dict):
+        return {}
+    oids = cast("dict[str, object]", found)
+    return oids if all(oids) else {}
 
 
-def export_volume(volume: str) -> None:
+def export_volume(budget: Staging, volume: str) -> None:
     """Every database of the one container that uses this volume, or nothing."""
-    container = volume_container(volume)
+    container = volume_container(volume, budget)
     if container is None:
         return
     shell = ("docker", "exec", container, "sh", "-c")
-    databases = database_names(output(*shell, f'psql {PG_USER} -d postgres -Atc "{LIST_DATABASES}"'))
+    listing = f'psql {PG_USER} -d postgres -Atc "{LIST_DATABASES}"'
+    databases = database_oids(budget.collect(*shell, listing))
     if not databases:
         return fail(f"PostgreSQL returned no valid database names. No database dumps were created for {volume}.")
     folder = EXPORTS / "postgres" / volume
     folder.mkdir(parents=True, exist_ok=True)
     before, written = len(failures), [folder / "roles.sql"]
-    if not save(written[0], *shell, f"pg_dumpall --globals-only {PG_USER}"):
+    if not budget.save(written[0], *shell, f"pg_dumpall --globals-only {PG_USER}"):
         fail(f"PostgreSQL roles and global objects export failed: {volume}.")
     for database in databases:
         if "/" in database:
@@ -120,80 +234,85 @@ def export_volume(volume: str) -> None:
         # -Z0: uncompressed, so Kopia can store repeated data once.
         # A bare name can be read as a pg_dump option or a libpq connection string.
         address = "postgresql:///" + quote(database, safe="")
-        if not save(written[-1], *shell, f'pg_dump -Fc -Z0 {PG_USER} "$1"', "sh", address):
+        if not budget.save(written[-1], *shell, f'pg_dump -Fc -Z0 {PG_USER} "$1"', "sh", address):
             fail(f"PostgreSQL export failed: {volume}/{database}.")
+    # A database created, dropped or replaced meanwhile would be missing from the dumps.
+    if database_oids(budget.collect(*shell, listing)) != databases:
+        fail(f"PostgreSQL database list could not be confirmed after the dumps: {volume}.")
     if len(failures) > before:
         for file in written:
             file.unlink()
 
 
-def copy_sqlite(source: str, target: Path) -> None:
-    """A clean copy of a database in use. Read-only: a normal connection can write to the source."""
-    before = os.stat(source)
-    deadline = time.monotonic() + SQLITE_WAIT
-
-    def give_up(status: int, _remaining: int, _total: int) -> None:
-        if status in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED) and time.monotonic() > deadline:
-            raise TimeoutError("the database stayed locked")
-
-    address = f"file:{quote(os.fsencode(source))}?mode=ro"
-    with open(source, "rb") as file:
-        uses_log = file.read(20)[18:20] == b"\2\2"
-    immutable = uses_log and not os.path.exists(f"{source}-wal")
-    if immutable:
-        # Nobody has it open: without this, SQLite leaves two new files beside it. It also
-        # turns off locking, so any sign of a writer during the copy fails the export.
-        address += "&immutable=1"
-    with closing(sqlite3.connect(address, uri=True)) as old, closing(sqlite3.connect(target)) as new:
-        old.backup(new, progress=give_up)
-        if new.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
-            raise sqlite3.DatabaseError("integrity check failed")
-    after = os.stat(source)
-    changed = (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns)
-    if immutable and (changed or os.path.exists(f"{source}-wal")):
-        raise sqlite3.DatabaseError("the database was written to during the copy")
+def mount_id(fd: int) -> int:
+    """Linux mount IDs distinguish even a bind mount on the same device."""
+    for line in Path(f"/proc/self/fdinfo/{fd}").read_text().splitlines():
+        if line.startswith("mnt_id:"):
+            return int(line.split()[1])
+    raise OSError(errno.ENODEV, os.strerror(errno.ENODEV))
 
 
-def export_sqlite(folder: str, plan: Plan) -> None:
-    errors: list[OSError] = []
-    for path, info in walk(folder, errors):
-        if not stat.S_ISREG(info.st_mode) or not path.endswith((".db", ".sqlite", ".sqlite3")):
-            continue
-        if path.startswith(f"{STATE}/"):  # never our own exports
-            continue
-        if excluded(plan.raw, path, [*plan.paths, folder]):
-            print(f"Not exported, the plan excludes it: {path}")
-            continue
-        # The same folders as the original, under "home" or "root", so two files never share a name.
-        inside = path.startswith(HOME + "/")
-        target = EXPORTS / "sqlite" / ("home" if inside else "root") / os.path.relpath(path, HOME if inside else "/")
-        try:
-            with open(path, "rb") as file:
-                if file.read(16) != b"SQLite format 3\0":
-                    continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            copy_sqlite(path, target)
-        except (OSError, sqlite3.Error) as error:
-            target.unlink(missing_ok=True)
-            fail(f"SQLite export or integrity check failed: {path}: {error}.")
-    if errors:
-        fail(f"SQLite database scan failed: {folder}: {errors[0]}.")
+type StageEntries = dict[tuple[int, str], tuple[int, int, int]]
 
 
-def export_all(plan: Plan) -> None:
+def clear_entry(parent: int, name: str, mount: int, seen: StageEntries, *, remove: bool, root: bool = False) -> None:
+    flags = os.O_PATH | os.O_NOFOLLOW | (os.O_DIRECTORY if root else 0)
+    fd = os.open(name, flags, dir_fd=parent)
+    try:
+        info = os.fstat(fd)
+        key = os.fstat(parent).st_ino, name
+        identity = info.st_dev, info.st_ino, info.st_ctime_ns
+        if mount_id(fd) != mount or (remove and seen.get(key) != identity):
+            raise OSError(errno.EBUSY, os.strerror(errno.EBUSY), name)
+        seen[key] = identity
+        directory = stat.S_ISDIR(info.st_mode)
+        if directory:
+            for child in os.listdir(f"/proc/self/fd/{fd}"):
+                clear_entry(fd, child, mount, seen, remove=remove)
+        if remove:
+            if not os.path.samestat(info, os.stat(name, dir_fd=parent, follow_symlinks=False)):
+                raise OSError(errno.EBUSY, os.strerror(errno.EBUSY), name)
+            (os.rmdir if directory else os.unlink)(name, dir_fd=parent)
+    finally:
+        os.close(fd)
+
+
+def reset_stage(path: Path) -> None:
+    """Check the entire tree first, then recheck every opened entry during deletion."""
+    if path.is_symlink():
+        stop(f"{path} is a link. Replace it with a normal folder.")
+    parent = os.open(path.parent, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        if path.exists():
+            mount = mount_id(parent)
+            seen: StageEntries = {}
+            clear_entry(parent, path.name, mount, seen, remove=False, root=True)
+            clear_entry(parent, path.name, mount, seen, remove=True, root=True)
+        os.mkdir(path.name, mode=0o700, dir_fd=parent)
+    finally:
+        os.close(parent)
+
+
+def export_all(plan: Plan, local_reserve: int, destination: Callable[[], int]) -> None:
+    budget = Staging(local_reserve, destination)
     # Start empty, so a failed export never leaves an older one to be captured.
-    if EXPORTS.is_symlink():
-        stop(f"{EXPORTS} is a link. Replace it with a normal folder.")
-    if EXPORTS.exists():
-        shutil.rmtree(EXPORTS)
-    EXPORTS.mkdir()
-    export_system(plan)
+    reset_stage(EXPORTS)
+    budget.poll(0)
+    # Keep the terminal clear for sudo if its authentication has expired.
+    if plan.system and sys.stdin.isatty() and sys.stdout.isatty():
+        print("Exporting system files…", flush=True)
+    export_system(budget, plan)
+    if plan.system and common.interactive():
+        print("✓ System files exported")
+    before = len(failures)
     for volume in plan.volumes:
-        export_volume(volume)
-    for folder in sqlite_dirs():
-        export_sqlite(folder, plan)
+        with stage("Exporting PostgreSQL"):
+            export_volume(budget, volume)
+    if plan.volumes and len(failures) == before and common.interactive():
+        print("✓ PostgreSQL exported")
     # The plan travels with every run, whichever priorities are selected.
-    shutil.copyfile(setting("PLAN"), EXPORTS / "backup-plan-used.yaml")
+    budget.poll(len(plan.content))
+    (EXPORTS / "backup-plan-used.yaml").write_bytes(plan.content)
     code = ("code", "--list-extensions", "--show-versions")
-    if shutil.which("code") and not save(EXPORTS / "vscode-extensions.txt", *code):
+    if shutil.which("code") and not budget.save(EXPORTS / "vscode-extensions.txt", *code):
         fail("VS Code extension export failed.")

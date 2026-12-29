@@ -1,13 +1,18 @@
-# Example plan for kopia-backup.py: two files and one folder. Copy it outside Git and edit it.
+# Test only. This selects one file in a checkout at ~/Projects/app-configs.
+# Use a private copy (0600 in a 0700 directory). See docs/guides/backup-list.md.
+# Keep your personal plan outside Git. A plan describes scope, not proof of recovery.
+schema_version: 1
 include:
-  - priority: P0
+  - group: projects
+    priority: P1
     items:
-      - { path: "~/Documents/notes.txt", backup-status: true }
-      - { path: "~/Documents/vault.kdbx", backup-status: true }
-      - { path: "~/Projects/example", backup-status: true }
+      - path: "~/Projects/app-configs/README.md"
+        backup-status: true
+        # Manual restore notification only. The script never moves files.
+        # move-after-restore: true
+        # move-condition: "After checking the restored copy against the original"
 
-# What to leave out. Kopia does the leaving out; "run" stops and prints the "kopia policy set"
-# commands until Kopia's rules cover these. A .kopiaignore file in the folder counts too.
-exclusion_lists:
-  - { source: all sources, patterns: [node_modules, .venv, "*.tmp"] }
-  - { source: "~/Projects/example", patterns: ["/build"] }
+# For a directory source, you can also exclude files within it. For example:
+# exclusion_lists:
+#   - { source: all sources, patterns: [node_modules, .venv, "*.tmp"] }
+#   - { source: "~/Projects/example", patterns: ["/build"], reason: build_output }

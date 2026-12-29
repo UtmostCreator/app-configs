@@ -60,6 +60,13 @@ both are needed.
 - The 14 days start at the first real use. A trial that has not started after 30 days ends.
 - On day 14, a clear yes means keep. Anything else means remove. Do not extend it.
 
+## Temporary workarounds
+
+A pin, patch or setting that waits for somebody else's repair gets a row in the
+[list](../../docs/work/active/T-0081-nix-trust-caches-and-pins/ticket.md#temporary-workarounds)
+in the same commit: where, since when, remove when, how to try. Mark the code with `TEMPORARY`.
+Delete the row with the workaround. Where the version decides, let the code switch the workaround off **and** say so (`lib.warnIf`).
+
 ## 4. Review
 
 | When | What to do |

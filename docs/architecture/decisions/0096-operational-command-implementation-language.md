@@ -89,7 +89,7 @@ Counted on 2026-12-28 from the newest commit of each. Files were read and search
 | Encrypted secrets in Nix | None | agenix: ahmedelgabri, dustinlyons, hlissner, ryan4yin; sops-nix: khaneliman, wimpysworld | Only when Nix needs a secret; own record |
 | Backup | Kopia, not finished | restic: khaneliman, ryan4yin, wimpysworld; Borg: Mic92, wimpysworld | Finish Kopia ([ADR-0086](0086-backup-scope-verification-and-recovery.md)) |
 
-Ours, these 18 and 35 more public setups are rated from 0 to 100 in [0096-setup-ratings.yaml](0096-setup-ratings.yaml): overall for how complete they are, and for architecture on six criteria that fit this repository. Each has its philosophy, a pro, a con and the total of a second review. Since 2026-12-29 each also says why it scored so, the best thing to borrow, which file to open and what not to copy. These are estimates, and this decision does not rest on them.
+[0096-setup-ratings.yaml](0096-setup-ratings.yaml) rates this repository and 53 public setups on completeness and architecture, each out of 100. It records the reasoning, trade-offs and a second review. The 2026-12-29 review adds documentation scores out of 10 for the 53 external setups and highlights useful guides and infrastructure files. Our documentation awaits an outside review. The scores are estimates and do not determine this decision.
 
 A large amount of Python does not show that Python runs a setup. In khaneliman and wimpysworld most of it serves AI tools; in Mic92 most belongs to separate programs, although its deployment tasks are in Python.
 

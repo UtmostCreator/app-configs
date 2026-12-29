@@ -188,6 +188,30 @@ Numbers were counted on 2026-12-29, without tests unless it says so.
 
 No setup restores a backup from another computer as an automatic test, and none has a smaller updater that keeps a lock, tested versions and one way back together. Files were searched, not run, so something may have been missed.
 
+## The best documents and files, 2026-12-29
+
+**Which of the 53 should you open first?** These six. The [ratings file](../architecture/decisions/0096-setup-ratings.yaml) names the best files of the others.
+
+| Open | For | Documents | Architecture |
+| --- | --- | ---: | ---: |
+| ryan4yin/nix-config | Backup, warnings, updates, workarounds | 8 | 77 |
+| kclejeune/system | Several computers, safe refactoring | 8 | 70 |
+| dustinlyons/nixos-config | A small setup with one check command and Mac checks | 7 | 78 |
+| caillou/dotfiles | chezmoi on a Mac, one manual | 8 | 67 |
+| natsukium/dotfiles | A new folder is a new computer | 6 | 74 |
+| isabelroses/dotfiles | How to write a restore page | 8 | 65 |
+
+Documents are scored from 0 to 10 and architecture from 0 to 100. The order is by use for us, not by points. Six AI readers read all pages, rules and READMEs, and opened only some of the skills for AI tools. The files named here exist. Nothing was run.
+
+**What do the best documents do?** Four things, to use when a page is written or changed anyway:
+
+1. **Show the expected result** below the command. The [restore page of isabelroses](https://github.com/isabelroses/dotfiles/blob/main/docs/src/content/docs/guides/restoring-backups.md) writes `# expect: f`. Our restore page ([T-0080](../work/active/T-0080-backup-and-restore-proof/ticket.md)) should have this form: try, check the free space, restore, compare.
+2. **End with what was not tested** (joshsymonds, dc-tec, khaneliman).
+3. **Say what looks wrong but is normal** (khaneliman).
+4. **Point to one manual** and do not repeat it. The `CLAUDE.md` of caillou has 7 lines.
+
+**What goes wrong in the others?** Pages get old. In about 30 of the 53 the readers found something wrong or out of date, often a file, setting or command that no longer exists. At joshsymonds this is the restore page: a chosen backup cannot be restored with it. Long lists of files kept by hand get old first. This is one more reason for fewer pages here.
+
 ## From the owner's books, 2026-12-29
 
 **Do the books show something that the 53 setups did not?** Yes, five things. Most of their other advice is already done here.

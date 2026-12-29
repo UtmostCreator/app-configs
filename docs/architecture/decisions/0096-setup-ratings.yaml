@@ -35,6 +35,10 @@ max_points:
 # borrow: the best thing for us. level: P0 to P2 as in docs/research/ideas-from-public-configs.md,
 #   idea = useful when its moment comes, none = nothing for us
 # look_at: files to open first, in that repository. avoid: what not to copy
+# docs: how far you get with the documentation alone, 0 to 10; 10 = install, use and recover.
+#   Read on 2026-12-29 by six AI readers, so a gap under 2 is a tie. Not part of the other scores.
+#   Ours was not scored: a reader from outside should do that.
+# best_docs, best_infra: the files worth opening, best first. No list = nothing stands out.
 # philosophy: stated = written by the author, implied = the rater's reading, none = not found
 setups:
   - name: khaneliman/khanelinix
@@ -51,6 +55,14 @@ setups:
     borrow: {level: P1, text: "Ask systemd for failed system services, with a time limit"}
     look_at: "flake/apps/scripts/fleet_status.py:47; flake/apps/scripts/audit_overrides.py"
     avoid: "Its size, and 2,151 lines that only update screenshots"
+    docs: {score: 7, weak: "An old investigation still gives advice that no longer fits"}
+    best_docs:
+      - {file: "docs/platforms/home-manager-davmail-authentication.md", why: "what looks wrong but is normal, and what happens after a failure"}
+      - {file: "systems/x86_64-linux/khanelilab/README.md", why: "a move with a practised restore, and a list of what is not done"}
+      - {file: "docs/support.md", why: "keeps evaluated, built, started and used apart"}
+    best_infra:
+      - {file: "flake/apps/scripts/fleet_status.py", why: "failed services and needed restarts of all computers, with a time limit"}
+      - {file: "flake/apps/scripts/audit_overrides.py", why: "finds package changes that are no longer needed"}
   - name: dustinlyons/nixos-config
     commit: "1b84d12"
     kind: setup
@@ -65,6 +77,14 @@ setups:
     borrow: {level: P2, text: "Refuse to switch when the disks it boots from do not exist here; also a very small Mac job"}
     look_at: "lib/mkApps.nix:41-55; .github/workflows/ci.yml:36-56"
     avoid: "It compares one build and then builds again to switch; it deletes versions by age"
+    docs: {score: 7, weak: "No steps to restore data or replace a lost key"}
+    best_docs:
+      - {file: "AGENTS.md", why: "nine rules and one last check"}
+      - {file: "README.md", why: "a table says which command changes the system"}
+      - {file: ".agents/skills/migrate-machine/SKILL.md", why: "look, propose, apply, check, hand over"}
+    best_infra:
+      - {file: ".github/workflows/ci.yml", why: "the same three checks on Linux and on a Mac"}
+      - {file: "lib/mkApps.nix", why: "one verify command; asks to type ERASE and the disk name"}
   - name: ryan4yin/nix-config
     commit: "125673a"
     kind: setup
@@ -79,6 +99,15 @@ setups:
     borrow: {level: P0, text: "Write the time of the last good backup only after every step passed, and warn when it is old or missing"}
     look_at: "modules/nixos/base/restic-backup.nix:221-234; docs/WORKAROUNDS.md; docs/BACKUP.md; hosts/README.md:195"
     avoid: "Deleting all old versions; its own restore drill is still only planned"
+    docs: {score: 8, weak: "Lists of files kept by hand are out of date; the restore was never practised"}
+    best_docs:
+      - {file: "docs/WORKAROUNDS.md", why: "each workaround has a reason and a condition to remove it"}
+      - {file: ".agents/skills/nix-config-update/SKILL.md", why: "an update in steps, clean-up only after the check"}
+      - {file: "docs/BACKUP.md", why: "which danger is covered by what, and what is not proven"}
+    best_infra:
+      - {file: "modules/nixos/base/restic-backup.nix", why: "writes the time of success last; a failure sends a message"}
+      - {file: "hosts/12kingdoms-youko/homelab-services/monitoring/alert_rules/restic-backup.yml", why: "warns when the backup is old, and also when no time exists"}
+      - {file: "tests/security-preservation-etc.nix", why: "a virtual machine test for one fault that really happened"}
   - name: wimpysworld/nix-config
     commit: "d8851b7"
     kind: setup
@@ -92,6 +121,13 @@ setups:
     borrow: {level: idea, text: "Test rules: check a boundary and not a value, and remove a test with its module"}
     look_at: "AGENTS.md:73-82; home-manager/_mixins/terminal/herdr.nix"
     avoid: "Its typed list of computers: too much machinery for about five"
+    docs: {score: 6, weak: "No commands to restore; the install page no longer fits its script"}
+    best_docs:
+      - {file: "nixos/_mixins/server/reframe/README.md", why: "one computer first, a list to accept it, then the way back"}
+      - {file: "AGENTS.md", why: "the cheapest check that can find the fault"}
+      - {file: "nixos/README.md", why: "one table: each service, its data and its backup"}
+    best_infra:
+      - {file: "nixos/_mixins/scripts/install-system/install-system.sh", why: "puts the keys in place before the install"}
   - name: dc-tec/nixos-config
     commit: "eb17cd5"
     kind: setup
@@ -105,6 +141,13 @@ setups:
     borrow: {level: idea, text: "After a restore, compare fingerprints of keys, so that no secret is printed; never create a missing backup store automatically"}
     look_at: "docs/machine-forge.md:150-152; modules/nixos/server/forge/backup.nix:30-75"
     avoid: "Two systems for secrets side by side"
+    docs: {score: 7, weak: "docs/add-new-host.md names settings that do not exist"}
+    best_docs:
+      - {file: "docs/machine-chad.md", why: "one page per computer, with disks, checks and what was never tested"}
+      - {file: "docs/machine-forge.md", why: "says what counts as proof of a restore"}
+      - {file: "docs/t3-iphone-wireguard.md", why: "short: set up, expected result, who can read the traffic"}
+    best_infra:
+      - {file: "modules/nixos/server/forge/backup.nix", why: "reads all backup data again each week"}
   - name: natsukium/dotfiles
     commit: "95f359a"
     kind: setup
@@ -118,6 +161,14 @@ setups:
     borrow: {level: idea, text: "Say of each workaround how long it is expected to live"}
     look_at: "overlays/configuration.org:14-24; modules/hosts.nix:13-59; .github/workflows/test.yml:76"
     avoid: "Generating settings from documents; merging updates without a person"
+    docs: {score: 6, weak: "No page for rebuilding, going back or restoring"}
+    best_docs:
+      - {file: "overlays/configuration.org", why: "package changes sorted by how long they stay; each says when to drop it"}
+      - {file: ".claude/skills/org-literate/SKILL.md", why: "one or two sentences for a setting; no claims that were not tested"}
+    best_infra:
+      - {file: "modules/hosts.nix", why: "a new folder is a new computer; nothing else to register"}
+      - {file: ".github/workflows/pr-dix-diff.yml", why: "shows the package differences of each computer before a merge"}
+      - {file: "modules/features/backup/restic/default.nix", why: "one store per service, with a ready restore command"}
   - name: ahmedelgabri/dotfiles
     commit: "54f876d"
     kind: setup
@@ -131,6 +182,14 @@ setups:
     borrow: {level: idea, text: "Real passwords stay in the password manager; Nix encrypts only private files of lower risk"}
     look_at: "AGENTS.md:53; tests/README.md; scripts/doctor"
     avoid: "Every lint rule, preview rules too, as an error"
+    docs: {score: 7, weak: "Some pages repeat the code: one has 956 lines"}
+    best_docs:
+      - {file: "scripts/README.md", why: "a table says when each check passes"}
+      - {file: ".agents/skills/what-changed/SKILL.md", why: "reads an update against our own workarounds; has a place for what was not checked"}
+      - {file: "nix/parts/outputs/README.md", why: "what each check catches, and its limit"}
+    best_infra:
+      - {file: "scripts/doctor", why: "only reads, and is also the to-do list after the install"}
+      - {file: "nix/parts/outputs/checks.nix", why: "evaluates the Mac systems on Linux"}
   - name: UtmostCreator/app-configs
     commit: "597d939d"
     kind: setup
@@ -155,6 +214,14 @@ setups:
     borrow: {level: P1, text: "Print the build id of every computer before and after a refactor; the same id proves that the build did not change"}
     look_at: "flake.nix:731-750; AGENTS.md:116-123; .github/workflows/promote.yml"
     avoid: "Its backup copies live databases, and no restore test was found"
+    docs: {score: 8, weak: "Details of single programs come before the install steps"}
+    best_docs:
+      - {file: "AGENTS.md", why: "a list of traps, each with what breaks"}
+      - {file: "terraform/README.md", why: "the expected result after each step"}
+      - {file: "README.md", why: "repair steps directly below the install steps"}
+    best_infra:
+      - {file: ".github/workflows/promote.yml", why: "servers only get a commit that passed all builds"}
+      - {file: "flake.nix", why: "the drvs program compares all computers before and after a refactor"}
   - name: lovesegfault/nix-config
     commit: "93ca590"
     kind: setup
@@ -168,6 +235,7 @@ setups:
     borrow: {level: P2, text: "Encrypted secrets with one master key that stays in the password manager"}
     look_at: "modules/flake-parts/agenix-rekey.nix:18-31; modules/nixos/agenix-rekey.nix:60-71"
     avoid: "CI files generated from Nix, which need a second job that force-pushes"
+    docs: {score: 4, weak: "No first install or key set-up"}
   - name: joshsymonds/nix-config
     commit: "ba66a24"
     kind: setup
@@ -182,6 +250,12 @@ setups:
     borrow: {level: P2, text: "Put a limit under real pressure: a program that reads more from disk than fits in its memory limit"}
     look_at: "tests/ec2-memory.nix; tests/ec2-memory-thrash.py; tests/orrery-store-backup.nix:114-155"
     avoid: "Its processor and swap values, which fit its own computers; cleaning up all Docker volumes on a timer"
+    docs: {score: 5, weak: "The restore page no longer fits its scripts: it cannot restore a chosen backup"}
+    best_docs:
+      - {file: ".claude/skills/building-installers/SKILL.md", why: "choose the path, then rules for every path with the fault they prevent"}
+      - {file: "hosts/shrike/README.md", why: "ends with what was not tested"}
+    best_infra:
+      - {file: "tests/orrery-store-backup.nix", why: "a test that saves and restores a real database"}
   - name: caillou/dotfiles
     commit: "6f5d5d5"
     kind: dotfiles
@@ -195,6 +269,13 @@ setups:
     borrow: {level: P1, text: "Test which Git identity applies inside and outside the work folder"}
     look_at: "tests/git-github-ssh.bats:63-82; .github/workflows/ci.yml; .chezmoiscripts/run_after_90-report.sh.tmpl"
     avoid: "The whole test suite before every commit; own search patterns for secrets"
+    docs: {score: 8, weak: "The old plan still reads as current, but later decisions changed it"}
+    best_docs:
+      - {file: "README.md", why: "one manual for everything, with what a preview cannot show"}
+      - {file: "CLAUDE.md", why: "7 lines that only point to the manual"}
+    best_infra:
+      - {file: ".github/workflows/ci.yml", why: "chezmoi on a real Mac: tests and a dry run"}
+      - {file: "tests/git-github-ssh.bats", why: "tests which Git identity is used"}
   - name: isabelroses/dotfiles
     commit: "7891a4a"
     kind: setup
@@ -209,6 +290,13 @@ setups:
     borrow: {level: P1, text: "One small job that checks Linux and macOS alike; a restore page that says what a good result looks like"}
     look_at: "docs/src/content/docs/guides/restoring-backups.md:37-79; modules/flake/checks/mk-test-check.nix"
     avoid: "Merging updates after waiting 30 seconds"
+    docs: {score: 8, weak: "The install page does not say when the key must be in place"}
+    best_docs:
+      - {file: "docs/src/content/docs/guides/restoring-backups.md", why: "the best restore page: try, check space, restore, compare with the expected value"}
+      - {file: "docs/src/content/docs/guides/debugging.md", why: "headings are the real error messages"}
+      - {file: "docs/src/content/docs/guides/secrets.md", why: "says what removing a computer does not protect"}
+    best_infra:
+      - {file: "modules/nixos/services/nightly-deploy/nightly-deploy.sh", why: "updates each computer from tested code and goes back after a failure"}
   - name: hlissner/dotfiles
     commit: "4791370"
     kind: setup
@@ -223,6 +311,11 @@ setups:
     borrow: {level: P2, text: "Tests of Nix values written in Nix; a wrongly named test fails instead of being skipped"}
     look_at: "test/nixos/_lib.nix:126-216; test/nixos/modules/profiles.nix"
     avoid: "Its own command framework"
+    docs: {score: 5, weak: "A step copies the keys to the wrong folder"}
+    best_docs:
+      - {file: "config/claude/data/refs/README.md", why: "says whether a local manual fits the installed version"}
+    best_infra:
+      - {file: "test/nixos/hosts.nix", why: "one test evaluates every computer"}
   - name: mitchellh/nixos-config
     commit: "baee990"
     kind: setup
@@ -236,6 +329,11 @@ setups:
     borrow: {level: P2, text: "WSL as an ordinary computer of the flake"}
     look_at: "lib/mksystem.nix:30-98; machines/wsl.nix"
     avoid: "A backup of keys that is not encrypted, inside the repository folder"
+    docs: {score: 6, weak: "Does not say that private keys are copied into the virtual machine"}
+    best_docs:
+      - {file: "README.md", why: "check this first; if you see something else, do that"}
+    best_infra:
+      - {file: "lib/mksystem.nix", why: "98 lines build Linux, macOS and WSL"}
   - name: juspay/nixos-unified-template
     commit: "5b3be42"
     kind: template
@@ -249,6 +347,9 @@ setups:
     borrow: {level: idea, text: "How short the way out of /etc/nixos can be: move two files, then build from the repository"}
     look_at: "README.md:47-62; configurations/home/runner.nix"
     avoid: "The framework underneath"
+    docs: {score: 6, weak: "Does not say how to go back"}
+    best_docs:
+      - {file: "README.md", why: "says what you should see after the last step"}
   - name: nmasur/dotfiles
     commit: "868aee8"
     kind: setup
@@ -262,6 +363,12 @@ setups:
     borrow: {level: P2, text: "WSL as an ordinary computer of the flake"}
     look_at: "platforms/nixos/modules/nmasur/profiles/wsl.nix:11-20; hosts/x86_64-linux/hydra/default.nix"
     avoid: "Its failure mail, which would not name the failed service; decrypted files on disk"
+    docs: {score: 6, weak: "The install page forgets the key for secrets"}
+    best_docs:
+      - {file: "docs/restore-calibre.md", why: "a restore page of 23 lines for one program"}
+      - {file: "docs/CHANGELOG.md", why: "cause, repair, checked, not tested; corrects its own mistakes"}
+    best_infra:
+      - {file: "platforms/nixos/modules/nmasur/profiles/wsl.nix", why: "WSL as a normal computer of the flake"}
   - name: malob/nix-config
     commit: "e97f773"
     kind: setup
@@ -275,6 +382,11 @@ setups:
     borrow: {level: P1, text: "A Mac computer only for CI: the real settings without Homebrew, really switched on"}
     look_at: "modules/hosts/githubCI.nix:14-28; .github/workflows/ci.yml:40-49"
     avoid: "A weekly job that commits new versions by itself"
+    docs: {score: 5, weak: "No install or recovery"}
+    best_docs:
+      - {file: "CLAUDE.md", why: "explains a fault that gives no error"}
+    best_infra:
+      - {file: ".github/workflows/ci.yml", why: "builds a Mac system on a Mac"}
   - name: Mic92/dotfiles
     commit: "d66e6d7"
     kind: setup
@@ -289,6 +401,12 @@ setups:
     borrow: {level: idea, text: "A password for the shell that opens when an early start fails, so that a laptop can be repaired"}
     look_at: "nixosModules/emergency-access/default.nix; nixosModules/borgbackup.nix:35-40; nixosModules/update-prefetch.nix"
     avoid: "Committing password hashes; its own secret server and deployment tool"
+    docs: {score: 4, weak: "Almost nothing about the computers themselves"}
+    best_docs:
+      - {file: "pkgs/macprof/SKILL.md", why: "from the question to the command"}
+    best_infra:
+      - {file: "nixosModules/borgbackup.nix", why: "saves the result of each run; waits for a network that is not paid by use"}
+      - {file: "nixosModules/emergency-access/default.nix", why: "a password for the emergency shell when the computer does not start"}
   - name: budimanjojo/nix-config
     commit: "741e3f3"
     kind: setup
@@ -303,6 +421,9 @@ setups:
     borrow: {level: idea, text: "Explain that border in one sentence"}
     look_at: "README.md:24-26; modules/modules/homeManager/core/myHome/programs/chezmoi/default.nix:20-31"
     avoid: "Removing all backup locks before each backup; merging while ignoring tests"
+    docs: {score: 4, weak: "Barely explains how chezmoi and Home Manager share the work"}
+    best_infra:
+      - {file: "modules/modules/nixos/core/mySystem/services/restic-backup/default.nix", why: "one backup module for all computers"}
   - name: colemickens/nixcfg
     commit: "36509d9"
     kind: setup
@@ -317,6 +438,12 @@ setups:
     borrow: {level: P1, text: "One list of workarounds: added, where, why, undo when, how to test"}
     look_at: "AGENTS-TODO.md:3-29; AGENTS.md:3-7"
     avoid: "Own forks of nixpkgs as the main source"
+    docs: {score: 6, weak: "No first install and no key set-up"}
+    best_docs:
+      - {file: "AGENTS-TODO.md", why: "the best form for workarounds: why, undo when, how to undo"}
+      - {file: "AGENTS.md", why: "7 lines: when to add to that list"}
+    best_infra:
+      - {file: ".github/workflows/next.yaml", why: "tries newer packages each day in another branch"}
   - name: yadm-dev/yadm
     commit: "bbb58e6"
     kind: tool
@@ -330,6 +457,11 @@ setups:
     borrow: {level: idea, text: "Tests inside a real WSL on a Windows runner"}
     look_at: ".github/workflows/test.yml:24-61; test/test_alt.py"
     avoid: "Tests that are skipped when a tool has another version"
+    docs: {score: 8, weak: "The manual made from the program's man page is behind it"}
+    best_docs:
+      - {file: "yadm.md", why: "one example shows which file wins on seven computers"}
+    best_infra:
+      - {file: ".github/workflows/test.yml", why: "the same tests on Linux, macOS and WSL"}
   - name: rverst/dotfiles
     commit: "be765b2"
     kind: dotfiles
@@ -343,6 +475,11 @@ setups:
     borrow: {level: P2, text: "A recovery key that can always open every secret, tested with the computer's key taken away"}
     look_at: "tests/age.bats:45-65; tests/reencrypt.bats:11-27; .githooks/pre-commit:82-109"
     avoid: "Re-encrypting reports success when a file failed; it prints the private key"
+    docs: {score: 8, weak: "CLAUDE.md is dense and repeats the README"}
+    best_docs:
+      - {file: "README.md", why: "each feature has a way to recover and a known gap"}
+    best_infra:
+      - {file: "tests/reencrypt.bats", why: "tests changing the keys of secrets"}
   - name: redyf/nixdots
     commit: "11ec083"
     kind: setup
@@ -356,6 +493,12 @@ setups:
     borrow: {level: idea, text: "Remove an old option; do not extend it"}
     look_at: "AGENTS.md:10,57; ci/font-flake-fallback/flake.nix"
     avoid: "System and home that nothing compares"
+    docs: {score: 7, weak: "The install part installs the author's own computer"}
+    best_docs:
+      - {file: "docs/sops-setup.md", why: "the best page for secrets: a check for each step, and what to do after a lost key"}
+      - {file: "AGENTS.md", why: "says that code wins over the README"}
+    best_infra:
+      - {file: "lib/checks.nix", why: "14 lines that also check the Home Manager settings"}
   - name: bashdot/bashdot
     commit: "b840f42"
     kind: tool
@@ -369,6 +512,11 @@ setups:
     borrow: {level: none, text: "Nothing: chezmoi does this job"}
     look_at: "test.bats:167-222"
     avoid: "Filled-in secrets inside the repository folder"
+    docs: {score: 6, weak: "Does not give the uninstall command"}
+    best_docs:
+      - {file: "README.md", why: "says what the tool will not do"}
+    best_infra:
+      - {file: "test.bats", why: "a small tool with a real test file"}
   - name: MatthiasBenaets/nix-config
     commit: "6a7df4f"
     kind: setup
@@ -382,6 +530,9 @@ setups:
     borrow: {level: idea, text: "Encrypted secrets on macOS, only if ever needed"}
     look_at: "modules/general/sops.nix; modules/hosts/options.nix"
     avoid: "Lists of computer names inside modules"
+    docs: {score: 5, weak: "The table names computers that do not exist"}
+    best_docs:
+      - {file: "README.md", why: "add a computer in four steps, with a full example"}
   - name: EmergentMind/nix-config
     commit: "8aa0d7e"
     kind: setup
@@ -396,6 +547,9 @@ setups:
     borrow: {level: idea, text: "A start entry for a version that is known to work, which stays when others go"}
     look_at: "justfile:166-203; hosts/common/core/base.nix:43-48"
     avoid: "Copying that script: it uses a wrong variable, and the kernel files can still be deleted. Its backup hides a failure"
+    docs: {score: 4, weak: "The install pages name folders that no longer exist"}
+    best_docs:
+      - {file: "modules/hosts/backup/README.md", why: "ends by testing the warning mail"}
   - name: srid/nixos-config
     commit: "7b0a97d"
     kind: setup
@@ -410,6 +564,11 @@ setups:
     borrow: {level: idea, text: "Compare evaluation by counted work, which is the same in each run, and not by time"}
     look_at: "docs/eval-bench.sh:5-10; modules/home/default.nix:9-12"
     avoid: "Deleting old versions after one day"
+    docs: {score: 7, weak: "Notes made for one fault are mixed with lasting pages"}
+    best_docs:
+      - {file: "modules/nixos/linux/incus/README.md", why: "the page is beside the module, with a reset and its cost"}
+      - {file: "docs/eval-time-ralph-report.md", why: "keeps what was tried without success"}
+      - {file: "configurations/nixos/gossamer/README.md", why: "a Niri laptop: where to change what"}
   - name: fufexan/dotfiles
     commit: "980a024"
     kind: setup
@@ -423,6 +582,9 @@ setups:
     borrow: {level: none, text: "Nothing now"}
     look_at: "hosts/wsl/default.nix"
     avoid: "No password for sudo; a second tool for pins"
+    docs: {score: 3, weak: "No steps to use it on a computer"}
+    best_docs:
+      - {file: "home/services/quickshell/README.md", why: "a small table: process, unit, task and test"}
   - name: NotAShelf/nyx
     commit: "d407b4d"
     kind: setup
@@ -436,6 +598,9 @@ setups:
     borrow: {level: idea, text: "Say when a restart is needed, by comparing the started and the installed kernel"}
     look_at: "parts/apps/check-restart/app.nix:6-17; parts/lib/systemd.nix:19"
     avoid: "Its layout of 943 files; the GPL-3 licence also covers copied code"
+    docs: {score: 3, weak: "Gives no install steps on purpose"}
+    best_docs:
+      - {file: "hosts/README.md", why: "rules that a search can check"}
   - name: donovanglover/nix-config
     commit: "3c9abd6"
     kind: setup
@@ -449,6 +614,7 @@ setups:
     borrow: {level: idea, text: "A new test file becomes a check by itself"}
     look_at: "flake.nix:46-64"
     avoid: "A container that gets the whole session folder"
+    docs: {score: 2, weak: "Only shows a trial in a virtual machine"}
   - name: TheMaxMur/NixOS-Configuration
     commit: "f4e8e97"
     kind: setup
@@ -462,6 +628,7 @@ setups:
     borrow: {level: none, text: "Nothing: the idea is already on our list"}
     look_at: "hosts.nix"
     avoid: "Choosing the Nix version from stateVersion"
+    docs: {score: 2, weak: "No commands at all"}
   - name: gvolpe/nix-config
     commit: "79cd175"
     kind: setup
@@ -475,6 +642,9 @@ setups:
     borrow: {level: P2, text: "A workaround that says by itself when the fixed version has arrived"}
     look_at: "notes/overlays-expire.md:8-28; home/wm/niri/systemd.nix:4-17"
     avoid: "Pins outside flake.lock"
+    docs: {score: 5, weak: "Many notes are for things that no longer exist"}
+    best_docs:
+      - {file: "notes/overlays-expire.md", why: "a package change that says when it is no longer needed"}
   - name: jessfraz/dotfiles
     commit: "4c5e35a"
     kind: dotfiles
@@ -489,6 +659,11 @@ setups:
     borrow: {level: P1, text: "Checks that are really built on a Mac runner"}
     look_at: ".github/workflows/nix.yml:13-29; bin/render-switchboard-config:120-160"
     avoid: "Deleting and rewriting a live file at each switch"
+    docs: {score: 3, weak: "The computer itself is in another repository"}
+    best_docs:
+      - {file: "AGENTS.md", why: "8 lines: say whether a change is only written or also active"}
+    best_infra:
+      - {file: ".github/workflows/nix.yml", why: "the same check on Linux and macOS"}
   - name: erictossell/nixflakes
     commit: "c7960d3"
     kind: setup
@@ -502,6 +677,9 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: "docs/minimal-install.md"
     avoid: "More teaching pages"
+    docs: {score: 5, weak: "The example for a bare computer has typing errors"}
+    best_docs:
+      - {file: "docs/usage.md", why: "the check before the build is its own step"}
   - name: ryan4yin/nix-darwin-kickstarter
     commit: "1823fa1"
     kind: template
@@ -515,6 +693,9 @@ setups:
     borrow: {level: none, text: "Nothing: its Mac job only evaluates, as ours does"}
     look_at: "minimal/"
     avoid: "Removing every Homebrew app that is not listed"
+    docs: {score: 4, weak: "No check and no way back"}
+    best_docs:
+      - {file: "minimal/README.md", why: "each value to change is marked TODO"}
   - name: Misterio77/nix-starter-configs
     commit: "fe4c4b1"
     kind: template
@@ -528,6 +709,9 @@ setups:
     borrow: {level: none, text: "Nothing; a yardstick for how small a setup can be"}
     look_at: "minimal/; standard/"
     avoid: "A first password in the settings"
+    docs: {score: 6, weak: "No way to check or undo the first switch"}
+    best_docs:
+      - {file: "README.md", why: "helps to choose first; faults are named in the user's words"}
   - name: max-baz/dotfiles
     commit: "4ffb27a"
     kind: setup
@@ -541,6 +725,7 @@ setups:
     borrow: {level: P1, text: "Count failed services of the system and of the user"}
     look_at: "modules/linux/bin/waybar-systemd:3-7; overlay/bin/backup:16-18"
     avoid: "A private source at a fixed local path"
+    docs: {score: 1, weak: "Does not say how to install, or that it uses Nix now"}
   - name: anishathalye/dotfiles
     commit: "54c0977"
     kind: dotfiles
@@ -554,6 +739,9 @@ setups:
     borrow: {level: idea, text: "Git refuses to guess who you are"}
     look_at: "gitconfig:110"
     avoid: "A second dotfile manager"
+    docs: {score: 4, weak: "Leaves out two files that the code reads"}
+    best_docs:
+      - {file: "README.md", why: "says that a second run is safe"}
   - name: raexera/yuki
     commit: "719f884"
     kind: setup
@@ -567,6 +755,7 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: "flake/pre-commit-hooks.nix"
     avoid: "Versions from 2024"
+    docs: {score: 1, weak: "No command"}
   - name: jakehamilton/config
     commit: "bf9898e"
     kind: setup
@@ -580,6 +769,7 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: "nilla/"
     avoid: "A framework of one's own"
+    docs: {score: 3, weak: "Never shows how to build a computer"}
   - name: holman/dotfiles
     commit: "99f306e"
     kind: dotfiles
@@ -593,6 +783,9 @@ setups:
     borrow: {level: none, text: "Nothing: topic folders would give files a second owner"}
     look_at: "README.md:17"
     avoid: "Deleting an existing file after one key press, without a copy"
+    docs: {score: 5, weak: "Hides what its update command does"}
+    best_docs:
+      - {file: "README.md", why: "a few rules for file names explain the whole layout"}
   - name: Frost-Phoenix/nixos-config
     commit: "66cc581"
     kind: setup
@@ -606,6 +799,7 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: "scripts/scripts/monitor-watcher.sh"
     avoid: "A setup without checks"
+    docs: {score: 5, weak: "Says itself that the page is probably out of date"}
   - name: thoughtbot/dotfiles
     commit: "939a270"
     kind: dotfiles
@@ -619,6 +813,9 @@ setups:
     borrow: {level: none, text: "Nothing: we already read local files last"}
     look_at: "rcrc"
     avoid: "Running programs from any repository that is marked safe"
+    docs: {score: 5, weak: "The Spanish copy is behind"}
+    best_docs:
+      - {file: "README.md", why: "which file to make for a personal change"}
   - name: librephoenix/nixos-config
     commit: "7b11edd"
     kind: setup
@@ -632,6 +829,7 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: "hosts/TEMPLATE/"
     avoid: "A command that changes owners, stashes, pulls and switches without a check"
+    docs: {score: 4, weak: "The main install command names an output that does not exist"}
   - name: Sly-Harvey/NixOS
     commit: "a632484"
     kind: setup
@@ -645,6 +843,7 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: "modules/scripts/rollback.nix"
     avoid: "An installer of 970 lines"
+    docs: {score: 5, weak: "Does not say that its live installer erases a disk"}
   - name: Aylur/dotfiles
     commit: "5ee45cb"
     kind: setup
@@ -658,6 +857,7 @@ setups:
     borrow: {level: none, text: "Nothing: chezmoi does this job"}
     look_at: "home/default.nix"
     avoid: "A source at a local path"
+    docs: {score: 0, weak: "Describes another project"}
   - name: notusknot/dotfiles-nix
     commit: "a034dcb"
     kind: setup
@@ -671,6 +871,7 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: "modules/template.nix"
     avoid: "Deleting every old version before an update"
+    docs: {score: 4, weak: "Does not say that the user name must be changed"}
   - name: paulirish/dotfiles
     commit: "03ed72a"
     kind: dotfiles
@@ -684,6 +885,7 @@ setups:
     borrow: {level: idea, text: "Compare wanted and real macOS settings, after a first run on a real Mac"}
     look_at: "bin/macos-prefs-diff.sh:87-137"
     avoid: "Its eval of lines from a file"
+    docs: {score: 3, weak: "A list of scripts without order or check"}
   - name: XNM1/linux-nixos-hyprland-config-dotfiles
     commit: "9518598"
     kind: setup
@@ -697,6 +899,9 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: "nixos/security-services.nix"
     avoid: "Blocking USB devices with example ids, which can lock out the keyboard"
+    docs: {score: 6, weak: "The README mixes install, keys and tips"}
+    best_docs:
+      - {file: "home/.omp/agent/extensions/video/USAGE.md", why: "use, limits, storage and check on one page"}
   - name: FelixKratz/dotfiles
     commit: "67ad686"
     kind: dotfiles
@@ -710,6 +915,7 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: ".config/sketchybar/"
     avoid: "Running a script straight from the internet"
+    docs: {score: 1, weak: "One install line"}
   - name: mathiasbynens/dotfiles
     commit: "b7c7894"
     kind: dotfiles
@@ -723,6 +929,7 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: ".macos"
     avoid: "Copying over the home folder without a backup"
+    docs: {score: 5, weak: "Does not say at the start that files are overwritten"}
   - name: geerlingguy/dotfiles
     commit: "575f77a"
     kind: dotfiles
@@ -736,6 +943,7 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: "README.md"
     avoid: "A fixed path to one Python version"
+    docs: {score: 1, weak: "Points to another repository"}
   - name: namishh/crystal
     commit: "b43ab1d"
     kind: setup
@@ -749,6 +957,7 @@ setups:
     borrow: {level: none, text: "Nothing"}
     look_at: "hosts/shared/default.nix"
     avoid: "Patching programs for looks"
+    docs: {score: 2, weak: "Mostly pictures"}
 # Estimated gain for app-configs in the overall score. Finish the backup first.
 gains:
   - {change: "Replace the GNOME desktop by the Niri system (T-0101), then remove what only GNOME used", points: "not estimated; helps maintain and simple"}

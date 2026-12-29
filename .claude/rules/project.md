@@ -12,6 +12,10 @@ is reached, and it applies to Claude and Codex.
 **Go ahead with:** what the finish line needs, removing what is not used, security updates,
 and a fault that loses data, breaks a safety boundary, reports a false success or was met in real use.
 
+**GNOME will be replaced by Niri** (the owner, 2026-12-29; [order and questions](../../docs/work/active/T-0101-replace-gnome-with-niri/ticket.md)).
+Do not add, move or refactor what only GNOME uses. Repair it only for lost data, safety or a session that does not start.
+Do not delete it, or erase a disk, before the owner says so at that step.
+
 **For anything else that adds something** (script, option, guard, test helper, tool, package,
 ticket, page, record or rule), first tell the owner in one line each:
 

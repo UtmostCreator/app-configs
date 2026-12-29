@@ -1,0 +1,53 @@
+---
+documentation:
+  schema_version: 1
+  id: T-0102
+  kind: ticket
+  status: open
+  summary: "After an installer image is written to a USB stick, show what was written, to which device, its size and when"
+  relations:
+    related: [T-0032, T-0066, T-0101]
+  review:
+    approval_ref: unknown
+    summary_by: agent
+---
+
+Source: local
+
+# T-0102: Show what was written after an installer USB is made
+
+Status: open, not started. The owner asked for this ticket on 2026-12-29.
+
+## Problem
+
+The write script of the Niri Btrfs kit ends with `OK: the stick matches the image. You can unplug it.` It does not say which image or which stick, so there is nothing to note down or check later. The script is in the private kit folder, not in this repository.
+
+## Wanted
+
+After the comparison succeeds, show:
+
+| Line | Content |
+| --- | --- |
+| Result | written and compared, or the failure |
+| Image | file name, size in bytes and GiB, SHA-256 |
+| Built from | revision of this repository and the system it installs, as recorded in the kit |
+| Device | `/dev/disk/by-id` name, device node, vendor, model, serial |
+| Device size | GB and GiB |
+| Time | date and time with time zone, and how long the write took |
+
+## Acceptance
+
+- The success summary appears only after the comparison passes. A failed or interrupted write never shows it.
+- Values come from the image and the device at run time, not from text typed into the script.
+- The script still asks for `ERASE` and still refuses a disk that is not the expected removable USB stick.
+- The serial number and device name are shown on screen only. They are not written to Git.
+
+## Before building
+
+- **Need:** the owner asked, after writing a stick with this script.
+- **Existing tools:** `lsblk`, `stat`, `sha256sum` and `date` give every value. No new tool or package.
+- **Replaces:** the single `OK` line.
+
+## Open point
+
+Where the write script should live. Today each kit has its own copy, so a change to one copy does not reach the next kit. If the script moves into this repository, it becomes code that erases a disk and needs its limits written down first, as the [project rules](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) require.

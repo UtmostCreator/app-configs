@@ -10,7 +10,7 @@
 #           (WARN above 3%), verify tracked .sh files and selected bin helpers
 #           (FAIL on ShellCheck errors), advisory git-history signals.
 #           Use temporary output paths and compare Git status before and after.
-#   --live  this machine, read-only: chezmoi drift, failed user units,
+#   --live  this machine, read-only: chezmoi drift, failed user and system units,
 #           nix-profile vs Home Manager conflicts, last sys-update run, a dirty
 #           main checkout, stale codebase-memory projects, oversized temp and
 #           agent scratch space (APP_CONFIGS_AUDIT_TMP_WARN_GB, default 20;
@@ -353,18 +353,33 @@ live_chezmoi() {
 
 live_systemd() {
   if [[ "$(uname -s)" != Linux ]]; then return; fi
-  if ! have systemctl; then warn "systemd: systemctl not found; user units not checked"; return; fi
-  local out unit props key value transient result timestamp stamp now
-  local -a failed=() historical=()
-  if ! out="$(systemctl --user --failed --no-legend --plain 2>&1)"; then
-    warn "systemd: cannot query the user manager: $(head -n1 <<<"$out")"
+  if [[ "$(cat /proc/1/comm 2>/dev/null)" != systemd ]]; then return; fi
+  if ! have systemctl; then warn "systemd: systemctl not found; user and system units not checked"; return; fi
+  live_failed_units user
+  live_failed_units system
+}
+
+live_failed_units() {
+  local manager="$1" err="$AUDIT_TMP/systemctl.err"
+  local out unit props key value transient result timestamp stamp now reason
+  local -a failed=() historical=() limit=()
+  # A stalled bus must leave time for the other manager's check.
+  if have timeout; then limit=(timeout -k 1s 5s); fi
+  if ! out="$("${limit[@]}" systemctl "--$manager" --failed --no-legend --plain --no-pager 2>"$err")"; then
+    if [[ "$manager" == user ]]; then
+      reason="$(head -n1 "$err")"
+      reason="${reason:-${out%%$'\n'*}}"
+      warn "systemd: cannot query the user manager${reason:+: $reason}"
+    else
+      warn "systemd: cannot query the system manager"
+    fi
     return
   fi
   now="$(date +%s)"
   while read -r unit _; do
     [[ -n "$unit" ]] || continue
     transient='' result='' timestamp=''
-    if [[ "$unit" == *.scope ]] && props="$(systemctl --user show \
+    if [[ "$manager" == user && "$unit" == *.scope ]] && props="$("${limit[@]}" systemctl --user show \
         -p Transient -p Result -p StateChangeTimestamp -- "$unit" 2>/dev/null)"; then
       while IFS='=' read -r key value; do
         case "$key" in
@@ -385,14 +400,18 @@ live_systemd() {
     failed+=("$unit${result:+ ($result)}")
   done <<<"$out"
   if ((${#failed[@]})); then
-    fail "systemd: failed user units: ${failed[*]}"
-    live_detail "Inspect: systemctl --user status <unit>"
+    if [[ "$manager" == user ]]; then
+      fail "systemd: failed user units: ${failed[*]}"
+      live_detail "Inspect: systemctl --user status <unit>"
+    else
+      fail "systemd: failed system units: ${failed[*]} (inspect: systemctl --system status ${failed[0]})"
+    fi
   fi
   if ((${#historical[@]})); then
     warn "systemd: historical failed transient scope(s): ${historical[*]}"
   fi
   if ((! ${#failed[@]} && ! ${#historical[@]})); then
-    pass "systemd: no failed user units"
+    pass "systemd: no failed $manager units"
   fi
 }
 

@@ -9,7 +9,7 @@
 load ../lib/contract
 
 TOOLS=(bash env git jq awk sed grep head tail cut sort uniq wc tr paste mktemp rm date stat
-    uname dirname basename find cat diff mkdir touch sleep ls readlink cp mv tee xargs du df timeout id flock)
+    uname dirname basename find diff mkdir touch sleep ls readlink cp mv tee xargs du df timeout id flock)
 
 # The repository copy and its first commit are the same for every test and
 # cost about half a second, so they are made once per file; each test works on
@@ -50,6 +50,11 @@ make_path() {
     while IFS= read -r p; do links+=("$p"); done < <(command -v "${TOOLS[@]}")
     [ "${#links[@]}" -eq "${#TOOLS[@]}" ]
     ln -sf "${links[@]}" "$BIN/"
+    cat >"$BIN/cat" <<EOF
+#!/usr/bin/env bash
+if [[ "\${1:-}" == /proc/1/comm ]]; then set -- "$FIX/init"; fi
+exec "$(command -v cat)" "\$@"
+EOF
     cat >"$BIN/res" <<EOF
 #!/usr/bin/env bash
 echo "res \$* [AI_LOG_DIR=\${AI_LOG_DIR:-}]" >>"$CALLS"
@@ -92,7 +97,7 @@ EOF
     cat >"$BIN/systemctl" <<EOF
 #!/usr/bin/env bash
 echo "systemctl \$*" >>"$CALLS"
-[[ -f "$FIX/systemctl-fail" ]] && { echo "Failed to connect to bus"; exit 1; }
+manager=\${1#--}
 if [[ "\$*" == *'list-unit-files --no-legend --no-pager memory-pressure-monitor.timer' ]]; then
     if [[ -f "$FIX/monitor-enabled" ]]; then echo 'memory-pressure-monitor.timer enabled enabled'; fi
     exit 0
@@ -101,7 +106,9 @@ if [[ "\$2" == show ]]; then
     cat "$FIX/scope-\${!#}" 2>/dev/null
     exit \$?
 fi
-cat "$FIX/failed-units" 2>/dev/null; exit 0
+[[ "\$*" == "--\$manager --failed --no-legend --plain --no-pager" ]] || exit 2
+[[ -f "$FIX/\$manager-unreachable" ]] && { echo "Failed to connect to bus" >&2; exit 1; }
+cat "$FIX/failed-\$manager"
 EOF
     cat >"$BIN/nix" <<EOF
 #!/usr/bin/env bash
@@ -114,10 +121,13 @@ EOF
 echo "codebase-memory-mcp \$*" >>"$CALLS"
 cat "$FIX/cbm.json"
 EOF
-    chmod +x "$BIN"/res "$BIN"/chezmoi "$BIN"/systemctl "$BIN"/nix "$BIN"/codebase-memory-mcp
+    chmod +x "$BIN"/cat "$BIN"/res "$BIN"/chezmoi "$BIN"/systemctl "$BIN"/nix "$BIN"/codebase-memory-mcp
 }
 
 default_fixtures() {
+    echo systemd >"$FIX/init"
+    : >"$FIX/failed-user"
+    : >"$FIX/failed-system"
     echo '{"ranking":[{"path":"ops/a.sh","priority":50,"severity":"warning"},{"path":"ops/b.sh","priority":40,"severity":"warning"}]}' >"$FIX/scan.json"
     echo '{"content":{"dupes":{"rate":1.2}}}' >"$FIX/dupes.json"
     shell_json passed
@@ -302,9 +312,10 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     [[ "$output" == *"PASS  checkout —"* ]]
     [[ "$output" == *"PASS  cbm — every indexed project root exists"* ]]
     [[ "$output" == *"PASS  worktree — unchanged by the live checks"* ]]
-    [[ "${output##*$'\n'}" == "Audit passed — 8 checks passed." ]]
+    [[ "$output" == *"PASS  systemd — no failed system units"* ]]
+    [[ "${output##*$'\n'}" == "Audit passed — $(grep -c '^PASS  ' <<<"$output") checks passed." ]]
     # Read-only: the stubs saw no mutating subcommand.
-    if grep -qE '^(chezmoi (apply|add|forget|update)|systemctl .*(start|enable|restart|stop)|nix (build|profile)|codebase-memory-mcp cli .*delete_project)' "$CALLS"; then return 1; fi
+    if grep -qE '^(chezmoi (apply|add|forget|update)|systemctl .*(start|enable|restart|stop|reset-failed)|nix (build|profile)|codebase-memory-mcp cli .*delete_project)' "$CALLS"; then return 1; fi
 }
 
 @test "--live chezmoi: pending is WARN, a hand-edited managed file is FAIL, a modify_ target is not" {
@@ -321,7 +332,7 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     [[ "$output" == *"FAIL  chezmoi — 2 managed files differ from source"$'\n'"      .bashrc"$'\n'"      $long_path"$'\n'* ]]
     [[ "$output" == *"Inspect: chezmoi --source="*"diff"$'\n'"      Resolve: Review the differences"* ]]
     [[ "$output" == *"FAIL  chezmoi —"*"WARN  checkout —"*"PASS  systemd —"* ]]
-    [[ "${output##*$'\n'}" == "Audit failed — 6 passed, 1 warning, 1 failed." ]]
+    [[ "${output##*$'\n'}" == "Audit failed — $(grep -c '^PASS  ' <<<"$output") passed, 1 warning, 1 failed." ]]
     [[ "$output" != *$'\033'* ]]
     rm "$COPY/stray.txt"
     echo /src/home/dot_claude/modify_settings.json.tmpl >"$FIX/chezmoi-source"
@@ -341,19 +352,56 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
 }
 
 @test "--live systemd: a failed user unit is a FAIL, an unreachable manager a WARN" {
-    printf 'foo.service loaded failed failed Foo\nbar.service loaded failed failed Bar\n' >"$FIX/failed-units"
+    printf 'foo.service loaded failed failed Foo\nbar.service loaded failed failed Bar\n' >"$FIX/failed-user"
     audit --live
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL  systemd — failed user units: foo.service bar.service"* ]]
-    : >"$FIX/systemctl-fail"
+    [[ "$output" == *"PASS  systemd — no failed system units"* ]]
+    : >"$FIX/user-unreachable"
     audit --live
     [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  systemd — cannot query the user manager: Failed to connect to bus"* ]]
+    [[ "$output" == *"PASS  systemd — no failed system units"* ]]
+}
+
+@test "--live systemd: system failures survive a missing user bus" {
+    echo 'example.service loaded failed failed Example' >"$FIX/failed-system"
+    audit --live
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"PASS  systemd — no failed user units"* ]]
+    [[ "$output" == *"FAIL  systemd — failed system units: example.service"* ]]
+    : >"$FIX/user-unreachable"
+    audit --live
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  systemd — failed system units: example.service (inspect: systemctl --system status example.service)"* ]]
     [[ "$output" == *"WARN  systemd — cannot query the user manager"* ]]
+    if grep -E '^systemctl .* (reset-failed|restart|start|stop)' "$CALLS"; then return 1; fi
+}
+
+@test "--live systemd: an unreachable system manager warns and preserves user failures" {
+    : >"$FIX/system-unreachable"
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  systemd — cannot query the system manager"* ]]
+    [[ "$output" != *"no failed system units"* ]]
+    echo 'foo.service loaded failed failed Foo' >"$FIX/failed-user"
+    audit --live
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  systemd — failed user units: foo.service"* ]]
+    [[ "$output" == *"WARN  systemd — cannot query the system manager"* ]]
+}
+
+@test "--live systemd: skip failed-unit queries without systemd as PID 1" {
+    echo init >"$FIX/init"
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" != *"systemd —"* ]]
+    if grep -F -- ' --failed' "$CALLS"; then return 1; fi
 }
 
 @test "--live systemd: historical transient OOM scopes warn, but recent and durable failures fail" {
     local scope=terminal-fixture.scope
-    printf '%s loaded failed failed fixture\n' "$scope" >"$FIX/failed-units"
+    printf '%s loaded failed failed fixture\n' "$scope" >"$FIX/failed-user"
     printf 'Transient=yes\nResult=oom-kill\nStateChangeTimestamp=%s\n' "$(date -d '2 days ago' -Is)" >"$FIX/scope-$scope"
     audit --live
     [ "$status" -eq 0 ]

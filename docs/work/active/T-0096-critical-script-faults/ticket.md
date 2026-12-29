@@ -98,6 +98,7 @@ These can lose a version to go back to, or change the wrong thing.
 | C55 | `sys-backup` | `search-depth` counts the `.git` folder; linked projects are not followed | Say so in the help | Run |
 | C56 | `sys-backup` | `safe.directory` is not read; the bare folder of worktrees is always "new" | Document it | Run |
 | C57 | `sys-backup` | With several servers, the newest date is shown | Show the oldest | Run |
+| C58 | `sys-audit` | A failed system unit was invisible to the user-only check | Fixed 2026-12-29. On systemd hosts, query both managers independently. A failed query warns. Only historical user scopes get the age exception. `audit.bats` covers failures on either side and non-systemd hosts. The reported `codebase-memory-mcp-update.service` failed under the **user** manager and was absent from the system manager. Left untouched | Run |
 | C60 | Snapshot | A managed folder that is a link is not recorded as a link | Add a line to the manifest | Run |
 | C61 | Snapshot | The printed restore command also copies `MANIFEST.txt`, and cannot replace a folder by a link | Move the manifest out of the copied folder | Run |
 

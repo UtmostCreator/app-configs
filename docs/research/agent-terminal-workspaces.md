@@ -49,6 +49,8 @@ boundary. Use **Ctrl+B, q** to detach, **Herdr Trial** to reattach, and
 `herdr-trial stop` after finishing work to stop this named server. A server
 stop ends its live pane processes. `herdr-trial check` validates the shipped
 config, and `herdr-trial status` shows the named server's status.
+A running server keeps the config it started with: after a system update, run
+`herdr-trial stop` when its work is done, then open Herdr Trial again.
 
 ## Tool versions and limits (reviewed 2026-12-03)
 

@@ -1,7 +1,11 @@
 { lib, pkgs, ... }:
 let
-  configFile = pkgs.writeText "herdr-trial.toml" (builtins.readFile ./herdr-trial.toml);
   herdr = lib.getExe pkgs.herdr;
+  # Herdr replaces a bad value with its default, so a bad file stops the build.
+  configFile = pkgs.runCommand "herdr-trial.toml" { } ''
+    HOME=$TMPDIR HERDR_CONFIG_PATH=${./herdr-trial.toml} ${herdr} config check
+    cp ${./herdr-trial.toml} $out
+  '';
   trial = pkgs.writeShellApplication {
     name = "herdr-trial";
     text = ''

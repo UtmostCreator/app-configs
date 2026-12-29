@@ -4,196 +4,21 @@ Kopia, the disk and Docker are stubs; every file is made up.
 """
 
 import fcntl
+import importlib
 import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
+import tarfile
 from contextlib import closing
 from pathlib import Path
 
 import pytest
+from kopia_box import PLAN, Box
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="the script needs findmnt")
-SCRIPT = Path(__file__).resolve().parents[2] / "ops/kopia/kopia-backup.py"
-
-# Stand-ins that accept only the calls the script is meant to make. The Kopia one keeps
-# real copies, so a restore has something to give back.
-KOPIA = r"""
-import json, os, shutil, sys
-from pathlib import Path
-
-args = sys.argv[1:]
-env = os.environ.get
-config = None
-if args and args[0].startswith("--config-file="):
-    config = Path(args.pop(0).split("=", 1)[1])
-
-def refuse(why="unexpected Kopia call"):
-    sys.exit(f"{why}: {sys.argv[1:]}")
-
-if args[:3] == ["repository", "connect", "filesystem"]:
-    wanted = ["--readonly", "--no-persist-credentials", "--content-cache-size-mb=0", "--metadata-cache-size-mb=0"]
-    marker = Path(args[3].removeprefix("--path="), "kopia.repository.f")
-    if not config or args[4:] != wanted or not marker.is_file():
-        refuse()
-    config.write_text(marker.read_text())
-    sys.exit()
-
-# A connection sees only its own repository's snapshots.
-store = Path(config.read_text()) if config else Path(os.environ["STORE"])
-index = store / "index.json"
-items = json.loads(index.read_text()) if index.is_file() else []
-
-def copy(source, target):
-    if source.is_dir():
-        shutil.copytree(source, target, symlinks=True, dirs_exist_ok=True)
-    else:
-        shutil.copy(source, target)
-
-if args == ["repository", "status", "--json"]:
-    print(json.dumps({"uniqueIDHex": "R1", "storage": {"config": {"path": env("REPO", "/disk/kopia")}}}))
-elif args[:3] == ["policy", "show", "--json"] and len(args) == 4:
-    print(json.dumps({"retention": {"keepLatest": int(env("KEEP", "1000000"))},
-                      "files": {"ignore": json.loads(env("IGNORE", "[]")), "ignoreDotFiles": [".kopiaignore"]}}))
-elif args == ["snapshot", "list", "--all", "--json"]:
-    print(json.dumps(items))
-elif args[:5] == ["snapshot", "create", "--no-progress", "--json", "--tags"]:
-    extra, path = args[5:-1], Path(args[-1])
-    if extra[1:] not in ([], ["--tags", "kind:record"]) or not extra[0].startswith("run:"):
-        refuse()
-    number = len(items)
-    store.mkdir(exist_ok=True)
-    copy(path, store / f"o{number}")
-    saved = store / f"o{number}"
-    inside = [str(f.relative_to(saved)) for f in saved.rglob("*") if f.is_file()]
-    files = [f for f in [path, *path.rglob("*")] if f.is_file() and not f.is_symlink()]
-    if env("TOUCH") == str(path):
-        (path / "written-meanwhile").write_text("x")
-    if env("DROP") and path.name == env("DROP"):
-        files = files[1:]
-    summary = {"files": len(files), "size": sum(f.stat().st_size for f in files),
-               "numFailed": int(env("UNREAD", "0")), "numIgnoredErrors": int(env("IGNORED", "0"))}
-    tags = dict(("tag:" + tag).rsplit(":", 1) for tag in extra if tag != "--tags")
-    item = {"id": f"i{number}", "tags": tags, "source": {"path": str(path)}, "inside": inside,
-            "rootEntry": {"obj": f"o{number}", "summ": summary}}
-    index.write_text(json.dumps([*items, item]))
-    print(json.dumps({**item, "incomplete": env("PARTIAL", "")}))
-elif args == ["snapshot", "verify", "--verify-files-percent=100"]:
-    roots = [(store / item["rootEntry"]["obj"], item["inside"]) for item in items]
-    if not all(root.exists() and all((root / name).exists() for name in inside) for root, inside in roots):
-        refuse("an object is missing")
-elif args[:1] == ["show"] and len(args) == 2:
-    print((store / args[1]).read_text())
-elif args[:4] == ["restore", "--no-overwrite-files", "--no-overwrite-directories", "--no-overwrite-symlinks"]:
-    source, target = store / args[4], Path(args[5])
-    if len(args) != 6 or target.exists():
-        refuse("would overwrite")
-    copy(source, target)
-else:
-    refuse()
-"""
-DOCKER = r"""
-import os, sys
-
-args = sys.argv[1:]
-if args == ["ps", "--filter", "volume=vol", "--format", "{{.Names}}"]:
-    print("c1")
-    sys.exit()
-if args[:4] != ["exec", "c1", "sh", "-c"]:
-    sys.exit(f"unexpected Docker call: {args}")
-script, rest = args[4], args[5:]
-if script.startswith("psql ") and not rest:
-    print('["one", "two"]')
-elif script.startswith("pg_dumpall --globals-only ") and not rest:
-    print("roles")
-elif script.startswith("pg_dump -Fc -Z0 ") and rest[:1] == ["sh"] and len(rest) == 2:
-    if rest[1] == os.environ.get("BADDB"):
-        sys.exit(1)
-    print("dump", rest[1])
-else:
-    sys.exit(f"unexpected Docker call: {args}")
-"""
-PLAN = """include:
-  - priority: P0
-    items:
-      - {path: "~/a", backup-status: true}
-  - priority: P2
-    items:
-      - {path: "~/repo", backup-status: true}
-system_needs_root: []
-databases_export_first:
-  - {volume: vol, backup-status: true}
-"""
-
-
-class Box:
-    def __init__(self, root: Path) -> None:
-        self.root = root
-        self.home = root / "home"
-        self.exports = self.home / ".local/state/kopia-backup/exports"
-        self.plan = root / "plan.yaml"
-        self.settings = root / "settings"
-        self.store = root / "store"
-        bin_dir = root / "bin"
-        for folder in (bin_dir, self.home / "a", self.home / "repo"):
-            folder.mkdir(parents=True)
-        stubs = {
-            "kopia": KOPIA,
-            "findmnt": 'if [[ "$*" == *elsewhere* ]]; then echo U2; else echo "${DISK:-U1}"; fi',
-            "code": "echo x@1",
-            "docker": DOCKER,
-        }
-        for name, body in stubs.items():
-            shebang = f"{sys.executable} -IS" if name in ("kopia", "docker") else "/usr/bin/env bash"
-            (bin_dir / name).write_text(f"#!{shebang}\n{body}\n")
-            (bin_dir / name).chmod(0o755)
-        self.database(self.home / "a/b.db", 1)
-        self.database(self.home / "a_b.db", 2)
-        self.database(self.home / "a/it's.db", 3)
-        self.plan.write_text(PLAN)
-        self.settings.write_text(f"PLAN={self.plan}\nMOUNT={root}\nDISK_UUID=U1\nREPO_ID=R1\nSQLITE_DIRS={self.home}\n")
-        self.env = {
-            "HOME": str(self.home),
-            "PATH": f"{bin_dir}:{os.environ['PATH']}",
-            "KOPIA_BACKUP_SETTINGS": str(self.settings),
-            "KOPIA_PASSWORD": "made-up",
-            "STORE": str(self.store),
-        }
-
-    def snapshots(self) -> list[str]:
-        index = self.store / "index.json"
-        return [item["source"]["path"] for item in json.loads(index.read_text())] if index.exists() else []
-
-    def repository(self) -> str:
-        (self.root / "copy").mkdir(exist_ok=True)
-        (self.root / "copy/kopia.repository.f").write_text(str(self.store))
-        return str(self.root / "copy")
-
-    def database(self, path: Path, value: int) -> None:
-        with closing(sqlite3.connect(path)) as connection, connection:
-            connection.execute("create table t(x)")
-            connection.execute("insert into t values (?)", (value,))
-
-    def value(self, path: Path) -> int:
-        with closing(sqlite3.connect(path)) as connection:
-            return connection.execute("select x from t").fetchone()[0]
-
-    def run(self, *arguments: str, **env: str) -> tuple[int, str]:
-        done = subprocess.run(
-            [sys.executable, "-I", str(SCRIPT), *(arguments or ("run",))],
-            env={**self.env, **env},
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        )
-        return done.returncode, done.stdout + done.stderr
-
-
-@pytest.fixture
-def box(tmp_path: Path) -> Box:
-    return Box(tmp_path)
 
 
 def test_run_takes_every_priority_and_exports_everything(box: Box) -> None:
@@ -206,6 +31,8 @@ def test_run_takes_every_priority_and_exports_everything(box: Box) -> None:
     assert box.value(box.exports / "sqlite/home/a/it's.db") == 3
     assert (box.exports / "postgres/vol/one.dump").stat().st_size
     assert (box.exports / "postgres/vol/two.dump").stat().st_size
+    for name in ("dbname=one", "--schema-only"):
+        assert (box.exports / f"postgres/vol/{name}.dump").read_text() == f"dump {name}\n"
     assert (box.exports / "backup-plan-used.yaml").read_text() == PLAN
     assert sorted(path.name for path in (box.home / "a").iterdir()) == before
     assert f"SNAPSHOT CREATED  {box.home / 'a'}  (2 files, " in output
@@ -254,6 +81,22 @@ def test_verify_refuses_a_folder_holding_another_repository(box: Box) -> None:
     assert code == 2 and "Wrong Kopia repository" in output, output
 
 
+@pytest.mark.parametrize("name", ["lock", "receipts.tsv"])
+@pytest.mark.parametrize("hard_link", [False, True])
+def test_state_writes_cannot_modify_a_linked_source(box: Box, name: str, *, hard_link: bool) -> None:
+    source = box.home / "a/marker"
+    source.write_text("keep")
+    state_file = box.exports.parent / name
+    state_file.parent.mkdir(parents=True)
+    if hard_link:
+        state_file.hardlink_to(source)
+    else:
+        state_file.symlink_to(source)
+    code, output = box.run()
+    assert code == 2 and str(state_file) in output, output
+    assert source.read_text() == "keep"
+
+
 def test_a_second_run_is_refused_while_one_holds_the_lock(box: Box) -> None:
     lock = box.exports.parent / "lock"
     lock.parent.mkdir(parents=True)
@@ -284,6 +127,32 @@ def test_two_sqlite_sources_never_share_an_export(box: Box) -> None:
     code, output = box.run()
     assert code == 0, output
     assert sorted(box.value(path) for path in (box.exports / "sqlite").rglob("same.db")) == [7, 8]
+
+
+def test_live_sqlite_export_restores_committed_wal_data(box: Box) -> None:
+    source = box.home / "immutable.db"
+    with closing(sqlite3.connect(source)) as writer:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        writer.execute("CREATE TABLE t(x)")
+        writer.execute("INSERT INTO t VALUES (42)")
+        writer.commit()
+        code, output = box.run()
+        assert code == 0, output
+    target = box.root / "recovered"
+    code, output = box.run("restore-test", str(target), box.repository())
+    assert code == 0, output
+    assert box.value(next(target.rglob("immutable.db"))) == 42
+
+
+def test_repository_inside_exports_survives_preflight(box: Box) -> None:
+    repository = box.exports / "nested"
+    repository.mkdir(parents=True)
+    marker = repository / "kopia.repository.f"
+    marker.write_text("keep")
+    code, output = box.run(REPO=str(repository))
+    assert code == 2 and "overlap" in output, output
+    assert marker.read_text() == "keep"
+    assert not box.snapshots()
 
 
 def test_a_repository_on_another_disk_writes_no_snapshot(box: Box) -> None:
@@ -333,6 +202,8 @@ def test_restore_test_never_writes_over_anything(box: Box) -> None:
     code, output = box.run("restore-test", str(box.root / "mine"), copy)
     assert code == 2 and "is not empty" in output, output
     assert [path.name for path in (box.root / "mine").iterdir()] == ["note"]
+    code, output = box.run("restore-test", str(box.root / "link") + "/", copy)
+    assert code == 2 and "is a link" in output, output
     assert not (box.home / "a/new").exists()
     assert box.value(box.home / "a/b.db") == 1
 
@@ -352,7 +223,7 @@ def test_a_missing_snapshot_or_an_unfinished_run_is_not_a_success(box: Box) -> N
     code, output = box.run("restore-test", "--allow-incomplete", str(partial), copy)
     assert code == 1 and "Partial recovery only" in output and "completeness check passed" not in output, output
     assert any(partial.iterdir())
-    index.write_text(json.dumps(items[:-1]))
+    index.write_text(json.dumps(items[:-2]))
     code, output = box.run("verify", copy)
     assert code == 2 and "did not finish" in output, output
 
@@ -435,7 +306,11 @@ def test_restore_refuses_the_repository_folder_and_a_record_that_does_not_match(
     items = json.loads(index.read_text())
     items[0]["id"] = "i-after-pinning"  # pinning gives a snapshot a new ID
     index.write_text(json.dumps(items))
-    assert box.run("verify", copy)[0] == 0
+    code, output = box.run("verify", copy)
+    assert code == 1 and "was not confirmed" in output, output
+    target = box.root / "pinned"
+    code, output = box.run("restore-test", "--allow-incomplete", str(target), copy)
+    assert code == 1 and "Partial recovery only" in output and box.value(target / "01-a/b.db") == 1, output
     first = next(item for item in items if item["source"]["path"] == str(box.home / "a"))
     other = next(item for item in items if item["source"]["path"] == str(box.home / "repo"))
     first["rootEntry"], first["inside"] = other["rootEntry"], other["inside"]  # another, existing object
@@ -532,4 +407,158 @@ def test_exports_kopia_left_out_fail_the_run_and_undecided_folders_are_listed(bo
     code, output = box.run("list")
     assert code == 0 and f"UNDECIDED        {box.home / 'new-project'}" in output, output
     code, output = box.run(DROP="exports")
+    assert f"UNDECIDED        {box.home / 'new-project'}" in output, output
     assert code == 1 and "Check Kopia's ignore rules" in output, output
+
+
+def test_a_run_record_that_could_not_be_captured_cleanly_is_not_a_success(box: Box) -> None:
+    code, output = box.run(TOUCH=str(box.home / ".local/state/kopia-backup/record"))
+    assert code == 1, output
+    code, output = box.run("verify", box.repository())
+    assert code == 1 and "was not confirmed" in output, output
+
+
+def test_the_system_archive_leaves_out_what_the_plan_excludes(box: Box) -> None:
+    sudo = next(box.root.rglob("docker")).with_name("sudo")
+    sudo.write_text('#!/bin/sh\nexec "$@"\n')
+    sudo.chmod(0o755)
+    etc = box.root / "etc"
+    (etc / "private[1]").mkdir(parents=True)
+    for name in ("kept", "private[1]/key", "old.bak"):
+        (etc / name).write_text("x")
+    excluded = f'exclude:\n  - {{ path: "{etc}/private[1]" }}\n  - {{ path: "{etc}/*.bak" }}\n'
+    box.plan.write_text(
+        PLAN.replace("system_needs_root: []", f'system_needs_root: [{{path: "{etc}", backup-status: true}}]') + excluded
+    )
+    code, output = box.run()
+    assert code == 0, output
+    code, output = box.run("restore-test", str(etc / "restore"), box.repository())
+    assert code == 2 and "overlaps" in output and not (etc / "restore").exists(), output
+    with tarfile.open(box.exports / "system-config.tar") as archive:
+        names = [name.removeprefix(str(etc).lstrip("/")).strip("/") for name in archive.getnames()]
+    assert sorted(name for name in names if name) == ["kept"], names
+
+
+def test_a_run_of_only_some_priorities_is_not_a_complete_backup(box: Box) -> None:
+    code, output = box.run(PRIORITIES="P0")
+    assert code == 0, output
+    copy = box.repository()
+    code, output = box.run("verify", copy)
+    assert code == 1 and "only some priorities" in output, output
+    code, output = box.run("restore-test", str(box.root / "part"), copy)
+    assert code == 1 and "Nothing was restored" in output, output
+
+
+def test_an_unconfirmed_record_is_never_a_success(box: Box) -> None:
+    assert box.run()[0] == 0
+    index = box.store / "index.json"
+    items = json.loads(index.read_text())
+    index.write_text(json.dumps([item for item in items if item["tags"].get("tag:kind") != "done"]))
+    code, output = box.run("verify", box.repository())
+    assert code == 1 and "was not confirmed" in output, output
+
+
+def test_failed_confirmation_never_supersedes_a_good_capture(box: Box) -> None:
+    assert box.run()[0] == 0
+    index = box.store / "index.json"
+    previous = json.loads(index.read_text())[-1]["tags"]["tag:run"]
+    code, output = box.run(TOUCH_DONE="1")
+    assert code == 1 and "Changes detected" in output, output
+    assert len(list((box.root / "kopia-captures").glob("*.json"))) == 1
+    copy = box.repository()
+    for args in [("verify", copy), ("restore-test", str(box.root / "refused"), copy)]:
+        code, output = box.run(*args)
+        assert code == 1 and "was not confirmed" in output, output
+    recovered = box.root / "salvage"
+    code, output = box.run("restore-test", "--allow-incomplete", str(recovered), copy)
+    assert code == 1 and "Partial recovery only" in output and box.value(recovered / "01-a/b.db") == 1, output
+    code, output = box.run("restore-test", "--run", previous, str(box.root / "previous"), copy)
+    assert code == 0 and previous in output, output
+
+
+def test_verification_cannot_cover_a_run_published_after_the_scan(box: Box) -> None:
+    assert box.run()[0] == 0
+    index = box.store / "index.json"
+    before = index.read_text()
+    assert box.run()[0] == 0
+    (box.store / "pending.json").write_text(index.read_text())
+    index.write_text(before)
+    code, output = box.run("verify", box.repository())
+    assert code != 0 and "changed during verification" in output, output
+
+
+def test_invalid_records_cannot_verify_or_restore(box: Box) -> None:
+    assert box.run()[0] == 0
+    copy = box.repository()
+    items = json.loads((box.store / "index.json").read_text())
+    record = box.store / items[-2]["rootEntry"]["obj"] / "run.json"
+    valid = json.loads(record.read_text())
+    target = box.root / "refused"
+    for data in ("{", json.dumps({**valid, "run": "another"}), json.dumps({**valid, "sources": [], "snapshots": []})):
+        record.write_text(data)
+        for args in [("verify", copy), ("restore-test", str(target), copy)]:
+            code, output = box.run(*args)
+            assert code != 0 and "invalid or mismatched record" in output, output
+            assert "Traceback" not in output and not target.exists(), output
+
+
+def test_receipts_travel_with_the_copy_and_never_expose_source_paths(box: Box) -> None:
+    assert box.run()[0] == 0
+    copy = Path(box.repository())
+    destination = box.root / "second"
+    other = destination / "copy"
+    shutil.copytree(copy, other)
+    shutil.copytree(box.store, destination / "objects")
+    (other / "kopia.repository.f").write_text(str(destination / "objects"))
+    box.store.rename(box.root / "disconnected")
+    code, output = box.run("verify", str(other))
+    assert code == 1 and "was not confirmed" in output, output
+    target = destination / "recovered"
+    code, output = box.run("restore-test", "--allow-incomplete", str(target), str(other))
+    assert code == 1 and "Partial recovery only" in output and box.value(target / "01-a/b.db") == 1, output
+    receipts = shutil.copytree(box.root / "kopia-captures", destination / "kopia-captures")
+    receipt = next(receipts.glob("*.json"))
+    original = receipt.read_text()
+    assert str(box.home) not in original and "made-up" not in original
+    assert box.run("verify", str(other))[0] == 0
+    for bad in (original[:20], original.replace("captured", "verified")):
+        receipt.write_text(bad)
+        code, output = box.run("verify", str(other))
+        assert code == 1 and "was not confirmed" in output, output
+
+
+def test_receipt_write_failure_after_snapshot_creation_is_not_a_success(box: Box) -> None:
+    (box.root / "kopia-captures").write_text("keep")
+    code, output = box.run()
+    assert code == 1 and "was not confirmed" in output and "Backup created." not in output, output
+    assert (box.root / "kopia-captures").read_text() == "keep"
+    code, output = box.run("verify", box.repository())
+    assert code == 1 and "was not confirmed" in output, output
+
+
+def test_interrupted_sync_withdraws_receipt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "path", [str(Path(__file__).resolve().parents[2] / "ops/kopia"), *sys.path])
+    receipts = importlib.import_module("kopia_receipts")
+    monkeypatch.setenv("REPO_ID", "fixture")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    folder, record = tmp_path / "kopia-captures", {"run": "fixture"}
+    target = folder / "fixture.json"
+    sync = os.fsync
+
+    def interrupt(fd: int) -> None:
+        if target.exists():
+            assert not receipts.confirmation_checksum(folder, record, [])
+            raise KeyboardInterrupt
+        sync(fd)
+
+    monkeypatch.setattr(os, "fsync", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        receipts.publish(repo, record, [])
+    assert not list(folder.iterdir())
+
+
+def test_a_different_confirmation_object_never_gets_a_receipt(box: Box) -> None:
+    code, output = box.run(DIFFERENT_DONE="1")
+    assert code == 1 and "invalid or mismatched record" in output, output
+    assert not (box.root / "kopia-captures").exists()

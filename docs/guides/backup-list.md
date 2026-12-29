@@ -319,7 +319,7 @@ Connect to the repository and start the database containers first. Then:
 python3 ops/kopia/kopia-backup.py list   # changes nothing; UNDECIDED means a new folder to decide on
 python3 ops/kopia/kopia-backup.py git    # borrowed Git data outside the plan; changes nothing
 python3 ops/kopia/kopia-backup.py run    # asks for sudo only for the system files
-python3 ops/kopia/kopia-backup.py verify # reads every file back, and checks the latest run is all there
+python3 ops/kopia/kopia-backup.py verify # reads the latest run and refuses an incomplete or unconfirmed run
 python3 ops/kopia/kopia-backup.py restore-test ~/Scratch/restore-1 # restores the latest run into a new folder
 ```
 
@@ -335,6 +335,10 @@ To get back something deleted earlier, do not take the newest run. List the runs
 python3 ops/kopia/kopia-backup.py runs
 python3 ops/kopia/kopia-backup.py restore-test --run RUN_ID ~/Scratch/restore-old
 ```
+
+**Copy both sibling directories together.** For a repository at `DISK/kopia`, also copy `DISK/kopia-captures` to the same parent on the other disk. Kopia repository sync alone omits these receipts. Verify each copy separately before relying on it. The receipt proves capture checks passed. It contains no source paths or passwords. The local TSV is only a log.
+
+Missing, damaged or mismatched receipts leave runs unconfirmed. This includes older runs without receipts and snapshots whose IDs changed after pinning. Never fabricate a replacement. Use `restore-test --allow-incomplete` only for salvage into a new directory away from all original data. It exits unsuccessfully even if files were recovered. Invalid records still stop the operation. A successful run check covers the selected snapshots only. Older history and application recovery need separate checks.
 
 Know its limits:
 

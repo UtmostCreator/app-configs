@@ -19,7 +19,9 @@ from pathlib import Path
 from typing import Any, NamedTuple, cast
 from urllib.parse import quote
 
-from kopia_common import STATE, fail, failures, output, output_json, setting, sqlite_dirs, stop, succeeds, walk
+from kopia_common import STATE, fail, failures, output, output_json, setting, stop, succeeds, walk
+from kopia_receipts import Entry, confirmation_checksum, receipt_folder, validate
+from kopia_safety import sqlite_dirs
 
 RECORD = STATE / "record"
 
@@ -27,14 +29,24 @@ RECORD = STATE / "record"
 class Kopia(NamedTuple):
     command: tuple[str, ...]
     env: dict[str, str]
+    receipts: Path
+
+
+class Run(NamedTuple):
+    record: Entry
+    missing: list[str]
+    ids: tuple[str, ...]
+    checksum: str
 
 
 def new_run_id() -> str:
     return datetime.now(UTC).strftime("%Y%m%dT%H%M%S.%fZ")
 
 
-def write_record(run: str, sources: list[str], snapshots: list[dict[str, Any]], failed: int) -> str:
-    """Write the record and give back the folder to snapshot."""
+def write_record(
+    run: str, sources: list[str], snapshots: list[dict[str, Any]], failed: int, left_out: list[str], system: list[str]
+) -> Entry:
+    """Return the exact record to bind to the capture receipt."""
     shutil.rmtree(RECORD, ignore_errors=True)
     RECORD.mkdir()
     complete = not failed and len(snapshots) == len(sources)
@@ -42,12 +54,14 @@ def write_record(run: str, sources: list[str], snapshots: list[dict[str, Any]], 
         "run": run,
         "host": os.uname().nodename,
         "finished": datetime.now(UTC).isoformat(timespec="seconds"),
-        "status": "complete" if complete else "incomplete",
+        "status": ("partial" if left_out else "complete") if complete else "incomplete",
+        "left_out": left_out,
         "sources": sources,
+        "system_sources": system,
         "snapshots": snapshots,
     }
     (RECORD / "run.json").write_text(json.dumps(record, indent=1))
-    return str(RECORD)
+    return record
 
 
 @contextlib.contextmanager
@@ -60,8 +74,14 @@ def connected(repository: str) -> Generator[Kopia]:
         stop(f"Kopia repository not found at {repository}. Check the repository directory.")
     expected = setting("REPO_ID")
     password = os.environ.get("KOPIA_PASSWORD") or getpass.getpass("Kopia repository password: ")
-    env = {**os.environ, "KOPIA_PASSWORD": password}
     with tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR")) as private:
+        env = {
+            "PATH": os.environ["PATH"],
+            "HOME": private,
+            "XDG_CACHE_HOME": private,
+            "KOPIA_PASSWORD": password,
+            "KOPIA_CHECK_FOR_UPDATES": "false",
+        }
         command = ("kopia", f"--config-file={private}/check.config")
         connect = ("repository", "connect", "filesystem", f"--path={repository}", "--readonly")
         no_cache = ("--no-persist-credentials", "--content-cache-size-mb=0", "--metadata-cache-size-mb=0")
@@ -72,7 +92,7 @@ def connected(repository: str) -> Generator[Kopia]:
             stop(f"Could not establish the identity of the repository at {repository}.")
         if found != expected:
             stop(f"Wrong Kopia repository in {repository}. Expected: {expected}. Detected: {found}.")
-        yield Kopia(command, env)
+        yield Kopia(command, env, receipt_folder(Path(repository)))
 
 
 Tagged = list[tuple[dict[str, str], dict[str, Any]]]
@@ -83,38 +103,59 @@ def tagged_snapshots(kopia: Kopia) -> tuple[Tagged, list[str]]:
     text = output(*kopia.command, "snapshot", "list", "--all", "--json", env=kopia.env)
     if text is None:
         stop("Could not list the snapshots.")
-    items: list[dict[str, Any]] = json.loads(text or "[]")
-    tagged = [(cast("dict[str, str]", item.get("tags") or {}), item) for item in items]
-    runs = sorted({tags["tag:run"] for tags, _ in tagged if "tag:run" in tags})
+    try:
+        items: list[Entry] = json.loads(text or "[]")
+        tagged = [(cast("dict[str, str]", item.get("tags") or {}), item) for item in items]
+        runs = sorted({tags["tag:run"] for tags, _ in tagged if "tag:run" in tags})
+    except ValueError, TypeError, AttributeError, RecursionError:
+        stop("Could not list the snapshots.")
     if not runs:
         stop("No backup run found in this repository.")
     return tagged, runs
 
 
-def read_run(kopia: Kopia, tagged: Tagged, run: str) -> tuple[dict[str, Any], list[str]] | None:
-    """A run's record and the paths whose snapshots are not here. None: the run did not finish."""
-    records = [i for tags, i in tagged if tags.get("tag:run") == run and tags.get("tag:kind") == "record"]
+def load_run(kopia: Kopia, tagged: Tagged, run: str) -> Run | None:
+    items = [(tags.get("tag:kind"), item) for tags, item in tagged if tags.get("tag:run") == run]
+    records = [item for kind, item in items if kind == "record"]
     if not records:
         return None
-    shown = output(*kopia.command, "show", f"{records[-1]['rootEntry']['obj']}/run.json", env=kopia.env)
-    if not shown:
-        stop(f"Could not read the record of run {run}.")
-    record: dict[str, Any] = json.loads(shown)
-    listed = [entry["path"] for entry in record["snapshots"]]
-    if len(set(record["sources"])) != len(record["sources"]) or len(set(listed)) != len(listed):
-        stop(f"The record of run {run} lists a path twice, so it cannot show that every snapshot is there.")
-    # The root object and the path must belong to one snapshot of this run. Not the ID: pinning changes it.
-    present: set[tuple[str, str]] = set()
-    for tags, item in tagged:
-        if tags.get("tag:run") == run:
-            root = cast("dict[str, str]", item.get("rootEntry") or {})
-            source = cast("dict[str, str]", item.get("source") or {})
-            present.add((str(root.get("obj")), str(source.get("path"))))
-    stored = {entry["path"] for entry in record["snapshots"] if (entry["obj"], entry["path"]) in present}
-    return record, [path for path in record["sources"] if path not in stored]
+    (metadata,) = records
+    obj = metadata["rootEntry"]["obj"]
+    if not isinstance(obj, str) or not obj.isalnum():
+        raise ValueError
+    shown = output(*kopia.command, "show", f"{obj}/run.json", env=kopia.env)
+    record: Entry = json.loads(shown or "")
+    validate(record, run)
+    data = [item for kind, item in items if not kind]
+    by_source = {(i["source"]["path"], i["rootEntry"]["obj"]): i for i in data}
+    stored = [by_source.get((e["path"], e["obj"])) for e in record["snapshots"]]
+    paths = {i["source"]["path"] for i in stored if i}
+    missing = [path for path in record["sources"] if path not in paths]
+    done = [item for kind, item in items if kind == "done"]
+    ordered = [i for i in stored if i] + records + done
+    manifests = [{"id": i["id"], "obj": i["rootEntry"]["obj"]} for i in ordered]
+    checksum = ""
+    if (
+        len(done) == 1
+        and len(items) == len(ordered)
+        and done[0]["rootEntry"]["obj"] == obj
+        and done[0]["source"]["path"] == metadata["source"]["path"]
+        and [i["id"] for i in manifests[:-2]] == [e["id"] for e in record["snapshots"]]
+    ):
+        checksum = confirmation_checksum(kopia.receipts, record, manifests)
+    if record["status"] == "complete" and not checksum:
+        record["status"] = "unconfirmed"
+    return Run(record, missing, tuple(i["id"] for i in manifests), checksum)
 
 
-def chosen_run(kopia: Kopia, wanted: str | None = None) -> tuple[dict[str, Any], list[str]]:
+def read_run(kopia: Kopia, tagged: Tagged, run: str) -> Run | None:
+    try:
+        return load_run(kopia, tagged, run)
+    except ValueError, KeyError, TypeError, IndexError, AttributeError, RecursionError:
+        stop(f"Run {run} has an invalid or mismatched record")
+
+
+def chosen_run(kopia: Kopia, wanted: str | None = None) -> Run:
     """The wanted run, or the newest one. A newest run that did not finish is never skipped."""
     tagged, runs = tagged_snapshots(kopia)
     if wanted is not None and wanted not in runs:  # an empty ID is not "the newest"
@@ -129,20 +170,28 @@ def chosen_run(kopia: Kopia, wanted: str | None = None) -> tuple[dict[str, Any],
 def list_runs(kopia: Kopia) -> None:
     tagged, runs = tagged_snapshots(kopia)
     for run in runs:
-        found = read_run(kopia, tagged, run)
+        try:
+            found = read_run(kopia, tagged, run)
+        except SystemExit:  # its reason is already printed; the other runs must still be listed
+            print(f"{run}  unreadable")
+            continue
         if not found:
             print(f"{run}  unfinished")
             continue
-        record, missing = found
-        state = "complete" if record["status"] == "complete" and not missing else "incomplete"
+        record, missing = found.record, found.missing
+        state = "incomplete" if missing else record["status"]
         print(f"{run}  {state}  {len(record['sources']) - len(missing)} of {len(record['sources'])} paths")
 
 
 def check_run(record: dict[str, Any], missing: list[str]) -> bool:
     for path in missing:
         fail(f"Run {record['run']} has no snapshot here of {path}.")
+    reasons = {
+        "partial": "covers only some priorities of the plan",
+        "unconfirmed": "was not confirmed: it may have failed while its record was saved",
+    }
     if record["status"] != "complete":
-        fail(f"Run {record['run']} was recorded as incomplete.")
+        fail(f"Run {record['run']} {reasons.get(record['status'], 'was recorded as incomplete')}.")
     return not missing and record["status"] == "complete"
 
 
@@ -182,7 +231,7 @@ def check_databases(top: str) -> int:
 
 def new_folder(wanted: str, sources: list[str]) -> Path:
     """A new or empty folder that no backed-up path contains, or lies inside."""
-    if os.path.islink(wanted):
+    if Path(wanted).is_symlink():
         stop(f"{wanted} is a link. Choose a new folder.")
     target = Path(wanted).resolve()
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
@@ -197,7 +246,8 @@ def new_folder(wanted: str, sources: list[str]) -> Path:
 def restore_latest(
     kopia: Kopia, wanted: str, repository: str, *, allow_incomplete: bool, run: str | None = None
 ) -> bool:
-    record, missing = chosen_run(kopia, run)
+    selected = chosen_run(kopia, run)
+    record, missing = selected.record, selected.missing
     complete = check_run(record, missing)
     if not complete and not allow_incomplete:
         print(
@@ -205,7 +255,8 @@ def restore_latest(
             file=sys.stderr,
         )
         return False
-    target = new_folder(wanted, [*record["sources"], repository, *sqlite_dirs()])
+    protected = [*record["sources"], *record.get("system_sources", []), repository, *sqlite_dirs()]
+    target = new_folder(wanted, [*protected, str(kopia.receipts)])
     needed = sum(entry["bytes"] for entry in record["snapshots"] if entry["path"] not in missing)
     free = shutil.disk_usage(next(folder for folder in [target, *target.parents] if folder.exists())).free
     if needed >= free:
@@ -241,6 +292,12 @@ def restore_latest(
         print(
             f"Partial recovery only: {matched} of {len(record['sources'])} paths of run {record['run']} were "
             "restored. This is not a passed restore test.",
+            file=sys.stderr,
+        )
+    else:
+        print(
+            f"Restore incomplete: {matched} of {len(record['sources'])} sources restored and checked. "
+            f"Partial files remain at {target}.",
             file=sys.stderr,
         )
     return passed

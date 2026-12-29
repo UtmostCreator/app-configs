@@ -19,7 +19,6 @@ Exit codes: 0 success, 1 failure, 2 precondition failed, 64 invalid usage, 130 i
 """
 
 import argparse
-import contextlib
 import fcntl
 import json
 import os
@@ -30,9 +29,9 @@ import sys
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
-# The two modules next to this file, also under `python3 -I`, which leaves this folder out.
+# The modules next to this file, also under `python3 -I`, which leaves this folder out.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from kopia_common import (  # noqa: E402
@@ -54,6 +53,7 @@ from kopia_common import (  # noqa: E402
 )
 from kopia_exclusions import check_exclusions, excluded
 from kopia_exports import export_all  # noqa: E402
+from kopia_receipts import Entry, publish
 from kopia_runs import (
     RECORD,
     check_run,
@@ -65,6 +65,7 @@ from kopia_runs import (
     tally,
     write_record,
 )  # noqa: E402
+from kopia_safety import check_disk, check_repository, check_safe  # noqa: E402
 
 KEEP_ALL = 100000
 
@@ -105,9 +106,13 @@ def cmd_list(plan: Plan) -> bool:
         print(f"DATABASE EXPORT  {volume}")
     for folder in filter(None, os.environ.get("SQLITE_DIRS", "").split(":")):
         print(f"SQLITE EXPORT    {expand(folder)}")
+    report_undecided(plan)
+    return not plan.missing()
+
+
+def report_undecided(plan: Plan) -> None:
     for folder in undecided(plan):
         print(f"UNDECIDED        {folder}")
-    return not plan.missing()
 
 
 def undecided(plan: Plan) -> list[str]:
@@ -117,8 +122,10 @@ def undecided(plan: Plan) -> list[str]:
     beside = {os.path.dirname(path) for path in named if path.startswith(f"{HOME}/")}
     found: list[str] = []
     for parent in sorted(beside):
-        with contextlib.suppress(OSError):
+        try:
             found += sorted(entry.path for entry in os.scandir(parent) if entry.is_dir(follow_symlinks=False))
+        except OSError as error:
+            print(f"Inventory incomplete: could not inspect {parent}: {error.strerror}.", file=sys.stderr)
     return [
         folder
         for folder in found
@@ -182,37 +189,6 @@ def cmd_git(plan: Plan) -> bool:
 # --- checks before a run ---
 
 
-def check_disk() -> None:
-    """The right disk, really mounted."""
-    mount, expected = setting("MOUNT"), setting("DISK_UUID")
-    found = output("findmnt", "-no", "UUID", "--mountpoint", mount)
-    if found != expected:
-        stop(
-            f"Backup disk check failed at {mount}. Expected UUID: {expected}. "
-            f"Detected: {found or 'unknown'}. Check the disk and mount point."
-        )
-
-
-def check_repository() -> None:
-    """The expected repository, and its files really on the expected disk."""
-    expected, status = setting("REPO_ID"), output_json("kopia", "repository", "status", "--json")
-    found = status.get("uniqueIDHex")
-    if not found:
-        stop("Could not establish the connected repository's identity.")
-    if found != expected:
-        stop(
-            f"Wrong Kopia repository connected. Expected: {expected}. Detected: {found}. "
-            "Connect the correct repository before retrying."
-        )
-    storage = cast("dict[str, dict[str, str]]", status.get("storage") or {})
-    folder = storage.get("config", {}).get("path", "")
-    disk = output("findmnt", "-no", "UUID", "--target", folder) if folder else None
-    if not disk:
-        stop(f"Could not confirm that the connected repository is on the expected disk. Path: {folder or 'unknown'}.")
-    if disk != setting("DISK_UUID"):
-        stop(f"The connected repository is not on the expected disk: {folder}.")
-
-
 def check_keeps_everything(paths: list[str]) -> None:
     """Kopia deletes old snapshots while making new ones. Refuse unless it keeps them all."""
     for path in paths:
@@ -239,6 +215,32 @@ def fingerprint(top: str) -> dict[str, tuple[int, ...]] | None:
         fail(f"File metadata scan failed: {top}: {errors[0]}.")
         return None
     return found
+
+
+def open_state_file(path: str, flags: int) -> int:
+    """Check the opened inode before writing, including when a source has a hard link here."""
+    try:
+        descriptor = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    except OSError as error:
+        stop(f"Cannot open backup state file {path}: {error.strerror}.")
+    try:
+        info = os.fstat(descriptor)
+        if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+            return descriptor
+    except OSError:
+        os.close(descriptor)
+        raise
+    os.close(descriptor)
+    stop(f"Backup state requires a regular file without other links: {path}.")
+
+
+def save_receipt(fields: list[str]) -> None:
+    try:
+        with open(STATE / "receipts.tsv", "a", errors="surrogateescape", opener=open_state_file) as file:
+            file.write("\t".join(fields) + "\n")
+    except SystemExit:
+        print("Backup interrupted after snapshot creation. Run completeness has not been established.", file=sys.stderr)
+        raise
 
 
 def snapshot(path: str, run: str, *tags: str) -> dict[str, Any] | None:
@@ -278,8 +280,7 @@ def snapshot(path: str, run: str, *tags: str) -> dict[str, Any] | None:
     if reason:
         return fail(f"Snapshot incomplete: {path}. Reason: {reason}.")
     now = datetime.now().astimezone().isoformat(timespec="seconds")
-    with (STATE / "receipts.tsv").open("a", errors="surrogateescape") as file:
-        file.write("\t".join([now, path, *ids, str(files), str(size)]) + "\n")
+    save_receipt([now, path, *ids, str(files), str(size)])
     print(f"SNAPSHOT CREATED  {path}  ({files} files, {readable(size)})")
     return {"path": path, "id": ids[0], "obj": ids[1], "files": files, "bytes": size}
 
@@ -298,23 +299,50 @@ def check_all_taken(entry: dict[str, Any]) -> None:
     """A Kopia rule such as "*.db" would leave out the script's own exports without an error."""
     wanted, size = tally(entry["path"])
     if (entry["files"], entry["bytes"]) != (wanted, size):
-        fail(f"The snapshot of {entry['path']} holds {entry['files']} of {wanted} files. Check Kopia's ignore rules.")
+        fail(
+            f"The snapshot of {entry['path']} holds {entry['files']} files, {entry['bytes']} bytes; "
+            f"{wanted} files, {size} bytes were written. Check Kopia's ignore rules."
+        )
+
+
+def finish_capture(repository: Path, run: str, plan: Plan, sources: list[str], done: list[Entry]) -> None:
+    failed = len(failures)
+    evidence = write_record(run, sources, done, failed, plan.left_out, plan.system)
+    record = snapshot(str(RECORD), run, "--tags", "kind:record")
+    if not record:
+        return
+    check_all_taken(record)
+    if len(failures) != failed:
+        return
+    confirmation = snapshot(str(RECORD), run, "--tags", "kind:done")
+    if not confirmation:
+        return
+    check_all_taken(confirmation)
+    if confirmation["obj"] != record["obj"]:
+        fail(f"Run {run} has an invalid or mismatched record")
+    if not failures and evidence["status"] == "complete":
+        try:
+            publish(repository, evidence, [*done, record, confirmation])
+        except OSError:
+            fail(f"Run {run} was not confirmed")
 
 
 def cmd_run(plan: Plan) -> bool:
-    with (STATE / "lock").open("w") as lock:
+    with open(STATE / "lock", "a", opener=open_state_file) as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             stop("Another backup run is active. Wait for it to finish before retrying.")
         print("Checking backup requirements...")
+        os.close(open_state_file(str(STATE / "receipts.tsv"), os.O_WRONLY | os.O_APPEND | os.O_CREAT))
         check_disk()
-        check_repository()
+        repository = check_repository([*plan.paths, *plan.system, str(STATE)])
         if missing := plan.missing():
             stop("Required backup paths are missing or inaccessible:\n" + "\n".join(missing))
         sources = [*plan.paths, str(EXPORTS)]
         check_keeps_everything([*sources, str(RECORD)])
         check_exclusions(plan.raw, plan.paths)
+        report_undecided(plan)
         run = new_run_id()
         if not cmd_git(plan):
             fail("Git dependency check failed. Review the missing, inaccessible or excluded dependencies above.")
@@ -327,9 +355,7 @@ def cmd_run(plan: Plan) -> bool:
                 done.append(entry)
                 if path == str(EXPORTS):
                     check_all_taken(entry)
-        # Last, so that a run without a record is known to be unfinished.
-        if record := snapshot(write_record(run, sources, done, len(failures)), run, "--tags", "kind:record"):
-            check_all_taken(record)
+        finish_capture(repository, run, plan, sources, done)
     if failures:
         summary = f"{len(failures)} failure(s). Some snapshots may have been created."
         print(f"\nBackup incomplete - {summary}", file=sys.stderr)
@@ -337,7 +363,7 @@ def cmd_run(plan: Plan) -> bool:
         print("Resolve the failures, then retry.", file=sys.stderr)
         return False
     print(
-        "Snapshots created. Integrity and recoverability are not yet verified. "
+        f"Backup created. Run: {run}. Integrity and recovery have not yet been verified.\n"
         "Run 'verify', then perform a test restore."
     )
     return True
@@ -347,13 +373,20 @@ def repository_folder(folder: str | None) -> str:
     if folder:
         return folder
     check_disk()
-    return f"{setting('MOUNT')}/kopia"
+    default = f"{setting('MOUNT')}/kopia"
+    if output("findmnt", "-no", "UUID", "--target", os.path.realpath(default)) != setting("DISK_UUID"):
+        stop(f"{default} leads to another disk. The repository must lie on the backup disk itself.")
+    return default
 
 
 def cmd_verify(folder: str | None) -> bool:
     repository = repository_folder(folder)
     with connected(repository) as kopia:
-        verify = (*kopia.command, "snapshot", "verify", "--verify-files-percent=100")
+        pinned = chosen_run(kopia)
+        record = pinned.record
+        if not check_run(record, pinned.missing):
+            return False
+        verify = (*kopia.command, "snapshot", "verify", "--verify-files-percent=100", *pinned.ids)
         if not succeeds(*verify, env=kopia.env):
             print(
                 f"Repository verification failed for {repository}. Repository integrity remains unverified. "
@@ -361,12 +394,15 @@ def cmd_verify(folder: str | None) -> bool:
                 file=sys.stderr,
             )
             return False
-        record, missing = chosen_run(kopia)
-        if not check_run(record, missing):
-            print("Repository contents passed, but the latest run is not complete here.", file=sys.stderr)
+        try:
+            unchanged = chosen_run(kopia) == pinned
+        except SystemExit:
+            unchanged = False
+        if not unchanged:
+            fail("Backup changed during verification. Run verify again")
             return False
     print(
-        f"Repository integrity verification passed: {repository}. All {len(record['sources'])} snapshots "
+        f"Run integrity verification passed: {repository}. All {len(record['sources'])} snapshots "
         f"of the latest run on this copy are present.\n"
         f"Latest run on this copy: {record['run']}, finished {record['finished']}. "
         "Whether another copy holds a newer run was not checked.\nTest restore pending."
@@ -425,7 +461,9 @@ def main(arguments: list[str]) -> int:
     if options.command == "run":
         STATE.mkdir(parents=True, exist_ok=True)
     commands = {"list": cmd_list, "git": cmd_git, "run": cmd_run}
-    return 0 if commands[options.command](Plan()) else 1
+    plan = Plan()
+    check_safe(plan)
+    return 0 if commands[options.command](plan) else 1
 
 
 if __name__ == "__main__":

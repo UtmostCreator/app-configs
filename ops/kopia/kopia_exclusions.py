@@ -1,6 +1,5 @@
 """Stop a backup whose plan excludes something that Kopia would still copy. Policies are only read."""
 
-import os
 import shlex
 from fnmatch import fnmatch
 from pathlib import Path, PurePath
@@ -91,6 +90,8 @@ class Wanted:
 
     def from_place(self, path: str) -> None:
         unwanted = Path(expand(path))
+        if any(sign in str(unwanted.parent) for sign in "*?"):
+            stop(f"A wildcard is only read in the last name of an excluded path: {path}. Use exclusion_lists.")
         for chosen in self.selected:
             if any(place.full_match(literal(str(unwanted))) for place in (chosen, *chosen.parents)):
                 stop(f"The backup plan both selects {chosen} and excludes {path}.")
@@ -136,11 +137,18 @@ def ignored(folder: str) -> set[str]:
 
 
 def check_exclusions(plan: dict[str, Any], selected: list[str]) -> None:
+    wanted = required(plan, selected)
+    # A separate snapshot bypasses the parent folder's ignore rules. A
+    # standalone file has no children, so match its name from its parent.
+    folders = [str(folder) for folder in wanted.folders]
+    for chosen in wanted.selected:
+        roots = folders if chosen in wanted.folders else [*folders, str(chosen.parent)]
+        if excluded(plan, str(chosen), roots):
+            stop(f"The backup plan both selects and excludes {chosen} (exclusion_lists).")
     # Kopia's rules on a folder replace the repository-wide ones, so each command names them all.
-    wanted = required(plan, selected).patterns
     commands: list[str] = []
-    for folder in sorted({*wanted, *(path for path in selected if os.path.isdir(path))}):
-        patterns = wanted.get(folder, set())
+    for folder in sorted({*wanted.patterns, *folders}):
+        patterns = wanted.patterns.get(folder, set())
         if patterns - ignored(folder):  # read for every folder, so that a size limit is seen
             options = (f"--add-ignore {shlex.quote(p)}" for p in sorted(patterns))
             commands.append(" ".join(["kopia policy set", shlex.quote(folder), *options]))

@@ -19,6 +19,7 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
       Environment = "PATH=${
         lib.makeBinPath [
           pkgs.bash
+          pkgs.chezmoi
           pkgs.coreutils
           pkgs.diffutils
           pkgs.findutils
@@ -33,8 +34,7 @@ lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
           pkgs.util-linux
         ]
       }:${config.home.profileDirectory}/bin";
-      # The repo is found through chezmoi's source dir (on PATH via the profile
-      # bin dir above); on NixOS-WSL
+      # The unit resolves chezmoi even without the user profile. On NixOS-WSL
       # (no chezmoi sourceDir) the script falls back to the DOTFILES_DIR in
       # ~/.local/bin/sys-update.
       ExecStart = "${pkgs.writeShellScript "repo-audit" (builtins.readFile ./scripts/repo-audit.sh)}";

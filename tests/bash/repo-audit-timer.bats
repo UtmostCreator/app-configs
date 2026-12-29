@@ -9,7 +9,7 @@
 #     and the audit output always lands on stderr/stdout (the journal);
 #   - the unit itself never fails because the audit found something, or the
 #     next audit would report the unit as a failed user unit.
-# Everything runs against a scratch repo and PATH stubs.
+# Scratch repo and PATH stubs here. The repo-audit flake check builds the unit dependencies.
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
@@ -137,47 +137,6 @@ wsl_chezmoi_stub() { # source-path prints a default dir, rc 0
     run_unit
     [ "$status" -ne 0 ]
     [[ "$output" == *"audit.sh"* ]]
-}
-
-# ── Home Manager unit and timer (nix eval, once per file) ────────────────────
-
-setup_file() {
-    export HM_JSON="$BATS_FILE_TMPDIR/hm.json"
-    REPO_NIX="$(cd "$BATS_TEST_DIRNAME/../../nix" && pwd)" nix eval --json --impure --expr '
-      let
-        flake = builtins.getFlake "path:${builtins.getEnv "REPO_NIX"}";
-        facts = host:
-          let u = flake.homeConfigurations.${host}.config.systemd.user; in {
-            timer = u.timers.repo-audit.Timer;
-            wanted = u.timers.repo-audit.Install.WantedBy;
-            service = {
-              type = u.services.repo-audit.Service.Type;
-              execStart = u.services.repo-audit.Service.ExecStart;
-              env = u.services.repo-audit.Service.Environment;
-            };
-          };
-      in builtins.listToAttrs (map (h: { name = h; value = facts h; }) [ "linux-desktop" "linux-cli" "wsl-nixos" ])' \
-        >"$HM_JSON" 2>"$BATS_FILE_TMPDIR/hm.err" || true
-}
-
-hm_value() { # <jq filter>
-    [ -s "$HM_JSON" ] || { cat "$BATS_FILE_TMPDIR/hm.err" >&2; return 1; }
-    jq -c "$1" "$HM_JSON"
-}
-
-@test "units: repo-audit timer is a weekly persistent calendar timer on every Linux host" {
-    run hm_value '[.[] | .timer]'
-    [ "$status" -eq 0 ]
-    jq -e 'length == 3 and all(.[]; (.OnCalendar | test("^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) ")) and .Persistent == true)' <<<"$output"
-    run hm_value '[.[] | .wanted]'
-    jq -e 'all(.[]; . == ["timers.target"])' <<<"$output"
-}
-
-@test "units: repo-audit service is a oneshot that can reach chezmoi, nix, systemctl and notify-send" {
-    run hm_value '[.[] | .service]'
-    [ "$status" -eq 0 ]
-    jq -e 'all(.[]; .type == "oneshot" and (.execStart | tostring | test("/nix/store/")))' <<<"$output"
-    jq -e 'all(.[]; (.env | tostring) | test("systemd") and test("libnotify") and test("/bin"))' <<<"$output"
 }
 
 @test "an audit that stops without a FAIL line is not reported as 0 FAIL" {

@@ -85,8 +85,7 @@ def test_only_staged_lines_count(repo: Path, capsys: Capture) -> None:
     assert "Operational shell              2       1       0    50%      -1" in capsys.readouterr().out
 
 
-FAKE_RES = """#!/usr/bin/env python3
-import json, os, pathlib, sys
+FAKE_RES = """import json, os, pathlib, sys
 if sys.argv[1] == "arch":
     policy = pathlib.Path(os.environ.get("DIR_FILE_CONFIG", ".directory-size.env"))
     full = pathlib.Path("ops/extra.sh").exists() and not (policy.exists() and "ERROR_AT=99" in policy.read_text())
@@ -101,7 +100,7 @@ print(json.dumps({"ranking": [{"path": f.name, "priority": int(f.read_text().spl
 def gated(repo: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """The repository with a fake `res`: a Python file holds its own priority."""
     (repo / "bin").mkdir()
-    (repo / "bin/res").write_text(FAKE_RES)
+    (repo / "bin/res").write_text(f"#!{sys.executable}\n{FAKE_RES}")
     (repo / "bin/res").chmod(0o755)
     for tool in ("ruff", "basedpyright"):
         (repo / "bin" / tool).write_text("#!/bin/sh\nexit 0\n")

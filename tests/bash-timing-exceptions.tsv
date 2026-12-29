@@ -96,7 +96,6 @@ memory-pressure-monitor.bats	swap device aliases keep the same policy identity w
 memory-pressure-monitor.bats	swap loss with no PSI alerts immediately, survives unknown readings and journals one restoration	Exercises several monitor samples and reads under simulated host pressure.
 memory-pressure-monitor.bats	transient stalls and high some/I/O stay diagnostic; sustained full warns after two samples	Exercises several monitor samples and reads under simulated host pressure.
 niri-config.bats	niri config: the pinned niri accepts it (niri validate)	Runs validation with the pinned Niri executable.
-niri-smart-monitoring.bats	Niri has persistent journaling and enables SMART only for an explicit whole-disk identity	Evaluates NixOS storage monitoring policy with Nix.
 niri-window-actions-wiring.bats	evaluated: the Niri host installs the helpers with the niri backend inlined	Evaluates and checks the inlined Home Manager helpers with Nix.
 path-contract.bats	seeded: a mise task pointing at a missing script is caught	Scans repository paths against a seeded source tree.
 selection-diff.bats	--apply never turns the diff into an apply, in either argument order and with the ignored flags, and creates no lock or state	Runs the updater diff end to end against isolated Nix, Git and chezmoi fixtures.

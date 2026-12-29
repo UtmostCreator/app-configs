@@ -208,6 +208,7 @@
       checks = forAllSystems (
         system:
         {
+          python-refactor = import ./tests/python-refactor.nix nixpkgs.legacyPackages.${system};
           formatting = treefmtEval.${system}.config.build.check self;
         }
         // nixpkgs.lib.mapAttrs' (
@@ -222,6 +223,13 @@
             )
           )
         ) (nixpkgs.lib.filterAttrs (_: profile: profile.system == system) vars.profiles)
+        // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") (
+          import ./tests/linux-config.nix {
+            inherit self;
+            inherit (vars) username;
+            pkgs = nixpkgs.legacyPackages.${system};
+          }
+        )
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
           # What a computer gets when configuration.nix and `sys-setup` differ.
           system-setup-module =
@@ -239,18 +247,14 @@
               host = self.nixosConfigurations.linux-niri;
               cfg = host.config;
               home = cfg.home-manager.users.${vars.username};
+              validated = host.pkgs.runCommand "linux-niri-config" { } ''
+                ${cfg.programs.niri.package}/bin/niri validate -c ${home.xdg.configFile."niri/config.kdl".source}
+                touch "$out"
+              '';
             in
             assert cfg.programs.niri.enable && cfg.services.greetd.enable;
-            assert
-              !(
-                cfg.services.desktopManager.gnome.enable
-                || cfg.services.displayManager.gdm.enable
-                || cfg.programs.niri.useNautilus
-              );
-            host.pkgs.runCommand "linux-niri-config" { } ''
-              ${cfg.programs.niri.package}/bin/niri validate -c ${home.xdg.configFile."niri/config.kdl".source}
-              touch "$out"
-            '';
+            # Force host assertions even when building only this check.
+            builtins.seq cfg.system.build.toplevel validated;
           # The Kopia behaviour ADR-0086 relies on, with the version the laptop
           # installs. Small dummy data; it runs in seconds.
           kopia-behaviour =

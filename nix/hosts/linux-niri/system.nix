@@ -41,6 +41,20 @@
   services.gvfs.enable = true;
   environment.etc."app-configs/linux-niri".text = "linux-niri\n";
 
+  # Recovery rehearsals deliberately disable greetd. The default login
+  # path is checked separately by the niri-config flake check.
+  assertions = [
+    {
+      assertion =
+        !config.services.desktopManager.gnome.enable && !config.services.displayManager.gdm.enable;
+      message = "The Niri host uses greetd. Disable GNOME and GDM on this host.";
+    }
+    {
+      assertion = !config.programs.niri.useNautilus;
+      message = "The Niri host excludes Nautilus. Set programs.niri.useNautilus to false.";
+    }
+  ];
+
   programs.niri = {
     enable = true;
     useNautilus = false;

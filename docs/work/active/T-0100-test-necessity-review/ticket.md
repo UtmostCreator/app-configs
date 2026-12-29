@@ -47,7 +47,7 @@ Lines and tests on 2026-12-28.
 | `adr-layout.bats` | 211 | 12 | | | | |
 | `ai-auth-status.bats` | 202 | 15 | | | | |
 | `ai-cli-auto-update.bats` | 199 | 10 | | | | |
-| `app-slice-memory-limit.bats` | 71 | 4 | | | | |
+| `app-slice-memory-limit.bats` | 71 | 4 | Retain all three hosts | Retain duplicate checks | [Moved to Nix](../T-0099-refactor-order/ticket.md#linux-configuration-checks-2026-12-29) | no |
 | `apply-guards.bats` | 109 | 8 | | | | |
 | `arg-contract.bats` | 254 | 9 | | | | |
 | `audit.bats` | 815 | 51 | | | | |
@@ -113,13 +113,13 @@ Lines and tests on 2026-12-28.
 | `niri-maintenance.bats` | 517 | 29 | | | | |
 | `niri-media-install.bats` | 575 | 20 | | | | |
 | `niri-seed-shell.bats` | 111 | 7 | | | | |
-| `niri-smart-monitoring.bats` | 47 | 1 | | | | |
+| `niri-smart-monitoring.bats` | 47 | 1 | Retain both policies | Retain device validation | Moved to Nix | no |
 | `niri-window-actions-wiring.bats` | 173 | 11 | | | | |
 | `nix-identity.bats` | 74 | 5 | | | | |
 | `nix-ownership.bats` | 111 | 7 | | | | |
 | `nix-verification.bats` | 137 | 4 | | | | |
 | `nixos-pilot.bats` | 86 | 7 | | | | |
-| `nixos-wsl-module.bats` | 79 | 4 | | | | |
+| `nixos-wsl-module.bats` | 79 | 4 | Keep conflict control | Keep exact executable | Moved to Nix | no |
 | `ops-script-args.bats` | 81 | 4 | - | - | removed: joined into arg-contract.bats | - |
 | `output-standard.bats` | 124 | 5 | | | | |
 | `path-contract.bats` | 142 | 12 | | | | |
@@ -131,7 +131,7 @@ Lines and tests on 2026-12-28.
 | `qmd-update.bats` | 94 | 9 | | | | |
 | `readiness.bats` | 444 | 33 | | | | |
 | `reindex-cbm.bats` | 84 | 6 | | | | |
-| `repo-audit-timer.bats` | 195 | 15 | | | | |
+| `repo-audit-timer.bats` | 195 | 15 | | | [Two unit checks moved to Nix, runtime cases remain](../T-0099-refactor-order/ticket.md#audit-desktop-and-python-checks-2026-12-29) | |
 | `retired-names.bats` | 43 | 3 | | | | |
 | `rules-index.bats` | 57 | 2 | | | | |
 | `run-bats.bats` | 692 | 47 | | | | |

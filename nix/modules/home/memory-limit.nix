@@ -8,7 +8,7 @@
 # kernel allocations can still exhaust the host before app.slice hits a cap.
 #
 # A drop-in, not systemd.user.slices.app: that would replace the unit systemd
-# ships. Tested by tests/bash/app-slice-memory-limit.bats.
+# ships. The app-slice-memory-limit flake check evaluates the rendered drop-in.
 lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
   xdg.configFile."systemd/user/app.slice.d/50-memory-limit.conf".text = ''
     [Slice]

@@ -20,6 +20,26 @@ Status: open. The owner, 2026-12-28: "all is approved and we have to meet our ti
 
 The owner, 2026-12-28: "document into ticket or new or adrs how to refactor a project now". The languages and tools are decided in [ADR-0096](../../../architecture/decisions/0096-operational-command-implementation-language.md), still proposed.
 
+## Priorities around the Niri installation
+
+1. **Before erasing anything**, resolve outstanding backup failures in [T-0090](../T-0090-sys-backup/ticket.md)
+   and prove recovery from independent copies in [T-0080](../T-0080-backup-and-restore-proof/ticket.md).
+   Verify the exact ext4 installer candidate in [T-0032](../T-0032-niri-trial-session/ticket.md).
+2. **First boots**, check login, storage, network, suspend, workload isolation and
+   the previous generation. Follow [T-0097](../T-0097-real-computer-acceptance/ticket.md)
+   through a real update, rollback and repeat update. Retain the recovery media.
+3. **After the trial**, decide which desktop stays. Remove trial-only code and tests
+   together only after checking surviving hosts. Keep Btrfs experimental. Test the
+   native Mac build and activation on a Mac before claiming cross-platform acceptance.
+4. **After recovery evidence**, revisit the WSL copy under ADR-0092. Consolidate
+   feature options only where they replace repeated policy. Defer host discovery.
+
+The [ADR-0096 comparison](../../../architecture/decisions/0096-operational-command-implementation-language.md)
+has several leaders within its tie margin. Borrow typed host metadata from
+[Wimpy](https://github.com/wimpysworld/nix-config/blob/d8851b7/README.md)
+if the host inventory grows. Use the upstream feature checks below for validation.
+Neither a keyword count nor a repository score proves that a machine will recover.
+
 ## The rule
 
 Every refactoring piece must make the repository cheaper to understand, change, test or recover, without weakening what it does or what it protects. Moving complexity between files, languages, tests or tools is not an improvement.
@@ -224,6 +244,160 @@ Where this repository already has more: a tested way back from a failed update, 
 The full suite on a clean copy then had one failure: `shell-os-parity.bats` lost all seven tests where `zsh` could not be built. Repaired in `55872df9`.
 
 Against `fe5e9d7d`, before this refactor began, the tests are smaller and the code and configuration are bigger, mostly the checks on each commit. `mise run refactor:report` shows the numbers.
+
+## Linux configuration checks (2026-12-29)
+
+Eight Bats cases at `d0ab8545` moved to [three Linux flake checks](../../../../nix/tests/linux-config.nix).
+Run them with `nix flake check ./nix`. To run one, use
+`nix build --no-link ./nix#checks.x86_64-linux.app-slice-memory-limit` with the name below.
+The old suites passed before removal. All three new checks built. In a disposable copy,
+the controls passed and 32 altered inputs or modules failed as expected.
+
+| Check | What it protects | Faults caught |
+| --- | --- | ---: |
+| `app-slice-memory-limit` | The rendered slice header, unique RAM and swap limits, 90% RAM, swap below 100%, matching CLI, WSL, desktop and integrated Niri output | 9 |
+| `nixos-wsl-module` | The configured user wins over the stock user, two plain definitions conflict, and the mount guard gets the coreutils `true` executable | 5 |
+| `niri-smart-monitoring` | Persistent journal, default monitoring off, whole-disk identity validation, single-device settings, state permissions and desktop autodetection | 18 |
+
+The three files had 183 lines at migration time. The replacement has 104 lines plus
+7 lines in the flake, saving 72 lines. No dependency was added. Guest checks still
+cover runtime behaviour. The fault trial measured detection, not speed.
+
+### Cross-platform checks
+
+The [public CI workflow](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/.github/workflows/test.yml)
+evaluates all systems and runs native builds. Its [host checks](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/modules/hosts.nix)
+build matching system outputs. Its [CLI package](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/modules/features/dotcli/default.nix)
+runs pytest during the build. Consider this pattern for packaged Python tools with isolated fixtures.
+
+Our [CI](../../../../ops/ci.sh) already evaluates all systems and builds Linux CLI and WSL
+activation packages. Trial a native macOS job building `darwinConfigurations.macos.system`
+and measure the cost of adding the Linux desktop activation build. Keep full host builds
+separate from routine local checks until their cost is known.
+
+WSL shares the Linux app slice. Verify enforcement inside the [running guest](../../../platforms/wsl/windows-and-wsl.md)
+with systemd and cgroup v2. The terminal slice and pressure monitor are absent on WSL.
+Both standalone and integrated macOS configurations omit these systemd limits.
+Keep Linux assertions scoped to Linux and test any future macOS policy independently.
+
+### Audit, desktop and Python checks (2026-12-29)
+
+The old audit test accepted a missing script and fictitious directories containing
+`systemd` and `libnotify`. The [unit](../../../../nix/modules/home/audit.nix) now supplies
+chezmoi directly. The [repo-audit check](../../../../nix/tests/linux-config.nix) reads the
+weekly timer and service from Linux desktop, Linux CLI and WSL. It checks the script
+is executable and resolves chezmoi, nix, systemctl and notify-send on the service PATH.
+The 12 [Bats cases](../../../../tests/bash/repo-audit-timer.bats) still cover discovery,
+notifications and failures. They use stubs. A real scheduled run remains a host check.
+
+The [Niri host](../../../../nix/hosts/linux-niri/system.nix) rejects GNOME, GDM and
+Niri's Nautilus integration on both disk layouts. The default `niri-config` check
+still requires Niri and greetd. Recovery guests deliberately disable greetd.
+
+The independent [Python check](../../../../nix/tests/python-refactor.nix) runs the refactor
+suite with Git, pytest and the repository's pytest settings on each supported system.
+It uses only the script, test and settings as project inputs. Keep the full Python
+suite in the test box so Kopia's Linux fixtures and recovery tests still run.
+
+Run the checks from the repository root. They build without activating a host.
+
+```sh
+nix build --no-link ./nix#checks.x86_64-linux.{repo-audit,niri-config,python-refactor}
+# On Apple Silicon
+nix build --no-link ./nix#checks.aarch64-darwin.python-refactor
+```
+
+In a disposable trial the original audit suite passed 14 cases. The new check
+rejected a daily schedule, disabled persistence, missing timer target, wrong service
+type, executable outside the store, missing PATH, missing script and each of four
+missing commands. Three conflicting desktop settings triggered the intended host
+assertions. Disabling greetd alone triggered neither.
+
+On Linux, 25 refactor tests passed in Nix. Classifying shell files as Python in
+a temporary copy caused three failures. The Linux desktop, CLI and WSL activation
+packages built without activation. The Darwin Python derivation evaluated. A native
+macOS build and live WSL audit remain unverified.
+
+Native Linux flake checks and all-system evaluation passed. The isolated audit,
+unit-suite and Niri configuration files passed together (20 cases). The full Bats
+rerun reported 2,542 cases including six skips, with no assertion failures. The
+runner failed because the repository status changed and the three-signal rollback
+case in `system-setup.bats` took 1,084 ms alone against a 1,000 ms limit. Keep the
+rollback assertions and timing limit. The full gate remains open.
+
+### Which folders to borrow
+
+Upstream groups [feature code and tests](https://github.com/natsukium/dotfiles/tree/95f359a8ae67a31653f2858cc560b79d7b65194f/modules/features/renovate)
+and keeps [host selection](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/modules/hosts.nix)
+separate. Keep our platform directories. Put a feature's invariants in its owning
+module, use `nix/hosts/<host>/` for host policy, and keep checks that compare profiles
+in `nix/tests/`. Keep pytest discovery in `tests/python/`. Moving those files would
+also require changing discovery and the report that counts tests. No bulk move or
+generated source tree is needed.
+
+The [profile helper](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/lib/mkProfile.nix)
+forwards a system profile to Home Manager. Reuse that idea only where both are
+built together. For standalone profiles, keep one selection in `nix/vars` and
+separate activation. Introduce a feature switch when multiple hosts need different
+defaults for the same feature. Move a group of related checks out of `flake.nix`
+when it has its own inputs, as with the Python check.
+
+The [module loader](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/lib/collectFlakeModules.nix)
+stops at `default.nix` to keep helpers private. A useful convention for a growing
+feature is `<feature>/default.nix` plus its scripts. Keep imports explicit here.
+Our host folders mix standalone homes, complete systems and a desktop pilot.
+The two Niri disk layouts share one folder. Directory names alone cannot choose
+the correct outputs. No demonstrated gap requires flake-parts or a new secrets owner.
+
+In 83 tracked Nix files on the working tree based on `d0ab8545`, all 45 TODOs mark
+the Niri trial, including 21 in the flake. Counting occurrences before line comments,
+24 of 30 `mkForce` uses are in `nix/tests/`. The WSL override resolves a competing
+login user. Review these by purpose. The six production activation hooks cover
+Niri directories, remote services, mutable application preferences and the macOS
+browser. Check each platform's behaviour before replacing a hook with a declaration.
+
+Full WSL ownership is already proposed in [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md).
+After a real restore and update rollback, compare a copy of WSL using its existing
+lock first. Prove it boots and rolls back before changing locks or retiring any
+`sys-setup` reconciliation. The proposal still requires an owner decision.
+
+### Remaining candidates
+
+These are follow-ups for [T-0100](../T-0100-test-necessity-review/ticket.md). Compare total
+maintained lines, run time and detected faults for each trial before moving more tests.
+
+| Area | Next comparison |
+| --- | --- |
+| Nix | Evaluate the declarations in `terminal-memory-limits`, `memory-pressure-monitor` and `selection` directly. Keep runtime, process and filesystem checks in Bats. |
+| CI | Trial `bash ops/validate-config.sh --eval` in the full check. It sees merged values missed by the text reader. Keep fast commit checks until equivalent fault detection is shown. |
+| Generated files | Follow the [upstream schema check](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/modules/features/git/lazygit.nix) where the installed package supplies a schema. Niri already validates the rendered file. Measure repeated build cost before adding cache infrastructure. |
+| Python | Trial `history-report` and `test-runs` first. Then examine pressure calculations and embedded scanners in `rules-index` and `test-hygiene`. Revisit `selection-diff` with its comparison logic. |
+| Bash | Consolidate repeated selection ownership scans and fixtures. Keep the seeded failures, update rollback, installation, cleanup and recovery tests. |
+| Windows | Review repeated bootstrap fixtures separately with a Windows runner. |
+| Desktop trial | Retire tests only with the features that leave after the desktop decision. |
+
+Use the supplied complexity ranking to choose reviews. The two reports omit Bats
+and score different languages. Compare the same revision, workload, detected faults
+and maintained lines before removing code. Review the validator and selection logic
+for duplicate work first. Preserve update rollback, installation, Windows bootstrap
+and backup behaviour until replacements pass the same failure and recovery trials.
+
+Before installing Niri, complete the [backup and restore checks](../T-0090-sys-backup/ticket.md#done-when).
+Before wiping a disk, verify and restore from both independent copies as required by the
+[recovery guide](../../../guides/backup-list.md#8-prepare-for-recovery).
+
+### Dependency updates
+
+The three workflows contain 11 uses of three distinct actions. For this set,
+start with a manual review or GitHub's [Actions-only Dependabot updates](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/keeping-your-actions-up-to-date-with-dependabot)
+if automated proposals are wanted. Retain full commit pins and review each change.
+The [upstream Renovate configuration](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/.github/renovate.json5)
+groups coupled dependencies, updates hashes on a self-hosted runner and disables
+automatic merging where hardware verification is needed. Its [module](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/modules/features/renovate/default.nix)
+validates settings before the timer runs. Reconsider Renovate if manual package
+hash updates become frequent. Keep lock maintenance with `sys-update` under
+[ADR-0076](../../../architecture/decisions/0076-dependency-update-ownership.md).
+No bot, new credentials, automatic merges or post-upgrade commands are enabled.
 
 ## Looked at and not taken now
 

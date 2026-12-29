@@ -44,6 +44,15 @@ Read in the code on 2026-12-29:
 
 A step starts only when the one before it is done. Earlier VM passes and the previous laptop installation apply to their recorded revisions.
 
+**Guest evidence, 2026-12-29.** Both `niri-install-test` (ext4 installation and recovery)
+and `niri-btrfs-install-test` (Btrfs live installation) passed on x86_64 Linux
+at `dc973e68a680ae8ec1f7bea34052a88b24906195`. Reproduce with
+`nix build --no-link --no-update-lock-file "git+file:.?rev=$(git rev-parse dc973e68)&dir=nix#niri-btrfs-install-test"`
+or substitute the ext4 attribute. The Btrfs base ISO SHA-256 was
+`5d32c476752f1790616e683c62714f10faff4ffffc4e40cacce2fad86360ba26`.
+The offline kit needs a new checksum after adding the Git bundle. Independent
+recovery, hardware acceptance and a clean release run remain open.
+
 **P0 before freezing the kit.** Resolve the storage choice with [T-0066](../T-0066-btrfs-niri-storage/ticket.md) and [ADR-0051](../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md). The current `linux-niri` default is ext4. Recovery of an existing ext4 machine can use it. A fresh install has a separate Btrfs acceptance requirement. Do not substitute an ext4 test for Btrfs evidence.
 
 **Keep recovery disks, installer USB and destination separate.** Building the image leaves the USB unchanged. Writing it erases the selected USB. Confirm its identity and contents first, and keep both backup disks separate. The USB boots the installer. Installation erases a separately identified destination and requires its own approval.

@@ -27,7 +27,7 @@ closes, move its directory from [`active/`](active/README.md) to
 Since 2026-12-26 only this is worked on, in this order. The [finish line](active/T-0097-real-computer-acceptance/ticket.md#finish-line) has the details.
 
 1. ~~Finish the repairs of the install and update scripts.~~ Done on 2026-12-26, on `045aaf97`.
-2. **P0 now.** Fix false backup success in [T-0090](active/T-0090-sys-backup/ticket.md), then prove independent recovery in [T-0080](active/T-0080-backup-and-restore-proof/ticket.md). The first comparison covered two folders. Use the private inventory. The owner still needs to confirm the backup destinations.
+2. **P0 now.** The [Linux restore test](active/T-0080-backup-and-restore-proof/ticket.md#linux-restore-test) passed for all 46 snapshots on one drive. Prove independent recovery before reinstalling.
    This is also step 1 of the plan to [replace GNOME by Niri](active/T-0101-replace-gnome-with-niri/ticket.md).
 3. Follow the [Niri installation order](active/T-0101-replace-gnome-with-niri/ticket.md#order) for storage, kit, USB and destination checks. Prove update, restart and rollback on the real computer with the owner present.
 4. Complete 14 days of normal use. Counting those days on Niri is proposed and awaits the owner’s decision. Keep publication on hold until the [T-0097 checks](active/T-0097-real-computer-acceptance/ticket.md#publication-hold-2026-12-29) pass.
@@ -49,7 +49,7 @@ Only implementation under way belongs here. Move a finished change awaiting inde
 
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
-| **Now** | [T-0090: Build `sys-backup`](active/T-0090-sys-backup/ticket.md) | in progress, P0 (Kopia scripts under repair, independent recovery tracked in T-0080) | 2026-12-22 |
+| **Now** | [T-0090: Build `sys-backup`](active/T-0090-sys-backup/ticket.md) | in progress, P0 (Linux restore passed, independent recovery tracked in T-0080) | 2026-12-22 |
 
 ## Waiting for a review, the owner or another computer
 
@@ -88,7 +88,7 @@ Open or proposed. **Ready** means the next action only needs capacity. **Waiting
 | Waits | [T-0055: Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)](active/T-0055-windows-safe-settings/ticket.md) | Waiting until the freeze ends for the snapshot step. Later checks need Windows. | 2026-11-16 |
 | Next | [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | Ready for the P1 start-limit failure investigation when capacity permits. Daily-host acceptance is separate. | 2026-12-19 |
 | Later | [T-0083: Fix unreachable pages and weak documentation checks](active/T-0083-documentation-checks/ticket.md) | Ready for the support-page evidence check when capacity permits. Shared files wait for the other editing session. | 2026-12-22 |
-| **Now** | [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | open, P0 (first real backup compared; one copy, two folders) | 2026-12-22 |
+| **Now** | [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | open, P0 (46 snapshots restored on one drive, independent recovery pending) | 2026-12-22 |
 | **Now** | [T-0097: Does it safely set up, update and repair a real computer?](active/T-0097-real-computer-acceptance/ticket.md) | open, P0 (guest evidence only for system changes, real recovery, rollback and normal use outstanding) | 2026-12-24 |
 | Next | [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | open, P0 (waits for independent recovery and a confirmed target and layout) | 2026-12-29 |
 | Next | [T-0081: Review Nix trust, caches and version pins](active/T-0081-nix-trust-caches-and-pins/ticket.md) | open (`sys-setup` no longer adds the user; removing an old entry on each computer, caches and pins are left) | 2026-12-22 |

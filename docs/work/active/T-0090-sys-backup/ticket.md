@@ -14,13 +14,13 @@ Source: local
 
 # T-0090: Build `sys-backup`
 
-Status: in progress, P0 (Kopia capture and restore tested on synthetic Linux data. Independent recovery and monitoring remain open.)
+Status: in progress, P0 (Linux capture, verification and restore passed on one drive. Independent recovery and monitoring remain open.)
 
 ## Problem
 
 [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) says how a backup is made and proven. Doing it by hand takes many commands, and several of them report success on damaged data. This ticket builds one script for it. The ADR holds the reasons; do not repeat them here.
 
-Only throw-away repositories with dummy data may be used. Real backups are [T-0080](../T-0080-backup-and-restore-proof/ticket.md).
+Use disposable repositories and synthetic data for development. The owner recorded the [real Linux restore test in T-0080](../T-0080-backup-and-restore-proof/ticket.md#linux-restore-test).
 
 ## Safety contract
 
@@ -207,6 +207,34 @@ checks](../T-0080-backup-and-restore-proof/ticket.md) remain open.
 
 Not shown: a restore of real data, an independent second copy, abrupt disconnection of a real drive, macOS and WSL2.
 
+### Future improvement — one live line for restore progress (P2)
+
+During a Linux restore, repeated `Processed …` updates ran together and hid
+the current source. `restore_latest` starts one Kopia restore per snapshot.
+Kopia reports progress for that source. The wrapper knows how many sources
+have passed the size and entry checks across the run.
+
+Proposed display with illustrative numbers, pending wording approval:
+
+```text
+Restoring 12/46 · Documents · 3.2/8 GB processed · 11/46 checked
+```
+
+- Reuse the existing terminal renderer. Replace one line in place, including
+  after a resize. Keep the stage and source position visible on narrow screens.
+- Show current-source bytes only if Kopia exposes reliable counters. Otherwise
+  use the stage and source counts. Avoid parsing display text or rescanning
+  files.
+- Switch to checking after the copy. Count a source only after its checks pass.
+  A failed or skipped source cannot advance the checked count. Keep the final
+  verdict, exit status and partial recovery rules unchanged.
+- Keep warnings and errors on their own lines. Redirected output must remain
+  readable without terminal controls. Leave password prompts alone.
+
+First reproduce with a disposable multi-source restore in a narrow terminal
+and with output redirected. Check that repeated updates do not accumulate,
+and that a failed source remains visible when the next source starts.
+
 ### Before a scheduled backup can be built
 
 Proposed, not approved. A timer needs a yes from the owner after a restore has worked ([ADR-0086, section 11](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md#11-what-to-automate)).
@@ -296,7 +324,7 @@ A routine backup never loses protection while it waits: it is checked, restored 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | A read-only check reads the private list and finds new projects by itself. It finds every case in section 10 of ADR-0086 in test projects, and says "not known" when offline | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
-| S11 | P0 | No backup is checked, restored or watched | Every rule above and every P0 test below passes with throw-away repositories on Linux and macOS | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
+| S11 | P0 | Cross-platform recovery checks and monitoring remain open | Every rule above and every P0 test below passes with throw-away repositories on Linux and macOS | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S12 | P1 | Nobody knows whether a computer can be recovered without GitHub and without a binary cache. Only the Niri installer was tried without a network | In a virtual machine without a network, a known-good system comes back from saved files only: the built system, its Git revision and lock file, the chosen host settings, a medium that starts, and the encrypted data. The whole `/nix/store` is not saved | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S13 | P2 | An older program may not read data that a newer one has changed, so a rollback can fail | Looked at only for apps where data could be lost for good. For each one: which data, and how to get the older data back | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 

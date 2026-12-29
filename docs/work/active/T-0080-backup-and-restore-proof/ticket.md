@@ -14,17 +14,17 @@ Source: local
 
 # T-0080: Set up backups and prove a restore
 
-Status: open, P0 (first real backup made and compared on 2026-12-26; one copy, two folders)
+Status: open, P0 (Linux capture, verification and restore passed on one drive. Independent recovery remains open.)
 
 ## Problem
 
-[ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) chose Kopia plus Time Machine. There is one first Kopia backup (see [below](#first-real-backup)), but no schedule, no second copy and no lasting disk. A backup that has never been restored may not work when it is needed. [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) proposes what to save, how to check it and what to automate. [Tests with dummy data](evidence/2026-12-22-kopia-behaviour.md) show how Kopia behaves. [T-0066](../T-0066-btrfs-niri-storage/ticket.md) tests file recovery on Btrfs, but its snapshots live on the same disk.
+[ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) chose Kopia plus Time Machine. The [full Linux restore test](#linux-restore-test) passed on one drive. An independent second copy and monitoring remain open. A backup that has never been restored may not work when it is needed. [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) proposes what to save, how to check it and what to automate. [Tests with dummy data](evidence/2026-12-22-kopia-behaviour.md) show how Kopia behaves. [T-0066](../T-0066-btrfs-niri-storage/ticket.md) tests file recovery on Btrfs, but its snapshots live on the same disk.
 
 ## Done when
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| S02 | P0 | There is no Kopia repository location or schedule, and no real project has been restored | The owner restores project files, settings and essential credential data to independent storage with the original disk unavailable, and checks contents, permissions and access privately. A backup that merely succeeded, a fixture or a same-disk snapshot does not count | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
+| S02 | P0 | Recovery with the original disk disconnected remains untested | The owner restores project files, settings and essential credential data to independent storage with the original disk unavailable, and checks contents, permissions and access privately. A backup that merely succeeded, a fixture or a same-disk snapshot does not count | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
 | S03 | P0 | Time Machine recovery has never been checked | One restore from Time Machine is recorded separately from the Kopia one | None |
 | S08 | P0 | The disk encryption header has no backup. If it is damaged, the right passphrase no longer opens the disk | Restoring a damaged header is rehearsed in an encrypted guest. The owner then saves the real one encrypted, outside the laptop and never in Git, and repeats it after a passphrase change. A second, long recovery key is added, kept on paper outside the laptop, and has opened the disk once: with one key, a forgotten passphrase locks the disk for good | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S09 | P0 | Nobody has shown that a backup opens without the password vault | The owner opens the repository on another computer with only the paper password, and restores the vault from it | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
@@ -76,12 +76,32 @@ This does not close S02 or S09. The restore went to the same computer, with the 
 
 Learned: Kopia 0.23.1 crashes in `snapshot verify` when the cache size is 0 and `KOPIA_CACHE_DIRECTORY` is set. Use one of the two. When the terminal comes from another device, opening the drive asks for the computer password.
 
+## Linux restore test
+
+**All three automated steps passed for the same run on 2026-12-29.**
+The owner ran the commands on Linux and reported these results.
+
+| Step | Result |
+| --- | --- |
+| Capture | Saved all 46 sources in 21m 33s. The 45 selected paths and the export bundle included the requested system and PostgreSQL exports. |
+| Full verification | Kopia read and authenticated the data. All 46 snapshots were present. |
+| Restore test | Restored all 46 snapshots into an encrypted ext4 image on the backup drive. Paths, entry types, file sizes and symbolic link targets matched the snapshots. |
+
+The image shares the repository's physical drive. It cannot serve as a
+second copy. The test did not compare restored bytes with the originals,
+check permissions or start applications. Manual steps and unclassified
+paths were outside the automated checks.
+
+Before reinstalling, check the private selection and repeat recovery from
+independent storage with the old disk disconnected. S02 and S09 stay open.
+The owner will handle the reinstall separately.
+
 ## Which disk
 
 Looked at on 2026-12-26, reading only: no external disk that can hold a backup was connected. The 960 GB Kingston that was proposed is the system disk of the Niri laptop ([T-0032](../T-0032-niri-trial-session/ticket.md)). It can only be used for this when that installation is given up, and that needs the owner's own words. The disk is also old, so it must never hold the only copy.
 
 ## Next step
 
-Use the existing private inventory. Keep irreplaceable data, recovery material and critical databases first. Include local-only work, application state and machine settings. Check capacity plus growth and confirm two independent destinations before use. Neither the proposed installer USB nor the Kingston is designated backup storage. Keep the repository password off both backup media and offline recovery material separately accessible.
+Review the private inventory for omissions. Make and verify a second copy on a separate drive, then test it with the first copy disconnected. Neither the proposed installer USB nor the Kingston is designated backup storage. Keep the repository password off both backup media and offline recovery material separately accessible.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

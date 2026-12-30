@@ -77,7 +77,7 @@ For row 3, read in the code on 2026-12-30: the menu repeats the host profiles on
 
 - **The five groups are not needed by any host:** `work.toml` and `personal.toml` both turn all of them on. Only a local choice turns one off.
 - **`work` or `personal` is not repeated everywhere:** only `linux-desktop` names its profile in Nix (`personal`). The Mac and WSL get `work`, unless the local file says otherwise. Without that file a personal Mac would lose opencode, LocalSend and Granola, and get Copilot CLI and Bruno.
-- **So first:** the owner says which profile the Mac and WSL have, and each host file names it. Then the menu, the local file and the groups can go together. If one of them must be both, `install.sh --profile` has to stay.
+- **The owner chose on 2026-12-30:** every system can be `personal` or `work`. The menu goes and `install.sh --profile` stays. A first installation without a choice stops and asks for `--profile`; it does not take `work` by itself. The choice stays in one place, the local `selection.toml`. Whether the five groups go too follows from that file: no committed profile turns one off.
 
 For row 7, on 2026-12-30: `detect-host.bats` went from 505 to 345 lines, and 31 of its 47 tests became 46 table rows in three tests. Old and new catch the same 47 of 52 planted faults (`plant-faults.py`, seed 1). A reviewer found two checks that this set did not show as lost: the Mac is known by `OSTYPE` without `uname`, and an empty `HOST_PROFILE` counts as not set. Both are back, and both faults were planted and caught. **For the next file:** equal fault counts are not enough; map each old test to its row too.
 
@@ -110,5 +110,5 @@ A test may go alone only when another test catches the same planted fault. A tes
 
 ## Next step
 
-**Owner:** say which profile the Mac and WSL have (row 3), and create the repository for the userscripts (row 6).
-**Agent:** the unused exporter of test times (profile-bats) went on 2026-12-30 (139 lines, nothing called it; `mise run test:overview` keeps the times). The table form of `detect-host.bats` is done. Next is the archive (row 2). The program menu (row 3) waits for the owner: which profile do the Mac and WSL have?
+**Owner:** create the repository for the userscripts (row 6).
+**Agent:** the unused exporter of test times (profile-bats) went on 2026-12-30 (139 lines, nothing called it; `mise run test:overview` keeps the times). The table form of `detect-host.bats` is done. Next is the archive (row 2). Then the program menu (row 3), where `install.sh --profile` stays.

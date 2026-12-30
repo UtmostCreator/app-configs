@@ -16,7 +16,7 @@ Source: local
 
 # T-0105: Questions for the owner
 
-Status: open. The owner answered every question but 34 on 2026-12-30; see [the answers](#answers-of-2026-12-30). What is left: the work that follows from them, the laptop checks and the records to accept. Collected on 2026-12-30, because the owner wants to answer them together. "Agreed" is enough for a row where you take the recommendation. The linked record keeps the reasons. The question tables below stay as they were asked.
+Status: open. The owner answered every question on 2026-12-30; see [the answers](#answers-of-2026-12-30). What is left: the work that follows from them, the laptop checks and the records to accept. Collected on 2026-12-30, because the owner wants to answer them together. "Agreed" is enough for a row where you take the recommendation. The linked record keeps the reasons. The question tables below stay as they were asked.
 
 ## Answers of 2026-12-30
 
@@ -31,7 +31,7 @@ The owner sent these as one text. An answer allows its work, under the condition
 | 5 | TRIM yes | Only after a backup that was restored | Waits for 1 |
 | 6 | Replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL | The [WSL plan](../T-0029-nixos-system-ownership/wsl-plan.md) sets the order | To do |
 | 7 | The archive leaves `main` | First a checked Git tag and repaired links; history is not rewritten | To do |
-| 8 | Remove the program menu | If it repeats the host profiles; nothing replaces it | Waits: it does so only in part. The owner says which profile the Mac and WSL have ([T-0104](../T-0104-smaller-repository/ticket.md), row 3) |
+| 8 | Remove the program menu and keep `install.sh --profile`, with `personal` and `work` on every system | The profile is chosen openly at installation and kept in one place. Never `work` without saying so. No new framework | To do, [T-0104](../T-0104-smaller-repository/ticket.md) row 3 |
 | 9 | Userscripts get their own repository | No submodule and no shared releases | Needs the new repository |
 | 10 | Repeated tests become tables, `detect-host.bats` first | Every different failure stays covered | First file done on 2026-12-30 ([T-0104](../T-0104-smaller-repository/ticket.md), row 7) |
 | 11 | Remove the Neovim plan and key table | If nobody plans to use it; Git keeps it | To do |
@@ -56,6 +56,7 @@ The owner sent these as one text. An answer allows its work, under the condition
 | 31 | A short core list of VS Code extensions, a list per platform, and recommendations per project | | To do |
 | 32 | The three seeded shell files go | After a fresh installation worked without them, offline login included | Guest test first |
 | 33 | Home Manager owns `swaylock/config` on Niri | Only this exact path, only on Niri | **Done 2026-12-30** |
+| 34 | Claude Code and Codex come from Nix on WSL, as on Niri | The pinned update brings new versions; no second installer beside it | To do; changes [ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md) |
 
 There was no question 22; the number was skipped.
 
@@ -143,6 +144,19 @@ The larger steps with their own order stay where they are: the backup on a secon
 
 ## Records to accept
 
-On 2026-12-30 the owner sent a recommendation to accept these six, with conditions. It says that it was made from the summaries, not from the full records, so they stay `proposed` until you say "accepted": ADR-0098 (tools), ADR-0099 (power), ADR-0100 (printing), ADR-0041 (login), ADR-0081 (what starts at login), ADR-0078 (one owner per command). The older questions are in [T-0078](../T-0078-adr-review/ticket.md).
+On 2026-12-30 the owner sent a recommendation to accept these six, with conditions. It says that it was made from the summaries, not from the full records, so they stay `proposed` until you say "accepted": ADR-0098 (tools), ADR-0099 (power), ADR-0100 (printing), ADR-0041 (login), ADR-0081 (what starts at login), ADR-0078 (one owner per command).
+
+The full records were read on 2026-12-30, except ADR-0098, which another session is changing:
+
+| Record | Ready for "accepted"? |
+| --- | --- |
+| ADR-0078 | Yes. It removes nothing; the warning check is still to be written |
+| ADR-0099 | Yes. The power-off at 2% was not tried on the laptop |
+| ADR-0100 | Yes. Nothing is added before there is a printer |
+| ADR-0041 | Yes, for greetd with tuigreet. Login and recovery on the laptop are checks, not part of the choice |
+| ADR-0081 | Not yet: seven of its own questions are open |
+| ADR-0098 | After the other session has finished |
+
+The older questions are in [T-0078](../T-0078-adr-review/ticket.md).
 
 On 2026-12-30, 36 records have the status `proposed`. The six above are the ones that today's work on Niri depends on. For the other 30, [T-0078](../T-0078-adr-review/ticket.md#every-adr-and-its-next-action) names the next action of each; none of them holds up the setup.

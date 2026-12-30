@@ -17,7 +17,7 @@ Use QMD for books and notes. For repository symbols and callers, use
 
 ## Set up once
 
-Checked with QMD 2.9.0. If missing, install with `npm install -g @tobilu/qmd`.
+The setup of each system installs QMD 2.9.0 (`ops/install-qmd.sh`, `--check` to look only).
 Run `qmd --index library collection list` first. Add only missing collections.
 Choose a dedicated folder containing material you want indexed.
 
@@ -44,6 +44,13 @@ Recreate the adjacent `ebooks/` folder on a new machine before indexing it.
 chooses NVIDIA when its driver is running, then the AMD or Intel chip, then the CPU.
 Other systems use QMD's own detection. `qmd doctor` names the device in use.
 Set `QMD_FORCE_CPU=1` for one command to use the CPU.
+
+To refresh the indexes on the GPU, run `qmd-update`; [it needs a list](#refresh-and-check-coverage).
+To change the QMD version, change `VERSION` in `ops/install-qmd.sh`, run it, then
+check `qmd doctor`: the line `device probe` must name the graphics card. The
+graphics driver itself comes with the system update.
+Seen on the Niri laptop on 2026-12-30: `device probe: GPU vulkan; offloading
+enabled; devices: NVIDIA GeForce RTX 4070 Laptop GPU`.
 
 Measured on 2026-12-23 with an RTX 4070 Laptop GPU:
 

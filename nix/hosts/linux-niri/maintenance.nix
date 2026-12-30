@@ -28,10 +28,18 @@ in
       message = "The Niri update command needs room for the working and staged boot entries.";
     }
   ];
-  environment.systemPackages = map command [
-    "install"
-    "update"
-    "readiness"
-    "cleanup"
-  ];
+  environment.systemPackages =
+    map command [
+      "install"
+      "update"
+      "readiness"
+      "cleanup"
+    ]
+    ++ [
+      # The one command after the first login, from any folder. `mise run
+      # niri:setup` needs the checkout as folder, and mise must trust it first.
+      (pkgs.writeShellScriptBin "niri-setup" ''
+        exec bash "$HOME/Projects/app-configs/ops/niri/setup.sh" "$@"
+      '')
+    ];
 }

@@ -155,6 +155,7 @@ setup_login() (
       status 'PASS  Installed profile verification'
     fi
   fi
+  status 'ACTION  Set up your user, once, in a terminal: niri-setup'
   status 'ACTION  Sign in to Codex/Claude or enrol an SSH identity when needed.'
   status 'ACTION  Test audio, Bluetooth and suspend with your devices.'
   status 'INFO  Private installer logs: sudo ls -lt /var/log/app-configs/'

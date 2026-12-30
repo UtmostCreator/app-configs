@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
 # TODO(niri-trial): pending test and removal, see T-0032.
 # Sets up your user on an installed Niri laptop, in one run: asks for your
-# identity once, applies the dotfiles, installs the mise tools, the VS Code
+# identity once, applies the dotfiles, installs the mise tools, QMD, the VS Code
 # extensions and the Git hooks, then reports readiness. The system itself is
 # installed by the installer and updated with: sys-update --apply
 #
-#   bash ops/niri/setup.sh        (or: mise run niri:setup)
+#   niri-setup      (from any folder; in the checkout also: mise run niri:setup)
 #
 # Needs: a terminal, chezmoi and mise (first login adds them), this checkout.
 # May change: home/.chezmoidata/personal.yaml (created once, never overwritten),
 #   what ops/apply-dotfiles.sh changes after its own question and copy, the
-#   mise tools, VS Code extensions and the Git hooks of this checkout.
+#   mise tools, QMD in ~/.npm-global, VS Code extensions and the Git hooks of
+#   this checkout. After a
+#   yes, it also connects this laptop to Tailscale, which needs a browser login.
 # Must stay true: a file of yours is replaced without being named only when its
 #   content equals what the repository writes (first login seeds such files), or
 #   when only the rights of a folder differ. Any other file of yours stops the
 #   run before anything is written.
-# A second run is safe: it asks only the apply question again. A failure names
+# A second run is safe: it asks only the apply question again, and about
+#   Tailscale while that is not connected. A failure names
 #   the step; the steps before it stay done, and a new run continues.
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -56,16 +59,30 @@ fi
 bash "$ROOT_DIR/ops/apply-dotfiles.sh" ${allow[@]+"${allow[@]}"}
 
 step() { printf '\n== %s\n' "$1"; }
-stop() { printf 'FAIL  %s\n      the dotfiles are applied; run again to continue: bash ops/niri/setup.sh\n' "$1" >&2; exit 1; }
+stop() { printf 'FAIL  %s\n      the dotfiles are applied; run again to continue: niri-setup\n' "$1" >&2; exit 1; }
 warned=0
 cd "$ROOT_DIR"
 step "mise tools"
 { mise trust "$ROOT_DIR" && mise install; } || stop "mise install"
+step "QMD search"
+bash ops/install-qmd.sh || stop "QMD"
 step "VS Code extensions"
 bash ops/vscode-extensions.sh || { warned=1; printf 'WARN  VS Code extensions  optional: bash ops/vscode-extensions.sh\n' >&2; }
 step "Git hooks"
 { bash ops/install-git-hooks.sh && bash ops/install-git-hooks.sh --check; } || stop "Git hooks"
+if command -v tailscale >/dev/null 2>&1 && ! tailscale status >/dev/null 2>&1; then
+  step "Tailscale"
+  answer=""
+  if [[ -t 0 && -t 2 ]]; then
+    read -r -p 'Connect this laptop to Tailscale now? It prints a link to open in a browser. [y/N] ' answer || answer=""
+  fi
+  if [[ "$answer" == [yY]* ]]; then
+    sudo tailscale up || { warned=1; printf 'WARN  Tailscale  not connected; optional: sudo tailscale up\n' >&2; }
+  else
+    printf 'Not connected. Optional, later: sudo tailscale up\n'
+  fi
+fi
 step "Readiness"
 if command -v sys-readiness >/dev/null 2>&1; then sys-readiness || warned=1; fi
 if ((warned)); then printf '\nDone, with warnings above. The system itself: sys-update --apply\n'
-else printf '\nDone: dotfiles, mise tools, VS Code extensions and Git hooks are set up.\n'; fi
+else printf '\nDone: dotfiles, mise tools, QMD, VS Code extensions and Git hooks are set up.\n'; fi

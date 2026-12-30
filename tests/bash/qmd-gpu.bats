@@ -96,5 +96,5 @@ nvidia_running() {
     rm "$HOME/.npm-global/bin/qmd"
     run -127 qmd status
     [ "$status" -eq 127 ]
-    [[ "$output" == *"npm install -g @tobilu/qmd"* ]]
+    [[ "$output" == *"bash ops/install-qmd.sh"* ]]
 }

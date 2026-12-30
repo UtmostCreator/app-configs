@@ -59,18 +59,21 @@ A login or interrupted setup can be repeated without another reboot. User config
 
 Home Manager owns the Niri KDL and the packages. chezmoi owns the other files under `home/`, such as `~/.claude`. `ops/install.sh` refuses to run on this host, so one command does the user setup. Without it `~/.claude/statusline.sh`, the Claude settings, `~/.gitconfig` and the shell files are missing.
 
-Run it in a terminal, from `~/Projects/app-configs`:
+Run it in a terminal, from any folder:
 
 ```bash
-mise run niri:setup
+niri-setup
 ```
+
+On a system built before 2026-12-31 that command is missing; use `bash ~/Projects/app-configs/ops/niri/setup.sh`.
 
 It runs `ops/niri/setup.sh`, in this order:
 
 1. **Identity, first run only.** It asks for your name, email and SSH signing key, and writes them to `home/.chezmoidata/personal.yaml` (git-ignored, mode 600). Git cannot restore this file, so a new installation asks again. Your work identity is separate: `~/.gitconfig-work`, which this repository does not manage.
 2. **Dotfiles.** It shows the changes and asks once. Files that first login seeded with the same content are replaced without naming them. A file of yours that differs stops the run before anything is written; name it with `bash ops/apply-dotfiles.sh --replace=~/FILE`, then run the command again.
-3. **mise tools, VS Code extensions, Git hooks.** A failed extension is a warning. A failed mise or hook step stops the run; run the command again to continue.
-4. **Readiness.** `sys-readiness` reports what is still missing.
+3. **mise tools, QMD, VS Code extensions, Git hooks.** A failed extension is a warning. A failed mise, QMD or hook step stops the run; run the command again to continue.
+4. **Tailscale, if it is not connected.** It asks first. A yes needs your sudo password and a login in the browser.
+5. **Readiness.** `sys-readiness` reports what is still missing.
 
 The last line says `Done`. A second run is safe. The system itself is not changed by this command: update it with `sys-update --apply`.
 

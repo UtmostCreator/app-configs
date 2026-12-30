@@ -16,7 +16,7 @@ The flash drive carries the installer. The Kingston holds the installed, encrypt
 
 For an existing Kingston or a suspected transport problem, use the [Linux storage read and write checks](storage-diagnostics.md) with separate live media and an evidence stick.
 
-## The short route: two commands
+## The short route: three commands
 
 Use this for a laptop that gets Niri on an internal SSD. Not tested end to end: on 2026-12-30 the checks before the write and the disk list were run on a Niri laptop, the write and an installation with `--internal` were not.
 
@@ -34,7 +34,7 @@ Use this for a laptop that gets Niri on an internal SSD. Not tested end to end: 
 
    It lists the internal disks with what is on them. Choose the number, then type the device name to confirm, the new disk passphrase twice and the login password twice. Other disks stay connected and are not written. The user name is the one in `nix/vars/default.nix`. When it ends with `PASS`, run `sudo poweroff`, remove the stick and start the laptop.
 
-3. **After the first login,** run `mise run niri:setup` in `~/Projects/app-configs` ([what it does](niri-first-boot-handoff.md#set-up-your-user-dotfiles-tools-editor-extensions-git-hooks)).
+3. **After the first login,** open a terminal and run `niri-setup` ([what it does](niri-first-boot-handoff.md#set-up-your-user-dotfiles-tools-editor-extensions-git-hooks)).
 
 If a step fails, it names what it checked and what may have changed. A failed installation after the confirmation leaves the target erased; run `niri-install` again. The sections below are the long route with every check done by hand.
 

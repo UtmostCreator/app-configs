@@ -28,7 +28,7 @@ real_qmd() {
 }
 
 if ! qmd="$(real_qmd)"; then
-    echo "qmd: QMD is not installed. Install it with: npm install -g @tobilu/qmd" >&2
+    echo "qmd: QMD is not installed. Install it with: bash ops/install-qmd.sh (in app-configs)" >&2
     exit 127
 fi
 

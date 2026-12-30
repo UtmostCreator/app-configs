@@ -105,7 +105,7 @@ Everything declared today is committed. Nothing in this list is done.
 | 1 | Restart once after the update below | Owner | After the restart `sys-readiness` passes, and `docker`, `tailscale` and `fwupdmgr` exist |
 | 2 | Sleep and wake-up with the `nvidia-open` variant, and lock with the screen off while a notification arrives | Owner | The session comes back, and the screen stays off |
 | 3 | Docker: `docker run --rm hello-world`, then `systemctl show docker.slice -p MemoryMax` | Owner | The container runs, and the limit is 60% of memory |
-| 4 | Tailscale: `sudo tailscale up` | Owner | `tailscale status` lists this laptop |
+| 4 | Tailscale: `sudo tailscale up`, or say yes in `niri-setup` | Owner | `tailscale status` lists this laptop |
 | 5 | Firmware and disk: `fwupdmgr get-updates`, `systemctl status smartd` | Owner | Both answer without an error |
 | 6 | First update of the pinned versions: `sys-update --upgrade`, then `--apply`, restart, and once `sys-update rollback N` | Owner | Closes step 6 of [T-0101](../T-0101-replace-gnome-with-niri/ticket.md). Watch whether the Git hooks pass at the commit and whether the build still shows progress |
 | 7 | Btrfs check result | Waits until 2027-01-01 | `sys-readiness` shows `Btrfs scheduled scrub finished without errors` |
@@ -120,7 +120,7 @@ Everything declared today is committed. Nothing in this list is done.
 
 **Seen on the laptop on 2026-12-30:** `sys-update --apply` staged generation 2 (`nvidia-open`) from commit `664c4e46`, and named `sys-update rollback 1` as the way back. Not restarted yet.
 
-**Fault met on the way:** the first try stopped with `Selected and default boot entries differ`, and changed nothing. A new installation leaves the plain entry as the default, and the owner had started the `nvidia-open` entry. `sudo bootctl --esp-path=/boot set-default @current` made the update possible. Every new installation that is started with `nvidia-open` meets this at its first update. Since 2026-12-30 the message names the cause and that command; it is active after the next update. The installer still leaves the plain entry as the default.
+**Fault met on the way:** the first try stopped with `Selected and default boot entries differ`, and changed nothing. A new installation leaves the plain entry as the default, and the owner had started the `nvidia-open` entry. `sudo bootctl --esp-path=/boot set-default @current` made the update possible. Every new installation that is started with `nvidia-open` meets this at its first update. Since 2026-12-30 `sys-update` goes on by itself when the default is the plain variant of the generation that runs, and pins the running variant. Any other difference still stops, and names the command. Active after the next update; not seen on the laptop.
 
 ### Small additions from the other public setups, read on 2026-12-30
 

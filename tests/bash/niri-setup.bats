@@ -11,7 +11,7 @@ setup() {
 @test "niri setup: --help names the command and changes nothing" {
     run bash "$SCRIPT" --help
     [ "$status" -eq 0 ]
-    [[ "$output" == *"mise run niri:setup"* ]]
+    [[ "$output" == *"niri-setup"*"mise run niri:setup"* ]]
 }
 
 @test "niri setup: an unknown argument is refused before any step" {

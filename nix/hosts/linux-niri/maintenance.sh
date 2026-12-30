@@ -176,9 +176,15 @@ stage_update() {
   # second step failed, a retry has to run it again.
   if [[ $staged == "$base" ]] ||
     ! entry_id "$target" "$(generation_number "$profile")" <<< "$manifest" >/dev/null 2>&1; then
-    jq -e --arg id "$old_id" 'any(.[]; .id == $id and .isDefault)' <<< "$manifest" >/dev/null ||
+    # A new installation leaves the plain variant as the default, also when the
+    # owner started nvidia-open. Same generation, same system: pinning the
+    # running variant below loses nothing. Any other difference is a choice.
+    jq -e --arg id "$old_id" --arg generation "$generation" --arg init "init=$base/init" '
+      any(.[]; .isDefault and (.id == $id or
+        ((.version // "" | tostring) == $generation and
+         (.options // "" | split(" ") | index($init) != null))))' <<< "$manifest" >/dev/null ||
       die 'Selected and default boot entries differ. Nothing was changed.
-      Usual cause: you started another entry than the default, such as nvidia-open after an installation.
+      Usual cause: you started another entry than the default from the boot menu.
       look: sudo bootctl --esp-path=/boot list
       if the running system is the one to keep, run: sudo bootctl --esp-path=/boot set-default @current
       then run: sys-update --apply'

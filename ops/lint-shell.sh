@@ -95,7 +95,7 @@ curated=(
   ops/niri/deployment-state.sh
   ops/hooks/pre-push.sh ops/lib/committed-security.sh ops/lib/bootstrap-nix.sh
   ops/cleanup.sh ops/readiness.sh
-  ops/system-setup.sh ops/vscode-extensions.sh
+  ops/system-setup.sh ops/vscode-extensions.sh ops/install-qmd.sh
   ops/detect-os-disks.sh ops/syncthing-obsidian-stignore.sh
   ops/detect-host.sh ops/lint-shell.sh ops/run-bats.sh ops/wsl-check.sh
   ops/seed-personal-yaml.sh ops/unix/ssh-agent-setup.sh ops/audit.sh

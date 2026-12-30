@@ -117,6 +117,33 @@ setup() {
     [ "$(cat "$history")" = $'nixos-old.conf\nstaged' ]
 }
 
+@test "sys-update --apply: a new installation has the plain variant as default -> the running variant is pinned and staged" {
+    entries() {
+        jq -nc --arg old "$old-nv/init" --arg new "$candidate-nv/init" --arg default "$(cat "$default")" --arg version "${plain_version:-1}" --arg other "${other_init:-$old/init}" '
+          [{id:"nixos-plain.conf", options:("init="+$other), version:$version},
+           {id:"nixos-old.conf", options:("init="+$old), version:"1", isSelected:true},
+           {id:"nixos-new-nv.conf", options:("init="+$new), version:"2"}]
+          | map(.isDefault = (.id == $default))'
+    }
+    echo nixos-plain.conf >"$default"
+    # The plain variant of another generation is a choice of the owner.
+    plain_version=7
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Selected and default boot entries differ"* ]]
+    [ ! -s "$history" ]
+    plain_version=1
+    # So is another variant of this generation.
+    other_init="$old-other/init"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [ ! -s "$history" ]
+    other_init=""
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 0 ]
+    [ "$(cat "$history")" = $'nixos-old.conf\nstaged\nnixos-new-nv.conf' ]
+}
+
 @test "base and rollback variants resolve by exact generation and init, and reject ambiguity" {
     [ -z "$(variant_of "$old" "$old")" ]
     [ "$(variant_system "$profile-1-link" nvidia-open)" = "$old-nv" ]

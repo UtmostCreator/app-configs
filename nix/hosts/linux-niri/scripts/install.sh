@@ -587,6 +587,7 @@ main() {
   message PASS 'Target unmounted and encryption mapping closed.'
   printf 'Installed log: %s\n' "${persisted_log#/mnt}"
   printf 'Run sudo poweroff, remove the installer and boot the SSD to verify first login.\n'
+  printf 'After the first login, open a terminal and run: niri-setup\n'
   trap - ERR INT TERM
 }
 

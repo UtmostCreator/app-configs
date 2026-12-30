@@ -821,6 +821,22 @@ run mise trust "$REPO_ROOT"
 # On NixOS runtimes come from Nix; this is typically "all tools are installed".
 run sh -c 'cd "$1" && mise install' sh "$REPO_ROOT"
 
+# ── 7b. QMD ─────────────────────────────────────────────────────────────────
+# The owner wants it on every system (2026-12-30). A network fault here must
+# not stop the later steps, so the result says that it is missing.
+step "QMD search"
+if [[ -x "$REPO_ROOT/ops/install-qmd.sh" ]]; then
+  if [[ "$DRY_RUN" == 1 ]]; then
+    log "would: bash ops/install-qmd.sh"
+  else
+    bash "$REPO_ROOT/ops/install-qmd.sh" \
+      || degrade "QMD search (re-run: bash ops/install-qmd.sh)" \
+           "QMD: ops/install-qmd.sh failed; re-run it after install"
+  fi
+else
+  warn "ops/install-qmd.sh missing or not executable; skipping"
+fi
+
 # ── 8. VS Code extensions ───────────────────────────────────────────────────
 step "VS Code extensions"
 if [[ -x "$REPO_ROOT/ops/vscode-extensions.sh" ]]; then

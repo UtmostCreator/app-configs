@@ -94,4 +94,5 @@ Unfinished comparison draft of 2026-12-08, not an approval to install or remove 
 
 | Question | Recommended | Why |
 |---|---|---|
+| How can a screenshot be pinned on Niri? | Try Flameshot's own pin first. If it does not stay in view: open the image in a small viewer as a floating window, and add [`nsticky`](https://github.com/lonerOrz/nsticky) if it must follow to every workspace | Read on 2026-12-30: none of the 53 setups has a pin tool. `latchshot`, `wayfreeze`, `wayshot`, `gradia` and Satty name no pin in their descriptions. Niri keeps floating windows above tiled ones. `nsticky` keeps a window on all workspaces, and gvolpe runs it on Niri; it is not in the pinned nixpkgs, so it would add a source of its own. Nothing was tried here. |
 | After the trial, which annotation tool replaces or joins Flameshot on `linux-niri`? | Decide after the trial; keep Flameshot until pin and last region have an answer | Nothing has been tested yet. |

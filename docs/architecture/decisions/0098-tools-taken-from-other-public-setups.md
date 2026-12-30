@@ -53,7 +53,7 @@ This record chooses and orders. It does not install anything, and it does not de
 | `btop` (27) | `bottom` (24) | The same job |
 | `swaylock` (18) | hyprlock (11) | Ours is the more common one |
 | greetd with tuigreet | Nothing | The most common login in the 32 desktop setups counted |
-| Dux trial (0) | waybar (21), Noctalia (9, at least three of them on Niri) | **The one strong signal.** It belongs to ADR-0013, which the owner left out of the present sprint |
+| Dux trial (2, both on Niri, as DankMaterialShell) | waybar (21), Noctalia (9, at least three of them on Niri) | More common, not shown to be better. It belongs to ADR-0013, which the owner left out of the present sprint |
 
 Not taken, although common: `direnv` (37) and `comma`, both refused before; `zathura` (13), because Brave opens PDFs; virt-manager (22) and `jujutsu` (12), no job named; `restic` and `rclone`, because the backup is Kopia and outside this sprint; `cliphist` (12), because Vicinae keeps the clipboard history.
 

@@ -352,7 +352,11 @@ The owner supplied a second inventory on 2026-12-30, made by another AI reader: 
 
 The table splits two of the 27 categories: login from locking, and virtual machines from containers.
 
-**How far it was checked:** a script compared the 198 tools that at least 6 setups name with the Nix files, dotfiles and documents here. 33 of them were found in none of these by name. Most are helpers, or have another tool here that does the job. A few have no named job here: Signal, Thunderbird, Spotify, KDE Connect, `git-lfs`, Ollama and `cloudflared`. The 1,252 rarer tools and the 458 unclassified names were counted and not judged one by one. The linked source files were not opened.
+**How far it was checked:** a script compared the 198 tools that at least 6 setups name with the Nix files, dotfiles and documents here. 33 of them were found in none of these by name. Most are helpers, or have another tool here that does the job. A few have no named job here: Signal, Thunderbird, Spotify, KDE Connect, `git-lfs`, Ollama and `cloudflared`. The rarer tools and the 458 unclassified names were then read by name as well. The linked source files were opened only where a claim here rests on them.
+
+**Rarer tools worth remembering:** `nix-tree` (why is a package in the system), `wev` (what a key sends), `scrcpy` (a phone's screen) and `libva-utils` (is video accelerated), each once with `nix run`. `wl-clip-persist` or `sway-audio-idle-inhibit` only if the clipboard is lost when an app closes, or the screen locks during a video.
+
+**A working setup close to ours:** joshsymonds runs Niri with Dux, there called DankMaterialShell, on a main developer machine with an NVIDIA card. Its [Niri file](https://github.com/joshsymonds/nix-config/blob/09534e1f3927e22a9f4f154fe605864bd9cc6fe6/home-manager/niri/default.nix) is the first place to look when the Dux trial has a problem.
 
 A record is written when a job exists here, not because other setups have a tool. The last three get one when the owner names a job.
 

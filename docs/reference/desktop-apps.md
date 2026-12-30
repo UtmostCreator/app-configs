@@ -83,7 +83,7 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | View and manage synced folders and peers | Syncthing web UI (personal) | Syncthing web UI (staged) | — | Syncthing Tray (proposed) |
 | Open and manage a personal password vault | KeePassXC | KeePassXC | — | KeePassXC (personal) |
 | Store credentials for desktop apps | GNOME Keyring | GNOME Keyring | Keychain Access | Credential Manager |
-| Connect to a private network and inspect its status | Tailscale (personal) | Tailscale (staged) | — | Tailscale (personal) |
+| Connect to a private network and inspect its status | Tailscale (personal) | Tailscale (staged) | Not on work Macs ([ADR-0029](../architecture/decisions/0029-networking-and-remote-access.md)) | Tailscale (personal) |
 | Browse the web | Brave, Firefox | Brave, Firefox (staged) | Brave, Firefox | Brave, Firefox |
 | Take screenshots | Flameshot, GNOME Screenshot UI | Niri screenshot UI, Flameshot (staged) | Screenshot | Snipping Tool, Flameshot (personal) |
 | Annotate screenshots | Flameshot | Flameshot (staged) | Markup | Snipping Tool, Flameshot (personal) |
@@ -123,7 +123,7 @@ Read from the repository on 2026-12-30: the Nix files of each system, the Homebr
 | Image viewer, image editor, video player, simple text editor | No program is declared; files open in Brave or VS Code | Name the need first |
 | Settings windows for printers, Bluetooth, Wi-Fi, displays and accessibility | Niri has none. The services run; you use the Dux trial, `nmtui`, `bluetoothctl`, the CUPS web page and the Niri configuration | The choice of desktop shell, which is outside the present sprint |
 | Notifications, tray, wallpaper, battery widget | Come only from the Dux trial | The same choice |
-| Battery warning, and a clean power-off at critical battery | Nothing warns; the critical action is one that this system has switched off | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
+| Battery warning, and a clean power-off at critical battery | Nothing warns. Since 2026-12-30 the critical action is power off; it was not tried at 2% | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
 | Temperatures, fan speeds, battery health, live meters | No program is declared; `btop` shows processes and memory | Name the need first |
 | Logs and crash history in a window | Terminal only: `journalctl`, `sys-update-log` | No need shown |
 | Disks: format, mount, encryption in a window | Terminal only: `udisksctl`, `lsblk`. External disks are not mounted by themselves | Try ejecting and mounting (T-0082, row 8) |
@@ -193,7 +193,7 @@ It will be replaced by Niri, so nothing is added. Its gaps in the table are task
 
 | Gap | Why |
 | --- | --- |
-| Everything is installed by hand | You run one `winget import` file yourself ([ADR-0019](../architecture/decisions/0019-platform-scope-linux-macos-wsl2-first.md)); the repository does not change Windows beyond the small WSL preparation |
+| Everything is installed by hand | You run one `winget import` file yourself ([ADR-0019](../architecture/decisions/0019-platform-scope-linux-macos-wsl2-first.md)); beyond the small WSL preparation the repository only offers scripts that you start yourself, for the terminal, the taskbar and some settings |
 | Raycast, PowerToys and every shortcut in the table | Proposed, not installed and not set up |
 | Vesktop, Syncthing Tray | Proposed only |
 | Work profile | Installs the shared tools and Bruno; KeePassXC and Flameshot only if IT allows them |
@@ -204,6 +204,28 @@ It will be replaced by Niri, so nothing is added. Its gaps in the table are task
 | --- | --- | --- |
 | WSL2 | The shell, the terminal tools, the developer tools and the editor settings. The desktop is Windows 11 | No desktop app is installed inside WSL2, on purpose. Docker there is optional and was not tried |
 | Other Linux | The same tools through Home Manager and chezmoi. With the host `linux-desktop` also the GNOME app set | Not tried outside NixOS. No system settings: services, drivers and the desktop stay with that distribution |
+
+### How to close the gaps, in order
+
+Proposed on 2026-12-30 after reading the code and the decision records of each system. No gap needs a new record: each has one, or is a plain setting. "Owner" means that a decision or a real computer is needed first.
+
+| Order | System | Step | Who | Record |
+| --- | --- | --- | --- | --- |
+| 1 | Niri | Restart into the staged system, then the checks in [T-0082](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#left-to-do-2026-12-30) | Owner | T-0082 |
+| 2 | Niri | Start the earlier system after failed starts: first teach `sys-update` the counted entry names, then a guest test | Agent | [T-0103](../work/active/T-0103-niri-boot-recovery/ticket.md) |
+| 3 | Niri | `mpv`, `imv`, `dig` and `mtr` | Owner says yes, then agent | [ADR-0098](../architecture/decisions/0098-tools-taken-from-other-public-setups.md) |
+| 4 | Niri | Mount a USB disk by hand once; then `udiskie` | Owner, then agent | ADR-0098 |
+| 5 | Niri | Unlock the keyring at login, if an app asks for its password | Owner reports, then agent | [ADR-0080](../architecture/decisions/0080-linux-secret-service.md) |
+| 6 | macOS | Repair the first run: the rights for `darwin-rebuild` and the check before Homebrew. Before that a Mac cannot be set up safely | Agent, then a real Mac | [T-0046](../work/active/T-0046-macos-first-run-readiness/ticket.md) |
+| 7 | macOS | Point the window shortcuts of the Karabiner profile from Rectangle, which is not installed, to Raycast | Agent, then a real Mac | [ADR-0027](../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
+| 8 | macOS | Is a Mac ever personal? Only then KeePassXC, Telegram and Syncthing make sense there | Owner | ADR-0023, ADR-0033 |
+| 9 | Windows 11 | Run one `winget import` and write down what failed. It proves about twenty rows at once | Owner | [ADR-0043](../architecture/decisions/0043-windows-winget-app-manifests.md) |
+| 10 | Windows 11 | Run the existing terminal, taskbar and settings scripts once | Owner | ADR-0091, 0044, 0020 |
+| 11 | WSL2 | Restore an export under a new name, and never remove the old one first | Owner | [T-0040](../work/active/T-0040-wsl-real-host-pass/ticket.md) |
+| 12 | WSL2 | Start Docker once and run one container | Owner | [ADR-0003](../architecture/decisions/0003-docker-on-wsl-one-engine-in-nixos.md) |
+| 13 | Other Linux | Nothing until such a computer exists | – | [ADR-0021](../architecture/decisions/0021-cross-platform-parity-and-profiles.md) |
+
+More automation on Windows, such as setting shortcuts by script, needs its own record and the owner's decision (ADR-0019).
 
 ### What this page does not cover
 

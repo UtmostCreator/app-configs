@@ -96,6 +96,30 @@ Read on the running Btrfs system with the `nvidia-open` variant. Nothing was cha
 | Btrfs | Timers are set for the monthly check (`btrfs-scrub@-`, first run 2027-01-01), for Snapper snapshots of `/home` and their cleanup, and for `fstrim` | No check has finished yet, so `sys-readiness` has no result for it |
 | Failed services | None, for the system and for the user | |
 
+## Left to do, 2026-12-30
+
+Everything declared today is committed. Nothing in this list is done.
+
+| # | What | Who | It worked when |
+| --- | --- | --- | --- |
+| 1 | Install today's changes: `sys-update --apply`, then restart once | Owner | The last line says `PASS  Staged generation N`; after the restart `sys-readiness` passes |
+| 2 | Sleep and wake-up with the `nvidia-open` variant, and lock with the screen off while a notification arrives | Owner | The session comes back, and the screen stays off |
+| 3 | Docker: `docker run --rm hello-world`, then `systemctl show docker.slice -p MemoryMax` | Owner | The container runs, and the limit is 60% of memory |
+| 4 | Tailscale: `sudo tailscale up` | Owner | `tailscale status` lists this laptop |
+| 5 | Firmware and disk: `fwupdmgr get-updates`, `systemctl status smartd` | Owner | Both answer without an error |
+| 6 | First update of the pinned versions: `sys-update --upgrade`, then `--apply`, restart, and once `sys-update rollback N` | Owner | Closes step 6 of [T-0101](../T-0101-replace-gnome-with-niri/ticket.md). Watch whether the Git hooks pass at the commit and whether the build still shows progress |
+| 7 | Btrfs check result | Waits until 2027-01-01 | `sys-readiness` shows `Btrfs scheduled scrub finished without errors` |
+| 8 | Screen sharing, screenshots, clipboard, sound, Bluetooth, second monitor, a printer, shutdown and ejecting an external disk | Owner tries, agent repairs | Each one is seen working once; the faults go to [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| 9 | Answer: Firefox, Vesktop, LocalSend, 1Password CLI, the key remapping (`keyd`), and whether the timezone Europe/London is right | Owner | The answers are in this ticket |
+| 10 | Niri keeps the NVIDIA card awake, which costs battery | Agent, after 2 | Decide after measuring the battery time. No change without a measured need |
+| 11 | Lock key through `loginctl lock-session`, so that the shortcut, idle and sleep use one locker | Agent, if the owner says yes | Repeat 2 afterwards |
+| 12 | Start the earlier system after three failed starts, and a repair shell password | [T-0103](../T-0103-niri-boot-recovery/ticket.md) | See that ticket |
+| 13 | Try the installer for real: `mise run niri:usb:write`, then `niri-install` on a spare disk or in a guest | Owner with agent | [T-0102](../T-0102-usb-write-summary/ticket.md); the internal-disk mode has never run |
+| 14 | Windows column of the [shortcut table](../../../reference/desktop-apps.md#everyday-shortcuts-by-system) is a proposal | Owner | Set up on the PC, or the column says so |
+| 15 | Ideas from the other 44 public setups | Agent reads, owner chooses | A short list is added here |
+
+Not in this sprint, by the owner's choice: a new installation, the choice of desktop shell, and the backup.
+
 ## Not included
 
 The desktop shell, portals, sound and suspend, which [T-0032](../T-0032-niri-trial-session/ticket.md) owns. Archive and developer tools belong to [T-0042](../../archive/2026/T-0042-install-selection/ticket.md).

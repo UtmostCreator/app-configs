@@ -96,6 +96,7 @@ setup() {
     run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -eq 1 ]
     [[ "$output" == *"Selected and default boot entries differ"* ]]
+    [[ "$output" == *"Nothing was changed."*"set-default @current"*"sys-update --apply"* ]]
     [ ! -s "$history" ]
     echo nixos-old.conf >"$default"
     failed_lookup=1

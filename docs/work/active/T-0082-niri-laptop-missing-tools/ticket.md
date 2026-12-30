@@ -120,7 +120,7 @@ Everything declared today is committed. Nothing in this list is done.
 
 **Seen on the laptop on 2026-12-30:** `sys-update --apply` staged generation 2 (`nvidia-open`) from commit `664c4e46`, and named `sys-update rollback 1` as the way back. Not restarted yet.
 
-**Fault met on the way:** the first try stopped with `Selected and default boot entries differ`, and changed nothing. A new installation leaves the plain entry as the default, and the owner had started the `nvidia-open` entry. `sudo bootctl --esp-path=/boot set-default @current` made the update possible. Every new installation that is started with `nvidia-open` meets this at its first update. Not repaired: the message could name that command, or the installer could set the default.
+**Fault met on the way:** the first try stopped with `Selected and default boot entries differ`, and changed nothing. A new installation leaves the plain entry as the default, and the owner had started the `nvidia-open` entry. `sudo bootctl --esp-path=/boot set-default @current` made the update possible. Every new installation that is started with `nvidia-open` meets this at its first update. Since 2026-12-30 the message names the cause and that command; it is active after the next update. The installer still leaves the plain entry as the default.
 
 ### Small additions from the other public setups, read on 2026-12-30
 

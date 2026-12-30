@@ -169,7 +169,11 @@ stage_update() {
   if [[ $staged == "$base" ]] ||
     ! entry_id "$target" "$(generation_number "$profile")" <<< "$manifest" >/dev/null 2>&1; then
     jq -e --arg id "$old_id" 'any(.[]; .id == $id and .isDefault)' <<< "$manifest" >/dev/null ||
-      die 'Selected and default boot entries differ. Review bootctl list first.'
+      die 'Selected and default boot entries differ. Nothing was changed.
+      Usual cause: you started another entry than the default, such as nvidia-open after an installation.
+      look: sudo bootctl --esp-path=/boot list
+      if the running system is the one to keep, run: sudo bootctl --esp-path=/boot set-default @current
+      then run: sys-update --apply'
     # Pin the working entry before changing the system profile or loader.conf.
     sudo bootctl --esp-path=/boot set-default "$old_id" || die 'Could not preserve the working boot entry.'
     printf 'INFO  Rollback entry: %s (generation %s)\n' "$old_id" "$generation"

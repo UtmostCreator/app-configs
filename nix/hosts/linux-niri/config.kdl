@@ -24,6 +24,13 @@ window-rule {
     block-out-from "screen-capture"
 }
 
+// Notifications of the Dux trial can hold private text: keep them out of a
+// shared screen. As in joshsymonds/nix-config, home-manager/niri/default.nix.
+layer-rule {
+    match namespace="^dms:notification-popup$"
+    block-out-from "screencast"
+}
+
 binds {
     Mod+T hotkey-overlay-title="Open Ghostty" { spawn "ghostty"; }
     Alt+Space hotkey-overlay-title="Toggle Vicinae" { spawn "vicinae" "toggle"; }

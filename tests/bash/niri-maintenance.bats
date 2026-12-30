@@ -77,9 +77,16 @@ setup() {
           | map(.isDefault = (.id == $default))'
     }
     sudo() {
-        [[ "$1 $2 $3" == "bootctl --esp-path=/boot set-default" ]] || return 2
-        printf '%s\n' "$4" >>"$history"
-        printf '%s\n' "$4" >"$default"
+        # "preferred" wins over "default" and decides what starts next. The
+        # history holds it; the entry to fall back to is kept apart.
+        case "$1 $2 $3" in
+            "bootctl --esp-path=/boot set-default") printf '%s\n' "$4" >"$fixture/fallback" ;;
+            "bootctl --esp-path=/boot set-preferred")
+                printf '%s\n' "$4" >>"$history"
+                printf '%s\n' "$4" >"$default"
+                ;;
+            *) return 2 ;;
+        esac
     }
 }
 
@@ -89,6 +96,8 @@ setup() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"Staged generation 2 (nvidia-open)"* ]]
     [ "$(cat "$history")" = $'nixos-old.conf\nstaged\nnixos-new-nv.conf' ]
+    # A failed start falls back to the system that ran during the update.
+    [ "$(cat "$fixture/fallback")" = nixos-old.conf ]
     # Sleep and the lid are held off for the build and for the boot-file write.
     [ "$(cat "$BATS_TEST_TMPDIR/kept-awake")" = $'nix\nnixos-rebuild' ]
 }
@@ -106,7 +115,7 @@ setup() {
     run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -eq 1 ]
     [[ "$output" == *"Selected and default boot entries differ"* ]]
-    [[ "$output" == *"Nothing was changed."*"set-default @current"*"sys-update --apply"* ]]
+    [[ "$output" == *"Nothing was changed."*"set-preferred @current"*"sys-update --apply"* ]]
     [ ! -s "$history" ]
     echo nixos-old.conf >"$default"
     failed_lookup=1
@@ -192,6 +201,58 @@ setup() {
     run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
     [ "$status" -eq 1 ]
     [[ "$output" == *"A different system is already staged"* ]]
+    [ ! -s "$history" ]
+}
+
+# After three failed starts systemd-boot runs the earlier system again, while
+# the failed one is still the profile. tries: what is left of its entry.
+fallback_fixture() {
+    failed="$fixture/base-failed"
+    mkdir -p "$failed/specialisation" "$failed-nv"
+    touch "$failed/init" "$failed-nv/init"
+    chmod +x "$failed/init" "$failed-nv/init"
+    ln -s "$failed-nv" "$failed/specialisation/nvidia-open"
+    ln -s "$failed" "$profile-2-link"
+    ln -sfn system-2-link "$profile"
+    nixos-rebuild() {
+        echo staged >>"$history"
+        ln -s "$candidate" "$profile-3-link"
+        ln -sfn system-3-link "$profile"
+    }
+    entries() {
+        jq -nc --arg old "$old-nv/init" --arg failed "$failed-nv/init" --arg new "$candidate-nv/init" \
+          --arg default "$(cat "$default")" --argjson tries "$tries" '
+          [{id:"nixos-old.conf", options:("init="+$old), version:"1", isSelected:true, triesLeft:null},
+           {id:"nixos-failed.conf", options:("init="+$failed), version:"2", triesLeft:$tries},
+           {id:"nixos-new-nv.conf", options:("init="+$new), version:"3", triesLeft:3}]
+          | map(.isDefault = (.id == $default))'
+    }
+}
+
+@test "sys-update: the staged system failed to start -> a corrected build replaces it, an untried one is kept" {
+    tries=2
+    fallback_fixture
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"A different system is already staged"* ]]
+    [ ! -s "$history" ]
+    tries=0
+    # bootctl goes on naming the skipped entry as the default.
+    echo nixos-failed.conf >"$default"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Generation 2 failed to start. This build replaces it."* ]]
+    [ "$(cat "$history")" = $'nixos-old.conf\nstaged\nnixos-new-nv.conf' ]
+}
+
+@test "sys-update: the same build again after three failed starts -> refused, the working system stays selected" {
+    tries=0
+    fallback_fixture
+    candidate="$failed"
+    echo nixos-failed.conf >"$default"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"already failed to start three times"* ]]
     [ ! -s "$history" ]
 }
 
@@ -560,8 +621,11 @@ maintain() {
           | map(.isDefault = (.id == $default))'
     }
     sudo() {
-        [[ "$1 $2 $3" == "bootctl --esp-path=/boot set-default" ]] || return 2
-        printf '%s\n' "$4" >"$default"
+        case "$1 $2 $3" in
+            "bootctl --esp-path=/boot set-default") ;;
+            "bootctl --esp-path=/boot set-preferred") printf '%s\n' "$4" >"$default" ;;
+            *) return 2 ;;
+        esac
     }
     run strict main update --apply
     [ "$status" -eq 0 ]
@@ -572,6 +636,17 @@ maintain() {
     [ "$(stat -c %a "${logs[0]}")" = 600 ]
     grep -q 'Staged generation 4' "${logs[0]}"
     [ "$(cat "$default")" = nixos-new-nv.conf ]
+}
+
+@test "sys-update rollback: the log folder cannot be written -> a warning, and the rollback still works" {
+    rollback_fixture
+    source "$fixture/maintenance.sh"
+    isolate_storage
+    touch "$BATS_TEST_TMPDIR/a-file"
+    export SYS_UPDATE_STATE_DIR="$BATS_TEST_TMPDIR/a-file/state"
+    run strict main update rollback 2
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"WARN  This run has no log: "*"selected for the next boot only"* ]]
 }
 
 # ── sys-update --upgrade: newer pinned versions, committed only when they build ──

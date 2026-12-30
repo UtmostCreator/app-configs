@@ -259,7 +259,9 @@ def run_storage_rehearsal(
         entry = target.succeed(f"grep -Fl 'init={good}/init ' /boot/loader/entries/*.conf").strip()
         assert len(entry.splitlines()) == 1
         raw = bytes.fromhex(target.succeed(f"od -An -v -t x1 {ONESHOT}"))
-        assert raw[4:].decode("utf-16-le").rstrip("\0") == entry.rsplit("/", 1)[-1]
+        # The file name can hold the tries that are left; the name of the entry does not.
+        name = re.sub(r"\+\d+(-\d+)?\.conf$", ".conf", entry.rsplit("/", 1)[-1])
+        assert raw[4:].decode("utf-16-le").rstrip("\0") == name, (raw[4:].decode("utf-16-le"), name)
         target.send_chars("exit\n")
         target.shutdown()
         boot_target()
@@ -269,7 +271,7 @@ def run_storage_rehearsal(
         target.wait_for_unit("greetd.service")
         if btrfs:
             # Restore loader.conf ownership after sys-update pinned the EFI default.
-            target.succeed("bootctl --esp-path=/boot set-default ''")
+            target.succeed("bootctl --esp-path=/boot set-default '' && bootctl --esp-path=/boot set-preferred ''")
         set_boot_generation(target, f"nix-env -p {profile} --switch-generation {good_generation}")
 
     with subtest("restore the first generation from the installer, mounting only"):

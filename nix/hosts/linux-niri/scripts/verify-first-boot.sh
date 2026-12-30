@@ -394,6 +394,11 @@ if [[ $1 == --current-profile ]]; then
     if matches_base "$base"; then found=true; break; fi
   done
   check 'Booted a registered linux-niri generation or its specialisation' "$found"
+  # Written at each start by boot-recovery.nix; empty when all is well.
+  if [[ -s ${failed_generation_file:=/run/app-configs-boot/failed-generation} ]]; then
+    failed_generation=$(tr -cd 0-9 < "$failed_generation_file")
+    record FAIL false "Generation $failed_generation did not reach the login screen three times; the earlier system is running. If you only switched off at the passphrase, start it once more: sys-update rollback $failed_generation. Otherwise look: sudo journalctl --list-boots, correct the cause, commit and run sys-update --apply"
+  fi
 elif matches_base "$1" && [[ -z $variant || $variant == nvidia-open ]]; then
   if [[ $variant == nvidia-open ]]; then
     record PASS true 'Booted the recorded NVIDIA specialisation'

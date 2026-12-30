@@ -13,6 +13,7 @@
     inputs.home-manager.nixosModules.home-manager
     ./first-login.nix
     ./maintenance.nix
+    ./boot-recovery.nix
     ../../modules/nixos/docker.nix
     ../../modules/nixos/timezone.nix
   ];
@@ -84,8 +85,12 @@
   services.greetd = {
     enable = true;
     useTextGreeter = true;
-    settings.default_session.command = "${pkgs.tuigreet}/bin/tuigreet --cmd ${config.programs.niri.package}/bin/niri-session";
+    settings.default_session.command = "${pkgs.tuigreet}/bin/tuigreet --remember --asterisks --time --cmd ${config.programs.niri.package}/bin/niri-session";
   };
+
+  # VS Code, Obsidian and Brave draw on Wayland themselves instead of through
+  # xwayland-satellite. Remove this line if they flicker on NVIDIA.
+  environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
   security.soteria.enable = true;
   # The polkit agent is part of the session, not a workload in the capped
@@ -138,6 +143,10 @@
   # wants them. The owner chose this on 2026-12-30. Not measured.
   nix.daemonCPUSchedPolicy = "idle";
   nix.daemonIOSchedClass = "idle";
+  # After a power cut a new store path is complete or not there. The owner
+  # approved this for system-setup.nix (T-0096, S07), which Niri does not use.
+  nix.settings.fsync-store-paths = true;
+  nix.settings.fsync-metadata = true;
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"

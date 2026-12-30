@@ -416,6 +416,7 @@
       };
 
       homeConfigurations = {
+        # TODO(gnome-removal): goes when the owner approves it, see T-0101 (first decide whether another Linux desktop stays supported).
         linux-desktop = mkProfile "linux-desktop";
         linux-cli = mkProfile "linux-cli";
         wsl-nixos = mkProfile "wsl-nixos";
@@ -424,6 +425,7 @@
       };
 
       # TODO(niri-trial): pending test and removal, see T-0032.
+      # TODO(gnome-removal): goes when the owner approves it, see T-0101.
       # niri pilot (PC 2), build-only: GNOME default, niri as a second session.
       # `nix flake check` evaluates it. See nix/hosts/linux-desktop-pilot.
       nixosConfigurations.linux-desktop-pilot = nixpkgs.lib.nixosSystem {
@@ -449,6 +451,10 @@
         inherit inputs self vars;
       };
       # TODO(niri-trial): pending test and removal, see T-0032.
+      packages.x86_64-linux.niri-boot-fallback-vm-test = import ./tests/niri-boot-fallback.nix {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      };
+      # TODO(niri-trial): pending test and removal, see T-0032.
       packages.x86_64-linux.niri-workload-isolation-vm-test = import ./tests/niri-workload-isolation.nix {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
         inherit inputs self vars;
@@ -465,6 +471,7 @@
       # VM smoke test for the pilot: boots it in QEMU (GDM, GNOME default,
       # niri login). Built on demand, not by `nix flake check`:
       #   nix build --no-link -L "git+file://$PWD?dir=nix#packages.x86_64-linux.pilot-vm-test"
+      # TODO(gnome-removal): goes when the owner approves it, see T-0101.
       packages.x86_64-linux.pilot-vm-test = import ./tests/pilot-vm.nix {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
         inherit self vars;

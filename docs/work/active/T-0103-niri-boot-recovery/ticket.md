@@ -28,7 +28,7 @@ Both ideas come from other public setups ([ideas, P2 row and "Programs and setti
 
 **Built** in [boot-recovery.nix](../../../../nix/hosts/linux-niri/boot-recovery.nix) and [maintenance.sh](../../../../nix/hosts/linux-niri/maintenance.sh):
 
-- A new system gets three tries (`bootCounting`). A start counts as good when the login screen runs.
+- A new system gets three tries (`bootCounting`). A start counts as good when the login screen stays up for five seconds.
 - `sys-update` keeps the working entry as `default` and makes the new one `preferred`. systemd-boot skips a `preferred` entry whose tries are used up, so the working entry starts again, with the same graphics variant.
 - After that, `sys-update --apply` accepts a corrected build, and refuses the same build.
 
@@ -43,7 +43,7 @@ Both ideas come from other public setups ([ideas, P2 row and "Programs and setti
 
 - Each try asks for the disk passphrase, and switching off there counts as a try. A system that never started once can so be skipped; `sys-update rollback N` starts it once more, and then it counts as good.
 - A black screen after the login is not noticed. Use `sys-update rollback`.
-- The first update with the new `sys-update` comes one version later: the installed one stages in the old way. So the first system with an automatic way back is the one staged after the next restart but one.
+- The installed `sys-update` stages in the old way. [Start the new one from the build](../../../platforms/nixos/niri-first-boot-handoff.md#update-with-the-new-command) once; then the next version has the way back already.
 
 ## Part 2: a password for the repair shell
 

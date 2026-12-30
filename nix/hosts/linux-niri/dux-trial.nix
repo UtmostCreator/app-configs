@@ -13,6 +13,13 @@ let
       acPostLockMonitorTimeout = 0;
       batteryPostLockMonitorTimeout = 0;
       lockScreenPowerOffMonitorsOnLock = false;
+      # Sleep belongs to swayidle and logind too. These keys as in
+      # gvolpe/nix-config, home/programs/dux/settings.json at 79cd1758.
+      acSuspendTimeout = 0;
+      batterySuspendTimeout = 0;
+      lockBeforeSuspend = false;
+      lockAtStartup = false;
+      fadeToLockEnabled = false;
       syncModeWithPortal = false;
       dockConfigs = [
         {

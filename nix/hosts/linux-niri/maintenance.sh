@@ -53,6 +53,20 @@ entry_id() {
     ) | .id] | if length == 1 then .[0] else error("no unique matching NixOS boot entry") end'
 }
 
+# Keep the working entry selected while an update writes boot files.
+# "preferred" comes before "default" and is the one that systemd-boot skips
+# after the tries of an entry are used up. So the working entry gets both, and
+# at the end only "preferred" moves to the new system: if that fails to start
+# three times, the computer starts the working entry again (T-0103).
+pin_entry() {
+  sudo bootctl --esp-path=/boot set-default "$1" && sudo bootctl --esp-path=/boot set-preferred "$1"
+}
+
+# True when every try of that generation's entry for this system was used up.
+start_failed() {
+  jq -e --arg id "$1" 'any(.[]; .id == $id and .triesLeft == 0)' >/dev/null
+}
+
 entries() { sudo bootctl --esp-path=/boot --json=short list; }
 
 # Flake output for the storage profile a system closure names; pass '' for
@@ -135,7 +149,7 @@ awake() {
 stage_update() {
   local repo=$1 base=$2 variant=$3 running=$4 generation=$5 profile=$6
   local revision flake path expected target old_id new_id current new_gen manifest failure_message
-  local staged output kept_id rebuilt=1 booted
+  local staged output kept_id rebuilt=1 booted failed_id
   staged=$(readlink -e "$profile")
   revision=$(clean_revision "$repo") || return 1
   output=$(storage_output '') || die 'Unknown storage profile on this system.'
@@ -150,7 +164,14 @@ stage_update() {
     die 'The candidate belongs to another storage profile. Nothing was changed.'
   target=$(variant_system "$expected" "$variant") || die 'Candidate lacks the booted specialisation or init.'
   if [[ $staged != "$base" && $staged != "$expected" ]]; then
-    die 'A different system is already staged. Inspect bootctl list before updating.'
+    # After a fallback the failed system is still the profile. A corrected
+    # build may replace it; one that was never tried may not.
+    manifest=$(entries)
+    if ! failed_id=$(entry_id "$(variant_system "$staged" "$variant")" "$(generation_number "$profile")" <<< "$manifest") ||
+      ! start_failed "$failed_id" <<< "$manifest"; then
+      die 'A different system is already staged. Restart into it, or inspect bootctl list before updating.'
+    fi
+    printf 'INFO  Generation %s failed to start. This build replaces it.\n' "$(generation_number "$profile")"
   fi
   if [[ $staged == "$base" && $expected == "$base" ]]; then
     echo 'PASS  This revision already builds the installed system.'
@@ -178,18 +199,20 @@ stage_update() {
     ! entry_id "$target" "$(generation_number "$profile")" <<< "$manifest" >/dev/null 2>&1; then
     # A new installation leaves the plain variant as the default, also when the
     # owner started nvidia-open. Same generation, same system: pinning the
-    # running variant below loses nothing. Any other difference is a choice.
+    # running variant below loses nothing. An entry whose tries are used up is
+    # still listed as the default, although it is skipped: not a choice either.
+    # Any other difference is one.
     jq -e --arg id "$old_id" --arg generation "$generation" --arg init "init=$base/init" '
-      any(.[]; .isDefault and (.id == $id or
+      any(.[]; .isDefault and (.id == $id or .triesLeft == 0 or
         ((.version // "" | tostring) == $generation and
          (.options // "" | split(" ") | index($init) != null))))' <<< "$manifest" >/dev/null ||
       die 'Selected and default boot entries differ. Nothing was changed.
       Usual cause: you started another entry than the default from the boot menu.
       look: sudo bootctl --esp-path=/boot list
-      if the running system is the one to keep, run: sudo bootctl --esp-path=/boot set-default @current
+      if the running system is the one to keep, run: sudo bootctl --esp-path=/boot set-preferred @current
       then run: sys-update --apply'
     # Pin the working entry before changing the system profile or loader.conf.
-    sudo bootctl --esp-path=/boot set-default "$old_id" || die 'Could not preserve the working boot entry.'
+    pin_entry "$old_id" || die 'Could not preserve the working boot entry.'
     printf 'INFO  Rollback entry: %s (generation %s)\n' "$old_id" "$generation"
     awake nixos-rebuild boot --sudo --max-jobs 1 --cores 2 --no-update-lock-file --no-write-lock-file --flake "$flake#$output" || rebuilt=0
     # The builder names an entry after its content, which includes the change
@@ -198,7 +221,7 @@ stage_update() {
     kept_id=$(entry_id "$running" "$generation" <<< "$manifest") || die "$failure_message"
     if [[ $kept_id != "$old_id" ]] &&
       jq -e --arg id "$old_id" 'any(.[]; .isDefault and .id != $id) | not' <<< "$manifest" >/dev/null; then
-      sudo bootctl --esp-path=/boot set-default "$kept_id" || die 'Could not preserve the working boot entry.'
+      pin_entry "$kept_id" || die 'Could not preserve the working boot entry.'
       printf 'INFO  Rollback entry: %s (generation %s)\n' "$kept_id" "$generation"
     fi
     (( rebuilt )) || die "$failure_message"
@@ -208,17 +231,23 @@ stage_update() {
   new_gen=$(generation_number "$profile")
   manifest=$(entries)
   new_id=$(entry_id "$target" "$new_gen" <<< "$manifest") || die "$failure_message"
+  if start_failed "$new_id" <<< "$manifest"; then
+    die "This build already failed to start three times, so it is not selected again. The working system stays selected.
+      If you only switched off at the disk passphrase, start it once more: sys-update rollback $new_gen
+      Otherwise correct the cause and commit it, then run: sys-update --apply"
+  fi
   # Only resume the exact requested build, while either the old entry or the
   # requested one is default. Preserve deliberate boot choices by the operator.
   jq -e --arg old "$old_id" --arg kept "${kept_id:-$old_id}" --arg next "$new_id" '
     any(.[]; .id == $old and .isSelected) and
     any(.[]; (.id == $kept or .id == $next) and .isDefault)
   ' <<< "$manifest" >/dev/null || die 'The boot selection changed. Review bootctl list.'
-  sudo bootctl --esp-path=/boot set-default "$new_id" || die "$failure_message"
+  sudo bootctl --esp-path=/boot set-preferred "$new_id" || die "$failure_message"
   entries | jq -e --arg id "$new_id" 'any(.[]; .id == $id and .isDefault)' >/dev/null ||
     die 'Could not verify the EFI default. Review bootctl list before rebooting.'
   printf 'PASS  Staged generation %s (%s), commit %s\n' "$new_gen" "${variant:-base}" "$revision"
-  printf '      Reboot when ready. Recovery: sys-update rollback %s\n' "$generation"
+  printf '      Reboot when ready. If it misses the login screen three times, generation %s starts again by itself.\n' "$generation"
+  printf '      Recovery by hand: sys-update rollback %s\n' "$generation"
 }
 
 generation_number() {
@@ -279,11 +308,15 @@ main() {
     exec {lock_fd}>>"$XDG_RUNTIME_DIR/app-configs-maintenance.lock"
     flock -n "$lock_fd" || die 'Another Niri maintenance command is active.'
     # sys-update-log shows the newest of these. Private: it names store paths.
+    # A home that cannot be written must not stop a rollback, or hide the
+    # storage fault that the checks below report.
     run_log="${SYS_UPDATE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/sys-update}/runs"
-    (umask 077; mkdir -p "$run_log") || die 'The update log folder could not be made. Nothing was changed.'
-    run_log="$run_log/$(date -u +%Y%m%dT%H%M%SZ).log"
-    (umask 077; : > "$run_log") || die 'The update log could not be made. Nothing was changed.'
-    exec > >(tee -a "$run_log") 2>&1
+    if (umask 077; mkdir -p "$run_log" && : > "$run_log/$(date -u +%Y%m%dT%H%M%SZ).log") 2>/dev/null; then
+      run_log=$(printf '%s\n' "$run_log"/*.log | tail -n 1)
+      exec > >(tee -a "$run_log") 2>&1
+    else
+      printf 'WARN  This run has no log: %s cannot be written.\n' "$run_log" >&2
+    fi
   fi
   if [[ $1 == --upgrade ]]; then
     if (( dry )); then

@@ -61,7 +61,31 @@ let
 
   mkAssoc = entry: types: lib.genAttrs types (_: entry);
 
-  defaultApplications = mkAssoc brave braveTypes // mkAssoc code codeTypes;
+  # Only where these viewers are installed (the Niri laptop, ADR-0098).
+  # Brave declares images too and would open them otherwise.
+  installed = package: lib.elem package config.home.packages;
+  imageTypes = map (type: "image/${type}") [
+    "png"
+    "jpeg"
+    "gif"
+    "webp"
+    "bmp"
+    "tiff"
+  ];
+  videoTypes = map (type: "video/${type}") [
+    "mp4"
+    "x-matroska"
+    "webm"
+    "quicktime"
+    "x-msvideo"
+    "mpeg"
+  ];
+
+  defaultApplications =
+    mkAssoc brave braveTypes
+    // mkAssoc code codeTypes
+    // lib.optionalAttrs (installed pkgs.imv) (mkAssoc "imv.desktop" imageTypes)
+    // lib.optionalAttrs (installed pkgs.mpv) (mkAssoc "mpv.desktop" videoTypes);
 
   # Home Manager's xdg.mimeApps module links mimeapps.list directly into the
   # Nix store. GLib follows that link when changing a default application and

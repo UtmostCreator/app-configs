@@ -27,7 +27,7 @@ Proposed: we will add five tools to the Niri laptop, in this order, and replace 
 | 3 | `udiskie` | Mount a USB disk when it is plugged in | 15 | 14-day trial, after external disks were tried by hand |
 | 4 | `dig`, `mtr` | Find out whether DNS or the route is at fault | 12 for `mtr` | Install without a trial: needed rarely, and then `nix run` cannot fetch them |
 
-This record chooses and orders. It does not install anything, and it does not decide the questions that other records own: the desktop shell ([ADR-0013](0013-desktop-shell-bar-notifications-trial.md)), the login screen ([ADR-0041](0041-login-greeter-gdm-greetd-tuigreet-regreet.md)), screenshots ([ADR-0057](0057-wayland-screenshots-and-image-editing.md)) and the file manager ([ADR-0079](0079-file-managers-by-platform.md)). At most two trials run at once ([tool rules](../../../.claude/rules/tools.md)).
+On 2026-12-30 the owner asked for the outstanding tickets to be carried out. Rows 1, 2 and 4 are in the Niri configuration since then, as a trial; the record itself still waits for the owner's word. This record chooses and orders. It does not install anything by itself, and it does not decide the questions that other records own: the desktop shell ([ADR-0013](0013-desktop-shell-bar-notifications-trial.md)), the login screen ([ADR-0041](0041-login-greeter-gdm-greetd-tuigreet-regreet.md)), screenshots ([ADR-0057](0057-wayland-screenshots-and-image-editing.md)) and the file manager ([ADR-0079](0079-file-managers-by-platform.md)). At most two trials run at once ([tool rules](../../../.claude/rules/tools.md)).
 
 ## Context and decision drivers
 

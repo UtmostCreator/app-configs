@@ -120,7 +120,7 @@ Read from the repository on 2026-12-30: the Nix files of each system, the Homebr
 | Graphical file manager, disk usage view, duplicate finder, archive window | Double Commander, QDirStat and Czkawka are only in the list of apps to build for tests, not installed | The owner's answer in [T-0082](../work/active/T-0082-niri-laptop-missing-tools/ticket.md) |
 | Firefox, Flameshot, OBS Studio, LocalSend, Vesktop | The same: built for tests, not installed | The same answer |
 | Key remapping (`keyd`) | The module exists and is not switched on for Niri | The same answer |
-| Image viewer, image editor, video player, simple text editor | No program is declared; files open in Brave or VS Code | Name the need first |
+| Image editor, simple text editor | No program is declared; text opens in VS Code | Name the need first |
 | Settings windows for printers, Bluetooth, Wi-Fi, displays and accessibility | Niri has none. The services run; you use the Dux trial, `nmtui`, `bluetoothctl`, the CUPS web page and the Niri configuration | The choice of desktop shell, which is outside the present sprint |
 | Notifications, tray, wallpaper, battery widget | Come only from the Dux trial | The same choice |
 | Battery warning, and a clean power-off at critical battery | Nothing warns. Since 2026-12-30 the critical action is power off; it was not tried at 2% | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
@@ -161,15 +161,16 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | Sound device switching | Declared | `pavucontrol`, after the restart; a headset and a monitor were not tried |
 | External monitor, plugging and unplugging | Not known | Monitor settings come from a local file that needs no rebuild; not tried |
 | Power profile | Works | `power-profiles-daemon` answers `balanced`; nothing switches it by itself |
+| A system that does not start | Declared | After three tries the earlier one starts by itself; passed in a virtual machine ([T-0103](../work/active/T-0103-niri-boot-recovery/ticket.md)) |
 | Low-battery warning | Missing | Power off at 2% is declared; nothing warns before |
 | Opening files with the right app | Declared | [Default applications](default-apps.md); not tried per file type |
 | Browsing files in a window | Missing | No graphical file manager |
-| Viewing images and video | Missing | Files open in Brave |
+| Viewing images and video | Declared | `imv` and `mpv`, a trial of 14 days |
 | Archives | Declared | Terminal only: `7z`, `unzip`, `tar` |
 | External disk: mount, unmount, eject | Not known | `udisks2` runs; nothing mounts by itself; not tried |
 | Android phone over USB | Not known | Android Studio is declared; whether a phone is found was not tried |
 | Printing | Declared | CUPS, after the restart; no printer was added |
-| Passwords of apps (keyring) | Not known | The keyring runs; it may ask for its password after login |
+| Passwords of apps (keyring) | Declared | The login password opens the keyring; not confirmed by the owner |
 | Password vault | Works | KeePassXC on `Alt+1` |
 | Text size, scaling, keyboard-only use | Not known | Nobody has looked |
 | Key remapping | Left out | `keyd` stays off until the owner asks for it |
@@ -212,11 +213,11 @@ Proposed on 2026-12-30 after reading the code and the decision records of each s
 | Order | System | Step | Who | Record |
 | --- | --- | --- | --- | --- |
 | 1 | Niri | Restart into the staged system, then the checks in [T-0082](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#left-to-do-2026-12-30) | Owner | T-0082 |
-| 2 | Niri | Start the earlier system after failed starts: first teach `sys-update` the counted entry names, then a guest test | Agent | [T-0103](../work/active/T-0103-niri-boot-recovery/ticket.md) |
-| 3 | Niri | `mpv`, `imv`, `dig` and `mtr` | Owner says yes, then agent | [ADR-0098](../architecture/decisions/0098-tools-taken-from-other-public-setups.md) |
+| 2 | Niri | See the way back after failed starts on the laptop; it is built | Owner | [T-0103](../work/active/T-0103-niri-boot-recovery/ticket.md) |
+| 3 | Niri | Use `mpv` and `imv` for 14 days, then keep or remove | Owner | [ADR-0098](../architecture/decisions/0098-tools-taken-from-other-public-setups.md) |
 | 4 | Niri | Mount a USB disk by hand once; then `udiskie` | Owner, then agent | ADR-0098 |
-| 5 | Niri | Unlock the keyring at login, if an app asks for its password | Owner reports, then agent | [ADR-0080](../architecture/decisions/0080-linux-secret-service.md) |
-| 6 | macOS | Repair the first run: the rights for `darwin-rebuild` and the check before Homebrew. Before that a Mac cannot be set up safely | Agent, then a real Mac | [T-0046](../work/active/T-0046-macos-first-run-readiness/ticket.md) |
+| 5 | Niri | Say if an app asks for the keyring password after login | Owner | [ADR-0080](../architecture/decisions/0080-linux-secret-service.md) |
+| 6 | macOS | Try the first run on a Mac: the rights for `darwin-rebuild` and the check for Homebrew are repaired | A real Mac | [T-0046](../work/active/T-0046-macos-first-run-readiness/ticket.md) |
 | 7 | macOS | Point the window shortcuts of the Karabiner profile from Rectangle, which is not installed, to Raycast | Agent, then a real Mac | [ADR-0027](../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
 | 8 | macOS | Is a Mac ever personal? Only then KeePassXC, Telegram and Syncthing make sense there | Owner | ADR-0023, ADR-0033 |
 | 9 | Windows 11 | Run one `winget import` and write down what failed. It proves about twenty rows at once | Owner | [ADR-0043](../architecture/decisions/0043-windows-winget-app-manifests.md) |

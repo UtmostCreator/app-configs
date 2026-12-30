@@ -80,7 +80,11 @@ let
     (niri.extendModules {
       modules = [ { myConfig.desktopStability = policy; } ];
     }).config;
-  selected = withPolicy { smartDevice = device; };
+  # One named drive and nothing else, although this host watches all drives.
+  selected = withPolicy {
+    enable = lib.mkForce false;
+    smartDevice = device;
+  };
   single = selected.services.smartd;
   enabled = (withPolicy { enable = true; }).services;
 in
@@ -114,7 +118,10 @@ in
     pkgs.writeText "nixos-wsl-module" "";
 
   niri-smart-monitoring =
-    assert !niri.config.services.smartd.enable;
+    # The owner wants both on this laptop since 2026-12-30 (T-0082).
+    assert niri.config.services.smartd.enable && niri.config.services.fwupd.enable;
+    # Store files survive a power cut (T-0096, S07); system-setup.nix sets it elsewhere.
+    assert niri.config.nix.settings.fsync-store-paths && niri.config.nix.settings.fsync-metadata;
     assert niri.config.services.journald.settings.Journal.Storage == "persistent";
     assert valid device;
     assert

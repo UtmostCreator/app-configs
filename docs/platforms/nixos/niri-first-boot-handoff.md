@@ -124,6 +124,22 @@ After staging succeeds, inspect `sudo bootctl list`, save your work and reboot *
 
 On a restored home, the shared Home Manager MIME activation first preserves independent source files under `${XDG_STATE_HOME:-$HOME/.local/state}/home-manager/mimeapps-backups/`. The visible XDG configuration takes precedence over legacy data, followed by the existing mutable state. The declared Brave and Code defaults apply last. Unrecognised external links or unreadable files require review before activation can replace them.
 
+### Update with the new command
+
+Use this once when `sys-update` itself changed and the new behaviour is needed for this update, as for the automatic way back of 2026-12-30. First restart into the system that is already staged. The checkout must be clean. In Bash, from `~/Projects/app-configs`:
+
+```bash
+new=$(nix build --no-update-lock-file --no-link --print-out-paths \
+  ./nix#nixosConfigurations.linux-niri-btrfs.config.system.build.toplevel) &&
+  "$new/sw/bin/sys-update" --apply
+```
+
+On the ext4 layout the name is `linux-niri`. Nothing is installed before the password question. The last lines name the new generation and the one that starts again by itself.
+
+### When a new system does not start
+
+A new system has three tries to reach the login screen. Each asks for the disk passphrase, and switching off there counts as a try. After that the system that ran during the update starts by itself, and `sys-readiness` says so. Then correct the cause, commit it and run `sys-update --apply`. If nothing was wrong and you only switched off, run `sys-update rollback N` with the number of the new system and restart. Tested in a virtual machine only.
+
 For rollback, hold **Space** at systemd-boot and choose the previous working generation with the same graphics variant. From a working session, `sys-update rollback N` selects retained generation number `N` for the next boot only. On recovery, confirm `readlink -f /run/booted-system` and run the first-boot checks before selecting a persistent default.
 
 ## Choose a display mode for this session

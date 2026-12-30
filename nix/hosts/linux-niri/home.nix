@@ -76,6 +76,12 @@ in
       android-studio
       obsidian
       telegram-desktop
+      # ADR-0098: 14 days from the first use, then keep or remove.
+      mpv
+      imv
+      # Needed when the network is broken, and then nix run cannot fetch them.
+      dnsutils
+      mtr
       # What this repository's own checks, Git settings and mise tasks call
       # (compared with linux-desktop on 2026-12-30). GNOME-only parts, Go and
       # project-specific scanners stay out.

@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0082
   kind: ticket
-  status: proposed
+  status: open
   summary: "Add the tools and services the Niri laptop lacks"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0082: Add the tools and services the Niri laptop lacks
 
-Status: proposed, P0 (written down only; no work has started)
+Status: open, P0. Most parts are built; the restart and the checks on the laptop are left (see "Left to do").
 
 ## Problem
 
@@ -103,6 +103,8 @@ Everything declared today is committed. Nothing in this list is done.
 | # | What | Who | It worked when |
 | --- | --- | --- | --- |
 | 1 | Restart once after the update below | Owner | After the restart `sys-readiness` passes, and `docker`, `tailscale` and `fwupdmgr` exist |
+| 1b | Install what was built after generation 2, with the new `sys-update` itself: the block "[Update with the new command](../../../platforms/nixos/niri-first-boot-handoff.md#update-with-the-new-command)" | Owner | The last lines say `PASS  Staged generation 3` and that generation 2 starts again by itself |
+| 1c | Restart, then run `niri-setup` once | Owner | `sys-readiness` passes, and `mpv`, `mtr` and `niri-setup` exist |
 | 2 | Sleep and wake-up with the `nvidia-open` variant, and lock with the screen off while a notification arrives | Owner | The session comes back, and the screen stays off |
 | 3 | Docker: `docker run --rm hello-world`, then `systemctl show docker.slice -p MemoryMax` | Owner | The container runs, and the limit is 60% of memory |
 | 4 | Tailscale: `sudo tailscale up`, or say yes in `niri-setup` | Owner | `tailscale status` lists this laptop |
@@ -131,12 +133,12 @@ Three readers opened the recommended files of the 44 setups that were not opened
 | 1 | Power off at critical battery: `services.upower.criticalPowerAction = "PowerOff"` | 1 line | wimpysworld, Frost-Phoenix | The action is `HybridSleep`, and hybrid sleep is switched off. What happens at 2% was not tried | **Built on 2026-12-30** from the wimpysworld file; not tried at 2% |
 | 2 | No sleep or lid action during `sys-update --apply`: `systemd-inhibit` before the rebuild | 1 line in `maintenance.sh` | librephoenix | The rebuild runs without it | **Built on 2026-12-30** with the librephoenix flags, for both builds and the boot-file write; the command was tried here, a closed lid was not |
 | 3 | TRIM through the encrypted disk (`allowDiscards`) | 1 line, plus a change at unlock | lovesegfault, EmergentMind | The weekly `fstrim` does nothing today: the encrypted device reports no discard support | Owner decides in [ADR-0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md); it shows which blocks are free |
-| 4 | Unlock the keyring at login: `security.pam.services.greetd.enableGnomeKeyring = true` | 1 line | raexera, TheMaxMur | Off for the greeter in the evaluated system | Yes, if an app asks for the keyring password after login |
-| 5 | One lock path: `loginctl lock-session`, and the handler starts the locker only when none runs | about 5 lines | fufexan, donovanglover, dc0d32 | The key, idle and sleep each start `swaylock` | Yes, with the sleep test (row 11 above) |
-| 6 | Native Wayland for VS Code, Obsidian and Brave: `NIXOS_OZONE_WL = "1"` | 1 line | jakehamilton | Not set | Try; may flicker on NVIDIA, easy to undo |
+| 4 | Unlock the keyring at login: `security.pam.services.greetd.enableGnomeKeyring = true` | 1 line | raexera, TheMaxMur | Off for the greeter in the evaluated system | **Not needed:** the login service has the setting already and greetd uses it. The first reading was wrong |
+| 5 | One lock path: `loginctl lock-session`, and the handler starts the locker only when none runs | about 5 lines | fufexan, donovanglover, dc0d32 | The key, idle and sleep each start `swaylock` | Not built: a second `swaylock` is refused by Niri itself, as far as known, and a stopped `swayidle` would leave the key without a lock |
+| 6 | Native Wayland for VS Code, Obsidian and Brave: `NIXOS_OZONE_WL = "1"` | 1 line | jakehamilton | Not set | **Built on 2026-12-30**; remove the line in `system.nix` if the apps flicker |
 | 7 | Keep at most 10 boot entries: `systemd-boot.configurationLimit` | 1 line | seven setups | No limit; `/boot` is 1 GB and 7% full | Later, together with [T-0103](../T-0103-niri-boot-recovery/ticket.md) and ADR-0063 |
 | 8 | Battery warning (`poweralertd` or `batsignal`), Bluetooth battery level | 1 line each | XNM1, donovanglover, khanelinix | Not present | After the shell choice: a warning needs the notification owner |
-| 9 | Greeter remembers the user name and shows typing | flags on one line | raexera, TheMaxMur | Not set | Optional |
+| 9 | Greeter remembers the user name and shows typing | flags on one line | raexera, TheMaxMur | Not set | **Built on 2026-12-30** |
 | 10 | Memory test in the boot menu | 1 line | budimanjojo, colemickens | Not set | Only when the laptop freezes without a cause |
 
 Not taken: do not wait for the network at start (Tailscale and Docker start after it), a shorter stop time for services (can cut Docker off), TLP (fights the power profiles service), and `hardware.nvidia.powerManagement.enable` (the driver's defaults were read on this laptop and already keep video memory across sleep).
@@ -161,6 +163,10 @@ Its advice for the next reading: spend most of it on eight setups (khaneliman, r
 **Rule for taking code over, asked by the owner on 2026-12-30:** open the file at a fixed commit, take the lines as they are, change only what this repository's structure needs, and name the file and commit in a comment.
 
 **Caution found on the way** (colemickens): `nh os boot` and `nh os switch` can make the running variant the default boot entry. `nh` is installed here since today. Use `sys-update` for the system, not `nh os`.
+
+**Built on 2026-12-30, active after steps 1b and 1c above:** `mpv`, `imv`, `dig`, `mtr`; images and videos open in the new viewers; login screen with the last user name, asterisks and the time; Wayland for VS Code, Obsidian and Brave; store files safe in a power cut (S07); notifications of Dux hidden in a shared screen; Dux may neither sleep nor lock by itself. Passed: the login test in a virtual machine.
+
+**Waits for the apps to be installed:** the keys Alt+Shift+R for Telegram and Alt+Shift+O for Obsidian need the window names. After the restart: `niri msg windows`.
 
 Not in this sprint, by the owner's choice: a new installation, the choice of desktop shell, and the backup.
 

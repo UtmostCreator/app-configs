@@ -72,8 +72,9 @@ It runs `ops/niri/setup.sh`, in this order:
 1. **Identity, first run only.** It asks for your name, email and SSH signing key, and writes them to `home/.chezmoidata/personal.yaml` (git-ignored, mode 600). Git cannot restore this file, so a new installation asks again. Your work identity is separate: `~/.gitconfig-work`, which this repository does not manage.
 2. **Dotfiles.** It shows the changes and asks once. Files that first login seeded with the same content are replaced without naming them. A file of yours that differs stops the run before anything is written; name it with `bash ops/apply-dotfiles.sh --replace=~/FILE`, then run the command again.
 3. **mise tools, QMD, VS Code extensions, Git hooks.** A failed extension is a warning. A failed mise, QMD or hook step stops the run; run the command again to continue.
-4. **Tailscale, if it is not connected.** It asks first. A yes needs your sudo password and a login in the browser.
-5. **Readiness.** `sys-readiness` reports what is still missing.
+4. **GitHub, if you are not logged in.** It asks first. A yes opens the browser, and `gh` offers to create an SSH key and adds the public one to your account. An existing key is never replaced. Later: `bash ops/unix/github-login.sh`.
+5. **Tailscale, if it is not connected.** It asks first. A yes needs your sudo password and a login in the browser.
+6. **Readiness.** `sys-readiness` reports what is still missing.
 
 The last line says `Done`. A second run is safe. The system itself is not changed by this command: update it with `sys-update --apply`.
 

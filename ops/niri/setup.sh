@@ -12,13 +12,14 @@
 #   what ops/apply-dotfiles.sh changes after its own question and copy, the
 #   mise tools, QMD in ~/.npm-global, VS Code extensions and the Git hooks of
 #   this checkout. After a
-#   yes, it also connects this laptop to Tailscale, which needs a browser login.
+#   yes for each, it also logs in to GitHub (ops/unix/github-login.sh) and
+#   connects this laptop to Tailscale; both need a browser.
 # Must stay true: a file of yours is replaced without being named only when its
 #   content equals what the repository writes (first login seeds such files), or
 #   when only the rights of a folder differ. Any other file of yours stops the
 #   run before anything is written.
 # A second run is safe: it asks only the apply question again, and about
-#   Tailscale while that is not connected. A failure names
+#   GitHub and Tailscale while they are not connected. A failure names
 #   the step; the steps before it stay done, and a new run continues.
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -70,6 +71,8 @@ step "VS Code extensions"
 bash ops/vscode-extensions.sh || { warned=1; printf 'WARN  VS Code extensions  optional: bash ops/vscode-extensions.sh\n' >&2; }
 step "Git hooks"
 { bash ops/install-git-hooks.sh && bash ops/install-git-hooks.sh --check; } || stop "Git hooks"
+step "GitHub"
+bash ops/unix/github-login.sh || { warned=1; printf 'WARN  GitHub  not logged in; run again: bash ops/unix/github-login.sh\n' >&2; }
 if command -v tailscale >/dev/null 2>&1 && ! tailscale status >/dev/null 2>&1; then
   step "Tailscale"
   answer=""

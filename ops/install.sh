@@ -23,6 +23,7 @@
 #   8. VS Code extensions (if code CLI is present)
 #   9. git hooks     (ops/install-git-hooks.sh)
 #  10. ssh-agent-setup.sh (non-WSL)
+#  10b. github-login.sh (non-WSL; asks, and only on a terminal)
 #  11. doctor.sh (must pass)
 #  12. ops/install-git-hooks.sh --check
 #
@@ -911,6 +912,13 @@ if [[ "$HOST_PROFILE" != "wsl" ]] && [[ -x "$REPO_ROOT/ops/unix/ssh-agent-setup.
   fi
 else
   log "skipped (WSL or helper absent)"
+fi
+
+# ── 10b. GitHub login (non-WSL: WSL uses the key of Windows) ────────────────
+if [[ "$HOST_PROFILE" != wsl && "$DRY_RUN" == 0 && "$ASSUME_YES" == 0 ]]; then
+  step "GitHub login"
+  bash "$REPO_ROOT/ops/unix/github-login.sh" \
+    || degrade "GitHub login (re-run: bash ops/unix/github-login.sh)" "gh auth login did not finish"
 fi
 
 # ── 11. doctor ──────────────────────────────────────────────────────────────

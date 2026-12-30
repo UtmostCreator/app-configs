@@ -50,6 +50,7 @@ Only implementation under way belongs here. Move a finished change awaiting inde
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
 | **Now** | [T-0090: Build `sys-backup`](active/T-0090-sys-backup/ticket.md) | in progress, P0 (Linux restore passed, independent recovery tracked in T-0080) | 2026-12-22 |
+| Now | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | WSL: approved on 2026-12-30, code in progress; moving the real WSL needs its own yes. The GNOME takeover is paused. | 2026-11 |
 
 ## Waiting for a review, the owner or another computer
 
@@ -67,7 +68,6 @@ Waiting for a prerequisite. The owner or check needed to resume is listed below.
 
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
-| Later | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | WSL: approved on 2026-12-30, code in progress; moving the real WSL needs its own yes. The GNOME takeover is paused. | 2026-11 |
 | Waits | [T-0031: Compositor-neutral window actions (refactor)](active/T-0031-compositor-neutral-window-actions/ticket.md) | P0 shortcut parity needs an operator on the Niri hardware. | 2026-12-15 |
 | Waits | [T-0032: Prove the Niri installation and trial session](active/T-0032-niri-trial-session/ticket.md) | P0 kit freeze waits for independent recovery, target choice and T-0066. Older VM evidence remains valid for its tested revision. | 2026-11 |
 | Waits | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | The remaining NixOS-WSL checks need a person at the Windows host. | 2026-11 |

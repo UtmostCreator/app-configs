@@ -582,6 +582,31 @@ if [[ "$SUBCOMMAND" != rollback && "$MODE" != selection-diff && "$HOST_PROFILE" 
   exit 4
 fi
 
+# sudo_check <report function> <what needs root>: asked for here, where the question
+# can be seen.
+sudo_check() {
+  if ! have sudo; then
+    "$1" "sudo" "not found: $2 needs root"
+  elif [[ -t 0 ]]; then
+    sudo -v || "$1" "sudo" "authentication failed: $2 needs root (run: sudo -v, then retry)"
+  else
+    sudo -n true 2>/dev/null || "$1" "sudo" "$2 needs root: run on a TTY or refresh sudo first (sudo -v)"
+  fi
+}
+
+# A WSL computer whose NixOS system this repository describes (ADR-0092). WSL starts what
+# this profile points to, so a new system waits for the next start of WSL.
+SYSTEM_PROFILE="${SYS_UPDATE_SYSTEM_ROOT:-}/nix/var/nix/profiles/system"
+OWNS_SYSTEM=0
+[[ "${HOST_PROFILE:-}" != wsl || ! -e "$SYSTEM_PROFILE/etc/app-configs/wsl-nixos" ]] || OWNS_SYSTEM=1
+# set_next_system PATH: one link moves, so it is the old system or the new one.
+# A sudo login that ran out meanwhile is asked for here: run_step would hide the question.
+set_next_system() {
+  [[ "$UI_DRY_RUN" == 1 ]] || sudo -n true 2>/dev/null || { [[ -t 0 ]] && sudo -v; } || return 1
+  run_step "system" sudo nix-env --profile "$SYSTEM_PROFILE" --set "$1" && profile_on_target "$SYSTEM_PROFILE" "$1"
+}
+say_restart_wsl() { ui_info "system" "starts with the next start of WSL; in PowerShell: wsl --terminate ${WSL_DISTRO_NAME:-<distribution>}"; }
+
 # --selection-diff may read saved state but skips locking, recovery, ui_init
 # and re-exec. Its subshell cleans up the temporary work directory on exit.
 if [[ "$MODE" == "selection-diff" ]]; then
@@ -663,7 +688,7 @@ restore_hint() {
 }
 
 do_rollback() {
-  local last meta gen hm_path run_status host snapshot hm_profile darwin_path
+  local last meta gen hm_path run_status host snapshot hm_profile darwin_path system_path
   last="$STATE_DIR/last-run"
   [[ -f "$last" ]] || { printf 'sys-update: no recorded run to roll back (looked in %s)\n' "$STATE_DIR" >&2; exit 1; }
   meta="$(cat "$last")"
@@ -687,6 +712,7 @@ do_rollback() {
   host="$(meta_get "$meta" host)"
   hm_profile="$(meta_get "$meta" hm_profile)"
   darwin_path="$(meta_get "$meta" darwin_system_before)"
+  system_path="$(meta_get "$meta" system_before)"
   # Records from before the host and profile were recorded: detect them now.
   if [[ -z "$host" ]] && ! host="$(bash "$REPO_ROOT/ops/detect-host.sh")"; then
     printf 'sys-update: host detection failed; set HOST_PROFILE to macos, linux-desktop, linux-cli or wsl\n' >&2
@@ -728,6 +754,7 @@ do_rollback() {
     printf '  nix/flake.lock and the Brave release file were left as they are.\n'
     exit 1
   fi
+  [[ "$full" == 0 || -z "$system_path" ]] || ui_info "system" "$system_path"
   [[ -n "$(meta_get "$meta" flake_lock_backup)" ]] && ui_info "flake.lock" "$(tilde "$(meta_get "$meta" flake_lock_backup)")"
   [[ -n "$snapshot" && "$full" == 1 ]] && ui_info "dotfiles" "$(tilde "$snapshot") (restored manually, see below)"
 
@@ -754,6 +781,16 @@ do_rollback() {
     printf '\nProceed with rollback? [y/N] '
     read -r ans
     [[ "$ans" == y || "$ans" == Y ]] || { echo "Aborted: nothing was changed."; exit 1; }
+  fi
+
+  # A system that cannot be returned must show before the first change.
+  if [[ "$full" == 1 && -n "$system_path" ]] && ! profile_on_target "$SYSTEM_PROFILE" "$system_path"; then
+    local stop=0
+    # shellcheck disable=SC2329  # called by sudo_check
+    rollback_stop() { ui_err "$1" "$2; nothing was rolled back"; stop=1; }
+    [[ -d "$system_path" ]] || rollback_stop "system" "the previous system is gone from the store ($system_path)"
+    [[ "$stop" == 1 ]] || sudo_check rollback_stop "the previous WSL system"
+    [[ "$stop" == 0 ]] || exit 1
   fi
 
   ui_section "Rolling back"
@@ -829,6 +866,12 @@ do_rollback() {
     fi
   fi
 
+  if [[ "$failed" == 0 && -n "$system_path" ]]; then
+    if profile_on_target "$SYSTEM_PROFILE" "$system_path"; then ui_ok "system" "already the previous one"
+    elif set_next_system "$system_path"; then ui_ok "system" "the previous one is set for the next start"; say_restart_wsl
+    else ui_err "system" "the profile does not point at the previous system ($system_path)"; failed=1; fi
+  fi
+
   # The update committed its new locks, so restoring the old ones leaves the
   # worktree dirty and the next sys-update would refuse. Remember now, before
   # touching them, which candidate files had local edits: a restored file is the
@@ -854,7 +897,7 @@ do_rollback() {
     rollback_restore_files "$meta"
     [[ "$ROLLBACK_FAILED" == 1 ]] && failed=1
   else
-    ui_skip "flake.lock" "kept: the profile was not rolled back"
+    ui_skip "flake.lock" "kept: not everything was rolled back"
   fi
 
   # Commit only files this rollback actually restored, and never after a
@@ -1023,22 +1066,11 @@ else
   ui_warn "tools" "missing: ${MISSING[*]} (run: sys-install)"
 fi
 
-# macos_sudo_check <report function>: root for the macOS switch, asked for here,
-# where the question can be seen.
-macos_sudo_check() {
-  if ! have sudo; then
-    "$1" "sudo" "not found: the macOS switch needs root"
-  elif [[ -t 0 ]]; then
-    sudo -v || "$1" "sudo" "authentication failed: the macOS switch needs root (run: sudo -v, then retry)"
-  else
-    sudo -n true 2>/dev/null || "$1" "sudo" "the macOS switch needs root: run on a TTY or refresh sudo first (sudo -v)"
-  fi
-}
-
 # Check sudo and Homebrew before the macOS switch. Maintenance later runs
 # brew update and upgrades formulae and casks.
+if [[ "$MODE$OWNS_SYSTEM" == apply1 ]]; then sudo_check precheck_fail "the new WSL system"; fi
 if [[ "$HOST_PROFILE" == "macos" ]]; then
-  if [[ "$MODE" == "apply" ]]; then macos_sudo_check precheck_fail; fi
+  if [[ "$MODE" == "apply" ]]; then sudo_check precheck_fail "the macOS switch"; fi
   case "$(uname -m)" in arm64) _brew_prefix_default=/opt/homebrew ;; *) _brew_prefix_default=/usr/local ;; esac
   _brew_prefix="${SYS_UPDATE_BREW_PREFIX:-$_brew_prefix_default}"
   if [[ -n "${SYS_UPDATE_BREW+set}" ]]; then _brew_bin="$SYS_UPDATE_BREW"; else _brew_bin="$(command -v brew 2>/dev/null || true)"; fi
@@ -1130,10 +1162,10 @@ fi
 # A NixOS system with its own lock in /etc/nixos falls behind silently: this
 # update never touches it. A warning only; it never stops the update.
 _system_age_rc=0
-_system_age="$(system_packages_age "${SYS_UPDATE_SYSTEM_ROOT:-}")" || _system_age_rc=$?
+[[ "$OWNS_SYSTEM" == 1 ]] || _system_age="$(system_packages_age "${SYS_UPDATE_SYSTEM_ROOT:-}")" || _system_age_rc=$?
 if [[ "$_system_age_rc" == 1 ]]; then
   ui_info "system packages" "age unknown: no date in the system version or in /etc/nixos/flake.lock"
-elif [[ "$_system_age_rc" == 0 ]] && (( _system_age > 30 )); then
+elif [[ "$OWNS_SYSTEM$_system_age_rc" == 00 ]] && (( _system_age > 30 )); then
   ui_warn "system packages" "$_system_age days old; sys-update does not update them"
   printf '%29s%s\n' "" "To update: docs/platforms/nixos/rebuild.md"
 fi
@@ -1310,6 +1342,11 @@ if [[ "$MODE" == "apply" ]]; then
       meta_put darwin_system_before "$DARWIN_BEFORE" || meta_failed darwin_system_before
       root_closure "darwin system" "$DARWIN_BEFORE" darwin darwin_gcroot
     fi
+  fi
+  if [[ "$OWNS_SYSTEM" == 1 ]]; then
+    SYSTEM_BEFORE="$(profile_target "$SYSTEM_PROFILE")"
+    meta_put system_before "$SYSTEM_BEFORE" || meta_failed system_before
+    root_closure "WSL system" "$SYSTEM_BEFORE" system system_gcroot
   fi
   HM_PKGS_BEFORE="$(packages_in_profile "$HM_PROFILE")"
   PROFILE_PKGS_BEFORE="$(packages_in_profile "$HOME/.nix-profile")"
@@ -1576,6 +1613,22 @@ if [[ "$STEP_FAILED" == 0 ]]; then
   fi
 fi
 
+# build_system FLAKE: sets SYSTEM_OUT. It names a folder, or the build failed.
+SYSTEM_TARGET=nixosConfigurations.wsl-nixos.config.system.build.toplevel
+SYSTEM_OUT=""
+build_system() {
+  SYSTEM_OUT="$(nix build --no-link --print-out-paths "$1#$SYSTEM_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null | tail -n1)"
+  [[ -n "$SYSTEM_OUT" && -d "$SYSTEM_OUT" ]]
+}
+if [[ "$STEP_FAILED" == 0 && "$OWNS_SYSTEM" == 1 ]]; then
+  if ! run_step "system build" nix build --no-link "$STAGE/nix#$SYSTEM_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}; then
+    step_fail "system build" "build failed — nothing was activated"
+  elif [[ "$MODE" == apply ]]; then
+    if build_system "$STAGE/nix"; then ui_ok "system build" "WSL system ready"
+    else step_fail "system build" "could not resolve the built system — nothing was activated"; fi
+  fi
+fi
+
 # A hand-installed `nix profile` package that ships a file Home Manager now
 # also ships makes the switch fail after home-manager-path is already gone
 # (git drops off PATH). Stop here instead, with the exact fix.
@@ -1616,6 +1669,10 @@ if [[ "$STEP_FAILED" == 0 && "$MODE" == apply ]]; then
     fi
   fi
   home_files_check
+  if [[ "$OWNS_SYSTEM" == 1 ]]; then
+    if [[ "$SYSTEM_OUT" == "$SYSTEM_BEFORE" ]]; then ui_info "system" "no change"
+    else ui_info "system" "a new version, for the next start of WSL; to compare: nix store diff-closures $SYSTEM_BEFORE $SYSTEM_OUT"; fi
+  fi
   ui_info "not listed" "new versions from mise and nix profile$([[ "$HOST_PROFILE" == macos ]] && echo ' and Homebrew'); they come after this step"
 elif [[ "$MODE" == report ]]; then
   ui_info "removals" "not known in this preview; to see them, run: sys-update --selection-diff"
@@ -1637,6 +1694,8 @@ confirm_plan() {
   # Keep the build while the question waits: a garbage collection may run.
   run_step "gc root" nix-store --realise "$BUILD_OUT" --add-root "$GCROOT_DIR/next" \
     || ui_warn "gc root" "cannot pin the new version; a garbage collection now could remove it"
+  [[ "$OWNS_SYSTEM" != 1 ]] || run_step "gc root" nix-store --realise "$SYSTEM_OUT" --add-root "$GCROOT_DIR/next-system" \
+    || ui_warn "gc root" "cannot pin the new system; a garbage collection now could remove it"
   PHASE=confirm
   printf '\n%s [y/N] ' "$ask"
   read -r ans
@@ -1685,7 +1744,10 @@ write_pins() {
   [[ "$(selection_seen)" == "$SELECTION_SEEN" ]] || recheck=1
   if ! now="$(repo_fingerprint "$REPO_ROOT" "${UPDATE_FILES[@]}")" || [[ "$recheck" == 1 || "$now" != "$FINGERPRINT" ]]; then
     out="$(nix build --no-link --print-out-paths "$REPO_ROOT/nix#$BUILD_TARGET" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"} 2>/dev/null | tail -n1)"
-    [[ "$out" == "$BUILD_OUT" ]] \
+    local planned="$SYSTEM_OUT" same=1
+    [[ "$out" == "$BUILD_OUT" ]] || same=0
+    if [[ "$OWNS_SYSTEM" == 1 ]]; then build_system "$REPO_ROOT/nix" && [[ "$SYSTEM_OUT" == "$planned" ]] || same=0; fi
+    [[ "$same" == 1 ]] \
       || step_fail "repository" "was edited while the update was prepared, and the result no longer matches the plan. Run sys-update again"
   fi
 }
@@ -1698,7 +1760,8 @@ if [[ "$MODE" == "apply" ]]; then
   confirm_plan
   # The build can outlast the sudo login (5 minutes by default). During the
   # switch the question would be hidden, with the dotfiles already written.
-  if [[ "$HOST_PROFILE" == macos ]]; then macos_sudo_check step_fail; fi
+  if [[ "$HOST_PROFILE" == macos ]]; then sudo_check step_fail "the macOS switch"; fi
+  if [[ "$OWNS_SYSTEM" == 1 ]]; then sudo_check step_fail "the new WSL system"; fi
   to_disk
   if [[ "$STEP_FAILED" == 0 ]]; then write_pins; fi
   if [[ "$STEP_FAILED" == 1 ]]; then update_failed "Nothing was activated."; exit 1; fi
@@ -1791,6 +1854,14 @@ if [[ "$STEP_FAILED" == 0 ]]; then
       fi
     fi
   fi
+fi
+
+# The system comes last: when an earlier step fails, it stays as it is.
+if [[ "$STEP_FAILED" == 0 && "$OWNS_SYSTEM" == 1 ]]; then
+  if [[ "$MODE" != apply ]]; then set_next_system "<the built system>" || true
+  elif [[ "$SYSTEM_OUT" == "$SYSTEM_BEFORE" ]]; then ui_ok "system" "no change"
+  elif set_next_system "$SYSTEM_OUT"; then ui_ok "system" "set for the next start"; say_restart_wsl
+  else step_fail "system" "not changed or not known; go back with: sys-update rollback"; fi
 fi
 
 if [[ "$STEP_FAILED" == 1 ]]; then update_failed; exit 1; fi

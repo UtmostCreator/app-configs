@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0029
   kind: ticket
-  status: open
+  status: in_progress
   summary: "NixOS system ownership via nixosConfigurations (feature)"
   review:
     approval_ref: unknown

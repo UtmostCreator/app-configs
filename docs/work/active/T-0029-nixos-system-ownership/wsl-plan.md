@@ -81,10 +81,10 @@ T2, T3, T4 and T8 need an independent review.
     - A moved system is refused and no file is changed.
     - An unmoved system still works.
   - Review: independent.
-- [ ] **T4: Let `sys-update` handle the WSL system** ([phase 2](#phase-2-code)).
+- [x] **T4: Let `sys-update` handle the WSL system** ([phase 2](#phase-2-code)).
   - Depends on: T2. Comes before T5.
   - Covers: AC7.
-  - Files: `ops/update-all.sh` and its tests.
+  - Files: `ops/update-all.sh`, `tests/bash/update-all-wsl-system.bats`.
   - Tests first:
     - A build failure activates nothing.
     - A rollback returns the system and Home Manager.
@@ -173,7 +173,16 @@ The new input added `nixos-wsl` and its `flake-compat` to `flake.lock`. No other
 
 ### T4: `sys-update`
 
-`ops/update-all.sh` builds, activates and rolls back the WSL system too. This needs the full Bash suite. It may be a separate commit, but comes before phase 3.
+`ops/update-all.sh` builds, sets and rolls back the WSL system too. WSL starts what `/nix/var/nix/profiles/system` points to ([NixOS-WSL](https://github.com/nix-community/NixOS-WSL/blob/2611.7.3/utils/src/shim.rs)), so setting that link is enough. The new system runs after the next start of WSL.
+
+Limits, written before the code:
+
+- **Needs:** the marker of T3 in the system profile, and `sudo`. Without the marker nothing changes for a computer.
+- **May change:** that one link, besides what `sys-update` changed before.
+- **Must stay true:** the running system is not switched, and the previous system is protected from the clean-up before the first change.
+- **Success:** the link points to the system that was built and shown.
+- **A failure leaves:** nothing changed if the build or the first `sudo` check fails. The system comes last: if Home Manager fails, the system is as before. If the last step fails, Home Manager is new and the system is as before. `sys-update rollback` returns both.
+- **Must stop:** when the previous system is gone or `sudo` refuses, a rollback stops before it changes anything.
 
 ## Phase 3: trial on a copy
 
@@ -302,11 +311,11 @@ Run after the trial (T5) and after each step of phase 4 (T7).
 - [ ] fish is the login shell, and `sudo` works as before.
 - [ ] `git fetch` over SSH and a signed commit work with the key in Windows, also in a new fish window. Our own key loader must not replace the agent.
 - [ ] A link opens in Windows, copying reaches Windows, and VS Code connects.
-- [ ] `sys-readiness` reports no new problem.
+- [ ] `sys-readiness` reports no new problem, and `systemctl status getty@tty1` shows no login program that keeps restarting.
 - [ ] The previous version and the recovery shell both started.
 - [ ] `sys-setup --apply` refuses.
 - [ ] Phase 4 only: `bootstrap.ps1 -DryRun` refuses. **Never run `bootstrap.ps1` during the trial: it always works on the real `NixOS`.**
-- [ ] `sys-update` builds, activates and rolls back the system. Try it on the copy first.
+- [ ] `sys-update` builds and sets the system, and it runs after `wsl --terminate`. `sys-update rollback` and another restart bring the previous one back. Try it on the copy first.
 
 ## Notes
 
@@ -315,6 +324,8 @@ Run after the trial (T5) and after each step of phase 4 (T7).
 
 ## State
 
+- 2026-12-30: the WSL computer built T2 too, with the same store path as the Niri laptop. Nothing that we use disappears. The new packages would start a login on a text console, which WSL does not have, so `services.getty.enable` is off.
+- 2026-12-30: T4 is written and tested with stand-ins for Nix and `sudo`. It never ran on WSL: that is part of T5.
 - 2026-12-30: T1 is closed and T3 is written. The new test for `sys-setup` passes. The one for `bootstrap.ps1` passes in PowerShell 7 on Linux; the whole suite for Windows PowerShell 5.1 still has to run in CI.
 - 2026-12-30: the owner approved the plan. T2 is written: the system builds and `nix flake check` passes. It was never started.
 - 2026-12-30: an earlier version of these steps was sent to the session `W11-WSL2-setup` on the Windows computer. It answered, see the next line.

@@ -17,6 +17,9 @@
   environment.etc."app-configs/wsl-nixos".text = "wsl-nixos\n";
 
   wsl.enable = true;
+  # WSL has no text console. nixpkgs would start a login on tty1 all the same.
+  services.getty.enable = false;
+
   # Git and commit signing use the keys in the SSH agent of Windows.
   wsl.ssh-agent.enable = true;
 

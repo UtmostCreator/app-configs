@@ -16,6 +16,8 @@ Source: local
 
 Status: waiting. P1 ownership change waits for recovery proof and an owner decision on the NixOS-WSL copy. The GNOME pilot is built.
 
+**WSL:** steps, code, checks and removals are in [the WSL plan](wsl-plan.md). They wait for the owner.
+
 The PC 2 pilot `linux-desktop-pilot` landed in `450e78e` and `4c57049`. The PC 1 takeover never started.
 
 **Niri delivery · 23 November 2026 · 50% (2/4) · P0 laptop / independent PC work · high complexity.** GNOME pilot built. Dedicated laptop output built. Review the destination module, then resolve the existing PC takeover separately. The existing PC takeover has its own live approval and recovery procedure. [T-0032](../T-0032-niri-trial-session/ticket.md) · [ADR-0012](../../../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md) · [ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md) · [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md)

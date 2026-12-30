@@ -32,7 +32,7 @@ This does **not** authorise a build on, or a change to, any computer. Until it i
 
 ### What the WSL move must include
 
-The owner asked on 2026-12-30 to record these with priorities. The list is part of the proposal and approves no change to a computer. P0: before the real WSL is touched. P1: the move is not finished without it. P2: useful soon after. P3: only when somebody needs it.
+The owner asked on 2026-12-30 to record these with priorities. The list is part of the proposal and approves no change to a computer. P0: before the real WSL is touched. P1: the move is not finished without it. P2: useful soon after. P3: only when somebody needs it. The steps are in [T-0029](../../work/active/T-0029-nixos-system-ownership/wsl-plan.md).
 
 | Priority | Requirement | Why |
 | --- | --- | --- |

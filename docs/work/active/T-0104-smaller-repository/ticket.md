@@ -101,4 +101,4 @@ A test may go alone only when another test catches the same planted fault. A tes
 ## Next step
 
 **Owner:** answer rows 1, 2, 3 and 6; each needs one word.
-**Agent:** `ops/profile-bats.py` went on 2026-12-30 (139 lines, nothing called it; `mise run test:overview` keeps the times). Next is the table form of `detect-host.bats`, after a yes.
+**Agent:** the unused exporter of test times (profile-bats) went on 2026-12-30 (139 lines, nothing called it; `mise run test:overview` keeps the times). Next is the table form of `detect-host.bats`, after a yes.

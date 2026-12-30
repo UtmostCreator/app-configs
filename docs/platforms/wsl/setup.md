@@ -122,12 +122,12 @@ Known issue (clones from before the fix, cb81798 and 249b073): interactive fish 
 
 Run wsl commands from PowerShell as `wsl -d NixOS --exec bash -lc '...'`: the default login shell is fish and it rejects `$?`.
 
-1. WSL has no SSH key of its own; your key is in the Windows ssh-agent (section 1). Point the repo's git at the Windows ssh.exe:
+1. WSL has no SSH key of its own; your key is in the Windows ssh-agent (section 1). The dotfiles point Git at the Windows ssh.exe for every clone (since 2026-12-30, not seen on a WSL computer). Before the dotfiles are applied, set it for this clone:
    ```powershell
    wsl -d NixOS --exec bash -lc 'git -C ~/app-configs config --local core.sshCommand /mnt/c/Windows/System32/OpenSSH/ssh.exe'
    wsl -d NixOS --exec bash -lc '/mnt/c/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes -T git@github.com'
    ```
-   The second command should greet you by your GitHub user name. On a first connection, check that GitHub's ED25519 fingerprint is `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` before accepting. Then `git fetch origin && git merge --ff-only origin/main` works over SSH (verified: 8316e94..8f6b4eb; lefthook's post-merge drift-hints hook ran). This is a per-clone manual setting for now; making it permanent for fresh installs is a follow-up (chezmoi / Home Manager).
+   The second command should greet you by your GitHub user name. On a first connection, check that GitHub's ED25519 fingerprint is `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` before accepting. Then `git fetch origin && git merge --ff-only origin/main` works over SSH (verified: 8316e94..8f6b4eb; lefthook's post-merge drift-hints hook ran).
 2. Only for a clone from before d03a095 (see the known issue above): until a pull and a Home Manager switch bring the fix, create the directory the codebase-memory-mcp-ui wrapper needs and restart the unit:
    ```bash
    mkdir -p ~/Projects && systemctl --user restart codebase-memory-mcp-ui

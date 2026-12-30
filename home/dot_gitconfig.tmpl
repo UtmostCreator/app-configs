@@ -331,6 +331,10 @@
 	pager = delta
 {{- end }}
 	editor = code --wait
+{{- if eq (toString (get . "hostProfile")) "wsl" }}
+	# WSL has no SSH key: the key is in the agent of Windows. A clone can set its own.
+	sshCommand = /mnt/c/Windows/System32/OpenSSH/ssh.exe
+{{- end }}
 	excludesFile = {{ .chezmoi.homeDir }}/.gitignore_global
 
 {{- if $useGitDelta }}

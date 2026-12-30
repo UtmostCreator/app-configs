@@ -37,6 +37,21 @@ render_gitconfig() {
     [ -z "$output" ]
 }
 
+@test "only the WSL profile sends Git to the SSH of Windows, and a clone can set its own" {
+    local profile
+    for profile in linux-desktop macos ''; do
+        render_gitconfig "{\"name\":\"T\",\"email\":\"t@e.test\",\"signingKey\":\"\",\"hostProfile\":\"$profile\"}"
+        run git config --file "$RENDERED" --get core.sshCommand
+        [ "$status" -eq 1 ] || { echo "case '$profile': $output"; return 1; }
+    done
+    render_gitconfig '{"name":"T","email":"t@e.test","signingKey":"","hostProfile":"wsl"}'
+    export GIT_CONFIG_GLOBAL="$RENDERED" GIT_CONFIG_NOSYSTEM=1
+    git init -q "$BATS_TEST_TMPDIR/clone"
+    [ "$(git -C "$BATS_TEST_TMPDIR/clone" config core.sshCommand)" = /mnt/c/Windows/System32/OpenSSH/ssh.exe ]
+    git -C "$BATS_TEST_TMPDIR/clone" config --local core.sshCommand ssh
+    [ "$(git -C "$BATS_TEST_TMPDIR/clone" config core.sshCommand)" = ssh ]
+}
+
 @test "example placeholders do not become Git identity" {
     render_gitconfig '{"name":"Your Full Name","email":"you@example.com","signingKey":"","useGitDelta":false}'
 

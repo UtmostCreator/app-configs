@@ -45,7 +45,8 @@ fi
 
 # Local secret scanning runs in ops/hooks/pre-push.sh when pushing.
 
-if [[ -s "$staged_list" ]]; then
+# Not "$staged_list": it leaves deletions out, and one can remove a required file.
+if ! git diff --cached --quiet; then
     # Delegate the project health check to the scripts we actually ship.
     # ops/doctor.sh checks toolchain + file presence.
     # ops/validate-config.sh enforces the dotfiles-migration invariants.

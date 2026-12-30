@@ -21,7 +21,7 @@ setup() {
 #!/usr/bin/env bash
 [[ "$*" == *" https://api.github.com/repos/brave/brave-browser/releases/latest" ]] || { echo "curl stub: unexpected call: $*" >&2; exit 64; }
 touch "$ASKED"
-[[ "${FAIL_CURL:-0}" == 1 ]] && exit 22
+[[ "${FAIL_CURL:-0}" == 1 ]] && { echo "curl: (22) The requested URL returned error: 503" >&2; exit 22; }
 cat "$RELEASE_FIXTURE"
 STUB
   chmod +x "$BATS_TEST_TMPDIR/bin/curl"
@@ -31,12 +31,13 @@ STUB
 update() { run bash "$FAKE/ops/update-brave.sh"; }
 # release FILTER: change the answer of GitHub.
 release() { jq "$1" "$RELEASE_FIXTURE" > "$RELEASE_FIXTURE.tmp" && mv "$RELEASE_FIXTURE.tmp" "$RELEASE_FIXTURE"; }
-# refused: GitHub was asked, the update failed and only the old lock is there.
+# refused REASON: GitHub was asked, the update failed with REASON and only the old lock is there.
 refused() {
   rm -f "$ASKED"
   update
   [ "$status" -ne 0 ]
   [ -e "$ASKED" ]
+  [[ "$output" == *"$1"* ]] || { echo "no reason '$1' in: $output"; return 1; }
   cmp "$BATS_TEST_TMPDIR/old-lock" "$LOCK"
   [ "$(ls "$FAKE/nix/packages/brave")" = release.json ]
 }
@@ -55,22 +56,31 @@ refused() {
 
 @test "missing checksum leaves the existing release lock untouched" {
   release 'del(.assets[0].digest)'
-  refused
+  refused "_amd64.deb"
 }
 
 @test "untrusted download URL leaves the release lock untouched" {
   release '.assets[0].browser_download_url = "https://example.invalid/browser.deb"'
-  refused
+  refused "_amd64.deb"
 }
 
 @test "network failure leaves the release lock untouched" {
   export FAIL_CURL=1
-  refused
+  refused "curl: (22)"
 }
 
 @test "update-brave: a prerelease or a draft -> refused, the lock is untouched" {
   release '.prerelease = true'
-  refused
+  refused "draft or a prerelease"
   release '.prerelease = false | .draft = true'
-  refused
+  refused "draft or a prerelease"
+}
+
+@test "update-brave: an answer without a version -> refused with the reason, the lock is untouched" {
+  release '.tag_name = "nightly"'
+  refused 'tag "nightly"'
+  release 'del(.tag_name)'
+  refused 'tag "none"'
+  echo '<html>' >"$RELEASE_FIXTURE"
+  refused "not a release description"
 }

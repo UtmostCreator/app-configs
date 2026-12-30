@@ -84,7 +84,7 @@ $ErrorActionPreference = 'Stop'
 
 $Distro = 'NixOS'
 $AppxName = 'MicrosoftCorporationII.WindowsSubsystemForLinux'
-# Equals PREFLIGHT_USERNAME_RE in ops/lib/preflight.sh; no automated parity check yet (Slice 2b).
+# Equals PREFLIGHT_USERNAME_RE in ops/lib/preflight.sh; tests/bash/nix-identity.bats compares them.
 $UserRegex = '^ *username = "([^"]+)";'
 $StateRoot = Join-Path $env:LOCALAPPDATA 'app-configs'
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)

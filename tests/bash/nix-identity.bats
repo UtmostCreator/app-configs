@@ -60,6 +60,13 @@ username_re() {
     [ "$(nix eval --raw -f "$VARS" username)" = utmostcreator ]
 }
 
+@test "the Windows bootstrap reads the username with the same literal as the preflight" {
+    re="$(username_re)"
+    [ -n "$re" ]
+    windows="$(sed -nE "s/^\\\$UserRegex = '(.*)'"$'\r'"?\$/\\1/p" "$REPO_ROOT/ops/windows/bootstrap.ps1")"
+    [ "$windows" = "$re" ]
+}
+
 @test "the preflight username literal: an indented line and a CRLF line match; two matches or none do not give exactly one" {
     re="$(username_re)"
     [ -n "$re" ]

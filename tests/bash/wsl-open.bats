@@ -3,6 +3,10 @@
 # home/dot_local/bin/executable_wsl-open: open URLs and paths with Windows
 # from WSL2 (stands in for macOS `open` and the removed wslu `wslview`).
 
+load ../lib/zsh
+
+setup_file() { find_zsh; }
+
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     # fish creates ~/.config/fish and ~/.local/share/fish even with --no-config.
@@ -72,28 +76,33 @@ open_() { PATH="$STUBS" run "$STUBS/bash" "$SCRIPT" "$@"; }
     [ "${lines[1]}" = "no-open" ]
 }
 
-@test "bash and zsh set BROWSER and open only on WSL2, and never on macOS" {
+# sets_browser_only_on_wsl TEMPLATE SHELL
+sets_browser_only_on_wsl() {
+    local template="$1" shell="$2" os block
     : >"$BATS_TEST_TMPDIR/c.toml"
     printf '#!/bin/sh\necho "wsl-open:$1"\n' >"$STUBS/wsl-open"
     chmod +x "$STUBS/wsl-open"
-    local template os shell block
-    for template in dot_bashrc dot_zshrc; do
-        for os in linux darwin; do
-            chezmoi execute-template --config "$BATS_TEST_TMPDIR/c.toml" --source "$REPO_ROOT/home" \
-                --override-data "{\"chezmoi\":{\"os\":\"$os\"},\"name\":\"T\",\"email\":\"t@e.t\",\"signingKey\":\"\"}" \
-                --file "$REPO_ROOT/home/$template.tmpl" >"$BATS_TEST_TMPDIR/$template.$os"
-        done
-        run grep -c wsl-open "$BATS_TEST_TMPDIR/$template.darwin"
-        [ "$output" = 0 ]
-        block="$BATS_TEST_TMPDIR/$template.block"
-        sed -n '/^# WSL2: open links/,/^fi/p' "$BATS_TEST_TMPDIR/$template.linux" >"$block"
-        [ -s "$block" ]
-        shell=bash
-        if [ "$template" = dot_zshrc ]; then shell="$(command -v zsh || true)"; fi
-        [ -n "$shell" ] || continue
-        run env -u BROWSER WSL_DISTRO_NAME=NixOS PATH="$STUBS:$PATH" "$shell" -c ". '$block'; echo \$BROWSER; open 'a b'"
-        [ "$output" = $'wsl-open\nwsl-open:a b' ]
-        run env -u BROWSER -u WSL_DISTRO_NAME -u WSL_INTEROP PATH="$STUBS:$PATH" "$shell" -c ". '$block'; echo \"[\$BROWSER]\"; typeset -f open || echo none"
-        [ "$output" = $'[]\nnone' ]
+    for os in linux darwin; do
+        chezmoi execute-template --config "$BATS_TEST_TMPDIR/c.toml" --source "$REPO_ROOT/home" \
+            --override-data "{\"chezmoi\":{\"os\":\"$os\"},\"name\":\"T\",\"email\":\"t@e.t\",\"signingKey\":\"\"}" \
+            --file "$REPO_ROOT/home/$template.tmpl" >"$BATS_TEST_TMPDIR/$template.$os"
     done
+    run grep -c wsl-open "$BATS_TEST_TMPDIR/$template.darwin"
+    [ "$output" = 0 ]
+    block="$BATS_TEST_TMPDIR/$template.block"
+    sed -n '/^# WSL2: open links/,/^fi/p' "$BATS_TEST_TMPDIR/$template.linux" >"$block"
+    [ -s "$block" ]
+    run env -u BROWSER WSL_DISTRO_NAME=NixOS PATH="$STUBS:$PATH" "$shell" -c ". '$block'; echo \$BROWSER; open 'a b'"
+    [ "$output" = $'wsl-open\nwsl-open:a b' ]
+    run env -u BROWSER -u WSL_DISTRO_NAME -u WSL_INTEROP PATH="$STUBS:$PATH" "$shell" -c ". '$block'; echo \"[\$BROWSER]\"; typeset -f open || echo none"
+    [ "$output" = $'[]\nnone' ]
+}
+
+@test "bash sets BROWSER and open only on WSL2, and never on macOS" {
+    sets_browser_only_on_wsl dot_bashrc bash
+}
+
+@test "zsh sets BROWSER and open only on WSL2, and never on macOS" {
+    [ -n "${BATS_ZSH:-}" ] || skip "zsh unavailable"
+    sets_browser_only_on_wsl dot_zshrc "$BATS_ZSH"
 }

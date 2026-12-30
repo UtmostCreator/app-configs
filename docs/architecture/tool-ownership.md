@@ -338,7 +338,7 @@ Moving a path from one owner to another:
    in the same change that adds the new one. If the new owner is Home Manager,
    add the allowlist and documentation rows.
 2. Preview collisions: `chezmoi diff` and
-   `nix build --no-link "path:$PWD/nix#homeConfigurations.$(bash ops/detect-host.sh).activationPackage"`.
+   `nix build --no-link "./nix#homeConfigurations.$(bash ops/detect-host.sh --hm-attr).activationPackage"`.
    A hand-made file in the way needs a deliberate `force = true` takeover entry
    (see `nix/modules/home/ai-cli-updates.nix`). A hand-installed
    `nix profile` package that collides is removed first

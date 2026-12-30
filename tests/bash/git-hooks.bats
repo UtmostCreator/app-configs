@@ -666,6 +666,20 @@ STUB
     done
 }
 
+@test "pre-commit: a commit that only deletes files runs the required checks" {
+    precommit_env
+    cd "$WORK"
+    printf 'hello\n' >b.txt && git add b.txt && git commit -q --no-verify -m "chore: add"
+    git rm -q b.txt
+    run_precommit
+    [ "$status" -eq 0 ]
+    printf 'echo "doctor: b.txt is missing"; exit 1\n' >ops/doctor.sh
+    run_precommit
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"doctor: b.txt is missing"* ]]
+    [[ "$output" != *"pre-commit passed"* ]]
+}
+
 @test "pre-commit asks validate-config for problems only" {
     precommit_env
     printf '#!/usr/bin/env bash\necho "validate-args: $*"\n' >"$WORK/ops/validate-config.sh"

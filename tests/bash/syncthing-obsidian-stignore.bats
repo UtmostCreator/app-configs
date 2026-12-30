@@ -77,6 +77,20 @@ all_survive() {
   [ ! -e "$OTHER/.stignore" ]
 }
 
+@test "a Syncthing config.xml that cannot be read -> stopped with its name, no folder changed; --folder still works" {
+  mkdir -p "$HOME/.config/syncthing" "$HOME/Documents/___sync/obsidian"
+  local config="$HOME/.config/syncthing/config.xml"
+  printf '<configuration><folder id="o" path="%s"/>\n' "$OTHER" >"$config"   # cut off
+  run bash "$SCRIPT" --apply
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"$config"*"--folder"* ]]
+  [ ! -e "$HOME/Documents/___sync/obsidian/.stignore" ]
+  [ ! -e "$OTHER/.stignore" ]
+  run bash "$SCRIPT" --apply --folder "$FOLDER"
+  [ "$status" -eq 0 ]
+  [ -f "$FOLDER/.stignore" ]
+}
+
 @test "a .stignore of yours -> without --folder it stays and is named; with --folder a link and its rights stay" {
   mkdir -p "$HOME/.config/syncthing"
   printf '<configuration><folder id="a" path="%s"/><folder id="b" path="%s"/></configuration>\n' "$FOLDER" "$OTHER" >"$HOME/.config/syncthing/config.xml"

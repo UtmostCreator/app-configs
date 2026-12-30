@@ -585,7 +585,7 @@ restricted_path() {
     echo "$output"
     [ "$status" -eq 0 ]
     actual="$(grep -F "args=profile install " "$STUB_LOG")"
-    [[ "$actual" == *"args=profile install --no-update-lock-file --no-write-lock-file path:$FAKE/nix#mise" ]]
+    [[ "$actual" == *"args=profile install --no-update-lock-file --no-write-lock-file $FAKE/nix#mise" ]]
     [ "$(grep -Ec '#(chezmoi|lefthook|home-manager)( |$)' "$STUB_LOG")" -eq 0 ]
 }
 
@@ -597,7 +597,7 @@ restricted_path() {
     echo "$output"
     [ "$status" -eq 0 ]
     # the first switch runs the locked package instead
-    grep -q "args=run --no-update-lock-file --no-write-lock-file path:$FAKE/nix#home-manager -- switch " "$STUB_LOG"
+    grep -q "args=run --no-update-lock-file --no-write-lock-file $FAKE/nix#home-manager -- switch " "$STUB_LOG"
     if grep -q 'profile install.*home-manager' "$STUB_LOG"; then return 1; fi
 }
 

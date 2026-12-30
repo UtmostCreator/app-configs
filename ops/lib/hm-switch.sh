@@ -69,7 +69,8 @@ hm_attr() {
 }
 
 # The flake reference for FLAKE_DIR. Nix does not accept a raw space, ?, # or %
-# after "path:"; a plain directory is passed as it is.
+# after "path:"; a plain directory is passed as it is. Do not add "path:" to one:
+# it also copies files that Git ignores into the store, where every user can read them.
 _hm_flake_ref() {
   case "$1" in
     path:*) printf 'path:%s' "$(selection_url_path "${1#path:}")" ;;
@@ -96,8 +97,9 @@ hm_switch_describe() {
 # any nix profile, which cannot hold hand-installed packages.
 hm_check_conflicts() {
   local flake_dir="$1" profile="$2"
-  local manifest="${HM_PROFILE_MANIFEST:-$HOME/.nix-profile/manifest.json}"
+  local ref manifest="${HM_PROFILE_MANIFEST:-$HOME/.nix-profile/manifest.json}"
   HM_CHECK_MSG=""; HM_CHECK_FIX=""; HM_CONFLICTS=(); HM_GENERATION=""
+  ref="$(_hm_flake_ref "$flake_dir")"
 
   if [[ ! -e "$manifest" && ! -e "$(dirname "$manifest")" ]]; then
     return 0
@@ -109,11 +111,10 @@ hm_check_conflicts() {
       HM_CHECK_FIX="put nix on PATH (source /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh)"
       return 2
     fi
-    local jq_out jq_flake
-    jq_flake="path:$(selection_url_path "${flake_dir#path:}")"
+    local jq_out
     # ^bin: a plain nixpkgs#jq prints two paths, the program and its manual page.
     if ! jq_out="$(nix build --no-link --print-out-paths --no-update-lock-file --no-write-lock-file \
-      --inputs-from "$jq_flake" 'nixpkgs#jq^bin')" || [[ ! -x "$jq_out/bin/jq" ]]; then
+      --inputs-from "$ref" 'nixpkgs#jq^bin')" || [[ ! -x "$jq_out/bin/jq" ]]; then
       HM_CHECK_MSG="cannot check nix-profile conflicts: could not build jq from the flake lock"
       return 2
     fi
@@ -128,8 +129,7 @@ hm_check_conflicts() {
   fi
 
   # An invalid local selection fails this build, before anything is activated.
-  local out ref
-  ref="$(_hm_flake_ref "$flake_dir")"
+  local out
   if ! selection_args; then
     HM_CHECK_MSG="the saved choice of groups cannot be read"
     HM_CHECK_FIX="repair or remove $SELECTION_DIR/selection.toml, then re-run"
@@ -233,7 +233,7 @@ hm_with_files() {
 }
 
 hm_switch_raw() {
-  local flake_dir="$1" profile="$2" hm package_ref ref
+  local flake_dir="$1" profile="$2" hm ref
   ref="$(_hm_flake_ref "$flake_dir")"
   selection_args || return 1
   # HM_BIN: a binary hm_switch resolved before removing the profile element that
@@ -243,8 +243,7 @@ hm_switch_raw() {
   elif command -v home-manager >/dev/null 2>&1; then
     hm=(home-manager)
   else
-    package_ref="path:$(selection_url_path "${flake_dir#path:}")#home-manager"
-    hm=(nix run --no-update-lock-file --no-write-lock-file "$package_ref" --)
+    hm=(nix run --no-update-lock-file --no-write-lock-file "$ref#home-manager" --)
   fi
   hm_with_files "$3" "${hm[@]}" switch --flake "$ref#$profile" ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
 }

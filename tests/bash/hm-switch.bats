@@ -62,7 +62,7 @@ add_conflict() {
     add_conflict
     run env PATH="$STUBS" "$BASH" -c "source '$REPO_ROOT/ops/lib/hm-switch.sh'; hm_check_conflicts /repo/nix p; echo status=\$?"
     [[ "$output" == *"status=1"* ]]
-    grep -qx 'nix build --no-link --print-out-paths --no-update-lock-file --no-write-lock-file --inputs-from path:/repo/nix nixpkgs#jq^bin' "$CALLS"
+    grep -qx 'nix build --no-link --print-out-paths --no-update-lock-file --no-write-lock-file --inputs-from /repo/nix nixpkgs#jq^bin' "$CALLS"
 }
 
 @test "without jq the first-run check works although Nix prints the jq program and its manual page as two paths" {

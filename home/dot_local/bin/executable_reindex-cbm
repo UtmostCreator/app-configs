@@ -106,6 +106,7 @@ else
         done
     fi
 
+    picker_status=0
     selected="$(
         {
             if (( preferred >= 0 )); then
@@ -117,7 +118,15 @@ else
                 fi
             done
         } | fzf --height 40% --border --layout=default --no-sort --no-multi --prompt 'Re-index CBM > '
-    )" || exit 0
+    )" || picker_status=$?
+    case "$picker_status" in
+        0) ;;
+        1|130) exit 0 ;; # nothing matched, or closed by the user
+        *)
+            echo "fzf failed with exit code $picker_status; no repository was indexed." >&2
+            exit 1
+            ;;
+    esac
     planned=("$selected")
 fi
 

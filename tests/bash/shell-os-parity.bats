@@ -4,19 +4,9 @@
 # keeps its Herd/Homebrew paths, Linux gets none of them but keeps the
 # shared 1Password integrations.
 
-setup_file() {
-    REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
-    if ! command -v zsh >/dev/null 2>&1; then
-        local p
-        p="$(nix build --no-link --print-out-paths \
-            "$REPO_ROOT/nix#homeConfigurations.wsl-nixos.pkgs.zsh.out" 2>/dev/null | head -n1)"
-        # A failed build skips only the zsh tests; the rest of the file still runs.
-        if [ -n "$p" ]; then export BATS_ZSH="$p/bin/zsh"; fi
-    else
-        BATS_ZSH="$(command -v zsh || true)"   # empty means: the zsh tests skip
-        export BATS_ZSH
-    fi
-}
+load ../lib/zsh
+
+setup_file() { find_zsh; }
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"

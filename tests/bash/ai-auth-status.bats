@@ -114,6 +114,26 @@ codex_signed_in() {
     [[ "$output" == *"Claude Code"*"not signed in"* ]]
 }
 
+@test "a login file that cannot be read is named, and is not called signed out" {
+    printf '{"claudeAiOauth": {"refreshToken": "sk-FAKE"' >"$CLAUDE_CREDENTIALS"
+    : >"$CODEX_AUTH"
+    run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Claude Code"*"cannot read"*"$CLAUDE_CREDENTIALS"*"Codex"*"cannot read"*"$CODEX_AUTH"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"not signed in"* ]]
+    [[ "$output" != *FAKE* ]]
+    run bash "$SCRIPT" --summary
+    [ "$status" -eq 1 ]
+    [ "$output" = "Claude login file unreadable · Codex login file unreadable" ]
+}
+
+@test "a readable login file without a login is signed out" {
+    echo '{}' | tee "$CLAUDE_CREDENTIALS" >"$CODEX_AUTH"
+    run bash "$SCRIPT" --summary
+    [ "$status" -eq 1 ]
+    [ "$output" = "Claude not signed in · Codex not signed in" ]
+}
+
 @test "--summary prints one line for sys-update" {
     run bash "$SCRIPT" --summary
     [ "$status" -eq 0 ]

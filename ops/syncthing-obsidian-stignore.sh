@@ -67,47 +67,51 @@ syncthing_config_paths() {
     "$HOME/Library/Application Support/Syncthing/config.xml"
 }
 
-configured_folders() {
-  local config path
-  while IFS= read -r config; do
-    [[ -f "$config" ]] || continue
-    while IFS= read -r path; do
-      [[ -n "$path" ]] || continue
-      path="${path/#\~/$HOME}"
-      printf '%s\n' "$path"
-    done < <(python3 - "$config" <<'PY'
+folder_paths() {
+  python3 - "$1" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
 
 try:
     root = ET.parse(sys.argv[1]).getroot()
-except Exception:
-    sys.exit(0)
+except (OSError, ET.ParseError) as error:
+    sys.exit(f"config.xml: {error}")
 
 for folder in root.findall("folder"):
     path = folder.attrib.get("path", "")
     if path:
         print(path)
 PY
-)
+}
+
+configured_folders() {
+  local config path paths
+  while IFS= read -r config; do
+    [[ -f "$config" ]] || continue
+    # A file that cannot be read is not "no folders": the default would be used.
+    paths="$(folder_paths "$config")" \
+      || fail "cannot read the Syncthing folders from $config; no .stignore was changed. Repair that file, or name the folder: bash ops/syncthing-obsidian-stignore.sh --apply --folder DIR"
+    while IFS= read -r path; do
+      [[ -n "$path" ]] || continue
+      path="${path/#\~/$HOME}"
+      printf '%s\n' "$path"
+    done <<<"$paths"
   done < <(syncthing_config_paths)
 }
 
 target_folders() {
-  local folders=() folder
+  local folders=() configured
   if [[ ${#EXPLICIT_FOLDERS[@]} -gt 0 ]]; then
     folders=("${EXPLICIT_FOLDERS[@]}")
   else
-    while IFS= read -r folder; do
-      folders+=("$folder")
-    done < <(configured_folders)
-    if [[ ${#folders[@]} -eq 0 ]]; then
-      folders=("$DEFAULT_FOLDER")
-    fi
+    configured="$(configured_folders)" || exit 1
+    folders=("${configured:-$DEFAULT_FOLDER}")
   fi
 
   printf '%s\n' "${folders[@]}" | awk 'NF && !seen[$0]++'
 }
+
+targets="$(target_folders)" || exit 1
 
 folder_count=0
 changed_count=0
@@ -210,7 +214,7 @@ while IFS= read -r FOLDER; do
     printf '  %s\n' "${conflicts[@]}" >&2
     warn "For each: compare it with the original, keep the content you want, then delete the loser yourself."
   fi
-done < <(target_folders)
+done <<<"$targets"
 
 if [[ "$folder_count" -eq 0 ]]; then
   warn "No Syncthing folders found. Pass --folder DIR or set SYNC_OBSIDIAN_DIR."

@@ -9,7 +9,7 @@
 #   Codex        Check for local credentials. Access-token expiry and last
 #                refresh are informational. No refresh deadline is inferred.
 #
-# Exit 1 for missing credentials or an expired or near-expiry Claude record
+# Exit 1 for missing or unreadable credentials or an expired or near-expiry Claude record
 # (AI_AUTH_WARN_DAYS defaults to 7). In --notify mode, report issues on
 # stderr and attempt a desktop notification, with a Windows toast fallback
 # on WSL2. Login warnings in this mode return 0.
@@ -27,6 +27,9 @@ now="${NOW:-$(date +%s)}"
 claude_file="${CLAUDE_CREDENTIALS:-$HOME/.claude/.credentials.json}"
 codex_file="${CODEX_AUTH:-$HOME/.codex/auth.json}"
 attention=0
+
+# A login file that is there but holds no JSON object. Its content is never shown.
+unreadable() { [[ -e "$1" ]] && ! jq -e 'type == "object"' "$1" >/dev/null 2>&1; }
 
 day() { date -u -d "@$1" +%Y-%m-%d; }
 
@@ -51,6 +54,10 @@ if [[ -n "$claude_ms" ]]; then
 elif [[ "$claude_has_login" == true ]]; then
   claude_line="signed in; this version stores no login deadline"
   claude_short="Claude signed in"
+elif unreadable "$claude_file"; then
+  attention=1
+  claude_line="cannot read the login file $claude_file — check that file, or run: claude auth login"
+  claude_short="Claude login file unreadable"
 else
   attention=1
   claude_line="not signed in — run: claude auth login"
@@ -82,6 +89,10 @@ elif [[ -n "$codex_token" && "$codex_refresh" == true ]]; then
     codex_line+="; access token valid until $(day "$exp"), renews on use"
   fi
   codex_short="Codex signed in"
+elif unreadable "$codex_file"; then
+  attention=1
+  codex_line="cannot read the login file $codex_file — check that file, or run: codex login"
+  codex_short="Codex login file unreadable"
 else
   attention=1
   codex_line="not signed in — run: codex login"

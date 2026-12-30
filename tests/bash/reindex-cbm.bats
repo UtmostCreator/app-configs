@@ -71,6 +71,18 @@ $PROJECTS/parent/child project" ]
     [ ! -s "$INDEXED" ]
 }
 
+@test "reindex-cbm: the picker fails -> exit 1 with its exit code; a search without a match is no failure" {
+    printf '#!/usr/bin/env bash\ncat >"$PICKER_ROWS"\nexit 2\n' >"$BATS_TEST_TMPDIR/bin/fzf"
+    run bash "$SCRIPT"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"fzf failed with exit code 2"* ]]
+    [ ! -s "$INDEXED" ]
+    printf '#!/usr/bin/env bash\ncat >"$PICKER_ROWS"\nexit 1\n' >"$BATS_TEST_TMPDIR/bin/fzf"
+    run bash "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [ ! -s "$INDEXED" ]
+}
+
 @test "an index without projects is not a parse error" {
     printf '#!/usr/bin/env bash\necho %s\n' "'{\"content\":[{\"text\":\"{\\\"has_more\\\":false,\\\"returned\\\":0,\\\"projects\\\":[]}\"}]}'" >"$BATS_TEST_TMPDIR/bin/codebase-memory-mcp"
     run bash "$SCRIPT" --all --dry-run

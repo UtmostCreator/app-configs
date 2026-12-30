@@ -592,7 +592,8 @@ step "Base tools (chezmoi, mise, lefthook)"
 # (programs.home-manager.enable), so a profile copy collides with the first
 # switch (ops/lib/hm-switch.sh). The switch runs it through `nix run` when it is
 # not on PATH, and removes a copy an earlier install left behind.
-base_ref="path:$(selection_url_path "$REPO_ROOT/nix")"
+# Not `path:`: it also copies files that Git ignores into the store, where every user can read them.
+base_ref="$REPO_ROOT/nix"
 missing_base=()
 for t in chezmoi mise lefthook; do have "$t" || missing_base+=("$base_ref#$t"); done
 if (( ${#missing_base[@]} )); then

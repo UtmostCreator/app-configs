@@ -463,7 +463,7 @@ If the journal is incomplete or access is denied, report the gap. For running wo
 
 ## Niri session coverage
 
-Measured on 2026-12-03 in a 4 GiB QEMU guest built from the `linux-niri` host, with systemd 262.2 and no swap. These are guest results. Repeat the read-only checks on the laptop after it boots a generation that contains the limits.
+Measured on 2026-12-03 in a 4 GiB QEMU guest built from the `linux-niri` host, with systemd 262.2 and no swap. These are guest results. On 2026-12-30 the limits were read on the laptop and are in effect ([T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md#checked-on-the-laptop-2026-12-30)). The guest used swaylock; Veila has replaced it since that day and also runs in `session.slice`.
 
 | Process or launch path | Cgroup in the guest | Memory ceiling |
 | --- | --- | --- |

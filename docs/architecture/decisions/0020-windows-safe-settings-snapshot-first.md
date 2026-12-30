@@ -30,7 +30,7 @@ Status: decided-unverified (owner decision 2026-11-16. Built: the settings catal
 
 **Why:** The owner asked for safe settings with an easy rollback.
 
-**Still open:** The snapshot, apply and rollback commands (T-0055 tasks T4 to T7), then checks H1 and H4 on a real PC.
+**Still open:** The snapshot, apply and rollback commands (T-0055 tasks T4 to T7), then checks H1 and H4 on a real PC. On 2026-12-30 the owner chose to replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL ([answer 6](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). That is not done yet. First decide whether step W stays, because its place goes away.
 
 Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (anything the repo writes on the Windows host needs an ADR and an owner decision; the quotes below are that decision). Amended by ADR-0034 (NVIDIA 3D settings) and ADR-0035 (telemetry, elevated `-MachineWide` mode).
 

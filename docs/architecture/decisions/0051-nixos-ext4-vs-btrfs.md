@@ -30,7 +30,7 @@ Status: decided-unverified (Btrfs selected on 2026-12-05 as the long-term filesy
 
 **Why:** compression, local snapshots and corruption detection. The owner chose it on 2026-12-05 for new installations only.
 
-**Still open:** the VM benchmarks missed the proposed speed limits, and no physical disk runs Btrfs. See [Open decisions](#open-decisions).
+**Still open:** the VM benchmarks missed the proposed speed limits, and physical acceptance is open. Since 2026-12-30 one laptop runs `linux-niri-btrfs` on its internal SSD, installed by the owner ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#installed-on-one-laptop-2026-12-30)). That shows use, not acceptance: ext4 stays the default. See [Open decisions](#open-decisions).
 
 ## What governs now
 
@@ -39,7 +39,7 @@ The [decision of 2026-12-05](#decision-2026-12-05) governs. Everything under [Hi
 | Point | Rule today | Where it comes from |
 |---|---|---|
 | New Niri installations | Btrfs on LUKS2, before the Niri setup counts as complete | The owner's words |
-| `linux-niri` and the installed machine | Stay on ext4. ext4 stays the default until the owner accepts Btrfs on a physical disk and no Niri machine depends on ext4 | The careful reading of those words, with the owner's earlier limits. Not a quote |
+| `linux-niri` and the machine installed in November | Stay on ext4. ext4 stays the default until the owner accepts Btrfs on a physical disk and no Niri machine depends on ext4 | The careful reading of those words, with the owner's earlier limits. Not a quote |
 | A physical disk | No format and no installation without the owner's approval of that identified disk | The owner's earlier limits, summarised |
 | The Kingston, in-place conversion, LUKS discards | Not touched, not allowed, not changed | The owner's earlier limits, summarised |
 | Seven daily and four weekly snapshots, warnings at 80% and 90%, a monthly scrub | Built in the experimental profile | **Proposed, not approved** |
@@ -64,7 +64,7 @@ Two limits from the older text still hold. Do not blame ext4 for the storage inc
 
 ## Btrfs layout and snapshot boundaries
 
-This design is built as the experimental output `linux-niri-btrfs` in [layout-btrfs.nix](../../../nix/hosts/linux-niri/layout-btrfs.nix) and [disk-btrfs.nix](../../../nix/hosts/linux-niri/disk-btrfs.nix). No installed machine uses it. The text below dates from before the decision of 2026-12-05.
+This design is built as the experimental output `linux-niri-btrfs` in [layout-btrfs.nix](../../../nix/hosts/linux-niri/layout-btrfs.nix) and [disk-btrfs.nix](../../../nix/hosts/linux-niri/disk-btrfs.nix). One laptop uses it since 2026-12-30 ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#installed-on-one-laptop-2026-12-30)). The text below dates from before the decision of 2026-12-05.
 
 Retain the existing GPT/ESP, systemd-boot, LUKS2, stable disk identity guards, zram and no hibernation. Disko remains the only owner of filesystem creation and mounts. Use one Btrfs filesystem inside LUKS, single data profile and DUP metadata profile; no RAID5/6. Those two profiles are what `mkfs.btrfs` 7.3 chose by default in the rehearsal, so the rehearsal layout passed no profile arguments. Begin with Zstd level 3, verify actual mount options and compare against compression disabled. Keep normal checksumming/CoW.
 
@@ -117,7 +117,7 @@ Btrfs missed the workload and latency limits and passed the storage and file rec
 
 | Question | Recommended | Why |
 |---|---|---|
-| Do you accept that Btrfs missed the proposed performance limits? | Accept it for a trial on an approved blank SSD only. Keep ext4 the default. | File recovery and space savings passed. Only real hardware can settle daily speed. |
+| Do you accept that Btrfs missed the proposed performance limits? | Accept it for a trial on an approved blank SSD only. Keep ext4 the default. | File recovery and space savings passed. Only real hardware can settle daily speed. Since 2026-12-30 the laptop uses Btrfs every day, but no speed was measured there and this question is not answered. |
 | Do you accept seven daily and four weekly snapshots of `/home`, warnings at 80% and 90% used, and a monthly scrub? | Yes, for the trial. | They are built and passed in a VM. |
 
 The first run measured a Nix build 65% slower, PostgreSQL transactions 179% slower and write p95 latency of 0.766 ms against 0.202 ms. The [second run](../../work/archive/2026/T-0070-nix-verification/progress.md#paired-storage-performance-evidence) measured 62%, 180% and 0.594 ms against 0.187 ms. The computer that ran the VMs was busy during the second run, so read these as a comparison, not as real speeds. The proposed limits were 10% for workloads and 20% for latency.

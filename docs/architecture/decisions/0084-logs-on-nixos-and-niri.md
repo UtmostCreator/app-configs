@@ -30,7 +30,7 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0064](0064-niri-resource-mon
 
 **Why:** the journal already holds kernel, system and user-service messages from earlier boots. What is missing is an easy way to read them, not another place to keep them.
 
-**Still open:** the owner has approved nothing here. No command was run on `linux-niri`; live readings come from the GNOME desktop. See [Open decisions](#open-decisions).
+**Still open:** the owner has approved nothing here. Unless a date says otherwise, no command was run on `linux-niri`; live readings come from the GNOME desktop. See [Open decisions](#open-decisions).
 
 ## Owner request
 
@@ -46,10 +46,10 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0064](0064-niri-resource-mon
 | Crash dumps | On by default; systemd deletes them after two weeks | On |
 | Viewers | `journalctl` only | `journalctl`, lnav 0.14.1, GNOME Logs |
 
-Three gaps on Niri:
+Three gaps on Niri when this was written; the second is closed:
 
 1. **App output is lost.** Niri 26.04 sends the output of every app it starts to `/dev/null`. That covers shortcuts and Vicinae's app launches. Only services reach the journal: Niri itself, Vicinae's server, portals and audio.
-2. **`sys-update-log` finds nothing.** It reads files written by `ops/update-all.sh`, which the Niri `sys-update` does not use.
+2. **`sys-update-log` found nothing.** Closed on 2026-12-30: the Niri `sys-update` now writes a private log for each run, and the laptop has a first one. Opening it with `sys-update-log` was not checked.
 3. **lnav is not installed.** It is declared in `nix/modules/home/dev.nix`, which Niri does not import.
 
 ## Proposed decision
@@ -102,7 +102,7 @@ Versions are from the pinned nixpkgs (`898d20eb`). Memory is documented or measu
 | Out of memory | `journalctl -k -b -1 -g 'out of memory\|oom-kill\|killed process'` |
 | A crash | `coredumpctl list`, then `coredumpctl info PID` |
 | Kernel panic | `sudo ls /var/lib/systemd/pstore` |
-| Repo updates | Desktop: `sys-update-log`. Niri: no saved log yet |
+| Repo updates | `sys-update-log`; on Niri since 2026-12-30 |
 | Deep analysis | `journalctl -b -o json --no-pager \| lnav -q` |
 
 - **Typing the patterns:** the backslash before `|` is only for this table. Type a plain `|` inside single quotes. An all-lowercase pattern ignores case.
@@ -177,7 +177,7 @@ Nothing new runs in the background. To undo, remove the two packages and the one
 | Add lnav to Niri? | Yes | The desktop already uses it |
 | Sync the journal every 30 seconds? | Yes | It keeps more evidence before a freeze |
 | Build `sys-logs`? | Yes, after the trial | You remember one name instead of ten commands |
-| Save a log for Niri updates? | Yes, in [T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md) | A failed update leaves nothing to read later |
+| Save a log for Niri updates? | Yes, in [T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md) | Built on 2026-12-30. Before, a failed update left nothing to read later |
 | Trial atop? | Not yet. Finish the ADR-0069 monitor trial first | It may answer the same question without root |
 
 ## Sources

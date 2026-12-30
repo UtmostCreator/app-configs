@@ -32,7 +32,7 @@ New commands follow the eight rules below: well-known names stay, each family ha
 
 **Why:** one word had several meanings. `mise run update` only reported, while `sys-update` applies after a prompt, and on `linux-niri` it only reports.
 
-**Still open:** the small questions below. The changes are built and tested on Linux, not on a Mac, and are not active yet. ADR-0014 decides which tool owns tasks; this record decides how commands are named and behave. T-0020 builds it.
+**Still open:** the small questions below. The changes are built and tested on Linux, not on a Mac. On the Niri laptop `sys-update --help` lists `--dry-run` since 2026-12-30; the other computers were not checked. ADR-0014 decides which tool owns tasks; this record decides how commands are named and behave. T-0020 builds it.
 
 ## Context
 
@@ -40,7 +40,7 @@ Behaviour in the source on 2026-12-22:
 
 | You type | Standalone hosts | Installed `linux-niri` |
 | --- | --- | --- |
-| `sys-update` | Applies after a prompt | Reports; `--apply` changes |
+| `sys-update` | Applies after a prompt | Reports; `--apply` changes. Since 2026-12-30 `--upgrade` fetches newer versions, builds them and commits the lock |
 | `sys-cleanup` | Applies after a prompt | Reports; `--apply` changes |
 | `sys-cleanup --gc` | Asks, then removes aged generations | Refused with exit 2 |
 | `sys-install` | Applies after two prompts; without a terminal it needs `--yes` | Builds the system |

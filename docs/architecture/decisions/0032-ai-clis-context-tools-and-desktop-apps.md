@@ -32,7 +32,7 @@ Status: partly-decided (the packer-removal and dsh-removal decisions are decided
 
 **Still open:** the live `dsh` cleanup and the proposed rows.
 
-**Built so far:** `dsh` is gone from the repo. Both packers are removed, after the [packer audit](../../work/active/T-0089-discard-review/findings.md#packer-audit) of 2026-12-22 found no script that needs either one and the owner approved the removal. promptfoo and openclaw are installed ahead of a decision; the owner has not confirmed those rows. Work hosts (macOS, WSL and `linux-cli`) already get opencode and Copilot, and no employer approval is recorded.
+**Built so far:** `dsh` is gone from the repo. Both packers are removed, after the [packer audit](../../work/active/T-0089-discard-review/findings.md#packer-audit) of 2026-12-22 found no script that needs either one and the owner approved the removal. promptfoo and openclaw are installed ahead of a decision; the owner has not confirmed those rows. Since 2026-12-24 work hosts (macOS, WSL and `linux-cli`) get Copilot and no opencode, and no employer approval is recorded.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). The Windows status line is ADR-0016's; Windows built-ins (M365 Copilot) are ADR-0020's.
 

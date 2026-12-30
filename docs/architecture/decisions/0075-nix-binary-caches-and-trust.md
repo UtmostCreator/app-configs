@@ -30,7 +30,7 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0066](0066-immutable-nix-ver
 
 **Why:** a trusted cache can supply programs that run on the machine. A user in `trusted-users` can override the daemon's safety settings, which is essentially root access. Both choices are already in the code, but no record explains them.
 
-**Still open:** the owner has not confirmed either choice. The extra caches are configured only on the build-only pilot host. `sys-setup --apply` does add the user on real NixOS hosts.
+**Still open:** the owner has not confirmed either choice. The extra caches are configured only on the build-only pilot host. Since 2026-12-25 `sys-setup --apply` adds the user only with `TRUST_USER=1`.
 
 ## Context
 
@@ -90,7 +90,7 @@ Fewer trusted parties, with a possible cost in local build time. To roll back, r
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Keep nix-community and Garnix as trusted caches? | Measure first, then keep only what helps | The benefit is assumed, not measured |
-| Stop adding your user to `trusted-users`, and stop `sys-readiness` from asking for it? | Yes, after checking in a guest that updates still work | It gives essentially root access for convenience |
+| Stop adding your user to `trusted-users`, and stop `sys-readiness` from asking for it? | Yes, after checking in a guest that updates still work | It gives essentially root access for convenience. Built on 2026-12-25; your confirmation and the old entries on existing computers are left |
 | If a cache stays, should it be used by default (`extra-substituters`) or only on request (`extra-trusted-substituters`)? | Decide after measuring | The module sets both today |
 | Run a private cache? | Not now | Two hosts do not justify protecting a signing key |
 

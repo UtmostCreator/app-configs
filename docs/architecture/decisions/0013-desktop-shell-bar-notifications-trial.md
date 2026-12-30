@@ -49,7 +49,7 @@ After the first restart the screen was empty. The owner asked: "because niri tra
 | Settings | Come from the repository and are read-only. Change them in `dux.nix`; the settings window of Dux cannot save them |
 | Pins and wallpaper | The repository sets the pins at the first start only, and no wallpaper. What the owner changes later stays |
 | Applications opened from Dux | Run in a scope of their own, so they stay open when Dux restarts |
-| Lock, idle, sleep, clipboard history, admin password | Stay with swaylock, swayidle, Vicinae and Soteria |
+| Lock, idle, sleep, clipboard history, admin password | Stay with Veila (since 2026-12-30, [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen); swaylock before), swayidle, Vicinae and Soteria |
 | If Dux fails | `Super+T` still opens a terminal; `systemctl --user restart dms`; or `sys-update rollback N` |
 
 ### Owner decision (2026-11-15, summarised)
@@ -90,7 +90,7 @@ Shell-bundled launcher and clipboard keyboard binds, for the pilot (Vicinae is t
 ## Consequences
 - Open items: screenshots (Flameshot live; niri action or grim + slurp + satty as alternatives).
 - Keep shell configuration on the dedicated Niri host and bind its units to the graphical session. During the trial Vicinae owns clipboard history and swayidle/swaylock and Soteria operate independently of the shell.
-- Revisit after the real trial; nothing here is a selection.
+- Written before the choice of 2026-12-30: revisit after the real trial; nothing here is a selection.
 - The audit's fifth review (2026-11-14) says "no Noctalia"; the newer niri plan (2026-11-15) makes it the second trial candidate.
 
 ## Evidence update 2026-11-15
@@ -122,6 +122,8 @@ ADR-0045 covered the same choice: which shell Niri gets. It asked for a scored c
 - Native COSMIC would be a compositor change and belongs to [ADR-0012](0012-desktop-compositor-gnome-niri-hyprland.md).
 
 ## Open decisions
+
+The choice of Dux on 2026-12-30 answers the rows about the first shell, the order, Noctalia, iNiR and COSMIC. They stay as they were asked.
 
 | Question | Recommended | Why |
 | --- | --- | --- |

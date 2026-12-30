@@ -30,9 +30,9 @@ Status: decided-unverified (approved by the owner on 2026-11-15, see [T-0047](..
 
 **Why:** One set of modules and scripts serves both, with whole-system rollback.
 
-**Still open:** The remaining acceptance checks in T-0047, and whether the label becomes `decided`. The choice itself is approved.
+**Still open:** Whether the label becomes `decided`. The choice itself is approved. The setup was accepted on the real computer on 2026-12-24; what is left is in [T-0093](../../work/active/T-0093-wsl-follow-ups/ticket.md).
 
-This ADR says how the NixOS system is applied. [ADR-0015](0015-wsl-distro-selection-nixos-or-ubuntu.md) says which distro to choose.
+This ADR says how the NixOS system is applied. [ADR-0097](0097-wsl2-runs-nixos-only.md) says which distro to choose: NixOS-WSL only.
 
 Checked on a real PC on 2026-11-16 ([final run evidence](../../work/archive/2026/T-0047-nixos-wsl/evidence/final-run-2026-11-16.md)).
 
@@ -44,7 +44,7 @@ Checked on a real PC on 2026-11-16 ([final run evidence](../../work/archive/2026
 - Same path as the NixOS desktop: reuse the NixOS modules and scripts, no WSL copies.
 - systemd is native; whole-system rollback through NixOS generations.
 - Drops the WSL-only code: the apt step, the wsl.conf writer, the Ubuntu first-run user, the docker.io script.
-- The record gives no further reason for choosing NixOS-WSL over Ubuntu. [ADR-0015](0015-wsl-distro-selection-nixos-or-ubuntu.md) later added Ubuntu as an alternative.
+- The record gives no further reason for choosing NixOS-WSL over Ubuntu. [ADR-0015](0015-wsl-distro-selection-nixos-or-ubuntu.md) later added Ubuntu as an alternative; [ADR-0097](0097-wsl2-runs-nixos-only.md) replaced it on 2026-12-28.
 
 ## Strong alternatives
 | Option | Why it lost |
@@ -57,13 +57,13 @@ WSL1 (refused in `docs/architecture/tool-ownership.md`; reason not recorded ther
 
 ## Consequences
 - Needs WSL 2.4.4 or newer; the NixOS-WSL release is pinned (2605.7.2) with a SHA256 committed in the bootstrap script.
-- The default user is switched with `lib.mkForce`, then `nixos-rebuild boot` and a WSL restart; `targets.genericLinux` stays on in the `wsl` output for Ubuntu and is off in `wsl-nixos` (`nix/hosts/wsl/home.nix`, `nix/hosts/wsl-nixos/home.nix`).
-- Three setup details are still unknown (flakes on by default, `wheelNeedsPassword`, the old `nixos` user); [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#open) lists them.
+- The default user is switched with `lib.mkForce`, then `nixos-rebuild boot` and a WSL restart; `targets.genericLinux` is off in `wsl-nixos` (`nix/hosts/wsl-nixos/home.nix`). The separate `wsl` output for Ubuntu is gone.
+- Of the three details that were unknown, two were read on the real computer on 2026-12-30: there is no `nixos` user, and `sudo` asks for no password ([WSL plan](../../work/active/T-0029-nixos-system-ownership/wsl-plan.md#phase-1-record)). Whether flakes are on by default was not checked.
 - Revisit when T-0029 is authorised (its sys-setup edits are kept minimal so it can absorb them).
 - Runbook: `docs/platforms/wsl/setup.md`.
-- Amended by ADR-0015: Ubuntu is a supported alternative under the same `wsl` profile (NixOS-WSL uses the wsl-nixos output); NixOS-WSL stays the default and the bootstrap targets only the distro named NixOS.
+- From 2026-11 to 2026-12-28 ADR-0015 also allowed Ubuntu. [ADR-0097](0097-wsl2-runs-nixos-only.md) ended that. The bootstrap targets only the distro named NixOS.
 
 ## Open decisions
 | Question | Recommended | Why |
 |---|---|---|
-| May this become `decided`? | Yes | The full setup ran on a real PC on 2026-11-16 with exit 0. The three unanswered details above do not change the choice. |
+| May this become `decided`? | Yes | The full setup ran on a real PC on 2026-11-16 with exit 0. The detail that is still unknown does not change the choice. |

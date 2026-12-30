@@ -17,7 +17,7 @@ documentation:
 ## Choose a session or a clean install
 
 **On the existing Niri laptop, keep Niri as the daily session.** This profile
-already uses greetd, tuigreet and swaylock, with GNOME Shell and GDM excluded.
+already uses greetd, tuigreet and Veila (swaylock before 2026-12-30), with GNOME Shell and GDM excluded.
 The GNOME-named screencast portal and GNOME Keyring serve separate roles. Keep
 them until their replacements pass the portal and login tests.
 [GNOME dependency boundary](../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md)
@@ -503,7 +503,7 @@ nix copy --to "$cache" "$system" "$installer" "$flake#disko" "$flake#install-cla
 
 On the machine that generated the verified target preview, copy its store output with `nix copy --to "$cache" "${prepare%/bin/*}"`. Repeat for each target-specific script in the kit. Retain a Git clone or bundle containing the selected commit, the ISO itself, its checksum and the runbook. Record how to access and verify the cache independently of the laptop. Before relying on it, boot the installer without network, import the recorded paths and confirm the exact host and storage tools are available. The running Claude service requires connectivity; the rescue instructions and tools must work offline.
 
-For Kopia, work from a separate account or recovery environment. No real repository exists yet, and creating one needs the owner's approval ([ADR-0086](../../architecture/decisions/0086-backup-scope-verification-and-recovery.md)).
+For Kopia, work from a separate account or recovery environment. Test copies were made and restored in December 2026 ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#first-real-backup)); a lasting backup does not exist yet, and creating a repository for it needs the owner's approval ([ADR-0086](../../architecture/decisions/0086-backup-scope-verification-and-recovery.md)).
 
 First compare the disk's ID and mount point with your private notes. Opening the wrong folder can leave a file in it. Then connect read-only and without a cache, because the usual connection can report success from its cache when the disk is damaged:
 

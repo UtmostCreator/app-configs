@@ -69,6 +69,8 @@ None recorded.
 - NixOS and macOS read commands in the ticket are unverified research input.
 
 ## Open decisions
+[T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md) was closed and archived on 2026-12-24. The two rows below about its end therefore hold nothing up any more.
+
 | Question | Recommended | Why |
 |---|---|---|
 | Where does per-host override data live: chezmoi data, nix vars or a new directory? | Decide after the baseline exists | The settings that need overrides are not known yet. |

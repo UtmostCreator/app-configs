@@ -45,7 +45,7 @@ That example can download dependencies and run the VM test. Use native `nix buil
 | Platform | Package coverage and use |
 | --- | --- |
 | Linux and ordinary NixOS desktop | Existing Home Manager declaration in [dev.nix](../../../nix/modules/home/dev.nix). On the GNOME host, `nom --version` reports 2.2.0 with Nix 2.34.7. |
-| Integrated Niri on NixOS | [Niri Home Manager](../../../nix/hosts/linux-niri/home.nix) imports the small CLI module. If a trial shows recurring use, declare only this package in the existing integrated profile. Confirm live availability after deployment. |
+| Integrated Niri on NixOS | [Niri Home Manager](../../../nix/hosts/linux-niri/home.nix) declares the package since 2026-12-30, before a trial. `nom` is on the laptop's PATH; use for a real build is not recorded. |
 | macOS and WSL | Keep the existing declaration where the profile imports the shared development module. Check installed availability and terminal behavior before recording support. |
 
 ## Tool intake
@@ -64,7 +64,7 @@ That example can download dependencies and run the VM test. Use native `nix buil
 ## Acceptance criteria
 
 - Compare native progress with `nom build` on the same pinned build plan. Include cached work, an active build, and a deliberately failing disposable derivation. Record versions, elapsed time, visible diagnostics and the exit code.
-- Before making it permanent on Niri, use it for a real build and confirm the dependency view helped answer a question that the native display left open. If a time-boxed tool trial is needed, record its start and end under the existing tool rules.
+- Before keeping it on Niri, use it for a real build and confirm the dependency view helped answer a question that the native display left open. If a time-boxed tool trial is needed, record its start and end under the existing tool rules.
 - Any future wrapper needs separate checks for interruption, a missing renderer and non-interactive output under ADR-0052.
 
 ## Consequences and rollback
@@ -75,4 +75,4 @@ An interactive user can switch to native Nix by changing the command prefix. Kee
 
 | Question | Recommended | Why |
 | --- | --- | --- |
-| Add it permanently to Niri? | Decide after an on-demand trial | Integrated Niri can stay small until the build view proves useful there. |
+| Keep it on Niri, where it is declared since 2026-12-30? | Decide after a trial | The build view has not proved useful there yet. |

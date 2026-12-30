@@ -32,7 +32,7 @@ Status: decided-unverified · Date: 2026-12-13
 
 **Not confirmed by the owner:** this is built and in use, but no owner words approving it were found.
 
-**Still open:** both install scripts do this and tests cover it. No cold install on Linux, macOS or WSL is recorded yet ([T-0071](../../work/archive/2026/T-0071-reproducible-bootstrap/ticket.md)).
+**Still open:** `ops/install.sh`, the only install script since 2026-12-25, does this, and tests cover it. No cold install on Linux, macOS or WSL is recorded yet ([T-0071](../../work/archive/2026/T-0071-reproducible-bootstrap/ticket.md)).
 
 ## Decision
 

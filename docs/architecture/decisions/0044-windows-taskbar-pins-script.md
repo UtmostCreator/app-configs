@@ -30,7 +30,7 @@ Status: decided-unverified 2026-11-21 (owner: "add pins for task panel for the a
 
 **Why:** The owner asked for a script. Windows offers no pin command, so pinning uses the Start layout policy.
 
-**Still open:** The script is built, but no real `-Pin` or `-Unpin` run is recorded. The policy may not work on Windows 11 Home. The owner has not said whether the script may run before T-0047 closes; [ADR-0010](0010-cross-os-settings-inventory-first.md#open-decisions) holds that question.
+**Still open:** The script is built, but no real `-Pin` or `-Unpin` run is recorded. The policy may not work on Windows 11 Home. Whether it may run before T-0047 closes no longer matters: that ticket was closed on 2026-12-24.
 
 ## Decision
 - `ops/windows/taskbar.ps1`, run by hand in Windows PowerShell 5.1. No other repo script, WSL or CI runs it (CI runs only its stubbed tests).

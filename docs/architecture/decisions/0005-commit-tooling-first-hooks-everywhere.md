@@ -32,7 +32,7 @@ Status: decided (Windows commit-tooling step built in ops/windows/bootstrap.ps1 
 
 **Approval:** The two changes marked "(owner)" below record the owner's answers of 2026-11-20 in summary. The owner's words for the rest, including the first choice of tools, were not kept.
 
-**Still open:** The push-time scan has not been checked on Windows (T-0051).
+**Still open:** The push-time scan has not been checked on Windows: check H03 in [T-0040](../../work/active/T-0040-wsl-real-host-pass/ticket.md).
 
 ## Decision
 - lefthook runs the hooks, gitleaks scans for secrets, chezmoi is needed by `ops/validate-config.sh`. All three are installed before the first commit on every machine.
@@ -55,7 +55,7 @@ Status: decided (Windows commit-tooling step built in ops/windows/bootstrap.ps1 
 ## Discarded
 `APP_CONFIGS_ALLOW_MISSING_SCANNER=1` exists as a loud bootstrap-only escape hatch; it is not a standing option.
 
-`SKIP_HOOKS=1` skips the checks only when `ops/hooks/pre-push.sh` is run directly. The installed hook refuses it. Whether to keep it is an open owner decision in [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#final-design-and-outcome-2026-11-16), item (d).
+`SKIP_HOOKS=1` skips the checks only when `ops/hooks/pre-push.sh` is run directly. The installed hook refuses it. Whether to keep it is an open owner decision: O3 in [T-0093](../../work/active/T-0093-wsl-follow-ups/ticket.md).
 
 ## Consequences
 - On Windows the hooks come from step C of the bootstrap (observed installing chezmoi, gitleaks and lefthook, then the hooks, on a real PC 2026-11-15). Before step C has run, docs-only commits are allowed with `ops/validate-config.sh` and gitleaks run by hand, code commits only where hooks run.

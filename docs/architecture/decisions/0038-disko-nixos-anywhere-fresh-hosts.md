@@ -32,9 +32,9 @@ Status: decided-unverified · Date: 2026-11-22
 
 **Not confirmed by the owner:** the layout is in use, but no owner words approve Disko, LUKS2 with a passphrase, the 1 GiB boot partition, zram or disabled hibernation. The first version of 2026-11-20 listed encryption, filesystem and swap as open owner questions.
 
-**Still open:** that confirmation, physical acceptance on the laptop, and whether to keep the attached-SSD route, which has no installer. See [Open decisions](#open-decisions).
+**Still open:** that confirmation, physical acceptance on the laptop (it runs the Btrfs layout from its internal SSD since 2026-12-30, [T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#installed-on-one-laptop-2026-12-30)), and whether to keep the attached-SSD route, which has no installer. See [Open decisions](#open-decisions).
 
-Amended by [ADR-0051](0051-nixos-ext4-vs-btrfs.md#decision-2026-12-05) (2026-12-05): Btrfs on LUKS2 is selected as the filesystem of new Niri installations. The LUKS2 and ext4 layout below stays the `linux-niri` default; the Btrfs layout is built as the experimental output `linux-niri-btrfs` with VM evidence only until T-0066 completes.
+Amended by [ADR-0051](0051-nixos-ext4-vs-btrfs.md#decision-2026-12-05) (2026-12-05): Btrfs on LUKS2 is selected as the filesystem of new Niri installations. The LUKS2 and ext4 layout below stays the `linux-niri` default; the Btrfs layout is built as the experimental output `linux-niri-btrfs` until T-0066 completes. Until 2026-12-30 it had VM evidence only; since then the owner's laptop runs it ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#installed-on-one-laptop-2026-12-30)).
 
 Progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Formatting on the daily PC depends separately on tested disk guards.
 
@@ -46,7 +46,7 @@ Use Disko pinned through the project lockfile for the first `linux-niri` install
 |---|---|
 | Partition table | Disko creates GPT on one explicitly identified whole disk |
 | Boot | Dedicated 1 GiB FAT32 EFI System Partition, mounted at `/boot`. Use systemd-boot, with `boot.loader.efi.canTouchEfiVariables = false` persisted in the target |
-| System | LUKS2 with an interactive passphrase, containing ext4 mounted at `/` |
+| System | LUKS2 with an interactive passphrase, containing ext4 mounted at `/`; Btrfs in `linux-niri-btrfs` |
 | Swap and sleep | NixOS configures zram and disables hibernation. Suspend and lock require a laptop test |
 | Hardware | A separate module records the destination's controllers, initrd drivers, firmware and graphics. Disko owns the storage definitions |
 
@@ -91,4 +91,4 @@ Rehearse on an empty disposable UEFI disk, detach the installer and boot the ins
 | Question | Recommended | Why |
 |---|---|---|
 | Do you confirm the layout already in use: Disko, a 1 GiB boot partition, LUKS2 with a passphrase, zram and no hibernation? | Yes | It installed in a VM and the physical Kingston cold-booted with it. |
-| Is preparing an SSD while it is attached to the running daily PC still wanted? | No, drop this route. | The live USB route works. The installer refuses extra disks on purpose, which protects the daily PC. |
+| Is preparing an SSD while it is attached to the running daily PC still wanted? | No, drop this route. | The live USB route works. By default the installer refuses extra disks on purpose, which protects the daily PC. Only `--internal` lets them stay connected. |

@@ -30,7 +30,7 @@ Status: trial (owner decision 2026-11-16: fish was selected for testing purposes
 
 **Why:** fish was already primary, so the trial needs no migration.
 
-**Still open:** The final choice. zsh and bash still lack the WSL `wsl-open` setup (T-0036), and the trial has no end date.
+**Still open:** The final choice. The trial has no end date. zsh and bash have the WSL `wsl-open` setup since 2026-12-30; it was not seen on WSL yet ([T-0036](../../work/active/T-0036-wsl-open-zsh-bash/ticket.md)).
 
 ## Decision
 - fish is the primary interactive shell **for testing purposes**: an evaluation period, not a permanent selection.
@@ -46,7 +46,7 @@ Status: trial (owner decision 2026-11-16: fish was selected for testing purposes
 - Starship, zoxide, fzf and Atuin are initialised in both `home/dot_config/fish/config.fish.tmpl` and `home/dot_zshrc.tmpl`; the Starship config is shared.
 - `ops/readiness.sh` (NixOS block) reports "login shell is fish" when the account's shell contains `fish`; otherwise it notes the shell and points to `sudo sys-setup --apply`.
 - Tests that assume fish: `tests/bash/fish-completion.bats`, `fish-ctrl-c.bats`, `wsl-open.bats` (fish block), the fish cases in `shell-os-parity.bats` (skips if fish is absent), and fish/zsh cases in `ssh-agent-setup.bats` and `ssh-agent-loader.bats`. zsh is covered by the zsh cases in `shell-os-parity.bats` (skip if zsh is unavailable), `cli-abbr.bats` (zsh aliases render from the fish abbreviations) and the zsh side of `ws-shell-parity.bats`.
-- Known zsh gap: zsh does not set `BROWSER=wsl-open` or define `open` on WSL2; fish does. Tracked as open ticket `docs/work/active/T-0036-wsl-open-zsh-bash/ticket.md`.
+- fish, zsh and bash all set `BROWSER=wsl-open` and define `open` on WSL2. zsh and bash do so since 2026-12-30 (T-0036).
 
 ## Options and comparison
 This comes from an external AI-assisted review supplied by the owner. No benchmarks were run.
@@ -70,7 +70,7 @@ The old estimates were zsh 72 and fish 53 for general use, and zsh 50 and fish 8
 bash as the primary interactive shell (kept as fallback only); Nushell, Xonsh and Elvish (not POSIX-compatible, no support in this repo, lowest estimates).
 
 ## Consequences
-- Two interactive configs to keep in step; the parity tests are the guard, and T-0036 is the known open gap.
+- Two interactive configs to keep in step; the parity tests are the guard.
 - Tools whose shell integration targets bash/zsh only need a fish equivalent or `NO_FISH=1 bash`.
 - Nothing here removes zsh. No file, test or package changes with this ADR.
 

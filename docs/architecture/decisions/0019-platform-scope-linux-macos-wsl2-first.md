@@ -30,7 +30,7 @@ Status: decided (owner decision 2026-11-16) · Date: 2026-11-16 · Amends: ADR-0
 
 **Why:** Windows work is complex, shares little with the other systems, and Bats tests do not run there.
 
-**Approval:** The scope is recorded as an owner decision of 2026-11-16, but the words were not kept. Only two later exceptions quote the owner.
+**Approval:** The scope is recorded as an owner decision of 2026-11-16, but the words were not kept. Three later exceptions quote the owner: ADR-0043, ADR-0044 and ADR-0091.
 
 **Still open:** Nothing in the scope itself.
 

@@ -30,7 +30,7 @@ Status: proposed · Date: 2026-12-03
 
 **Why:** today a long step shows only its elapsed time, so waiting and being stuck look the same.
 
-**Still open:** nothing here is built. The owner must approve the first step. See [Open decisions](#open-decisions).
+**Still open:** almost nothing here is built: only the missing space after a long package name was repaired (`c3685c93`). The owner must approve the first step. See [Open decisions](#open-decisions).
 
 ## Context and scope
 

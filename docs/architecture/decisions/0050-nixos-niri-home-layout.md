@@ -30,7 +30,7 @@ Status: proposed · Date: 2026-11-22
 
 **Why:** Fixed places for work, disposable files and kept history make backup and cleanup safe to reason about.
 
-**Still open:** Built ahead of the decision; the owner has not confirmed it. `nix/hosts/linux-niri/home.nix` creates the folders, a guest test checks them, and the laptop baseline of 25 November 2026 found them in place. The first screenshot on the laptop is still unchecked.
+**Still open:** Built ahead of the decision; the owner has not confirmed it. `nix/hosts/linux-niri/home.nix` creates the folders, a guest test checks them, and the laptop baseline of 25 November 2026 found them in place. On 2026-12-30 `~/Pictures/Screenshots` on the laptop held six screenshots; nobody has recorded opening them.
 
 Amended by ADR-0051 (2026-12-05): with the Btrfs layout `/home` becomes the `@home` subvolume and the snapshot boundary. The layout inside the home directory is unchanged; T-0066 defines the recovery boundaries.
 

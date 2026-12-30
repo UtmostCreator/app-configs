@@ -33,7 +33,7 @@ CUPS was switched on on 2026-12-30. No printer was added, so nothing here is see
 
 | Option | Relevant benefit | Limitation / cost / risk | Disposition |
 | --- | --- | --- | --- |
-| No printing | Nothing runs | The owner named printing as a daily-use item | Rejected |
+| No printing | Nothing runs | The owner named printing as a daily-use item on 2026-12-29. On 2026-12-30 there was no printer ([answer 18](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) | Rejected |
 | CUPS alone | One service, on this computer only | A network printer must be added by its address | Proposed |
 | CUPS with Avahi discovery | Network printers appear by themselves | Avahi listens on the network and announces the laptop | When a printer cannot be added by address |
 | `ipp-usb` | Driverless printing and scanning over USB | One more service | When a USB printer needs it |
@@ -48,5 +48,5 @@ CUPS was switched on on 2026-12-30. No printer was added, so nothing here is see
 
 ## Open questions and revisit triggers
 
-- Owner: which printer and scanner are used, and how are they connected?
+- Answered on 2026-12-30: no printer or scanner settings until there is one ([answer 18](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)).
 - Revisit when the first printer is added, or when the desktop shell brings its own printer settings.

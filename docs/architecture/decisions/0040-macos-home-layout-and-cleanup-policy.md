@@ -36,7 +36,7 @@ Status: proposed (a read-only inspection of one work Mac and outside reviews rec
 
 Progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Keep report-only thresholds separate from any future cleanup implementation.
 
-Backup and restore are ADR-0033. File managers and disk-usage tools are ADR-0028. AI CLI tools are ADR-0032. This ADR covers where files live on a macOS work host and what a cleanup may ever touch. Names are generic on purpose (see Privacy).
+Backup and restore are ADR-0033. File managers are ADR-0079. Disk-usage tools are ADR-0056 on Linux and ADR-0028 elsewhere. AI CLI tools are ADR-0032. This ADR covers where files live on a macOS work host and what a cleanup may ever touch. Names are generic on purpose (see Privacy).
 
 ## Context
 
@@ -124,7 +124,7 @@ Run only against a temporary fixture directory, never real home content, and ins
 | Quarantine, then restore | Same content and path, no overwrite |
 | Interrupted run | No corrupted file and no lost manifest |
 
-The ADR contract test also needs a green Linux run before this ADR is accepted (macOS `sed` rejects some of its GNU-only seeded edits).
+The ADR tests (`tests/bash/adr-layout.bats` and `adr-index.bats`) also need a green Linux run before this ADR is accepted (macOS `sed` rejects some of its GNU-only seeded edits).
 
 ## Metrics (anonymous)
 Per run: files eligible, bytes eligible, files quarantined, files restored, files skipped by reason. No names. After a few weeks the totals show whether cleanup is worth building further.

@@ -1046,7 +1046,7 @@ good `diff` mode. Everything panel-shaped here is `plugin`. The VS Code source f
 | `Ctrl+Alt+G Shift+C` | Commit staged | `<leader>gC` | `plugin` | Fugitive `:Git commit` already commits only what is staged. |
 | `Ctrl+Alt+G U` | Pull | `<leader>gu` | `plugin` | Native: `:!git pull`. |
 | `Ctrl+Alt+G P` | Push | `<leader>gp` | `plugin` | Native: `:!git push`. Fugitive `:Git push` runs it asynchronously. |
-| `Ctrl+Alt+G Y` | Sync (pull then push) | `<leader>gy` | `plugin` | No single native command; `:!git pull --rebase && git push`. |
+| `Ctrl+Alt+G Y` | Sync (pull then push) | `<leader>gy` | `plugin` | No single native command; `:!git pull && git push`. |
 | `Ctrl+Alt+G F` | Fetch | `<leader>gf` | `plugin` | Native: `:!git fetch`. |
 | `-` | Full-screen Git TUI | `<leader>gl` | `native` | `:terminal lazygit`. This is `native` because `:terminal` is core; `lazygit` is an external binary, not a Neovim plugin. Many people use only this and no Git plugin at all. |
 | `-` | Run any git command | `:!git {args}` | `native` | `:r !git log --oneline -20` reads the output straight into the buffer. |

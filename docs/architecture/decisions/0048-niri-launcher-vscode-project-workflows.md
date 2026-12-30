@@ -91,7 +91,7 @@ In this order:
 
 ## Decision
 
-- During the planned Dux→Noctalia trial (ADR-0049 shell trial; no shell is installed yet), **keep Vicinae running**, its extension available and its bindings functional **for continuity only**. This is not a future endorsement.
+- Written before Dux was chosen on 2026-12-30 ([ADR-0013](0013-desktop-shell-bar-notifications-trial.md)): during the shell trial, **keep Vicinae running**, its extension available and its bindings functional **for continuity only**. This is not a future endorsement.
 - Exercise Alt+E with recent folders and saved workspaces under Niri. Check which existing Code window receives focus when more than one is open.
 - Then evaluate **Walker + Elephant, Albert, Ulauncher, Rofi** and the selected shell's launcher using the same test fixture and compare total retained functionality. Fuzzel is a low-overhead rescue frontend, not full-featured competitor.
 - **Exactly one global shortcut owner for the active launcher**. A graphical shell Start menu may coexist if it does not own conflicting bindings; ensure one clipboard-history service, separate from the `wl-clipboard` CLI.

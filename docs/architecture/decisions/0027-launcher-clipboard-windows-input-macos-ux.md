@@ -53,7 +53,7 @@ One status per row.
 | Launcher, Linux and macOS | Vicinae / Raycast (ungrouped cask, `nix/modules/darwin/homebrew.nix`) / n/a | Vicinae macOS beta (unverified); Ueli | P+W | Pr | Record |
 | Raycast on W | allowed on every OS; AI and cloud sync off unless the employer allows (ADR-0021 P3b screening) | none | W | Pr | Record |
 | Clipboard | Vicinae for now; the permanent provider is ADR-0048's / Raycast / Win+V (P+W); Raycast | CopyQ; Ditto (discard) | P+W | Pr | Record |
-| Window management | GNOME on the existing PC, Niri on `linux-niri` (ADR-0012) / AeroSpace and AltTab (`nix/modules/darwin/homebrew.nix`) / Snap and FancyZones | Rectangle; yabai; GlazeWM (stays discarded) | P+W | Pr | Record |
+| Window management | GNOME on the existing PC, Niri on `linux-niri` (ADR-0012) / AeroSpace and AltTab (`nix/modules/darwin/homebrew.nix`) / Snap and FancyZones | Rectangle (`home/dot_config/karabiner/karabiner.json` still calls it, but nothing installs it); yabai; GlazeWM (stays discarded) | P+W | Pr | Record |
 | Remap | keyd, on the existing desktop only: `/etc/nixos` imports a copy of `nix/modules/nixos/keyd-f1-remap.nix` by hand, and `linux-niri` does not import it / Karabiner and LinearMouse (macInput, kept as is on the W macOS host per ADR-0021 P4) / PowerToys Keyboard Manager if needed | Kanata; AutoHotkey and SharpKeys (discard) | P+W | Pr | Record |
 | PowerToys (Ex) | none / none / windowsUtilities | none | P+W | DU | Manual |
 | macOS UX (OS) | none / BetterDisplay, Ice, NoTunes (`nix/modules/darwin/homebrew.nix`) | Bartender; Rectangle Pro | P+W | Pr | Record |
@@ -93,4 +93,4 @@ The [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) hold
 | Question | Recommended | Why |
 |---|---|---|
 | Accept the proposed Linux and macOS rows? | Yes, except the Niri launcher and clipboard | They record what is installed. ADR-0048 decides those two on Niri. |
-| Does the Niri laptop need the keyd function-key remap? | Only if F1 does not arrive on that keyboard (G33) | The module adds a system service for one hardware quirk. |
+| Does the Niri laptop need the keyd function-key remap? | Answered 2026-12-30: no `keyd` ([answer 14](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) | The module adds a system service for one hardware quirk. |

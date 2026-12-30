@@ -62,7 +62,7 @@ Not taken over: hiding the Windows programs from `PATH`, because copying and ope
 
 ## Context and decision drivers
 
-- **Problem:** on the desktop and in WSL, scripts edit files under `/etc/nixos`. `ops/system-setup.sh` has 741 lines, many of them to edit those files safely. The desktop's system has its own lock file, which `sys-update` does not update.
+- **Problem:** on the desktop and in WSL, scripts edit files under `/etc/nixos`. `ops/system-setup.sh` has more than 700 lines, many of them to edit those files safely. The desktop's system has its own lock file, which `sys-update` does not update.
 - **Must hold:** the computer can always start an earlier, tested version. No secret from `/etc/nixos` enters Git: the owner checks every file for passwords, hashes, tokens and keys before it is copied here, including `app-configs-extra.nix`, which older runs left readable by root only.
 - **Seen elsewhere:** mitchellh builds NixOS, macOS and WSL systems with one function of 98 lines, and the WSL entry has 24. nmasur also describes WSL as an ordinary system. Both are small personal setups without our recovery rules. Sources are in the [ideas page](../../research/ideas-from-public-configs.md).
 
@@ -92,7 +92,7 @@ WSL goes first because a copy of it can be exported and restored.
 
 ## Open questions and revisit triggers
 
-- 2026-12-29: only `ops/update-all.sh` writes newer versions into `flake.lock`, and it does not run on Niri. Decide who does it before GNOME is deleted ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#questions-for-the-owner)).
+- Answered on 2026-12-30: Niri also writes newer versions into `flake.lock`, with `sys-update --upgrade` ([answer 2](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). Until then only `ops/update-all.sh` did, which does not run on Niri.
 - 2026-12-26: the move of the real WSL comes after a real restore and a real update with rollback, see the [finish line](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line). The trial on a copy may start before them.
 - After the move: shall `sudo` in WSL ask for a password? On 2026-12-30 it did not. Recommended: yes, as a change of its own.
 - The exported copy may move and change to our newer packages in one step, because it can be thrown away. The real WSL keeps the two steps above.

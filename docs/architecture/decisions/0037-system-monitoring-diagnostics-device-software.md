@@ -30,7 +30,7 @@ Status: proposed (no row is owner-decided) · Date: 2026-11-16 · Amends: ADR-00
 
 **Why:** built-in and small tools cover daily checks, and vendor tools add background services.
 
-**Still open:** the owner has not accepted the rows. The row for firmware updates and drive health records a gap, not a choice.
+**Still open:** the owner has not accepted the rows. The row for firmware updates and drive health records what is built, not a choice.
 
 **Built ahead of the decision; the owner has not confirmed it.** btop and the macOS Stats cask are declared, and TrafficMonitor Lite is in the personal Windows manifest only ([ADR-0043](0043-windows-winget-app-manifests.md)). The Windows diagnostics and device tools stay manual.
 
@@ -46,7 +46,7 @@ One status per row.
 | Monitor | btop on every Unix host. GUI: GNOME System Monitor (Linux, on the existing GNOME system only; the GNOME-free niri install has btop and no GUI monitor), Stats (macOS, ungrouped cask; OS), Task Manager (Windows) | Mission Center; iStat Menus | P+W | Pr | Record |
 | Taskbar meter | TrafficMonitor Lite (Windows) | none | P | Pr | By hand, with ADR-0043's `home.json` |
 | Diagnostics | HWiNFO64 (kernel driver, a suspect), LatencyMon, WhoCrashed (OS). Discard HWMonitor | Reliability Monitor (W) | P | Pr | Manual |
-| Firmware updates and drive health, both Linux desktops | **Gap:** `fwupd` and `smartd` run on neither. `linux-niri` imports `desktop-stability.nix` but leaves it off. `linux-desktop` has not applied it ([T-0029](../../work/active/T-0029-nixos-system-ownership/ticket.md), H20; G30 in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#tool-coverage-audit-2026-12-22)) | enable the existing module; flash firmware by hand | P | Pr | Not built |
+| Firmware updates and drive health, both Linux desktops | `linux-niri`: `fwupd` and `smartd` are on since 2026-12-30 (`desktop-stability.nix`), and both ran on the laptop that day. **Gap:** `linux-desktop` has not applied it ([T-0029](../../work/active/T-0029-nixos-system-ownership/ticket.md), H20; G30 in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#tool-coverage-audit-2026-12-22)) | enable the existing module; flash firmware by hand | P | Pr | Built on `linux-niri` |
 | Device software | NVIDIA (ADR-0034), Lenovo Vantage, Maono Link, Razer Synapse, Logitech G HUB, OEM USB-C driver. Never mandatory. Install only while the device is attached | Windows Update drivers (W) | P | Pr | Manual |
 | Overlays, games, runtimes | Overlays, Steam and Aimlabs: P, by hand, out of scope. The VC++, .NET and VSTO runtimes are dependencies: never removed by hand | none | P; runtimes P+W | Pr | Manual |
 
@@ -61,5 +61,5 @@ One status per row.
 | Question | Recommended | Why |
 |---|---|---|
 | Accept the monitoring and diagnostics rows, with TrafficMonitor Lite on personal Windows only? | Yes | The manifests and modules already match. |
-| Turn on `fwupd` and `smartd` on `linux-niri`, and on `linux-desktop`? | Yes, with firmware flashing still by hand | The module exists, and today nothing watches the drive. |
+| Turn on `fwupd` and `smartd` on `linux-niri`, and on `linux-desktop`? | Yes, with firmware flashing still by hand | On `linux-niri` this is done since 2026-12-30. On `linux-desktop` nothing watched the drive when it was last checked (2026-12-22). |
 | Move the row for overlays, games and runtimes to [ADR-0011](0011-windows-edition-and-apps.md)? | Yes, with the rule that runtimes are never removed by hand | It is not monitoring or device software |

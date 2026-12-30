@@ -93,7 +93,7 @@ Re-running the installer refreshes the block in place. The rest of this page
 
 ```bash
 # 1. Install keychain (recommended).
-sudo apt-get install -y keychain        # Debian/Ubuntu/WSL
+sudo apt-get install -y keychain        # Debian/Ubuntu
 sudo dnf install -y keychain            # Fedora/RHEL
 sudo pacman -S --needed keychain        # Arch
 brew install keychain                   # Homebrew on Linux

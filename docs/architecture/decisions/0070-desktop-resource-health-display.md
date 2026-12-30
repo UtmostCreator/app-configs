@@ -30,7 +30,7 @@ Status: proposed · Date: 2026-12-20
 
 **Why:** A stall should be visible, with its cause, without opening a terminal.
 
-**Still open:** Nothing is built. The display waits for the monitor trial and the Niri shell choice. See [Open decisions](#open-decisions).
+**Still open:** Nothing is built. The display waits for the monitor trial. The Niri shell is chosen: Dux, on 2026-12-30, and its bar is set to show CPU use, temperature, memory and network speed (`nix/hosts/linux-niri/dux.nix`). See [Open decisions](#open-decisions).
 
 ## Proposed decision
 
@@ -87,8 +87,8 @@ device changes, missing sensors and sleep/resume without false healthy values.
 Avoid waking a sleeping discrete GPU, external pings and recurring speed
 tests. Check idle CPU, wakeups, battery impact and alert noise before enabling.
 
-Niri follows the existing Dux → Noctalia trial order, with Waybar as the
-fallback. This proposal does not change the shell or its bar placement.
+Niri uses Dux, which the owner chose permanently on 2026-12-30
+([ADR-0013](0013-desktop-shell-bar-notifications-trial.md)). This proposal does not change the shell or its bar placement.
 Consider one GNOME Vitals trial if existing collectors leave a gap. Reuse
 [declared macOS Stats](../../../nix/modules/darwin/homebrew.nix) if its
 installed build can display native pressure. Use Activity Monitor as the

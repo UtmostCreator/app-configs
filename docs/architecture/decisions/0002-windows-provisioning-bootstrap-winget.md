@@ -30,7 +30,7 @@ Status: decided (built; full run exit 0 on a real PC 2026-11-16) · Date: 2026-1
 
 **Why:** Setting up WSL by hand was not repeatable, and winget comes with Windows 11.
 
-**Still open:** Nothing in this record. Three later opt-in modes are decided elsewhere and not built (see Consequences).
+**Still open:** The replacement of the script. On 2026-12-30 the owner chose to replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL ([answer 6](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). That is not done yet. Until then this record describes the present setup. Three later opt-in modes are decided elsewhere and not built (see Consequences).
 
 ## Decision
 - One re-runnable script, ops/windows/bootstrap.ps1 (dry-run, stops for human steps; only the WSL install step is elevated).

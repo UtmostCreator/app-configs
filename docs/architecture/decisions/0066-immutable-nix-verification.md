@@ -30,7 +30,7 @@ Status: decided-unverified · Date: 2026-12-13
 
 **Why:** a result only counts for the exact revision, lock file and target it was made from.
 
-**Still open:** no owner words for this decision were found, so the owner should confirm it. The first hosted run is still to come, and the integration and release levels are started by hand; nothing runs them automatically. [T-0070](../../work/archive/2026/T-0070-nix-verification/ticket.md) tracks both.
+**Still open:** no owner words for this decision were found, so the owner should confirm it. The integration and release levels are started by hand; nothing runs them automatically, and no hosted run of them exists (looked up on 2026-12-30). The fast checks run hosted on every push; the run of 2026-12-30 for `9579c8e3` failed in its Linux job. [T-0070](../../work/archive/2026/T-0070-nix-verification/ticket.md) tracks both.
 
 ## Decision
 

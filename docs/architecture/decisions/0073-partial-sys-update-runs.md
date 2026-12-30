@@ -28,7 +28,7 @@ Status: proposed · Date: 2026-12-22
 
 **Proposal:** wait for the measurements of [ADR-0088](0088-nix-build-and-update-performance.md). Then, only if a full run costs too much, add modes that skip the input refresh, run maintenance alone or refresh named inputs.
 
-**Why:** on standalone hosts every run refreshes all inputs, even when only the configuration or a cache needs attention. `linux-niri` already builds the committed revision without changing the lock.
+**Why:** on standalone hosts every run refreshes all inputs, even when only the configuration or a cache needs attention. `linux-niri` already builds the committed revision without changing the lock; only `sys-update --upgrade` fetches newer versions there (since 2026-12-30).
 
 **Still open:** nothing here is built, and no measurements exist. See [Open decisions](#open-decisions).
 

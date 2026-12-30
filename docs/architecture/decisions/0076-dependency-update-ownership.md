@@ -46,7 +46,7 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0052](0052-sys-update-downlo
 
 There is no Renovate or Dependabot configuration. ADR-0052 covers how an update shows its progress, and [ADR-0073](0073-partial-sys-update-runs.md) covers updating only some inputs. Neither says who starts an update.
 
-**On Niri nobody updates the lock (found on 2026-12-29).** The `sys-update` of that system builds the versions in `nix/flake.lock` and never changes them. Another computer must run `ops/update-all.sh`. The owner plans to delete the GNOME system, so this needs an answer first: [T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#questions-for-the-owner), question 3.
+**Niri updates the lock too, since 2026-12-30.** `sys-update --upgrade` on that system fetches newer versions, builds them and commits `nix/flake.lock`; `--apply` builds the committed versions and never changes them. The owner agreed that Niri does this ([answer 2](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). Before that day no computer would have done it after GNOME.
 
 ## Proposed decision
 

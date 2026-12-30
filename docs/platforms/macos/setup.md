@@ -18,12 +18,13 @@ The expected machine is a recent macOS on an Apple Silicon laptop (M4 or
 newer). It shares one `flake.lock` with Linux and WSL2.
 
 **Status: nobody has run this on a real Mac yet.** Everything below comes from
-static inspection of the repository at commit ed39171 and from evaluating the
+static inspection of the repository and from evaluating the
 darwin outputs on Linux. Steps marked *(unverified)* describe expected
 behaviour that is not proven. The blockers and open work are tracked in
-`docs/work/active/T-0046-macos-first-run-readiness/ticket.md` (T-0046). Do not
-run steps 4, 9 and 10 until the fixes in that ticket have landed. Steps that
-change the live Mac are marked **LIVE**.
+`docs/work/active/T-0046-macos-first-run-readiness/ticket.md` (T-0046). Its
+fixes 1 to 4 are in the code since 2026-12-30, without a run on a Mac. Read
+"Known gaps" before steps 4, 9 and 10. Steps that change the live Mac are
+marked **LIVE**.
 
 ## Home folders and screenshots
 
@@ -37,7 +38,8 @@ ADR-0040 is proposed. Its shared thresholds describe report-only inspection. A f
 
 ## 1. Prerequisites
 
-Install these by hand. The repo does not (yet) check for them.
+Install these by hand. `ops/install.sh` stops before it changes anything when
+Homebrew is missing.
 
 ```bash
 xcode-select --install                 # provides git, needed to clone
@@ -54,9 +56,8 @@ cd ~/app-configs
 - Brew may auto-tap a qualified name such as `nikitabobko/tap/aerospace`,
   which is a small change to your Homebrew install (unverified).
 - Homebrew is a hard prerequisite. nix-darwin's Homebrew module does not
-  install brew. Without it activation prints "Homebrew is not installed,
-  skipping..." and continues, no cask is installed, and the default-browser
-  step then fails (see "Known gaps").
+  install brew. `ops/install.sh` checks for it and stops with "Homebrew is
+  missing, so nothing was changed". A dry run only warns.
 - The first install seeds `home/.chezmoidata/personal.yaml` with `gui: true`.
   Fill in your name and email there. Do not commit it.
 - Rosetta, Full Disk Access and the App Store are not needed.
@@ -181,7 +182,7 @@ surprise and record it in the ticket.
     print it with
     `bash -c '. ops/lib/selection.sh; selection_args; selection_args_text'`
     (prints nothing when there is no selection), or
-    `mise run sync:apply` once fix 1 has landed. Casks stay installed because Homebrew `cleanup` is `"none"`
+    `mise run sync:apply`. Casks stay installed because Homebrew `cleanup` is `"none"`
     (`nix/modules/darwin/homebrew.nix:35`).
 
 ## 3. Manual approvals
@@ -226,12 +227,11 @@ with `nix.enable = false` and flakes. Keeping 5 is fine.
 
 Fixes are specified in the ticket. Numbers match its fix tasks.
 
-1. **Activation privileges.** `ops/update-all.sh` checks sudo and invokes
-   `sudo darwin-rebuild switch`. The `sync:apply` task still invokes
-   `darwin-rebuild switch` without sudo after applying dotfiles. Keep that
-   path out of the first-run procedure pending a fix and verification.
-2. **BLOCKER, Homebrew absent is not detected.** See Prerequisites. The
-   default-browser script then exits 1 if Brave is missing.
+1. **Activation privileges.** `ops/update-all.sh` and the `sync:apply` task
+   both invoke `sudo darwin-rebuild switch`. `sync:apply` writes the
+   dotfiles first, so run `sudo -v` before it: without sudo it can stop halfway.
+2. **Homebrew.** Repaired: `ops/install.sh` stops early when it is missing.
+   The default-browser script still exits 1 if Brave is missing.
 3. **AeroSpace tap now declared.** The Homebrew manifest uses
    `nikitabobko/tap/aerospace`; verify installation on the first real switch.
 4. **Bash 3.2 on a Mac remains unverified.** The old `mapfile` calls are gone
@@ -247,9 +247,6 @@ Fixes are specified in the ticket. Numbers match its fix tasks.
    status after login. The project has not verified this activation on a
    physical Mac.
 7. T-0038 (Colima darwin-only) can wait until after a first successful run.
-
-Other gaps: the header of `nix/modules/home/gui.nix` says only linux-desktop
-imports it, but macOS imports it too (a no-op through the `isLinux` guard).
 
 ## Not yet verified on a real Mac
 

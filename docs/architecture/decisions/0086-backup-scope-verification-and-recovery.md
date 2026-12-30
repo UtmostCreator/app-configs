@@ -30,7 +30,7 @@ Status: proposed (a few points come from the owner, the rest is open; see [what 
 
 **Why:** "Snapshot created" proves little. In a test, Kopia's normal check passed on a damaged backup. Its full check passed too when it read its own cache instead of the disk.
 
-**Still open:** which disks and places to use, and the questions at the end. A first copy of two folders was made and compared on 2026-12-26 ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#first-real-backup)); it is a test, not the lasting backup.
+**Still open:** which disks and places to use, and the questions at the end. A first copy of two folders was made and compared on 2026-12-26 ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#first-real-backup)); it is a test, not the lasting backup. On 2026-12-29 a capture of 46 sources was checked and restored ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#linux-restore-test)). On 2026-12-30 the owner named the disk for copy 1 ([answer 1](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)); copy 2 is open.
 
 **Built so far:** only the read-only report and the local Git check of `sys-backup` ([T-0090](../../work/active/T-0090-sys-backup/ticket.md)). It cannot make, check, restore or copy a backup, and it refuses `--apply`. Each of those needs a new yes from the owner.
 
@@ -42,7 +42,7 @@ Status: proposed (a few points come from the owner, the rest is open; see [what 
 
 ## Context
 
-Kopia is chosen but not set up: there is no repository, no schedule and no restored project. One [rehearsal with dummy data](../../work/active/T-0032-niri-trial-session/physical-install-2026-11-24.md) restored from separate media. Backups were one row in ADR-0033, without a list of what to save or a way to prove a restore.
+Kopia is chosen. Repositories were made and restored from on 2026-12-26 and 2026-12-29 (see the top of this record), but there is no schedule and no lasting backup. One [rehearsal with dummy data](../../work/active/T-0032-niri-trial-session/physical-install-2026-11-24.md) restored from separate media. Backups were one row in ADR-0033, without a list of what to save or a way to prove a restore.
 
 ## Owner request
 
@@ -280,12 +280,12 @@ You need one extra disk, a second place, and about an hour every three months. T
 
 | Question | Recommended | Why |
 | --- | --- | --- |
-| Which disk is copy 1, and where is copy 2? The order is accepted | A second encrypted disk in another building | Quickest to prove, with no monthly cost and no provider |
+| Where is copy 2? Copy 1 was named on 2026-12-30: the Kingston external SSD `Storage`, after the disk and its repository are checked ([answer 1](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) | A second encrypted disk in another building | Quickest to prove, with no monthly cost and no provider |
 | May the first real repository be created on that disk? | Yes, once the disk is chosen | Nothing is protected until then |
 | Are the groups and times in section 1 right? | Yes, as a start | They are targets until measured |
 | Which projects are critical? | You name them in a private file, never in Git | This repository is public |
 | Keep Kopia's default history besides the three approved backups? It deletes older backups. **Not approved until you say so** | Yes, but only after the first proven restore | Fewest settings |
-| May the next part of `sys-backup` be built: backup, check and restore of copy 1, with throw-away repositories only? | Yes | Only the report and the local Git check are approved and built ([T-0090](../../work/active/T-0090-sys-backup/ticket.md)) |
+| May the next part of `sys-backup` be built: backup, check and restore of copy 1, with throw-away repositories only? | Yes | On Linux the interim script of 2026-12-28 does this, at the owner's request. In `sys-backup` only the report and the local Git check are approved and built ([T-0090](../../work/active/T-0090-sys-backup/ticket.md)) |
 | Can you add the exact words of the approval note of 2026-12-22? | Yes | This record only has a summary of it |
 
 ## Sources

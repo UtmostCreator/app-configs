@@ -42,7 +42,7 @@ Amends ADR-0028 (Linux archive tools). Amended by ADR-0079, which took over file
 
 fd, ripgrep and fzf are in the shared CLI profile. A uniform archive interface is a gap.
 
-Indexed graphical file search already exists: `nix/modules/home/vicinae.nix` sets Vicinae's file provider to index Desktop, Documents, Downloads, Pictures and Projects. [T-0067](../../work/archive/2026/T-0067-vicinae-file-index/ticket.md) bounded those folders because the index had grown to several gigabytes. The check that the new limits are live is still pending.
+Indexed graphical file search already exists: `nix/modules/home/vicinae.nix` sets Vicinae's file provider to index Desktop, Documents, Downloads, Pictures and Projects. [T-0067](../../work/archive/2026/T-0067-vicinae-file-index/ticket.md) bounded those folders because the index had grown to several gigabytes. On the Niri laptop the whole Vicinae data folder was 33 MB on 2026-12-30. The check on the main PC is still pending.
 
 Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profile](../../../nix/modules/home/cli.nix), [staged apps](../../../nix/hosts/linux-niri/workflow-apps.nix), [tool ownership](../tool-ownership.md), [ADR-0028](0028-files.md). These are configuration sources, not live host evidence. Upstream links are starting evidence; exact release and runtime verification remain open.
 

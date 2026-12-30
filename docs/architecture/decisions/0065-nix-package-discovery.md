@@ -45,7 +45,7 @@ source and caching disabled. [Commands and validation](../../platforms/nixos/nix
 | Full index or local generation | Full index for demonstrated header or library searches. A local index against a selected input is a fallback when pin mismatch matters, and still depends on binary cache coverage. Measure its build cost away from the daily laptop. |
 | Comma | Interactive trial only. Preview matches, verify the resolved executable and keep automation on native Nix. |
 | Occasional or recurring tools | Use a temporary shell for occasional tools, Home Manager for shared recurring tools and a project flake or mise for project dependencies. Avoid mutable profile installs for occasional tools. |
-| Maintenance utilities | Keep existing nh, nvd and nom ownership. Consider nvd for closure diffs on Niri when there is a use case. [ADR-0087](0087-interactive-nix-build-output.md) owns nom. Defer dix. Keep Niri staging, verification and rollback with sys-update. |
+| Maintenance utilities | Keep existing nh, nvd and nom ownership. nvd is declared for Niri since 2026-12-30. [ADR-0087](0087-interactive-nix-build-output.md) owns nom. Defer dix. Keep Niri staging, verification and rollback with sys-update. |
 
 ## Reproducibility
 

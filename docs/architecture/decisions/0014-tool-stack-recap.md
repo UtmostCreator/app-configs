@@ -54,7 +54,7 @@ Status: decided (recap of an existing decision; the day was not recorded in the 
 | One tool for everything (Nix alone, or chezmoi alone) | Not recorded as considered. |
 
 ## Discarded
-asdf, nvm, rbenv (mise replaces them), direnv ("mise per-project env replaces it"), husky (lefthook), GUI apps through Nix on macOS.
+asdf, nvm, rbenv (mise replaces them; `home/dot_zshrc.tmpl` still loads nvm where it is installed), direnv ("mise per-project env replaces it"), husky (lefthook), GUI apps through Nix on macOS.
 
 ## Consequences
 - A new Home Manager `programs.*`, `services.*` or `xdg.configFile` entry needs an allowlist edit and a row in `docs/architecture/tool-ownership.md`.

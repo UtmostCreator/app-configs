@@ -46,7 +46,7 @@ Hooks:
 | Host | Setup |
 |------|-------|
 | Linux / macOS | Automatic: `ops/install.sh` installs chezmoi and lefthook (step 3), gitleaks comes from `nix/modules/home/dev.nix`, step 9 runs `ops/install-git-hooks.sh` |
-| Windows | `winget install -e --id twpayne.chezmoi`, `-e --id Gitleaks.Gitleaks`, `-e --id evilmartians.lefthook` (ids verified 2026-11-15; winget installs the latest). Still by hand until T-0047 T2 automates it |
+| Windows | `winget install -e --id twpayne.chezmoi`, `-e --id Gitleaks.Gitleaks`, `-e --id evilmartians.lefthook` (ids verified 2026-11-15; winget installs the latest). `ops/windows/bootstrap.ps1` runs these three commands for you |
 
 Then, in the clone:
 

@@ -37,7 +37,7 @@ Status: trial · Date: 2026-12-23
 The computer has an AMD chip and an NVIDIA card. Only one driver can control the card at a time, so changing it needs a restart.
 
 - Before 2026-12-23 the card used nouveau. It has no CUDA, and this computer logged timeouts from it ([desktop stability](../../platforms/nixos/desktop-stability.md)).
-- `linux-niri` has a second entry with the same name, but not the same driver: [nvidia-open.nix](../../../nix/hosts/linux-niri/nvidia-open.nix) pins no version. With the lock of 2026-12-23 its default is 620.85.02; before that it was 595.112.07. The next build of that host would take 620.85.02. Whether the hold below covers it is an [open question](#open-decisions).
+- `linux-niri` has a second entry with the same name, but not the same driver: [nvidia-open.nix](../../../nix/hosts/linux-niri/nvidia-open.nix) pins no version. With the lock of 2026-12-23 its default is 620.85.02; before that it was 595.112.07. The laptop runs 620.85.02 (read on 2026-12-30, [T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md#checked-on-the-laptop-2026-12-30)). Whether the hold below covers it is an [open question](#open-decisions).
 - The GNOME system configuration is in `/etc/nixos`, outside this repository. `sys-update` does not change it, so it changes neither the driver nor the boot entries.
 
 Measured on 2026-12-23, in the NVIDIA entry:
@@ -161,7 +161,7 @@ Roll back by starting the normal entry. To remove NVIDIA, delete the specialisat
 
 | Question | Recommended | Why |
 | --- | --- | --- |
-| Does the hold on 620.85.02 also cover the `linux-niri` laptop? | Yes; pin an accepted version there before its next build | The same reports of damaged files apply, and nothing pins the driver there |
+| Does the hold on 620.85.02 also cover the `linux-niri` laptop? | Yes; pin an accepted version there | The same reports of damaged files apply, nothing pins the driver there, and the laptop already runs 620.85.02 |
 | When does NVIDIA start automatically? | After the acceptance criteria pass | A failed default is harder to leave than a failed trial |
 | When to move to a 620 driver? | When the file corruption report is explained or fixed in a newer version | Damaged files are worse than a log warning |
 | Update the packages in `/etc/nixos`, last updated in May 2026? | Yes, as a separate change with the driver version checked | Security fixes for the system come from there |

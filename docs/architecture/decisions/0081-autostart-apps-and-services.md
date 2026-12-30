@@ -72,7 +72,7 @@ Ask in this order and stop at the first clear answer.
 | Vicinae focus tracker | Login, GNOME only. `nix/modules/home/gui.nix` | Login, GNOME only | App shortcuts need the last-used window |
 | Flameshot | Login on D. `gui.nix` | Login on GNOME; By hand on N | `gui.nix` records that GNOME refuses a cold start from a shortcut. Niri captures natively ([ADR-0057](0057-wayland-screenshots-and-image-editing.md)) |
 | swayidle; Soteria | Login on N. `home.nix`, `system.nix` | Login | They lock the screen and ask for admin passwords |
-| swaylock; xwayland-satellite | When needed on N | When needed | swayidle, a key or Niri starts them |
+| Veila (swaylock until 2026-12-30); xwayland-satellite | When needed on N. `veila.nix`, `system.nix` | When needed | swayidle, a key or Niri starts them |
 | GNOME Keyring; desktop portals | PAM and D-Bus | Login; When needed | Apps need stored secrets ([ADR-0080](0080-linux-secret-service.md)) |
 | PipeWire and WirePlumber | Socket | When needed | The socket already does this |
 | SSH agents: GCR and `keychain` | GCR socket; `keychain` from the first shell. `home/dot_config/app-configs/ssh-agent.sh` | When needed, one agent | Two agents make it unclear which holds a key |
@@ -90,10 +90,10 @@ Ask in this order and stop at the first clear answer.
 | Codex remote control | Boot plus a 10-minute check. `codex-remote-control.nix` | Boot, if used remotely | Same reason |
 | Claude background sessions | Boot on D; hand-made, not in the repo | Keep for now, and record it | The update script treats it as a supervised session service, but the repo does not define it. Nobody can review an undeclared unit |
 | DeepSeek web page | Hand-made unit, not enabled | By hand, or remove | [ADR-0032](0032-ai-clis-context-tools-and-desktop-apps.md) dropped the tool |
-| Syncthing | Boot on D (personal). `gui.nix` | Boot | Sync works only while running. Measured: 70 MB |
-| Tailscale | Boot on D. `ops/system-setup.sh` | Boot | Remote access must work before login ([ADR-0029](0029-networking-and-remote-access.md)) |
-| Docker engine | Boot on D. `nix/modules/nixos/docker.nix` | Boot while containers must restart themselves; else **When needed** | `docker.socket` can start it, but auto-restarting containers need it at boot. Six exist today |
-| smartd | Boot where the stability baseline is applied. `desktop-stability.nix` | Boot | It warns before a disk fails |
+| Syncthing | Boot on D (personal). `gui.nix`. A user service on N since 2026-12-30. `home.nix` | Boot | Sync works only while running. Measured: 70 MB |
+| Tailscale | Boot on D. `ops/system-setup.sh`. Boot on N since 2026-12-30. `system.nix` | Boot | Remote access must work before login ([ADR-0029](0029-networking-and-remote-access.md)) |
+| Docker engine | Boot on D, and on N since 2026-12-30. `nix/modules/nixos/docker.nix` | Boot while containers must restart themselves; else **When needed** | `docker.socket` can start it, but auto-restarting containers need it at boot. Six exist today |
+| smartd | Boot where the stability baseline is applied: N since 2026-12-30. `desktop-stability.nix` | Boot | It warns before a disk fails |
 | fwupd | Same baseline | When needed | Its D-Bus service answers when asked |
 | Printing, printer discovery, Avahi, ModemManager | Boot or socket on D, from its own `/etc/nixos` | When needed for printing; the rest off if unused | They listen on the network. Each used about 1 MB, so the gain is exposure, not memory |
 | Networking, Bluetooth, firewall, power, disks, time, logs, `systemd-oomd`, zram, Nix daemon | Boot, socket or D-Bus | Keep the system default | The machine needs them |

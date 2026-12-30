@@ -53,7 +53,7 @@ Built ahead of the decision; the owner has not confirmed the items as a whole.
 | Preflight check for protected jobs | Partly built on 2026-12-23: `heavy-run --needs` checks free memory, the limits of all parent groups and memory stalls after the queue, and refuses when it cannot read them. It does not check expected swap or missing hard limits ([T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md#admission-under-pressure-p1)) |
 | Session memory protection, Gradle, container and Nix build budgets, a limit for VS Code | Not built |
 
-A disposable Niri guest confirmed the limits in the kernel files. The physical laptop is not measured.
+A disposable Niri guest confirmed the limits in the kernel files. On the Niri laptop the limits were read on 2026-12-30 and are in effect ([T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md#checked-on-the-laptop-2026-12-30)). That evening `systemd-oomd` ended one whole Ghostty tab for memory pressure, at 12.7 GB; Niri and the other tabs kept running. The workload behind it is not known.
 
 Read `memory.swap.max` in bytes for the kernel-enforced ceiling. Evaluate finite ancestor ceilings and account for shared usage within those groups. Treat percent of active swap as a separate diagnostic derived from the byte ceiling and the active capacity. Keep the current values as the baseline.
 

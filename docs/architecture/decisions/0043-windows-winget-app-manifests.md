@@ -28,7 +28,7 @@ Status: decided-unverified 2026-11-21 (owner: "now create those manifests for in
 
 **Decision:** The repo keeps one winget import file for home PCs and one for work PCs. The owner runs the import by hand; no script does.
 
-**Why:** One command replaces about 21 separate installs, and the repo still installs no Windows apps by itself.
+**Why:** One command replaces 23 separate installs on the personal PC and 13 at work, and the repo still installs no Windows apps by itself.
 
 **Still open:** Run an import on a real PC and record which packages fail.
 
@@ -40,7 +40,7 @@ Status: decided-unverified 2026-11-21 (owner: "now create those manifests for in
 - A test checks that each id in the manifests appears in apps.md with the same profile, and the other way round.
 
 ## Apps winget can install
-Every id was found with `winget show --id <id> --exact` on 2026-11-21. Installer type matters: msix and portable install per user; wix, inno, nullsoft and exe usually install machine-wide and show a UAC prompt.
+Every id, except the three added on 2026-12-24, was found with `winget show --id <id> --exact` on 2026-11-21. Installer type matters: msix and portable install per user; wix, inno, nullsoft and exe usually install machine-wide and show a UAC prompt.
 
 | App | id | Installer | home.json | work.json | ADR |
 |---|---|---|:-:|:-:|---|
@@ -65,6 +65,9 @@ Every id was found with `winget show --id <id> --exact` on 2026-11-21. Installer
 | LocalSend | `LocalSend.LocalSend` | inno | yes | never | 33 |
 | Paint.NET | `dotPDN.PaintDotNet` | wix | yes | never | 36 |
 | WizTree | `AntibodySoftware.WizTree` | inno | yes | never | 28 |
+| MSYS2 | `MSYS2.MSYS2` | not recorded | yes (2026-12-24) | no | 91 |
+| PowerShell 7 | `Microsoft.PowerShell` | not recorded | yes (2026-12-24) | no | 91 |
+| Starship | `Starship.Starship` | not recorded | yes (2026-12-24) | no | 91 |
 | Syncthing Tray | `Martchus.syncthingtray` | portable | not yet (added once ADR-0033 decides) | never | 33 |
 | Vesktop | `Vencord.Vesktop` | nullsoft | not yet (added once ADR-0033 decides) | never | 33 |
 
@@ -98,6 +101,6 @@ Available in winget but kept out of the manifests (installed by hand when wanted
 | Scoop or Chocolatey | A second package manager; ADR-0002 keeps winget the only one. |
 
 ## Consequences
-- Done 2026-11-21: ADR-0011 and T-0041 got a dated line ("a user-run winget import manifest is allowed; no script runs it"); `home.json` (21 ids then; 20 since Bruno left it on 2026-12-22) and `work.json` (13 ids) and the parity test `tests/bash/windows-winget-manifests.bats` were added; apps.md points to them. Each id was re-checked with `winget show --id <id> --exact` on 2026-11-21.
+- Done 2026-11-21: ADR-0011 and T-0041 got a dated line ("a user-run winget import manifest is allowed; no script runs it"); `home.json` (21 ids then; 20 since Bruno left it on 2026-12-22; 23 since ADR-0091 added three on 2026-12-24) and `work.json` (13 ids) and the parity test `tests/bash/windows-winget-manifests.bats` were added; apps.md points to them. Each id was re-checked with `winget show --id <id> --exact` on 2026-11-21.
 - Adding an app means editing apps.md and the manifest together (the test enforces this).
 - Unverified: whether `winget import` keeps going after one package fails (re-run to converge), and how it behaves without admin rights on a corporate PC.

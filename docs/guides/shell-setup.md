@@ -31,7 +31,8 @@ Primary interactive shell is **fish**; zsh and bash configs are still shipped.
 - **zsh** — still managed (`~/.zshrc`, with the zsh-autosuggestions /
   zsh-syntax-highlighting plugins from `nix/modules/home/shell-packages.nix`; on macOS the
   template sources zsh-syntax-highlighting from Homebrew; Oh My Zsh is optional)
-  for hosts/users who prefer it. Not the default on this setup.
+  for hosts/users who prefer it. On macOS zsh stays the login shell and does not
+  start fish; type `fish` to use it. On Linux and WSL2 it is not the default.
 
 On **NixOS**, making fish the *login* shell is a system-level change — see
 "Login shell on NixOS" below.

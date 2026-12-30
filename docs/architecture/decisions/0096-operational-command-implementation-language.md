@@ -20,7 +20,7 @@ documentation:
 
 Proposed: we will keep Nix for configuration and Bash for setup and for starting tools, and use Python only where a command mostly handles data, state or recovery, because that is where Bash has cost us the most repairs.
 
-1. **New logic** of that kind is written in Python with its standard library. The first case is the part of `sys-backup` that does not exist yet ([T-0090](../../work/active/T-0090-sys-backup/ticket.md)).
+1. **New logic** of that kind is written in Python with its standard library. The first case is the missing part of `sys-backup`; an interim version in Python exists since 2026-12-28 in `ops/kopia` ([T-0090](../../work/active/T-0090-sys-backup/ticket.md)).
 2. **An existing script moves only when** its limits are shown by faults that happened, and the new version does the same with less upkeep. It moves one part at a time, and the old part goes in the same change.
 3. **Tidy before you move.** `ops/update-all.sh` is first put in order in Bash: one list of the files an update may write, then rollback in its own file. Only then is Python judged for it.
 4. **Bats tests go last.** They run a command from outside, so they judge the old and the new version alike. When a script has moved, its Bats tests move to pytest in a later change, with the same planted faults caught before and after. The owner named Python, pytest and BasedPyright as the direction on 2026-12-28. Parts inside new Python code are tested with pytest, which is already installed, and with Hypothesis where a rule must hold for every input.
@@ -110,6 +110,6 @@ A large amount of Python does not show that Python runs a setup. In khaneliman a
 - **Owner:** may the missing part of `sys-backup` be written in Python after the finish line?
 - **Owner:** may `ops/update-all.sh` be tidied in Bash after the finish line? The missing line in the rollback list is a fault and can be repaired before it.
 - **After both:** decide whether parts of `ops/update-all.sh` still gain from Python. It is not approved here.
-- **Python tools:** add BasedPyright, pytest tests and Hypothesis together with the first new Python code, not before. Drop Ruff if it has found no real fault after a year.
+- **Python tools:** add BasedPyright, pytest tests and Hypothesis together with the first new Python code, not before. That code exists since 2026-12-28: the interim backup in `ops/kopia`. BasedPyright and pytest cover it. Drop Ruff if it has found no real fault after a year.
 
 [y1]: https://github.com/yadm-dev/yadm/blob/bbb58e6625de5d934fd49b4b81c1981e137e3057/test/conftest.py

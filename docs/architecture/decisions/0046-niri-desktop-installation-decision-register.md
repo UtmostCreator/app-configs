@@ -30,7 +30,7 @@ Status: partly-decided (the ownership rules below are in use; most permanent des
 
 **Why:** Two notification services, lockers or clipboard histories running together break each other. One list also shows what is still undecided.
 
-**Still open:** The permanent desktop shell, launcher and clipboard-history provider, and gaps G01 to G43. Each is decided in its own ADR or ticket, not here.
+**Still open:** The launcher and clipboard-history provider, and gaps G01 to G43. Each is decided in its own ADR or ticket, not here. The shell is chosen: Dux, on 2026-12-30 ([ADR-0013](0013-desktop-shell-bar-notifications-trial.md)).
 
 ## Proposed decision
 
@@ -56,7 +56,7 @@ This ADR approves no installation, shell selection or cutover.
 | Launcher and VS Code projects | [ADR-0048](0048-niri-launcher-vscode-project-workflows.md) |
 | Installation order and recovery | [ADR-0049](0049-niri-safest-staged-installation-order.md) |
 | Home folders | [ADR-0050](0050-nixos-niri-home-layout.md) |
-| Disk layout | [ADR-0038](0038-disko-nixos-anywhere-fresh-hosts.md), amended by ADR-0051: Btrfs is the future default, and `linux-niri` stays ext4 until physical acceptance |
+| Disk layout | [ADR-0038](0038-disko-nixos-anywhere-fresh-hosts.md), amended by ADR-0051: Btrfs is the future default, and `linux-niri` stays ext4 until physical acceptance. The laptop runs `linux-niri-btrfs` since 2026-12-30 ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#installed-on-one-laptop-2026-12-30)) |
 | Keyboard, apps and window actions | [ADR-0027](0027-launcher-clipboard-windows-input-macos-ux.md), [T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md) |
 | Screenshots, file managers and backup | [ADR-0057](0057-wayland-screenshots-and-image-editing.md), [ADR-0079](0079-file-managers-by-platform.md), [ADR-0033](0033-communication-sync-notes-and-backup.md) |
 | Media, disk and archive tools | [ADR-0036](0036-screenshots-media-images-and-pdf.md), [ADR-0028](0028-files.md) |

@@ -30,7 +30,7 @@ Status: partly-decided (GNOME decided for the existing system (stay for now); a 
 
 **Why:** The owner wants Niri without carrying GNOME as a spare. A separate install on its own disk leaves the working GNOME PC untouched.
 
-**Still open:** Laptop acceptance (suspend and monitor hotplug), the day on which GNOME is deleted (the owner plans it after Niri, 2026-12-29), and Hyprland, which is deferred.
+**Still open:** Laptop acceptance: the repeated monitor reconnect and longer use (the owner confirmed lock, suspend and unlock on wake with and without the Dell on 2026-12-30, [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen)), the day on which GNOME is deleted (the owner plans it after Niri, 2026-12-29), and Hyprland, which is deferred.
 
 **Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 
@@ -96,7 +96,7 @@ The reason for the new install is at the top of this record. The points below ex
 KDE (no reason recorded beyond an opinion score), COSMIC (recorded on 2026-11-15 as "no declarative NixOS options, partly verified"; the pinned nixpkgs now has `services.desktopManager.cosmic`, so that reason no longer holds as written and COSMIC would need a fresh look), niri-flake (not needed), Ly (deferred). greetd with tuigreet was listed here as deferred; since 2026-11-22 ADR-0041 covers it.
 
 ## Consequences
-- The niri-only host exists as `linux-niri`. The in-place route on the existing PC needs T-0029 first (flake-owned NixOS system; in progress since 2026-11-21: the PC 2 pilot host `linux-desktop-pilot` exists, PC 1 not started); the trial is T-0032.
+- The niri-only host exists as `linux-niri`. The in-place route on the existing PC needs T-0029 first (flake-owned NixOS system; in progress since 2026-11-21: the PC 2 pilot host `linux-desktop-pilot` exists, PC 1 not started); the trial is T-0032. Since 2026-12-29 that move is no longer planned for the GNOME computer ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md)).
 - Follow the [migration overview](../../plans/migration/overview.md) for the fresh laptop.
 - Revisit Hyprland only after its plan is rewritten against the current config format (the audit marks the plan's assumptions stale); the old trigger "HM Lua support stable" is not supported by the audit.
 

@@ -30,7 +30,7 @@ Status: proposed (no row is owner-decided) · Date: 2026-11-16 · Sources: tool-
 
 **Why:** this is the set in use, and the shared Ghostty config already names that font.
 
-**Still open:** the owner has not confirmed any row, and Linux declares no Nerd Font.
+**Still open:** the owner has not confirmed any row. Of the Linux hosts, only `linux-niri` declares the Nerd Font.
 
 **Built ahead of the decision; the owner has not confirmed it.** The terminals, tmux and Starship are declared. The font is a macOS cask and is in both Windows manifests.
 
@@ -46,7 +46,7 @@ One status per row.
 | Terminal | Ghostty / Ghostty / Windows Terminal (CM: no Ghostty Windows build, unverified) | WezTerm; Kitty; Alacritty | P+W | Pr | Record |
 | GNOME Console | GNOME base on Linux, exempt from parity (tag OS, not Exempt); removal via environment.gnome.excludePackages is a T-0029 option. Not installed on the GNOME-free niri install (ADR-0012) | none | P+W | Pr | Record |
 | Multiplexer and prompt | tmux, starship (the Windows prompt is not configured, per ADR-0019; since 2026-12-24 it is on the personal PC, per [ADR-0091](0091-windows-fish-terminal-script.md)) | zellij; oh-my-posh; tide | P+W | Pr | Record |
-| Font: JetBrainsMono NF | no owner today (see the note in `nix/modules/home/gui.nix`). Proposed owner on hosts with standalone Home Manager: Home Manager (nerd-fonts.jetbrains-mono plus fonts.fontconfig.enable), plus a row in `docs/architecture/tool-ownership.md` and the `ops/validate-config.sh` allowlist if needed. On `linux-niri`: the NixOS system, because its `home.nix` turns Home Manager fontconfig off / cask (`nix/modules/darwin/homebrew.nix`) / `DEVCOM.JetBrainsMonoNerdFont` in both manifests ([ADR-0043](0043-windows-winget-app-manifests.md)) | Meslo; Iosevka; Fira Code | P+W | Pr | Deferred |
+| Font: JetBrainsMono NF | `linux-niri`: the NixOS system since 2026-12-30 (`nix/hosts/linux-niri/system.nix`). Other Linux hosts: no owner today (see the note in `nix/modules/home/gui.nix`). Proposed owner on hosts with standalone Home Manager: Home Manager (nerd-fonts.jetbrains-mono plus fonts.fontconfig.enable), plus a row in `docs/architecture/tool-ownership.md` and the `ops/validate-config.sh` allowlist if needed / cask (`nix/modules/darwin/homebrew.nix`) / `DEVCOM.JetBrainsMonoNerdFont` in both manifests ([ADR-0043](0043-windows-winget-app-manifests.md)) | Meslo; Iosevka; Fira Code | P+W | Pr | Built on `linux-niri`; deferred on other Linux hosts |
 | Meslo | cask in `nix/modules/darwin/homebrew.nix`; drop it only in the same change that repoints `terminal.integrated.fontFamily` in `home/.chezmoitemplates/vscode/settings.full.json` | keep both | P+W | Pr | Deferred |
 | PowerShell 7 | optional on Windows, and the fallback next to fish on the personal PC ([ADR-0091](0091-windows-fish-terminal-script.md)); the bootstrap stays on 5.1 | 5.1 only | P+W | Pr | Manual (windowsUtilities; T-0042 Q8 open) |
 | Core CLI | Nix on every Unix host | per tool | P+W | Pr | Record (cliConvenience, devExtras: Q7) |
@@ -60,4 +60,4 @@ One status per row.
 | Question | Recommended | Why |
 |---|---|---|
 | Accept the installed terminal set as the baseline? | Yes | It is already declared for each platform the rows name. |
-| Add JetBrainsMono Nerd Font on Linux? | Yes | Ghostty is configured for it, but no Linux host declares it, so icons may show as boxes. |
+| Add JetBrainsMono Nerd Font on Linux? | Yes | Ghostty is configured for it, but only `linux-niri` declares it, so on the others icons may show as boxes. |

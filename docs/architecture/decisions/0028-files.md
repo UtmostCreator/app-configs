@@ -54,7 +54,7 @@ One status per row.
 | Disk usage, Windows P (Ex) | WizTree | WinDirStat | P | DU | In `home.json` ([ADR-0043](0043-windows-winget-app-manifests.md)), run by hand |
 | Disk usage, Windows W | WinDirStat (GPL) | none | W | Pr | Manual |
 | Duplicates | Czkawka / not added (untested, Q9) / on demand | dupeGuru | P | Pr | Record |
-| Archives | p7zip on every host that imports `nix/modules/home/dev.nix`; `linux-niri` does not, and gets no archive tool ([ADR-0055](0055-linux-file-search-navigation-and-archives.md)) / same / built-in extraction (unverified), NanaZip optional | PeaZip; 7-Zip; WinRAR (discard) | P+W | Pr | Record; Manual |
+| Archives | p7zip on every host that imports `nix/modules/home/dev.nix`; `linux-niri` does not, and declares p7zip and unzip itself since 2026-12-30 ([ADR-0055](0055-linux-file-search-navigation-and-archives.md)) / same / built-in extraction (unverified), NanaZip optional | PeaZip; 7-Zip; WinRAR (discard) | P+W | Pr | Record; Manual |
 
 ## R1 tests for the Ex rows
 | Part | GrandPerspective (macOS) | WizTree (Windows, personal only) |

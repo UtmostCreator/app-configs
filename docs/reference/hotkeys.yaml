@@ -16,7 +16,8 @@
 #   Terminal; VS Code at ADR-0011:47). Windows os-default cells are documented
 #   Windows behaviour and are NOT verified on the owner's PC. Windows changes are
 #   manual for these proposals. Windows automation requires a specific
-#   owner decision and an ADR citing ADR-0019. The presence of an installed
+#   owner decision and an ADR citing ADR-0019. ADR-0020 amends
+#   ADR-0019 for a closed list of user settings, which has no hotkey. The presence of an installed
 #   tool does not establish that a proposed binding is configured.
 # - The owner reviews this table before anything changes.
 # - Windows app hotkeys are per machine (ADR-0021 profiles): a shortcut keeps

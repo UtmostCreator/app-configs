@@ -30,7 +30,7 @@ Status: proposed (greetd with **tuigreet** is the first greeter of the GNOME-fre
 
 **Why:** GDM would bring GNOME Shell with it. A text login still works when the graphics stack is broken.
 
-**Still open:** Built ahead of the decision; the owner has not confirmed it. `linux-niri` already uses tuigreet, and guest tests cover a rejected password, a login and a logout. The laptop still needs its own login and TTY recovery check.
+**Still open:** Built ahead of the decision; the owner has not confirmed it, but agreed to a trial on 2026-12-30 (see below). `linux-niri` already uses tuigreet, and guest tests cover a rejected password, a login and a logout. The laptop still needs its own login and TTY recovery check.
 
 **Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 
@@ -69,7 +69,7 @@ The owner asked for this comparison. Both are text logins that need no working g
 | In use here | Yes, since the installation of 2026-12-30; tested in guests | No |
 | Used by others | 13 of 32 public desktop setups, two on Niri | 4, one on Niri |
 | Parts | A small login service and a separate greeter. The greeter can be changed later (ReGreet, a shell's greeter) without changing the service | One program for both |
-| Remembers user and session | With the flags `--remember` and `--remember-session`; not switched on here yet | Built in, but the one Niri setup reports that saving fails on NixOS |
+| Remembers user and session | With the flags `--remember` (in `system.nix` since 2026-12-30) and `--remember-session` (not set) | Built in, but the one Niri setup reports that saving fails on NixOS |
 | Starts Niri | Through `niri-session`, as now | Through the session files; the same setup had to hide entries so that Niri is one key away |
 | What the installer and the tests expect | greetd: the recovery rehearsals switch it off by name, and an assertion requires it | Would need those changed |
 | Look | Plain prompt, themeable colours | Box with clock; optional animations |
@@ -124,4 +124,4 @@ A P0 failure disqualifies a greeter, whatever else it offers. No candidate was s
 | --- | --- | --- |
 | Is greetd with tuigreet the greeter for the Niri install, with graphical greeters left as an optional later comparison? | Yes | It is built and guest-tested, [ADR-0049](0049-niri-safest-staged-installation-order.md) already relies on it, and it needs no working graphics. |
 | What did the owner say? | Try it | The owner on 2026-12-30: "I think we should try greetd with tuigreet". That is a yes to the trial, not yet the acceptance of this record. It runs on the Niri laptop since the installation of 2026-12-30, and the owner logs in through it daily. |
-| Does the reading of other setups change that? | No | Read on 2026-12-30 in 32 public NixOS desktop setups, by a search of their Nix files; counts are approximate and nothing was run. greetd with tuigreet is the most common login: 13 setups, two of them surely on Niri. ReGreet: 2 in use, started in cage or Hyprland, none on Niri. gtkgreet: none. SDDM about 8, `ly` 4 (one on Niri). Their comments name the cost of a graphical greeter: the cursor theme is lost in cage, scale and monitor must be set by a helper, and the change from the early start to the greeter needs care on NVIDIA. Smallest improvement here: the tuigreet flags `--remember --asterisks --time`, as raexera and TheMaxMur use them. |
+| Does the reading of other setups change that? | No | Read on 2026-12-30 in 32 public NixOS desktop setups, by a search of their Nix files; counts are approximate and nothing was run. greetd with tuigreet is the most common login: 13 setups, two of them surely on Niri. ReGreet: 2 in use, started in cage or Hyprland, none on Niri. gtkgreet: none. SDDM about 8, `ly` 4 (one on Niri). Their comments name the cost of a graphical greeter: the cursor theme is lost in cage, scale and monitor must be set by a helper, and the change from the early start to the greeter needs care on NVIDIA. The tuigreet flags `--remember --asterisks --time`, as raexera and TheMaxMur use them, are in `system.nix` since 2026-12-30. |

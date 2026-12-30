@@ -30,7 +30,7 @@ Status: proposed (nothing implemented; `sys-config` and its flags are a proposed
 
 **Why:** The owner asked for a friendlier choice than line prompts. The selection, preview and diff already exist.
 
-**Still open:** Whether to build it at all. See "Open decisions".
+**Still open:** Whether to build it at all. On 2026-12-30 the owner chose the other direction: remove the program menu and keep `install.sh --profile` ([answer 8](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). See "Open decisions".
 
 Amended by ADR-0019: a Windows frontend is out of scope.
 
@@ -60,12 +60,12 @@ P1:
 - A non-interactive path and an accessible mode (Huh's accessible, line-based mode exists per the wizard README).
 
 ## What exists today (verified at origin/main 4cfbae0)
-- Local file: `${XDG_CONFIG_HOME:-$HOME/.config}/app-configs/selection/selection.toml` (T-0042 ticket; install.sh header, lines 53-54).
+- Local file: `${XDG_CONFIG_HOME:-$HOME/.config}/app-configs/selection/selection.toml` (T-0042 ticket; install.sh header).
 - Schema: only two top-level keys, `profile` (`work` or `personal`) and `[groups]` (nix/modules/home/profile.nix lines 22-36). Groups: `media`, `security`, `go`, `macInput` (profile.nix, groupDescriptions). Added since: `dualPane`.
 - Nix rejects unknown keys, unknown profiles, unknown groups, and groups without `profile`, by `throw` (profile.nix lines 41-48). So an `[apps]` table is rejected today; accepting it is a Nix change, not a frontend change.
-- `sys-install --reconfigure` asks again and exits 1 without a terminal (install.sh lines 37, 99, 205). `--profile NAME` and `--dry-run` also exist (T-0042 design; --dry-run never persists a selection).
+- `sys-install --reconfigure` asks again and exits 1 without a terminal (install.sh). `--profile NAME` and `--dry-run` also exist (T-0042 design; --dry-run never persists a selection).
 - Read-only comparison: `sys-update --selection-diff` (T-0043, ops/lib/selection-diff.sh).
-- Prompts live only in install.sh, through `selection_read`; the libraries never read the terminal (install.sh lines 186-191).
+- Prompts live only in install.sh, through `selection_read`; the libraries never read the terminal.
 
 ## Why
 - The selection model, validation, preview and diff already exist and are tested. A frontend adds ergonomics without a second source of truth.

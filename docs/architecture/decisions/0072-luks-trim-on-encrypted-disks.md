@@ -30,7 +30,7 @@ Status: proposed · Date: 2026-12-22
 
 **Why:** the weekly trim timer is on, but in the rehearsal guest it could trim nothing, because the encrypted layer blocks it.
 
-**Still open:** the owner must accept that the raw disk then shows which blocks are free.
+**Still open:** the way to get there. On 2026-12-30 the owner said yes to TRIM, only after a backup that was restored ([answer 5](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). The table with that question names the cost: the raw disk then shows which blocks are free. Nothing is switched on yet.
 
 ## Context
 
@@ -42,16 +42,16 @@ TRIM needs its own decision, for ext4 as much as for Btrfs. The host already ena
 
 ## Proposed decision
 
-This is the recommendation recorded in ADR-0051 on 2026-12-04. It comes from an external assessment and is not an owner decision.
+This is the recommendation recorded in ADR-0051 on 2026-12-04. It comes from an external assessment. The owner's yes of 2026-12-30 covers TRIM itself, not the other parts of the text.
 
 > Opt in on personal SSDs, accepting that the raw device then shows which blocks are in use. One trim mechanism. Try it in a guest and on an approved spare SSD before the Kingston. Do not attribute the earlier ext4 incident to missing TRIM
 
 ## Consequences and rollback
 
-Until the owner decides, discards stay off for both filesystems. To roll back, remove the setting and reopen the mapping. Blocks already trimmed stay visible on the raw device until they are written again.
+Until a backup was restored, discards stay off for both filesystems. To roll back, remove the setting and reopen the mapping. Blocks already trimmed stay visible on the raw device until they are written again.
 
 ## Open decisions
 
 | Question | Recommended | Why |
 |---|---|---|
-| May encrypted personal SSDs pass TRIM to the drive? | Yes, after a guest trial and a trial on an approved spare SSD. | The drive learns which blocks are free. The cost is that someone with the raw disk can see how much is used and where. |
+| May encrypted personal SSDs pass TRIM to the drive? | Answered 2026-12-30: yes, after a backup that was restored. Still recommended first: a guest trial and a trial on an approved spare SSD. | The drive learns which blocks are free. The cost is that someone with the raw disk can see how much is used and where. |

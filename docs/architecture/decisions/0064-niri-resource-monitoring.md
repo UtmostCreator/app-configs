@@ -43,8 +43,9 @@ memory stalls and OOM events. Memory and swap policy remain under
 monitor and its alert rules. This record owns the interactive tools only.
 
 btop, the runbook and its read-only helper
-[resource-report.sh](../../../ops/niri/resource-report.sh) exist. No run on
-physical Niri hardware is recorded.
+[resource-report.sh](../../../ops/niri/resource-report.sh) exist. On
+2026-12-30 the helper ran on the Niri laptop and printed the counters of
+`app.slice`. Use of btop there is not recorded.
 
 | Tool | Decision | Reason |
 | --- | --- | --- |

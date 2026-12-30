@@ -49,6 +49,7 @@ One status per row.
 |---|---|---|---|---|---|
 | Tailscale on W | none on any work host; W uses the employer VPN | none | W | DU | Built; clean-up of existing work hosts by hand |
 | Tailscale, NixOS desktop | system service, `ENABLE_TAILSCALE` defaults to 1 only on a host recorded as linux-desktop (T-0057) | NetBird; ZeroTier; Headscale | P | Pr | Record |
+| Tailscale, linux-niri | system service, on since 2026-12-30 (`nix/hosts/linux-niri/system.nix`). It does not look at the profile, so a laptop set to `work` would get it too, against the decision above | same | P | Pr | Built |
 | Tailscale, macOS | none (the macOS host is W per ADR-0021 P4; a cask would need a T-0042 group) | same | P | Pr | Record |
 | Tailscale, WSL | off (ADR-0004; the WSL host is W per ADR-0021 P4) | same | P | Pr | Record |
 | Tailscale, Windows | `Tailscale.Tailscale` in `home.json` only | same | P | Pr | Manual |

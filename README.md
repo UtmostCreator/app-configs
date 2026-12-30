@@ -95,6 +95,8 @@ Manager in the system itself.
    bash ops/install.sh
    ```
 
+   This is the same command on macOS, Linux and WSL2. Later, inside the checkout, `mise run setup` does the same. A new NixOS laptop is different: it is [installed from a USB stick](docs/platforms/nixos/niri-install-media.md#the-short-route-three-commands), always with Niri, and afterwards needs only `niri-setup`.
+
    It asks before installing tools and again before writing dotfiles and switching. If you decline the second question, tools installed earlier stay in place.
 
 5. On the GNOME-based NixOS system, [review and apply any needed system settings](docs/getting-started/install.md#do-i-need-nixos-rebuild-switch).

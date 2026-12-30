@@ -57,7 +57,7 @@ A login or interrupted setup can be repeated without another reboot. User config
 
 ## Set up your user (dotfiles, tools, editor extensions, Git hooks)
 
-Home Manager owns the Niri KDL and the packages. chezmoi owns the other files under `home/`, such as `~/.claude`. `ops/install.sh` refuses to run on this host, so one command does the user setup. Without it `~/.claude/statusline.sh`, the Claude settings, `~/.gitconfig` and the shell files are missing.
+Home Manager owns the Niri KDL and the packages. chezmoi owns the other files under `home/`, such as `~/.claude`. One command does the user setup. `ops/install.sh` and `mise run setup` start the same one here. Without it `~/.claude/statusline.sh`, the Claude settings, `~/.gitconfig` and the shell files are missing.
 
 Run it in a terminal, from any folder:
 

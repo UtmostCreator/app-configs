@@ -5,7 +5,7 @@
 # extensions and the Git hooks, then reports readiness. The system itself is
 # installed by the installer and updated with: sys-update --apply
 #
-#   niri-setup      (from any folder; in the checkout also: mise run niri:setup)
+#   niri-setup      (from any folder; in the checkout also: mise run setup)
 #
 # Needs: a terminal, chezmoi and mise (first login adds them), this checkout.
 # May change: home/.chezmoidata/personal.yaml (created once, never overwritten),

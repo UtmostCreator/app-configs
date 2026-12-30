@@ -394,10 +394,25 @@ niri_storage_fixture() {
 }
 
 # bats test_tags=niri-trial
-@test "the linux-niri system marker refuses a standalone install even with a desktop override" {
+@test "the linux-niri system marker: no options sets up the user, any option is refused" {
     # Exercise the fixed system path against an isolated copy of the installer.
     sed "s|/etc/app-configs/linux-niri|$BATS_TEST_TMPDIR/installed-niri|g" "$REPO_ROOT/ops/install.sh" >"$FAKE/ops/install.sh"
     touch "$BATS_TEST_TMPDIR/installed-niri"
+    mkdir -p "$FAKE/ops/niri"
+    printf 'echo "user setup, $# options"\n' >"$FAKE/ops/niri/setup.sh"
+    # Not through hinst, which always adds --yes.
+    run env HOME="$HOME_T" PATH="$TPATH" USER="$UNAME" bash "$FAKE/ops/install.sh" </dev/null
+    [ "$status" -eq 0 ]
+    [ "$output" = "user setup, 0 options" ]
+    run env HOME="$HOME_T" PATH="$TPATH" USER="$UNAME" DRY_RUN=1 bash "$FAKE/ops/install.sh" </dev/null
+    [ "$status" -eq 1 ]
+    [[ "$output" != *"user setup"* ]]
+    run env HOME="$HOME_T" PATH="$TPATH" USER="$UNAME" HOST_PROFILE=linux-cli bash "$FAKE/ops/install.sh" </dev/null
+    [ "$status" -eq 1 ]
+    [[ "$output" != *"user setup"* ]]
+    hinst
+    [ "$status" -eq 1 ]
+    [[ "$output" != *"user setup"* ]]
     hinst --dry-run
     [ "$status" -eq 1 ]
     [[ "$output" == *"--host linux-niri"* ]]

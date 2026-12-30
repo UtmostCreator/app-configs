@@ -41,6 +41,7 @@
 #   bash ops/install.sh --host linux-cli  # remember linux-cli (or linux-desktop) for this
 #                                       # machine, skip host prompt (plain Linux only)
 # TODO(niri-trial): pending test and removal, see T-0032.
+#   bash ops/install.sh                 # on the Niri laptop: runs ops/niri/setup.sh
 #   bash ops/install.sh --host linux-niri  # build the pinned NixOS system only
 #   bash ops/install.sh --host linux-niri --dry-run  # preview that build
 # The Niri target takes no --profile or --reconfigure. The build does not
@@ -95,6 +96,7 @@ REPO_ROOT="$(CDPATH='' cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Arguments. sys-install passes "$@" through; before this parser existed,
 # `sys-install --dry-run` silently ran the full install.
+ARG_COUNT=$#
 while (($#)); do
   case "$1" in
     -n | --dry-run) DRY_RUN=1 ;;
@@ -206,8 +208,13 @@ source "$REPO_ROOT/ops/lib/to-disk.sh"
 # TODO(niri-trial): pending test and removal, see T-0032.
 # This marker belongs to the installed NixOS generation. A standalone install
 # writes its own Home Manager profile and would advise changing /etc/nixos.
+# Without options this is still the one command that sets up a computer: the
+# system is installed already, so only the user part is left.
 if [[ -e /etc/app-configs/linux-niri && "$OPT_HOST" != linux-niri ]]; then
-  fail "linux-niri uses integrated Home Manager. Use --host linux-niri to build the system; see docs/platforms/nixos/niri-install.md"
+  if ((ARG_COUNT == 0 && DRY_RUN == 0)) && [[ -z "${HOST_PROFILE:-}" ]]; then
+    exec bash "$REPO_ROOT/ops/niri/setup.sh"
+  fi
+  fail "the Niri laptop is set up without options: bash ops/install.sh. The only other use here builds the system: --host linux-niri; see docs/platforms/nixos/niri-install.md"
 fi
 
 # shellcheck source=ops/lib/hm-switch.sh

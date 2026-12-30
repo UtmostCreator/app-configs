@@ -145,10 +145,9 @@ run = 'python3 -I ops/history-report.py --auto --out "${XDG_STATE_HOME:-$HOME/.l
 description = "Apply chezmoi changes only (no Nix/mise/lefthook side effects)"
 run = "bash ops/apply-dotfiles.sh"
 
-# TODO(niri-trial): pending test and removal, see T-0032.
-[tasks."niri:setup"]
-description = "Set up your user on the Niri laptop: asks for your identity once, then applies dotfiles, mise tools, VS Code extensions and Git hooks"
-run = "bash ops/niri/setup.sh"
+[tasks.setup]
+description = "Set up this computer: finds its system and asks for what it needs (macOS, Linux, WSL2; on the Niri laptop your user only)"
+run = "bash ops/install.sh"
 
 # TODO(niri-trial): pending test and removal, see T-0032.
 [tasks."niri:usb:write"]

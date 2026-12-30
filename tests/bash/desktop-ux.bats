@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
 # bats file_tags=component:desktop
+# TODO(gnome-removal): goes when the owner approves it, see T-0101 (whole file).
 # Desktop behaviour the Linux desktop host relies on:
 #   - Background attention requests (e.g. Telegram messages) do not force
 #     windows into the foreground through the grand-theft-focus extension.

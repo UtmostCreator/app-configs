@@ -1,5 +1,6 @@
 #!/usr/bin/env bats
 # bats file_tags=component:desktop,gnome
+# TODO(gnome-removal): goes when the owner approves it, see T-0101 (whole file).
 # Wiring of the window-action helpers on the Linux desktop (T-0031).
 #
 # Sources: nix/modules/home/gnome-keybindings.nix (custom keybindings)

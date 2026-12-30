@@ -1,3 +1,4 @@
+# TODO(gnome-removal): goes when the owner approves it, see T-0101 (whole file).
 set -u
 
 # Window backend (wb_* functions, see window-backend.sh). The installed script

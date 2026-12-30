@@ -1,3 +1,4 @@
+# TODO(gnome-removal): goes when the owner approves it, see T-0101 (whole file).
 { lib, pkgs, ... }:
 {
   # Show hidden files/folders by default in the Linux file explorer.

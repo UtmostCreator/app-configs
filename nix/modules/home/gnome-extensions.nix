@@ -1,3 +1,4 @@
+# TODO(gnome-removal): goes when the owner approves it, see T-0101 (whole file).
 { lib, pkgs, ... }:
 {
   # Enable the GNOME Shell extensions this config ships.

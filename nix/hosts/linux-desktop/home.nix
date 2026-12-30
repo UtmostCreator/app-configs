@@ -11,6 +11,7 @@
     ../../modules/home/gui.nix
     ../../modules/home/default-apps.nix
     ../../modules/home/qmd-gpu.nix
+    # TODO(gnome-removal): goes when the owner approves it, see T-0101 (three imports).
     ../../modules/home/gnome-files.nix
     ../../modules/home/gnome-extensions.nix
     ../../modules/home/gnome-keybindings.nix
@@ -27,6 +28,7 @@
     ../../modules/home/openclaw.nix
   ];
 
+  # TODO(gnome-removal): goes when the owner approves it, see T-0101 (down to the dconf settings).
   # Render the launcher as a layer surface on GNOME Wayland.
   programs.vicinae.systemd.environment.USE_LAYER_SHELL = "1";
 

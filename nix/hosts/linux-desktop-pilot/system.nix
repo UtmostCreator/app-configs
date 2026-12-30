@@ -1,3 +1,4 @@
+# TODO(gnome-removal): goes when the owner approves it, see T-0101 (whole file).
 # TODO(niri-trial): pending test and removal, see T-0032.
 # nix/hosts/linux-desktop-pilot/system.nix
 #

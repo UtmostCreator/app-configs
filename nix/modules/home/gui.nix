@@ -54,6 +54,7 @@ in
       czkawka # duplicate/similar files; ships the `krokiet` GUI + czkawka_cli
       # The Vicinae launcher is provided by programs.vicinae in
       # nix/modules/home/vicinae.nix (CLI on PATH, autostart, extensions).
+      # TODO(gnome-removal): goes when the owner approves it, see T-0101 (both gnomeExtensions).
       # The GNOME Shell integration extension below stays a package here.
       #
       # Vicinae's GNOME Shell integration. WITHOUT this extension, Vicinae on
@@ -89,6 +90,7 @@ in
       alsa-utils
       wireplumber
       pavucontrol
+      # TODO(gnome-removal): goes when the owner approves it, see T-0101 (from here to vicinae-focus-tracker; Niri has its own in niri-window-actions.nix).
       # `gdbus` (from glib) — used by the vicinae-resize script below to call
       # the Vicinae GNOME extension's window-management D-Bus interface.
       glib
@@ -400,6 +402,7 @@ in
           Slice=app-terminals.slice
         '';
       };
+  # TODO(gnome-removal): goes when the owner approves it, see T-0101 (vicinae-focus-tracker).
   # Keep per-app window toggles stable for multi-window apps. The toggle helper
   # reads the tiny MRU files this service maintains, so Alt+Shift+E returns to
   # the last-used VS Code window instead of the first arbitrary `List()` match.

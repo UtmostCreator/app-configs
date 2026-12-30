@@ -31,6 +31,7 @@ jobs:
       fail-fast: false
       matrix:
         # TODO(niri-trial): pending test and removal, see T-0032.
+        # TODO(gnome-removal): goes when the owner approves it, see T-0101 (linux-desktop).
         target: [linux-desktop, linux-niri, linux-niri-btrfs]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

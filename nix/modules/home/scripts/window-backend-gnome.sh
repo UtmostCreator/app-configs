@@ -1,3 +1,4 @@
+# TODO(gnome-removal): goes when the owner approves it, see T-0101 (whole file).
 # GNOME backend for window-backend.sh (sourced, or inlined by gui.nix).
 #
 # Talks to the Vicinae GNOME extension over D-Bus

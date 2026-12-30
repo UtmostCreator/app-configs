@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0081
   kind: ticket
-  status: proposed
+  status: open
   summary: "Review Nix trust, caches and version pins"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0081: Review Nix trust, caches and version pins
 
-Status: open (`sys-setup` no longer adds the user; removing an old entry on each computer, caches and pins are left)
+Status: open (checked on 2026-12-30, was proposed). Left first: Remove an old entry on the main Linux PC; a review date for the pins. Earlier note: open (`sys-setup` no longer adds the user; removing an old entry on each computer, caches and pins are left)
 
 ## Problem
 

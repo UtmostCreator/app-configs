@@ -43,14 +43,14 @@ The owner sent these as one text. An answer allows its work, under the condition
 | 17 | No `udiskie` yet | First try what is there (check H) | Laptop |
 | 18 | No printer or scanner settings until there is one | | Agreed |
 | 19 | Dux, permanently | Noctalia goes after the checks passed | After the checks |
-| 20 | Yes, switch between windows of one app | With what Niri has; no framework for it | To do |
+| 20 | Yes, switch between windows of one app | With what Niri has; no framework for it | Built 2026-12-30, not installed |
 | 21 | The 14 days count on Niri | GNOME stays until recovery and daily use are checked | Running |
-| 23 | Touch ID for `sudo` on a Mac | The password still works | To do; needs a Mac to prove |
+| 23 | Touch ID for `sudo` on a Mac | The password still works | Written 2026-12-30; needs a Mac to prove |
 | 24 | The setup does not install Homebrew | | Agreed, as it is now |
-| 25 | CI builds the Mac system | Only for changes that matter, on Apple Silicon, without private data | To do |
+| 25 | CI builds the Mac system | Only for changes that matter, on Apple Silicon, without private data | Written 2026-12-30; proven only after a push |
 | 26 | KeePassXC, Telegram and Syncthing only where they are used | | Agreed |
 | 27 | `git pull` only fast-forward | Never reset, stash or solve a conflict by itself | **Built 2026-12-30** |
-| 28 | `sys-readiness` also checks the user setup | Tell required, optional and unfinished apart | To do, [T-0106](../T-0106-niri-user-setup-automation/ticket.md) step 1 |
+| 28 | `sys-readiness` also checks the user setup | Tell required, optional and unfinished apart | Built 2026-12-30, not installed; the text needs a yes, [T-0106](../T-0106-niri-user-setup-automation/ticket.md) step 1 |
 | 29 | Two steps stay | After the first login the desktop and a terminal work already | Agreed |
 | 30 | No wait for the network at start-up | Check that Docker and Tailscale come back after an offline start (check D) | Built; laptop |
 | 31 | A short core list of VS Code extensions, a list per platform, and recommendations per project | | To do |
@@ -159,4 +159,11 @@ The full records were read on 2026-12-30, except ADR-0098, which another session
 
 The older questions are in [T-0078](../T-0078-adr-review/ticket.md).
 
-On 2026-12-30, 36 records have the status `proposed`. The six above are the ones that today's work on Niri depends on. For the other 30, [T-0078](../T-0078-adr-review/ticket.md#every-adr-and-its-next-action) names the next action of each; none of them holds up the setup.
+On 2026-12-30, 36 records have the word `proposed` in their file; the record status page counts 86, because it also counts records that you approved only in part. The six above are the ones that today's work on Niri depends on. For the other 30, [the record status](../../adr-status.md) names the next action of each; none of them holds up the setup.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- Answers 20 (same key switches the windows of one app) and 28 (`sys-readiness` shows the user setup) are built, not installed.
+- Answers 23 (Touch ID) and 25 (CI builds the Mac system) are written, and not proven before a push and a Mac.

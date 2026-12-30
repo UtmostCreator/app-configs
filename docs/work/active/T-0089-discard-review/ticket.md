@@ -133,3 +133,9 @@ Anything from the outside reviews that needs a new service, such as remote build
 **Owner:** decide R6 after you see its list.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- ops/install.sh and ops/lib/hm-switch.sh (two places) name the flake by its plain folder, not with path:. The same form in docs/architecture/tool-ownership.md is corrected, with --hm-attr added.

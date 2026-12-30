@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0085
   kind: ticket
-  status: proposed
+  status: open
   summary: "Test and choose the remaining everyday tools"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0085: Test and choose the remaining everyday tools
 
-Status: proposed, P0 (disk usage and archive tools are measured; the rest has not started)
+Status: open (checked on 2026-12-30, was proposed). Left first: Try Satty and Beekeeper once on the laptop. Earlier note: proposed, P0 (disk usage and archive tools are measured; the rest has not started)
 
 ## Problem
 

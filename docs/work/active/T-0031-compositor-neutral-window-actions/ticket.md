@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0031
   kind: ticket
-  status: blocked
+  status: open
   summary: "Compositor-neutral window actions (refactor)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0031: Compositor-neutral window actions (refactor)
 
-Status: waiting. P0 shortcut parity needs an operator on the Niri hardware.
+Status: open (checked on 2026-12-30, was blocked). Left first: Press every window key on the laptop, with both keyboard layouts. Earlier note: waiting. P0 shortcut parity needs an operator on the Niri hardware.
 
 The interface and GNOME backend landed in `dea74d4` and `25d7ca8`. The Niri host packages the helpers. The graphical guest passed four application keys, Alt+E and Alt+Shift+F resize. Niri tracks focus order itself. Laptop checks and the refinements below remain open.
 
@@ -262,3 +262,9 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | --- | --- | --- | --- | --- |
 | G05 | P0 | Window switching and bilingual shortcuts are proven only in a guest | The same keys pass on the laptop | None |
 | G23 | P0 | Launcher and VS Code projects | The chosen launcher opens and focuses the right project | [ADR-0048](../../../architecture/decisions/0048-niri-launcher-vscode-project-workflows.md) |
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- T-0105 answer 20: the same key switches between the two windows of one app that were used last.

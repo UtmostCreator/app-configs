@@ -181,3 +181,11 @@ The desktop shell, portals, sound and suspend, which [T-0032](../T-0032-niri-tri
 **Owner:** answer batch 3 in [T-0078](../T-0078-adr-review/ticket.md).
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- sudo gets no password during 'sys-update --apply' on Niri: one FAIL line now says whether anything changed and how to repeat. The fault is in nix/hosts/linux-niri/maintenance.sh, not in ops/update-all.sh. All 4 places in the update that read the boot entries are covered. Two similar silent stops are repaired too: the boot entry of the running system is not found, and the rollback choice cannot be written.
+- the slow new case in niri-first-boot.bats is split into two; no assertion was dropped and no exception row was added.
+- A Ghostty tab that was stopped for memory is a warning; every other failed user unit still fails.

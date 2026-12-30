@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0059
   kind: ticket
-  status: open
+  status: blocked
   summary: "OpenCode OTel plugin: verify against a live session, redact at the source (bug)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0059: OpenCode OTel plugin: verify against a live session, redact at the source (bug)
 
-Status: open (verified 2026-11-21 from an external audit; owner to decide keep or remove)
+Status: blocked (checked on 2026-12-30, was open). Left first: Your choice: keep or drop the OpenCode tracing plugin. It can pass on private error text. Earlier note: open (verified 2026-11-21 from an external audit; owner to decide keep or remove)
 Relates to: ADR-0032
 
 Written 2026-11-21 against main 0b09964.

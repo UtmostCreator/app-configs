@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0055
   kind: ticket
-  status: open
+  status: blocked
   summary: "Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0055: Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)
 
-Status: open. Waiting until the freeze ends for the snapshot step. Later checks need Windows.
+Status: blocked (checked on 2026-12-30, was open). Left first: Your choice: what happens to the Windows settings when `bootstrap.ps1` goes. Earlier note: open. Waiting until the freeze ends for the snapshot step. Later checks need Windows.
 
 T1–T3 landed in `86ff52e`, `98d200d` and `ace86dd`. T4 covers `-WindowsSnapshot`.
 Relates to: ADR-0020, ADR-0034, ADR-0035, T-0041, T-0042, T-0047, T-0048, T-0052
@@ -124,3 +124,9 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | U02 | P0 | Windows telemetry settings and work-PC detection are not built | T-0055 T8 passes | [ADR-0035](../../../architecture/decisions/0035-windows-telemetry-reduction.md) |
 | U03 | P0 | The NVIDIA profile is not captured | It is exported from the Windows PC and reviewed | [ADR-0034](../../../architecture/decisions/0034-nvidia-3d-settings-as-code.md) |
 | C09 | P0 | **Done 2026-12-22:** the comments name the specification. The Windows tests were not run. Was: Comments in `ops/windows/` and `tests/windows/` name ADR-0020 and ADR-0035 as the contract, which moved | They name the T-0055 specification | None |
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- The hotkey page also names ADR-0020.

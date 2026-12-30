@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0042
   kind: ticket
-  status: pending_review
+  status: closed
   summary: "Install selection: committed profiles, a local per-host selection, first-run choice (feature)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0042: Install selection: committed profiles, a local per-host selection, first-run choice (feature)
 
-Status: done, pending human (T1-T8 on main; real-Mac checks via T-0046; extension questions Q1-Q11 await owner, Q6 answered by T-0044)
+Status: closed on 2026-12-30: its open Mac checks are in T-0046. Earlier note: done, pending human (T1-T8 on main; real-Mac checks via T-0046; extension questions Q1-Q11 await owner, Q6 answered by T-0044)
 
 **Archive note.** Filed after implementation landed. Real-Mac acceptance remains in T-0046. Extension decisions and the first-run ordering follow-up remain recorded below.
 

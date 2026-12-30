@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0056
   kind: ticket
-  status: pending_review
+  status: closed
   summary: "Remove the DeepSeek harness (DSH) and its remote access, for now (chore)"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0056: Remove the DeepSeek harness (DSH) and its remote access, for now (chore)
 
-Status: done, pending human (removed on main e889726; live leftovers on the desktop: dsh-remote*, its unit, mise conf.d). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026
+Status: closed on 2026-12-30: the left-over files on the main Linux PC are row R6 of T-0089. Earlier note: done, pending human (removed on main e889726; live leftovers on the desktop: dsh-remote*, its unit, mise conf.d). SHAs remapped to main after the 2026-11-18 rewrite; originals in backup-18-11-2026
 
 **Archive note.** Filed after repository removal landed. Desktop leftovers and remote-access cleanup remain unverified. See the checklist below.
 Related: ADR-0029 (`docs/architecture/decisions/0029-networking-and-remote-access.md`, Tailscale personal-only), ADR-0032 (`docs/architecture/decisions/0032-ai-clis-context-tools-and-desktop-apps.md`, AI tools; DSH recorded as removed)

@@ -217,3 +217,9 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 The 2026-12-20 Codex stall predates the queued CI path. Do not apply `aa87b217` unchanged. It removes a soft limit across standalone Linux profiles including NixOS-WSL, while integrated Niri uses different settings. Compare the same queued workload with a direct run. Record elapsed time, parent and child memory events, responsiveness and peak use. Keep the hard limit and swap policy under review if a queued run still stalls. Herdr is a separate unit.
 
 The declaration checks in `tests/bash/terminal-memory-limits.bats` are a possible [T-0099](../T-0099-refactor-order/ticket.md) move to `nix/tests/linux-config.nix`. Both profiles are already evaluated for other cases. Move them only when seeded failures still fail and the change removes duplicate work. Retain runtime queue and rollback tests.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- Heavy jobs started at the same moment no longer hit systemd's start limit; all of them run.

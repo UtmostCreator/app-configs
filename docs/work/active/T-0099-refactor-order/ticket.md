@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0099
   kind: ticket
-  status: open
+  status: blocked
   summary: "How to make this repository smaller: the order of the work, the first piece, and how progress and speed are measured"
   relations:
     related: [T-0029, T-0095, T-0096, T-0097, T-0098, T-0100, T-0101]
@@ -16,7 +16,7 @@ Source: local
 
 # T-0099: In which order do we refactor this repository?
 
-Status: open. The owner, 2026-12-28: "all is approved and we have to meet our ticket goal". Keep one piece active. Until the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line), prioritise the backup and recovery blockers. Broader refactoring waits. That yes covers no push, no activation and no accepted decision record.
+Status: blocked (checked on 2026-12-30, was open). Left first: Waits until the finish line in T-0097 is reached. Earlier note: open. The owner, 2026-12-28: "all is approved and we have to meet our ticket goal". Keep one piece active. Until the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line), prioritise the backup and recovery blockers. Broader refactoring waits. That yes covers no push, no activation and no accepted decision record.
 
 The owner, 2026-12-28: "document into ticket or new or adrs how to refactor a project now". The languages and tools are decided in [ADR-0096](../../../architecture/decisions/0096-operational-command-implementation-language.md), still proposed.
 

@@ -75,3 +75,10 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | U08 | P0 | zsh does not match the main shell yet | Parity passes and the owner ends the trial | [ADR-0017](../../../architecture/decisions/0017-interactive-shell-fish-or-zsh.md) |
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- The zsh half of wsl-open.bats is its own test and skips with the message 'zsh unavailable'. The BATS_ZSH lookup is now shared in tests/lib/zsh.bash and used by shell-os-parity.bats too.
+- ADR-0017 no longer says that zsh and bash lack `wsl-open`.

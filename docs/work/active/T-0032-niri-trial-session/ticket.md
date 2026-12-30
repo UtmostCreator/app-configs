@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0032
   kind: ticket
-  status: blocked
+  status: open
   summary: "Prove the Niri installation and trial session"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0032: Prove the Niri installation and trial session
 
-Status: waiting. P0 kit freeze waits for independent recovery, target choice and T-0066. Older VM evidence remains valid for its tested revision.
+Status: open (checked on 2026-12-30, was blocked). Left first: Laptop checks: restore, rollback, rescue USB, Dux after a restart, screen sharing, sound. Earlier note: waiting. P0 kit freeze waits for independent recovery, target choice and T-0066. Older VM evidence remains valid for its tested revision.
 
 System and session built. VM installation and recovery passed. Physical Niri login was reported. Storage and laptop acceptance remain open.
 
@@ -584,3 +584,9 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | H14 | P0 | Laptop lock, suspend, monitor reconnect, screen sharing, older generation and rescue USB | Each is recorded on the laptop | [ADR-0012](../../../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md), [ADR-0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md), [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | H16 | P0 | Secret storage after a reboot on Niri | A secret is stored and read back | [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md) |
 | C04 | P0 | The committed Niri tests lack the file-chooser and keyring checks. Those results used a test override that was never committed | The checks are committed and pass | None |
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- The new Veila files carry the `TODO(niri-trial)` mark; without it the full test suite failed.

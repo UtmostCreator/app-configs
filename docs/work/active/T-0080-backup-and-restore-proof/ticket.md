@@ -105,3 +105,10 @@ Looked at on 2026-12-26, reading only: no external disk that can hold a backup w
 Review the private inventory for omissions. Make and verify a second copy on a separate drive, then test it with the first copy disconnected. Neither the proposed installer USB nor the Kingston is designated backup storage. Keep the repository password off both backup media and offline recovery material separately accessible.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- S16: a test for an unreadable folder beside the plan. The Kopia code did not change.
+- A destroyed LUKS header was restored from its saved copy in an encrypted guest (guest part of S08).

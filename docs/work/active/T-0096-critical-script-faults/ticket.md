@@ -305,3 +305,16 @@ History stays as it is. Read this instead:
 
 - Every fix was tested with made-up data and stubs. No real install, switch, rollback, NixOS rebuild or uninstall was run.
 - macOS, WSL2 and the Niri virtual machines.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- C18: sys-setup started as root without USER_NAME is refused, in the report and with --apply. A user recorded by an earlier run still counts, and USER_NAME=root given on purpose still works.
+- C11: all seven sys-setup switches accept only 0 or 1, checked in one place (choose). A recorded 'true' is refused until the switch is given again.
+- C40: sys-uninstall unsets the core.hooksPath of a checkout that was moved. The hook path of another checkout that still exists is kept and listed.
+- C41: sys-uninstall ends with exit 1 and 'not finished' when Home Manager is installed but not on PATH. The hooks are still removed.
+- C50: sys-backup reports a search folder, or a folder inside it, that cannot be read. An 'ignore' line silences it.
+- C51: sys-backup counts edited files marked skip-worktree or assume-unchanged as changed. A file that a sparse checkout left out does not count, and the project is not written to.
+- C60: MANIFEST.txt names each managed folder that is a link once, with its target.
+- C61, repaired after the review: the printed restore command uses `cp -a` again and leaves MANIFEST.txt out. A linked folder of the user is no longer replaced: the link stays, cp names it and the command ends with an error. Everything else is restored.

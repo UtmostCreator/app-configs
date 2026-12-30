@@ -214,3 +214,9 @@ macOS, WSL and Windows. Files under `/etc`. Any new package. Moving files from c
 [k1]: https://github.com/khaneliman/khanelinix/blob/main/modules/home/programs/terminal/emulators/ghostty/default.nix
 [k2]: https://github.com/khaneliman/khanelinix/blob/main/modules/home/services/syncthing/default.nix
 [w1]: https://github.com/wimpysworld/nix-config/blob/HEAD/nixos/_mixins/desktop/apps/browsers/default.nix
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- Step 1: sys-readiness also reports the user setup, with done, required and open, optional and open, and not checked kept apart.

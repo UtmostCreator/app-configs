@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0092
   kind: ticket
-  status: open
+  status: closed
   summary: "RestSift must not save its bundles inside a source folder by default"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0092: Keep RestSift bundles out of source folders
 
-Status: open (this repo now refuses such a file; the default in RestSift itself is not changed)
+Status: closed on 2026-12-30: this repository refuses such a file; the default of RestSift belongs to its own repository. Earlier note: open (this repo now refuses such a file; the default in RestSift itself is not changed)
 
 **Archive note.** Filed as historical context. App-configs guards the affected folder. The remaining default and regression test belong to RestSift.
 

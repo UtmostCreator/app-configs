@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0090
   kind: ticket
-  status: in_progress
+  status: open
   summary: "Build sys-backup: back up, check, restore and copy safely"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0090: Build `sys-backup`
 
-Status: in progress, P0 (Linux capture, verification and restore passed on one drive. Independent recovery and monitoring remain open.)
+Status: open (checked on 2026-12-30, was in_progress). Left first: Your choice: keep the interim backup script or build it into `sys-backup`. Earlier note: in progress, P0 (Linux capture, verification and restore passed on one drive. Independent recovery and monitoring remain open.)
 
 ## Problem
 

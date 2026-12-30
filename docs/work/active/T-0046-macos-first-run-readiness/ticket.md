@@ -333,3 +333,13 @@ Moved here on 2026-12-26. Do them on the first day with a real Mac.
 - [ ] `sys-install --dry-run` and `sys-update --selection-diff` run with the old Bash of macOS ([T-0043](../../archive/2026/T-0043-selection-diff/ticket.md), [T-0044](../../archive/2026/T-0044-remember-linux-host/ticket.md)).
 - [ ] The scan at push stops in time and leaves no process behind ([T-0072](../../archive/2026/T-0072-pre-push-coverage/ticket.md)).
 - [ ] Which key is meant, left or right Cmd? The configuration uses the left one, and `keyboard.md` says right ([T-0061](../../archive/2026/T-0061-karabiner-left-cmd-docs/ticket.md)).
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- New workflow .github/workflows/macos.yml builds ./nix#darwinConfigurations.macos.system on macos-latest (Apple Silicon). It runs on a push to main that changes relevant Nix files, or by hand. It activates nothing and uses no secret.
+- mise run sync:apply on a Mac checks sudo before it writes a dotfile.
+- The Mac setup page no longer lists repaired faults as open.
+- The shell guide says that macOS keeps zsh as its login shell.
+- Touch ID for `sudo` is declared for the Mac (T-0105 answer 23). The password still works by design; nobody tried it on a Mac.

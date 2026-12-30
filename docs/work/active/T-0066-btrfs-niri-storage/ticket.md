@@ -216,3 +216,9 @@ first with disposable data. Keep real file names, credentials and
 recovery material out of committed evidence. The command discovery
 work in [T-0020](../../archive/2026/T-0020-mise-tasks/ticket.md#prioritised-command-improvements)
 links to this owner gate.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- ADR-0051 now says that one laptop runs Btrfs.

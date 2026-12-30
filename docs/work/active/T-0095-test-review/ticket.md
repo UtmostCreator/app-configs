@@ -63,3 +63,14 @@ Where such tests came from: [what the commit history says](../../../research/com
 - macOS and WSL2: only with stubs. Bash 3.2 is never run.
 - The Niri virtual machine tests and the Windows PowerShell tests.
 - Tests that need zsh, Ghostty or user namespaces are skipped where those are missing. Whether they run on GitHub was not checked.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- Test for a failing nix build during '--apply' on Niri. It showed a real gap: the command stopped without a FAIL line. That line is added.
+- R7: a Syncthing config.xml that cannot be read or parsed stops the script with exit 1 and names the file. No folder is changed. --folder still works.
+- R8: ai-auth-status says that a login file cannot be read, instead of 'not signed in'. File contents are never shown.
+- R9: reindex-cbm ends with 1 and gives the exit code when fzf fails. Only 130 (closed) and 1 (nothing matched) still end with 0.
+- R10: update-brave.sh gives one line with the reason for every refused release.
+- R12: a commit that only deletes files now runs doctor.sh and validate-config.sh.

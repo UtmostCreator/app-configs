@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0102
   kind: ticket
-  status: open
+  status: pending_review
   summary: "After an installer image is written to a USB stick, show what was written, to which device, its size and when"
   relations:
     related: [T-0032, T-0066, T-0101]
@@ -16,7 +16,7 @@ Source: local
 
 # T-0102: Show what was written after an installer USB is made
 
-Status: open. The script is written; the first real write is not done. The owner asked for this ticket on 2026-12-29.
+Status: pending_review (checked on 2026-12-30, was open). Left first: The first real write of a USB stick. Earlier note: open. The script is written; the first real write is not done. The owner asked for this ticket on 2026-12-29.
 
 ## Problem
 
@@ -57,3 +57,9 @@ Checked: the refusals in `tests/bash/niri-write-usb.bats`, and on a Niri laptop 
 ## Open point (answered: the script moved into this repository)
 
 Where the write script should live. Today each kit has its own copy, so a change to one copy does not reach the next kit. If the script moves into this repository, it becomes code that erases a disk and needs its limits written down first, as the [project rules](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) require.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- The USB writer refuses a disk when a check of its mounts or users fails. Before, a failed check counted as "nothing uses it". A test showed the fault first.

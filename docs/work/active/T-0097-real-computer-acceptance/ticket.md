@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0097
   kind: ticket
-  status: open
+  status: in_progress
   summary: "Install, update, power cut, rollback and clean-up tested in virtual machines, and what they promise"
   relations:
     related: [T-0032, T-0080, T-0090, T-0096, T-0101]
@@ -16,7 +16,7 @@ Source: local
 
 # T-0097: Does it safely set up, update and repair a real computer?
 
-Status: open, P0. Guests covered standalone Home Manager and a NixOS system change. Real recovery, rollback and 14 days of normal use remain open.
+Status: in_progress (checked on 2026-12-30, was open). Left first: Update, restart, rollback, restore and 14 days of normal use on the laptop. Earlier note: open, P0. Guests covered standalone Home Manager and a NixOS system change. Real recovery, rollback and 14 days of normal use remain open.
 
 The Bash tests use stubs. They cannot show what is on the disk after a power cut. `mise run test:guests` runs the real scripts in five virtual machines without a network. A sixth part, `backup`, tests the Kopia commands and is described in [T-0090](../T-0090-sys-backup/ticket.md#tried-with-the-kopia-commands-2026-12-25).
 

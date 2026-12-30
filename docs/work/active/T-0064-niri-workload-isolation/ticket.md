@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0064
   kind: ticket
-  status: blocked
+  status: open
   summary: "Protect the integrated Niri session from runaway developer workloads"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0064: Protect the integrated Niri session from runaway developer workloads
 
-Status: waiting. P1 session checks need the recovered laptop and an owner decision on VS Code. The P2 pressure test is conditional.
+Status: open (checked on 2026-12-30, was blocked). Left first: Find what filled the terminal tab that was stopped on 2026-12-30; a sustained work session. Earlier note: waiting. P1 session checks need the recovered laptop and an owner decision on VS Code. The P2 pressure test is conditional.
 
 Five of seven criteria passed in evaluation and a disposable guest. AC3 still needs Claude or Codex task descendants and a manually opened VS Code terminal. AC6 needs the laptop session. No physical activation was performed.
 
@@ -226,3 +226,9 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | G29 | P0 | Heavy jobs can still slow the session | The laptop session check passes, and the VS Code limit is decided | None |
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- The guest test for Veila now checks where the locker runs.

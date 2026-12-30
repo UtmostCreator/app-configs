@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0079
   kind: ticket
-  status: blocked
+  status: open
   summary: "Stop clean-up from deleting safe rollback versions"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0079: Stop clean-up from deleting safe rollback versions
 
-Status: waiting. P0 desktop timer check needs the owner. Keep real pruning on hold until S01 closes.
+Status: open (checked on 2026-12-30, was blocked). Left first: Confirm the record file, and the old timer on the GNOME computer. Earlier note: waiting. P0 desktop timer check needs the owner. Keep real pruning on hold until S01 closes.
 
 The weekly timers and `sys-cleanup --gc` are fixed in the repository and live on the WSL PC since 2026-12-24. The desktop timer and a guest test remain.
 
@@ -42,7 +42,7 @@ This covers garbage collection without pruning, and a minimum of three versions.
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| S01 | P0 | **Partly done 2026-12-23:** `ops/cleanup.sh --gc` prunes by count and keeps protected, verified, current and booted versions (`generation-retention.bats`). Left: timers that are already installed keep the old limit, and no guest has started a kept version after pruning | Pruning is by count, keeps at least three and skips protected generations; a test proves it; the installed timers are checked on each host; a guest starts a protected version after pruning | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
+| S01 | P0 | **Partly done 2026-12-23:** `ops/cleanup.sh --gc` prunes by count and keeps protected, verified, current and booted versions (`generation-retention.bats`). Left: timers that are already installed keep the old limit. A guest starts a kept version since 2026-12-30 | Pruning is by count, keeps at least three and skips protected generations; a test proves it; the installed timers are checked on each host; a guest starts a protected version after pruning | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
 | G44 | P0 | Nothing on the Niri laptop removes old boot files, so the 1 GiB boot partition can fill up and stop updates. Estimate: about 14 kernel updates. **Partly done 2026-12-22:** `sys-update --apply` stops before building when less than 200 MB is free | Clean-up follows the confirmed rule, and a guest with a nearly full `/boot` still starts the old version. `configurationLimit` alone is not enough: it keeps the newest, not the protected ones | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
 
 ## Order of work
@@ -66,3 +66,9 @@ Deleting any generation now, changing boot entries, and macOS system clean-up, w
 **Agent:** step 6.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- A guest prunes an old NixOS system version, collects garbage, restarts and starts a kept old version (S01, order of work step 6).

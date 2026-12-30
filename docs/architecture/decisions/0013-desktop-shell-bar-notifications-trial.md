@@ -16,7 +16,7 @@ documentation:
   schema_version: 1
   id: ADR-0013
   kind: adr
-  status: accepted
+  status: decided-unverified
   summary: "Dux is the shell on Niri and starts with every session"
   review:
     approval_ref: "#owner-decision-2026-12-30"

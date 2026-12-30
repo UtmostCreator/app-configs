@@ -57,3 +57,9 @@ The gap index of the ADR review ([T-0078](../T-0078-adr-review/ticket.md#gap-ind
 
 - The backup format of the bootstrap (`.tar` to `.vhdx`): [ADR-0007](../../../architecture/decisions/0007-safety-net-restore-points-and-pinned-downloads.md) and T-0040.
 - Links from zsh and bash: T-0036. Ubuntu: T-0040. Clean-up on `linux-desktop`: T-0079.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- B5: a test compares the username rule in bootstrap.ps1 with the one in preflight.sh. The comment in bootstrap.ps1 that said there was no such check is corrected.

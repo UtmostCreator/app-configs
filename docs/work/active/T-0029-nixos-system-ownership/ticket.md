@@ -196,3 +196,12 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | --- | --- | --- | --- | --- |
 | G25 | P0 | Update ownership and how many generations to keep | One tool updates, and rollback is proven | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
 | H20 | P0 | The GNOME desktop has no `smartd` or `fwupd`, although `sys-setup` offers them | They are applied and report, or the owner declines | [ADR-0037](../../../architecture/decisions/0037-system-monitoring-diagnostics-device-software.md) |
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- 'fetch for the tests' no longer waits for the store copy of the repository itself, which the tests do not need. The jq line in ops/ci.sh now reads '.inputs | .. | .path? // empty'.
+- Linux CI: ops/ci.sh has a new first step, 'fetch for the tests'. It puts every flake input, niri and zsh into the Nix store before the Bats tests start. The test box still has no internet.
+- The step also checks that the test box can really see the fetched inputs, niri and zsh.
+- Repaired one more failure that only the present HEAD has: 'every file of the Niri trial has its TODO'.

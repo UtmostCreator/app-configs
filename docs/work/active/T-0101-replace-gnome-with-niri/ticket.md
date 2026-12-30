@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0101
   kind: ticket
-  status: open
+  status: in_progress
   summary: "Back up, install NixOS with Niri, use it, and only then delete the GNOME system and the code that only GNOME needs"
   relations:
     related: [T-0029, T-0032, T-0066, T-0080, T-0081, T-0082, T-0090, T-0097, T-0099]
@@ -16,7 +16,7 @@ Source: local
 
 # T-0101: How do we replace the GNOME system by Niri without losing anything?
 
-Status: open, P0 for recovery and installation safety. The replacement is waiting for independent recovery and the target choice.
+Status: in_progress (checked on 2026-12-30, was open). Left first: Backup proof, a real upgrade and rollback, 14 days; then your yes to remove GNOME. Earlier note: open, P0 for recovery and installation safety. The replacement is waiting for independent recovery and the target choice.
 
 The owner, 2026-12-29: "next plan to backup and install later nixos niri gnome would be deleted".
 

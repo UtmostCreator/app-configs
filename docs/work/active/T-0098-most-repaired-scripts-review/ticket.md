@@ -144,3 +144,13 @@ Found on 2026-12-25: about 160 tests in 9 files passed in a parallel run and fai
 - macOS, WSL2 and real Nix builds: these tests were only read.
 - Many "good" tests were read, not tried.
 - Planted faults were samples: `sys-setup` and `ops/lib/preflight.sh` were not covered fully.
+
+## Built on 2026-12-30
+
+Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+
+- Fault 28: sys-update refuses WSL1 under every profile name. It now calls preflight_wsl_check from ops/lib/preflight.sh; its own copy of the check is removed. Text and exit code 4 are the same as before.
+- Fault 18, the path part: the three printed Git repair commands that did not quote the repository path now do.
+- Fault 22: an update stopped while it commits the pins now names both ways on: sys-update rollback, or the commit command. It also does so in the later phases, while the pins are still exactly what the update wrote.
+- Fault 23: with no room for a temporary file, a WARN line says that the step did not run and why. It is in the shared ui_run, so update and rollback both have it.
+- Fault 12: a note that is only information no longer turns a good update into 'updated with warnings'. No new design was needed: each note already has its kind.

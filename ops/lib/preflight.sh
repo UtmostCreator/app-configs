@@ -136,11 +136,16 @@ preflight_check_login_user() {
 # PREFLIGHT_PROC1_COMM overrides /proc/1/comm for tests.
 preflight_wsl_check() {
   local repo_root="$1" profile="$2" version
-  [[ "$profile" == wsl ]] || return 0
-  version="$(bash "$repo_root/ops/detect-host.sh" --wsl-version)" || version=""
+  # WSL1 is refused under every profile name. An unclear kernel matters only to wsl.
+  if [[ "$profile" == wsl ]]; then
+    version="$(bash "$repo_root/ops/detect-host.sh" --wsl-version)" || version=""
+  else
+    version="$(bash "$repo_root/ops/detect-host.sh" --wsl-version 2>/dev/null)" || version=""
+  fi
   if [[ "$version" == 1 ]]; then
     fail "WSL1 is not supported (no systemd, no real Linux kernel for Nix). Convert from PowerShell: wsl --set-version <distro> 2   (list distros: wsl --list --verbose)"
   fi
+  [[ "$profile" == wsl ]] || return 0
   HOST_PROFILE=wsl bash "$repo_root/ops/detect-host.sh" --hm-attr >/dev/null \
     || fail "this host cannot use the wsl profile (see above); nothing was installed"
   [[ "$version" != none ]] || return 0

@@ -53,8 +53,8 @@ Every test that needs work, with its repair: [the list](evidence/tests.md).
 | 13 | `sys-setup` | It writes through a link named `configuration.nix.tmp`: the file behind it is overwritten | Run | Repaired |
 | 14 | `sys-setup` | An upgrade from a module older than `7f40a910` turns Docker, Tailscale and the desktop module on again without naming the change | Run | Repaired: they stay off, and it says how to turn them on |
 | 15 | `sys-setup` | A typing error in `--replace=` is accepted | Run | Repaired |
-| 16 | `sys-install` | `--reconfigure` is ignored next to `--profile`; two different `--profile` values are accepted; `curl` is not checked before the Nix step | Run; `curl` only read | `curl` repaired; the rest open |
-| 17 | `sys-readiness` | Only the time zone Europe/London counts as right; a trusted user whose name only begins with yours counts as you | Run | Open |
+| 16 | `sys-install` | `--reconfigure` is ignored next to `--profile`; two different `--profile` values are accepted; `curl` is not checked before the Nix step | Run; `curl` only read | Repaired: `curl` before, both `--profile` cases on 2026-12-30 (refused with exit 2) |
+| 17 | `sys-readiness` | Only the time zone Europe/London counts as right; a trusted user whose name only begins with yours counts as you | Run | The trusted user is repaired (seen in the code on 2026-12-30: whole names are compared). The time zone is open: the repair changes a message, so the owner sees it first |
 | 18 | `sys-update` | Without `flock`, an updater that cannot restart leaves its lock behind; the printed repair commands do not quote paths | Run | Open |
 | 19 | `sys-install` | A dry run without Nix asks other questions than the real run, also about the groups `macInput` and `dualPane` on Linux | Run | Open |
 | 20 | `openclaw-telegram.md`, `ora4-audio.md` | They switch without a backup name | Code | Repaired |
@@ -65,13 +65,13 @@ Every test that needs work, with its repair: [the list](evidence/tests.md).
 | 25 | `sys-setup` | An own `app-configs-extra.nix` is still read for the user, the zone and trust | Run | Repaired: only a file of ours is read |
 | 26 | `sys-setup` | An empty `app-configs-docker.nix`, as a power cut can leave it, counts as yours, so the next run stops until you name it | Run | Repaired: files are written whole; an empty one is replaced |
 | 27 | `sys-setup` | Our own `docker.nix` with a line of yours added is replaced without a warning; a copy is kept | Run | Repaired: it stops until you name the file |
-| 28 | `sys-install` | WSL1 is not refused when `HOST_PROFILE` names another profile | Run | Open |
+| 28 | `sys-install` | WSL1 is not refused when `HOST_PROFILE` names another profile | Run | Repaired on 2026-12-30: refused under every profile name. `sys-update` has the same fault (`ops/update-all.sh`, the WSL1 check runs only for `wsl`): open, read and not run, and another session is editing that file |
 
 One more fault, found while repairing these: `--yes`, or a `y` at the question, let `sys-install` replace a file you had edited, and Home Manager moved files away without asking. Now each file must be named with `--replace=PATH` ([ADR-0074](../../../architecture/decisions/0074-command-names-and-safe-defaults.md#owner-decisions)).
 
 ### The 13 faults that were left, by what they do to you
 
-Ranked on 2026-12-25. The first five are repaired; the others are open, in the order to repair them.
+Ranked on 2026-12-25. The first five are repaired, and on 2026-12-30 ranks 1 and 3; the others are open, in the order to repair them.
 
 | Rank | # | What it does to you | Loses data? | Mends itself? |
 | --- | --- | --- | --- | --- |
@@ -80,9 +80,9 @@ Ranked on 2026-12-25. The first five are repaired; the others are open, in the o
 | Repaired | 14 | Docker or Tailscale that you turned off runs again: a safety change without a word | No | No |
 | Repaired | 25 | A file of yours decides who Nix trusts, though it was never meant to | No | No |
 | Repaired | 26 | The next run stops at an empty file that you never made | No | No |
-| 1 | 16 | Two different `--profile` values: one of them is installed without a word. Another set of programs, and it can be changed back | No | No |
+| Repaired | 16 | Two different `--profile` values: one of them is installed without a word. Another set of programs, and it can be changed back | No | No |
 | 2 | 18 | On a computer without `flock` (macOS), a lock can stay behind and the next update may refuse until a restart. A printed repair command is wrong when the path has a space | No | No |
-| 3 | 28 | On WSL1 with `HOST_PROFILE` set, the install starts and fails later, with a less clear message | No | No |
+| Repaired | 28 | On WSL1 with `HOST_PROFILE` set, the install starts and fails later, with a less clear message | No | No |
 | 4 | 17 | Outside the time zone Europe/London, `sys-readiness` always asks for a rebuild. The report on trust can be about another user | No | No |
 | 5 | 22 | After a stop at one moment the message lacks the next step | No | Yes, with the next update |
 | 6 | 23 | The message blames the wrong step when the disk is full. It still stops | No | Yes, with room on the disk |
@@ -133,6 +133,10 @@ Left as they are:
 ## Tests that failed only one at a time
 
 Found on 2026-12-25: about 160 tests in 9 files passed in a parallel run and failed with `RUN_BATS_JOBS=1`, and when `ops/run-bats.sh` timed them again alone. Cause: they link the first `rm` on `PATH` into a folder of their own. When that `rm` is a safety check in front of the real one, it finds no real `rm` there. GNU parallel puts the real one first, so parallel runs hid it. `tests/lib/own-rm.bash` now keeps the original `PATH` for `rm`. The scripts under test were not at fault. `ops/check-bats-timings.py` now prints why a test failed alone.
+
+## The install tests on the Niri laptop, 2026-12-30
+
+137 of the 158 tests in `install-preflight.bats` and `install-selection.bats` failed there, and so did 17 in `install-host.bats`. `ops/install.sh` found the real `/etc/app-configs/linux-niri` and refused before each test began. The test box now covers that folder, as it did `/etc/nix` (`tests/lib/isolation.sh`). After that one change all 158 passed.
 
 ## Not checked
 

@@ -52,12 +52,30 @@ setup() {
     printf 'Linux version 4.4.0-19041-Microsoft (Microsoft@Microsoft.com) (gcc version 5.4.0) #1237-Microsoft\n' \
         >"$BATS_TEST_TMPDIR/version"
     expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
-    run env USER="$expected" DRY_RUN=1 HOST_PROFILE=wsl \
-        DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" bash "$REPO_ROOT/ops/install.sh"
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"WSL1"* ]]
-    [[ "$output" == *"wsl --set-version"* ]]
-    [[ "$output" != *"── Nix ──"* ]]
+    # Another profile name does not make WSL1 a computer that works.
+    for profile in wsl linux-cli linux-desktop; do
+        run env USER="$expected" DRY_RUN=1 HOST_PROFILE="$profile" \
+            DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" bash "$REPO_ROOT/ops/install.sh"
+        [ "$status" -eq 1 ] || { echo "$profile: $status $output"; return 1; }
+        [[ "$output" == *"WSL1"* ]] || { echo "$profile: $output"; return 1; }
+        [[ "$output" == *"wsl --set-version"* ]] || return 1
+        [[ "$output" != *"── Nix ──"* ]] || return 1
+    done
+}
+
+@test "a kernel that may or may not be WSL stops only the wsl profile" {
+    printf 'Linux version 5.10.0-Microsoft (root@host) #1 SMP\n' >"$BATS_TEST_TMPDIR/version"
+    expected="$(sed -nE 's/^[[:space:]]*username = "([^"]+)";.*/\1/p' "$REPO_ROOT/nix/vars/default.nix")"
+    try() {
+        run env USER="$expected" DRY_RUN=1 HOST_PROFILE="$1" DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-NIXOS" \
+            DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release" DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" \
+            DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/no-osrelease" bash "$REPO_ROOT/ops/install.sh"
+    }
+    try linux-cli
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    try wsl
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"ambiguous kernel release"* ]]
 }
 
 nixos_wsl() { : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"; }

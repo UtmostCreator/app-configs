@@ -1088,6 +1088,19 @@ record_sourcers() {
     no_sel_file
 }
 
+@test "two different --profile values, or --profile with --reconfigure, are refused before anything happens" {
+    for args in "--profile work --profile personal" "--profile=work --profile=personal" "--profile work --reconfigure" "--reconfigure --profile=work"; do
+        # shellcheck disable=SC2086  # each word is one argument
+        inst $args
+        [ "$status" -eq 2 ] || { echo "$args: $status $output"; return 1; }
+        [ ! -s "$STUB_LOG" ] || { echo "$args: something ran"; return 1; }
+    done
+    no_sel_file
+    # The same value twice says one thing.
+    inst --profile work --profile=work --dry-run
+    [ "$status" -eq 0 ]
+}
+
 @test "N4: on a first install the selection comparison lists no removals of what was never installed" {
     inst --profile work --dry-run
     [ "$status" -eq 0 ]

@@ -98,6 +98,14 @@ REPO_ROOT="$(CDPATH='' cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Arguments. sys-install passes "$@" through; before this parser existed,
 # `sys-install --dry-run` silently ran the full install.
 ARG_COUNT=$#
+set_profile() {
+  if ((OPT_PROFILE_SET)) && [[ "$OPT_PROFILE" != "$1" ]]; then
+    printf '[install:error] conflicting --profile values: %s and %s\n' "$OPT_PROFILE" "$1" >&2
+    exit 2
+  fi
+  OPT_PROFILE="$1"
+  OPT_PROFILE_SET=1
+}
 while (($#)); do
   case "$1" in
     -n | --dry-run) DRY_RUN=1 ;;
@@ -112,11 +120,10 @@ while (($#)); do
         printf '[install:error] --profile needs a profile name (try --help)\n' >&2
         exit 2
       fi
-      OPT_PROFILE="$2"
-      OPT_PROFILE_SET=1
+      set_profile "$2"
       shift
       ;;
-    --profile=*) OPT_PROFILE="${1#--profile=}"; OPT_PROFILE_SET=1 ;;
+    --profile=*) set_profile "${1#--profile=}" ;;
     --reconfigure) OPT_RECONFIGURE=1 ;;
     --host | --host=*)
       if [[ "$1" == --host ]]; then
@@ -151,6 +158,10 @@ done
 # An empty value is a mistake (an unset shell variable), not "no flag".
 if ((OPT_PROFILE_SET)) && [[ -z "$OPT_PROFILE" ]]; then
   printf '[install:error] --profile needs a profile name, got an empty value (try --help)\n' >&2
+  exit 2
+fi
+if ((OPT_PROFILE_SET && OPT_RECONFIGURE)); then
+  printf '[install:error] conflicting options: --profile sets the profile, --reconfigure asks for it\n' >&2
   exit 2
 fi
 

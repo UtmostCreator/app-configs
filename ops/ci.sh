@@ -87,6 +87,30 @@ stop_nix_steps() {
   [[ -z "$logs" ]] || rm -rf "$logs"
 }
 
+# The test box has no internet, so all that its Nix needs must be in the store
+# before the tests start: every flake input, and the two packages that tests run.
+fetch_for_tests() {
+  local json paths
+  json="$(nix flake archive "${lock_flags[@]}" --json ./nix)" || return 1
+  [[ "$(uname -s)" == Linux ]] || return 0
+  paths="$(jq -r '.inputs | .. | .path? // empty' <<<"$json")" || return 1
+  paths+=$'\n'"$(nix build "${lock_flags[@]}" --no-link --print-out-paths \
+    ./nix#nixosConfigurations.linux-niri.config.programs.niri.package \
+    ./nix#homeConfigurations.wsl-nixos.pkgs.zsh)" || return 1
+  # The box reads the store database without its write-ahead log, so it misses new
+  # paths until a Nix command closes the database and SQLite empties the log.
+  for _ in {1..20}; do
+    # shellcheck disable=SC2086 # one argument per path
+    if nix path-info --extra-experimental-features read-only-local-store \
+      --store 'local?read-only=true' $paths >/dev/null 2>&1; then return 0; fi
+    # shellcheck disable=SC2086
+    nix path-info $paths >/dev/null || return 1
+    sleep 0.5
+  done
+  echo 'the test box cannot see the fetched paths in the Nix store'
+  return 1
+}
+
 build_homes() {
   local h ok=0 build=""
   trap 'kill "$build" 2>/dev/null; exit 143' TERM
@@ -130,6 +154,7 @@ else
   trap stop_nix_steps EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
+  step "fetch for the tests" fetch_for_tests
   logs="$(mktemp -d "${TMPDIR:-/tmp}/ci.XXXXXX")" || exit 1
   nix_steps &
   nix_pid=$!

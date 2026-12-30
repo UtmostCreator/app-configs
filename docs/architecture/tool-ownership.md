@@ -85,7 +85,7 @@ Known exceptions to the rule, all follow-ups:
 | **Homebrew** (via nix-darwin) | macOS GUI apps, fonts, and CLIs with no usable darwin nixpkgs build or that need macOS integration. | Cross-platform CLIs that nixpkgs builds on darwin. |
 | **NixOS system layer** (`ops/system-setup.sh`, `nix/modules/nixos`) | System services, users, system packages, daemon settings. | User dotfiles, user packages. |
 | **Lefthook** | Git hooks. | Anything outside the git lifecycle. |
-| **GitHub Actions** (`.github/workflows/ci.yml`) | Running `ops/ci-local.sh` on pushes to `main` and pull requests. | Building or activating hosts (sys-update does that). |
+| **GitHub Actions** (`.github/workflows/ci.yml`) | Running `ops/ci-local.sh` on pushes to `main` and pull requests. `macos.yml` beside it builds the Mac system when its Nix files change. | Activating hosts (sys-update does that). |
 | **install.sh** | Initial setup (see Lifecycle). | Day-to-day updates. |
 
 ## Home Manager allowlist

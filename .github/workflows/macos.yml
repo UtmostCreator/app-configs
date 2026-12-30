@@ -1,0 +1,37 @@
+# Builds the Mac system on Apple Silicon, only when a file it can depend on
+# changed. It activates nothing and uses no secret. Homebrew apps, activation and
+# permissions still need a real Mac (T-0046).
+name: macos
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/macos.yml
+      - nix/**
+      - "!nix/hosts/linux-*/**"
+      - "!nix/hosts/wsl-nixos/**"
+      - "!nix/modules/nixos/**"
+      - "!nix/tests/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - run: nix build --no-update-lock-file --no-write-lock-file --no-link ./nix#darwinConfigurations.macos.system

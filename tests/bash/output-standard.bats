@@ -64,11 +64,14 @@ echo "$1 never saw $2 running"; exit 1
 SH
     printf 'echo "ran run-bats"; bash "%s/meet.sh" bats nix\n' "$BATS_TEST_TMPDIR" >"$fake/ops/run-bats.sh"
     printf '#!/usr/bin/env bash\necho "nix $*"\nmkdir "$MET/busy" 2>/dev/null || touch "$MET/overlap"\n[[ "$*" != "flake check"* ]] || bash "%s/meet.sh" nix bats || exit 1\nsleep 0.05; rmdir "$MET/busy"\n' "$BATS_TEST_TMPDIR" >"$STUBS/nix"
+    # Only this call has an answer that ci.sh reads.
+    sed -i '1a [[ "$*" != *--json* ]] || { echo "nix $*" >\&2; echo "{}"; exit 0; }' "$STUBS/nix"
     printf '#!/bin/sh\ncase "${1:-}" in -m) echo x86_64 ;; *) echo Linux ;; esac\n' >"$STUBS/uname"
     chmod +x "$STUBS"/*
     run env -u CI_BUILD_PROFILES PATH="$STUBS:$PATH" bash "$fake/ops/ci.sh"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    [ "$(grep '^== ' <<<"$output")" = "== validate-config ==
+    [ "$(grep '^== ' <<<"$output")" = "== fetch for the tests ==
+== validate-config ==
 == lint:shell ==
 == lint:python ==
 == format:python ==
@@ -81,10 +84,29 @@ SH
 == summary ==" ]
     # One evaluation needs up to 10 GB, so no two Nix steps may overlap.
     [ ! -e "$MET/overlap" ]
+    # The test box has no internet: the flake inputs must be there before the tests.
+    [[ "$output" == *$'\n'"nix flake archive "*"ran run-bats"* ]]
     # the output of a step stays under its own heading
     [[ "$output" == *"== nix flake check =="$'\n'"nix flake check --no-update-lock-file --no-write-lock-file ./nix"$'\n'* ]]
     [ "$(grep -c '^nix build .*activationPackage$' <<<"$output")" -eq 2 ]
     [ "$(grep -c '^nix build .*#nixosConfigurations\.wsl-nixos\.config\.system\.build\.toplevel$' <<<"$output")" -eq 1 ]
+}
+
+@test "ci.sh fails when the test box cannot see a fetched path" {
+    ci_fixture
+    printf '#!/bin/sh\ncase "$*" in *--json*) echo "{}" ;; *read-only=true*) exit 1 ;; esac\n' >"$STUBS/nix"
+    printf '#!/bin/sh\nexit 0\n' >"$STUBS/sleep"
+    printf '#!/bin/sh\necho Linux\n' >"$STUBS/uname"
+    chmod +x "$STUBS"/*
+    run env CI_BUILD_PROFILES= PATH="$STUBS:$PATH" timeout 20 bash "$fake/ops/ci.sh"
+    [ "$status" -eq 1 ]
+    grep -qx 'FAIL  fetch for the tests (details above)' <<<"$output"
+    [[ "${lines[-1]}" == "RESULT  1 step failed" ]]
+    # The tests need the inputs, not the store copy of the repository itself.
+    printf '#!/bin/sh\ncase "$*" in *--json*) echo %s ;; *read-only=true*/repo*) exit 1 ;; *read-only=true*/input*/nested*) ;; *read-only=true*) exit 1 ;; esac\n' \
+        "'{\"path\":\"/repo\",\"inputs\":{\"a\":{\"path\":\"/input\",\"inputs\":{\"b\":{\"path\":\"/nested\",\"inputs\":{}}}}}}'" >"$STUBS/nix"
+    run env CI_BUILD_PROFILES= PATH="$STUBS:$PATH" timeout 20 bash "$fake/ops/ci.sh"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
 }
 
 @test "ci.sh fails when one Nix step fails, and still runs the others" {
@@ -106,7 +128,7 @@ SH
 @test "ci.sh stopped halfway ends the Nix step it started" {
     ci_fixture
     export PIDS="$BATS_TEST_TMPDIR/pids"
-    printf '#!/usr/bin/env bash\necho $$ >>"$PIDS"\nexec sleep 30\n' >"$STUBS/nix"
+    printf '#!/usr/bin/env bash\n[[ "$*" == "flake check"* ]] || exit 0\necho $$ >>"$PIDS"\nexec sleep 30\n' >"$STUBS/nix"
     printf '#!/bin/sh\necho Linux\n' >"$STUBS/uname"
     # The tests stop the check once a Nix step runs.
     cat >"$fake/ops/run-bats.sh" <<'SH'

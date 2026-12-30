@@ -115,5 +115,5 @@ render() {
     while IFS= read -r file; do
         [ ! -L "$file" ] || continue
         head -4 "$file" | grep -q 'TODO(niri-trial): ' || { echo "add a line \"TODO(niri-trial): pending test and removal, see T-0032.\" at the top: $file"; return 1; }
-    done < <(git ls-files | grep -iE 'niri|linux-desktop-pilot|nixos-pilot|pilot-vm' | grep -vE '^docs/|\.json$')
+    done < <(git ls-files | grep -iE 'niri|linux-desktop-pilot|nixos-pilot|pilot-vm' | grep -vE '^docs/|\.(json|webp)$')
 }

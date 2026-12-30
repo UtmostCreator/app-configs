@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         GitHub: Switchable Date Formats
 // @namespace    https://tampermonkey.net/
-// @version      2026-06-05.3
+// @version      2026-12-30.1
 // @description  Replaces GitHub's relative dates with a date format of your choice. A floating overlay toggles the feature on/off and an expandable panel lets you pick from several formats (persisted). Clicking a reformatted date toggles it between GitHub's standard rendering and your chosen format.
 // @author       UtmostCreator
 // @match        https://github.com/*
@@ -502,8 +502,16 @@
     return false;
   }
 
+  // Ctrl, Cmd, Shift, Alt and the other mouse buttons belong to the browser:
+  // they open the timestamp's permalink in a new tab, window or menu.
+  function isPlainClick(event) {
+    return event.button === 0 &&
+      !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+  }
+
   function onDocumentClickCapture(event) {
     if (!isEnabled()) return;
+    if (!isPlainClick(event)) return;
     if (!isOurClickTarget(event.target)) return;
 
     // It's a date we manage: suppress navigation and toggle all dates.
@@ -517,8 +525,9 @@
 
   function onDocumentSwallowCapture(event) {
     if (!isEnabled()) return;
+    if (!isPlainClick(event)) return;
     if (!isOurClickTarget(event.target)) return;
-    // Block mousedown/auxclick navigation on managed dates.
+    // Block navigation that starts at mousedown on managed dates.
     event.preventDefault();
     event.stopPropagation();
     if (typeof event.stopImmediatePropagation === 'function') {
@@ -532,7 +541,6 @@
     clickListenerInstalled = true;
     document.addEventListener('click', onDocumentClickCapture, true);
     document.addEventListener('mousedown', onDocumentSwallowCapture, true);
-    document.addEventListener('auxclick', onDocumentSwallowCapture, true);
   }
 
   // Global flag: are we currently showing GitHub's standard dates instead of

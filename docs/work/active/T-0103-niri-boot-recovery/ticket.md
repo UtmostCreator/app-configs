@@ -61,7 +61,7 @@ The owner asked on 2026-12-30 for a warning or error notification after a failed
 
 - **What to show:** after login, when the running system is not the one that was staged, one notification and one line in `sys-readiness`: which generation failed, which one runs, and `sys-update-log`.
 - **How to know:** systemd-boot marks a failed entry as bad when its tries are used up, and `sys-readiness` already compares the started and the installed system. Use those; write no state of our own.
-- **Needs:** part 1, and one notification owner. Today notifications come only from the Dux trial, so the line in `sys-readiness` comes first.
+- **Needs:** part 1, and one notification owner. Since 2026-12-30 Dux owns notifications and starts at login, but the line in `sys-readiness` comes first.
 
 ## Done when
 

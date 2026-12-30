@@ -50,7 +50,7 @@ Status: open. Collected on 2026-12-30, because the owner wants to answer them to
 | 16 | Which jobs do you have: Signal, Thunderbird, Spotify, KDE Connect, `git-lfs`, Ollama, `cloudflared`? | None without a job | [ideas page](../../../research/ideas-from-public-configs.md) |
 | 17 | Are USB disks used every week? | Then try `udiskie` | [ADR-0098](../../../architecture/decisions/0098-tools-taken-from-other-public-setups.md) |
 | 18 | Which printer and scanner, connected how? | – | [ADR-0100](../../../architecture/decisions/0100-printing-and-scanning.md) |
-| 19 | Dux first and Noctalia second: still right? | Yes. Dux fits the lock and idle programs you have | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
+| 19 | Dux first and Noctalia second: still right? | **Answered 2026-12-30:** Dux, permanently | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
 | 20 | Does the same key switch between two windows of one app? | Yes | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
 | 21 | Do the 14 days of normal use count on Niri? | Yes | T-0101 |
 

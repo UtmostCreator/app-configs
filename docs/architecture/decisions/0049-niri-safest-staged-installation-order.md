@@ -73,7 +73,7 @@ These come from the first version of this record (2026-11-22, a proposal):
 
 ## Shell trial and daily workflows
 
-[ADR-0013](0013-desktop-shell-bar-notifications-trial.md) owns the shell trial: Dux first, Noctalia second. Whether to stop at the first one that passes is an open question there. A shell must pass the required workflows, reproduce its configuration with pinned assets, respect service ownership and recover after a crash. The shell owns the bar, tray, notifications and OSD. Keep Vicinae as launcher and clipboard-history provider during the trial. Keep lock/idle and polkit independent of the shell.
+[ADR-0013](0013-desktop-shell-bar-notifications-trial.md) chose Dux on 2026-12-30. A shell must pass the required workflows, reproduce its configuration with pinned assets, respect service ownership and recover after a crash. The shell owns the bar, tray, notifications and OSD. Keep Vicinae as launcher and clipboard-history provider. Keep lock/idle and polkit independent of the shell.
 
 Record an incorrect and a successful unlock, suspend and resume, and a monitor reconnect while locked. Share a window and a monitor in the real browser/call app, open and save via the GTK chooser, and retrieve a dummy credential after cold login. Stop the shell and check that windows, locking and authentication still work. With multiple Code projects open, select and focus the requested one. Try sensitive-window capture exclusion using dummy content before introducing the vault. Optional greeters and replacement portal or credential providers follow this trial. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) · [ADR-0048](0048-niri-launcher-vscode-project-workflows.md)
 

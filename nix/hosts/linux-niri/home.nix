@@ -52,6 +52,7 @@ in
     ../../modules/home/herdr-trial.nix
     # Window helpers with the Niri backend (T-0031); config.kdl binds the keys.
     ../../modules/home/niri-window-actions.nix
+    ./dux.nix
   ];
   home.stateVersion = "26.11";
   home.sessionVariables = {
@@ -116,7 +117,12 @@ in
       php84.packages.composer
       nodejs_22
       pnpm
-      python3
+      # As in modules/home/dev.nix: the commit hook runs pytest and lizard, and
+      # its type check must find both in the Python on PATH.
+      (python3.withPackages (ps: [
+        ps.lizard
+        ps.pytest
+      ]))
       uv
       gh
       keychain

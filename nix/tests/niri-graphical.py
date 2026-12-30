@@ -48,7 +48,7 @@ def run_graphical(machine, user, password, scripts):
     machine.send_chars(f"{password}\n")
     uid = machine.succeed(f"id -u {user}").strip()
     manager = f"--user -M {user}@.host"
-    session_units = ("niri", "swayidle", "polkit-soteria", "vicinae")
+    session_units = ("niri", "swayidle", "polkit-soteria", "vicinae", "dms")
     for unit in session_units:
         machine.wait_until_succeeds(f"systemctl {manager} is-active {unit}.service")
     machine.wait_until_succeeds(f"test -S /run/user/{uid}/niri.*.sock")
@@ -240,12 +240,17 @@ def run_graphical(machine, user, password, scripts):
         wait_for("the tiled window at 75% width", lambda: 0.70 * wide <= size()[0] <= 0.75 * wide)
         wait_for("the tiled window at full working height", lambda: 0.90 * high <= size()[1] <= high)
         measured["resize_tiled"] = size()
+        # The Dux bar takes its height off the top. What is left is the tiled
+        # height plus niri's default gap of 16 above and below.
+        working = size()[1] + 32
+        bar = high - working
+        assert 20 <= bar <= 80, f"the bar takes {bar} of {high} pixels"
         # After maximize-column the key still takes effect.
         action("maximize-column")
         wait_for("the maximized column", lambda: size()[0] > 0.90 * wide)
         machine.send_key("alt-shift-f")
         wait_for("75% width after maximize-column", lambda: 0.70 * wide <= size()[0] <= 0.75 * wide)
-        # Floating: exactly the share of the output, centred on both axes.
+        # Floating: exactly the share of the space below the bar, centred in it.
         action(f"toggle-window-floating --id {first['id']}")
         action(f"set-window-width --id {first['id']} 40%")
         wait_for("the floating window to shrink", lambda: size()[0] < 0.45 * wide)
@@ -253,12 +258,12 @@ def run_graphical(machine, user, password, scripts):
         machine.send_key("alt-shift-f")
         wait_for(
             "the floating window at 75% x 100%",
-            lambda: abs(size()[0] - 0.75 * wide) <= 1 and abs(size()[1] - high) <= 1,
+            lambda: abs(size()[0] - 0.75 * wide) <= 1 and abs(size()[1] - working) <= 1,
         )
         wait_for(
             "the floating window to be centred",
             lambda: abs(layout()["tile_pos_in_workspace_view"][0] - (wide - size()[0]) / 2) <= 1
-            and abs(layout()["tile_pos_in_workspace_view"][1] - (high - size()[1]) / 2) <= 1,
+            and abs(layout()["tile_pos_in_workspace_view"][1] - bar - (working - size()[1]) / 2) <= 1,
         )
         measured["resize_floating"] = size() + layout()["tile_pos_in_workspace_view"]
         action(f"toggle-window-floating --id {first['id']}")

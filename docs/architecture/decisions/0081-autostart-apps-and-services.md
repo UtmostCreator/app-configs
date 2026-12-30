@@ -76,7 +76,7 @@ Ask in this order and stop at the first clear answer.
 | GNOME Keyring; desktop portals | PAM and D-Bus | Login; When needed | Apps need stored secrets ([ADR-0080](0080-linux-secret-service.md)) |
 | PipeWire and WirePlumber | Socket | When needed | The socket already does this |
 | SSH agents: GCR and `keychain` | GCR socket; `keychain` from the first shell. `home/dot_config/app-configs/ssh-agent.sh` | When needed, one agent | Two agents make it unclear which holds a key |
-| Dux trial | By hand. `dux-trial.nix` | By hand | No shell is chosen ([ADR-0013](0013-desktop-shell-bar-notifications-trial.md)) |
+| Dux | Login on N. `nix/hosts/linux-niri/dux.nix` | Login | It is the bar, dock and notifications ([ADR-0013](0013-desktop-shell-bar-notifications-trial.md)) |
 | GNOME Shell extensions: Vicinae, AppIndicator | Login on D. `nix/modules/home/gnome-extensions.nix` | Login, GNOME only | Vicinae needs its extension for windows and the clipboard; the other shows tray icons |
 | GNOME extras: file index, calendar reminders, disk alerts, IBus, Orca, settings services | Login on D, by GNOME | Leave to GNOME | They leave with GNOME ([ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md)) |
 

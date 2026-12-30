@@ -98,13 +98,13 @@ Read on the running Btrfs system with the `nvidia-open` variant. Nothing was cha
 
 ## Left to do, 2026-12-30
 
-Everything declared today is committed. Nothing in this list is done.
+Seen on the laptop on 2026-12-30 after the restart into generation 2: row 1 (`sys-readiness` passes; the three commands exist), row 3 (`hello-world` ran, the limit is 60% of memory) and part of row 5 (`fwupdmgr get-devices` answers, `smartd` is active). Tailscale is installed and logged out. The other rows are open.
 
 | # | What | Who | It worked when |
 | --- | --- | --- | --- |
 | 1 | Restart once after the update below | Owner | After the restart `sys-readiness` passes, and `docker`, `tailscale` and `fwupdmgr` exist |
 | 1b | Install what was built after generation 2, with the new `sys-update` itself: the block "[Update with the new command](../../../platforms/nixos/niri-first-boot-handoff.md#update-with-the-new-command)" | Owner | The last lines say `PASS  Staged generation 3` and that generation 2 starts again by itself |
-| 1c | Restart, then run `niri-setup` once | Owner | `sys-readiness` passes, and `mpv`, `mtr` and `niri-setup` exist |
+| 1c | Restart, then run `niri-setup` once | Owner | The Dux bar appears without a command, applications have icons, `sys-readiness` passes, and `mpv`, `mtr` and `niri-setup` exist |
 | 2 | Sleep and wake-up with the `nvidia-open` variant, and lock with the screen off while a notification arrives | Owner | The session comes back, and the screen stays off |
 | 3 | Docker: `docker run --rm hello-world`, then `systemctl show docker.slice -p MemoryMax` | Owner | The container runs, and the limit is 60% of memory |
 | 4 | Tailscale: `sudo tailscale up`, or say yes in `niri-setup` | Owner | `tailscale status` lists this laptop |
@@ -137,7 +137,7 @@ Three readers opened the recommended files of the 44 setups that were not opened
 | 5 | One lock path: `loginctl lock-session`, and the handler starts the locker only when none runs | about 5 lines | fufexan, donovanglover, dc0d32 | The key, idle and sleep each start `swaylock` | Not built: a second `swaylock` is refused by Niri itself, as far as known, and a stopped `swayidle` would leave the key without a lock |
 | 6 | Native Wayland for VS Code, Obsidian and Brave: `NIXOS_OZONE_WL = "1"` | 1 line | jakehamilton | Not set | **Built on 2026-12-30**; remove the line in `system.nix` if the apps flicker |
 | 7 | Keep at most 10 boot entries: `systemd-boot.configurationLimit` | 1 line | seven setups | No limit; `/boot` is 1 GB and 7% full | Later, together with [T-0103](../T-0103-niri-boot-recovery/ticket.md) and ADR-0063 |
-| 8 | Battery warning (`poweralertd` or `batsignal`), Bluetooth battery level | 1 line each | XNM1, donovanglover, khanelinix | Not present | After the shell choice: a warning needs the notification owner |
+| 8 | Battery warning (`poweralertd` or `batsignal`), Bluetooth battery level | 1 line each | XNM1, donovanglover, khanelinix | Not present | **Battery warning built on 2026-12-30** with Dux, at 20% and 10%; not seen yet |
 | 9 | Greeter remembers the user name and shows typing | flags on one line | raexera, TheMaxMur | Not set | **Built on 2026-12-30** |
 | 10 | Memory test in the boot menu | 1 line | budimanjojo, colemickens | Not set | Only when the laptop freezes without a cause |
 

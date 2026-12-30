@@ -36,7 +36,7 @@ The Kopia check and `install-claude` no longer take their programs from this hos
 
 | Part | Niri stays | Niri goes |
 | --- | --- | --- |
-| **Temporary:** the installer and its image, `ops/niri/`, the `niri-storage-*` guests, `dux-trial.nix` | Remove it | Remove it |
+| **Temporary:** the installer and its image, `ops/niri/`, the `niri-storage-*` guests | Remove it | Remove it |
 | **In daily use:** the host and its settings, disk layout, first login, window helpers, `maintenance.sh`, the rollback and recovery tests | Keep it and take the mark off | Remove it |
 
 Remove the temporary parts only when all three are true: the physical laptop is accepted (steps 3 to 5 below), a rollback and a rescue worked on it, and nothing in daily use calls them. The tests of rollback and recovery are never temporary while the laptop runs Niri. The pilot host belongs to [T-0029](../T-0029-nixos-system-ownership/ticket.md), which decides about it.
@@ -278,38 +278,18 @@ print("^(" + "|".join(re.escape(name) for _, name in names) + ")$")
   RUN_BATS_JOBS=1 timeout 120s bash ops/run-bats.sh --filter "$selection"
 ```
 
-## Manual Dux trial
+## Dux, chosen on 2026-12-30
 
-Build the standalone `niri-dux-trial` package on Linux. It uses Dux and Quickshell from the existing flake lock. Building it requires no change to the booted generation.
+[ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md#owner-decision-2026-12-30) has the choice. `dux.nix` replaces the manual trial launcher.
 
-```bash
-nix build --no-link --no-update-lock-file ./nix#niri-dux-trial
-nix run --no-update-lock-file ./nix#niri-dux-trial -- --version
-```
+| Seen on the laptop, 2026-12-30 | Result |
+| --- | --- |
+| Restart into generation 2 | Empty screen: Niri was healthy, but nothing started the trial |
+| Application icons | None. The system had no Adwaita icon theme, and Dux looked no further. With the theme they appear |
+| Applications opened from the trial dock | They would have used the temporary home of the trial. Nobody had opened one. Closed by the permanent service |
+| Several windows of one application | One icon with a count |
 
-Preparation verified on 25 November 2026. The package built, the version probe reported Dux 2.1.2, and the launcher refused a missing Niri socket and an already-owned notification name on a private test bus. The evaluated Niri configuration contains no Dux startup unit. Flake evaluation and the six Niri configuration fixtures passed. The full flake check stopped at a missing `xwininfo` store derivation during installation-test evaluation. A direct `xwininfo` build from the committed baseline reproduced the error. The physical shell trial is open.
-
-**Owner report, 2026-12-30:** the system booted and Dux works, with the top bar and the bottom bar showing. This was seen on the owner's laptop with the uncommitted `dux-trial.nix` layout (top bar, bottom dock). Not checked: the gates below, the notification owner, tray, closing a window from the bar and recovery after the shell stops. The ticket stays open.
-
-Before starting the trial, confirm a console login with Ctrl+Alt+F2 and return to Niri. Record the working NVIDIA boot entry and a bare-Niri lock and resume result. Ghostty is a terminal within Niri. The console login is the recovery check for a failed graphical session.
-
-From Ghostty inside Niri, start the shell manually and inspect the transient service and notification owner.
-
-```bash
-nix run --no-update-lock-file ./nix#niri-dux-trial
-systemctl --user status niri-dux-trial.service --no-pager
-busctl --user status org.freedesktop.Notifications
-```
-
-Check the bottom taskbar, existing and newly opened windows, tray, and a test notification. Launch test applications through the existing Vicinae or Niri shortcuts so they use their normal profiles. The Dux process uses a private temporary home and the service removes it on exit. The trial disables Dux clipboard history, automatic lock integration, polkit, and theme generation. Its lock action delegates to the existing session locker via logind.
-
-Stop it from Ghostty or the TTY, then check that Niri, Vicinae, swayidle, and Soteria still respond. Use the normal lock shortcut and confirm it still works. Record any residual notification owner or Dux process as a failure. This launcher is an explicit user action with no Niri startup hook or boot entry.
-
-```bash
-systemctl --user stop niri-dux-trial.service
-niri msg --json version  # Run from the Niri session.
-systemctl --user is-active vicinae swayidle polkit-soteria
-```
+Open: the gates below, after the restart into the generation that starts Dux.
 
 ## Shell trial gates (run on whichever shell is under trial: Dux first, Noctalia second)
 These G1 to G11 are local to this ticket. The gaps in the [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md) are written with two digits (G01 to G43) and are a different list.

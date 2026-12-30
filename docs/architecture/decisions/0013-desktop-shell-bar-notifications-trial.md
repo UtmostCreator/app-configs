@@ -1,13 +1,13 @@
 ---
 adr: 13
 title: "Desktop shell for Niri: bar, notifications and tray"
-status: trial
+status: decided-unverified
 date: 2026-11-15
 platforms: [linux, nixos]
 domain: desktop
 areas: [desktop, shell]
-permits: [dux-trial, noctalia-trial]
-forbids: [shell-selection-before-trial]
+permits: [dux-shell]
+forbids: [second-notification-owner]
 amends: []
 supersedes: [45]
 superseded_by: []
@@ -16,29 +16,41 @@ documentation:
   schema_version: 1
   id: ADR-0013
   kind: adr
-  status: trial
-  summary: "Trial Dux first, then Noctalia; nothing selected"
+  status: accepted
+  summary: "Dux is the shell on Niri and starts with every session"
   review:
-    approval_ref: "#owner-decision-2026-11-15-summarised"
+    approval_ref: "#owner-decision-2026-12-30"
     summary_by: agent
 ---
 
 # ADR-0013: Desktop shell for Niri: bar, notifications and tray
-Status: trial (user decision 2026-11-15 on the order only) · Date: 2026-11-15 · Sources: `docs/plans/niri-migration.md` (shell, ownership and decisions sections), `docs/research/desktop-migration-claim-audit.md`, `docs/research/nix-config-borrow-analysis.md`
+Status: decided-unverified (the owner chose Dux on 2026-12-30; laptop checks are open) · Date: 2026-11-15 · Sources: `docs/plans/niri-migration.md` (shell, ownership and decisions sections), `docs/research/desktop-migration-claim-audit.md`, `docs/research/nix-config-borrow-analysis.md`
 
-**Decision:** Trial Dux first and Noctalia second. No shell is selected, and whether to stop at the first one that passes is open.
+**Decision:** Dux is the desktop shell on Niri. It starts with every session. Noctalia is not tried unless Dux fails in daily use.
 
-**Why:** The two scored too close to decide on paper, and Dux was already pinned in nixpkgs.
+**Why:** It worked on the laptop. As a trial it had to be started by hand, so the first restart gave an empty screen.
 
-**Still open:** The trial on the laptop, and the owner questions under [Open decisions](#open-decisions).
+**Still open:** The [shell gates in T-0032](../../work/active/T-0032-niri-trial-session/ticket.md#shell-trial-gates-run-on-whichever-shell-is-under-trial-dux-first-noctalia-second) were not run. They are now checks of the chosen shell, not conditions for choosing it.
 
-**Built so far:** `nix run ./nix#niri-dux-trial` starts Dux by hand inside Niri (`nix/hosts/linux-niri/dux-trial.nix`). Nothing starts it at login. No Noctalia trial exists, and no physical trial run is recorded.
+**Built:** `nix/hosts/linux-niri/dux.nix`: the unit that the Dux package ships, started by `graphical-session.target`. The manual trial launcher is gone.
 
 **Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Measure bare Niri first, before any shell starts.
 
 **Components, owners and open gaps:** [Niri desktop register](../../platforms/nixos/niri-desktop-register.md).
 
 ## Decision
+
+### Owner decision, 2026-12-30
+
+After the first restart the screen was empty. The owner asked: "because niri trail? can we now lock it in?" This makes Dux permanent. The sections below about the trial are history.
+
+| Part | Choice |
+| --- | --- |
+| Settings | Come from the repository and are read-only. Change them in `dux.nix`; the settings window of Dux cannot save them |
+| Pins and wallpaper | The repository sets the pins at the first start only, and no wallpaper. What the owner changes later stays |
+| Applications opened from Dux | Run in a scope of their own, so they stay open when Dux restarts |
+| Lock, idle, sleep, clipboard history, admin password | Stay with swaylock, swayidle, Vicinae and Soteria |
+| If Dux fails | `Super+T` still opens a terminal; `systemctl --user restart dms`; or `sys-update rollback N` |
 
 ### Owner decision (2026-11-15, summarised)
 

@@ -49,7 +49,7 @@ else
     printf 'INFO  Connected outputs: %s\n' "$(awk '/^Output / { count++ } END { print count+0 }' <<<"$outputs")"
   fi
   probe 'Niri keyboard layout list responds' niri msg keyboard-layouts
-  for service in niri swayidle polkit-soteria vicinae pipewire wireplumber; do
+  for service in niri swayidle dms polkit-soteria vicinae pipewire wireplumber; do
     probe "Active user service: $service" systemctl --user is-active --quiet "$service.service"
   done
   if inhibitors=$(timeout 6s systemd-inhibit --list --no-pager 2>/dev/null) &&

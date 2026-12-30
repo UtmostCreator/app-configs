@@ -32,16 +32,16 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Tile and resize windows | Mutter, Vicinae GNOME integration | Niri | AeroSpace, macOS window tiling | Snap Layouts, PowerToys FancyZones (manual) |
 | Switch between open windows | GNOME Activities and window switcher | Niri overview and recent-window shortcuts | Mission Control, AltTab | Alt+Tab, Task View |
 | Organize windows on virtual desktops | GNOME Workspaces | Niri workspaces | Mission Control Spaces | Task View virtual desktops |
-| Pin and switch between running apps | GNOME Dash | Dux taskbar (trial), Noctalia (fallback candidate) | Dock | Taskbar |
-| See background app and status icons | AppIndicator GNOME extension | Dux system tray (trial) | Menu bar, Ice | Taskbar notification area |
-| Read and dismiss notifications | GNOME notification list | Dux notifications (trial) | Notification Center | Notification Center |
-| Reach common desktop controls | GNOME Quick Settings | Dux Control Center (trial) | Control Center | Quick Settings |
+| Pin and switch between running apps | GNOME Dash | Dux taskbar and dock | Dock | Taskbar |
+| See background app and status icons | AppIndicator GNOME extension | Dux system tray | Menu bar, Ice | Taskbar notification area |
+| Read and dismiss notifications | GNOME notification list | Dux notifications | Notification Center | Notification Center |
+| Reach common desktop controls | GNOME Quick Settings | Dux Control Center | Control Center | Quick Settings |
 | Find previously copied text and images | Vicinae Clipboard History | Vicinae Clipboard History | Raycast Clipboard History | Windows Clipboard History (Win+V) |
 | Configure global shortcuts and keyboard layouts | GNOME Settings | Niri configuration | System Settings, Raycast, AeroSpace | Settings, PowerToys Keyboard Manager (manual) |
 | Remap physical keys | keyd | — | Karabiner-Elements (input group) | PowerToys Keyboard Manager (manual) |
 | Adjust mouse, trackpad and scrolling | GNOME Settings | Niri input settings | System Settings, LinearMouse (input group) | Settings |
 | Arrange, scale and rotate displays | GNOME Settings → Displays | Niri output settings | System Settings → Displays, BetterDisplay | Settings → Display |
-| Change the wallpaper and desktop appearance | GNOME Settings → Appearance | Dux (trial) | System Settings → Wallpaper and Appearance | Settings → Personalization |
+| Change the wallpaper and desktop appearance | GNOME Settings → Appearance | Dux | System Settings → Wallpaper and Appearance | Settings → Personalization |
 | Configure desktop accessibility | GNOME Settings → Accessibility | — | System Settings → Accessibility | Settings → Accessibility |
 | Lock the screen and control idle behavior | GNOME lock screen and Power settings | swaylock and swayidle | Lock Screen and Battery settings | Lock screen and Power & battery settings |
 | Select sound devices and adjust per-app audio | GNOME Settings → Sound, pavucontrol | pavucontrol (staged) | System Settings → Sound, Audio MIDI Setup | Settings → Sound and Volume mixer |
@@ -59,7 +59,7 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | See live desktop resource and network meters | GNOME System Monitor | — | Stats | TrafficMonitor Lite (personal) |
 | Inspect GPU usage | — | `nvidia-smi` (terminal, NVIDIA variant) | Activity Monitor → GPU History, Stats | Task Manager → Performance |
 | Read temperatures and fan speeds | — | — | Stats | HWiNFO (manual) |
-| View battery charge and recent energy use | GNOME Settings → Power | UPower (backend), Dux battery widget (trial) | System Settings → Battery, Stats | Settings → Power & battery |
+| View battery charge and recent energy use | GNOME Settings → Power | UPower (backend), Dux battery widget | System Settings → Battery, Stats | Settings → Power & battery |
 | Inspect battery capacity and health | — | — | System Information → Power, coconutBattery (optional) | — |
 | Select power mode and battery-saving behavior | GNOME Settings → Power | Power Profiles Daemon (backend) | System Settings → Battery | Settings → Power & battery |
 | Identify hardware and inspect system details | GNOME Settings → About | — | System Information | System Information, Device Manager |
@@ -121,9 +121,8 @@ Read from the repository on 2026-12-30: the Nix files of each system, the Homebr
 | Firefox, Flameshot, OBS Studio, LocalSend, Vesktop | The same: built for tests, not installed | The same answer |
 | Key remapping (`keyd`) | The module exists and is not switched on for Niri | The same answer |
 | Image editor, simple text editor | No program is declared; text opens in VS Code | Name the need first |
-| Settings windows for printers, Bluetooth, Wi-Fi, displays and accessibility | Niri has none. The services run; you use the Dux trial, `nmtui`, `bluetoothctl`, the CUPS web page and the Niri configuration | The choice of desktop shell, which is outside the present sprint |
-| Notifications, tray, wallpaper, battery widget | Come only from the Dux trial | The same choice |
-| Battery warning, and a clean power-off at critical battery | Nothing warns. Since 2026-12-30 the critical action is power off; it was not tried at 2% | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
+| Settings windows for printers, Bluetooth, Wi-Fi, displays and accessibility | Niri has none. The services run; you use the Dux control center, `nmtui`, `bluetoothctl`, the CUPS web page and the Niri configuration | No need shown yet |
+| Battery warning, and a clean power-off at critical battery | Dux warns at 20% and 10% from the next generation; not seen yet. Since 2026-12-30 the critical action is power off; it was not tried at 2% | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
 | Temperatures, fan speeds, battery health, live meters | No program is declared; `btop` shows processes and memory | Name the need first |
 | Logs and crash history in a window | Terminal only: `journalctl`, `sys-update-log` | No need shown |
 | Disks: format, mount, encryption in a window | Terminal only: `udisksctl`, `lsblk`. External disks are not mounted by themselves | Try ejecting and mounting (T-0082, row 8) |
@@ -146,12 +145,12 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | Task | State | What does it, and what is open |
 | --- | --- | --- |
 | Session, launcher, terminal, browser, editor | Works | The owner uses them daily: Niri, Vicinae, Ghostty, Brave, VS Code |
-| Top bar and bottom bar | Works | Dux trial; the owner reported both on 2026-12-30 |
+| Top bar and bottom bar | Works | Dux; the owner reported both on 2026-12-30. It starts by itself from the next generation |
 | Memory limits for apps and terminals | Works | Read from the running system |
 | Lock, and screen off when idle | Declared | `swaylock` and `swayidle` run; lock, screen off and wake-up were not tried on purpose |
 | Sleep and wake-up | Not known | Not tried with the NVIDIA variant |
 | Network after sleep: Wi-Fi, Tailscale | Not known | Tailscale is declared and not started |
-| Notifications and tray | Not known | Dux trial; whether every app's notification and tray icon appears was not checked |
+| Notifications and tray | Not known | Dux; whether every app's notification and tray icon appears was not checked |
 | Wi-Fi and Bluetooth controls | Not known | Dux may cover them; otherwise terminal only |
 | Clipboard history | Declared | Vicinae on `Alt+V`; not confirmed by the owner |
 | Screenshots | Declared | Niri's own on `Print`; the screenshots folder is still empty |

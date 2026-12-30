@@ -611,9 +611,8 @@ Niri expects `/dev/zram0` when its layout enables zram. Set
 takes precedence over inherited devices. A missing read and confirmed loss are
 distinct states.
 
-GNOME Shell normally owns `org.freedesktop.Notifications`. The stock Niri
-configuration declares no notification daemon. The optional Dux trial can
-claim the same name when started explicitly. Every alert goes to the user
+GNOME Shell owns `org.freedesktop.Notifications` on GNOME, and Dux on Niri
+(ADR-0013). Every alert goes to the user
 journal. Desktop delivery requires an active local graphical session and a
 notification name owner on that user's bus. Verify the owner and delivery
 from the session during the trial.

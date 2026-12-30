@@ -29,9 +29,8 @@ This is source evidence, not an inventory of the running physical session.
 - [Niri Home Manager profile](../../../../nix/hosts/linux-niri/home.nix)
   imports [Vicinae](../../../../nix/modules/home/vicinae.nix);
   [Niri KDL](../../../../nix/hosts/linux-niri/config.kdl) binds Alt+V to its history.
-- [Dux trial](../../../../nix/hosts/linux-niri/dux-trial.nix) explicitly
-  disables Dux clipboard history. ADR-0013 and ADR-0049 retain Vicinae during
-  the Dux then Noctalia trial; the permanent history owner (G06) is still open.
+- [Dux](../../../../nix/hosts/linux-niri/dux.nix) explicitly
+  disables Dux clipboard history. ADR-0013 and ADR-0049 retain Vicinae; the permanent history owner (G06) is still open.
 - [Workflow apps](../../../../nix/hosts/linux-niri/workflow-apps.nix) stages
   wl-clipboard, but the link-farm output is not an installed package profile.
   Declare it in the sanitiser's runtime closure rather than assuming PATH.

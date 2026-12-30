@@ -410,11 +410,6 @@
         in
         pkgs.linkFarmFromDrvs "niri-workflow-apps" (import ./hosts/linux-niri/workflow-apps.nix pkgs);
 
-      # TODO(niri-trial): pending test and removal, see T-0032.
-      packages.x86_64-linux.niri-dux-trial = import ./hosts/linux-niri/dux-trial.nix {
-        inherit (self.nixosConfigurations.linux-niri) pkgs;
-      };
-
       homeConfigurations = {
         # TODO(gnome-removal): goes when the owner approves it, see T-0101 (first decide whether another Linux desktop stays supported).
         linux-desktop = mkProfile "linux-desktop";

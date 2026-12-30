@@ -221,7 +221,7 @@ def run_workload_isolation(machine, user, password):
             f"journalctl --no-pager -o cat _SYSTEMD_USER_UNIT={monitor}.service | grep -q 'Detected memcg kernel OOM'",
             timeout=timedelta(seconds=100),
         )
-        # Stock Niri has no notification daemon.
+        # This guest has no display output, so Dux takes no notifications.
         machine.wait_until_succeeds(
             f"journalctl --no-pager -o cat _SYSTEMD_USER_UNIT={monitor}.service "
             "| grep -q 'notification journal-only: notification service unavailable'",

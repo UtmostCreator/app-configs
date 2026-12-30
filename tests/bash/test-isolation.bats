@@ -128,7 +128,8 @@ IN_BOX='source "$BATS_TEST_DIRNAME/../lib/isolation.sh"; isolation_boxed && ! [ 
     changed status 's/^NoNewPrivs:.*/NoNewPrivs: 0/' "can gain rights"
     changed status 's/^Seccomp:.*/Seccomp: 0/' "no filter"
     changed net 's/lo:/eth0:/' "network is there: eth0"
-    changed mounts 's|^\(.* / / \)ro|\1rw|' "can be written: /"
+    # The fourth field is the folder on the disk: / on ext4, a subvolume such as /@ on Btrfs.
+    changed mounts 's|^\([^ ]* [^ ]* [^ ]* [^ ]* / \)ro|\1rw|' "can be written: /"
     changed first 's/bwrap/systemd/' "other programs are in reach"
     changed net '$a sit0: 1 0 0' "network is there: sit0"
     changed mounts "\$a 9 1 8:1 $home $home rw - ext4 /dev/x rw" "can be written: $home"

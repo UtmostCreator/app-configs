@@ -285,6 +285,9 @@ CONF
             # Without a network Nix turns "substitute" off, unless a user setting asks for it.
             --setenv NIX_USER_CONF_FILES /etc/nix/nix.conf)
     fi
+    # What kind of computer this is. On the Niri laptop install.sh and update-all.sh
+    # take another path when they find the marker here, so their tests failed.
+    [[ ! -d /etc/app-configs ]] || ISOLATION_BOX+=(--tmpfs /etc/app-configs --remount-ro /etc/app-configs)
     # Programs that live in your home, such as ~/.nix-profile/bin.
     while IFS= read -r -d : dir; do
         [[ "$dir" == /* && -d "$dir" ]] || continue

@@ -297,7 +297,7 @@ How it was read: three readers searched the Nix files and package lists of all 5
 | 2 | Mount a USB disk when it is plugged in | `udiskie` | 13 of 36 | Yes | `udisks2` and `gvfs` run, and nothing mounts by itself | Trial, if USB disks are used weekly. It runs always, and its notice needs a notification service | [ADR-0047](../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md#open-decisions) |
 | 3 | Look at an image | `imv`; runner-up Loupe | 6 and 4 of 18 | Yes | None | Trial, together with `mpv` | ADR-0036 |
 | 4 | Find out whether DNS or the route is at fault | `dig`, `mtr` | 11 and 6 of 18 | Does not matter | None: `curl` only says "failed" | Install without a trial: needed rarely, but then `nix run` cannot fetch it | None yet; one row in ADR-0029 if the owner agrees |
-| 5 | Notifications, battery warning, power menu | Noctalia shell; small alternative `mako` | 6 of 18 (three on Niri); `mako` about 10 of 36 | Yes | The Dux trial | Only when the shell choice is opened again | [ADR-0013](../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md#open-decisions) |
+| 5 | Notifications, battery warning, power menu | Noctalia shell; small alternative `mako` | 6 of 18 (three on Niri); `mako` about 10 of 36 | Yes | Dux, chosen on 2026-12-30 | Only if Dux fails | [ADR-0013](../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md#open-decisions) |
 | 6 | Browse files in a window | Thunar | 9 of 18 | Yes | Double Commander, chosen and not installed on Niri | Install Double Commander first. Thunar only if that is awkward for daily browsing | [ADR-0079](../architecture/decisions/0079-file-managers-by-platform.md#open-decisions) |
 | 7 | See what uses the NVIDIA card | `nvtop` | 5 of 18 | Does not matter | `nvidia-smi`, `btop` | Run it once with `nix run`, when the battery time is measured | None needed |
 | 8 | See what drains the battery | `powertop` | 4 of 18 | Does not matter | None | The same: `nix run`, and never its automatic tuning | None needed |
@@ -333,6 +333,20 @@ Six more readers listed all software of 52 setups: the 53 without yadm and bashd
 | Per-folder environments | `direnv` 37 | Refused before; `mise` does it |
 | Notes | Obsidian 20 | Obsidian |
 | AI in the terminal | Claude Code 21, Codex 18 | Both |
+
+### Mouse speed, 2026-12-30
+
+Searched in all 53. Touchpad-only settings and commented lines are left out.
+
+| Way | Who | Notes |
+| --- | --- | --- |
+| No acceleration: profile `flat` for the mouse | About a dozen, among them donovanglover, EmergentMind and khaneliman on Niri | The most common choice. The pointer moves the same distance at any hand speed. The three on Niri set no speed |
+| Acceleration: `adaptive` | kclejeune, MatthiasBenaets | This is also what Niri does without a setting, so what we have now |
+| Speed on top | nmasur `1.15`, redyf `-0.4`, TheMaxMur `0.3` on Sway | No common value: it depends on the mouse and the screen |
+| DPI in the mouse, through `ratbagd` and Piper | donovanglover, EmergentMind, Frost-Phoenix, khaneliman, nmasur | Mostly Logitech. Its device list has no Viper V3 Pro |
+| Razer mice, through `openrazer` | donovanglover, EmergentMind, hlissner | Version 3.12.4 in our pin lists the Viper V3 Pro, by cable and wireless. It adds a kernel module |
+
+**For this laptop:** first try `flat` in the local file `~/.config/niri/outputs.local.kdl`; `niri validate` accepts it there. When the owner likes a value, it moves to `config.kdl`. `openrazer` only when the DPI has to be changed on Linux.
 
 ### Which record owns each kind of tool, 2026-12-30
 

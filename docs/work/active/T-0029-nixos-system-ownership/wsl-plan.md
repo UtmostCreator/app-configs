@@ -40,7 +40,7 @@ From the [decision of 2026-12-30](ticket.md#owner-decision-2026-12-30). Tasks na
 | Question | Answer |
 | --- | --- |
 | 1. May WSL become a normal computer of the flake? | Yes |
-| 2. Shall `sudo` in WSL ask for a password? It does not today | Not changed by the move. Turning it on is a change of its own, afterwards |
+| 2. Shall `sudo` in WSL ask for a password? It does not today | Not changed by the move. Turning it on is a change of its own, afterwards. The user is then no longer trusted by Nix, unless `myConfig.systemSetup.trusted` is set |
 | 3. May the copy move and change to our newer packages in one step? | Yes, the copy only. The real WSL takes two steps |
 | 4. May the trial on the copy start before the real restore and the real update with rollback? | Yes, the copy only |
 | 5. Where does the code of T2 to T4 go? | On `main`, without a branch. It changes no computer until somebody activates it |
@@ -63,7 +63,7 @@ From the [decision of 2026-12-30](ticket.md#owner-decision-2026-12-30). Tasks na
 
 T2, T3, T4 and T8 need an independent review.
 
-- [ ] **T1: Record the present system** ([phase 1](#phase-1-record)). Partly done, see the results there.
+- [x] **T1: Record the present system** ([phase 1](#phase-1-record)).
   - Depends on: none. Changes nothing.
   - Covers: input for the later tasks.
   - Tests: none, it is read-only.
@@ -73,11 +73,11 @@ T2, T3, T4 and T8 need an independent review.
   - Files: `nix/flake.nix`, `nix/flake.lock`, `nix/hosts/wsl-nixos/system.nix`, `ops/ci.sh`.
   - Verify: `nix flake check ./nix` and the build of `nixosConfigurations.wsl-nixos`. `ops/ci.sh` builds it too, so that an update that breaks it is seen before it reaches WSL.
   - Review: independent.
-- [ ] **T3: Make the old scripts refuse a moved system** ([phase 2](#phase-2-code)).
+- [x] **T3: Make the old scripts refuse a moved system** ([phase 2](#phase-2-code)). Not fully verified until the Windows job of CI passes.
   - Depends on: T2.
   - Covers: AC5.
   - Files: `ops/system-setup.sh`, `ops/windows/bootstrap.ps1` and their tests.
-  - Tests first, named by behaviour only, because how a moved system is recognised is an open question:
+  - Tests first:
     - A moved system is refused and no file is changed.
     - An unmoved system still works.
   - Review: independent.
@@ -141,7 +141,7 @@ Measured by the session `W11-WSL2-setup` on 2026-12-30, without opening a file i
 | Clean-up jobs | Both run `nix-collect-garbage` without options every week, so they delete no version by its age. A missed run starts as soon as the distribution starts, in a copy too |
 | Other | A stopped distribution `NixOS-restore`: leave it alone unless the owner says otherwise. About 311 GB free on C: |
 
-Still to do: the state version, and the values from the files below.
+The owner showed `configuration.nix` and `app-configs-extra.nix` to that session. The state version is `26.05`. There are no hand-made settings, and `utmostcreator` is trusted by Nix through a line of its own. `app-configs-wsl.nix` and the `.bak` copies were not shown.
 
 Only before `sudo` is changed to ask for a password: `sudo passwd -S <user>` must show `P`, which means that the user has one. If not, set one first, or `sudo` can lock you out. In PowerShell: `wsl -d NixOS -u root passwd <user>`.
 
@@ -169,7 +169,7 @@ The new input added `nixos-wsl` and its `flake-compat` to `flake.lock`. No other
 
 ### T3: the old scripts refuse
 
-`ops/system-setup.sh --apply` and `ops/windows/bootstrap.ps1` refuse a system that this repository describes, with a test for each. Write down first how they recognise one.
+`nix/hosts/wsl-nixos/system.nix` puts the file `/etc/app-configs/wsl-nixos` into the system. `ops/system-setup.sh --apply` and `ops/windows/bootstrap.ps1` look for it in the running system and in the one for the next start. If it is in either, they refuse before they change NixOS. After going back to a system from before the move, both work again. When `bootstrap.ps1` gets no clear answer, it refuses too.
 
 ### T4: `sys-update`
 
@@ -198,7 +198,7 @@ You need: PowerShell on the Windows computer, and free disk space for two more c
 
    Do not run both distributions at once: they start the same services.
 
-3. Open the copy with `wsl -d NixOS-test`. Both distributions look alike, so go on only when `echo $WSL_DISTRO_NAME` prints `NixOS-test`. Check this again each time you open it.
+3. Open the copy with `wsl -d NixOS-test --cd ~`. Both distributions look alike, so go on only when `echo $WSL_DISTRO_NAME` prints `NixOS-test`. Check this again each time you open it.
 
    Update the repository in the copy, never the one in the real WSL. The code of phase 2 must be on GitHub first. In the copy:
 
@@ -214,11 +214,12 @@ You need: PowerShell on the Windows computer, and free disk space for two more c
    Build and compare. This activates nothing:
 
    ```bash
+   cd ~/app-configs
    nixos-rebuild build --flake ./nix#wsl-nixos
    nix store diff-closures /run/current-system ./result
    ```
 
-   Expect many newer versions. Stop when something is missing that you use.
+   Expect many newer versions, and two new Nix settings that write store files to the disk at once (`fsync-store-paths`, `fsync-metadata`). Stop when something is missing that you use.
 
 4. Activate it for the next start:
 
@@ -226,7 +227,7 @@ You need: PowerShell on the Windows computer, and free disk space for two more c
    nixos-rebuild boot --sudo --flake ./nix#wsl-nixos
    ```
 
-   Then run `wsl --terminate NixOS-test` in PowerShell, open it again. The dotfiles and user programs in the copy are as old as its repository was, so run `bash ops/install.sh` there too: the Git and link repairs come with it. Then do the [checks](#checks).
+   Then run `wsl --terminate NixOS-test` in PowerShell, open it again with `wsl -d NixOS-test --cd ~` and check `echo $WSL_DISTRO_NAME`. The dotfiles and user programs in the copy are as old as its repository was, so run `bash ~/app-configs/ops/install.sh` there too: the Git and link repairs come with it. Then do the [checks](#checks).
 
 5. Go back once with `sudo nixos-rebuild boot --rollback`, restart and check. Then activate the new version again.
 
@@ -309,13 +310,13 @@ Run after the trial (T5) and after each step of phase 4 (T7).
 
 ## Notes
 
-- Open: how `ops/system-setup.sh --apply` and `ops/windows/bootstrap.ps1` recognise a moved system is not decided (T3).
 - Open: how to try a new installation safely (T8). `bootstrap.ps1` always uses the name `NixOS`, so it cannot run on this computer beside the real one.
 - Open: how to keep today's package versions on the real WSL is unknown (T6).
 
 ## State
 
-- 2026-12-30: the owner approved the plan. T2 is written: the system builds and `nix flake check` passes. It was never started. T3 and T4 come next.
+- 2026-12-30: T1 is closed and T3 is written. The new test for `sys-setup` passes. The one for `bootstrap.ps1` passes in PowerShell 7 on Linux; the whole suite for Windows PowerShell 5.1 still has to run in CI.
+- 2026-12-30: the owner approved the plan. T2 is written: the system builds and `nix flake check` passes. It was never started.
 - 2026-12-30: an earlier version of these steps was sent to the session `W11-WSL2-setup` on the Windows computer. It answered, see the next line.
 - 2026-12-30: that session answered with measurements. They are in phase 1, and the plan was changed to fit them.
 - 2026-12-30: put into the plan-writer format.

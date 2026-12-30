@@ -115,6 +115,8 @@ in
     # wsl-mnt-guard.service needs /bin/true or activation fails with 203/EXEC.
     assert map (entry: entry.name) wsl.extraBin == [ "true" ];
     assert (builtins.head wsl.extraBin).src == "${pkgs.coreutils}/bin/true";
+    # ops/system-setup.sh and ops/windows/bootstrap.ps1 look for this file.
+    assert self.nixosConfigurations.wsl-nixos.config.environment.etc ? "app-configs/wsl-nixos";
     pkgs.writeText "nixos-wsl-module" "";
 
   niri-smart-monitoring =

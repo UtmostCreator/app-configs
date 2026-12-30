@@ -712,6 +712,14 @@ function Test-InWsl {
     return ($r.Code -eq 0)
 }
 
+# Who owns the system, the running one and the one for the next start (ADR-0092).
+$WslOwnerScript = @'
+for s in /run/current-system /nix/var/nix/profiles/system; do
+  if [ -e "$s/etc/app-configs/wsl-nixos" ]; then echo owner=flake; exit 0; fi
+done
+echo owner=sys-setup
+'@
+
 # ---------------------------------------------------------------- reports
 
 $WslReportScript = @'
@@ -2022,6 +2030,16 @@ function Invoke-BootstrapRun {
         Say 'step 4: would run nix-channel --update if nixpkgs is not on the channel path'
     } else {
         Write-DryDistroNote
+        # Before the first change inside NixOS: steps 4 to 9 would bring the old system back.
+        $o = Invoke-WslScript -Name 'owner' -User root -Script $WslOwnerScript
+        if (([string]$o.Out) -match '(?m)^owner=flake\s*$') {
+            Say 'step 4: the repository describes this NixOS (nixosConfigurations.wsl-nixos), and this script would bring the old system back. NixOS was not changed'
+            return 1
+        }
+        if ($o.Code -ne 0 -or ([string]$o.Out) -notmatch '(?m)^owner=sys-setup\s*$') {
+            Say "step 4: cannot tell whether the repository describes this NixOS (exit $($o.Code)). NixOS was not changed"
+            return 1
+        }
         $ch = Invoke-WslScript -Name 'channel' -User root -Script 'nix-instantiate --find-file nixpkgs >/dev/null 2>&1'
         if ($ch.Code -eq 0) {
             Say 'step 4: nixpkgs channel present'

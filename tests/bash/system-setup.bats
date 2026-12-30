@@ -412,6 +412,24 @@ state() {
   grep -q 'imports = .* ./app-configs-docker.nix .*./app-configs-wsl.nix \];' "$FIX/app-configs-extra.nix"
 }
 
+@test "wsl apply: a system that this repository describes is refused, running or for the next start, and nothing changes" {
+  apply_setup
+  printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
+  for system in run/current-system/etc nix/var/nix/profiles/system/etc; do
+    mkdir -p "$FIX/$system/app-configs"
+    echo wsl-nixos > "$FIX/$system/app-configs/wsl-nixos"
+    before="$(state "$FIX")"
+    wsl_run
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"this repository describes this system"* ]]
+    [ "$(state "$FIX")" = "$before" ]
+    [ ! -s "$REBUILD_LOG" ]
+    rm "$FIX/$system/app-configs/wsl-nixos"
+  done
+  # Back on a system from before the move, sys-setup works again.
+  ok_run wsl_run
+}
+
 @test "wsl apply: a configuration.nix that is not NixOS-WSL writes nothing and builds nothing" {
   apply_setup
   printf '{ }\n' > "$FIX/configuration.nix"

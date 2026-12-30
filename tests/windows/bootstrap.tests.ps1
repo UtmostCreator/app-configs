@@ -185,7 +185,7 @@ function New-WslState {
         HasClone = $true; CloneOrigin = 'https://github.com/example/app-configs.git'
         RepoOrigin = 'https://github.com/example/app-configs.git'
         HasGate = $true; SrcHasGate = $true; SrcSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; HeadSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; Dirty = 0; Rel = 'same'; SyncCode = 0; SyncSkipped = $false; Branch = 'main'; DirtyUnknown = $false; OwnerHome = 'tester'; OwnerClone = 'tester'; ChownCode = 0; FindCode = 0; PendingUser = ''; PullCode = 0; ReportCode = 0; ReportOut = ''; Banner = ''; FactsCode = 0; HasCfg = $true; HasSnap = $true; Used = 1000000
-        SysSetupCode = 0; SysSetupNoEffect = $false; InstallCode = 0
+        SysSetupCode = 0; SysSetupNoEffect = $false; InstallCode = 0; Owner = 'sys-setup'
     }
 }
 
@@ -239,6 +239,7 @@ $FakeWsl = {
                 }
                 'headread' { return @{ Code = 0; Out = "$($W.Banner)head=$($W.HeadSha)`nbranch=$($W.Branch)" } }
                 'channel' { return (& $bool $W.ChannelOk) }
+                'owner' { return @{ Code = 0; Out = "$($W.Banner)owner=$($W.Owner)" } }
                 'hassnap' { return (& $bool $W.HasSnap) }
                 'setorigin' { return $ok }
                 'report' {
@@ -1106,6 +1107,19 @@ Test-Case '14b dry-run, distro present but every WSL step not done' {
     Assert-Log 'step 7a: would write'
     Assert-Log 'would export'
     Assert-Log 'step 9: would apply the system layer'
+}
+
+Test-Case '14d a NixOS that the repository describes, or an unclear one, is refused before anything changes' {
+    foreach ($case in @(@('flake', 'the repository describes this NixOS'), @('', 'cannot tell'))) {
+        foreach ($dry in @($true, $false)) {
+            Reset-Stubs; Initialize-Happy
+            $script:W.Owner = $case[0]
+            Assert-Eq (Run-Boot @{ DryRun = $dry }) 1 'exit'
+            Assert-Log "step 4: .*$($case[1])"
+            $bad = 'nix-channel|sw/bin/mkdir|sw/bin/chown|sw/bin/env|ops/install.sh|^--(export|import|terminate)|app-configs-(clone|setorigin|report|pull)-'
+            Assert-Eq @(Find-Raw $bad).Count 0 'no mutating wsl call'
+        }
+    }
 }
 
 Test-Case '14c dry-run not installed, elevated -> 3, nothing written or created' {

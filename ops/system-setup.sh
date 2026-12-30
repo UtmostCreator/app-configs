@@ -248,6 +248,16 @@ IS_WSL=0
 # a fixture directory (report mode, or apply under bats: see APPLY_SEAM).
 NIXOS_DIR="${SYSTEM_SETUP_NIXOS_DIR:-/etc/nixos}"
 SYS="$NIXOS_DIR/configuration.nix"
+# A WSL system that this repository describes (ADR-0092) has this file, also when it only
+# waits for the next start. Building from /etc/nixos would bring the old system back.
+if [[ "$MODE" == apply ]]; then
+  root=""
+  (( APPLY_SEAM == 0 )) || root="$NIXOS_DIR"
+  for system in "$root"/run/current-system "$root"/nix/var/nix/profiles/system; do
+    [[ ! -e "$system/etc/app-configs/wsl-nixos" ]] \
+      || fail "this repository describes this system (nixosConfigurations.wsl-nixos), and sys-setup would bring the old one back. Nothing was changed."
+  done
+fi
 MODULE="$NIXOS_DIR/app-configs-extra.nix"
 FLAKE="$NIXOS_DIR/flake.nix"
 # One line for each run that did not end: the folder with the files as they were before it.

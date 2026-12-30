@@ -10,9 +10,11 @@
 
   nixpkgs.hostPlatform = "x86_64-linux";
   networking.hostName = "nixos";
-  # The release of the image that was imported (2605.7.2). Never raise it.
-  # Compare it with /etc/nixos/configuration.nix before the first activation.
+  # Checked against /etc/nixos/configuration.nix on 2026-12-30. Never raise it.
   system.stateVersion = "26.05";
+
+  # ops/system-setup.sh and ops/windows/bootstrap.ps1 refuse a system with this file.
+  environment.etc."app-configs/wsl-nixos".text = "wsl-nixos\n";
 
   wsl.enable = true;
   # Git and commit signing use the keys in the SSH agent of Windows.

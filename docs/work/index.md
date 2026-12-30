@@ -107,7 +107,7 @@ Open or proposed. **Ready** means the next action only needs capacity. **Waiting
 | Later | [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | open (faults 1 to 11, 13, 15, 20 and 21 and most test repairs are done; the rest is listed) | 2026-12-25 |
 | Later | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | P1 after recovery and acceptance. Start with the rollback changes that repeatedly touch tests. | 2026-12-28 |
 | Later | [T-0100: Which tests are useless, and which can the code make unnecessary?](active/T-0100-test-necessity-review/ticket.md) | open (the file list is ready; no file has its two reviews) | 2026-12-28 |
-| Later | [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | open (not started) | 2026-12-29 |
+| Later | [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | open (script written, first real write not done) | 2026-12-29 |
 
 ## Finished, not archived yet
 

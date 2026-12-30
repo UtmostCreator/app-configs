@@ -16,7 +16,7 @@ Source: local
 
 # T-0102: Show what was written after an installer USB is made
 
-Status: open, not started. The owner asked for this ticket on 2026-12-29.
+Status: open. The script is written; the first real write is not done. The owner asked for this ticket on 2026-12-29.
 
 ## Problem
 
@@ -48,6 +48,12 @@ After the comparison succeeds, show:
 - **Existing tools:** `lsblk`, `stat`, `sha256sum` and `date` give every value. No new tool or package.
 - **Replaces:** the single `OK` line.
 
-## Open point
+## State, 2026-12-30
+
+`ops/niri/write-usb.sh` is in this repository. It builds the image, adds the Git bundle and the revision marker, writes one USB stick after `ERASE`, compares every byte and prints the summary above. Its limits are in the header of the script. The owner asked for it in the repository on 2026-12-30.
+
+Checked: the refusals in `tests/bash/niri-write-usb.bats`, and on a Niri laptop the stick check accepted a USB stick and refused the internal SSD. **Not run:** the build inside the script, the write, the comparison and the summary. The first real write is the acceptance of this ticket.
+
+## Open point (answered: the script moved into this repository)
 
 Where the write script should live. Today each kit has its own copy, so a change to one copy does not reach the next kit. If the script moves into this repository, it becomes code that erases a disk and needs its limits written down first, as the [project rules](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) require.

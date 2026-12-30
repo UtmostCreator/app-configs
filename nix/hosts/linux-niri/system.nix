@@ -129,6 +129,10 @@
     users.${vars.username} = import ./home.nix;
   };
 
+  # A build gives way to the desktop: CPU and disk only when nothing else
+  # wants them. The owner chose this on 2026-12-30. Not measured.
+  nix.daemonCPUSchedPolicy = "idle";
+  nix.daemonIOSchedClass = "idle";
   nix.settings.experimental-features = [
     "nix-command"
     "flakes"

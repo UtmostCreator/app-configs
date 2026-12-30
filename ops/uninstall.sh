@@ -112,8 +112,13 @@ if [[ -e "$REPO_ROOT/.git" ]]; then
 fi
 # Read before anything is removed: git itself may come from Home Manager.
 HOOKS_PATH="$(git -C "$REPO_ROOT" config --local --get core.hooksPath 2>/dev/null || true)"
+# our_hooks_path PATH: this repository set it, here or, when that folder is gone, before
+# the checkout was moved (ops/install-git-hooks.sh judges the same way).
+our_hooks_path() {
+  [[ "$1" == "$HOOKS_COMMON/app-configs-hooks" || ( "${1##*/}" == app-configs-hooks && ! -d "$1" ) ]]
+}
 if [[ -n "$HOOKS_COMMON" ]]; then
-  log "git hooks: would unset core.hooksPath if it is $HOOKS_COMMON/app-configs-hooks, delete that directory, and delete lefthook-generated hooks in $HOOKS_COMMON/hooks."
+  log "git hooks: would unset core.hooksPath if it is $HOOKS_COMMON/app-configs-hooks or a missing app-configs-hooks folder, delete that directory, and delete lefthook-generated hooks in $HOOKS_COMMON/hooks."
 fi
 
 HOOKS_LEFT=()   # hooks of ours that a removal failed on
@@ -147,7 +152,7 @@ print_stays() {
     || note "$REPO_ROOT/home/.chezmoidata/personal.yaml"
   for item in "${HOOKS_LEFT[@]+"${HOOKS_LEFT[@]}"}"; do note "$item (could not be removed)"; done
   [[ -n "$HOOKS_COMMON" ]] || return 0
-  [[ -z "$HOOKS_PATH" || "$HOOKS_PATH" == "$HOOKS_COMMON/app-configs-hooks" ]] \
+  [[ -z "$HOOKS_PATH" ]] || our_hooks_path "$HOOKS_PATH" \
     || note "core.hooksPath = $HOOKS_PATH (not set by this repository)"
   for h in "$HOOKS_COMMON"/hooks/*; do
     [[ -f "$h" && "$h" != *.sample ]] || continue
@@ -169,8 +174,7 @@ fi
 # application data are different things: only the first two are touched.
 HOOKS_PRESENT=0
 if [[ -n "$HOOKS_COMMON" ]]; then
-  [[ "$(git -C "$REPO_ROOT" config --local --get core.hooksPath 2>/dev/null || true)" == "$HOOKS_COMMON/app-configs-hooks" \
-    || -d "$HOOKS_COMMON/app-configs-hooks" ]] && HOOKS_PRESENT=1
+  if our_hooks_path "$HOOKS_PATH" || [[ -d "$HOOKS_COMMON/app-configs-hooks" ]]; then HOOKS_PRESENT=1; fi
   for h in pre-commit commit-msg pre-push post-merge; do
     [[ -f "$HOOKS_COMMON/hooks/$h" ]] && grep -q call_lefthook "$HOOKS_COMMON/hooks/$h" 2>/dev/null && HOOKS_PRESENT=1
   done
@@ -182,6 +186,7 @@ if [[ "$HM_FOUND" == 0 ]]; then
     echo "WARN  uninstall  Home Manager is installed ($hm_profile), but home-manager is not on PATH; its packages and files stay" >&2
     echo "      Open a new terminal and run this again." >&2
     [[ "$HOOKS_PRESENT" == 1 ]] || exit 1
+    FAILED=1   # the hooks still go, but this run cannot end with "done"
     break
   done
 fi
@@ -219,7 +224,7 @@ if [[ "$HOOKS_GIT_FAILED" == 1 ]]; then
 elif [[ -n "$HOOKS_COMMON" ]]; then
   hooks_dest="$HOOKS_COMMON/app-configs-hooks"
   # Only our own value is unset; a foreign core.hooksPath is left alone.
-  if [[ "$(git -C "$REPO_ROOT" config --local --get core.hooksPath 2>/dev/null || true)" == "$hooks_dest" ]]; then
+  if our_hooks_path "$(git -C "$REPO_ROOT" config --local --get core.hooksPath 2>/dev/null || true)"; then
     git -C "$REPO_ROOT" config --local --unset core.hooksPath || hooks_failed "core.hooksPath"
   fi
   if [[ -d "$hooks_dest" ]]; then rm -rf "$hooks_dest" || hooks_failed "$hooks_dest"; fi

@@ -321,7 +321,10 @@ OLD_MODULE=0
 
 MODULE_USER="$(module_value ' user = "([^"]+)"; timeZone')"
 [[ -n "$MODULE_USER" ]] || MODULE_USER="$(module_value 'users\.users\."([^"]+)"\.(shell|linger)')"
+USER_NAME_GIVEN="${USER_NAME:-}"
 USER_NAME="${USER_NAME:-${MODULE_USER:-${SUDO_USER:-$USER}}}"
+[[ -n "$USER_NAME_GIVEN" || "$USER_NAME" != root ]] \
+  || fail "started as root, so your user is not known. Nothing was changed. Run: sudo USER_NAME=youruser bash $REPO_ROOT/ops/system-setup.sh"
 # Written into Nix text.
 [[ "$USER_NAME" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || fail "invalid USER_NAME '$USER_NAME'"
 FLAKE_ARG=""
@@ -392,6 +395,7 @@ choose() {
     CHOICES+="${CHOICES:+ }$name=$value"
   fi
   printf -v "$name" '%s' "${value:-${3:-$default}}"
+  [[ "$name" == SYSTEM_TIMEZONE || "${!name}" == [01] ]] || fail "invalid $name '${!name}' (0 or 1)"
 }
 
 # stays_off NAME PATTERN WHAT: off in the module of an earlier run, and on by default. It
@@ -413,7 +417,6 @@ choose SYSTEM_TIMEZONE Europe/London "$(module_value 'timeZone[^;"]*"([^"]*)"')"
 # Trust was given to one person; another USER_NAME does not inherit it.
 [[ -n "${TRUST_USER:-}" || -z "$MODULE_USER" || "$MODULE_USER" == "$USER_NAME" ]] || TRUST_USER=0
 choose TRUST_USER 0 "$(if (( OLD_MODULE )); then module_has "trusted-users = \\[[^]]*\"$USER_NAME\""; else module_has 'trusted = true'; fi)"
-[[ "$TRUST_USER" == [01] ]] || fail "invalid TRUST_USER '$TRUST_USER' (0 or 1)"
 
 # The settings of this script, see the top. A NixOS flake in /etc/nixos evaluates in PURE
 # mode, which forbids importing an absolute path outside the flake dir (the repo

@@ -777,3 +777,53 @@ deleted_worktree() {
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL  copy"*"1 changed or new file"* ]]
 }
+
+@test "projects: a search folder, or a folder in it, that cannot be read is reported; an ignored one is not" {
+    [ "$(id -u)" -ne 0 ] || skip "root can read every folder"
+    project shop
+    mkdir -p "$P/closed/hidden" "$P/names/hidden" "$P/skipped"
+    list 'critical ~/Projects/shop' 'search ~/Projects' 'ignore ~/Projects/skipped'
+    chmod 000 "$P/closed" "$P/skipped"
+    chmod 644 "$P/names"   # its names can be read, its folders cannot
+    check
+    chmod 755 "$P/closed" "$P/skipped" "$P/names"
+    [ "$status" -eq 3 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"WARN  closed"*"not checked"* && "$output" == *"WARN  names"*"not checked"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *skipped* ]]
+    check
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    mkdir "$HOME/more"
+    list 'critical ~/Projects/shop' 'search ~/more'
+    chmod 000 "$HOME/more"
+    check
+    chmod 755 "$HOME/more"
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"FAIL  more"*"~/more"* ]]
+}
+
+@test "projects: an edited file that Git was told to skip counts as changed, and the project stays as it was" {
+    local flag
+    project shop
+    cd "$P/shop"
+    echo one >'b c'; echo one >gone
+    git add .
+    git commit -qm more
+    git push -q origin main
+    list 'critical ~/Projects/shop'
+    # A file that a sparse checkout left out is no lost work.
+    git update-index --skip-worktree gone 'b c'
+    git update-index --assume-unchanged a
+    rm gone
+    check
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    for flag in 'b c' a; do
+        same_size "$flag"
+        [ -z "$(git status --porcelain)" ]   # Git says nothing
+        before="$(state; git ls-files -v)"
+        check
+        [ "$status" -eq 1 ] || { echo "$flag: $output"; return 1; }
+        [[ "$output" == *"FAIL  shop"*"1 changed or new file"* ]] || { echo "$flag: $output"; return 1; }
+        [ "$(state; git ls-files -v)" = "$before" ]
+        echo one >"$flag"
+    done
+}

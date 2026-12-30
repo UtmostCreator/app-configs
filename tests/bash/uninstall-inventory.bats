@@ -308,3 +308,36 @@ Aborted: nothing was changed."
     got="This will remove:${output#*This will remove:}"
     [ "$got" = "$want" ] || { printf '%s\n' "$got"; return 1; }
 }
+
+@test "apply: the checkout was moved -> the old core.hooksPath is unset, also when it is all that is left" {
+    apply_copy; repo_with_hooks; no_hm_path
+    rm -r "$HOOKS"
+    git -C "$R" config --local core.hooksPath "$BATS_TEST_TMPDIR/old place/.git/app-configs-hooks"
+    run env PATH="$NOHM" bash "$R/ops/uninstall.sh"
+    [[ "$output" != *"not set by this repository"* ]] || { echo "$output"; return 1; }
+    run env -u XDG_STATE_HOME NIX_STATE_DIR="$BATS_TEST_TMPDIR/nix" PATH="$NOHM" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"done."* ]] || { echo "$output"; return 1; }
+    run git -C "$R" config --local --get core.hooksPath
+    [ "$status" -eq 1 ] || { echo "left: $output"; return 1; }
+}
+
+@test "apply: core.hooksPath of another checkout that still exists -> kept and listed" {
+    apply_copy; repo_with_hooks
+    local other="$BATS_TEST_TMPDIR/other/.git/app-configs-hooks"; mkdir -p "$other"
+    git -C "$R" config --local core.hooksPath "$other"
+    run env PATH="$STUBS:$PATH" bash "$R/ops/uninstall.sh" --apply --yes
+    [ "$status" -eq 0 ]
+    [ "$(git -C "$R" config --local core.hooksPath)" = "$other" ]
+    [[ "${output#*Stays on this computer:}" == *"core.hooksPath = $other (not set by this repository)"* ]]
+}
+
+@test "apply: Home Manager is installed but not on PATH, and the hooks are there -> hooks removed, exit 1, no done" {
+    apply_copy; repo_with_hooks; no_hm_path
+    mkdir -p "$HOME/.local/state/nix/profiles"
+    ln -s /nowhere "$HOME/.local/state/nix/profiles/home-manager"
+    run env -u XDG_STATE_HOME PATH="$NOHM" bash "$R/ops/uninstall.sh" --apply --yes </dev/null
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [ ! -d "$HOOKS" ]
+    [[ "$output" == *"Home Manager is installed"* && "$output" != *"done."* ]]
+}

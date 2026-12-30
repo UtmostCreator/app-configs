@@ -407,3 +407,16 @@ def test_the_default_run_belongs_to_this_computer(
             runs.default_run(tagged, sorted(hosts), "mine")
     else:
         assert runs.default_run(tagged, sorted(hosts), "mine") == expected
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every folder")
+def test_an_unreadable_folder_beside_the_plan_is_named(box: Box) -> None:
+    closed = box.home / "Projects"
+    (closed / "new").mkdir(parents=True)
+    closed.chmod(0)
+    try:
+        for command in ("list", "check", "run"):
+            code, output = box.run(command)
+            assert code == 0 and f"Inventory incomplete: could not inspect {closed}" in output, output
+    finally:
+        closed.chmod(0o700)

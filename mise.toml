@@ -282,6 +282,9 @@ if [ "$HOST" = macos ]; then
   command -v darwin-rebuild >/dev/null 2>&1 || { echo 'missing: darwin-rebuild'; exit 1; }
   # The local install selection (ops/lib/selection.sh), like sys-update.
   . ops/lib/selection.sh; selection_args || exit 1
+  # The switch needs root. Without it, the dotfiles would be new and the system old.
+  if [ -t 0 ]; then sudo -v; else sudo -n true; fi \\
+    || { echo 'macOS switch needs sudo. Nothing was changed. Run: sudo -v, then try again' >&2; exit 1; }
 else
   command -v home-manager >/dev/null 2>&1 || { echo 'missing: home-manager'; exit 1; }
   hm_ready ./nix "$HOST" || exit 1

@@ -5,8 +5,8 @@
 # - Asks chezmoi for the list of managed targets (chezmoi managed).
 # - Copies every existing destination file into a timestamped folder
 #   under $HOME/.local/state/dotfiles-snapshots/<UTC timestamp>/.
-# - Writes a manifest at <snapshot>/MANIFEST.txt listing every copied file
-#   and the snapshot location.
+# - Writes a manifest at <snapshot>/MANIFEST.txt listing every copied file,
+#   each managed folder that is a link, and the snapshot location.
 # - Exits non-zero if chezmoi is missing or if any copy fails. Callers
 #   (ops/install.sh, mise run sync:apply) must treat that as fatal.
 #
@@ -107,6 +107,7 @@ missing_count=0
 } > "$MANIFEST"
 
 last_dir=""
+linked=$'\n'
 while IFS= read -r rel; do
   [[ -z "$rel" ]] && continue
   managed_count=$((managed_count + 1))
@@ -130,7 +131,17 @@ while IFS= read -r rel; do
     continue
   fi
   dst="$SNAPSHOT_DIR/$rel"
-  if [[ "${dst%/*}" != "$last_dir" ]]; then last_dir="${dst%/*}"; mkdir -p "$last_dir"; fi
+  if [[ "${dst%/*}" != "$last_dir" ]]; then
+    last_dir="${dst%/*}"; mkdir -p "$last_dir"
+    # The snapshot holds the files in a linked folder, not the link, which an apply can replace.
+    up="$rel"
+    while [[ "$up" == */* ]]; do
+      up="${up%/*}"
+      [[ -L "$HOME/$up" && "$linked" != *$'\n'"$up"$'\n'* ]] || continue
+      linked+="$up"$'\n'
+      printf -- '- linked folder: %s -> %s\n' "$up" "$(readlink "$HOME/$up")" >> "$MANIFEST"
+    done
+  fi
   if cp -a "$src" "$dst"; then
     copied_count=$((copied_count + 1))
     printf -- '- %s\n' "$rel" >> "$MANIFEST"
@@ -146,8 +157,8 @@ done <<< "$MANAGED_LIST"
   printf 'missing on host (nothing to back up): %s\n' "$missing_count"
 } >> "$MANIFEST"
 
-# The restore command also puts the modes of these folders on the live ones, the
-# home folder included. Last, because a read-only folder takes no more copies.
+# The restore command also puts the modes of these folders on the live ones, and
+# `cp -a <snapshot>/. ~/` that of the home folder. Last, because a read-only folder takes no more copies.
 find "$SNAPSHOT_DIR" -depth -type d -print0 | while IFS= read -r -d '' dir; do
   live="$HOME${dir#"$SNAPSHOT_DIR"}"
   mode="$(stat -L -c %a "$live" 2>/dev/null || stat -L -f %Lp "$live" 2>/dev/null)" \
@@ -161,7 +172,9 @@ log "Snapshot complete: $copied_count copied, $missing_count not present yet."
 log "Manifest: $MANIFEST"
 log "To restore later: this overwrites every later edit, so first see which files differ then:"
 log "  diff -rq $(printf %q "$SNAPSHOT_DIR") ~ | grep -v '^Only in'"
-log "  cp -a $(printf %q "$SNAPSHOT_DIR")/. ~/"
+# Without the manifest, which could overwrite a file of yours with that name.
+# Not tar: it replaces a linked folder by a real one and reports success.
+log "  find $(printf %q "$SNAPSHOT_DIR") -mindepth 1 -maxdepth 1 ! -name MANIFEST.txt -exec sh -c 'cp -a \"\$@\" ~/' sh {} +"
 
 if [[ "$PRINT_DIR" == 1 ]]; then
   printf '%s\n' "$SNAPSHOT_DIR"

@@ -173,6 +173,22 @@ staged_whitespace_repo() {
     [ ! -s "$LOG" ] || { cat "$LOG"; return 1; }
 }
 
+@test "sync:apply: macOS without a sudo login -> stops before a dotfile is written" {
+    local body tool
+    body="$(task_body sync:apply)"
+    mkdir -p "$W/ops/lib" "$BATS_TEST_TMPDIR/home"
+    cp "$REPO_ROOT"/ops/lib/*.sh "$W/ops/lib/"
+    printf '#!/usr/bin/env bash\necho apply-dotfiles >>"$LOG"\n' >"$W/ops/apply-dotfiles.sh"
+    for tool in chezmoi mise lefthook darwin-rebuild; do logstub "$tool"; done
+    logstub sudo 1
+    cd "$W"
+    run env HOME="$BATS_TEST_TMPDIR/home" PATH="$S:$PATH" HOST_PROFILE=macos bash -c "$body" <<<y
+    [ "$status" -eq 1 ]
+    grep -q '^sudo' "$LOG"
+    if grep -v '^sudo' "$LOG" || grep darwin-rebuild "$LOG"; then return 1; fi
+    [[ "$output" == *"needs sudo"* ]] || { echo "$output"; return 1; }
+}
+
 # bats test_tags=niri-trial
 @test "sync:apply: Niri marker, Home Manager conflict or declined prompt -> stops before applying" {
     local body t

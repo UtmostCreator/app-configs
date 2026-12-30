@@ -1813,3 +1813,40 @@ STUB
   [[ "$output" == *"could not write $FIX/app-configs-docker.nix"* ]] || { echo "$output"; return 1; }
   [ "$(state "$FIX")" = "$before" ]
 }
+
+@test "started as root without USER_NAME -> refused, root is never set up as the user; the recorded user still counts" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  before="$(state "$FIX")"
+  local sudo_user
+  for sudo_user in "" root; do
+    run_apply USER_NAME= USER=root SUDO_USER="$sudo_user" HOST_PROFILE=linux-desktop
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"USER_NAME="* ]] || { echo "$output"; return 1; }
+    [ "$(state "$FIX")" = "$before" ]
+    [ ! -s "$REBUILD_LOG" ]
+  done
+  ok_run desk_run
+  ok_run run_apply USER_NAME= USER=root HOST_PROFILE=linux-desktop
+  [ "$(value systemSetup user)" = '"alice"' ]
+}
+
+@test "a switch that is not 0 or 1 -> refused by name, nothing is written; a recorded one is refused until it is given again" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
+  before="$(state "$FIX")"
+  local name
+  for name in ENABLE_DOCKER DOCKER_GROUP DOCKER_ROOTLESS ENABLE_DESKTOP_STABILITY DESKTOP_STABILITY_ZRAM ENABLE_TAILSCALE TRUST_USER; do
+    desk_run "$name=true"
+    [ "$status" -eq 1 ] || { echo "$name: $output"; return 1; }
+    [[ "$output" == *"invalid $name 'true' (0 or 1)"* ]] || { echo "$name: $output"; return 1; }
+    [ "$(state "$FIX")" = "$before" ]
+  done
+  # What the version before could record.
+  ok_run desk_run DOCKER_GROUP=1
+  sed -i 's/DOCKER_GROUP=1/DOCKER_GROUP=true/' "$FIX/app-configs-extra.nix"
+  desk_run
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"invalid DOCKER_GROUP 'true' (0 or 1)"* ]]
+  APPLY_ARGS=--replace=app-configs-extra.nix ok_run desk_run DOCKER_GROUP=0
+}

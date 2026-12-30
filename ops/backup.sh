@@ -118,6 +118,8 @@ FILTERS=()
 # repository further up when this one is broken.
 git_in() { git_loud "$@" 2>/dev/null; }
 # git_loud DIR ARGS...: the same, with Git's warnings.
+# GIT_INPUT: a file to read. INDEX_COPY: the index to use instead of the project's.
+GIT_INPUT="" INDEX_COPY=""
 git_loud() {
   local dir="$1"
   shift
@@ -127,8 +129,9 @@ git_loud() {
     GIT_CEILING_DIRECTORIES="$(dirname -- "$dir")" \
     GIT_ALLOW_PROTOCOL= GIT_TERMINAL_PROMPT=0 \
     ${FILTERS[@]+"${FILTERS[@]}"} \
+    ${INDEX_COPY:+GIT_INDEX_FILE="$INDEX_COPY"} \
     git -C "$dir" --no-optional-locks --no-lazy-fetch \
-    -c core.fsmonitor=false -c core.hooksPath=/dev/null "$@" </dev/null
+    -c core.fsmonitor=false -c core.hooksPath=/dev/null "$@" <"${GIT_INPUT:-/dev/null}"
 }
 
 # blank_filters DIR: read the filter names from the settings (this starts
@@ -144,6 +147,27 @@ blank_filters() {
     n=$((n + 1))
   done < <(git_in "$1" config --includes --list --name-only -z)
   ((n == 0)) || FILTERS=("GIT_CONFIG_COUNT=$n" "${pairs[@]}")
+}
+
+# show_skipped DIR INDEX: Git says nothing about a file marked assume-unchanged or
+# skip-worktree, also when it was edited. Copy the project's index to INDEX without those
+# marks. A skip-worktree file that is not there was left out on purpose: it keeps its mark.
+show_skipped() {
+  local names="$2.names" entry status=0
+  git_in "$1" ls-files -v -z >"$names" || return 1
+  : >"$names.h"; : >"$names.S"
+  while IFS= read -r -d '' entry; do
+    [[ "$entry" != [[:lower:]]' '* ]] || printf '%s\0' "${entry#??}" >>"$names.h"
+    [[ "$entry" != [Ss]' '* || ( ! -e "$1/${entry#??}" && ! -L "$1/${entry#??}" ) ]] || printf '%s\0' "${entry#??}" >>"$names.S"
+  done <"$names"
+  if [[ -s "$names.h" || -s "$names.S" ]]; then
+    # -p: by the index's date Git knows which files it must read again. Without
+    # splitIndex=false, it could write a part of the index into the project.
+    cp -p -- "$(git_in "$1" rev-parse --absolute-git-dir)/index" "$2" &&
+      GIT_INPUT="$names.h" INDEX_COPY="$2" git_in "$1" -c core.splitIndex=false update-index -z --no-assume-unchanged --stdin &&
+      GIT_INPUT="$names.S" INDEX_COPY="$2" git_in "$1" -c core.splitIndex=false update-index -z --no-skip-worktree --stdin || status=1
+  fi
+  return "$status"
 }
 
 mtime() { stat -c %Y -- "$1" 2>/dev/null || stat -f %m -- "$1" 2>/dev/null; }
@@ -259,17 +283,19 @@ check_project() { # KIND DIR NAME
     [[ "$tree" == "$own" ]] || entry="worktrees/${tree##*/}/MERGE_AUTOSTASH"
     if git_in "$dir" rev-parse -q --verify "$entry" >/dev/null; then stash=$((stash + 1)); fi
   done
-  local out warnings
-  out="$(mktemp)" || { finding "$kind" "$name" "not checked: no temporary file"; return; }
+  local tmp out index warnings
+  tmp="$(mktemp -d)" || { finding "$kind" "$name" "not checked: no temporary file"; return; }
+  out="$tmp/out" index="$tmp/index"
   # For a folder it cannot open, Git only warns: the exit status is still 0. For
   # a file it cannot reach, it prints "NAME: reason" and leaves the file out. Its
   # notes about a line in .gitattributes have no "warning: " and do not matter.
-  if ! warnings="$(git_loud "$dir" status --porcelain=v2 -z --untracked-files=all --ignored=matching --ignore-submodules=dirty 2>&1 >"$out")" ||
+  if ! show_skipped "$dir" "$index" ||
+    ! warnings="$(INDEX_COPY="$([[ ! -e "$index" ]] || echo "$index")" git_loud "$dir" status --porcelain=v2 -z --untracked-files=all --ignored=matching --ignore-submodules=dirty 2>&1 >"$out")" ||
     [[ "$warnings" == *"could not open directory"* ]] ||
     LC_ALL=C grep -qav -e '^$' -e '^warning: ' -e '^hint: ' \
       -e "^Use '\\\\!' for literal leading exclamation\.\$" \
       -e ' is not a valid attribute name: .*:[0-9][0-9]*$' -e ' not allowed: .*:[0-9][0-9]*$' <<<"$warnings"; then
-    rm -f -- "$out"
+    rm -rf -- "$tmp"
     finding "$kind" "$name" "not checked: Git could not list its files"
     return
   fi
@@ -287,7 +313,7 @@ check_project() { # KIND DIR NAME
   # below the search depth. One without ".git" was never downloaded; for a file in
   # its folder, Git says nothing.
   if ! git_in "$dir" ls-files --stage -z >"$out"; then
-    rm -f -- "$out"
+    rm -rf -- "$tmp"
     finding "$kind" "$name" "not checked: Git could not list its files"
     return
   fi
@@ -300,7 +326,7 @@ check_project() { # KIND DIR NAME
       changed=$((changed + $(find "$tree/" ! -type d -print 2>/dev/null | wc -l)))
     fi
   done <"$out"
-  rm -f -- "$out"
+  rm -rf -- "$tmp"
   if ((ignored > 0)); then IGNORED_FILES=$((IGNORED_FILES + ignored)); IGNORED_PROJECTS=$((IGNORED_PROJECTS + 1)); fi
   # Its other working folders are separate entries. In a submodule, Git names
   # the Git folder instead of the main working folder, which is this one.
@@ -344,7 +370,7 @@ label() {
   printf '%s' "${1##*/}"
 }
 
-# found DIR: a Git project somewhere. Remember it unless it is listed or ignored.
+# found DIR: a Git project somewhere, or a folder that cannot be read. Remember it unless it is listed or ignored.
 found() {
   local dir i listed
   # A folder that cannot be entered is still there; one that is gone is not.
@@ -392,9 +418,17 @@ check_projects() {
       finding critical "${root##*/}" "missing search folder: $(tilde "$root")"
       continue
     fi
-    while IFS= read -r -d '' dir; do found "${dir%/.git}"; done < <(
+    while IFS= read -r -d '' dir; do
+      if [[ "$dir" == */.git ]]; then found "${dir%/.git}"
+      elif [[ -r "$dir" && -x "$dir" ]]; then :
+      elif [[ "$dir" != "$root" ]]; then found "$dir" # it can hold projects that nobody sees
+      else
+        for listed in ${SEARCHED[@]+"${SEARCHED[@]}"}; do [[ "$listed" != "$root" ]] || continue 2; done
+        finding critical "${root##*/}" "search folder cannot be read: $(tilde "$root")"
+      fi
+    done < <(
       find -H "$root" -maxdepth "$DEPTH" \( -name node_modules -o -name .cache -o -name .direnv \) -prune \
-        -o -name .git -print0 -prune 2>/dev/null)
+        -o -name .git -print0 -prune -o -type d -print0 2>/dev/null)
   done
   for dir in ${NEW[@]+"${NEW[@]}"}; do
     if ((shown == NEW_SHOWN && VERBOSE == 0)); then

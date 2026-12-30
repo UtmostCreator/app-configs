@@ -35,6 +35,8 @@ STUB
 }
 
 snap() { run env PATH="$STUBS:$PATH" bash "$REPO_ROOT/ops/snapshot-home.sh" "$@"; }
+# Runs the last line of what `snap` printed, the restore command.
+restore_as_printed() { run bash -c "$(tail -n 1 <<<"$output" | sed 's/^\[snapshot-home\] *//')"; }
 
 @test "chezmoi managed failure makes the snapshot fail" {
   CHEZMOI_FAIL=1 snap
@@ -203,4 +205,50 @@ STUB
   [[ "$output" == *"~/.tool rc ~/.config/x."* ]]
   [[ "$output" != *".linked"* && "$output" != *"Snapshot complete"* ]]
   [ -z "$(ls -A "$DOTFILES_SNAPSHOT_ROOT")" ]
+}
+
+@test "a managed folder that is a link is named once in the manifest, with its target" {
+  mkdir -p "$HOME/own/lua" "$HOME/.config"
+  echo a > "$HOME/own/init.lua"; echo b > "$HOME/own/lua/a.lua"
+  ln -s "$HOME/own" "$HOME/.config/nvim"
+  printf '%s\n' .config/nvim/init.lua .config/nvim/lua/a.lua > "$MANAGED_FILE"
+  snap --print-dir
+  [ "$status" -eq 0 ]
+  [ "$(cat "${lines[-1]}/.config/nvim/lua/a.lua")" = b ]
+  [ "$(grep -cxF -- "- linked folder: .config/nvim -> $HOME/own" "${lines[-1]}/MANIFEST.txt")" -eq 1 ]
+}
+
+@test "the printed restore command puts files, links and modes back, and leaves MANIFEST.txt alone" {
+  mkdir -p "$HOME/.config/my app"
+  echo old > "$HOME/.config/my app/f"; echo mine > "$HOME/MANIFEST.txt"
+  ln -s /nonexistent/target "$HOME/.link"
+  chmod 700 "$HOME/.config/my app" "$HOME"
+  printf '%s\n' '.config/my app/f' .link > "$MANAGED_FILE"
+  snap
+  [ "$status" -eq 0 ]
+  echo new > "$HOME/.config/my app/f"; rm "$HOME/.link"; echo new > "$HOME/.link"
+  chmod 755 "$HOME/.config/my app"
+  restore_as_printed
+  [ "$status" -eq 0 ]
+  [ "$(cat "$HOME/.config/my app/f")" = old ]
+  [ "$(readlink "$HOME/.link")" = /nonexistent/target ]
+  [ "$(cat "$HOME/MANIFEST.txt")" = mine ]
+  [ -n "$(find "$HOME/.config/my app" -prune -perm 700)" ]
+  [ -n "$(find "$HOME" -prune -perm 700)" ]
+}
+
+@test "the printed restore command keeps a linked folder, and never says it worked when a file there is not restored" {
+  mkdir -p "$HOME/data/config/app" "$HOME/data/config/unmanaged"
+  echo old > "$HOME/data/config/app/f"; echo mine > "$HOME/data/config/unmanaged/s"; echo old > "$HOME/.other"
+  ln -s data/config "$HOME/.config"
+  printf '%s\n' .config/app/f .other > "$MANAGED_FILE"
+  snap
+  [ "$status" -eq 0 ]
+  echo new > "$HOME/.config/app/f"; echo new > "$HOME/.other"
+  restore_as_printed
+  [ "$(readlink "$HOME/.config")" = data/config ]
+  [ "$(cat "$HOME/.config/unmanaged/s")" = mine ]
+  [ "$(cat "$HOME/.other")" = old ]
+  # GNU cp refuses the linked folder; another cp may write through it.
+  [ "$status" -ne 0 ] || [ "$(cat "$HOME/data/config/app/f")" = old ]
 }

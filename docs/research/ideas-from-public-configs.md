@@ -316,7 +316,7 @@ Six more readers listed all software of 52 setups: the 53 without yadm and bashd
 
 ### Which record owns each kind of tool, 2026-12-30
 
-The owner supplied a second inventory on 2026-12-30, made by another AI reader: 1,350 names in 31 categories across the 53 setups, with a link for each. It searched selected files and ran nothing, and its counts are lower than those above because it counted in another way (`mpv` 23 against 28). It stays outside the repository. Compared with the decision records, two jobs had no owner, and both got a record:
+The owner supplied a second inventory on 2026-12-30, made by another AI reader: 1,350 names in 27 categories across the 53 setups, with a link for each. It searched selected files and ran nothing, and its counts are lower than those above because it counted in another way (`mpv` 23 against 28). It stays outside the repository. Compared with the decision records, two jobs had no owner, and both got a record:
 
 | Category in that inventory | Most named | Record |
 | --- | --- | --- |
@@ -349,6 +349,10 @@ The owner supplied a second inventory on 2026-12-30, made by another AI reader: 
 | Virtual machines | virt-manager 6 | None: no job named; tests use Nix guests |
 | Gaming and creative work | Steam 16 | None: no job named |
 | Security and network analysis | Each tool in one setup | None: no job named |
+
+The table splits two of the 27 categories: login from locking, and virtual machines from containers.
+
+**How far it was checked:** a script compared the 198 tools that at least 6 setups name with the Nix files, dotfiles and documents here. 33 of them were found in none of these by name. Most are helpers, or have another tool here that does the job. A few have no named job here: Signal, Thunderbird, Spotify, KDE Connect, `git-lfs`, Ollama and `cloudflared`. The 1,252 rarer tools and the 458 unclassified names were counted and not judged one by one. The linked source files were not opened.
 
 A record is written when a job exists here, not because other setups have a tool. The last three get one when the owner names a job.
 

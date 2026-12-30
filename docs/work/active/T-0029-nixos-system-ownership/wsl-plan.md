@@ -56,7 +56,7 @@ Then take these values, not the files. **First the owner checks `/etc/nixos` for
 | --- | --- |
 | `configuration.nix` | `system.stateVersion`, the computer name, every `wsl.*` line, anything added by hand |
 | `app-configs-extra.nix` | The settings listed at its top: time zone, linger, trust, Docker, Tailscale |
-| `id` | The user ID, if it is not 1000: set `users.users.<name>.uid` |
+| `id` | The user ID, if it is not 1000: set `users.users.<name>.uid`. The main group and its ID must stay the same too |
 
 
 Do not copy the other `app-configs-*.nix`: they are copies of `nix/modules/nixos/`. `personal.yaml`, `~/.ssh`, tokens and exports never go into Git.
@@ -160,6 +160,13 @@ You need: PowerShell on the Windows computer, and free disk space for two more c
 
 5. Go back once with `sudo nixos-rebuild boot --rollback`, restart and check. Then activate the new version again.
 
+Two faults that others had, with their repair. Add one only if you see the fault; both built together on 2026-12-30:
+
+| Fault | Repair | Source |
+| --- | --- | --- |
+| `nixos-rebuild switch` hangs while it reloads D-Bus | `services.dbus.implementation = "dbus";`. Activate it with `nixos-rebuild boot` and restart WSL: `switch` refuses this change | [tskovlund](https://github.com/tskovlund/nix-config/blob/be3bf35f1326afebe7fba54465aca4cc26f2e48e/hosts/wsl/default.nix) |
+| VS Code cannot start its WSL part, because `uname` is missing | `wsl.extraBin = [ { src = "${pkgs.coreutils}/bin/uname"; } ];`, and `pkgs` beside `vars` in the first line of the file | [user3301](https://github.com/user3301/dotfiles/blob/b713cd0cc5f71c61c7b1a41b04f2c169b8cf98f3/hosts/nixos-wsl/configuration.nix) |
+
 If it does not start, open the recovery shell from PowerShell. `<N>` is the number of an older version from `nixos-rebuild list-generations`. Without `--system` at the end it would use the version that does not start:
 
 ```powershell
@@ -179,7 +186,7 @@ Do the checks after each. How step 1 keeps today's versions is still open: the v
 
 ## Checks
 
-- [ ] The user ID, mounts and failed services are the same as in phase 1.
+- [ ] The user ID, main group, mounts and failed services are the same as in phase 1, and your files still belong to you.
 - [ ] fish is the login shell, and `sudo` behaves as the owner chose.
 - [ ] `git fetch` over SSH and a signed commit work with the key in Windows, also in a new fish window. Our own key loader must not replace the agent.
 - [ ] A link opens in Windows, copying reaches Windows, and VS Code connects.

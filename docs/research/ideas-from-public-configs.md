@@ -372,6 +372,8 @@ Searched in all 53. Nine set up WSL; for two more it is only a mention.
 
 dc-tec, erictossell and fufexan only switch WSL on. NixOS-WSL itself offers more than they use: a bridge to the SSH agent of Windows, the Windows graphics driver and USB devices.
 
+Outside the 53, two more were read on 2026-12-30. user3301 applies its full WSL system, plus a clone of its repository, straight from GitHub. Its CI evaluates that system for `master` and for pull requests. tskovlund replaces `dbus-broker`, which made updates hang on WSL. Their two repairs are in [the plan](../work/active/T-0029-nixos-system-ownership/wsl-plan.md#phase-3-trial-on-a-copy).
+
 **Tried here on 2026-12-30**, in a copy of this repository: a `wsl-nixos` system with our existing modules builds with NixOS-WSL `b0fdca8b`, also with the SSH bridge and the `sudo` password on. With release 2605.7.2 it stops at an assertion about `boot.bootspec.enable`. It was not started: that needs a Windows computer. What follows from it is in [ADR-0092](../architecture/decisions/0092-nixos-system-configuration-owner.md#what-the-wsl-move-must-include).
 
 ### Which record owns each kind of tool, 2026-12-30

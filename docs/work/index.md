@@ -111,7 +111,6 @@ Open or proposed. **Ready** means the next action only needs capacity. **Waiting
 | Next | [T-0105: Questions for the owner](active/T-0105-owner-questions/ticket.md) | open (27 questions in one list, with recommended answers) | 2026-12-30 |
 | Next | [T-0104: Which large parts can go?](active/T-0104-smaller-repository/ticket.md) | open, P1 (measured and planned; waits for four short answers) | 2026-12-30 |
 | Later | [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | open (script written, first real write not done) | 2026-12-29 |
-| Later | [T-0106: Which user setup steps on Niri to automate, and which to leave](active/T-0106-niri-user-setup-automation/ticket.md) | open, proposed (two owner questions; deferred ideas each name their moment) | 2026-12-30 |
 
 ## Finished, not archived yet
 

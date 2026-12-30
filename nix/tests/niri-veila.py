@@ -1,0 +1,159 @@
+# TODO(niri-trial): check the optional Veila session in T-0032.
+import shlex
+
+
+def run_veila(machine, user, password, subtest):  # noqa: PLR0915
+    import json
+    from datetime import timedelta
+
+    machine.succeed("test -s /etc/pam.d/veila")
+    suspend = "systemctl start systemd-suspend.service"
+    marker = "/run/veila-test-suspended"
+    machine.succeed(suspend, f"test -f {marker}", f"mv {marker} {marker}-at-greeter")
+
+    machine.wait_until_succeeds("pidof tuigreet")
+    machine.send_chars(f"{user}\n")
+    machine.wait_until_tty_matches("1", "(?i)password")
+    machine.send_chars(f"{password}\n")
+    uid = machine.succeed(f"id -u {user}").strip()
+    runtime = f"/run/user/{uid}"
+    manager = f"--user --machine={user}@.host"
+    machine.wait_until_succeeds(f"systemctl {manager} is-active niri.service")
+    machine.wait_until_succeeds(f"test -S {runtime}/niri.*.sock")
+    socket = machine.succeed(f"echo {runtime}/niri.*.sock").strip()
+    display = socket.split("/")[-1].split(".")[1]
+    sessions = json.loads(machine.succeed("loginctl list-sessions --json=short"))
+    session = next(
+        row["session"] for row in sessions if row["user"] == user and row["seat"] == "seat0"
+    )
+    machine.succeed(f"test \"$(loginctl show-session {session} -p Type --value)\" = wayland")
+
+    def command(*args):
+        return shlex.join([
+            "runuser", "-u", user, "--", "env",
+            f"XDG_RUNTIME_DIR={runtime}", f"WAYLAND_DISPLAY={display}", f"NIRI_SOCKET={socket}", *args
+        ])
+
+    config = "--config=/etc/veila/config.toml"
+    lock = command("veila", "lock", "--daemonize", "--wait-ready", config)
+    status = command("veila", "status")
+    lock_hint = f"loginctl show-session {session} -p LockedHint --value"
+    locked = f'test "$({lock_hint})" = yes'
+    wait = timedelta(seconds=30)
+    machine.succeed(command("veila", "check-config", config))
+
+    def unlock():
+        machine.send_chars(f"{password}\n")
+        machine.wait_until_succeeds(f'test "$({lock_hint})" = no', timeout=wait)
+        wait_status("active_lock=false")
+
+    def wait_status(field):
+        machine.wait_until_succeeds(
+            f"{status} | grep -x {shlex.quote(field)} >/dev/null", timeout=wait
+        )
+
+    def supervisor():
+        pid = machine.succeed(f"{status} | sed -n 's/^supervisor_pid=//p'").strip()
+        assert pid.isdigit(), pid
+        return int(pid)
+
+    def curtain(supervisor_pid):
+        pid = machine.succeed(f"pgrep -P {supervisor_pid}").strip()
+        assert pid.isdigit(), pid
+        return int(pid)
+
+    with subtest("suspend waits for secure lock before running its body"):
+        machine.succeed(suspend, f"test -f {marker}", locked)
+        result = machine.succeed(lock)
+        assert "lock_ready=true" in result and "already_active=true" in result
+        machine.succeed(f"mv {marker} {marker}-confirmed-lock")
+        machine.succeed(suspend, f"test -f {marker}", locked)
+        unlock()
+        machine.succeed(f"mv {marker} {marker}-already-locked")
+
+    with subtest("concurrent requests wait for the same lock"):
+        machine.succeed(
+            f"{lock} >/tmp/veila-first & first=$!; "
+            f"{lock} >/tmp/veila-second & second=$!; "
+            "wait $first && wait $second"
+        )
+        machine.succeed(
+            "grep -qx lock_ready=true /tmp/veila-first",
+            "grep -qx lock_ready=true /tmp/veila-second",
+            locked,
+        )
+        requests = machine.succeed("cat /tmp/veila-first /tmp/veila-second").splitlines()
+        assert requests.count("already_active=true") == 1, requests
+        unlock()
+
+    with subtest("restarting the idle manager leaves its active lock in place"):
+        machine.succeed(f"loginctl lock-session {session}")
+        machine.wait_until_succeeds(locked, timeout=wait)
+        machine.succeed(lock)
+        pid = supervisor()
+        child = curtain(pid)
+        machine.succeed(f"systemctl {manager} restart swayidle.service", locked)
+        assert supervisor() == pid and curtain(pid) == child
+        unlock()
+
+    with subtest("blanking a locked screen leaves CLI work running"):
+        machine.succeed(
+            f"systemd-run {manager} --unit=veila-cli-test --slice=app.slice "
+            "/run/current-system/sw/bin/bash -c "
+            "'for i in $(seq 1 120); do echo tick >> /tmp/veila-cli; sleep 0.25; done'"
+        )
+        machine.wait_until_succeeds("test -s /tmp/veila-cli", timeout=wait)
+        machine.succeed(lock, command("niri", "msg", "action", "power-off-monitors"))
+        before = int(machine.succeed("wc -l < /tmp/veila-cli"))
+        machine.sleep(3)
+        assert int(machine.succeed("wc -l < /tmp/veila-cli")) > before
+        machine.succeed(locked, command("niri", "msg", "action", "power-on-monitors"))
+        machine.send_key("shift")
+        machine.sleep(1)
+        unlock()
+        machine.succeed(f"systemctl {manager} stop veila-cli-test.service")
+
+    with subtest("curtain crash keeps the session locked and permits authentication after cooldown"):
+        machine.succeed(lock, locked)
+        pid = supervisor()
+        child = curtain(pid)
+        machine.succeed(f"kill -KILL {child}")
+        machine.wait_until_succeeds(f"pgrep -P {pid} | grep -vx {child}", timeout=wait)
+        machine.succeed(lock, locked)
+        # Veila applies its configured maximum authentication backoff after a crash.
+        machine.send_chars(f"{password}\n")
+        machine.succeed(locked)
+        machine.sleep(13)
+        unlock()
+
+    with subtest("the password still works when the lock supervisor terminates"):
+        machine.succeed(lock, locked)
+        pid = supervisor()
+        child = curtain(pid)
+        machine.succeed(f"kill -KILL {pid}")
+        wait_status("supervisor_running=false")
+        machine.succeed(locked, f"kill -0 {child}")
+        unlock()
+
+    with subtest("an unavailable locker prevents the suspend body from running"):
+        machine.succeed(
+            f"systemctl {manager} set-environment WAYLAND_DISPLAY=veila-test-no-display"
+        )
+        try:
+            machine.fail(suspend)
+            machine.succeed(f"test ! -e {marker}")
+        finally:
+            machine.succeed(f"systemctl {manager} set-environment WAYLAND_DISPLAY={display}")
+
+    with subtest("Niri's lock shortcut recovers the session when both processes die"):
+        machine.succeed(lock, locked)
+        pid = supervisor()
+        child = curtain(pid)
+        machine.succeed(f"kill -KILL {pid} {child}")
+        wait_status("active_lock=false")
+        machine.send_key("meta_l-alt-l")
+        wait_status("active_lock=true")
+        machine.succeed(lock, locked)
+        # A new supervisor applies the maximum backoff for the abandoned lock.
+        machine.sleep(13)
+        unlock()

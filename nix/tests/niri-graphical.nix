@@ -15,17 +15,28 @@
   pkgs,
   self,
   vars,
+  veilaTrial ? false,
 }:
 let
   user = vars.username;
 in
 pkgs.testers.runNixOSTest {
-  name = "linux-niri-graphical";
+  name = if veilaTrial then "linux-niri-veila-graphical" else "linux-niri-graphical";
   node.specialArgs = { inherit inputs self vars; };
   node.pkgsReadOnly = false;
   qemu.package = pkgs.qemu_kvm;
   nodes.machine = {
-    imports = [ ./niri-vm-node.nix ];
+    imports = [
+      ./niri-vm-node.nix
+    ]
+    ++ pkgs.lib.optional veilaTrial {
+      myConfig.veilaTrial.enable = true;
+      # Exercise the real sleep unit and its gate without suspending QEMU.
+      systemd.services.systemd-suspend.serviceConfig.ExecStart = [
+        ""
+        "${pkgs.coreutils}/bin/touch /run/veila-test-suspended"
+      ];
+    };
     # These change the VM start script only. The system stays the one the
     # session and workload-isolation tests boot.
     virtualisation.qemu.options = [
@@ -39,12 +50,18 @@ pkgs.testers.runNixOSTest {
 
   testScript = ''
     ${builtins.readFile ./niri-graphical.py}
+    ${pkgs.lib.optionalString veilaTrial (builtins.readFile ./niri-veila.py)}
     prepare_host()
     machine.start()
     try:
         machine.wait_for_unit("greetd.service")
         machine.wait_for_unit("home-manager-${user}.service")
-        run_graphical(machine, "${user}", "vmtest", "${../modules/home/scripts}")
+        ${
+          if veilaTrial then
+            ''run_veila(machine, "${user}", "vmtest", subtest)''
+          else
+            ''run_graphical(machine, "${user}", "vmtest", "${../modules/home/scripts}")''
+        }
     finally:
         stop_without_cleanup(machine)
   '';

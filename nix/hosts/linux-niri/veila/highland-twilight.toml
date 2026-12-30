@@ -1,0 +1,5 @@
+[background]
+mode = "file"
+color = "#181825"
+path = "/etc/veila/highland-twilight.webp"
+scaling = "fill"

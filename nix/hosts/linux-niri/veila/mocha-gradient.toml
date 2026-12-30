@@ -1,0 +1,10 @@
+[background]
+mode = "radial"
+color = "#181825"
+
+[background.radial]
+center = "#322841"
+edge = "#171724"
+center_x = 50
+center_y = 44
+radius = 75

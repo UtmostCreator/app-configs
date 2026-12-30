@@ -158,6 +158,7 @@
           specialArgs = { inherit inputs self vars; };
           modules = [
             ./hosts/linux-niri/system.nix
+            { myConfig.veilaTrial.enable = true; }
             inputs.disko.nixosModules.disko
             storage
             ./hosts/linux-niri/hardware.nix
@@ -477,6 +478,14 @@
         (import ./tests/niri-graphical.nix {
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
           inherit inputs self vars;
+        }).driver;
+
+      # TODO(niri-trial): lock and suspend acceptance for T-0032.
+      packages.x86_64-linux.niri-veila-vm-driver =
+        (import ./tests/niri-graphical.nix {
+          pkgs = nixpkgs.legacyPackages.x86_64-linux;
+          inherit inputs self vars;
+          veilaTrial = true;
         }).driver;
 
       # TODO(niri-trial): pending test and removal, see T-0032.

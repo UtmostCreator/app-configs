@@ -1,0 +1,154 @@
+[battery]
+enabled = true
+
+[lock]
+allow_empty_password = false
+
+[visuals.avatar]
+enabled = false
+
+[visuals.battery]
+background_size = 0
+enabled = true
+halign = "right"
+size = 23
+valign = "top"
+x = -25
+y = 24
+
+[visuals.caps_lock]
+color = "#f9e2affe"
+enabled = true
+
+[visuals.clock]
+color = "#cba6f7"
+font_family = "DejaVu Sans"
+font_size = 76
+font_weight = 700
+format = "24h"
+halign = "center"
+valign = "center"
+x = 0
+y = -69
+
+[visuals.date]
+color = "#bac2de"
+font_family = "DejaVu Sans"
+font_size = 20
+font_weight = 500
+format = "long"
+halign = "center"
+valign = "center"
+x = 0
+y = -16
+
+[visuals.eye]
+enabled = false
+
+[visuals.input]
+background_color = "#313244"
+border_color = "#89b4fa"
+border_width = 2
+font_family = "Liberation Sans"
+font_size = 19
+halign = "center"
+height = 60
+mask_color = "#cdd6f4"
+placeholder = "Password"
+radius = 10
+reveal_on_interaction = false
+valign = "center"
+width = 352
+x = 0
+y = 78
+
+[visuals.keyboard]
+background_size = 0
+color = "#bac2de"
+enabled = true
+halign = "right"
+size = 15
+valign = "top"
+x = -112
+y = 26
+
+[visuals.now_playing]
+enabled = false
+
+[visuals.placeholder]
+color = "#a6adc8fe"
+
+[visuals.power.poweroff]
+background_color = "#252438"
+background_size = 46
+color = "#f38ba8"
+confirm = true
+enabled = false
+halign = "right"
+radius = 12
+size = 23
+valign = "bottom"
+x = -28
+y = -49
+
+[visuals.power.reboot]
+background_color = "#252438"
+background_size = 46
+color = "#fab387"
+confirm = true
+enabled = false
+halign = "right"
+radius = 12
+size = 23
+valign = "bottom"
+x = -104
+y = -49
+
+[visuals.power.suspend]
+background_color = "#252438"
+background_size = 46
+color = "#b4befe"
+confirm = true
+enabled = false
+halign = "right"
+radius = 12
+size = 23
+valign = "bottom"
+x = -180
+y = -49
+
+[visuals.status]
+halign = "center"
+mode = "external"
+pending_color = "#89b4fafe"
+rejected_color = "#f38ba8fe"
+valign = "center"
+x = 0
+y = 130
+
+[visuals.username]
+enabled = false
+
+[visuals.weather.icon]
+enabled = true
+halign = "left"
+size = 22
+valign = "top"
+x = 26
+y = 24
+
+[visuals.weather.location]
+enabled = false
+
+[visuals.weather.temperature]
+color = "#cdd6f4"
+enabled = true
+font_family = "DejaVu Sans"
+font_size = 16
+halign = "left"
+valign = "top"
+x = 57
+y = 26
+
+[weather]
+enabled = false

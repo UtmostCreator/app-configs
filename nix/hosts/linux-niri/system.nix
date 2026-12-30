@@ -14,6 +14,7 @@
     ./first-login.nix
     ./maintenance.nix
     ./boot-recovery.nix
+    ./veila.nix
     ../../modules/nixos/docker.nix
     ../../modules/nixos/timezone.nix
   ];

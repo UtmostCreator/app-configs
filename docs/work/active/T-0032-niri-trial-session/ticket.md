@@ -306,6 +306,35 @@ Depends on the pre-migration backup gate in the acceptance list above. Source: `
 - [ ] G10: Clipboard history has one owner: the shell's clipboard history is disabled and Vicinae's is active
 - [ ] G11: Lock/idle has one owner: exactly one idle controller and exactly one locker run. swayidle with swaylock is one such pair; the shell's own idle or lock service must not run beside it
 
+### Veila lock screen
+
+The Niri host enables Veila 0.6.0 with `myConfig.veilaTrial.enable`.
+NixOS owns the PAM service, theme and wallpaper under `/etc/veila`. Swayidle
+requests a lock at five minutes and asks Niri to blank displays at ten.
+These idle actions leave the workstation awake. Sleep waits for confirmed
+locking through the graphical user's systemd manager. A session query or
+lock failure stops sleep, while the text greeter permits it.
+
+`Super+Alt+L` requests locking and can start a replacement after Niri's red
+screen appears. Veila applies a 12-second authentication cooldown after an
+abandoned lock. The previous Swaylock generation is the rollback path.
+
+**Graphical guest, 30 December.** `niri-veila-vm-driver` passed eight subtests.
+These cover a confirmed lock before the mocked suspend action, refusal when
+locking fails, duplicate lock requests, restarting Swayidle while locked,
+CLI work while displays are blanked, and authentication after curtain,
+supervisor and simultaneous crashes. The guest used one virtual display
+and a marker in place of hardware sleep. An earlier 0.4.4 guest also verified
+password authentication with missing and corrupt wallpapers.
+
+**NVIDIA laptop, 30 December.** The owner confirmed password unlock, the
+lock screen on the laptop panel after unplugging the Dell, and unlock on
+wake with and without the Dell. The journal shows `lock_ready=true` before
+both manual suspend and suspend triggered by closing the undocked lid.
+GitHub SSH authentication through GCR passed
+while logind reported the session locked. These observations cover the
+installed profile and the displays tested.
+
 ### Window and taskbar gates from ADR-0045
 
 These checks moved here on 2026-12-22, when ADR-0045 was merged into [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md). They apply to whichever shell is under trial. A failed P0 check rejects the shell.

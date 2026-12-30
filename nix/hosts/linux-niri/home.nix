@@ -3,11 +3,17 @@
   config,
   inputs,
   lib,
+  osConfig,
   pkgs,
   ...
 }:
 let
-  lock = "${pkgs.swaylock}/bin/swaylock -f";
+  veila = osConfig.myConfig.veilaTrial;
+  lock =
+    if veila.enable then
+      "${pkgs.systemd}/bin/systemd-run --user ${lib.escapeShellArgs veila.requestArgs}"
+    else
+      "${pkgs.swaylock}/bin/swaylock -f";
   niriAction = "${pkgs.niri}/bin/niri msg action";
   h = config.home.homeDirectory;
   seedShell = pkgs.writeShellApplication {
@@ -137,7 +143,20 @@ in
     tray.enable = false;
   };
 
-  xdg.configFile."niri/config.kdl".source = ./config.kdl;
+  xdg.configFile."niri/config.kdl" =
+    let
+      configText = builtins.readFile ./config.kdl;
+      swaylockBinding = ''Super+Alt+L hotkey-overlay-title="Lock" { spawn "swaylock" "-f"; }'';
+      veilaBinding = ''Super+Alt+L allow-when-locked=true hotkey-overlay-title="Lock" { spawn-sh ${builtins.toJSON lock}; }'';
+    in
+    if veila.enable then
+      {
+        text =
+          assert lib.hasInfix swaylockBinding configText;
+          lib.replaceStrings [ swaylockBinding ] [ veilaBinding ] configText;
+      }
+    else
+      { source = ./config.kdl; };
   # app.slice is the capped workload group. Keep the idle controller and the
   # locker out of it: swayidle starts swaylock for idle, sleep and logind
   # locks, and the lock shortcut makes Niri start swaylock in an
@@ -161,8 +180,10 @@ in
   services.swayidle = {
     enable = true;
     events = {
-      before-sleep = lock;
       inherit lock;
+    }
+    // lib.optionalAttrs (!veila.enable) {
+      before-sleep = lock;
     };
     timeouts = [
       {

@@ -367,10 +367,15 @@ collide() {
     printf '{{ if eq .hostProfile "linux-niri" }}\n.config/niri\n.config/niri/**\n{{ end }}\n' >"$R/home/.chezmoiignore"
     validate
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-    cp "$R/nix/hosts/linux-niri/home.nix" "$R/nix/modules/home/bad.nix"
+    printf '{ ... }: { xdg.configFile."swaylock/config".text = "sample"; }\n' >"$R/nix/hosts/linux-niri/home.nix"
     validate
-    [ "$status" -ne 0 ]
-    [[ "$output" == *"is not allowlisted"* ]]
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    for file in niri/config.kdl swaylock/config; do
+        printf '{ ... }: { xdg.configFile."%s".text = "sample"; }\n' "$file" >"$R/nix/modules/home/bad.nix"
+        validate
+        [ "$status" -ne 0 ] || { echo "$file allowed for every computer"; return 1; }
+        [[ "$output" == *"\"$file\""*"is not allowlisted"* ]] || { echo "$output"; return 1; }
+    done
 }
 
 # --- --eval: the policy on the evaluated config (rule 13) ------------------

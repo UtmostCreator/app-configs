@@ -27,198 +27,120 @@ kernel() { # kernel <release>
     echo "Linux version $1 (builder@host) (gcc) #1 SMP" >"$PROC"
 }
 
-@test "plain Linux is linux-desktop" {
-    kernel 6.18.33
-    detect
-    [ "$status" -eq 0 ]
-    [ "$output" = linux-desktop ]
-}
-
-@test "HOST_PROFILE_DEFAULT=linux-cli is honoured" {
-    kernel 6.18.33
-    HOST_PROFILE_DEFAULT=linux-cli detect
-    [ "$status" -eq 0 ]
-    [ "$output" = linux-cli ]
-}
-
-@test "invalid HOST_PROFILE_DEFAULT is rejected, not echoed" {
-    kernel 6.18.33
-    HOST_PROFILE_DEFAULT=bogus detect
-    [ "$status" -ne 0 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *HOST_PROFILE_DEFAULT* ]]
-}
-
-@test "WSL2 kernel is wsl" {
-    kernel 6.6.87.2-microsoft-standard-WSL2
-    detect
-    [ "$status" -eq 0 ]
-    [ "$output" = wsl ]
-}
-
-@test "WSL1 kernel is rejected in profile mode" {
-    kernel 4.4.0-19041-Microsoft
-    detect
-    [ "$status" -ne 0 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *WSL1* ]]
-}
-
-@test "--wsl-version reports 1 for WSL1, 2 for WSL2, none otherwise" {
-    kernel 4.4.0-19041-Microsoft
-    detect --wsl-version
-    [ "$status" -eq 0 ]
-    [ "$output" = 1 ]
-    kernel 6.6.87.2-microsoft-standard-WSL2
-    detect --wsl-version
-    [ "$status" -eq 0 ]
-    [ "$output" = 2 ]
-    kernel 6.18.33
-    detect --wsl-version
-    [ "$status" -eq 0 ]
-    [ "$output" = none ]
-}
-
-@test "unrelated 'wsl' or 'microsoft' text in /proc/version is not WSL" {
-    echo 6.18.33 >"$OSREL"
-    echo 'Linux version 6.18.33 (wsl-builder@microsoft-ci) (gcc) #1 SMP' >"$PROC"
-    detect
-    [ "$status" -eq 0 ]
-    [ "$output" = linux-desktop ]
-}
-
-@test "missing /proc/version and osrelease fail with a diagnostic" {
-    rm -f "$PROC" "$OSREL"
-    detect
-    [ "$status" -eq 1 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *"cannot read kernel release"* ]]
-}
-
-@test "osrelease alone is enough when /proc/version is missing" {
-    echo 6.6.87.2-microsoft-standard-WSL2 >"$OSREL"
-    rm -f "$PROC"
-    detect
-    [ "$output" = wsl ]
-}
-
-@test "custom-named WSL2 kernel with WSL_DISTRO_NAME and WSLInterop marker is wsl" {
-    kernel 6.6.36-custom
-    : >"$INTEROP"
-    WSL_DISTRO_NAME=Ubuntu detect
-    [ "$status" -eq 0 ]
-    [ "$output" = wsl ]
-}
-
-@test "custom-named WSL2 kernel with WSL_DISTRO_NAME and /run/WSL marker is wsl" {
-    kernel 6.6.36-custom
-    : >"$WSLRUN"
-    WSL_DISTRO_NAME=Ubuntu detect
-    [ "$output" = wsl ]
-}
-
-@test "custom-named WSL2 kernel is wsl without WSL_DISTRO_NAME (sudo and timers drop it)" {
-    kernel 6.6.36-custom
-    local marker
-    for marker in "$WSLRUN" "$INTEROP"; do
-        rm -f "$WSLRUN" "$INTEROP"
-        : >"$marker"
-        detect
-        [ "$status" -eq 0 ]
-        [ "$output" = wsl ] || { echo "$marker: got [$output]"; return 1; }
-        detect --source
-        [ "$output" = detected ]
-        detect --wsl-version
-        [ "$output" = 2 ]
+# One row per case: what the computer looks like, how it is asked, what comes back.
+#   system    the answer of uname
+#   osrelease, version   the two kernel files: "-" is missing, "=" is the same release
+#   marker    files that exist: interop, run (WSL), nixos, os-nixos, os-ubuntu (os-release)
+#   ask       settings and arguments
+#   status, answer       "-" is nothing on stdout
+#   says      words that must stand on stderr, separated by "&"; !WORD must not
+cases() {
+    local n=0 name system osrelease version marker ask status_want answer says word m
+    export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS" DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+    while IFS='|' read -r name system osrelease version marker ask status_want answer says; do
+        [[ -n "${name// /}" ]] || continue
+        read -r system <<<"$system"; read -r osrelease <<<"$osrelease"; read -r version <<<"$version"
+        read -r ask <<<"$ask"; read -r status_want <<<"$status_want"; read -r answer <<<"$answer"; read -r says <<<"$says"
+        rm -f "$PROC" "$OSREL" "$INTEROP" "$WSLRUN" "$DETECT_HOST_NIXOS_MARKER" "$DETECT_HOST_OS_RELEASE"
+        printf '#!/bin/sh\necho %s\n' "$system" >"$STUBS/uname"
+        [[ "$osrelease" == - ]] || echo "$osrelease" >"$OSREL"
+        [[ "$version" != = ]] || version="$osrelease (builder@host)"
+        [[ "$version" == - ]] || echo "Linux version $version (gcc) #1 SMP" >"$PROC"
+        for m in $marker; do
+            case "$m" in
+                interop) : >"$INTEROP" ;;
+                run) : >"$WSLRUN" ;;
+                nixos) : >"$DETECT_HOST_NIXOS_MARKER" ;;
+                os-*) printf 'NAME=x\nID=%s\n' "${m#os-}" >"$DETECT_HOST_OS_RELEASE" ;;
+                -) ;;
+                *) echo "unknown marker $m"; return 1 ;;
+            esac
+        done
+        # shellcheck disable=SC2086  # settings and arguments are words
+        set -- $ask
+        local -a settings=()
+        while (($#)) && [[ "$1" == *=* ]]; do settings+=("$1"); shift; done
+        run --separate-stderr env PATH="$STUBS:$PATH" ${settings[@]+"${settings[@]}"} bash "$REPO_ROOT/ops/detect-host.sh" "$@"
+        [[ "$answer" != - ]] || answer=''
+        [[ "$status:$output" == "$status_want:$answer" ]] || { echo "$name: got $status [$output] $stderr"; return 1; }
+        while IFS= read -r -d '&' word; do
+            case "$word" in
+                '') ;;
+                !*) [[ "$stderr" != *"${word#!}"* ]] || { echo "$name: stderr has ${word#!}"; return 1; } ;;
+                *) [[ "$stderr" == *"$word"* ]] || { echo "$name: stderr lacks $word: $stderr"; return 1; } ;;
+            esac
+        done <<<"$says&"
+        n=$((n + 1))
     done
+    CASES_RUN=$n
 }
 
-@test "WSL_DISTRO_NAME without a filesystem marker is ambiguous (inherited env)" {
-    kernel 6.6.36-custom
-    WSL_DISTRO_NAME=Ubuntu detect
-    [ "$status" -eq 1 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *ambiguous* ]]
-    [[ "$stderr" == *"HOST_PROFILE=wsl"* ]]
+@test "each kernel and marker gives its profile, or a refusal that says why" {
+    CASES_RUN=0
+    cases <<'TABLE'
+plain Linux            | Linux   | 6.18.33 | = | - | | 0 | linux-desktop |
+default for Linux      | Linux   | 6.18.33 | = | - | HOST_PROFILE_DEFAULT=linux-cli | 0 | linux-cli |
+bad default            | Linux   | 6.18.33 | = | - | HOST_PROFILE_DEFAULT=bogus | 1 | - | HOST_PROFILE_DEFAULT
+WSL2                   | Linux   | 6.6.87.2-microsoft-standard-WSL2 | = | - | | 0 | wsl |
+WSL1                   | Linux   | 4.4.0-19041-Microsoft | = | - | | 1 | - | WSL1
+WSL1, version          | Linux   | 4.4.0-19041-Microsoft | = | - | --wsl-version | 0 | 1 |
+WSL2, version          | Linux   | 6.6.87.2-microsoft-standard-WSL2 | = | - | --wsl-version | 0 | 2 |
+Linux, version         | Linux   | 6.18.33 | = | - | --wsl-version | 0 | none |
+macOS, version         | Linux   | - | - | - | OSTYPE=darwin23 --wsl-version | 0 | none |
+builder named wsl      | Linux   | 6.18.33 | 6.18.33 (wsl-builder@microsoft-ci) | - | | 0 | linux-desktop |
+no kernel files        | Linux   | - | - | - | | 1 | - | cannot read kernel release
+osrelease alone        | Linux   | 6.6.87.2-microsoft-standard-WSL2 | - | - | | 0 | wsl |
+own kernel, interop    | Linux   | 6.6.36-custom | = | interop | WSL_DISTRO_NAME=Ubuntu | 0 | wsl |
+own kernel, run        | Linux   | 6.6.36-custom | = | run | WSL_DISTRO_NAME=Ubuntu | 0 | wsl |
+sudo drops the name, i | Linux   | 6.6.36-custom | = | interop | | 0 | wsl |
+sudo drops the name, r | Linux   | 6.6.36-custom | = | run | | 0 | wsl |
+own kernel, source i   | Linux   | 6.6.36-custom | = | interop | --source | 0 | detected |
+own kernel, source r   | Linux   | 6.6.36-custom | = | run | --source | 0 | detected |
+own kernel, version i  | Linux   | 6.6.36-custom | = | interop | --wsl-version | 0 | 2 |
+own kernel, version r  | Linux   | 6.6.36-custom | = | run | --wsl-version | 0 | 2 |
+name without a marker  | Linux   | 6.6.36-custom | = | - | WSL_DISTRO_NAME=Ubuntu | 1 | - | ambiguous&HOST_PROFILE=wsl
+name and old kernel    | Linux   | 4.4.0-custom | = | interop | WSL_DISTRO_NAME=Ubuntu | 1 | - | ambiguous
+unclear Microsoft      | Linux   | 6.1.0-Microsoft-custom | = | - | | 1 | - | ambiguous&!set-version
+files disagree         | Linux   | 4.4.0-19041-Microsoft | 6.6.87.2-microsoft-standard-WSL2 | - | | 1 | - | ambiguous
+TABLE
+    [ "$CASES_RUN" -eq 24 ]
 }
 
-@test "unmarked microsoft release on a 5.x+ kernel is ambiguous, no WSL1 hint" {
-    kernel 6.1.0-Microsoft-custom
-    detect
-    [ "$status" -eq 1 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *ambiguous* ]]
-    [[ "$stderr" != *"set-version"* ]]
+@test "HOST_PROFILE wins and is checked, and a wrong argument or system is refused" {
+    CASES_RUN=0
+    cases <<'TABLE'
+macOS                  | Darwin  | - | - | - | | 0 | macos |
+FreeBSD                | FreeBSD | - | - | - | | 1 | - | unsupported OS: FreeBSD
+set: macos             | Linux   | - | - | - | HOST_PROFILE=macos | 0 | macos |
+set: linux-desktop     | Linux   | - | - | - | HOST_PROFILE=linux-desktop | 0 | linux-desktop |
+set: linux-cli         | Linux   | - | - | - | HOST_PROFILE=linux-cli | 0 | linux-cli |
+set: wsl               | Linux   | - | - | - | HOST_PROFILE=wsl | 0 | wsl |
+set: unknown           | Linux   | - | - | - | HOST_PROFILE=windows | 1 | - | unsupported HOST_PROFILE: windows (use macos, linux-desktop, linux-cli or wsl)
+unknown argument       | Linux   | 6.18.33 | = | - | --wsl-verison | 2 | - | unknown argument
+extra after version    | Linux   | 6.18.33 | = | - | --wsl-version extra | 2 | - |
+extra after host-file  | Linux   | 6.18.33 | = | - | --host-file extra | 2 | - |
+extra after source     | Linux   | 6.18.33 | = | - | --source extra | 2 | - |
+TABLE
+    [ "$CASES_RUN" -eq 11 ]
 }
 
-@test "conflicting WSL1 and WSL2 markers are ambiguous" {
-    echo 4.4.0-19041-Microsoft >"$OSREL"
-    echo 'Linux version 6.6.87.2-microsoft-standard-WSL2 (b@h) #1' >"$PROC"
-    detect
-    [ "$status" -eq 1 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *ambiguous* ]]
-}
-
-@test "explicit HOST_PROFILE values are echoed" {
-    for p in macos linux-desktop linux-cli wsl; do
-        HOST_PROFILE=$p detect
-        [ "$status" -eq 0 ]
-        [ "$output" = "$p" ]
-    done
-}
-
-@test "--wsl-version is none with exit 0 on macOS" {
-    OSTYPE=darwin23 detect --wsl-version
-    [ "$status" -eq 0 ]
-    [ "$output" = none ]
-}
-
-@test "WSL_DISTRO_NAME with an old unmarked kernel is ambiguous and fails" {
-    kernel 4.4.0-custom
-    : >"$INTEROP"
-    WSL_DISTRO_NAME=Ubuntu detect
-    [ "$status" -eq 1 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *ambiguous* ]]
-}
-
-@test "unknown argument is rejected" {
-    kernel 6.18.33
-    detect --wsl-verison
-    [ "$status" -eq 2 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *"unknown argument"* ]]
-}
-
-@test "extra argument after --wsl-version is rejected" {
-    kernel 6.18.33
-    detect --wsl-version extra
-    [ "$status" -eq 2 ]
-}
-
-@test "Darwin is macos" {
-    printf '#!/bin/sh\necho Darwin\n' >"$STUBS/uname"
-    rm -f "$PROC" "$OSREL"
-    detect
-    [ "$output" = macos ]
-}
-
-@test "unsupported OS fails with a diagnostic" {
-    printf '#!/bin/sh\necho FreeBSD\n' >"$STUBS/uname"
-    detect
-    [ "$status" -eq 1 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *"unsupported OS: FreeBSD"* ]]
-}
-
-@test "HOST_PROFILE override is validated" {
-    HOST_PROFILE=wsl detect
-    [ "$output" = wsl ]
-    HOST_PROFILE=windows detect
-    [ "$status" -eq 1 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *"unsupported HOST_PROFILE: windows (use macos, linux-desktop, linux-cli or wsl)"* ]]
+# The wsl profile builds the wsl-nixos output; WSL2 runs NixOS only (ADR-0097).
+@test "--hm-attr names the Home Manager output, and refuses WSL2 without NixOS" {
+    CASES_RUN=0
+    cases <<'TABLE'
+NixOS-WSL              | Linux | 6.6.87.2-microsoft-standard-WSL2 | = | nixos | --hm-attr | 0 | wsl-nixos |
+NixOS by os-release    | Linux | 6.6.87.2-microsoft-standard-WSL2 | = | os-nixos | --hm-attr | 0 | wsl-nixos |
+Ubuntu, detected       | Linux | 6.6.87.2-microsoft-standard-WSL2 | = | os-ubuntu | HOST_PROFILE= --hm-attr | 1 | - | WSL2 runs NixOS-WSL only
+Ubuntu, set            | Linux | 6.6.87.2-microsoft-standard-WSL2 | = | os-ubuntu | HOST_PROFILE=wsl --hm-attr | 1 | - | WSL2 runs NixOS-WSL only
+preview on NixOS       | Linux | 6.18.33 | = | nixos | HOST_PROFILE=wsl --hm-attr | 0 | wsl-nixos |
+preview on Linux       | Linux | 6.18.33 | = | - | HOST_PROFILE=wsl --hm-attr | 0 | wsl-nixos |
+desktop on NixOS       | Linux | 6.18.33 | = | nixos | --hm-attr | 0 | linux-desktop |
+cli on NixOS           | Linux | 6.18.33 | = | nixos | HOST_PROFILE=linux-cli --hm-attr | 0 | linux-cli |
+macos on NixOS         | Linux | 6.18.33 | = | nixos | HOST_PROFILE=macos --hm-attr | 0 | macos |
+unknown profile        | Linux | 6.18.33 | = | - | HOST_PROFILE=bogus --hm-attr | 1 | - | unsupported HOST_PROFILE: bogus
+only --hm-attr maps    | Linux | 6.6.87.2-microsoft-standard-WSL2 | = | nixos | | 0 | wsl |
+TABLE
+    [ "$CASES_RUN" -eq 11 ]
 }
 
 # -- remembered linux host (T-0044) ------------------------------------------
@@ -420,86 +342,4 @@ hf_setup() {
     APP_CONFIGS_HOST_FILE="$outside" detect
     [ "$output" = linux-cli ]
     rm -f "$outside"
-}
-
-@test "--host-file and --source take no extra argument" {
-    detect --host-file extra
-    [ "$status" -eq 2 ]
-    detect --source extra
-    [ "$status" -eq 2 ]
-}
-
-# -- --hm-attr: the Home Manager output for this host ------------------------
-# The wsl host profile builds the wsl-nixos output; WSL2 runs NixOS only
-# (ADR-0097). NixOS is detected from
-# DETECT_HOST_NIXOS_MARKER (default /etc/NIXOS) or ID=nixos in
-# DETECT_HOST_OS_RELEASE (default /etc/os-release).
-
-nixos_yes() { : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"; }
-nixos_no() { export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/no-NIXOS" DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/no-os-release"; }
-
-@test "--hm-attr: WSL2 on NixOS is wsl-nixos" {
-    kernel 6.6.87.2-microsoft-standard-WSL2
-    nixos_yes
-    detect --hm-attr
-    [ "$status" -eq 0 ]
-    [ "$output" = wsl-nixos ]
-}
-
-@test "--hm-attr: WSL2 on NixOS via ID=nixos in os-release" {
-    kernel 6.6.87.2-microsoft-standard-WSL2
-    nixos_no
-    printf 'NAME=NixOS\nID=nixos\n' >"$BATS_TEST_TMPDIR/os-release"
-    DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/os-release" detect --hm-attr
-    [ "$output" = wsl-nixos ]
-}
-
-@test "--hm-attr: WSL2 without NixOS is refused, detected or HOST_PROFILE=wsl" {
-    kernel 6.6.87.2-microsoft-standard-WSL2
-    nixos_no
-    printf 'NAME=Ubuntu\nID=ubuntu\n' >"$BATS_TEST_TMPDIR/os-release"
-    export DETECT_HOST_OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
-    local p
-    for p in "" wsl; do
-        HOST_PROFILE="$p" detect --hm-attr
-        [ "$status" -eq 1 ]
-        [ -z "$output" ]
-        [[ "$stderr" == *"WSL2 runs NixOS-WSL only"* ]]
-    done
-}
-
-@test "--hm-attr: HOST_PROFILE=wsl is wsl-nixos, also to preview it on a host that is not WSL" {
-    kernel 6.18.33
-    nixos_yes
-    HOST_PROFILE=wsl detect --hm-attr
-    [ "$output" = wsl-nixos ]
-    nixos_no
-    HOST_PROFILE=wsl detect --hm-attr
-    [ "$output" = wsl-nixos ]
-}
-
-@test "--hm-attr: linux-desktop, linux-cli and macos are unchanged, even on NixOS" {
-    kernel 6.18.33
-    nixos_yes
-    detect --hm-attr
-    [ "$output" = linux-desktop ]
-    HOST_PROFILE=linux-cli detect --hm-attr
-    [ "$output" = linux-cli ]
-    HOST_PROFILE=macos detect --hm-attr
-    [ "$output" = macos ]
-}
-
-@test "--hm-attr: a failed detection prints nothing on stdout and exits non-zero" {
-    kernel 6.18.33
-    HOST_PROFILE=bogus detect --hm-attr
-    [ "$status" -eq 1 ]
-    [ -z "$output" ]
-    [[ "$stderr" == *"unsupported HOST_PROFILE: bogus"* ]]
-}
-
-@test "plain output stays wsl on NixOS-WSL (only --hm-attr maps)" {
-    kernel 6.6.87.2-microsoft-standard-WSL2
-    nixos_yes
-    detect
-    [ "$output" = wsl ]
 }

@@ -31,9 +31,9 @@ The owner sent these as one text. An answer allows its work, under the condition
 | 5 | TRIM yes | Only after a backup that was restored | Waits for 1 |
 | 6 | Replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL | The [WSL plan](../T-0029-nixos-system-ownership/wsl-plan.md) sets the order | To do |
 | 7 | The archive leaves `main` | First a checked Git tag and repaired links; history is not rewritten | To do |
-| 8 | Remove the program menu | If it repeats the host profiles; nothing replaces it | To do |
+| 8 | Remove the program menu | If it repeats the host profiles; nothing replaces it | Waits: it does so only in part. The owner says which profile the Mac and WSL have ([T-0104](../T-0104-smaller-repository/ticket.md), row 3) |
 | 9 | Userscripts get their own repository | No submodule and no shared releases | Needs the new repository |
-| 10 | Repeated tests become tables, `detect-host.bats` first | Every different failure stays covered | To do |
+| 10 | Repeated tests become tables, `detect-host.bats` first | Every different failure stays covered | First file done on 2026-12-30 ([T-0104](../T-0104-smaller-repository/ticket.md), row 7) |
 | 11 | Remove the Neovim plan and key table | If nobody plans to use it; Git keeps it | To do |
 | 12 | No other Linux desktop after GNOME; WSL2 and macOS stay | | With GNOME |
 | 13 | No more default apps | Install one when it is used regularly | Agreed |

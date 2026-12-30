@@ -43,7 +43,6 @@ max-statements = 50
 "ops/history-report.py" = ["E401", "I001", "E741", "UP031", "E702", "UP033", "E731", "UP017", "B905", "C901", "E701"]
 "ops/lib/adr_records.py" = ["I001", "B905"]
 "ops/plant-faults.py" = ["I001", "B007", "C901", "PLR0915"]
-"ops/profile-bats.py" = ["I001", "C901", "PLR0912"]
 "ops/summarize-bats.py" = ["I001"]
 "ops/test-runs.py" = ["I001", "C901", "PLR0912"]
 "tests/lib/find-managed-writes.py" = ["C901", "PLR0912", "PLR0915"]

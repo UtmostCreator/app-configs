@@ -105,8 +105,6 @@ on an idle computer. Then add its file name, exact title, reason, limit in ms an
 separated by tabs. Remove the line when the test is fast enough.
 
 - Without the time limit, for debugging: `RUN_BATS_PROFILE=0 mise run test:bash`. GitHub and `mise run ci:local` leave the limit out too: a slower or busy computer would fail it without any fault in the code
-- Times as a CSV: `python3 ops/profile-bats.py --jobs 8 --output /tmp/bats-timings.csv`
-- Continue at one test: add `--start-from 1640`, with the same job count and checkout. The CSV keeps the numbers of the full suite; the terminal counts from 1.
 
 #### Naming a test
 

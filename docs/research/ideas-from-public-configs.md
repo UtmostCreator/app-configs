@@ -314,6 +314,44 @@ Six more readers listed all software of 52 setups: the 53 without yadm and bashd
 | Notes | Obsidian 20 | Obsidian |
 | AI in the terminal | Claude Code 21, Codex 18 | Both |
 
+### Which record owns each kind of tool, 2026-12-30
+
+The owner supplied a second inventory on 2026-12-30, made by another AI reader: 1,350 names in 31 categories across the 53 setups, with a link for each. It searched selected files and ran nothing, and its counts are lower than those above because it counted in another way (`mpv` 23 against 28). It stays outside the repository. Compared with the decision records, two jobs had no owner, and both got a record:
+
+| Category in that inventory | Most named | Record |
+| --- | --- | --- |
+| Nix, provisioning, packages | Nix, `direnv`, Home Manager, `nh` | ADR-0014, 0065, 0075, 0076 |
+| Compositors and desktops | Hyprland 22, Niri 13 | ADR-0012 |
+| Shells, bars, launchers | waybar 17, rofi 14, Noctalia 9, Vicinae 7 | ADR-0013, 0048, 0027 |
+| Login | greetd 13 | ADR-0041 |
+| Locking, idle, display, night light | hypridle 12, `swaylock` 11, `kanshi` 5 | ADR-0047 |
+| Portals, keyring, input | wl-clipboard 21, polkit 10 | ADR-0047, 0080, 0027 |
+| Files, disks, archives, transfer | `yazi` 19, Syncthing 14, `udiskie` 10, Thunar 8 | ADR-0079, 0028, 0055, 0056, 0061, 0098 |
+| Images, screenshots, recording | `grim` 14, `slurp` 14, OBS 13 | ADR-0036, 0057 |
+| Audio, video, media | `mpv` 23, VLC 12, `pavucontrol` 9 | ADR-0036, 0047, 0098 |
+| Browsers | Firefox 28, Brave 11 | ADR-0022 |
+| Communication, documents | Obsidian 16, Discord 15, `zathura` 11 | ADR-0033, 0058, 0071 |
+| Terminals, multiplexers, shells | tmux 29, kitty 26, Ghostty 19 | ADR-0025, 0017, 0053 |
+| Command-line search and data | ripgrep 30, `bat` 27, `fzf` 25 | ADR-0014, 0055 |
+| Editors | Neovim 24, VS Code 16 | ADR-0026 |
+| Git | `gh` 18, lazygit 17, `jujutsu` 10 | ADR-0031, 0005, 0009 |
+| Languages and runtimes | Python, Node.js, Rust | ADR-0031 |
+| Containers and local services | Docker 13, Podman 11 | ADR-0030, 0003 |
+| AI assistants | Claude Code 19, Codex 11 | ADR-0032, 0006 |
+| Monitoring and diagnostics | `btop` 16, `htop` 12, `fwupd` 9 | ADR-0037, 0064, 0069 |
+| **Power and battery** | UPower 8, TLP 7, `power-profiles-daemon` 5 | **New: [ADR-0099](../architecture/decisions/0099-laptop-power-and-battery.md)** |
+| Networking and remote access | OpenSSH 37, Tailscale 19 | ADR-0029, 0004, 0098 |
+| Backup, encryption, secrets | GnuPG 28, SOPS 15, `restic` 8 | ADR-0086, 0033, 0023, 0038 |
+| Testing and CI | GitHub Actions 34, `statix` 9 | ADR-0094, 0066, 0005 |
+| macOS utilities | Hammerspoon 5 | ADR-0027, 0021, 0040 |
+| **Printing and scanning** | Each tool in one setup | **New: [ADR-0100](../architecture/decisions/0100-printing-and-scanning.md)** |
+| Fonts and appearance | Nerd Fonts 6 | ADR-0025 for the font; no record for themes, on purpose |
+| Virtual machines | virt-manager 6 | None: no job named; tests use Nix guests |
+| Gaming and creative work | Steam 16 | None: no job named |
+| Security and network analysis | Each tool in one setup | None: no job named |
+
+A record is written when a job exists here, not because other setups have a tool. The last three get one when the owner names a job.
+
 **Replacements: none.** No tool of theirs does a job better than the one here by enough to change it. Looked at and kept: `btop` (they use `htop` or `bottom`), `dust` (they use `ncdu`), `xh` (`httpie`), ripgrep (`ag`), Vicinae's clipboard history (`cliphist`), Soteria (other polkit agents), `swaylock` and `swayidle` (hypridle), power-profiles-daemon (TLP, auto-cpufreq: these fight it).
 
 **Not taken:** `nix-index` with a ready database (a second source of packages, and close to `comma`, which was refused), `moreutils` (its `parallel` collides with ours), `trash-cli`, `bandwhich`, `swayosd`, `gammastep`, `blueman` and `nm-applet` (need a tray; Dux and the terminal tools cover them), `zathura` (Brave opens PDFs), and on macOS Hammerspoon, yabai and Alfred (AeroSpace and Raycast cover them).

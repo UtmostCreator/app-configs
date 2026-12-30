@@ -32,7 +32,7 @@ Status: decided · Date: 2026-11-15 · Sources: T-0047 ticket (Transfer, Coordin
 
 **Approval:** [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user) records that the owner authorised commit and push to origin instead of a Git bundle. It does not cover the other rules here; the owner's words for those were not kept.
 
-**Still open:** The managed Git config breaks this rule today: it rebases on pull. See "Open decisions".
+**Still open:** the question about force-push under "Open decisions". The Git config follows this rule since 2026-12-30: the owner answered "fast-forward-only Git pulls" ([question 27](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)).
 
 Progress and the per-session file lists are in [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#coordination-two-sessions).
 
@@ -65,5 +65,4 @@ Force-push, rebase and stash as sync tools.
 ## Open decisions
 | Question | Recommended | Why |
 |---|---|---|
-| This ADR syncs with `git pull --ff-only` and discards rebase. `home/dot_gitconfig.tmpl` sets `[pull] rebase = true`, and its `git up` alias runs `git pull --rebase`. Which one wins? | Keep fast-forward only for `main`; change the config to match in a separate change | Unpushed local commits are the only case where the two differ, and a refused pull is easy to notice. |
 | This ADR and `AGENTS.md` rule out force-push. `.claude/rules/project.md` allows it, and history rewriting, when you explicitly ask. Should this ADR allow that exception? | Yes, only on your explicit request | `main` was already rewritten once, on 2026-11-18 (T-0047 status line). |

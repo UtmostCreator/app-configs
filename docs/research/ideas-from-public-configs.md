@@ -430,6 +430,31 @@ A record is written when a job exists here, not because other setups have a tool
 
 **Decided before and never installed:** IINA, the macOS video player of ADR-0036.
 
+## First installation, 2026-12-30
+
+**How do the others get from a blank disk to a usable computer, and what shortens ours?** One reader read the installation notes and scripts of 16 of the higher-ranked setups; nothing was run, and four claims were checked by hand. Each setup's steps and best idea are in the `first_install` field of the [ratings file](../architecture/decisions/0096-setup-ratings.yaml).
+
+| Of the 16 | Count |
+| --- | ---: |
+| Declarative partitions (`disko`) in the written installation | 6 |
+| One command from another computer (`nixos-anywhere` or the like) | 5 |
+| An installer script or ISO of their own | 9 |
+| A second manual stage after the installation | 9 |
+| A list of what is still left to do: computed from the computer 2, written or partial 3 | 5 |
+| Installation without network | 0 |
+
+**Where we stand.** Ours is the only one that installs without network. Like nine of them we have a second stage, `niri-setup`. Unlike caillou and natsukium, nothing tells us afterwards what is still open.
+
+| Rank | Idea | Who | For us |
+| --- | --- | --- | --- |
+| 1 | A list of what is left by hand, computed from the computer each time | caillou, natsukium | Take it, small: step 1 of [T-0106](../work/active/T-0106-niri-user-setup-automation/ticket.md). The checks exist |
+| 2 | One script that can be run again and does partitions, installation, keys and the user's files | wimpysworld | We have the script. What is left is the second stage; T-0106 names the moment to fold it in |
+| 3 | The host key is made before the installation, so secrets open at the first start | srid, EmergentMind, wimpysworld | Not now: we have no secret for a system service (gap G41). It is the way to take when one comes |
+| 4 | The installer runs straight from GitHub, nothing is cloned | nmasur, dustinlyons | No: it needs the network, and ours works without |
+| 5 | Ready-built packages are fetched and not built | wimpysworld, mitchellh | Our ISO carries them already. For updates this is [ADR-0075](../architecture/decisions/0075-nix-binary-caches-and-trust.md) |
+
+Do not copy: a known root password in between (mitchellh, hlissner), users without a password at the first login (dustinlyons), and a report that always exits with success (caillou).
+
 [m1]: https://github.com/mitchellh/nixos-config/blob/baee99049d86d1b4ceb634b6d26d7c1bd8f4b9dc/lib/mksystem.nix
 [m2]: https://github.com/mitchellh/nixos-config/blob/baee99049d86d1b4ceb634b6d26d7c1bd8f4b9dc/users/mitchellh/ghostty.linux
 [m3]: https://github.com/mitchellh/nixos-config/blob/baee99049d86d1b4ceb634b6d26d7c1bd8f4b9dc/Makefile

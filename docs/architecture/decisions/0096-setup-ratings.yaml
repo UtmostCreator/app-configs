@@ -44,6 +44,11 @@ max_points:
 # strong: what it does better than most, with file:line. weak: the main limit for somebody copying it.
 # helps: which of our systems (niri, macos, wsl, windows, linux) and with what. reuse: open this first.
 # By AI readers from the files; nothing was run. The paths were checked by a script, the claims by sample.
+# Added on 2026-12-30 for 16 setups and ours, after one AI reader read their installation notes and scripts.
+# first_install: steps = what a person types from a blank disk or fresh system, as written by the author;
+#   how = the idea that shortens it; at = where to open it; limit = what it costs somebody copying it.
+#   By reading; nothing was run; 4 of the claims were checked by hand. Scores unchanged. Of the 16, none
+#   installs without network, 9 need a second manual stage, and 5 print what is still left to do.
 setups:
   - name: khaneliman/khanelinix
     commit: "011c021"
@@ -75,6 +80,7 @@ setups:
     weak: "About 2,166 files and its own namespace, so little can be copied alone (by reading)"
     helps: {systems: [macos, wsl], with: "WSL service force-off list; macOS WindowServer isolation method"}
     reuse: "modules/nixos/archetypes/wsl/default.nix"
+    first_install: {steps: "not documented", how: "Its own installer and rescue ISO, tested in QEMU; the docs say this is not an installation recipe", at: "flake/images.nix:10", limit: "No disk layout, no keys and no automation in the ISO"}
   - name: dustinlyons/nixos-config
     commit: "1b84d12"
     kind: setup
@@ -105,6 +111,7 @@ setups:
     weak: "Only 36 files and a user.nix starter: no secret handling beyond a module, no restore path (by reading)"
     helps: {systems: [macos, niri], with: "Determinate Nix guard for Mac apply; minimal niri NixOS module"}
     reuse: "lib/mkApps.nix"
+    first_install: {steps: "about 8 commands, then 3 after the first start", how: "One flake app from the stock ISO does disko, the installation and the copy of the flake, after typing ERASE and the disk", at: "lib/mkApps.nix:560", limit: "Users have no password, so the first login goes through root; no disk encryption"}
   - name: ryan4yin/nix-config
     commit: "125673a"
     kind: setup
@@ -136,6 +143,7 @@ setups:
     weak: "Per-host files for a desktop with one GPU and no hybrid graphics, so laptop PRIME is not shown (by reading)"
     helps: {systems: [niri], with: "NVIDIA VRAM cap, suspend path, output matching by serial"}
     reuse: "hosts/idols-ai/hardware-nvidia.nix"
+    first_install: {steps: "about 15 commands, then a second stage", how: "A small installer flake first, the large system after; LUKS with TPM unlock", at: "nixos-installer/README.md:25", limit: "The second stage is wanted: keys are made on the new computer and the secrets re-encrypted on an old one"}
   - name: wimpysworld/nix-config
     commit: "d8851b7"
     kind: setup
@@ -164,6 +172,7 @@ setups:
     weak: "1,944 files with its own option layer (noughty), and most desktop parts target wayfire or mango, not niri (by reading)"
     helps: {systems: [niri, linux], with: "Reboot-needed check after update; battery-based refresh rate"}
     reuse: "nixos/_mixins/scripts/nixos-needsreboot/nixos-needsreboot.sh"
+    first_install: {steps: "3 commands from its own ISO", how: "Keys are sent to the live ISO, then one script that can be run again does disko, installation, keys and Home Manager", at: "nixos/_mixins/scripts/install-system/README.md:27", limit: "Needs a second trusted computer that holds the keys; a list of about 15 logins stays manual"}
   - name: dc-tec/nixos-config
     commit: "eb17cd5"
     kind: setup
@@ -221,6 +230,7 @@ setups:
     weak: "Config is written in one literate org file with po4a translations, so it must be learned before it can be edited (by reading)"
     helps: {systems: [macos], with: "Unattended window capture and key-sending check on a real Mac"}
     reuse: "modules/features/coding-agents/common/skills-darwin/gui-debug/SKILL.md"
+    first_install: {steps: "WSL only: 4 commands", how: "Each module adds its own check to one doctor command, which prints what is still missing and the command that repairs it", at: "modules/features/dotcli/dotcli/cli.py:28", limit: "A Python command and one plug-in per module to maintain"}
   - name: ahmedelgabri/dotfiles
     commit: "54f876d"
     kind: setup
@@ -260,6 +270,7 @@ setups:
     pro: "One owner per file; strong way back; decisions explained"
     con: "ops/update-all.sh has 2206 lines and repeats knowledge; many tools"
     why: "Strong on updates and checks: no other setup here has a lock, tested versions and one way back together. Weak on protection, because the backup is not finished, and on simplicity, because of much own code, many tests and many pages"
+    first_install: {steps: "one installer run from our own USB, then niri-setup after the first login", how: "The only one of the 17 with an installation that needs no network: the ISO carries the system and a Git bundle of this repository", at: "nix/hosts/linux-niri/scripts/live-install.sh", limit: "Niri only, seen in a virtual machine and on one laptop. The user setup is a second step, and nothing lists what is still left after it (T-0106)"}
   - name: kclejeune/system
     commit: "81b2969"
     kind: setup
@@ -371,6 +382,7 @@ setups:
     weak: "Mac only, and it does not use Nix, so it shows the chezmoi side only (by reading)"
     helps: {systems: [macos], with: "Manual-steps report, test seams for scripts, defaults write order"}
     reuse: ".chezmoiscripts/run_after_90-report.sh.tmpl"
+    first_install: {steps: "1 command, run twice", how: "A list of what is left to do by hand, computed from the computer at the end of every apply", at: ".chezmoiscripts/run_after_90-report.sh.tmpl:33", limit: "macOS only. The report always exits with success, and some items repeat on every run"}
   - name: isabelroses/dotfiles
     commit: "7891a4a"
     kind: setup
@@ -428,6 +440,7 @@ setups:
     weak: "Built on its own Janet command (hey) and zsh hooks, so most of it must be rewritten to be used elsewhere (by reading)"
     helps: {systems: [niri], with: "NVIDIA niri profile; wake and suspend hooks; Niri wiki at installed version"}
     reuse: "modules/wm/niri/default.nix"
+    first_install: {steps: "8 or more steps", how: "A short script fetched with curl that refuses to run outside the installer or without the target mounted", at: "install.sh:80", limit: "Partitions are made by hand; passwords start as a known default"}
   - name: mitchellh/nixos-config
     commit: "baee990"
     kind: setup
@@ -454,6 +467,7 @@ setups:
     weak: "VM-first for a Mac host with i3 or GNOME inside; no Niri, no NVIDIA, no tests (by reading)"
     helps: {systems: [macos, wsl], with: "Linux builder on a Mac; short NixOS-WSL machine file"}
     reuse: "machines/wsl.nix"
+    first_install: {steps: "about 7 commands", how: "The whole installation is driven from the host over SSH with two make targets", at: "Makefile:112", limit: "Virtual machines only, a fixed disk name and a known root password in between"}
   - name: juspay/nixos-unified-template
     commit: "5b3be42"
     kind: template
@@ -504,6 +518,7 @@ setups:
     weak: "Check job is manual and only runs nix flake check on Linux; no macOS or WSL test (by reading)"
     helps: {systems: [wsl, macos], with: "WSL interop and DNS settings; company CA without committing it"}
     reuse: "platforms/nixos/modules/nmasur/profiles/wsl.nix"
+    first_install: {steps: "3 commands from the stock ISO", how: "The installer runs straight from GitHub with nix run, so nothing is cloned first", at: "docs/installation.md:17", limit: "A fixed layout without encryption; its partition script looks faulty (by reading)"}
   - name: malob/nix-config
     commit: "e97f773"
     kind: setup
@@ -559,6 +574,7 @@ setups:
     weak: "779 files, ZFS, a private secret store (bunker) and many servers; most of it is not for one laptop (by reading)"
     helps: {systems: [niri, macos], with: "Emergency shell hash; Touch ID in tmux; USB input kept awake"}
     reuse: "nixosModules/powertop.nix"
+    first_install: {steps: "not documented", how: "Each module names the secret files it needs before the first start, and the installer copies them", at: "nixosModules/ship-options.nix:5", limit: "Its own tool and a service that holds the secrets"}
   - name: budimanjojo/nix-config
     commit: "741e3f3"
     kind: setup
@@ -584,6 +600,7 @@ setups:
     weak: "Dendritic layout and import-tree hide where a setting is defined; one Ubuntu home host only (by reading)"
     helps: {systems: [linux], with: "nixGL for GPU apps on a non-NixOS host"}
     reuse: "chezmoi/.chezmoi.yaml.tmpl"
+    first_install: {steps: "4 steps on a NixOS that is already installed", how: "A live ISO with SSH and the owner public key, so the installation can be done from another computer", at: "modules/nixosHosts/nixos-livecd/default.nix:16", limit: "The ISO does nothing more than that"}
   - name: colemickens/nixcfg
     commit: "36509d9"
     kind: setup
@@ -762,6 +779,7 @@ setups:
     weak: "Per-host monitor layout is written by hand with a FIXME to generate it, and the repo has many private-use parts (microvms, introdus library) (by reading)"
     helps: {systems: [niri], with: "Config validation in build; per-host outputs; window-focus scripts"}
     reuse: "home/common/optional/desktops/niri/default.nix"
+    first_install: {steps: "not documented here; the script lives in another repository", how: "The host key is made before the installation and registered for the secrets, so they open at the first start", at: "docs/installnotes.md:72", limit: "Needs a private secrets repository; its own notes call the steps too long"}
   - name: srid/nixos-config
     commit: "7b0a97d"
     kind: setup
@@ -789,6 +807,7 @@ setups:
     weak: "Written for one Intel laptop (Xe graphics, XPS 16); no NVIDIA path and no test of the Nix code, only Python tests for a Chrome helper"
     helps: {systems: [niri, linux], with: "Niri + Noctalia laptop, lid and idle policy, freeze evidence, display profiles"}
     reuse: "configurations/nixos/gossamer/desktop/niri.nix"
+    first_install: {steps: "1 command for a server", how: "nixos-anywhere with a ready host key passed in", at: "configurations/nixos/croissant/README.md:14", limit: "Servers; the desktops point to outside guides. No disk encryption"}
   - name: fufexan/dotfiles
     commit: "980a024"
     kind: setup
@@ -813,6 +832,7 @@ setups:
     weak: "Hyprland only, no Niri; secrets and tests are thin (CI runs only nix flake check)"
     helps: {systems: [linux, wsl], with: "Battery and thermal rules for ADR-0099; minimal NixOS-WSL host"}
     reuse: "hosts/io/power.nix"
+    first_install: {steps: "not documented", how: "No installation path is written down", at: "README.md", limit: "Nothing to take for a first installation"}
   - name: NotAShelf/nyx
     commit: "d407b4d"
     kind: setup
@@ -905,6 +925,7 @@ setups:
     weak: "Several window managers kept side by side and many small overlays; hard to know which parts are live"
     helps: {systems: [niri], with: "Niri KDL layout, window rules, scratchpad and sticky helpers"}
     reuse: "home/wm/niri/config/windows.kdl"
+    first_install: {steps: "6 commands on a NixOS that is already installed, then keys by hand", how: "One combined configuration that can be tried in a virtual machine first", at: "notes/new-machine.md:5", limit: "No installation automation; the key step is needed before the step that the notes put first"}
   - name: jessfraz/dotfiles
     commit: "4c5e35a"
     kind: dotfiles
@@ -1178,6 +1199,7 @@ setups:
     weak: "Install notes are by hand; the old auto-install script was dropped because it was not stable"
     helps: {systems: [linux], with: "Printing module for ADR-0100; TLP options"}
     reuse: "modules/system/printing/default.nix"
+    first_install: {steps: "6 or more manual steps", how: "A secrets input that can be deleted for a first try", at: "install.org:10", limit: "Its automatic script was dropped as unstable; the written paths do not agree"}
   - name: Sly-Harvey/NixOS
     commit: "a632484"
     kind: setup

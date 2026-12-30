@@ -16,7 +16,7 @@ Source: local
 
 # T-0104: Which large parts can go, and how do we avoid regressions?
 
-Status: open, P1. Measured and planned; nothing is removed. The owner asked for this on 2026-12-30: at least 50% smaller, the biggest removals named, and no regressions. Most rows wait for one answer below.
+Status: open, P1. Measured and planned; nothing is removed. The owner asked for this on 2026-12-30: at least 50% smaller, the biggest removals named, and no regressions. The owner answered rows 1, 2, 3, 6 and 7 with yes on 2026-12-30, each [with a condition](../T-0105-owner-questions/ticket.md#answers-of-2026-12-30).
 
 ## Answer first
 
@@ -62,16 +62,18 @@ Read in the ten setups with the highest architecture score, in their files, CI a
 
 | # | Part | Code | Tests | Text | What would be lost | What must be true first | Owner's answer |
 | --- | --- | ---: | ---: | ---: | --- | --- | --- |
-| 1 | Windows `bootstrap.ps1` | 2,262 | 6,808 | | A checked WSL installation with restore points; a written guide takes its place | A new WSL was set up once by the guide | Is it still needed? |
-| 2 | Archive and old evidence in `docs/` | | | 16,080 | Easy reading of finished work. It stays in Git under a tag | "Never delete" changes; 131 links are repaired | May it leave `main`? |
-| 3 | The menu for choosing programs (`selection*`) | 1,850 | 2,600 | | Choosing programs at installation; a profile in Nix says it | Nobody else uses it | T-0101, question 6 |
+| 1 | Windows `bootstrap.ps1` | 2,262 | 6,808 | | A checked WSL installation with restore points; a written guide takes its place | A new WSL was set up once by the guide | Yes: a guide and the least automation |
+| 2 | Archive and old evidence in `docs/` | | | 16,080 | Easy reading of finished work. It stays in Git under a tag | "Never delete" changes; 131 links are repaired | Yes, after a checked tag |
+| 3 | The menu for choosing programs (`selection*`) | 1,850 | 2,600 | | Choosing programs at installation; a profile in Nix says it | Nobody else uses it | Yes, if it repeats the host profiles |
 | 4 | `ops/system-setup.sh` | 600 | 1,900 | | Its question-and-answer setup | WSL is a computer of the flake and GNOME is gone ([steps and counts](../T-0029-nixos-system-ownership/wsl-plan.md#phase-5-clean-up)) | ADR-0092 |
 | 5 | GNOME. Find it with `git grep "TODO(gnome-removal)"` | 1,268 | 724 | | The old desktop | Niri accepted | T-0101, step 8 |
-| 6 | Browser userscripts | 1,937 | | | Nothing, they move to a repository of their own | | Yes or no |
-| 7 | Same test written many times, as a table | | 3,000 | | Nothing, when every planted fault is still caught | One file at a time | Yes to the first one |
+| 6 | Browser userscripts | 1,937 | | | Nothing, they move to a repository of their own | | Yes |
+| 7 | Same test written many times, as a table | | 3,000 | | Nothing, when every planted fault is still caught | One file at a time | Yes |
 | 8 | Parts of `update-all.sh` and `validate-config.sh` | 1,000 | 2,000 | | Depends on 3, 4 and 5 | The finish line | Later |
 
 Rows 3, 4, 7 and 8 are estimates.
+
+For row 8, noted on 2026-12-30: `ops/validate-config.sh` reads Nix as text with `awk` and also has `--eval`, which asks Nix itself. The commit hook (`.lefthook.yml`), the `repo:validate` task and the fast hosted check (`ops/ci.sh`, started by `ops/ci-local.sh` from `ci.yml`) run it without `--eval`. Before any text parsing goes, the evaluated check must run there and catch the same planted faults. It is slower and needs the flake inputs. Not started.
 
 **Not recommended:** Kopia to restic now (7,062 lines, but the restore proof would start again), and any test of disk erasure, backup, rollback, secrets or files of the owner.
 
@@ -100,5 +102,5 @@ A test may go alone only when another test catches the same planted fault. A tes
 
 ## Next step
 
-**Owner:** answer rows 1, 2, 3 and 6; each needs one word.
-**Agent:** the unused exporter of test times (profile-bats) went on 2026-12-30 (139 lines, nothing called it; `mise run test:overview` keeps the times). Next is the table form of `detect-host.bats`, after a yes.
+**Owner:** create the repository for the userscripts (row 6).
+**Agent:** the unused exporter of test times (profile-bats) went on 2026-12-30 (139 lines, nothing called it; `mise run test:overview` keeps the times). Next is the table form of `detect-host.bats`, then the program menu (row 3) and the archive (row 2).

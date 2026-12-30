@@ -175,6 +175,37 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | Key remapping | Left out | `keyd` stays off until the owner asks for it |
 | GNOME apps and settings | Left out | Niri must not pull in GNOME |
 
+### What the 53 public setups use for the open tasks
+
+Proposed on 2026-12-30; nothing here is installed. Counted by a text search in the 53 setups of [ADR-0096](../architecture/decisions/0096-setup-ratings.yaml): a count is the number of setups whose files name the tool. It is an upper bound, and nothing was run. The counts for players, viewers, screenshots, bars and launchers are on the [research page](../research/ideas-from-public-configs.md#counted-in-full-2026-12-30). 13 of the 53 name Niri.
+
+| Task | Named in, of 53 | Here on Niri | Proposal, and when it becomes useful |
+| --- | --- | --- | --- |
+| Bluetooth window | blueman 16, overskride 4, `bluetui` 2 | Dux control center, `bluetoothctl` | Nothing. Pair one headset with Dux first. If that fails: `bluetui`, which needs no tray |
+| Wi-Fi window | `nm-applet` 13, `nm-connection-editor` 11, impala 2 | Dux control center, `nmtui` | Nothing. `nmtui` covers a new network; `nm-connection-editor` by `nix run` for a VPN or 802.1X profile |
+| Monitor layout | `kanshi` 6, `wdisplays` 4, `nwg-displays` 2 | The local file `outputs.local.kdl` | Nothing. Run `wdisplays` once with `nix run` to find a layout, and write it into the file. `kanshi` only when two docks need different layouts |
+| Night light | `gammastep` 6, `hyprsunset` 3, `wlsunset` 2 | None declared | Look first whether Dux has it. If not and the owner wants it: `wlsunset`, the smallest |
+| Low-battery warning | `poweralertd` 2, `batsignal` 1; most leave it to the shell | Dux at 20% and 10%, not seen yet | Nothing. `poweralertd` only if Dux does not warn |
+| Temperatures and fans | `lm_sensors` 10, Mission Center 2, Resources 2 | None | Nothing installed. When the laptop is hot or loud: `nix shell nixpkgs#lm_sensors -c sensors` |
+| Disks in a window | GNOME Disks 6, GParted 3 | `udisksctl`, `lsblk` | Nothing. Formatting a stick is rare: write the command down when it is first needed |
+| Image editor | GIMP 10, Inkscape 10, Krita 7, Pinta 1 | None | Nothing until the owner names a job. A crop or an arrow is annotation, see the screenshot rows |
+| Simple text editor | gedit or GNOME Text Editor 8 | VS Code, Neovim | Nothing |
+| Firewall window | 2 | Terminal | Nothing |
+| HTTP API client | `httpie` or `xh` 11, Postman 4, Insomnia 4, Bruno 1 | `xh` on the other Linux computers, not on Niri | Add `xh` to Niri when the first API job comes; it is one line. Bruno stays the window choice ([ADR-0031](../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md)) |
+| Database browser | DBeaver 4, Beekeeper 2, a terminal one 1 | None on Niri | With the project that needs it ([ADR-0024](../architecture/decisions/0024-database-clients.md)) |
+| Printer set-up | printing switched on 14, `system-config-printer` 3 | CUPS and its web page | Nothing. Add the printer in the web page once |
+| Key remapping | `keyd` 7, kanata 5 | `keyd` module, off | Test F1 on the laptop first (gap G33) |
+| Disk usage | terminal tools 19, a window 5 | `dust`; QDirStat chosen and not installed | Nothing. The terminal tool is also what the others use |
+| Duplicate finder | Czkawka 1 | Chosen and not installed | `nix run` when duplicates are a real job; no installation |
+| Archives in a window | File Roller, Ark or PeaZip 10 | Terminal | Comes with the file manager: Double Commander opens archives |
+| Screen recording | OBS 18, `wf-recorder` 15, `gpu-screen-recorder` 3 | None | `nix run nixpkgs#wf-recorder` for a short clip. OBS only for regular recording |
+| Phone and file exchange | KDE Connect 9, LocalSend 4 | None on Niri | LocalSend when a file must go to the phone; it runs only when opened |
+| Power menu | `wlogout` 11 | Dux | Nothing |
+| NVIDIA card stays awake | PRIME offload 6 | NVIDIA is a boot entry of its own | Measure the battery time first. Offload is what the six use; it changes the driver set-up, so it needs the NVIDIA boot test again |
+| Power saving | `power-profiles-daemon` 15, TLP 8, `auto-cpufreq` 6 | `power-profiles-daemon` | Nothing: ours is the most common ([ADR-0099](../architecture/decisions/0099-laptop-power-and-battery.md)) |
+
+**What follows.** No tool has to be installed now. Three rows need a look at the laptop and no package: Bluetooth and Wi-Fi in Dux, night light in Dux, and the low-battery warning. They are in the [owner's list](../work/active/T-0105-owner-questions/ticket.md).
+
 ### NixOS with GNOME
 
 It will be replaced by Niri, so nothing is added. Its gaps in the table are tasks that GNOME's own apps cover without the repository, or `—` cells for which nothing is declared: GPU usage, temperatures, logs, startup apps and an image editor.

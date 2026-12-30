@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0087
   kind: ticket
-  status: blocked
+  status: pending_review
   summary: "Fix the Git pull setting and the failing prompt test"
   review:
     approval_ref: unknown
@@ -14,7 +14,7 @@ Source: local
 
 # T-0087: Fix the Git pull setting and the failing prompt test
 
-Status: waiting. P0 pull policy C01 waits for the owner. The prompt and work identity guard C02 are fixed locally.
+Status: pending review. All three rows are done; the pull setting was not seen on a computer yet.
 
 ## Problem
 
@@ -28,7 +28,7 @@ Small defects that have no other home:
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| C01 | P0 | `home/dot_gitconfig.tmpl` rebases on pull, while ADR-0009 requires fast-forward | The setting and the ADR agree | [ADR-0009](../../../architecture/decisions/0009-two-machines-one-history.md) |
+| C01 | P0 | **Done 2026-12-30**, on the owner's answer: `pull.ff = only`, and `git up` uses `--ff-only`. `git-shortcuts.bats` checks both. Was: `home/dot_gitconfig.tmpl` rebases on pull, while ADR-0009 requires fast-forward | The setting and the ADR agree | [ADR-0009](../../../architecture/decisions/0009-two-machines-one-history.md) |
 | C02 | P1 | **Fixed 2026-12-29.** Work commits inherited personal defaults | `gitconfig-template.bats` checks both identities and real commits in disposable repositories, including missing and partial settings, overrides and linked worktrees | Keep the work folder and the private include |
 | C10 | P0 | **Done 2026-12-22:** the prompt was fine. Starship prints nothing when `TERM=dumb`, which agent shells set. The test now sets a terminal type. Was: `tests/bash/starship-untracked.bats` test 6 fails, and failed before this review | The cause is found and the test passes unweakened | None |
 
@@ -43,7 +43,7 @@ Git rejects an empty name itself. For a name without an email, `git var` can ret
 ## Order of work
 
 1. Done: the prompt test.
-2. Git: after the owner's answer, write a failing test in `tests/bash/gitconfig-template.bats`, then change the setting and the alias together.
+2. Done: the pull setting and the alias.
 
 ## Not included
 
@@ -51,6 +51,6 @@ Other Git aliases and prompt changes.
 
 ## Next step
 
-**Owner:** answer the first question in [ADR-0009](../../../architecture/decisions/0009-two-machines-one-history.md).
+**Owner:** apply the dotfiles, run `git up` once, and close this ticket.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

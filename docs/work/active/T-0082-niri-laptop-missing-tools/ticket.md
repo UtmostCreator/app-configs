@@ -74,6 +74,8 @@ The full list comes from comparing `home.packages` of `linux-desktop` with the p
 | Checks and Git | `bats`, `bubblewrap`, `shellcheck`, `shfmt`, `gitleaks`, `delta`, `difftastic`, `lazygit`, `ruff`, `basedpyright`, `actionlint`, `markdownlint-cli`, `lychee`, `nixfmt`, `statix`, `deadnix`, `nh`, `nvd`, `nix-output-monitor` |
 | Utilities | `neovim`, `p7zip`, `unzip`, `wget`, `wl-clipboard`, `pavucontrol` |
 
+**Fault found and repaired on 2026-12-30.** Without network, `NetworkManager-wait-online.service` fails after 60 seconds, because Tailscale and Docker ask for `network-online.target`. The system then counts as degraded, and the verifier, `sys-readiness` and the first-login report fail. Seen three times in the offline guest test (`niri-install-test`), and not on a laptop. The wait is now off for `linux-niri` (`first-login.nix`), and the guest test passes. Tailscale and Docker connect when the network comes. It changes start-up on the laptop, so the owner can still say no ([T-0105](../T-0105-owner-questions/ticket.md), question 30).
+
 Left out on purpose: the GNOME extensions, the focus tracker and Flameshot; the Go, PHP, database and security tools (they belong to the project that uses them); Firefox, Vesktop, LocalSend, the 1Password CLI, `keyd` and a permanent NVIDIA driver, which still need an answer or a test. NVIDIA stays a boot entry of its own.
 
 ## Order of work

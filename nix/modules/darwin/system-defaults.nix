@@ -2,6 +2,10 @@
 {
   time.timeZone = lib.mkDefault "Europe/London";
 
+  # sudo takes a fingerprint, and still the password. The file it writes
+  # (/etc/pam.d/sudo_local) survives macOS updates.
+  security.pam.services.sudo_local.touchIdAuth = true;
+
   # macOS system defaults expressed declaratively. Applied by
   # `darwin-rebuild switch --flake ./nix#macos`. Only declares preferences
   # that the user actively maintains by hand today — grow this from real

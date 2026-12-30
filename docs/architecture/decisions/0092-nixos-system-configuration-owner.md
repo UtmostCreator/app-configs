@@ -38,10 +38,10 @@ The owner asked on 2026-12-30 to record these with priorities. The list is part 
 | --- | --- | --- |
 | P0 | Export the distribution as `.vhdx`, import it under another name and do everything there first | The way back when a rollback and the recovery shell both fail ([restore points](../../platforms/wsl/windows-and-wsl.md#restore-points)) |
 | P0 | Keep the current user ID, main group and `system.stateVersion` | NixOS-WSL gives its default user ID 1000, which the stock `nixos` user may hold. A changed ID can lock the user out of their files |
-| P0 | The owner chooses whether `sudo` asks for a password. Recommended: `security.sudo.wheelNeedsPassword = true`, after checking that the user has one | NixOS-WSL turns the password off, and then also makes the user trusted by Nix. Both equal root without a password |
+| P0 | The move does not change `sudo`. The owner chooses later whether it asks for a password (`security.sudo.wheelNeedsPassword = true`), after checking that the user has one | NixOS-WSL turns the password off, and then also makes the user trusted by Nix. Both equal root without a password |
 | P0 | Show that the previous version and the NixOS-WSL recovery shell start | WSL has no boot menu |
 | P0 | Only one tool can change the system: `sys-setup` and `bootstrap.ps1` refuse one that this repository describes. Their old code may stay until P1 removes it | Both rebuild from `/etc/nixos` and would bring the old system back: `bootstrap.ps1` on every run, `sys-setup` with `--apply` |
-| P1 | An entry `nixosConfigurations.wsl-nixos`, with a NixOS-WSL version that fits our nixpkgs | Release 2605.7.2, which `bootstrap.ps1` pins, does not build with it. The `main` branch does |
+| P1 | An entry `nixosConfigurations.wsl-nixos`, with a NixOS-WSL version that fits our nixpkgs | Release 2605.7.2, which `bootstrap.ps1` pins, does not build with it. Release 2611.7.3 does |
 | P1 | `sys-update` builds, activates and rolls back the WSL system too | In WSL it handles Home Manager only, so the system would fall behind |
 | P1 | Git and commit signing use the SSH agent of Windows, through `wsl.ssh-agent` | WSL has no key of its own. Git reaches the Windows agent through `ssh.exe`, but signing does not use that setting. Check that our own key loader does not replace the agent |
 | P1 | On the real computer: Git over SSH, a signed commit, links, copying and VS Code | None of the recent WSL changes was seen there |
@@ -88,7 +88,8 @@ WSL goes first because a copy of it can be exported and restored.
 
 - 2026-12-29: only `ops/update-all.sh` writes newer versions into `flake.lock`, and it does not run on Niri. Decide who does it before GNOME is deleted ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#questions-for-the-owner)).
 - 2026-12-26: this comes after a real restore and a real update with rollback, see the [finish line](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line). The record is still a proposal.
-- Owner: shall `sudo` in WSL ask for a password? Recommended: yes. First check whether it asks today: the guide says so, the default of NixOS-WSL is no.
+- Owner: shall `sudo` in WSL ask for a password? On 2026-12-30 it did not. Recommended: yes, as a change of its own after the move.
+- Owner: may the trial on the copy start before the real restore and update with rollback named below? Recommended: yes, for the copy only.
 - Owner: may the exported copy move and change to our newer packages in one step? Recommended: yes for the copy, which can be thrown away. The real WSL keeps the two steps above.
 - Owner: is it right that only WSL moves, and that Niri replaces the GNOME system instead of a move?
 - Decide how `sys-update` handles a lock update that also changes the system ([ADR-0076](0076-dependency-update-ownership.md)).

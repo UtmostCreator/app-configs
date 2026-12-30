@@ -37,7 +37,7 @@ Run these in Windows PowerShell:
 
 Save your work before you stop a distro: open programs in it end at once.
 
-Every `sudo`, `systemctl` and `sys-*` command in these guides runs **inside NixOS**. If the prompt starts with `PS C:\`, or you see "Sudo is disabled on this machine", you are still in Windows. Open NixOS first; leave the Windows `sudo` setting off. Inside NixOS, `sudo` asks for your NixOS password.
+Every `sudo`, `systemctl` and `sys-*` command in these guides runs **inside NixOS**. If the prompt starts with `PS C:\`, or you see "Sudo is disabled on this machine", you are still in Windows. Open NixOS first; leave the Windows `sudo` setting off. Inside NixOS, `sudo` asks for no password (seen on 2026-12-30), so any program you start there can become root.
 
 To update, inside NixOS:
 

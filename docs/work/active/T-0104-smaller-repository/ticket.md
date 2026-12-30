@@ -65,7 +65,7 @@ Read in the ten setups with the highest architecture score, in their files, CI a
 | 1 | Windows `bootstrap.ps1` | 2,262 | 6,808 | | A checked WSL installation with restore points; a written guide takes its place | A new WSL was set up once by the guide | Is it still needed? |
 | 2 | Archive and old evidence in `docs/` | | | 16,080 | Easy reading of finished work. It stays in Git under a tag | "Never delete" changes; 131 links are repaired | May it leave `main`? |
 | 3 | The menu for choosing programs (`selection*`) | 1,850 | 2,600 | | Choosing programs at installation; a profile in Nix says it | Nobody else uses it | T-0101, question 6 |
-| 4 | `ops/system-setup.sh` | 600 | 1,900 | | Its question-and-answer setup | WSL is a computer of the flake | ADR-0092 |
+| 4 | `ops/system-setup.sh` | 600 | 1,900 | | Its question-and-answer setup | WSL is a computer of the flake and GNOME is gone ([steps and counts](../T-0029-nixos-system-ownership/wsl-plan.md#phase-5-clean-up)) | ADR-0092 |
 | 5 | GNOME. Find it with `git grep "TODO(gnome-removal)"` | 1,268 | 724 | | The old desktop | Niri accepted | T-0101, step 8 |
 | 6 | Browser userscripts | 1,937 | | | Nothing, they move to a repository of their own | | Yes or no |
 | 7 | Same test written many times, as a table | | 3,000 | | Nothing, when every planted fault is still caught | One file at a time | Yes to the first one |

@@ -1817,7 +1817,9 @@ browser_yours() {
   local list desktops desktop
   IFS=: read -ra desktops <<<"${XDG_CURRENT_DESKTOP:-}"
   for desktop in ${desktops[@]+"${desktops[@]}"} ""; do
-    list="${XDG_CONFIG_HOME:-$HOME/.config}/${desktop:+${desktop,,}-}mimeapps.list"
+    # Not ${desktop,,}: macOS has Bash 3.2.
+    desktop="$(printf %s "$desktop" | tr '[:upper:]' '[:lower:]')"
+    list="${XDG_CONFIG_HOME:-$HOME/.config}/${desktop:+$desktop-}mimeapps.list"
     [[ -r "$list" ]] || continue
     ! awk -v mime="$1" '
       { sub(/\r$/, "") }

@@ -45,6 +45,7 @@ setup() {
     export PATH="$STUBS:$PATH"
     # No test waits for the disk of this computer.
     stub "$STUBS/sync" "exit 0"
+    stub "$STUBS/brew" "exit 0"
 }
 
 @test "WSL1 kernel is refused with the conversion command" {
@@ -842,6 +843,19 @@ helpers_present() {
     run env PATH="$RPATH" USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh" --yes
     [ "$status" -eq 0 ]
     grep -q "^sudo cwd=.* args=darwin-rebuild switch --flake $FAKE/nix#macos --override-input selection path:$APP_CONFIGS_SELECTION_DIR\$" "$STUB_LOG"
+}
+
+@test "macOS without Homebrew stops before sudo and before any change" {
+    if [ -x /opt/homebrew/bin/brew ] || [ -x /usr/local/bin/brew ]; then skip "this computer has Homebrew"; fi
+    make_repo repo
+    stub_tool sudo
+    rm "$STUBS/brew"
+    run env USER=utmostcreator HOST_PROFILE=macos bash "$FAKE/ops/install.sh" --yes
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Homebrew is missing, so nothing was changed. Install it from https://brew.sh"* ]]
+    [[ "$output" != *"── Nix ──"* ]]
+    # No stand-in was called, sudo included.
+    [ ! -e "$STUB_LOG" ]
 }
 
 @test "macOS without usable sudo stops before anything is installed or changed" {

@@ -35,7 +35,13 @@ in
       cleanup = "none";
     };
 
-    taps = [ "nikitabobko/tap" ];
+    # Homebrew 6 refuses a tap of a third party that is not marked as trusted.
+    taps = [
+      {
+        name = "nikitabobko/tap";
+        trusted = true;
+      }
+    ];
 
     casks = [
       # ── Browsers ──────────────────────────────────────────

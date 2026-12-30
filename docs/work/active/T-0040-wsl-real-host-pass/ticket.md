@@ -99,3 +99,15 @@ Moved here on 2026-12-26. They need the Windows computer, some without WSL.
 - [ ] One commit and one push from the Windows copy run the Git hooks with Git's own Bash, started from PowerShell and from Git Bash (H03, [T-0051](../../archive/2026/T-0051-windows-git-hooks/ticket.md)).
 - [ ] The Claude status line shows in Windows Terminal (H06, [T-0052](../../archive/2026/T-0052-windows-claude-statusline/ticket.md)).
 - [ ] One `winget import` is recorded, with its failures (H07, [T-0041](../../archive/2026/T-0041-windows-app-list/ticket.md)).
+
+## Which steps by hand can go? Read on 2026-12-30
+
+No public setup that we read automates anything on Windows itself. They keep files to start by hand, as we do. So only steps inside WSL can go:
+
+| Step | Can it go? | How |
+| --- | --- | --- |
+| Set `core.sshCommand` to the Windows `ssh.exe` in every clone | Yes, once for all clones, in the Git settings of the WSL profile. Our own idea; nobody shows it | Agent, then a check on a WSL computer: the first contact with a host still asks for its key |
+| Copy our module into `/etc/nixos` and run a script | Yes, when WSL is a computer of the flake: one `nixos-rebuild switch --flake` | [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md). mitchellh needs 22 lines (`machines/wsl.nix`), nmasur 13 (`profiles/wsl.nix`) |
+| Import a base image, then build | Yes, with an image of our own | Not before ADR-0092: a blank Windows PC cannot build one ([ADR-0077](../../../architecture/decisions/0077-published-install-images.md)) |
+| Windows Update, the restart, the administrator question, logins | No | – |
+

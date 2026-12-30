@@ -487,6 +487,12 @@ case "$HOST_PROFILE" in
   macos|linux-desktop|linux-cli|wsl) ;;
   *) fail "unsupported HOST_PROFILE: $HOST_PROFILE" ;;
 esac
+# nix-darwin installs the apps with Homebrew but never installs Homebrew: the
+# switch would stop halfway, after the dotfiles were already applied.
+if [[ "$HOST_PROFILE" == macos ]] && ! have brew && [[ ! -x /opt/homebrew/bin/brew && ! -x /usr/local/bin/brew ]]; then
+  if [[ "$DRY_RUN" == 1 ]]; then warn "Homebrew is missing; install it from https://brew.sh before the real run"
+  else fail "Homebrew is missing, so nothing was changed. Install it from https://brew.sh, open a new terminal, then run this again"; fi
+fi
 approve "Install app-configs on this computer as $HOST_PROFILE? It adds missing tools, and asks again before it replaces a dotfile." \
   || fail "not approved; nothing was changed"
 [[ -z "$host_save" ]] || host_choice_commit "$host_save" "$HOST_PROFILE"

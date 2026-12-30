@@ -292,7 +292,7 @@ bash ops/apply-dotfiles.sh --question "Apply dotfiles, Home Manager or nix-darwi
 
 case "$HOST" in
   macos)
-    darwin-rebuild switch --flake ./nix#macos ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
+    sudo darwin-rebuild switch --flake ./nix#macos ${SELECTION_ARGS[@]+"${SELECTION_ARGS[@]}"}
     ;;
   *)
     # Conflict check + `home-manager switch` (shared with sys-update).

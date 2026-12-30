@@ -402,6 +402,14 @@ composer() {
 # chezmoi owns this file, so ops/unix/ssh-agent-setup.sh no longer edits it.
 [ -f "$HOME/.config/app-configs/ssh-agent.sh" ] && . "$HOME/.config/app-configs/ssh-agent.sh"
 
+{{ if ne .chezmoi.os "darwin" -}}
+# WSL2: open links and files with Windows, as config.fish.tmpl does.
+if [ -n "${WSL_DISTRO_NAME:-}${WSL_INTEROP:-}" ]; then
+    export BROWSER=wsl-open
+    open() { wsl-open "$@"; }
+fi
+{{ end -}}
+
 # Pin mise versions
 # eval "$(mise activate zsh)"
 export PATH="$HOME/.local/bin:$PATH"

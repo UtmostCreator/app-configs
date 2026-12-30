@@ -302,6 +302,28 @@ Proposed, not built. A Mac runner at GitHub can build the system now; it does no
 
 Step 1 needs a push, which needs the owner's yes, and its running time is not known.
 
+## Repaired and borrowed, 2026-12-30
+
+Repaired in code, not run on a Mac:
+
+- `mise run sync:apply` starts `darwin-rebuild switch` with `sudo`, as `ops/install.sh` does (the rest of fix 1).
+- `ops/install.sh` stops before any change when Homebrew is missing, and says where to get it (fix 2).
+- The AeroSpace tap is marked as trusted: Homebrew 6 refuses other taps.
+- `ops/update-all.sh` had one line that Bash 3.2 cannot run. `portable-bash.bats` now reads that script too (fix 4).
+
+What a person still does on a new Mac, and who shows how to avoid it, read in 18 public setups with a Mac:
+
+| Step | Can it go? | Shown by |
+| --- | --- | --- |
+| Install the Command Line Tools and Homebrew | Yes: the Homebrew installer brings both without questions. Needs the owner's yes ([question 24](../T-0105-owner-questions/ticket.md)) | caillou, `.chezmoiscripts/run_once_before_00-homebrew.sh.tmpl:26` |
+| Type the admin password again and again | Mostly, with Touch ID: `security.pam.services.sudo_local.touchIdAuth` (question 23) | malob, `modules/system/sudo.nix:6`; kclejeune, `modules/darwin/default.nix:55` |
+| Move `/etc/zshrc` and others out of the way when nix-darwin complains | Yes, after a question | malob, `.github/workflows/ci.yml:45` |
+| Answer the default-browser questions after each switch | Yes: set a handler only when it differs | caillou, `run_after_65-file-handlers.sh.tmpl:78` |
+| Permissions for Karabiner and others | No, macOS wants a person. A printed list helps | caillou, `run_after_90-report.sh.tmpl:41` |
+| Name, email, the login name | No | – |
+
+A hosted Mac can build and switch the real system without Homebrew: malob, `modules/hosts/githubCI.nix:21`.
+
 ## Checks from closed tickets
 
 Moved here on 2026-12-26. Do them on the first day with a real Mac.

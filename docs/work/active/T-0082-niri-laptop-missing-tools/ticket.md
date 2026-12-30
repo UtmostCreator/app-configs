@@ -116,11 +116,32 @@ Everything declared today is committed. Nothing in this list is done.
 | 12 | Start the earlier system after three failed starts, and a repair shell password | [T-0103](../T-0103-niri-boot-recovery/ticket.md) | See that ticket |
 | 13 | Try the installer for real: `mise run niri:usb:write`, then `niri-install` on a spare disk or in a guest | Owner with agent | [T-0102](../T-0102-usb-write-summary/ticket.md); the internal-disk mode has never run |
 | 14 | Windows column of the [shortcut table](../../../reference/desktop-apps.md#everyday-shortcuts-by-system) is a proposal | Owner | Set up on the PC, or the column says so |
-| 15 | Ideas from the other 44 public setups | Agent reads, owner chooses | A short list is added here |
+| 15 | Choose from the [small additions](#small-additions-from-the-other-public-setups-read-on-2026-12-30) | Owner | Each chosen row is built and seen working |
 
 **Seen on the laptop on 2026-12-30:** `sys-update --apply` staged generation 2 (`nvidia-open`) from commit `664c4e46`, and named `sys-update rollback 1` as the way back. Not restarted yet.
 
 **Fault met on the way:** the first try stopped with `Selected and default boot entries differ`, and changed nothing. A new installation leaves the plain entry as the default, and the owner had started the `nvidia-open` entry. `sudo bootctl --esp-path=/boot set-default @current` made the update possible. Every new installation that is started with `nvidia-open` meets this at its first update. Not repaired: the message could name that command, or the installer could set the default.
+
+### Small additions from the other public setups, read on 2026-12-30
+
+Three readers opened the recommended files of the 44 setups that were not opened before; about ten had nothing for a NixOS laptop. Nothing below is built. The owner chooses. "Checked here" means read on this laptop, not tested.
+
+| # | Addition | Size | Seen in | Checked here | Advice |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Power off at critical battery: `services.upower.criticalPowerAction = "PowerOff"` | 1 line | wimpysworld, Frost-Phoenix | The action is `HybridSleep`, and hybrid sleep is switched off. What happens at 2% was not tried | Yes |
+| 2 | No sleep or lid action during `sys-update --apply`: `systemd-inhibit` before the rebuild | 1 line in `maintenance.sh` | librephoenix | The rebuild runs without it | Yes |
+| 3 | TRIM through the encrypted disk (`allowDiscards`) | 1 line, plus a change at unlock | lovesegfault, EmergentMind | The weekly `fstrim` does nothing today: the encrypted device reports no discard support | Owner decides in [ADR-0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md); it shows which blocks are free |
+| 4 | Unlock the keyring at login: `security.pam.services.greetd.enableGnomeKeyring = true` | 1 line | raexera, TheMaxMur | Off for the greeter in the evaluated system | Yes, if an app asks for the keyring password after login |
+| 5 | One lock path: `loginctl lock-session`, and the handler starts the locker only when none runs | about 5 lines | fufexan, donovanglover, dc0d32 | The key, idle and sleep each start `swaylock` | Yes, with the sleep test (row 11 above) |
+| 6 | Native Wayland for VS Code, Obsidian and Brave: `NIXOS_OZONE_WL = "1"` | 1 line | jakehamilton | Not set | Try; may flicker on NVIDIA, easy to undo |
+| 7 | Keep at most 10 boot entries: `systemd-boot.configurationLimit` | 1 line | seven setups | No limit; `/boot` is 1 GB and 7% full | Later, together with [T-0103](../T-0103-niri-boot-recovery/ticket.md) and ADR-0063 |
+| 8 | Battery warning (`poweralertd` or `batsignal`), Bluetooth battery level | 1 line each | XNM1, donovanglover, khanelinix | Not present | After the shell choice: a warning needs the notification owner |
+| 9 | Greeter remembers the user name and shows typing | flags on one line | raexera, TheMaxMur | Not set | Optional |
+| 10 | Memory test in the boot menu | 1 line | budimanjojo, colemickens | Not set | Only when the laptop freezes without a cause |
+
+Not taken: do not wait for the network at start (Tailscale and Docker start after it), a shorter stop time for services (can cut Docker off), TLP (fights the power profiles service), and `hardware.nvidia.powerManagement.enable` (the driver's defaults were read on this laptop and already keep video memory across sleep).
+
+**Caution found on the way** (colemickens): `nh os boot` and `nh os switch` can make the running variant the default boot entry. `nh` is installed here since today. Use `sys-update` for the system, not `nh os`.
 
 Not in this sprint, by the owner's choice: a new installation, the choice of desktop shell, and the backup.
 

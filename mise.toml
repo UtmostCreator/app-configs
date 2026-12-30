@@ -145,6 +145,16 @@ run = 'python3 -I ops/history-report.py --auto --out "${XDG_STATE_HOME:-$HOME/.l
 description = "Apply chezmoi changes only (no Nix/mise/lefthook side effects)"
 run = "bash ops/apply-dotfiles.sh"
 
+# TODO(niri-trial): pending test and removal, see T-0032.
+[tasks."niri:setup"]
+description = "Set up your user on the Niri laptop: asks for your identity once, then applies dotfiles, mise tools, VS Code extensions and Git hooks"
+run = "bash ops/niri/setup.sh"
+
+# TODO(niri-trial): pending test and removal, see T-0032.
+[tasks."niri:usb:write"]
+description = "Write a bootable Niri installer USB stick from this checkout: builds the image, then ERASES the stick you approve and compares it"
+run = "bash ops/niri/write-usb.sh"
+
 # ─── Sync semantics: default safe preview, explicit apply path ──────────────
 
 [tasks."sync:dry-run"]

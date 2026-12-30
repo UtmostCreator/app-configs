@@ -40,5 +40,34 @@ if ! grep -q "^hostProfile: \"$profile\"$" "$tmp" || ! grep -q "^gui: $gui$" "$t
   printf 'seed-personal-yaml: example lacks hostProfile/gui keys\n' >&2
   exit 1
 fi
+
+# Ask for the identity in a terminal, so it is never typed into a command line or
+# kept in Git. Without a terminal the example's placeholders stay and the warning
+# below says so. Values are written through the environment, not through sed.
+ask() { # ask <key> <label>
+  local value
+  while :; do
+    printf '%s: ' "$2" >&2
+    IFS= read -r value || value=""
+    if [[ "$value" == *[\"\\]* ]]; then
+      printf 'seed-personal-yaml: no quote or backslash in %s; try again\n' "$1" >&2
+      continue
+    fi
+    break
+  done
+  [[ -n "$value" ]] || return 0
+  VALUE="$value" KEY="$1" awk '
+    $0 ~ "^" ENVIRON["KEY"] ":" { print ENVIRON["KEY"] ": \"" ENVIRON["VALUE"] "\""; next }
+    { print }' "$tmp" >"$tmp.new" && mv "$tmp.new" "$tmp"
+}
+if [[ -t 0 && -t 2 ]]; then
+  printf 'Your git identity for this computer (stays here, never committed; empty keeps the placeholder).\n' >&2
+  ask name "Full name"
+  ask email "Email"
+  ask signingKey "SSH signing key path or public key (empty: no signing)"
+else
+  printf 'seed-personal-yaml: no terminal, so name and email keep their placeholders; edit %s before chezmoi apply\n' "$dest" >&2
+fi
+chmod 600 "$tmp"
 mv "$tmp" "$dest"
 trap - EXIT

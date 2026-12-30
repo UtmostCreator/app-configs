@@ -55,3 +55,21 @@ value() { yq -r ".$1" "$DEST"; }
     [[ "$output" == *"unsupported host profile: windows"* ]]
     [ ! -e "$DEST" ]
 }
+
+@test "without a terminal the placeholders stay and the script says so" {
+    run bash "$SCRIPT" "$EXAMPLE" "$DEST" linux-desktop </dev/null
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"no terminal"* ]]
+    [ "$(value name)" = "Your Full Name" ]
+}
+
+@test "in a terminal it asks for the identity and keeps the file private" {
+    command -v script >/dev/null || skip "util-linux script is not available"
+    [ "$(uname -s)" = Linux ] || skip "script(1) arguments differ on this platform"
+    printf 'Test Person\nt@example.test\n\n' |
+        script -qec "bash '$SCRIPT' '$EXAMPLE' '$DEST' linux-desktop" /dev/null >/dev/null
+    [ "$(value name)" = "Test Person" ]
+    [ "$(value email)" = "t@example.test" ]
+    [ "$(value signingKey)" = "" ]
+    [ "$(stat -c %a "$DEST")" = 600 ]
+}

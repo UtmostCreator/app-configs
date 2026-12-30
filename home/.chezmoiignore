@@ -103,6 +103,13 @@ Library/**
 .config/niri
 # TODO(niri-trial): pending test and removal, see T-0032.
 .config/niri/**
+# TODO(niri-trial): pending test and removal, see T-0032.
+# The NixOS system provides these four (nix/hosts/linux-niri/maintenance.nix).
+# ~/.local/bin comes first on PATH in bash, so a chezmoi copy would shadow them.
+.local/bin/sys-update
+.local/bin/sys-cleanup
+.local/bin/sys-install
+.local/bin/sys-readiness
 {{- end }}
 
 {{- if eq .chezmoi.os "darwin" }}

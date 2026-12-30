@@ -29,3 +29,35 @@ setup() {
     [[ "$output" == *"run this in a terminal"* ]]
     [[ "$output" == *"Nothing was written."* ]]
 }
+
+# The check of the stick alone, with an lsblk whose answers each case sets.
+stick_check() { # MODE
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  cat >"$BATS_TEST_TMPDIR/bin/lsblk" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  *TYPE,TRAN,RO,SIZE,SERIAL*) echo "disk usb 0 64000000000 SER1" ;;
+  *MOUNTPOINTS*) [[ "$MODE" != mounts-fail ]] || exit 1; [[ "$MODE" != mounted ]] || echo /mnt ;;
+  *KNAME*) [[ "$MODE" != children-fail ]] || exit 1; echo "$PART" ;;
+esac
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/bin/lsblk"
+  { echo 'set -euo pipefail'; sed -n '/^identity() {/,/^}/p' "$SCRIPT"; echo 'identity /dev/stick || exit 9'; } >"$BATS_TEST_TMPDIR/check.sh"
+  local part=""
+  for part in /sys/class/block/*; do [[ -d "$part/holders" && -z "$(ls -A "$part/holders")" ]] && break; done
+  [[ -d "$part/holders" ]] || skip "no block device without a holder on this computer"
+  part="${part##*/}"
+  [[ "$1" != holders-fail ]] || part=no-such-device
+  MODE="$1" PART="$part" PATH="$BATS_TEST_TMPDIR/bin:$PATH" run bash "$BATS_TEST_TMPDIR/check.sh"
+}
+
+@test "write-usb: a stick that nothing uses is accepted; a mounted one, or a check that fails, is refused" {
+  stick_check free
+  [ "$status" -eq 0 ] || { echo "free: $status $output"; return 1; }
+  [ "$output" = "64000000000 SER1" ]
+  local mode
+  for mode in mounted mounts-fail children-fail holders-fail; do
+    stick_check "$mode"
+    [ "$status" -eq 9 ] || { echo "$mode: $status $output"; return 1; }
+  done
+}

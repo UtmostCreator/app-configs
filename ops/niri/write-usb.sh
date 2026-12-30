@@ -97,12 +97,16 @@ bytes="$(stat -c %s "$image")"
 # ── 3. The stick ────────────────────────────────────────────────────────────
 # identity NODE: "SIZE SERIAL" of a writable whole USB disk that nothing uses, else fails.
 identity() {
-  local node="$1" type tran ro size serial part
+  local node="$1" type tran ro size serial part parts mounts holders
   read -r type tran ro size serial < <(lsblk -bdnro TYPE,TRAN,RO,SIZE,SERIAL "$node") || return 1
   [[ "$type" == disk && "$tran" == usb && "$ro" == 0 && -n "$serial" ]] || return 1
+  # A question that fails gives no answer; it must not count as "nothing uses it".
+  parts="$(lsblk -nro KNAME "$node")" && [[ -n "$parts" ]] || return 1
   while read -r part; do
-    [[ -z "$(lsblk -dnro MOUNTPOINTS "/dev/$part")" && -z "$(ls -A "/sys/class/block/$part/holders")" ]] || return 1
-  done < <(lsblk -nro KNAME "$node")
+    mounts="$(lsblk -dnro MOUNTPOINTS "/dev/$part")" || return 1
+    holders="$(ls -A "/sys/class/block/$part/holders")" || return 1
+    [[ -z "$mounts" && -z "$holders" ]] || return 1
+  done <<<"$parts"
   printf '%s %s\n' "$size" "$serial"
 }
 by_id() { # the whole-disk usb link of a node

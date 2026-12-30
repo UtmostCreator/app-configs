@@ -131,6 +131,50 @@ Read from the repository on 2026-12-30: the Nix files of each system, the Homebr
 | HTTP API client, database browser, 1Password CLI | Not declared on Niri | The owner's answer |
 | NVIDIA card stays awake | Niri keeps it open | Measure the battery time first |
 
+### Can Niri do the task? Evidence on 2026-12-30
+
+A missing app is not a gap when another tool does the task. This table asks about the task. The states:
+
+| State | Meaning |
+| --- | --- |
+| Works | Seen working on the laptop, by the owner or read from the running system |
+| Declared | In the repository, not yet seen working on the laptop |
+| Missing | Nothing does this task |
+| Left out | Excluded on purpose |
+| Not known | Nobody has looked |
+
+| Task | State | What does it, and what is open |
+| --- | --- | --- |
+| Session, launcher, terminal, browser, editor | Works | The owner uses them daily: Niri, Vicinae, Ghostty, Brave, VS Code |
+| Top bar and bottom bar | Works | Dux trial; the owner reported both on 2026-12-30 |
+| Memory limits for apps and terminals | Works | Read from the running system |
+| Lock, and screen off when idle | Declared | `swaylock` and `swayidle` run; lock, screen off and wake-up were not tried on purpose |
+| Sleep and wake-up | Not known | Not tried with the NVIDIA variant |
+| Network after sleep: Wi-Fi, Tailscale | Not known | Tailscale is declared and not started |
+| Notifications and tray | Not known | Dux trial; whether every app's notification and tray icon appears was not checked |
+| Wi-Fi and Bluetooth controls | Not known | Dux may cover them; otherwise terminal only |
+| Clipboard history | Declared | Vicinae on `Alt+V`; not confirmed by the owner |
+| Screenshots | Declared | Niri's own on `Print`; the screenshots folder is still empty |
+| Annotating a screenshot | Missing | Flameshot is not installed |
+| Screen sharing in a meeting | Not known | The portal is configured; no call was tried |
+| Screen recording | Missing | OBS is not installed |
+| Sound device switching | Declared | `pavucontrol`, after the restart; a headset and a monitor were not tried |
+| External monitor, plugging and unplugging | Not known | Monitor settings come from a local file that needs no rebuild; not tried |
+| Power profile | Works | `power-profiles-daemon` answers `balanced`; nothing switches it by itself |
+| Low-battery warning | Missing | Power off at 2% is declared; nothing warns before |
+| Opening files with the right app | Declared | [Default applications](default-apps.md); not tried per file type |
+| Browsing files in a window | Missing | No graphical file manager |
+| Viewing images and video | Missing | Files open in Brave |
+| Archives | Declared | Terminal only: `7z`, `unzip`, `tar` |
+| External disk: mount, unmount, eject | Not known | `udisks2` runs; nothing mounts by itself; not tried |
+| Android phone over USB | Not known | Android Studio is declared; whether a phone is found was not tried |
+| Printing | Declared | CUPS, after the restart; no printer was added |
+| Passwords of apps (keyring) | Not known | The keyring runs; it may ask for its password after login |
+| Password vault | Works | KeePassXC on `Alt+1` |
+| Text size, scaling, keyboard-only use | Not known | Nobody has looked |
+| Key remapping | Left out | `keyd` stays off until the owner asks for it |
+| GNOME apps and settings | Left out | Niri must not pull in GNOME |
+
 ### NixOS with GNOME
 
 It will be replaced by Niri, so nothing is added. Its gaps in the table are tasks that GNOME's own apps cover without the repository, or `—` cells for which nothing is declared: GPU usage, temperatures, logs, startup apps and an image editor.

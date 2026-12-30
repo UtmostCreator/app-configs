@@ -14,30 +14,59 @@ let
       batteryPostLockMonitorTimeout = 0;
       lockScreenPowerOffMonitorsOnLock = false;
       syncModeWithPortal = false;
-      dockConfigs = [ ];
+      dockConfigs = [
+        {
+          id = "dock";
+          name = "Dock";
+          enabled = true;
+          position = 1; # Bottom in Dux 2.1.2.
+          mode = "compact";
+          autoHide = true;
+          magnification = true;
+        }
+      ];
       barConfigs = [
         {
           id = "default";
           name = "Taskbar";
           enabled = true;
-          position = 1; # Bottom in Dux 2.1.2.
+          position = 0; # Top in Dux 2.1.2.
           screenPreferences = [ "all" ];
           leftWidgets = [
             "workspaceSwitcher"
             "runningApps"
           ];
-          centerWidgets = [ "clock" ];
+          centerWidgets = [ ];
           rightWidgets = [
             "systemTray"
             "notificationButton"
-            "battery"
             "controlCenterButton"
+            "memUsage"
+            "cpuUsage"
+            "cpuTemp"
+            "network_speed_monitor"
+            "battery"
+            "clock"
           ];
         }
       ];
     }
   );
   clipboard = pkgs.writeText "dux-trial-clsettings.json" (builtins.toJSON { disabled = true; });
+  dockPins = pkgs.writeText "dux-trial-session.json" (
+    builtins.toJSON {
+      configVersion = 7;
+      terminalOverride = "ghostty";
+      # Follow the order in docs/platforms/windows/taskbar-pins.yaml for apps available on Niri.
+      dockPins.dock = [
+        "yazi"
+        "code"
+        "com.mitchellh.ghostty"
+        "brave-browser"
+        "org.keepassxc.KeePassXC"
+      ];
+    }
+  );
   session = pkgs.writeShellApplication {
     name = "niri-dux-trial-session";
     runtimeInputs = [
@@ -51,9 +80,12 @@ let
       export XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache"
       export XDG_DATA_HOME="$HOME/data" XDG_STATE_HOME="$HOME/state"
       export DMS_DISABLE_POLKIT=1 DMS_DISABLE_MATUGEN=1 GSETTINGS_BACKEND=memory
-      mkdir -p "$XDG_CONFIG_HOME/dms" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME"
+      mkdir -p "$XDG_CONFIG_HOME/dms" "$XDG_CONFIG_HOME/niri" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME/dms"
+      # Dux runs niri validate with this temporary XDG_CONFIG_HOME.
+      install -m 600 ${./config.kdl} "$XDG_CONFIG_HOME/niri/config.kdl"
       install -m 600 ${settings} "$XDG_CONFIG_HOME/dms/settings.json"
       install -m 600 ${clipboard} "$XDG_CONFIG_HOME/dms/clsettings.json"
+      install -m 600 ${dockPins} "$XDG_STATE_HOME/dms/session.json"
       exec dms run
     '';
   };

@@ -348,6 +348,19 @@ Searched in all 53. Touchpad-only settings and commented lines are left out.
 
 **For this laptop:** first try `flat` in the local file `~/.config/niri/outputs.local.kdl`; `niri validate` accepts it there. When the owner likes a value, it moves to `config.kdl`. `openrazer` only when the DPI has to be changed on Linux.
 
+### WSL2, 2026-12-30
+
+Searched in all 53. Nine set up WSL; for two more it is only a mention.
+
+| Way | Who | First installation |
+| --- | --- | --- |
+| NixOS-WSL as a normal computer of the flake | dc-tec, erictossell, fufexan, khaneliman, natsukium, nmasur | natsukium and nmasur write it down: import the official `nixos.wsl`, then one `sudo nixos-rebuild switch --flake github:…#host` |
+| The same, and an image of their own | mitchellh | `make wsl` on Linux, then `wsl --import` on Windows. The complete system is in the file. He changes the system outside WSL and imports it again |
+| Another distribution with Home Manager only | wimpysworld | Not read |
+| Dotfiles only | rverst | Not read |
+
+**For us:** we import the same official image, but then `ops/system-setup.sh` changes the stock `/etc/nixos`, and Home Manager is applied apart from it. None of the seven does that. The gain is in the flake computer, not in an image of our own: an image saves time only at the first installation, gets old, and replacing the distribution deletes what is in it. The choice is [question 22](../work/active/T-0105-owner-questions/ticket.md).
+
 ### Which record owns each kind of tool, 2026-12-30
 
 The owner supplied a second inventory on 2026-12-30, made by another AI reader: 1,350 names in 27 categories across the 53 setups, with a link for each. It searched selected files and ran nothing, and its counts are lower than those above because it counted in another way (`mpv` 23 against 28). It stays outside the repository. Compared with the decision records, two jobs had no owner, and both got a record:

@@ -361,6 +361,19 @@ Searched in all 53. Nine set up WSL; for two more it is only a mention.
 
 **For us:** we import the same official image, but then `ops/system-setup.sh` changes the stock `/etc/nixos`, and Home Manager is applied apart from it. None of the seven does that. The gain is in the flake computer, not in an image of our own: an image saves time only at the first installation, gets old, and replacing the distribution deletes what is in it. The choice is [question 22](../work/active/T-0105-owner-questions/ticket.md).
 
+**The strongest four for WSL**, by how much of their code is about it:
+
+| Setup | Worth reading for | Not for us |
+| --- | --- | --- |
+| khaneliman | A WSL profile that switches off what Windows does already, `wsl-open`, paste from Windows in Neovim | Its Git password helper: we use SSH |
+| nmasur | A short WSL profile, and a note to turn off the generated `resolv.conf` when a VPN breaks | `interop.includePath = false`: our copy and link commands need Windows programs on `PATH` |
+| mitchellh | One function for every computer, and a check that evaluates the WSL system | His own image, for now |
+| natsukium | The installation in writing, and the graphics card in containers | |
+
+dc-tec, erictossell and fufexan only switch WSL on. NixOS-WSL itself offers more than they use: a bridge to the SSH agent of Windows, the Windows graphics driver and USB devices.
+
+**Tried here on 2026-12-30**, in a copy of this repository: a `wsl-nixos` system with our existing modules builds with NixOS-WSL `b0fdca8b`, also with the SSH bridge and the `sudo` password on. With release 2605.7.2 it stops at an assertion about `boot.bootspec.enable`. It was not started: that needs a Windows computer. What follows from it is in [ADR-0092](../architecture/decisions/0092-nixos-system-configuration-owner.md#what-the-wsl-move-must-include).
+
 ### Which record owns each kind of tool, 2026-12-30
 
 The owner supplied a second inventory on 2026-12-30, made by another AI reader: 1,350 names in 27 categories across the 53 setups, with a link for each. It searched selected files and ran nothing, and its counts are lower than those above because it counted in another way (`mpv` 23 against 28). It stays outside the repository. Compared with the decision records, two jobs had no owner, and both got a record:

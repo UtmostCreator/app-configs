@@ -30,6 +30,30 @@ Proposed: we will describe every NixOS system completely in this repository, bec
 
 This does **not** authorise a build on, or a change to, any computer. Until it is accepted, [ADR-0001](0001-wsl2-base-nixos-wsl.md) stays in force. It rules out a flake-owned WSL system in its milestone, so accepting this record means amending that clause. The desktop keeps the backup, approval and rollback gates of [T-0029](../../work/active/T-0029-nixos-system-ownership/ticket.md).
 
+### What the WSL move must include
+
+The owner asked on 2026-12-30 to record these with priorities. The list is part of the proposal and approves no change to a computer. P0: before the real WSL is touched. P1: the move is not finished without it. P2: useful soon after. P3: only when somebody needs it.
+
+| Priority | Requirement | Why |
+| --- | --- | --- |
+| P0 | Export the distribution as `.vhdx`, import it under another name and do everything there first | The way back when a rollback and the recovery shell both fail ([restore points](../../platforms/wsl/windows-and-wsl.md#restore-points)) |
+| P0 | Keep the current user ID and `system.stateVersion` | NixOS-WSL gives its default user ID 1000, which the stock `nixos` user may hold. A changed ID can lock the user out of their files |
+| P0 | The owner chooses whether `sudo` asks for a password. Recommended: `security.sudo.wheelNeedsPassword = true`, after checking that the user has one | NixOS-WSL turns the password off, and then also makes the user trusted by Nix. Both equal root without a password |
+| P0 | Show that the previous version and the NixOS-WSL recovery shell start | WSL has no boot menu |
+| P0 | `sys-setup` and `bootstrap.ps1` refuse to change a system that this repository describes | Both rebuild from `/etc/nixos` and would bring the old system back: `bootstrap.ps1` on every run, `sys-setup` with `--apply` |
+| P1 | An entry `nixosConfigurations.wsl-nixos`, with a NixOS-WSL version that fits our nixpkgs | Release 2605.7.2, which `bootstrap.ps1` pins, does not build with it. The `main` branch does |
+| P1 | `sys-update` builds, activates and rolls back the WSL system too | In WSL it handles Home Manager only, so the system would fall behind |
+| P1 | Git and commit signing use the SSH agent of Windows, through `wsl.ssh-agent` | WSL has no key of its own. Git reaches the Windows agent through `ssh.exe`, but signing does not use that setting. Check that our own key loader does not replace the agent |
+| P1 | On the real computer: Git over SSH, a signed commit, links, copying and VS Code | None of the recent WSL changes was seen there |
+| P1 | Step 9 of `bootstrap.ps1` applies `wsl-nixos` from the flake. Only then remove the WSL parts of `ops/system-setup.sh` and the tests of both | A new installation still needs its system layer. Without the removal there are more owners, not fewer. The script itself stays until GNOME is gone |
+| P2 | Paste from Windows works in Neovim | We copy to Windows, but configure no way back. Try Neovim's own detection first |
+| P2 | WSL gives unused memory back to Windows | The guide names the setting. Not `sparseVhd` for the disk: WSL warned of [data corruption](https://github.com/microsoft/WSL/issues/13075). The owner sets the memory setting by hand; automating it needs its own decision ([ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md)) |
+| P3 | The graphics driver of Windows (`wsl.useWindowsDriver`) | Only if a program in WSL needs the graphics card |
+| P3 | Our own name servers instead of the generated `resolv.conf` | Only if a VPN breaks name lookup |
+| P3 | An image of our own | Saves time at the first installation only ([ADR-0077](0077-published-install-images.md)) |
+
+Not taken over: hiding the Windows programs from `PATH`, because copying and opening links call them by name; Start menu entries, because WSL has no desktop programs here; and the Git password helper of Windows, because we use SSH.
+
 ## Context and decision drivers
 
 - **Problem:** on the desktop and in WSL, scripts edit files under `/etc/nixos`. `ops/system-setup.sh` has 741 lines, many of them to edit those files safely. The desktop's system has its own lock file, which `sys-update` does not update.
@@ -64,6 +88,8 @@ WSL goes first because a copy of it can be exported and restored.
 
 - 2026-12-29: only `ops/update-all.sh` writes newer versions into `flake.lock`, and it does not run on Niri. Decide who does it before GNOME is deleted ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#questions-for-the-owner)).
 - 2026-12-26: this comes after a real restore and a real update with rollback, see the [finish line](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line). The record is still a proposal.
+- Owner: shall `sudo` in WSL ask for a password? Recommended: yes. First check whether it asks today: the guide says so, the default of NixOS-WSL is no.
+- Owner: may the exported copy move and change to our newer packages in one step? Recommended: yes for the copy, which can be thrown away. The real WSL keeps the two steps above.
 - Owner: is it right that only WSL moves, and that Niri replaces the GNOME system instead of a move?
 - Decide how `sys-update` handles a lock update that also changes the system ([ADR-0076](0076-dependency-update-ownership.md)).
 - Stop if the WSL trial needs more code than it removes.

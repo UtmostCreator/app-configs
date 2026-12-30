@@ -16,7 +16,7 @@ Source: local
 
 # T-0103: Recover the Niri laptop from a system that does not start
 
-Status: open, P0. Nothing is built. The owner asked for both parts and for this ticket on 2026-12-30: the first "must" be there, and the owner sets up what an agent cannot.
+Status: open, P0. Parts 1 and 3 are built and pass in a virtual machine since 2026-12-30; not seen on the laptop. Part 2 waits for the owner. The owner asked for both parts and for this ticket on 2026-12-30.
 
 ## Problem
 
@@ -26,16 +26,24 @@ Both ideas come from other public setups ([ideas, P2 row and "Programs and setti
 
 ## Part 1: after three failed starts, start the earlier system
 
-The option is `boot.loader.systemd-boot.bootCounting.enable`. systemd-boot then counts the tries in the file name of each entry, for example `nixos-generation-12+3-0.conf`, and marks an entry good after a start that reached the login.
+**Built** in [boot-recovery.nix](../../../../nix/hosts/linux-niri/boot-recovery.nix) and [maintenance.sh](../../../../nix/hosts/linux-niri/maintenance.sh):
 
-**It cannot simply be switched on.** Read in the code on 2026-12-30:
+- A new system gets three tries (`bootCounting`). A start counts as good when the login screen runs.
+- `sys-update` keeps the working entry as `default` and makes the new one `preferred`. systemd-boot skips a `preferred` entry whose tries are used up, so the working entry starts again, with the same graphics variant.
+- After that, `sys-update --apply` accepts a corrected build, and refuses the same build.
 
-| Obstacle | Where | What is needed |
-| --- | --- | --- |
-| `sys-update` finds boot entries by a name pattern that has no `+` in it. With counting, it would not find the entry it must keep or select, and would stop | `entry_id` in [maintenance.sh](../../../../nix/hosts/linux-niri/maintenance.sh) | Accept the counter in the name, with a test for an entry that has tries left, one that is good and one that is bad |
-| `sys-update --apply` pins the new entry as the default. A pinned default may win over the counter | `stage_update`, the two `set-default` calls | Find out in a guest which one wins, and change the order only if the test shows the need |
-| Each try asks for the disk passphrase again | LUKS without a TPM | Accept it, or lower the number of tries. Owner decides |
-| `sys-update rollback` selects an entry for one start | `set-oneshot` | Check that a one-time choice and the counter do not fight |
+**Two expectations of the first version were wrong,** found by trying them:
+
+| Expected | Found |
+| --- | --- |
+| `sys-update` would not find entries with a counter in the name | `bootctl` leaves the counter out of the id. Tried on four made-up entries |
+| Switching the option on would be enough apart from that | A `default` in the firmware ignores the tries, and the line that NixOS writes to `loader.conf` wins over it. Without the change to that line, the plain variant of the same broken system started |
+
+**Limits:**
+
+- Each try asks for the disk passphrase, and switching off there counts as a try. A system that never started once can so be skipped; `sys-update rollback N` starts it once more, and then it counts as good.
+- A black screen after the login is not noticed. Use `sys-update rollback`.
+- The first update with the new `sys-update` comes one version later: the installed one stages in the old way. So the first system with an automatic way back is the one staged after the next restart but one.
 
 ## Part 2: a password for the repair shell
 
@@ -46,6 +54,8 @@ The option is `boot.initrd.systemd.emergencyAccess`. It takes a **hashed** passw
 - A hash in the early start files lies on the unencrypted boot partition. Somebody with the laptop can copy it and try passwords. Use a password that is used nowhere else.
 
 ## Part 3: say that a start failed
+
+**Built:** a line in `sys-readiness`, and a notification after login where a notification service runs.
 
 The owner asked on 2026-12-30 for a warning or error notification after a failed start. Without it, the laptop would fall back to the earlier system and nobody would notice that the update is not running.
 
@@ -73,6 +83,7 @@ NixOS with Niri only. It follows [ADR-0063](../../../architecture/decisions/0063
 
 ## Next step
 
-1. **Agent:** change `entry_id` and its tests, then run the guest test for part 1. Take the option lines from ryan4yin/nix-config (`lib/genVmHostModule.nix` at `5d55f426`), where they were read. Nothing on the laptop.
-2. **Owner:** choose the number of tries, and where the password hash is kept. One way without a new tool: a file outside the repository that the system reads at build time; that needs a decision, because the build then depends on a file that Git does not hold.
-3. **Owner, with the laptop:** the two real starts.
+1. **Owner, with the laptop:** after two updates with the new command, look at `sudo bootctl list`: the running entry is kept as default, and the new one shows its tries.
+2. **Owner:** decide where the password hash of part 2 may lie, or that part 2 is not wanted ([question 4](../T-0105-owner-questions/ticket.md)).
+
+Evidence: `nix build -L ./nix#niri-boot-fallback-vm-test`, passed on 2026-12-30.

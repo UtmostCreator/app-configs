@@ -265,6 +265,26 @@ More practices to avoid, found on 2026-12-29:
 
 Proposed: look at it again on 24 June 2027. Delete each idea whose moment has not come and is no longer likely. An idea that is taken up moves to its ticket or decision record, and its row then only links there.
 
+## Who works as we do, with chezmoi? 2026-12-30
+
+Two of the 53. Both keep fewer jobs beside it than we do.
+
+| | budimanjojo | caillou | Ours |
+| --- | --- | --- | --- |
+| What chezmoi does | Runs scripts on systems without NixOS | All of a Mac: files and 21 numbered setup scripts | Files on every system |
+| What Nix does | NixOS and Home Manager own the files of programs | Nothing | Packages, services, some files |
+| How it is applied | One command: Home Manager starts `chezmoi apply` at the end (`modules/.../programs/chezmoi/default.nix`) | One command: `chezmoi apply` runs the scripts in order | Several: system, dotfiles, tools, extensions |
+| Tests | None. A bot makes nine of ten commits, and the CI builds | 28 Bats files, 2.7 lines for one line of script | 142 Bats files, 1.26 |
+| Lines | 15,000, of them 300 of script | 15,600 | 155,700 |
+
+**What we could take:**
+
+1. **One command, by letting one tool start the other** (budimanjojo). On Niri `sys-update --apply` could apply the dotfiles when nobody changed them. Ours asks before it replaces a file, and that must stay; so only the case without a conflict can run by itself. Not built.
+2. **Setup steps as numbered chezmoi scripts** (caillou) instead of steps in our own installers. chezmoi then remembers what ran. Worth a look when `ops/install.sh` gets smaller ([T-0104](../work/active/T-0104-smaller-repository/ticket.md)).
+3. **One owner for each file.** On NixOS a program with a Home Manager module can move there, and its chezmoi file goes. We have the rule and the [procedure](../architecture/tool-ownership.md); few files moved.
+
+How the ten best setups do with few tests, and what that costs them, is in [T-0104](../work/active/T-0104-smaller-repository/ticket.md#how-do-the-best-setups-manage-with-few-tests).
+
 ## Tools the other setups use, 2026-12-30
 
 **Which tools do they have that we lack, and is any worth adding?** Few. Most of what they share is installed here already. Three are worth a 14-day trial on Niri, and one small pair is worth installing for the day the network fails. Nothing is installed by this page: the owner decides, under the [tool rules](../../.claude/rules/tools.md).

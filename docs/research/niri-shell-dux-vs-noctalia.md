@@ -148,3 +148,37 @@ Moved here from ADR-0045 on 2026-12-23. Read from upstream documents and not tes
 - A good-looking dock does not guarantee that **close, hide, restore, per-window menu and multiple instance focus** all work as expected.
 
 **Prefer if** an integrated, polished and configurable Niri desktop with excellent **focus/close** taskbar actions is more useful than scratchpad minimisation or a very large plugin ecosystem.
+
+## How eleven public setups run them, read on 2026-12-30
+
+**Does the practice of others favour one? No.** Noctalia is used by more people. For this laptop the evidence leans a little to Dux, because one Dux setup has the same division of work as ours. Nothing was run; the files were read at the commits in the [ratings file](../architecture/decisions/0096-setup-ratings.yaml).
+
+| Setup | Shell and compositor | Who locks and watches for idle | Graphics |
+| --- | --- | --- | --- |
+| gvolpe | Dux on Niri | swayidle and a swaylock, as here; the timers of Dux are 0 | not stated |
+| joshsymonds | Dux (an own copy) on Niri | Dux | NVIDIA desktop, no battery |
+| srid | Noctalia 5 on Niri | Noctalia | Intel laptop |
+| hlissner | Noctalia 5 on Niri, five computers | Noctalia | NVIDIA on three |
+| ryan4yin | Noctalia 5 on Niri | Noctalia locks; idle not found | Apple laptop, NVIDIA desktop |
+| EmergentMind | Noctalia on Niri | Its idle functions are off | AMD |
+| Mic92, kclejeune, MatthiasBenaets, Sly-Harvey | Noctalia on another compositor | mixed | mixed |
+| redyf | Noctalia, mostly switched off | – | – |
+
+| Question for this laptop | Dux | Noctalia |
+| --- | --- | --- |
+| Keeps swaylock, swayidle, Soteria and Vicinae | Yes, shown by gvolpe | Possible, but all three daily users on Niri let it own lock and idle |
+| NVIDIA with Niri | One desktop | hlissner and ryan4yin |
+| AMD and NVIDIA together, and sleep | Nobody shows it | Nobody shows it. kclejeune notes a black screen after sleep on Hyprland, and an own patch for Bluetooth |
+| Settings in Nix | NixOS module; the page of settings is then read-only | The NixOS module has no settings; choices in its window win over the files |
+| Versions | 2.1.2 in the pinned nixpkgs | 5.8.0 there; `noctalia-shell` is gone, the name is `noctalia` |
+| Known trouble in their comments | A changed settings file needs a restart of the shell; another polkit agent wins | Plugins must match the version; an update of Qt broke an older one |
+
+**Taken over for the Dux trial:** its sleep and lock timers are 0 (gvolpe), and its notifications stay out of a shared screen (joshsymonds).
+
+**Look at this when it happens:**
+
+- Niri grows to about 1 GB of graphics memory on NVIDIA: the driver profile of ryan4yin, `hosts/idols-ai/hardware-nvidia.nix:36`. Ours used 2 MB on 2026-12-30.
+- Every attempt to share the screen is refused: joshsymonds, `modules/desktop/niri.nix:84`, starts the portal after Niri.
+- Zoom refuses to share: ryan4yin sends it to another portal, `modules/nixos/desktop/xdg.nix:43`.
+- The laptop sleeps before the lock is there: kclejeune gives the lock 15 seconds, `modules/nixos/desktop-base.nix:189`.
+

@@ -40,6 +40,10 @@ max_points:
 #   Ours was not scored: a reader from outside should do that.
 # best_docs, best_infra: the files worth opening, best first. No list = nothing stands out.
 # philosophy: stated = written by the author, implied = the rater's reading, none = not found
+# Added on 2026-12-30, after all 53 were read again at the commit in the comment. Scores unchanged.
+# strong: what it does better than most, with file:line. weak: the main limit for somebody copying it.
+# helps: which of our systems (niri, macos, wsl, windows, linux) and with what. reuse: open this first.
+# By AI readers from the files; nothing was run. The paths were checked by a script, the claims by sample.
 setups:
   - name: khaneliman/khanelinix
     commit: "011c021"
@@ -63,6 +67,14 @@ setups:
     best_infra:
       - {file: "flake/apps/scripts/fleet_status.py", why: "failed services and needed restarts of all computers, with a time limit"}
       - {file: "flake/apps/scripts/audit_overrides.py", why: "finds package changes that are no longer needed"}
+    # read on 2026-12-30 at d4daef96a6f5
+    strong:
+      - {text: "Fleet script asks each machine for failed systemd units, each call under a 1 second timeout", at: "flake/apps/scripts/fleet_status.py:48"}
+      - {text: "A macOS note that separates faults caused by its own desktop tools from faults left in macOS itself, tested by switching tools off one at a time", at: "docs/platforms/darwin-windowserver-instability.md:12"}
+      - {text: "WSL module lists by hand each service that has no meaning in WSL and forces it off", at: "modules/nixos/archetypes/wsl/default.nix:48"}
+    weak: "About 2,166 files and its own namespace, so little can be copied alone (by reading)"
+    helps: {systems: [macos, wsl], with: "WSL service force-off list; macOS WindowServer isolation method"}
+    reuse: "modules/nixos/archetypes/wsl/default.nix"
   - name: dustinlyons/nixos-config
     commit: "1b84d12"
     kind: setup
@@ -85,6 +97,14 @@ setups:
     best_infra:
       - {file: ".github/workflows/ci.yml", why: "the same three checks on Linux and on a Mac"}
       - {file: "lib/mkApps.nix", why: "one verify command; asks to type ERASE and the disk name"}
+    # read on 2026-12-30 at ccbe2284f5a2
+    strong:
+      - {text: "Apply refuses when Determinate Nix is installed but the config does not say so, since nix-darwin must not manage Nix then", at: "lib/mkApps.nix:58"}
+      - {text: "Apply refuses to switch when the boot disks named in the config do not exist on this machine", at: "lib/mkApps.nix:42"}
+      - {text: "Apply stops on untracked .nix files before evaluating the flake", at: "lib/mkApps.nix:29"}
+    weak: "Only 36 files and a user.nix starter: no secret handling beyond a module, no restore path (by reading)"
+    helps: {systems: [macos, niri], with: "Determinate Nix guard for Mac apply; minimal niri NixOS module"}
+    reuse: "lib/mkApps.nix"
   - name: ryan4yin/nix-config
     commit: "125673a"
     kind: setup
@@ -108,6 +128,14 @@ setups:
       - {file: "modules/nixos/base/restic-backup.nix", why: "writes the time of success last; a failure sends a message"}
       - {file: "hosts/12kingdoms-youko/homelab-services/monitoring/alert_rules/restic-backup.yml", why: "warns when the backup is old, and also when no time exists"}
       - {file: "tests/security-preservation-etc.nix", why: "a virtual machine test for one fault that really happened"}
+    # read on 2026-12-30 at 5d55f4261d8f
+    strong:
+      - {text: "Per-process NVIDIA profile caps the free-buffer pool for niri only, because niri's VRAM otherwise grows past 1 GiB", at: "hosts/idols-ai/hardware-nvidia.nix:41"}
+      - {text: "Suspend image of a 24 GiB card goes to disk through NVreg_TemporaryFilePath instead of tmpfs", at: "hosts/idols-ai/hardware-nvidia.nix:36"}
+      - {text: "Niri outputs are matched by make, model and serial, and the exact refresh rate (119.880, not 120) is pinned", at: "hosts/idols-ai/niri-hardware.kdl:1"}
+    weak: "Per-host files for a desktop with one GPU and no hybrid graphics, so laptop PRIME is not shown (by reading)"
+    helps: {systems: [niri], with: "NVIDIA VRAM cap, suspend path, output matching by serial"}
+    reuse: "hosts/idols-ai/hardware-nvidia.nix"
   - name: wimpysworld/nix-config
     commit: "d8851b7"
     kind: setup
@@ -128,6 +156,14 @@ setups:
       - {file: "nixos/README.md", why: "one table: each service, its data and its backup"}
     best_infra:
       - {file: "nixos/_mixins/scripts/install-system/install-system.sh", why: "puts the keys in place before the install"}
+    # read on 2026-12-30 at 5e84c028fffe
+    strong:
+      - {text: "Script compares booted and current kernel, modules and initrd and says when a reboot is advised", at: "nixos/_mixins/scripts/nixos-needsreboot/nixos-needsreboot.sh:49"}
+      - {text: "Refresh rate switches to 60 Hz on battery and back on mains, read from /sys/class/power_supply", at: "home-manager/_mixins/desktop/compositor/components/battery-refresh/battery-refresh-rate.sh:3"}
+      - {text: "One TOML registry defines every machine, checked against a JSON schema by taplo in CI", at: "lib/registry-systems.toml:7"}
+    weak: "1,944 files with its own option layer (noughty), and most desktop parts target wayfire or mango, not niri (by reading)"
+    helps: {systems: [niri, linux], with: "Reboot-needed check after update; battery-based refresh rate"}
+    reuse: "nixos/_mixins/scripts/nixos-needsreboot/nixos-needsreboot.sh"
   - name: dc-tec/nixos-config
     commit: "eb17cd5"
     kind: setup
@@ -148,6 +184,14 @@ setups:
       - {file: "docs/t3-iphone-wireguard.md", why: "short: set up, expected result, who can read the traffic"}
     best_infra:
       - {file: "modules/nixos/server/forge/backup.nix", why: "reads all backup data again each week"}
+    # read on 2026-12-30 at eb17cd572315
+    strong:
+      - {text: "CI picks which machines to build from the changed file paths, and the picker has its own test", at: ".github/scripts/select-nix-builds.sh:45"}
+      - {text: "A Mac service trims the Go build cache by a high-water mark, with a lock, owner and mode checks on directories, and a dry-run option", at: "modules/darwin/build-storage/policy.py:27"}
+      - {text: "Prometheus alert rules have a rules test file beside them", at: "modules/nixos/server/forge/prometheus-rules.test.yml:1"}
+    weak: "Desktop is Hyprland, not Niri, and parts serve one employer's CA policy (by reading)"
+    helps: {systems: [macos], with: "Disk-pressure trimming for Nix and build caches on a Mac"}
+    reuse: "modules/darwin/build-storage/default.nix"
   - name: natsukium/dotfiles
     commit: "95f359a"
     kind: setup
@@ -169,6 +213,14 @@ setups:
       - {file: "modules/hosts.nix", why: "a new folder is a new computer; nothing else to register"}
       - {file: ".github/workflows/pr-dix-diff.yml", why: "shows the package differences of each computer before a merge"}
       - {file: "modules/features/backup/restic/default.nix", why: "one store per service, with a ready restore command"}
+    # read on 2026-12-30 at 9cbe25738585
+    strong:
+      - {text: "A macOS skill that checks a GUI change without a person: find the window id, capture only that window, read pixels, send keys and clicks", at: "modules/features/coding-agents/common/skills-darwin/gui-debug/SKILL.md:3"}
+      - {text: "Pull requests get a package-difference report per machine, Linux and Mac together", at: ".github/workflows/pr-dix-diff.yml:28"}
+      - {text: "A check re-generates tangled files and fails if they differ from the committed ones", at: "scripts/check-org-tangle.sh:4"}
+    weak: "Config is written in one literate org file with po4a translations, so it must be learned before it can be edited (by reading)"
+    helps: {systems: [macos], with: "Unattended window capture and key-sending check on a real Mac"}
+    reuse: "modules/features/coding-agents/common/skills-darwin/gui-debug/SKILL.md"
   - name: ahmedelgabri/dotfiles
     commit: "54f876d"
     kind: setup
@@ -190,6 +242,14 @@ setups:
     best_infra:
       - {file: "scripts/doctor", why: "only reads, and is also the to-do list after the install"}
       - {file: "nix/parts/outputs/checks.nix", why: "evaluates the Mac systems on Linux"}
+    # read on 2026-12-30 at 54f876dd1019
+    strong:
+      - {text: "A doctor app prints ok or missing for the steps bootstrap cannot do (SSH key, GPG key, pass store), read-only, and bootstrap runs it last", at: "scripts/README.md:20"}
+      - {text: "The host is named by flake attribute and not by hostname, because a managed Mac can be renamed by MDM", at: "README.md:147"}
+      - {text: "Shell scripts are packaged with writeShellApplication so shellcheck runs when they build", at: "scripts/README.md:3"}
+    weak: "Mac first, with an experimental NixOS host; Hammerspoon and Karabiner parts do not carry over to Linux (by reading)"
+    helps: {systems: [macos], with: "Post-install doctor list; host named by attribute not hostname"}
+    reuse: "scripts/README.md"
   - name: UtmostCreator/app-configs
     commit: "597d939d"
     kind: setup
@@ -222,6 +282,15 @@ setups:
     best_infra:
       - {file: ".github/workflows/promote.yml", why: "servers only get a commit that passed all builds"}
       - {file: "flake.nix", why: "the drvs program compares all computers before and after a refactor"}
+    # read on 2026-12-30 at 08ac223dc90d
+    strong:
+      - {text: "logind delay-lock raised from 5 s to 15 s, because a slow Noctalia lock let logind suspend in the middle of locking", at: "modules/nixos/desktop-base.nix:189"}
+      - {text: "Noctalia pinned to its last QML branch, with two local patches (Bluetooth radio switched off after resume; restart of PAM auth) and a pinned nixpkgs for Qt", at: "flake.nix:144"}
+      - {text: "Bluetooth patch explains that bluetoothctl 5.86+ prints nothing without a TTY, so the resume poll read power as off and disabled the radio", at: "modules/home/assets/noctalia/bluetooth-resume.patch:7"}
+      - {text: "Package updater has a per-group cooldown (48 h) before an upstream release is taken, with tests", at: ".github/update-packages.py:57"}
+    weak: "Desktop is Hyprland on Framework and Dell laptops, no Niri or NVIDIA, and it depends on one author's own packages (by reading)"
+    helps: {systems: [niri, linux], with: "Noctalia resume and lock timing faults; pin Noctalia with patches"}
+    reuse: "modules/nixos/desktop-base.nix"
   - name: lovesegfault/nix-config
     commit: "93ca590"
     kind: setup
@@ -236,6 +305,14 @@ setups:
     look_at: "modules/flake-parts/agenix-rekey.nix:18-31; modules/nixos/agenix-rekey.nix:60-71"
     avoid: "CI files generated from Nix, which need a second job that force-pushes"
     docs: {score: 4, weak: "No first install or key set-up"}
+    # read on 2026-12-30 at 93ca590c408e
+    strong:
+      - {text: "CI workflow is generated from Nix, with every action pinned by hash in one table; a separate job applies a regenerated workflow patch only if it changes pinned actions", at: "modules/flake-parts/actions.nix:59"}
+      - {text: "A Mac host also builds its nix-darwin linux-builder VM on a Linux runner", at: "modules/flake-parts/actions.nix:42"}
+      - {text: "TPM2 unlock of an encrypted ZFS pool, with a written security model (PCR 7 and PCR 15 extended after first unlock)", at: "configurations/nixos/hegel/tpm-decrypt.nix:51"}
+    weak: "ZFS, impermanence and agenix-rekey are assumed throughout, and our laptop uses btrfs, so the machine files do not carry over (by reading)"
+    helps: {systems: [macos], with: "Mac CI job and linux-builder build on a Linux runner"}
+    reuse: "modules/flake-parts/actions.nix"
   - name: joshsymonds/nix-config
     commit: "ba66a24"
     kind: setup
@@ -256,6 +333,15 @@ setups:
       - {file: "hosts/shrike/README.md", why: "ends with what was not tested"}
     best_infra:
       - {file: "tests/orrery-store-backup.nix", why: "a test that saves and restores a real database"}
+    # read on 2026-12-30 at 09534e1f3927
+    strong:
+      - {text: "Screencast portal unit order for Niri: xdg-desktop-portal-gnome starts after niri, and the portal frontend is bound to it and restarted with niri, because a stale frontend rejected every share", at: "modules/desktop/niri.nix:84"}
+      - {text: "Niri on NVIDIA: a pinned niri build with a shared-memory fallback for PipeWire screencast, so Zoom, Slack and Chromium can share", at: "home-manager/niri/default.nix:399"}
+      - {text: "Every Niri bind sets allow-inhibiting false, so Steam and SDL games cannot disable the compositor keys", at: "home-manager/niri/default.nix:410"}
+      - {text: "NVIDIA container CDI generator is skipped when the loaded kernel module differs from the new driver, so a driver update does not fail the switch", at: "modules/hardware/gpu-nvidia.nix:134"}
+    weak: "Needs a Niri fork and the DankMaterialShell stack; about 1,300 lines of Niri config for a personal fleet (by reading)"
+    helps: {systems: [niri], with: "Screencast portal ordering; NVIDIA driver-bump switch failure; keybind inhibit"}
+    reuse: "modules/desktop/niri.nix"
   - name: caillou/dotfiles
     commit: "6f5d5d5"
     kind: dotfiles
@@ -276,6 +362,15 @@ setups:
     best_infra:
       - {file: ".github/workflows/ci.yml", why: "chezmoi on a real Mac: tests and a dry run"}
       - {file: "tests/git-github-ssh.bats", why: "tests which Git identity is used"}
+    # read on 2026-12-30 at 6f5d5d5405e3
+    strong:
+      - {text: "Last apply step prints what macOS will not let a script do, asked live from the machine each run (missing apps, Karabiner config), never fails the apply", at: ".chezmoiscripts/run_after_90-report.sh.tmpl:2"}
+      - {text: "Every external tool in a script is read from an overridable variable, so a test stubs it; a macOS CI job runs the whole bats suite on macos-latest", at: ".chezmoitemplates/facts.sh:10"}
+      - {text: "Defaults script quits System Settings first, then writes, then re-reads input settings, with the order explained", at: ".chezmoiscripts/run_onchange_after_60-defaults.sh.tmpl:11"}
+      - {text: "Rule for finding an app's hidden setting: snapshot its defaults domain, set it by hand, then diff", at: "CLAUDE.md:7"}
+    weak: "Mac only, and it does not use Nix, so it shows the chezmoi side only (by reading)"
+    helps: {systems: [macos], with: "Manual-steps report, test seams for scripts, defaults write order"}
+    reuse: ".chezmoiscripts/run_after_90-report.sh.tmpl"
   - name: isabelroses/dotfiles
     commit: "7891a4a"
     kind: setup
@@ -297,6 +392,14 @@ setups:
       - {file: "docs/src/content/docs/guides/secrets.md", why: "says what removing a computer does not protect"}
     best_infra:
       - {file: "modules/nixos/services/nightly-deploy/nightly-deploy.sh", why: "updates each computer from tested code and goes back after a failure"}
+    # read on 2026-12-30 at 404856bdcecc
+    strong:
+      - {text: "One TOML file holds facts for every host (monitors, GPU, tailnet address); a host never evaluates another host to read it", at: "systems/fleet.toml:1"}
+      - {text: "Rebuild runs through run0 instead of sudo on Linux, and a deploy records and diffs the host afterwards", at: "justfile:5"}
+      - {text: "Mac settings are split into small files and include the application firewall with stealth mode and Touch ID for sudo", at: "modules/darwin/security/firewall.nix:1"}
+    weak: "NVIDIA module sets older Hyprland-era variables (WLR_DRM_DEVICES, bleeding-edge driver) that do not fit Niri (by reading)"
+    helps: {systems: [macos, linux], with: "Touch ID for sudo; stealth firewall; one host-facts file"}
+    reuse: "modules/darwin/security/pam.nix"
   - name: hlissner/dotfiles
     commit: "4791370"
     kind: setup
@@ -316,6 +419,15 @@ setups:
       - {file: "config/claude/data/refs/README.md", why: "says whether a local manual fits the installed version"}
     best_infra:
       - {file: "test/nixos/hosts.nix", why: "one test evaluates every computer"}
+    # read on 2026-12-30 at b4971ace5b40
+    strong:
+      - {text: "NVIDIA profile caps the free-buffer pool for the niri process (GLVidHeapReuseRatio 0), the fix from the Niri wiki, kept beside other session variables with notes on which one breaks Firefox or Zoom", at: "modules/profiles/hardware/gpu/nvidia.nix:109"}
+      - {text: "Niri monitors are typed options; the mode option says the refresh rate must match niri msg outputs to three decimals, and an output may be named by connector or by make, model and serial", at: "modules/wm/niri/default.nix:20"}
+      - {text: "Sleep and wake hooks: wake locks the session through loginctl, suspend switches the monitors off, and game mode writes a Niri window-rule file and toggles a Noctalia plugin", at: "config/niri/hooks/on-wakeup.zsh:12"}
+      - {text: "A script copies the Niri wiki at the installed revision into the agent's reference folder", at: "config/claude/scripts/ensure-reference-niri.zsh:2"}
+    weak: "Built on its own Janet command (hey) and zsh hooks, so most of it must be rewritten to be used elsewhere (by reading)"
+    helps: {systems: [niri], with: "NVIDIA niri profile; wake and suspend hooks; Niri wiki at installed version"}
+    reuse: "modules/wm/niri/default.nix"
   - name: mitchellh/nixos-config
     commit: "baee990"
     kind: setup
@@ -334,6 +446,14 @@ setups:
       - {file: "README.md", why: "check this first; if you see something else, do that"}
     best_infra:
       - {file: "lib/mksystem.nix", why: "98 lines build Linux, macOS and WSL"}
+    # read on 2026-12-30 at baee99049d86
+    strong:
+      - {text: "A Mac can build a Linux builder on demand with nix-rosetta-builder, and the file says how to bootstrap it and how to force one bad cached package to build locally", at: "lib/mksystem.nix:52"}
+      - {text: "make check evaluates the system path of every machine, WSL and Macs included, without building", at: "Makefile:53"}
+      - {text: "WSL machine file is 22 lines; resolv.conf stays with NixOS-WSL and an installer tarball is built with make wsl", at: "machines/wsl.nix:12"}
+    weak: "VM-first for a Mac host with i3 or GNOME inside; no Niri, no NVIDIA, no tests (by reading)"
+    helps: {systems: [macos, wsl], with: "Linux builder on a Mac; short NixOS-WSL machine file"}
+    reuse: "machines/wsl.nix"
   - name: juspay/nixos-unified-template
     commit: "5b3be42"
     kind: template
@@ -350,6 +470,13 @@ setups:
     docs: {score: 6, weak: "Does not say how to go back"}
     best_docs:
       - {file: "README.md", why: "says what you should see after the last step"}
+    # read on 2026-12-30 at 5b3be42b4bae
+    strong:
+      - {text: "CI runs omnix on Linux and on macOS, which builds every output of the flake for that system", at: ".github/workflows/ci.yaml:27"}
+      - {text: "The template tests itself: om init --test creates a project from it and builds that", at: ".github/workflows/ci.yaml:30"}
+    weak: "A starter with one example host per kind and GNOME only, so it has no depth (by reading)"
+    helps: {systems: [macos], with: "Mac CI job that builds all flake outputs"}
+    reuse: ".github/workflows/ci.yaml"
   - name: nmasur/dotfiles
     commit: "868aee8"
     kind: setup
@@ -369,6 +496,14 @@ setups:
       - {file: "docs/CHANGELOG.md", why: "cause, repair, checked, not tested; corrects its own mistakes"}
     best_infra:
       - {file: "platforms/nixos/modules/nmasur/profiles/wsl.nix", why: "WSL as a normal computer of the flake"}
+    # read on 2026-12-30 at 868aee83688a
+    strong:
+      - {text: "WSL profile sets interop.includePath false (Windows PATH slowed Neovim) and notes to turn off generateResolvConf if it breaks a VPN", at: "platforms/nixos/modules/nmasur/profiles/wsl.nix:19"}
+      - {text: "Corporate TLS-intercepting CA is trusted from a path string kept outside the public repo, so pure flake evaluation does not read it", at: "platforms/nix-darwin/modules/nmasur/presets/security/corporate-ca.nix:17"}
+      - {text: "Short runbooks for restoring one service from backup, written as the exact commands", at: "docs/restore-calibre.md:1"}
+    weak: "Check job is manual and only runs nix flake check on Linux; no macOS or WSL test (by reading)"
+    helps: {systems: [wsl, macos], with: "WSL interop and DNS settings; company CA without committing it"}
+    reuse: "platforms/nixos/modules/nmasur/profiles/wsl.nix"
   - name: malob/nix-config
     commit: "e97f773"
     kind: setup
@@ -387,6 +522,14 @@ setups:
       - {file: "CLAUDE.md", why: "explains a fault that gives no error"}
     best_infra:
       - {file: ".github/workflows/ci.yml", why: "builds a Mac system on a Mac"}
+    # read on 2026-12-30 at e97f7733e04f
+    strong:
+      - {text: "Before a switch, a system check lists what Homebrew cleanup zap would remove, with cask data, and asks on the terminal; without one it stops", at: "modules/system/homebrew-guard.nix:11"}
+      - {text: "CI really runs darwin-rebuild switch on a macOS runner for a CI host, and updates inputs weekly on a schedule", at: ".github/workflows/ci.yml:49"}
+      - {text: "A PreToolUse hook blocks the built-in web tools and points the agent to one skill", at: "configs/claude/hooks/block-builtin-web-tools.sh:1"}
+    weak: "One Mac only, built on the den framework, with 13 research iterations stored in the repo (by reading)"
+    helps: {systems: [macos], with: "Preview of what Homebrew would remove before the switch"}
+    reuse: "modules/system/homebrew-guard.nix"
   - name: Mic92/dotfiles
     commit: "d66e6d7"
     kind: setup
@@ -407,6 +550,15 @@ setups:
     best_infra:
       - {file: "nixosModules/borgbackup.nix", why: "saves the result of each run; waits for a network that is not paid by use"}
       - {file: "nixosModules/emergency-access/default.nix", why: "a password for the emergency shell when the computer does not start"}
+    # read on 2026-12-30 at 2010dc63ddeb
+    strong:
+      - {text: "Initrd emergency shell password hash is stored per host, so a failed boot can be debugged", at: "nixosModules/emergency-access/default.nix:10"}
+      - {text: "Touch ID for sudo also works inside tmux through reattach", at: "darwinModules/sudo.nix:3"}
+      - {text: "After powertop, USB HID devices are set back to power control on, so keyboards and mice do not sleep", at: "nixosModules/powertop.nix:5"}
+      - {text: "A small tool lists Nix evaluation warnings of a flake output and exits 1 when there are any", at: "pkgs/nix-eval-warnings/README.md:1"}
+    weak: "779 files, ZFS, a private secret store (bunker) and many servers; most of it is not for one laptop (by reading)"
+    helps: {systems: [niri, macos], with: "Emergency shell hash; Touch ID in tmux; USB input kept awake"}
+    reuse: "nixosModules/powertop.nix"
   - name: budimanjojo/nix-config
     commit: "741e3f3"
     kind: setup
@@ -424,6 +576,14 @@ setups:
     docs: {score: 4, weak: "Barely explains how chezmoi and Home Manager share the work"}
     best_infra:
       - {file: "modules/modules/nixos/core/mySystem/services/restic-backup/default.nix", why: "one backup module for all computers"}
+    # read on 2026-12-30 at 5b66d489234b
+    strong:
+      - {text: "NixOS and chezmoi together: NixOS hosts use Nix only, other Linux hosts use chezmoi scripts for the system and Home Manager for apps", at: "README.md:15"}
+      - {text: "chezmoi config asks questions only when stdin is a terminal, so an unattended run does not hang", at: "chezmoi/.chezmoi.yaml.tmpl:2"}
+      - {text: "nixGL wrapper puts Nix OpenGL programs (kitty) on a non-NixOS host", at: "modules/modules/homeManager/core/myHome/terminal-emulator/kitty/default.nix:19"}
+    weak: "Dendritic layout and import-tree hide where a setting is defined; one Ubuntu home host only (by reading)"
+    helps: {systems: [linux], with: "nixGL for GPU apps on a non-NixOS host"}
+    reuse: "chezmoi/.chezmoi.yaml.tmpl"
   - name: colemickens/nixcfg
     commit: "36509d9"
     kind: setup
@@ -444,6 +604,14 @@ setups:
       - {file: "AGENTS.md", why: "7 lines: when to add to that list"}
     best_infra:
       - {file: ".github/workflows/next.yaml", why: "tries newer packages each day in another branch"}
+    # read on 2026-12-30 at 2c835b9f8e00
+    strong:
+      - {text: "Each pinned workaround has where, why, when to undo and how to undo, and an agent deletes it in the commit that resolves it", at: "AGENTS-TODO.md:24"}
+      - {text: "Records that nh switch and boot wrote the active specialisation as the default boot entry, fixed by pinning an nh pull request", at: "AGENTS-TODO.md:29"}
+      - {text: "A Mac CI build on a macos-26 runner is its own workflow", at: ".github/workflows/build-aarch64-darwin.yaml:14"}
+    weak: "Sway-era NVIDIA file (WLR_* variables, power management off) and many personal patches of nixpkgs (by reading)"
+    helps: {systems: [niri, macos], with: "Check that nh does not boot a specialisation by default"}
+    reuse: "AGENTS-TODO.md"
   - name: yadm-dev/yadm
     commit: "bbb58e6"
     kind: tool
@@ -462,6 +630,14 @@ setups:
       - {file: "yadm.md", why: "one example shows which file wins on seven computers"}
     best_infra:
       - {file: ".github/workflows/test.yml", why: "the same tests on Linux, macOS and WSL"}
+    # read on 2026-12-30 at bbb58e6625de
+    strong:
+      - {text: "Test matrix runs on Ubuntu, macOS and Windows with WSL set up by an action", at: ".github/workflows/test.yml:33"}
+      - {text: "Per-OS alternate files are picked by a score (arch, OS, distro, class, host, user), and the test recomputes the expected score on its own", at: "test/test_unit_score_file.py:42"}
+      - {text: "Hooks around encrypt keep checksums of encrypted files and show them in status", at: "contrib/hooks/encrypt_with_checksums/post_encrypt:20"}
+    weak: "It manages dotfiles only, not packages or system settings, and chezmoi already covers alternates and templates (by reading)"
+    helps: {systems: [wsl, macos], with: "CI matrix running shell tests on macOS and WSL"}
+    reuse: ".github/workflows/test.yml"
   - name: rverst/dotfiles
     commit: "be765b2"
     kind: dotfiles
@@ -480,6 +656,15 @@ setups:
       - {file: "README.md", why: "each feature has a way to recover and a known gap"}
     best_infra:
       - {file: "tests/reencrypt.bats", why: "tests changing the keys of secrets"}
+    # read on 2026-12-30 at be765b283427
+    strong:
+      - {text: "Pre-commit refuses a commit if any staged encrypted file cannot be decrypted on this machine, and scans staged text with gitleaks", at: ".githooks/pre-commit:9"}
+      - {text: "A master recovery public key is always added as recipient, so files stay readable if every machine key is lost; the private half goes to a password manager", at: ".scripts/age.sh:6"}
+      - {text: "Bats tests cover adding a recipient and re-encrypting, so a new machine can read old files", at: "tests/reencrypt.bats:11"}
+      - {text: "Claude hook denies commits on protected branches, force-push and destructive shell commands, and explains why a deny rule would not hold there", at: "config/dot-config/claude/hooks/git-guard.sh:1"}
+    weak: "Built on GNU stow and age with Homebrew on macOS, with no Nix, no WSL and no system layer (by reading)"
+    helps: {systems: [macos, linux], with: "Decrypt canary at commit; recovery key for encrypted files"}
+    reuse: ".githooks/pre-commit"
   - name: redyf/nixdots
     commit: "11ec083"
     kind: setup
@@ -499,6 +684,11 @@ setups:
       - {file: "AGENTS.md", why: "says that code wins over the README"}
     best_infra:
       - {file: "lib/checks.nix", why: "14 lines that also check the Home Manager settings"}
+    # read on 2026-12-30 at 11ec08310b31
+    strong:
+      - {text: "A sops-nix guide states the safety rules (commit public recipients only) and derives one host's age key from its SSH host key", at: "docs/sops-setup.md:1"}
+    weak: "Hyprland and appearance first; NVIDIA file sets many __GL tuning variables without stating why (by reading)"
+    helps: {systems: [none], with: "nothing beyond what ADR work already holds"}
   - name: bashdot/bashdot
     commit: "b840f42"
     kind: tool
@@ -517,6 +707,12 @@ setups:
       - {file: "README.md", why: "says what the tool will not do"}
     best_infra:
       - {file: "test.bats", why: "a small tool with a real test file"}
+    # read on 2026-12-30 at b840f42e62c1
+    strong:
+      - {text: "Linking is safe to repeat: a link that already points at the right file is kept, and an existing other file stops the run with an error", at: "bashdot:202"}
+      - {text: "Templates are expanded one character at a time, with test data for command syntax and special characters that must not run", at: "bashdot:105"}
+    weak: "A symlink and template tool of 466 lines, with no packages, no secrets and no macOS or WSL specifics (by reading)"
+    helps: {systems: [none], with: "nothing that chezmoi does not already do"}
   - name: MatthiasBenaets/nix-config
     commit: "6a7df4f"
     kind: setup
@@ -533,6 +729,13 @@ setups:
     docs: {score: 5, weak: "The table names computers that do not exist"}
     best_docs:
       - {file: "README.md", why: "add a computer in four steps, with a full example"}
+    # read on 2026-12-30 at 9a73fa72af32
+    strong:
+      - {text: "Hybrid Intel and NVIDIA laptop: PRIME offload with a nvidia-offload wrapper that sets the four offload variables", at: "modules/hardware/work/nvidia.nix:6"}
+      - {text: "Niri session started by greetd with niri-session, and the lock runs through the Noctalia shell from swayidle before sleep", at: "modules/gui/niri.nix:339"}
+    weak: "Niri config is the upstream sample pasted as a 700-line string, with a damaged comment, and no check that it parses (by reading)"
+    helps: {systems: [niri], with: "PRIME offload wrapper for a hybrid laptop"}
+    reuse: "modules/hardware/work/nvidia.nix"
   - name: EmergentMind/nix-config
     commit: "8aa0d7e"
     kind: setup
@@ -550,6 +753,15 @@ setups:
     docs: {score: 4, weak: "The install pages name folders that no longer exist"}
     best_docs:
       - {file: "modules/hosts/backup/README.md", why: "ends by testing the warning mail"}
+    # read on 2026-12-30 at 745abfb7d9b4
+    strong:
+      - {text: "The Niri config is built from shared files plus per-host outputs, workspaces and startup files, in a stated order, and niri validate runs on the result at build time", at: "home/common/optional/desktops/niri/default.nix:170"}
+      - {text: "Helper scripts use niri msg --json and jq to focus a window by app id or open it, including a scratchpad built on nirius", at: "home/common/optional/desktops/niri/default.nix:23"}
+      - {text: "Output file keeps VRR on-demand on one monitor, with a window rule that turns it on only for matching apps", at: "hosts/ghost/niri/outputs.kdl:29"}
+      - {text: "Pre-commit hooks forbid submodules and detect symlinks replaced by regular files", at: "checks/default.nix:18"}
+    weak: "Per-host monitor layout is written by hand with a FIXME to generate it, and the repo has many private-use parts (microvms, introdus library) (by reading)"
+    helps: {systems: [niri], with: "Config validation in build; per-host outputs; window-focus scripts"}
+    reuse: "home/common/optional/desktops/niri/default.nix"
   - name: srid/nixos-config
     commit: "7b0a97d"
     kind: setup
@@ -569,6 +781,14 @@ setups:
       - {file: "modules/nixos/linux/incus/README.md", why: "the page is beside the module, with a reset and its cost"}
       - {file: "docs/eval-time-ralph-report.md", why: "keeps what was tried without success"}
       - {file: "configurations/nixos/gossamer/README.md", why: "a Niri laptop: where to change what"}
+    # read on 2026-12-30 at 3353592d55c7
+    strong:
+      - {text: "Laptop freezes leave evidence: panic on oops and lockup, 30 s auto reboot, journald synced every 5 s, full SysRq, with the reason for each choice written beside it", at: "configurations/nixos/gossamer/crash-capture.nix:30"}
+      - {text: "Niri laptop: kanshi display profiles per monitor set, and DDC/CI for external monitor brightness", at: "configurations/nixos/gossamer/desktop/displays.nix:40"}
+      - {text: "Lid, lock-before-suspend and idle timeouts split between logind and the Niri shell (Noctalia)", at: "configurations/nixos/gossamer/desktop/power.nix:14"}
+    weak: "Written for one Intel laptop (Xe graphics, XPS 16); no NVIDIA path and no test of the Nix code, only Python tests for a Chrome helper"
+    helps: {systems: [niri, linux], with: "Niri + Noctalia laptop, lid and idle policy, freeze evidence, display profiles"}
+    reuse: "configurations/nixos/gossamer/desktop/niri.nix"
   - name: fufexan/dotfiles
     commit: "980a024"
     kind: setup
@@ -585,6 +805,14 @@ setups:
     docs: {score: 3, weak: "No steps to use it on a computer"}
     best_docs:
       - {file: "home/services/quickshell/README.md", why: "a small table: process, unit, task and test"}
+    # read on 2026-12-30 at 980a024aa1c4
+    strong:
+      - {text: "Laptop power rules by priority (thermal limit, critical battery) with the watt service", at: "hosts/io/power.nix:13"}
+      - {text: "udev rule that attaches a ddcci device when a monitor appears, for monitor brightness", at: "system/hardware/ddcci.nix:12"}
+      - {text: "Small WSL host: the NixOS-WSL module plus a default user, nothing else", at: "hosts/wsl/default.nix:4"}
+    weak: "Hyprland only, no Niri; secrets and tests are thin (CI runs only nix flake check)"
+    helps: {systems: [linux, wsl], with: "Battery and thermal rules for ADR-0099; minimal NixOS-WSL host"}
+    reuse: "hosts/io/power.nix"
   - name: NotAShelf/nyx
     commit: "d407b4d"
     kind: setup
@@ -601,6 +829,14 @@ setups:
     docs: {score: 3, weak: "Gives no install steps on purpose"}
     best_docs:
       - {file: "hosts/README.md", why: "rules that a search can check"}
+    # read on 2026-12-30 at d407b4d6e5ab
+    strong:
+      - {text: "NVIDIA module picks the newer of the stable and beta driver at evaluation time", at: "modules/core/common/system/hardware/gpu/nvidia/default.nix:14"}
+      - {text: "One module covers plain NVIDIA and hybrid GPU types, switched by a device option", at: "modules/core/common/system/hardware/gpu/nvidia/default.nix:21"}
+      - {text: "Small script compares the booted and current kernel to say a restart is needed", at: "parts/apps/check-restart/app.nix:6"}
+    weak: "Archived since August 2024 and the author gives no support; its CI check file is disabled"
+    helps: {systems: [niri, linux], with: "Hybrid NVIDIA module layout; restart-needed check after an update"}
+    reuse: "modules/core/common/system/hardware/gpu/nvidia/default.nix"
   - name: donovanglover/nix-config
     commit: "3c9abd6"
     kind: setup
@@ -615,6 +851,14 @@ setups:
     look_at: "flake.nix:46-64"
     avoid: "A container that gets the whole session folder"
     docs: {score: 2, weak: "Only shows a trial in a virtual machine"}
+    # read on 2026-12-30 at 3c9abd67da82
+    strong:
+      - {text: "A NixOS VM test that boots a machine with the shell, system and theme modules", at: "tests/neovim.nix:3"}
+      - {text: "CI builds every package and runs flake check for all systems", at: ".github/workflows/ci.yml:31"}
+      - {text: "Wine runs in an ephemeral container that is given only the Wayland and X sockets and GPU devices", at: "modules/containers.nix:15"}
+    weak: "Hyprland and dwm; its Niri config is one inline string in home/niri.nix that sets wallpapers per output"
+    helps: {systems: [linux], with: "VM test pattern and container isolation for risky apps"}
+    reuse: "tests/neovim.nix"
   - name: TheMaxMur/NixOS-Configuration
     commit: "f4e8e97"
     kind: setup
@@ -629,6 +873,13 @@ setups:
     look_at: "hosts.nix"
     avoid: "Choosing the Nix version from stateVersion"
     docs: {score: 2, weak: "No commands at all"}
+    # read on 2026-12-30 at f4e8e97fd898
+    strong:
+      - {text: "CI runs statix, deadnix and the flake checker on every push", at: ".github/workflows/checks.yml:17"}
+      - {text: "Secure boot with lanzaboote written as one option module", at: "system/nixos/modules/lanzaboot/default.nix:24"}
+    weak: "The nix-darwin side is a few lines (macbox host); the rest is NixOS servers, microVMs and Proxmox"
+    helps: {systems: [linux, macos], with: "Lint steps for CI; lanzaboote module as a secure boot example"}
+    reuse: "system/nixos/modules/lanzaboot/default.nix"
   - name: gvolpe/nix-config
     commit: "79cd175"
     kind: setup
@@ -645,6 +896,15 @@ setups:
     docs: {score: 5, weak: "Many notes are for things that no longer exist"}
     best_docs:
       - {file: "notes/overlays-expire.md", why: "a package change that says when it is no longer needed"}
+    # read on 2026-12-30 at 79cd1758bb2f
+    strong:
+      - {text: "Niri helper daemons (fullscreen manager, sticky windows) are user services started by one helper function", at: "home/wm/niri/systemd.nix:4"}
+      - {text: "Niri config split into one KDL file per concern, with workspace placement rules per app", at: "home/wm/niri/config/windows.kdl:2"}
+      - {text: "Scratchpad and sticky windows on Niri keys through nscratch and nsticky", at: "home/wm/niri/config/binds.kdl:16"}
+      - {text: "Notes on a fresh install: build the Home Manager activation first, then switch the host", at: "notes/new-machine.md:14"}
+    weak: "Several window managers kept side by side and many small overlays; hard to know which parts are live"
+    helps: {systems: [niri], with: "Niri KDL layout, window rules, scratchpad and sticky helpers"}
+    reuse: "home/wm/niri/config/windows.kdl"
   - name: jessfraz/dotfiles
     commit: "4c5e35a"
     kind: dotfiles
@@ -664,6 +924,14 @@ setups:
       - {file: "AGENTS.md", why: "8 lines: say whether a change is only written or also active"}
     best_infra:
       - {file: ".github/workflows/nix.yml", why: "the same check on Linux and macOS"}
+    # read on 2026-12-30 at 3448144f3338
+    strong:
+      - {text: "AGENTS.md tells agents to change the source, never the live managed file, and to use force on the one file entry that collides", at: "AGENTS.md:3"}
+      - {text: "A Nix check that sources the shell exports and starts the editor headless", at: "nix/checks.nix:14"}
+      - {text: "macOS settings script with pmset power values and sudo kept alive during the run", at: "bin/macos-defaults:26"}
+    weak: "The older part is a Makefile that links files with sudo into /usr/local and /etc; the Nix part is newer and small"
+    helps: {systems: [macos, linux], with: "Agent rule for managed files; login-shell smoke check"}
+    reuse: "nix/checks.nix"
   - name: erictossell/nixflakes
     commit: "c7960d3"
     kind: setup
@@ -680,6 +948,13 @@ setups:
     docs: {score: 5, weak: "The example for a bare computer has typing errors"}
     best_docs:
       - {file: "docs/usage.md", why: "the check before the build is its own step"}
+    # read on 2026-12-30 at c7960d38ed4c
+    strong:
+      - {text: "WSL host in four lines, with the NixOS-WSL module and the default user", at: "hosts/winix/default.nix:10"}
+      - {text: "NVIDIA host module with modesetting and the stable driver package", at: "modules/hardware/nvidia/default.nix:19"}
+    weak: "CI runs statix fix and nix fmt and may write changes back, which makes the check change the code"
+    helps: {systems: [wsl, linux], with: "NixOS-WSL host example"}
+    reuse: "hosts/winix/default.nix"
   - name: ryan4yin/nix-darwin-kickstarter
     commit: "1823fa1"
     kind: template
@@ -696,6 +971,15 @@ setups:
     docs: {score: 4, weak: "No check and no way back"}
     best_docs:
       - {file: "minimal/README.md", why: "each value to change is marked TODO"}
+    # read on 2026-12-30 at 1823fa1d8df1
+    strong:
+      - {text: "Touch ID for sudo and Dock, Finder, trackpad and key repeat set through nix-darwin options", at: "rich-demo/modules/system.nix:15"}
+      - {text: "Homebrew casks and App Store apps declared, with cleanup zap removing what is not listed", at: "rich-demo/modules/apps.nix:38"}
+      - {text: "CI builds both demos on a macOS runner, and the Justfile does the same build locally", at: ".github/workflows/nix-eval-minimal.yml:17"}
+      - {text: "Notes why auto-optimise-store is off (a Nix issue) and how Determinate Nix conflicts with nix-darwin", at: "rich-demo/modules/nix-core.nix:35"}
+    weak: "Template only: one host, no secrets, no update or rollback plan, comments partly in Chinese"
+    helps: {systems: [macos], with: "nix-darwin defaults, Homebrew cleanup and a macOS CI build"}
+    reuse: "rich-demo/modules/apps.nix"
   - name: Misterio77/nix-starter-configs
     commit: "fe4c4b1"
     kind: template
@@ -712,6 +996,11 @@ setups:
     docs: {score: 6, weak: "No way to check or undo the first switch"}
     best_docs:
       - {file: "README.md", why: "helps to choose first; faults are named in the user's words"}
+    # read on 2026-12-30 at fe4c4b136e0e
+    strong:
+      - {text: "Starter keeps custom packages, overlays and exported NixOS and Home Manager modules in separate directories", at: "standard/flake.nix:46"}
+    weak: "Nothing past a first install: no tests, secrets, update plan or macOS"
+    helps: {systems: [none], with: "Nothing new for us"}
   - name: max-baz/dotfiles
     commit: "4ffb27a"
     kind: setup
@@ -726,6 +1015,15 @@ setups:
     look_at: "modules/linux/bin/waybar-systemd:3-7; overlay/bin/backup:16-18"
     avoid: "A private source at a fixed local path"
     docs: {score: 1, weak: "Does not say how to install, or that it uses Nix now"}
+    # read on 2026-12-30 at 4ffb27a9a6d4
+    strong:
+      - {text: "One Justfile with [linux] and [macos] recipes both called switch", at: "justfile:3"}
+      - {text: "Activation prints a package diff against the running system and saves it to a file", at: "modules/common/nixos/upgrade-diff.nix:8"}
+      - {text: "Small laptop modules: lid and power key policy, earlyoom with notifications", at: "modules/linux/power.nix:4"}
+      - {text: "AppArmor profile that allows user namespaces for the Nix store bubblewrap, written by a root-only script", at: "hosts/work-xps14/apparmor.sh:15"}
+    weak: "Uses --impure and a private flake input, so a stranger cannot build it; a Sway setup"
+    helps: {systems: [macos, linux], with: "Same recipe name per OS; diff on activation; AppArmor fix for bubblewrap"}
+    reuse: "justfile"
   - name: anishathalye/dotfiles
     commit: "54c0977"
     kind: dotfiles
@@ -742,6 +1040,13 @@ setups:
     docs: {score: 4, weak: "Leaves out two files that the code reads"}
     best_docs:
       - {file: "README.md", why: "says that a second run is safe"}
+    # read on 2026-12-30 at 54c0977019e7
+    strong:
+      - {text: "CI runs the installer against a throwaway HOME, so a broken link list fails the build", at: ".github/workflows/ci.yml:15"}
+      - {text: "Dotbot clean section removes dead links in home and config folders", at: ".install.conf.yaml:8"}
+    weak: "Links only: no packages, secrets or system settings, and dotbot is a git submodule"
+    helps: {systems: [linux, macos, wsl], with: "Throwaway-HOME install test in CI"}
+    reuse: ".github/workflows/ci.yml"
   - name: raexera/yuki
     commit: "719f884"
     kind: setup
@@ -756,6 +1061,13 @@ setups:
     look_at: "flake/pre-commit-hooks.nix"
     avoid: "Versions from 2024"
     docs: {score: 1, weak: "No command"}
+    # read on 2026-12-30 at 719f884bbc2e
+    strong:
+      - {text: "TLP profile: performance on AC, power saving on battery, charge limit", at: "hosts/yuki/power-management.nix:11"}
+      - {text: "Pre-commit hooks for alejandra, deadnix, nil and statix run as a flake check", at: "flake/pre-commit-hooks.nix:4"}
+    weak: "The charge threshold values (0 and 1) look like a mistake or a placeholder; Hyprland only"
+    helps: {systems: [linux], with: "TLP battery settings; Nix lint hooks"}
+    reuse: "hosts/yuki/power-management.nix"
   - name: jakehamilton/config
     commit: "bf9898e"
     kind: setup
@@ -770,6 +1082,12 @@ setups:
     look_at: "nilla/"
     avoid: "A framework of one's own"
     docs: {score: 3, weak: "Never shows how to build a computer"}
+    # read on 2026-12-30 at bf9898e24680
+    strong:
+      - {text: "Weekly scheduled job updates flake inputs in CI", at: ".github/workflows/thaw.yaml:6"}
+      - {text: "Uses Nilla instead of flakes, with NixOS and macOS systems under one tree", at: "README.md:21"}
+    weak: "Needs Nilla and npins, which few people know; the author calls it early development"
+    helps: {systems: [none], with: "Nothing new for us"}
   - name: holman/dotfiles
     commit: "99f306e"
     kind: dotfiles
@@ -786,6 +1104,14 @@ setups:
     docs: {score: 5, weak: "Hides what its update command does"}
     best_docs:
       - {file: "README.md", why: "a few rules for file names explain the whole layout"}
+    # read on 2026-12-30 at 99f306ed1094
+    strong:
+      - {text: "Install script runs brew bundle then every topic install.sh it finds", at: "script/install:10"}
+      - {text: "macOS defaults script, with the origin of each setting credited", at: "macos/set-defaults.sh:11"}
+      - {text: "Bootstrap asks for name and email once and writes a local git config; credential helper chosen by OS", at: "script/bootstrap:46"}
+    weak: "Old style: Homebrew and symlinks, no pins, tests or secrets"
+    helps: {systems: [macos], with: "Topic folder layout; a defaults script"}
+    reuse: "macos/set-defaults.sh"
   - name: Frost-Phoenix/nixos-config
     commit: "66cc581"
     kind: setup
@@ -800,6 +1126,14 @@ setups:
     look_at: "scripts/scripts/monitor-watcher.sh"
     avoid: "A setup without checks"
     docs: {score: 5, weak: "Says itself that the page is probably out of date"}
+    # read on 2026-12-30 at 66cc581645be
+    strong:
+      - {text: "nh cleans old generations, keeping 5 and 7 days", at: "modules/core/nh.nix:7"}
+      - {text: "Every .sh file in scripts/scripts becomes a command through readDir", at: "scripts/scripts.nix:4"}
+      - {text: "Installer refuses to run as root", at: "install.sh:32"}
+    weak: "Hyprland only; the installer is interactive with whiptail and hard codes one user name"
+    helps: {systems: [linux], with: "nh garbage collection settings"}
+    reuse: "modules/core/nh.nix"
   - name: thoughtbot/dotfiles
     commit: "939a270"
     kind: dotfiles
@@ -816,6 +1150,12 @@ setups:
     docs: {score: 5, weak: "The Spanish copy is behind"}
     best_docs:
       - {file: "README.md", why: "which file to make for a personal change"}
+    # read on 2026-12-30 at 939a27005b2d
+    strong:
+      - {text: "Personal overrides live in a separate dotfiles-local directory with .local files", at: "rcrc:2"}
+      - {text: "post-up hook runs after install and updates vim plugins", at: "hooks/post-up:12"}
+    weak: "rcm, vim and Rails tooling; no Nix, no macOS defaults and no secrets"
+    helps: {systems: [none], with: "Nothing new for us"}
   - name: librephoenix/nixos-config
     commit: "7b11edd"
     kind: setup
@@ -830,6 +1170,14 @@ setups:
     look_at: "hosts/TEMPLATE/"
     avoid: "A command that changes owners, stashes, pulls and switches without a check"
     docs: {score: 4, weak: "The main install command names an output that does not exist"}
+    # read on 2026-12-30 at 7b11edde495b
+    strong:
+      - {text: "Printing module enables CUPS, avahi with nssmdns4 and the firewall opening", at: "modules/system/printing/default.nix:16"}
+      - {text: "TLP module with AC and battery governors behind one enable option", at: "modules/system/tlp/default.nix:17"}
+      - {text: "Private options kept in a separate secrets repository, with the template public", at: "install.org:44"}
+    weak: "Install notes are by hand; the old auto-install script was dropped because it was not stable"
+    helps: {systems: [linux], with: "Printing module for ADR-0100; TLP options"}
+    reuse: "modules/system/printing/default.nix"
   - name: Sly-Harvey/NixOS
     commit: "a632484"
     kind: setup
@@ -844,6 +1192,14 @@ setups:
     look_at: "modules/scripts/rollback.nix"
     avoid: "An installer of 970 lines"
     docs: {score: 5, weak: "Does not say that its live installer erases a disk"}
+    # read on 2026-12-30 at a6324841680a
+    strong:
+      - {text: "NVIDIA module sets modeset and fbdev kernel params and suspend power management, with the channel chosen per host", at: "modules/hardware/video/nvidia.nix:27"}
+      - {text: "Installer checks for root and for NixOS before it starts", at: "install.sh:16"}
+      - {text: "A dev-shells directory with about 46 language shells", at: "dev-shells/default.nix:1"}
+    weak: "Installer ends with a banner and does not verify the result; Hyprland and GNOME only"
+    helps: {systems: [niri, linux], with: "NVIDIA kernel params and Wayland env variables to compare with ours"}
+    reuse: "modules/hardware/video/nvidia.nix"
   - name: Aylur/dotfiles
     commit: "5ee45cb"
     kind: setup
@@ -858,6 +1214,13 @@ setups:
     look_at: "home/default.nix"
     avoid: "A source at a local path"
     docs: {score: 0, weak: "Describes another project"}
+    # read on 2026-12-30 at 5ee45cbf275d
+    strong:
+      - {text: "greetd starts Niri with a one-off config whose only job is to run the greeter, then quit", at: "system/nixos/desktop.nix:86"}
+      - {text: "Hybrid NVIDIA with PRIME offload, fine-grained power and the open kernel module", at: "system/nixos/asus.nix:29"}
+    weak: "Tied to its own Marble shell and greeter; the greetd enable line is commented out, and the README only points to another repository"
+    helps: {systems: [niri, linux], with: "Niri as greeter compositor; PRIME offload on an AMD plus NVIDIA laptop"}
+    reuse: "system/nixos/desktop.nix"
   - name: notusknot/dotfiles-nix
     commit: "a034dcb"
     kind: setup
@@ -872,6 +1235,11 @@ setups:
     look_at: "modules/template.nix"
     avoid: "Deleting every old version before an update"
     docs: {score: 4, weak: "Does not say that the user name must be changed"}
+    # read on 2026-12-30 at a034dcb6daff
+    strong:
+      - {text: "Nothing stands out; a module template with an enable option is the one reusable file", at: "modules/template.nix:7"}
+    weak: "Unchanged since 2022 and no checks"
+    helps: {systems: [none], with: "Nothing"}
   - name: paulirish/dotfiles
     commit: "03ed72a"
     kind: dotfiles
@@ -886,6 +1254,14 @@ setups:
     look_at: "bin/macos-prefs-diff.sh:87-137"
     avoid: "Its eval of lines from a file"
     docs: {score: 3, weak: "A list of scripts without order or check"}
+    # read on 2026-12-30 at 03ed72aad22c
+    strong:
+      - {text: "Script compares the macOS settings file with live defaults and has a --test mode", at: "bin/macos-prefs-diff.sh:62"}
+      - {text: "Temporary preference domain is deleted on exit by a trap", at: "bin/macos-prefs-diff.sh:18"}
+      - {text: "CI shellchecks every script", at: ".github/workflows/shellcheck.yml:16"}
+    weak: "Bash and Homebrew only; agent skills were moved to other repositories"
+    helps: {systems: [macos], with: "Check that macOS defaults still match the repo"}
+    reuse: "bin/macos-prefs-diff.sh"
   - name: XNM1/linux-nixos-hyprland-config-dotfiles
     commit: "9518598"
     kind: setup
@@ -902,6 +1278,15 @@ setups:
     docs: {score: 6, weak: "The README mixes install, keys and tips"}
     best_docs:
       - {file: "home/.omp/agent/extensions/video/USAGE.md", why: "use, limits, storage and check on one page"}
+    # read on 2026-12-30 at 9518598180b4
+    strong:
+      - {text: "Optimus laptop: PRIME offload by default and a boot entry (specialisation) that switches to sync mode", at: "nixos/nvidia.nix:70"}
+      - {text: "Variant that removes NVIDIA PCI devices by udev so the GPU draws no power", at: "nixos/disable-nvidia.nix:11"}
+      - {text: "Pre-commit runs gitleaks on staged files and opengrep", at: "lefthook.yml:4"}
+      - {text: "TLP with thermald and power-profiles-daemon turned off to avoid a clash", at: "nixos/power.nix:9"}
+    weak: "Many service files; no tests found; weekly autoUpgrade with --commit-lock-file may conflict with a manual lock policy"
+    helps: {systems: [niri, linux], with: "Optimus offload and sync specialisation; NVIDIA-off boot variant; lefthook gitleaks"}
+    reuse: "nixos/nvidia.nix"
   - name: FelixKratz/dotfiles
     commit: "67ad686"
     kind: dotfiles
@@ -916,6 +1301,13 @@ setups:
     look_at: ".config/sketchybar/"
     avoid: "Running a script straight from the internet"
     docs: {score: 1, weak: "One install line"}
+    # read on 2026-12-30 at 67ad686ea6d4
+    strong:
+      - {text: "Install script taps Homebrew and installs the yabai, skhd and SketchyBar tools in order", at: ".install.sh:15"}
+      - {text: "yabai reloads its scripting addition when the Dock restarts", at: ".config/yabai/yabairc:4"}
+    weak: "Needs yabai with SIP changes and several tools outside Nix; the install runs curl from the web"
+    helps: {systems: [macos], with: "Tiling and bar tools for macOS, if we ever want them"}
+    reuse: ".config/yabai/yabairc"
   - name: mathiasbynens/dotfiles
     commit: "b7c7894"
     kind: dotfiles
@@ -930,6 +1322,13 @@ setups:
     look_at: ".macos"
     avoid: "Copying over the home folder without a backup"
     docs: {score: 5, weak: "Does not say at the start that files are overwritten"}
+    # read on 2026-12-30 at b7c7894e7bb2
+    strong:
+      - {text: "The long .macos script closes System Preferences first and keeps sudo alive", at: ".macos:10"}
+      - {text: "Bootstrap asks before it overwrites home files, with a force flag", at: "bootstrap.sh:21"}
+    weak: "rsync copies over home files, so local edits are lost; no tests or rollback"
+    helps: {systems: [macos], with: "List of defaults write keys to pick from"}
+    reuse: ".macos"
   - name: geerlingguy/dotfiles
     commit: "575f77a"
     kind: dotfiles
@@ -944,6 +1343,11 @@ setups:
     look_at: "README.md"
     avoid: "A fixed path to one Python version"
     docs: {score: 1, weak: "Points to another repository"}
+    # read on 2026-12-30 at 575f77a28a33
+    strong:
+      - {text: "Nothing stands out; a short .osx file with a few defaults", at: ".osx:40"}
+    weak: "Nine files; the full macOS setup is in a separate Ansible repository"
+    helps: {systems: [none], with: "Nothing new for us"}
   - name: namishh/crystal
     commit: "b43ab1d"
     kind: setup
@@ -959,6 +1363,11 @@ setups:
     avoid: "Patching programs for looks"
     docs: {score: 2, weak: "Mostly pictures"}
 # Estimated gain for app-configs in the overall score. Finish the backup first.
+    # read on 2026-12-30 at b43ab1d0fd4e
+    strong:
+      - {text: "Nothing stands out; two hosts built with nixosSystem and shared modules", at: "flake.nix:51"}
+    weak: "Awesome WM on X11 with patched dwm; the README says changes are coming"
+    helps: {systems: [none], with: "Nothing"}
 gains:
   - {change: "Replace the GNOME desktop by the Niri system (T-0101), then remove what only GNOME used", points: "not estimated; helps maintain and simple"}
   - {change: "Finish Kopia and prove a restore", points: "about 7"}

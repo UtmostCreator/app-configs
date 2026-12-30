@@ -27,7 +27,7 @@ is reported as success, and a test that cannot fail. A few cases of the second k
 | **A program's behaviour is assumed, not checked** | 59 of 338 fixes, for example `5f7971d2` (on WSL2, `code` is the Windows program), `0cec79b5`, `91b67238` | Each fixed |
 | **A failure is reported as success or as nothing found** | 44 fixes, for example `6f22e50d` (rollback), `5e967998`, `bd5e8dca` | **Partly open**: R7, R8 and R9 in [T-0095](../work/active/T-0095-test-review/ticket.md), C50 in [T-0096](../work/active/T-0096-critical-script-faults/ticket.md) |
 | **A test cannot fail, or a fault has no test** | `cea18b2c` (18 assertions), `557c47d8` (a rollback that ignored "no" passed 38 tests) | Repaired. `tests/bash/test-hygiene.bats` finds one form only |
-| **An agent's choice is written down as approved** | `5569196d`, `e5e1cf3e` | Records corrected; answers of the owner are open in [T-0091](../work/active/T-0091-adr-format-and-repair/ticket.md) |
+| **An agent's choice is written down as approved** | `5569196d`, `e5e1cf3e` | Records corrected; answers of the owner are open in [T-0091](../work/archive/2026/T-0091-adr-format-and-repair/ticket.md) |
 | **A rule is reversed within days** | `45762933` and `40c35e72` (Btrfs removed, then decided for again) | Settled |
 
 ## Weak points of the repository

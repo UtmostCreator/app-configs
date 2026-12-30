@@ -7,6 +7,17 @@
 # as it does in the real command. This runs it with the script's own options.
 strict() { (set -euo pipefail; "$@"); }
 
+# The marker of the computer that runs the tests must not decide them (seen on
+# a Btrfs Niri laptop on 2026-12-30). Call it again after sourcing the script.
+# running_profile changes the answer.
+isolate_storage() {
+    eval "closure_$(declare -f storage_output)"
+    # Not running_output: main has a local variable of that name.
+    storage_output() {
+        if [[ -z $1 ]]; then echo linux-niri; else closure_storage_output "$1"; fi
+    }
+}
+
 setup() {
     project="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     script="$project/nix/hosts/linux-niri/maintenance.sh"
@@ -28,6 +39,9 @@ setup() {
     done
     ln -s "$old" "$profile-1-link"
     ln -s system-1-link "$profile"
+    isolate_storage
+    # The update log of a run belongs in the test folder, not in HOME.
+    export SYS_UPDATE_STATE_DIR="$BATS_TEST_TMPDIR/state"
     boot_free_mib() { echo "${boot_free-900}"; }
     clean_revision() { echo 1111111111111111111111111111111111111111; }
     app-configs-verify-first-boot() {
@@ -493,6 +507,7 @@ maintain() {
 @test "sys-update --apply: the booted closure is also an older generation -> an unfinished update still resumes" {
     rollback_fixture
     source "$fixture/maintenance.sh"
+    isolate_storage
     clean_revision() { echo 1111111111111111111111111111111111111111; }
     boot_free_mib() { echo 900; }
     # Generations 1 and 3 are the same system. 3 is booted and 4 is staged.
@@ -513,5 +528,103 @@ maintain() {
     run strict main update --apply
     [ "$status" -eq 0 ]
     [[ "$output" == *"Staged generation 4 (nvidia-open)"*"sys-update rollback 3"* ]]
+    # sys-update-log reads this folder: the run leaves one private log with its result.
+    logs=("$SYS_UPDATE_STATE_DIR/runs/"*.log)
+    [ "${#logs[@]}" -eq 1 ]
+    [ "$(stat -c %a "${logs[0]}")" = 600 ]
+    grep -q 'Staged generation 4' "${logs[0]}"
     [ "$(cat "$default")" = nixos-new-nv.conf ]
+}
+
+# ── sys-update --upgrade: newer pinned versions, committed only when they build ──
+
+upgrade_fixture() {
+    repo="$fixture/repo"
+    git init -q -b main "$repo"
+    mkdir "$repo/nix"
+    echo old > "$repo/nix/flake.lock"
+    git -C "$repo" add nix/flake.lock
+    git -C "$repo" -c user.name=t -c user.email=t@example.test commit -q -m lock
+    git -C "$repo" config user.name t
+    git -C "$repo" config user.email t@example.test
+    source "$script"
+    isolate_storage
+    nix() {
+        case "$1 $2" in
+            'flake update') [[ ${fetch:-ok} == ok ]] || return 1; echo "${new_lock:-new}" > "$repo/nix/flake.lock" ;;
+            'build '*) [[ ${builds:-yes} == yes ]] || return 1; echo "$fixture/base-new" ;;
+            'store diff-closures') echo 'hello: 1.0 -> 1.1' ;;
+            *) return 2 ;;
+        esac
+    }
+}
+
+@test "sys-update --upgrade: newer versions that build are committed alone, and nothing is installed" {
+    upgrade_fixture
+    run strict upgrade_lock "$repo" "$old"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'hello: 1.0 -> 1.1'* ]]
+    [[ "$output" == *'Nothing is installed yet.'*'sys-update --apply'* ]]
+    [ "$(git -C "$repo" log --format=%s -1)" = 'chore(nix): update flake.lock' ]
+    [ "$(git -C "$repo" show --stat --format= HEAD | grep -c 'nix/flake.lock')" -eq 1 ]
+    [ -z "$(git -C "$repo" status --porcelain)" ]
+    [ ! -s "$history" ]
+}
+
+@test "sys-update --upgrade: a failed fetch or build puts the lock file back and commits nothing" {
+    upgrade_fixture
+    for case in fetch=no builds=no; do
+        local "${case?}"
+        run strict upgrade_lock "$repo" "$old"
+        [ "$status" -eq 1 ]
+        [[ "$output" == *'The lock file was put back; nothing else was changed.'* ]]
+        [ "$(cat "$repo/nix/flake.lock")" = old ]
+        [ "$(git -C "$repo" rev-list --count HEAD)" -eq 1 ]
+        [ -z "$(git -C "$repo" status --porcelain)" ]
+        unset fetch builds
+    done
+}
+
+@test "sys-update --upgrade: nothing newer, a dirty checkout or another branch changes nothing" {
+    upgrade_fixture
+    new_lock=old run strict upgrade_lock "$repo" "$old"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'already the newest. Nothing was changed.'* ]]
+    echo edit > "$repo/note"
+    run strict upgrade_lock "$repo" "$old"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'The checkout has changes. Nothing was changed.'* ]]
+    [ "$(cat "$repo/nix/flake.lock")" = old ]
+    rm "$repo/note"
+    git -C "$repo" switch -q -c topic
+    run strict upgrade_lock "$repo" "$old"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'Switch the checkout to main first.'* ]]
+    [ "$(git -C "$repo" rev-list --count HEAD)" -eq 1 ]
+}
+
+@test "sys-update --upgrade: the checkout moves during the build, or the commit fails -> lock put back, no PASS" {
+    upgrade_fixture
+    package_changes() { git -C "$repo" commit -q --allow-empty -m other; }
+    run strict upgrade_lock "$repo" "$old"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'The checkout changed during the build. The lock file was put back'* ]]
+    [ "$(cat "$repo/nix/flake.lock")" = old ]
+    package_changes() { :; }
+    printf '#!/bin/sh\nexit 1\n' > "$repo/.git/hooks/pre-commit"
+    chmod +x "$repo/.git/hooks/pre-commit"
+    run strict upgrade_lock "$repo" "$old"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'The lock file could not be committed. It was put back'* ]]
+    [[ "$output" != *PASS* ]]
+    [ "$(cat "$repo/nix/flake.lock")" = old ]
+    [ -z "$(git -C "$repo" status --porcelain)" ]
+}
+
+@test "sys-update --upgrade --dry-run: says what it would do and changes nothing" {
+    dispatch_fixture
+    maintain update --upgrade --dry-run
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'Would fetch newer pinned versions'*'Dry run: nothing was changed.'* ]]
+    [ ! -e "$fixture/acted" ]
 }

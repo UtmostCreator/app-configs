@@ -37,7 +37,9 @@ This page holds the order. The details stay in the tickets it links to.
 Read in the code on 2026-12-29:
 
 1. **Niri does not update the pinned versions.** On that system `sys-update` is [maintenance.sh](../../../../nix/hosts/linux-niri/maintenance.sh). It builds the versions that `nix/flake.lock` names, and never runs `nix flake update`. Only [ops/update-all.sh](../../../../ops/update-all.sh) does, and it refuses to run on Niri. When GNOME is gone and no other computer runs it, Niri gets **no more security updates**.
+   **Built on 2026-12-30, not run on the laptop:** `sys-update --upgrade` fetches the newer versions, builds the system with them and commits `nix/flake.lock` alone. It puts the lock file back when the fetch or the build fails. `sys-update --apply` then installs it.
 2. **Niri shows no list of package changes** before it installs them. Nix has the command already: `nix store diff-closures`.
+   **Built on 2026-12-30, not run on the laptop:** `--upgrade` and `--apply` print that list after the build and before anything is staged. Each run that changes something also writes a private log, which `sys-update-log` shows.
 3. **Niri is not a complete replacement yet.** It was made as a small trial. Docker, Tailscale, the key remapping (`keyd`) and the NVIDIA driver are off there, and so are processor microcode updates, firmware updates and the disk health watch. About 80 programs of the `linux-desktop` profile are missing, among them most developer tools. [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) has the list.
 
 ## Order
@@ -67,7 +69,7 @@ recovery, hardware acceptance and a clean release run remain open.
 | 3c. GNOME baseline | Before changing the destination, record pass, fail or untested on GNOME for network and remote login, screens and sound, lock and resume, printing, sync, projects and the required apps in [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md). Keep private details off Git | A dated baseline for this computer distinguishes existing failures from regressions | Owner and agent |
 | 4. Install | On a disk that does **not** hold GNOME, if there is one. Disconnect every other disk: the installer refuses to run beside them, which also protects GNOME ([ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md)). Follow the [guide](../../../platforms/nixos/niri-install.md) | It starts from its own disk, and login, network, sound, screens, lock and suspend work | Owner |
 | 5. Prove the way back | Update, restart, roll back, update again. Repair once from the USB stick. Then restore your data and repeat the GNOME baseline on Niri | Record the paired results in T-0032. Investigate each new failure before retiring the fallback | Owner and agent |
-| 6. Close the update gap | Decide question 3 and build the smallest answer | A newer `flake.lock` reached Niri, was started and was rolled back | Agent |
+| 6. Close the update gap | Decide question 3 and build the smallest answer. Built: `sys-update --upgrade` (the owner made this the first priority on 2026-12-30) | A newer `flake.lock` reached Niri, was started and was rolled back | Agent |
 | 7. Use it | Proposed on Niri, pending question 2. Complete 14 days of normal use, with the five results of the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line). GNOME stays untouched | The owner says that Niri works for daily use | Owner |
 | 8. Delete GNOME | Tag the last commit that has GNOME. Remove its code, then erase its disk. Two separate yeses | The [conditions for removing GNOME](../../../plans/niri-migration.md#gates-before-gnome-is-removed) are met, and all checks pass | Owner, then agent |
 

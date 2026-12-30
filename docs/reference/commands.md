@@ -34,8 +34,12 @@ Add `--dry-run` to `sys-update` or `sys-cleanup` for a preview. On Niri, use the
 | `sys-setup` | Shows system changes on standalone NixOS, including NixOS-WSL | No |
 | `sudo sys-setup --apply` | Writes standalone NixOS settings and rebuilds | **Yes** |
 
-On **Niri**, `sys-update` reports the booted system and checkout. `sys-update --apply`
-stages the system for the next boot. `sys-update rollback GENERATION` selects an
+On **Niri**, `sys-update` reports the booted system and checkout. `sys-update --upgrade`
+fetches newer pinned versions, builds the system with them and commits
+`nix/flake.lock`; it installs nothing, and puts the lock file back when the
+fetch or the build fails. `sys-update --apply`
+stages the system for the next boot. Both list the package changes first, and
+`sys-update-log` shows the log of the last run. `sys-update rollback GENERATION` selects an
 existing generation for one boot. `sys-cleanup --apply` clears caches, and `--gc`
 is refused. `sys-readiness` checks the integrated profile. Use the
 [Niri setup guide](../platforms/nixos/niri-install.md) for system installation.

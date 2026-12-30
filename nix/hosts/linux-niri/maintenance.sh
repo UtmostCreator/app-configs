@@ -8,7 +8,9 @@ usage() {
 sys-install [--dry-run]           Build the Niri system for this storage profile
 sys-readiness [SYSTEM REVISION]   Verify the booted profile or install receipt
 sys-update                        Show current system generation and checkout
+sys-update --upgrade              Fetch newer pinned versions, build them, commit flake.lock
 sys-update --apply                Stage the clean checkout for the next boot
+sys-update-log                    Show the log of the newest update, upgrade or rollback
 sys-update rollback GENERATION    Select that generation once at next boot
 sys-cleanup [--apply]             Report or clean caches, retaining generations
 --dry-run (sys-update, sys-cleanup)  Change nothing; wins over every other flag
@@ -79,6 +81,49 @@ clean_revision() {
   git -C "$1" rev-parse --verify HEAD
 }
 
+# What an update would change, before anything is staged. Never decides the result.
+package_changes() {
+  printf 'INFO  Package changes, installed system -> this build:\n'
+  nix store diff-closures "$1" "$2" 2>/dev/null ||
+    printf 'INFO  The package changes could not be listed.\n'
+}
+
+# sys-update --upgrade. Needs: a clean checkout on main and the network.
+# May change: nix/flake.lock, and one commit that holds only that file.
+# Must stay true: the lock is committed only when the system builds with it;
+# in every other case the lock file is put back. Nothing is installed here.
+upgrade_lock() {
+  local repo=$1 installed=$2 output candidate start
+  start=$(clean_revision "$repo") || die 'The checkout has changes. Nothing was changed.'
+  [[ $(git -C "$repo" symbolic-ref --short HEAD 2>/dev/null) == main ]] ||
+    die 'Switch the checkout to main first. Nothing was changed.'
+  output=$(storage_output '') || die 'Unknown storage profile on this system.'
+  put_back() { git -C "$repo" restore --source=HEAD --staged --worktree -- nix/flake.lock; }
+  trap 'put_back; die "Interrupted. The lock file was put back; nothing else was changed."' INT TERM
+  nix flake update --flake "$repo/nix" ||
+    { put_back; die 'The newer versions could not be fetched. The lock file was put back; nothing else was changed.'; }
+  if git -C "$repo" diff --quiet -- nix/flake.lock; then
+    trap - INT TERM
+    echo 'PASS  The pinned versions are already the newest. Nothing was changed.'
+    return
+  fi
+  candidate=$(nix build --no-write-lock-file --max-jobs 1 --cores 2 --no-link --print-out-paths \
+    "$repo/nix#nixosConfigurations.$output.config.system.build.toplevel") ||
+    { put_back; die 'The system does not build with the newer versions. The lock file was put back; nothing else was changed.'; }
+  package_changes "$installed" "$candidate"
+  # The build is long. Commit only onto the checkout that was checked.
+  [[ $(git -C "$repo" rev-parse HEAD) == "$start" &&
+    $(git -C "$repo" symbolic-ref --short HEAD 2>/dev/null) == main ]] ||
+    { put_back; die 'The checkout changed during the build. The lock file was put back; nothing else was changed.'; }
+  # From here an interruption must not claim that nothing changed.
+  trap - INT TERM
+  git -C "$repo" commit -q -m 'chore(nix): update flake.lock' -- nix/flake.lock ||
+    { put_back; die 'The lock file could not be committed. It was put back; nothing else was changed.'; }
+  printf 'PASS  flake.lock updated and committed as %s. Nothing is installed yet.\n' \
+    "$(git -C "$repo" rev-parse --short HEAD)"
+  printf '      Install it: sys-update --apply\n'
+}
+
 stage_update() {
   local repo=$1 base=$2 variant=$3 running=$4 generation=$5 profile=$6
   local revision flake path expected target old_id new_id current new_gen manifest failure_message
@@ -103,6 +148,7 @@ stage_update() {
     echo 'PASS  This revision already builds the installed system.'
     return
   fi
+  package_changes "$base" "$expected"
   # Recheck after the potentially long build, before any privileged operation.
   app-configs-verify-first-boot --storage-only || die 'Storage verification failed.'
   [[ $(readlink -e "$profile") == "$staged" ]] || die 'System profile changed during build.'
@@ -166,7 +212,7 @@ generation_number() {
 
 main() {
   local cmd=$1 repo="$HOME/Projects/app-configs" profile=/nix/var/nix/profiles/system
-  local generation base running variant target id revision parent lock_fd running_output target_output
+  local generation base running variant target id revision parent lock_fd running_output target_output run_log
   local dry=0 arg args=()
   shift
   # --dry-run is taken in any position. sys-install keeps its own.
@@ -197,7 +243,7 @@ main() {
       revision=$(/run/booted-system/sw/bin/nixos-version --configuration-revision)
       exec app-configs-verify-first-boot --current-profile "$revision" ;;
     readiness:2:*) exec app-configs-verify-first-boot "$@" ;;
-    update:0:|update:1:--apply|update:2:rollback) ;;
+    update:0:|update:1:--apply|update:1:--upgrade|update:2:rollback) ;;
     *) usage >&2; return 2 ;;
   esac
   generation=$(generation_number "$profile") || die 'Cannot identify the system profile generation.'
@@ -214,6 +260,21 @@ main() {
       die 'Run from a normal logged-in user session.'
     exec {lock_fd}>>"$XDG_RUNTIME_DIR/app-configs-maintenance.lock"
     flock -n "$lock_fd" || die 'Another Niri maintenance command is active.'
+    # sys-update-log shows the newest of these. Private: it names store paths.
+    run_log="${SYS_UPDATE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/sys-update}/runs"
+    (umask 077; mkdir -p "$run_log") || die 'The update log folder could not be made. Nothing was changed.'
+    run_log="$run_log/$(date -u +%Y%m%dT%H%M%SZ).log"
+    (umask 077; : > "$run_log") || die 'The update log could not be made. Nothing was changed.'
+    exec > >(tee -a "$run_log") 2>&1
+  fi
+  if [[ $1 == --upgrade ]]; then
+    if (( dry )); then
+      echo 'INFO  Would fetch newer pinned versions, build the system with them and commit nix/flake.lock.'
+      echo 'INFO  Dry run: nothing was changed.'
+      return
+    fi
+    upgrade_lock "$repo" "$running"
+    return
   fi
   # A staged profile or a one-shot rollback may differ from the booted one.
   # Resolve the origin of the working closure from retained system generations.

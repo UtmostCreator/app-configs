@@ -107,7 +107,7 @@ upgrade_lock() {
     echo 'PASS  The pinned versions are already the newest. Nothing was changed.'
     return
   fi
-  candidate=$(nix build --no-write-lock-file --max-jobs 1 --cores 2 --no-link --print-out-paths \
+  candidate=$(awake nix build --no-write-lock-file --max-jobs 1 --cores 2 --no-link --print-out-paths \
     "$repo/nix#nixosConfigurations.$output.config.system.build.toplevel") ||
     { put_back; die 'The system does not build with the newer versions. The lock file was put back; nothing else was changed.'; }
   package_changes "$installed" "$candidate"
@@ -124,6 +124,14 @@ upgrade_lock() {
   printf '      Install it: sys-update --apply\n'
 }
 
+# A long build or the boot-file write must not be cut off by sleep or a closed
+# lid. The flags are those of librephoenix/nixos-config
+# (modules/system/phoenix/default.nix at 7b11edde). Shutdown stays possible.
+awake() {
+  systemd-inhibit --what=sleep:idle:handle-lid-switch --who=sys-update \
+    --why='A system update is running' "$@"
+}
+
 stage_update() {
   local repo=$1 base=$2 variant=$3 running=$4 generation=$5 profile=$6
   local revision flake path expected target old_id new_id current new_gen manifest failure_message
@@ -135,7 +143,7 @@ stage_update() {
   require_boot_space
   path=$(jq -nr --arg path "$repo" '$path | split("/") | map(@uri) | join("/")')
   flake="git+file://$path?dir=nix&rev=$revision"
-  expected=$(nix build --no-update-lock-file --no-write-lock-file --max-jobs 1 --cores 2 --no-link --print-out-paths \
+  expected=$(awake nix build --no-update-lock-file --no-write-lock-file --max-jobs 1 --cores 2 --no-link --print-out-paths \
     "$flake#nixosConfigurations.$output.config.system.build.toplevel")
   # sys-update never changes the filesystem layout under a running system.
   [[ $(storage_output "$expected") == "$output" ]] ||
@@ -177,7 +185,7 @@ stage_update() {
     # Pin the working entry before changing the system profile or loader.conf.
     sudo bootctl --esp-path=/boot set-default "$old_id" || die 'Could not preserve the working boot entry.'
     printf 'INFO  Rollback entry: %s (generation %s)\n' "$old_id" "$generation"
-    nixos-rebuild boot --sudo --max-jobs 1 --cores 2 --no-update-lock-file --no-write-lock-file --flake "$flake#$output" || rebuilt=0
+    awake nixos-rebuild boot --sudo --max-jobs 1 --cores 2 --no-update-lock-file --no-write-lock-file --flake "$flake#$output" || rebuilt=0
     # The builder names an entry after its content, which includes the change
     # date of the store folder. So the rebuild can rename the working entry.
     manifest=$(entries)

@@ -38,6 +38,11 @@
   hardware.enableRedistributableFirmware = true;
   hardware.bluetooth.enable = true;
   services.upower.enable = true;
+  # The default action is HybridSleep, which disk-common.nix switches off, so
+  # the laptop would run empty instead. As in wimpysworld/nix-config
+  # (nixos/_mixins/hardware/power-management/default.nix at 5e84c028); the
+  # percentages stay at the defaults: 20 low, 5 critical, 2 action. Not tried.
+  services.upower.criticalPowerAction = "PowerOff";
   services.power-profiles-daemon.enable = true;
   services.udisks2.enable = true;
   services.gvfs.enable = true;

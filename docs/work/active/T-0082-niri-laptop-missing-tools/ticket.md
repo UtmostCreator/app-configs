@@ -128,8 +128,8 @@ Three readers opened the recommended files of the 44 setups that were not opened
 
 | # | Addition | Size | Seen in | Checked here | Advice |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Power off at critical battery: `services.upower.criticalPowerAction = "PowerOff"` | 1 line | wimpysworld, Frost-Phoenix | The action is `HybridSleep`, and hybrid sleep is switched off. What happens at 2% was not tried | Yes |
-| 2 | No sleep or lid action during `sys-update --apply`: `systemd-inhibit` before the rebuild | 1 line in `maintenance.sh` | librephoenix | The rebuild runs without it | Yes |
+| 1 | Power off at critical battery: `services.upower.criticalPowerAction = "PowerOff"` | 1 line | wimpysworld, Frost-Phoenix | The action is `HybridSleep`, and hybrid sleep is switched off. What happens at 2% was not tried | **Built on 2026-12-30** from the wimpysworld file; not tried at 2% |
+| 2 | No sleep or lid action during `sys-update --apply`: `systemd-inhibit` before the rebuild | 1 line in `maintenance.sh` | librephoenix | The rebuild runs without it | **Built on 2026-12-30** with the librephoenix flags, for both builds and the boot-file write; the command was tried here, a closed lid was not |
 | 3 | TRIM through the encrypted disk (`allowDiscards`) | 1 line, plus a change at unlock | lovesegfault, EmergentMind | The weekly `fstrim` does nothing today: the encrypted device reports no discard support | Owner decides in [ADR-0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md); it shows which blocks are free |
 | 4 | Unlock the keyring at login: `security.pam.services.greetd.enableGnomeKeyring = true` | 1 line | raexera, TheMaxMur | Off for the greeter in the evaluated system | Yes, if an app asks for the keyring password after login |
 | 5 | One lock path: `loginctl lock-session`, and the handler starts the locker only when none runs | about 5 lines | fufexan, donovanglover, dc0d32 | The key, idle and sleep each start `swaylock` | Yes, with the sleep test (row 11 above) |
@@ -140,6 +140,25 @@ Three readers opened the recommended files of the 44 setups that were not opened
 | 10 | Memory test in the boot menu | 1 line | budimanjojo, colemickens | Not set | Only when the laptop freezes without a cause |
 
 Not taken: do not wait for the network at start (Tailscale and Docker start after it), a shorter stop time for services (can cut Docker off), TLP (fights the power profiles service), and `hardware.nvidia.powerManagement.enable` (the driver's defaults were read on this laptop and already keep video memory across sleep).
+
+### A second review, 2026-12-30
+
+The owner supplied a review by another AI reader. It read the published repository and ran nothing. Its scores are its own estimate. It agrees with the order above: battery and sleep protection now, then boot recovery ([T-0103](../T-0103-niri-boot-recovery/ticket.md)), kept generations ([ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md)) and a real pressure test ([T-0064](../T-0064-niri-workload-isolation/ticket.md)).
+
+It names six more ideas. None was opened or checked here yet:
+
+| Idea | From | Fits here? |
+| --- | --- | --- |
+| Notice an NVIDIA driver fault while the computer otherwise looks healthy | natsukium | Perhaps as one more line in `sys-readiness`, which already asks whether the driver responds. No monitoring stack |
+| Notice a Home Manager activation that stopped halfway | wimpysworld | To check: Home Manager is part of the system here, so a failed activation should fail the update |
+| Find package overrides that may no longer be needed | khaneliman | Same aim as the workaround list in [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md#temporary-workarounds) |
+| Choose CI builds by comparing derivations | dc-tec | Not now: CI is outside this sprint |
+| Change the power profile when the cable is connected or removed | wimpysworld | After the battery time is measured |
+| Watch for hardware errors of processor, memory and PCIe | ryan4yin | No need shown; the research page already said no to `rasdaemon` |
+
+Its advice for the next reading: spend most of it on eight setups (khaneliman, ryan4yin, wimpysworld, natsukium, Mic92, dc-tec, dustinlyons, joshsymonds), and read for failure cases, not for missing apps: an interrupted update, a full boot partition, a start that fails early, a shutdown that hangs, memory pressure. Every proposal answers: which fault, is it present here, does NixOS already solve it, what does it replace, how is it tested, what does it cost to keep.
+
+**Rule for taking code over, asked by the owner on 2026-12-30:** open the file at a fixed commit, take the lines as they are, change only what this repository's structure needs, and name the file and commit in a comment.
 
 **Caution found on the way** (colemickens): `nh os boot` and `nh os switch` can make the running variant the default boot entry. `nh` is installed here since today. Use `sys-update` for the system, not `nh os`.
 

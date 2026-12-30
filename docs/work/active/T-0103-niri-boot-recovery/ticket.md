@@ -45,7 +45,17 @@ The option is `boot.initrd.systemd.emergencyAccess`. It takes a **hashed** passw
 - It does not open the disk: the passphrase is still needed. It gives the tools to look at the disk, the mounts and the log.
 - A hash in the early start files lies on the unencrypted boot partition. Somebody with the laptop can copy it and try passwords. Use a password that is used nowhere else.
 
+## Part 3: say that a start failed
+
+The owner asked on 2026-12-30 for a warning or error notification after a failed start. Without it, the laptop would fall back to the earlier system and nobody would notice that the update is not running.
+
+- **What to show:** after login, when the running system is not the one that was staged, one notification and one line in `sys-readiness`: which generation failed, which one runs, and `sys-update-log`.
+- **How to know:** systemd-boot marks a failed entry as bad when its tries are used up, and `sys-readiness` already compares the started and the installed system. Use those; write no state of our own.
+- **Needs:** part 1, and one notification owner. Today notifications come only from the Dux trial, so the line in `sys-readiness` comes first.
+
 ## Done when
+
+- After the fallback of part 1, the next login shows the failed generation in `sys-readiness`, and a notification where a notification service runs.
 
 - A guest with the Btrfs layout starts a system that fails on purpose three times, and then starts the earlier one without a key press.
 - After that, `sys-update`, `sys-update --apply` and `sys-update rollback N` still work in that guest, and the Bats tests cover the three entry names.
@@ -63,6 +73,6 @@ NixOS with Niri only. It follows [ADR-0063](../../../architecture/decisions/0063
 
 ## Next step
 
-1. **Agent:** change `entry_id` and its tests, then run the guest test for part 1. Nothing on the laptop.
+1. **Agent:** change `entry_id` and its tests, then run the guest test for part 1. Take the option lines from ryan4yin/nix-config (`lib/genVmHostModule.nix` at `5d55f426`), where they were read. Nothing on the laptop.
 2. **Owner:** choose the number of tries, and where the password hash is kept. One way without a new tool: a file outside the repository that the system reads at build time; that needs a decision, because the build then depends on a file that Git does not hold.
 3. **Owner, with the laptop:** the two real starts.

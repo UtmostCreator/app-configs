@@ -40,6 +40,14 @@ setup() {
     ln -s "$old" "$profile-1-link"
     ln -s system-1-link "$profile"
     isolate_storage
+    # A function wins over the program, also after the script is sourced again.
+    # It records the call and runs the command, so the mocks below still apply.
+    systemd-inhibit() {
+        [[ "$1" == --what=sleep:idle:handle-lid-switch ]] || return 2
+        shift 3
+        printf '%s\n' "$1" >> "$BATS_TEST_TMPDIR/kept-awake"
+        "$@"
+    }
     # The update log of a run belongs in the test folder, not in HOME.
     export SYS_UPDATE_STATE_DIR="$BATS_TEST_TMPDIR/state"
     boot_free_mib() { echo "${boot_free-900}"; }
@@ -81,6 +89,8 @@ setup() {
     [ "$status" -eq 0 ]
     [[ "$output" == *"Staged generation 2 (nvidia-open)"* ]]
     [ "$(cat "$history")" = $'nixos-old.conf\nstaged\nnixos-new-nv.conf' ]
+    # Sleep and the lid are held off for the build and for the boot-file write.
+    [ "$(cat "$BATS_TEST_TMPDIR/kept-awake")" = $'nix\nnixos-rebuild' ]
 }
 
 @test "missing the desired GPU variant refuses staging before any EFI mutation" {

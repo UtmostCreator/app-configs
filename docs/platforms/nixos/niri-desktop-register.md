@@ -74,7 +74,7 @@ Ranks are approximate deployment priorities. Ranks 1–4 ship together in the ba
 | 8 | QDirStat, Czkawka, Android Studio | Optional bundle | Enable storage tools or the mobile development stack when a real workflow needs them |
 | Built 2026-12-30 | Dux | Desktop shell | Chosen by the owner; the shell checks on the laptop are open ([ADR-0013](../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md)) |
 
-The revised home also ships Fish, PHP/Composer, Node/pnpm, Python/uv and profile-selected Go. The login runner adds the three bootstrap-owned client tools from the store. For PHP/JS, prove one checkout's documented runtime setup, dependency installation and test command. The base editor and optional app bundle alone do not establish the development environment.
+The revised home also ships Fish, PHP/Composer, Node/pnpm, Python/uv and profile-selected Go. The generation also holds `chezmoi`, `mise` and `lefthook`; the login runner only reports whether they are found. For PHP/JS, prove one checkout's documented runtime setup, dependency installation and test command. The base editor and optional app bundle alone do not establish the development environment.
 
 ## Purpose and authority
 

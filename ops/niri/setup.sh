@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # TODO(niri-trial): pending test and removal, see T-0032.
 # Sets up your user on an installed Niri laptop, in one run: asks for your
-# identity once, applies the dotfiles, installs the mise tools, QMD, the VS Code
-# extensions and the Git hooks, then reports readiness. The system itself is
+# identity once, applies the dotfiles, lets mise trust this checkout, installs the Git hooks,
+# QMD and the VS Code extensions, then reports readiness. The system itself is
 # installed by the installer and updated with: sys-update --apply
 #
 #   niri-setup      (from any folder; in the checkout also: mise run setup)
 #
-# Needs: a terminal, chezmoi and mise (first login adds them), this checkout.
+# Needs: a terminal, chezmoi and mise (part of the Niri system), this checkout.
 # May change: home/.chezmoidata/personal.yaml (created once, never overwritten),
 #   what ops/apply-dotfiles.sh changes after its own question and copy, the
-#   mise tools, QMD in ~/.npm-global, VS Code extensions and the Git hooks of
+#   mise's list of trusted folders, QMD in ~/.npm-global, VS Code extensions and the Git hooks of
 #   this checkout. After a
 #   yes for each, it also logs in to GitHub (ops/unix/github-login.sh) and
 #   connects this laptop to Tailscale; both need a browser.
@@ -63,14 +63,16 @@ step() { printf '\n== %s\n' "$1"; }
 stop() { printf 'FAIL  %s\n      the dotfiles are applied; run again to continue: niri-setup\n' "$1" >&2; exit 1; }
 warned=0
 cd "$ROOT_DIR"
-step "mise tools"
-{ mise trust "$ROOT_DIR" && mise install; } || stop "mise install"
+# No `mise install`: neither this repository nor the user settings name a tool.
+step "mise trust"
+mise trust "$ROOT_DIR" || stop "mise trust"
+# Before QMD: the hooks need no network, and a failed QMD step stops the run.
+step "Git hooks"
+{ bash ops/install-git-hooks.sh && bash ops/install-git-hooks.sh --check; } || stop "Git hooks"
 step "QMD search"
 bash ops/install-qmd.sh || stop "QMD"
 step "VS Code extensions"
 bash ops/vscode-extensions.sh || { warned=1; printf 'WARN  VS Code extensions  optional: bash ops/vscode-extensions.sh\n' >&2; }
-step "Git hooks"
-{ bash ops/install-git-hooks.sh && bash ops/install-git-hooks.sh --check; } || stop "Git hooks"
 step "GitHub"
 bash ops/unix/github-login.sh || { warned=1; printf 'WARN  GitHub  not logged in; run again: bash ops/unix/github-login.sh\n' >&2; }
 if command -v tailscale >/dev/null 2>&1 && ! tailscale status >/dev/null 2>&1; then
@@ -88,4 +90,4 @@ fi
 step "Readiness"
 if command -v sys-readiness >/dev/null 2>&1; then sys-readiness || warned=1; fi
 if ((warned)); then printf '\nDone, with warnings above. The system itself: sys-update --apply\n'
-else printf '\nDone: dotfiles, mise tools, QMD, VS Code extensions and Git hooks are set up.\n'; fi
+else printf '\nDone: dotfiles, Git hooks, QMD and VS Code extensions are set up.\n'; fi

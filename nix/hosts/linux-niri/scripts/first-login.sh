@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # TODO(niri-trial): pending test and removal, see T-0032.
 # Ordinary-user setup from the local installation receipt, safe to repeat.
+# After a run that passed it does nothing while the checkout exists.
 set -euo pipefail
 umask 077
+
+is_checkout() {
+  [[ ! -L $1 && -e $1/.git && ! -L $1/.git ]] &&
+    [[ $(git -C "$1" rev-parse --show-toplevel) == "$1" ]]
+}
 
 restore_checkout() (
   set -eu
   local bundle=$1 revision=$2 destination=$3 ref=$4 temp
   if [[ -e $destination || -L $destination ]]; then
-    [[ ! -L $destination && -e $destination/.git && ! -L $destination/.git ]] &&
-      [[ $(git -C "$destination" rev-parse --show-toplevel) == "$destination" ]]
+    is_checkout "$destination"
     exit $?
   fi
   temp=$(mktemp -d "${destination%/*}/.app-configs-XXXXXXXX")
@@ -36,16 +41,13 @@ trusted_receipt() {
 
 setup_login() (
   local receipts=$1
-  shift
   local reports="$HOME/Documents/app-configs-setup" repo="$HOME/Projects/app-configs"
   # Each stop below names its cause: this runs as a user service, so the journal
   # is the only place a person can look.
   stop() { echo "FAIL  First-login setup: $1" >&2; exit "${2:-1}"; }
   local revision ref dir run result=0 bundle="$receipts/install.bundle" rc=0
-  local -a missing=()
   local -a tools=(chezmoi mise lefthook)
-  local -a packages=("$@")
-  [[ ${#packages[@]} == 3 && -d $HOME && ! -L $HOME && -O $HOME ]] || stop "the home folder is missing, a link, or not yours" 2
+  [[ -d $HOME && ! -L $HOME && -O $HOME ]] || stop "the home folder is missing, a link, or not yours" 2
   app-configs-verify-first-boot --storage-only || {
     echo 'FAIL  Storage preflight. Inspect this user service in the journal.' >&2
     exit 1
@@ -65,6 +67,12 @@ setup_login() (
     [[ $(readlink "$reports/Latest") =~ ^run-[[:alnum:]-]+$ ]] || stop "Latest points outside the report folder. Next: ls -l $reports/Latest"
   elif [[ -e $reports/Latest ]]; then
     echo 'Review the existing Latest file in the setup folder' >&2; exit 1
+  fi
+  # The timer fires at every login. After a run that passed, a new run is only
+  # needed when the checkout is missing or broken; sys-readiness repeats the checks.
+  if is_checkout "$repo" 2>/dev/null &&
+    grep -Fxq 'RESULT  Automatic steps passed' "$reports/Latest/Summary.txt" 2>/dev/null; then
+    exit 0
   fi
   run=$(mktemp -d "$reports/run-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX")
   local summary="$run/Summary.txt" detail="$run/Details.log"
@@ -115,14 +123,7 @@ setup_login() (
     status 'FAIL  Restore the matching install.bundle and install-revision in /var/lib/app-configs'
     result=1
   fi
-  for i in "${!tools[@]}"; do
-    if ! command -v "${tools[i]}" >/dev/null; then
-      missing+=("${packages[i]}")
-    fi
-  done
-  if (( ${#missing[@]} )); then
-    step 'Add missing bootstrap tools from the offline Nix store' nix --offline profile add "${missing[@]}" || :
-  fi
+  # The generation supplies these. A missing one is reported, not installed.
   for tool in "${tools[@]}"; do
     step "$tool available to user" type -P "$tool" || :
   done
@@ -169,5 +170,5 @@ setup_login() (
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   (( EUID != 0 )) || { echo 'Run as the installed ordinary user' >&2; exit 2; }
-  setup_login /var/lib/app-configs "$@"
+  setup_login /var/lib/app-configs
 fi

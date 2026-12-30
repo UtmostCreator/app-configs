@@ -79,7 +79,7 @@ Known exceptions to the rule, all follow-ups:
 | Tool | Owns | Never owns |
 |------|------|-----------|
 | **chezmoi** | Human-edited preferences and the shell, git, editor and terminal files in `~` and `~/.config/`. File rendering only, no orchestration. | Package installation, side effects beyond writing files, any path Home Manager owns below. |
-| **Nix + Home Manager** | Packages (`home.packages`); systemd user units and timers; generated integration config with no human-edited content; the items in the allowlist tables below. | Files chezmoi configures. Bootstrap-managed tools (`chezmoi`, `mise`, `home-manager`, `lefthook`). Anything not in the allowlist tables. |
+| **Nix + Home Manager** | Packages (`home.packages`); systemd user units and timers; generated integration config with no human-edited content; the items in the allowlist tables below. | Files chezmoi configures. Bootstrap-managed tools (`chezmoi`, `mise`, `home-manager`, `lefthook`), except on `linux-niri`: there the NixOS system packages hold `chezmoi`, `mise` and `lefthook`, so an update and a rollback cover them. Anything not in the allowlist tables. |
 | **mise** | Per-project tool versions, per-project env vars, repo tasks (`mise run sync`, `sync:apply`, `doctor`, `lint:*`, `repo:*`). | Global Node, pnpm, PHP and composer (Nix owns them). OS packages, dotfile content. |
 | **nix-darwin** | macOS system defaults and the Homebrew bridge. Does not manage Nix (`nix.enable = false`; see Nix installation). | Linux/WSL config. |
 | **Homebrew** (via nix-darwin) | macOS GUI apps, fonts, and CLIs with no usable darwin nixpkgs build or that need macOS integration. | Cross-platform CLIs that nixpkgs builds on darwin. |
@@ -109,6 +109,7 @@ to it. Evaluation-based enforcement tolerates `programs.man` and
 | `programs.vicinae` | `nix/modules/home/vicinae.nix` |
 | `programs.openclaw` | `nix/modules/home/openclaw.nix` |
 | `services.swayidle` and `xdg.configFile."niri/config.kdl"` (linux-niri only) | [Integrated Niri user](../../nix/hosts/linux-niri/home.nix); chezmoi excludes the KDL on this host |
+| `xdg.configFile."swaylock/config"` (linux-niri only) | Allowed by the owner on 2026-12-30 for the [integrated Niri user](../../nix/hosts/linux-niri/home.nix) |
 | `services.syncthing` | `nix/modules/home/gui.nix` |
 | `xdg.configFile."flameshot/flameshot.ini"` (Linux) | `nix/modules/home/gui.nix` |
 | `xdg.configFile."wireplumber/wireplumber.conf.d/51-kanto-ora4.conf"` | `nix/modules/home/gui.nix` |

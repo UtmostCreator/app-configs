@@ -163,7 +163,11 @@ let
         target.succeed(f"test ! -e {repo} && test ! -e {reports} && test ! -e {ssh_loader}")
         target.succeed("nmcli networking off")
         target.wait_until_succeeds("test -z \"$(ip -4 route show default; ip -6 route show default)\"", timeout=30)
+        # The greeter takes the first console when it starts. Switch only after
+        # that, or the user name is typed into the greeter.
+        target.wait_until_succeeds("pidof tuigreet", timeout=120)
         target.send_key("ctrl-alt-f2")
+        target.wait_until_succeeds("test $(cat /sys/class/tty/tty0/active) = tty2", timeout=30)
         target.wait_until_tty_matches("2", "login:", timeout=60)
         target.send_chars(user + "\n")
         target.wait_until_tty_matches("2", "(?i)password:", timeout=30)
@@ -172,6 +176,8 @@ let
         target.succeed("su - ${vars.username} -c 'claude --version && codex --version && codex login --help && niri validate'")
         target.wait_until_succeeds(f"{ctl} is-active app-configs-first-login.timer", timeout=60)
         target.wait_until_succeeds(f"test -s {latest}/Summary.txt", timeout=300)
+        # A failed report shows its lines in the test log.
+        print(target.succeed(f"cat {latest}/Summary.txt; grep -E '^(FAIL|UNKNOWN)' {latest}/Details.log || true"))
         target.succeed(f"grep -Fx 'RESULT  Automatic steps passed' {latest}/Summary.txt")
         target.succeed(f"grep -Fx 'RESULT  Required checks passed' {latest}/Details.log")
         target.succeed(f"grep -Fx 'SKIP  Offline; no default route' {latest}/Details.log")
@@ -184,14 +190,27 @@ let
         target.succeed(f"test $(stat -c %U:%a {home}/.ssh) = {user}:700")
         target.succeed(f"test $(stat -c %U:%a {ssh_loader}) = {user}:600")
 
-        # Existing shell changes and untracked project files survive a second run.
+        # The three tools come from the generation; no profile of the user is written.
+        target.succeed(f"su - {user} -c 'type -P chezmoi mise lefthook' | grep -c '^/run/current-system/sw/bin/' | grep -Fx 3")
+        target.fail(f"test -e {home}/.nix-profile/bin/chezmoi -o -e {home}/.local/state/nix/profiles/profile/bin/chezmoi")
+        # This login is on a text console, so the desktop is not checked here.
+        target.succeed(f"grep -Fx 'SKIP  Niri output query requires the graphical session' {latest}/Details.log")
+
+        # A second run keeps shell changes and project files, and writes no second report.
         first_report = target.succeed(f"readlink {latest}").strip()
         target.succeed(f"su - {user} -c 'echo local-edit >> {ssh_loader} && echo work-in-progress > {repo}/local-notes'")
         target.succeed(f"{ctl} start app-configs-first-login.service", timeout=300)
-        assert target.succeed(f"readlink {latest}").strip() != first_report
-        target.succeed(f"test -s {reports}/{first_report}/Summary.txt")
-        target.succeed(f"grep -Fx 'RESULT  Automatic steps passed' {latest}/Summary.txt")
+        assert target.succeed(f"readlink {latest}").strip() == first_report
         target.succeed(f"grep -Fx local-edit {ssh_loader} && grep -Fx work-in-progress {repo}/local-notes")
+
+        # A checkout that goes missing later is restored from the offline bundle.
+        target.succeed(f"mv {repo} {repo}.lost")
+        target.succeed(f"{ctl} start app-configs-first-login.service", timeout=300)
+        assert target.succeed(f"readlink {latest}").strip() != first_report
+        target.succeed(f"grep -Fx 'RESULT  Automatic steps passed' {latest}/Summary.txt")
+        target.succeed(f"su - {user} -c 'git -C {repo} rev-parse HEAD' | cmp - /var/lib/app-configs/install-revision")
+        # A later subtest needs the checkout with the untracked file.
+        target.succeed(f"rm -rf {repo} && mv {repo}.lost {repo} && grep -Fx work-in-progress {repo}/local-notes")
         target.send_chars("exit\n")
         target.wait_until_tty_matches("2", r"(?m)^.*login: *$", timeout=30)
         target.send_key("ctrl-alt-f1")
@@ -245,7 +264,10 @@ let
         assert len(esp_entry.splitlines()) == 1
         oneshot = "/sys/firmware/efi/efivars/LoaderEntryOneShot-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f"
         raw = bytes.fromhex(target.succeed(f"od -An -v -t x1 {oneshot}"))
-        assert raw[4:].decode("utf-16-le").rstrip("\0") == esp_entry.rsplit("/", 1)[-1]
+        # With boot counting the file is NAME+TRIES.conf, and its id is NAME.conf.
+        import re
+        entry_id = re.sub(r"\+\d+(-\d+)?(?=\.conf$)", "", esp_entry.rsplit("/", 1)[-1])
+        assert raw[4:].decode("utf-16-le").rstrip("\0") == entry_id
         target.succeed(f"test $(readlink -f {profile}) = {candidate}")
         # Clear the proven single-use override so the original persistent
         # generation rollback and subsequent offline rescue stand on their own.

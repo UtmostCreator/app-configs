@@ -17,7 +17,7 @@ setup() {
   rev=$(git -C "$source_repo" rev-parse HEAD)
   printf '%s\n' "$rev" > "$kit/install-revision"
   git -C "$source_repo" bundle create "$kit/install.bundle" main
-  runner=(setup_login "$kit" /fixture/chezmoi /fixture/mise /fixture/lefthook)
+  runner=(setup_login "$kit")
   report="$HOME/Documents/app-configs-setup"
   checkout="$HOME/Projects/app-configs"
   # Production checks root ownership; the last test covers that check. The Git
@@ -30,7 +30,7 @@ setup() {
   done
 }
 
-@test "restores a main bundle offline and preserves an edited branch on repeat login" {
+@test "restores a main bundle offline; a repeat login keeps edits and writes no second report" {
   run strict "${runner[@]}"
   [ "$status" -eq 0 ]
   [ "$(git -C "$checkout" rev-parse HEAD)" = "$rev" ]
@@ -45,10 +45,50 @@ setup() {
   echo work > "$checkout/progress"
   run strict "${runner[@]}"
   [ "$status" -eq 0 ]
-  [ "$first" != "$(readlink "$report/Latest")" ]
-  [ -s "$report/$first/Summary.txt" ]
+  [ "$first" = "$(readlink "$report/Latest")" ]
+  [ "$(find "$report" -maxdepth 1 -name 'run-*' | wc -l)" -eq 1 ]
   [ "$(git -C "$checkout" branch --show-current)" = local ]
   [ "$(cat "$checkout/progress")" = work ]
+}
+
+@test "after a passed report, a checkout that went missing is restored with a new report" {
+  run strict "${runner[@]}"
+  [ "$status" -eq 0 ]
+  first=$(readlink "$report/Latest")
+  mv "$checkout" "$BATS_TEST_TMPDIR/lost"
+  run strict "${runner[@]}"
+  [ "$status" -eq 0 ]
+  [ "$(git -C "$checkout" rev-parse HEAD)" = "$rev" ]
+  [ "$first" != "$(readlink "$report/Latest")" ]
+  [ -s "$report/$first/Summary.txt" ]
+}
+
+@test "after a passed report, a checkout that broke is reported as failed and left alone" {
+  run strict "${runner[@]}"
+  [ "$status" -eq 0 ]
+  mv "$checkout" "$BATS_TEST_TMPDIR/lost"
+  for kind in empty-folder dangling-link; do
+    if [ "$kind" = empty-folder ]; then mkdir "$checkout"; else rmdir "$checkout"; ln -s "$BATS_TEST_TMPDIR/nowhere" "$checkout"; fi
+    run strict "${runner[@]}"
+    [ "$status" -eq 1 ] || { echo "$kind: $status $output"; return 1; }
+    grep -q '^FAIL  Restore missing checkout' "$report/Latest/Summary.txt" || { echo "$kind: no FAIL line"; return 1; }
+    # The next kind starts from a passed report again.
+    ln -sfnT "$(basename "$(dirname "$(grep -lFx 'RESULT  Automatic steps passed' "$report"/run-*/Summary.txt | head -n1)")")" "$report/Latest"
+  done
+  [ -L "$checkout" ]
+}
+
+@test "a report that failed is written again at the next login" {
+  type() { if [[ $* == '-P mise' ]]; then return 1; fi; builtin type "$@"; }
+  run strict "${runner[@]}"
+  [ "$status" -ne 0 ]
+  first=$(readlink "$report/Latest")
+  grep -Fq 'RESULT  Review failed steps before updating' "$report/$first/Summary.txt"
+  unset -f type
+  run strict "${runner[@]}"
+  [ "$status" -eq 0 ]
+  [ "$first" != "$(readlink "$report/Latest")" ]
+  grep -Fq 'RESULT  Automatic steps passed' "$report/Latest/Summary.txt"
 }
 
 @test "restores the HEAD-only offline bundle from the manual installation" {
@@ -103,18 +143,14 @@ setup() {
   [ ! -e "$kit/Summary.txt" ]
 }
 
-@test "offline bootstrap records a profile failure and reports missing executables" {
+@test "a tool the generation should supply is reported as missing and never installed" {
   unlink "$HOME/.nix-profile/bin/mise"
   # This computer may have mise elsewhere on PATH. Hide only that tool.
-  command() { if [[ $* == '-v mise' ]]; then return 1; fi; builtin command "$@"; }
   type() { if [[ $* == '-P mise' ]]; then return 1; fi; builtin type "$@"; }
-  nix() {
-    [[ $* == '--offline profile add /fixture/mise' ]] || return 99
-    return 23
-  }
+  nix() { echo called > "$BATS_TEST_TMPDIR/nix-called"; }
   run strict "${runner[@]}"
   [ "$status" -ne 0 ]
-  grep -Fq 'offline Nix store (exit 23)' "$report/Latest/Summary.txt"
+  [ ! -e "$BATS_TEST_TMPDIR/nix-called" ]
   grep -Fq 'FAIL  mise available to user' "$report/Latest/Summary.txt"
   grep -Fq 'RESULT  Review failed steps before updating' "$report/Latest/Summary.txt"
   grep -Fq 'PASS  chezmoi available to user' "$report/Latest/Summary.txt"

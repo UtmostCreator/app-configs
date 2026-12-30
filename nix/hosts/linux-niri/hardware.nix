@@ -14,4 +14,7 @@
     "virtio_pci"
     "xhci_pci"
   ];
+  # One image serves both laptops; each option acts only on its own CPU maker.
+  hardware.cpu.amd.updateMicrocode = true;
+  hardware.cpu.intel.updateMicrocode = true;
 }

@@ -64,6 +64,18 @@ The owner, 2026-12-29: Docker, Tailscale, printing, Android Studio, Obsidian, Te
 
 The full list comes from comparing `home.packages` of `linux-desktop` with the packages of `linux-niri`.
 
+**Declared on 2026-12-30, built but not booted.** Both `linux-niri` system outputs evaluate with these parts; see the handoff for what was run.
+
+| Part | Now on Niri |
+| --- | --- |
+| G30, G45, G34, G31 | `fwupd` and `smartd` on, microcode for both CPU makers, time zone Europe/London, JetBrainsMono Nerd Font |
+| G36, Tailscale, G38 | Docker (rootful, the user in the `docker` group), Tailscale and printing (CUPS) on |
+| Programs | Android Studio, Obsidian, Telegram, Syncthing as a user service without the tray |
+| Checks and Git | `bats`, `bubblewrap`, `shellcheck`, `shfmt`, `gitleaks`, `delta`, `difftastic`, `lazygit`, `ruff`, `basedpyright`, `actionlint`, `markdownlint-cli`, `lychee`, `nixfmt`, `statix`, `deadnix`, `nh`, `nvd`, `nix-output-monitor` |
+| Utilities | `neovim`, `p7zip`, `unzip`, `wget`, `wl-clipboard`, `pavucontrol` |
+
+Left out on purpose: the GNOME extensions, the focus tracker and Flameshot; the Go, PHP, database and security tools (they belong to the project that uses them); Firefox, Vesktop, LocalSend, the 1Password CLI, `keyd` and a permanent NVIDIA driver, which still need an answer or a test. NVIDIA stays a boot entry of its own.
+
 ## Order of work
 
 1. Add what is already recommended: the font, drive health and firmware services, and the time zone.
@@ -72,6 +84,17 @@ The full list comes from comparing `home.packages` of `linux-desktop` with the p
 4. Ask the owner about printing, email, containers and the `op` command. Record "not needed" as a valid answer.
 5. Turn on microcode updates for the laptop's CPU maker, then add the log tools after the owner answers.
 6. Leave `nix-ld` and a service secret store until something needs them. Decide on Secure Boot only after recovery works.
+
+## Checked on the laptop, 2026-12-30
+
+Read on the running Btrfs system with the `nvidia-open` variant. Nothing was changed.
+
+| Part | Seen | Still open |
+| --- | --- | --- |
+| Memory limits | In effect: `app.slice` at most 90% of memory, the terminal group 60% and 70%, each terminal tab 40% and 50%. Brave runs in `app.slice`; Claude and Codex run inside a terminal tab | A limit for Docker is declared (`docker.slice`, 50% and 60%, proposed numbers) and not started |
+| NVIDIA | The open driver 620.85.02 is loaded for the RTX 4070. The driver's own defaults keep video memory across sleep and allow the card to power down | Sleep and wake-up were not tried in this start. The card stays awake, because Niri keeps it open; that costs battery |
+| Btrfs | Timers are set for the monthly check (`btrfs-scrub@-`, first run 2027-01-01), for Snapper snapshots of `/home` and their cleanup, and for `fstrim` | No check has finished yet, so `sys-readiness` has no result for it |
+| Failed services | None, for the system and for the user | |
 
 ## Not included
 

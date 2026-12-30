@@ -72,6 +72,38 @@ in
       swaylock
       vscode
       wireplumber
+      # Daily applications the owner named for Niri (T-0101, 2026-12-29).
+      android-studio
+      obsidian
+      telegram-desktop
+      # What this repository's own checks, Git settings and mise tasks call
+      # (compared with linux-desktop on 2026-12-30). GNOME-only parts, Go and
+      # project-specific scanners stay out.
+      actionlint
+      basedpyright
+      bats
+      bubblewrap
+      deadnix
+      delta
+      difftastic
+      gitleaks
+      lazygit
+      lychee
+      markdownlint-cli
+      neovim
+      nh
+      nix-output-monitor
+      nixfmt
+      nvd
+      p7zip
+      pavucontrol
+      ruff
+      shellcheck
+      shfmt
+      statix
+      unzip
+      wget
+      wl-clipboard
       # Daily developer tools from the shared dev profile. Its standalone Home
       # Manager update timers do not apply to the integrated system generation.
       php84
@@ -86,6 +118,12 @@ in
       seedShell
     ])
     ++ lib.optional config.myConfig.groups.go pkgs.go;
+
+  # As on the GNOME profile: a user service, without the tray.
+  services.syncthing = {
+    enable = true;
+    tray.enable = false;
+  };
 
   xdg.configFile."niri/config.kdl".source = ./config.kdl;
   # app.slice is the capped workload group. Keep the idle controller and the

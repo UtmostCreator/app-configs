@@ -21,22 +21,23 @@ documentation:
 | | NixOS, GNOME | NixOS, Niri | Other Linux | macOS | WSL2 | Windows itself |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: |
 | Shared command-line tools | ✓ | ✓ | ✓ | ✓ | ✓ | – |
-| Full developer tools | ✓ | – ¹ | ✓ | ✓ | ✓ | – |
+| Full developer tools | ✓ | most ⁷ | ✓ | ✓ | ✓ | – |
 | Desktop apps | ✓ | ✓ ¹ | – ² | ✓ | – | ✓ ³ |
-| Dotfiles from this repository | ✓ | shell only | ✓ | ✓ | ✓ | – |
+| Dotfiles from this repository | ✓ | ✓ | ✓ | ✓ | ✓ | – |
 | System settings from this repository | ✓ | ✓ | – | ✓ | ✓ ⁴ | – ³ |
 | `sys-update` shows the changes, then asks | ✓ | – ⁵ | ✓ | ✓ | ✓ | – |
 | `sys-update rollback` | ✓ | ✓ ⁵ | ✓ | ✓ ⁵ | ✓ | – |
-| Docker engine | ✓ | – | – | Colima | off ⁴ | – |
-| Tailscale | ✓ | – | – | – | – | by hand, personal |
+| Docker engine | ✓ | ✓ ⁷ | – | Colima | off ⁴ | – |
+| Tailscale | ✓ | ✓ ⁷ | – | – | – | by hand, personal |
 | Used on a real computer | ✓ | ✓ ⁶ | – | – | ✓ ⁶ | ✓ ⁶ |
 
-1. Niri is one NixOS system with a smaller set: PHP, Node, Python and GitHub CLI, and a few apps.
+1. Niri is one NixOS system with a smaller set of apps than GNOME.
 2. With the host `linux-desktop` it gets the GNOME apps. Not tried outside NixOS.
 3. You run one `winget import` file yourself. A small script prepares WSL; see the [project scope](../architecture/project-scope.md).
 4. On NixOS-WSL. Docker is optional there and was not tried yet.
 5. Niri only reports until you add `--apply`, and a rollback needs a restart. On macOS a rollback also prints a command that you must run.
 6. Niri: acceptance is still open. WSL2: yes. Windows: the script that prepares WSL.
+7. Declared on 2026-12-30 and built. Not started on the laptop yet ([T-0082](../work/active/T-0082-niri-laptop-missing-tools/ticket.md)).
 
 ## By profile
 

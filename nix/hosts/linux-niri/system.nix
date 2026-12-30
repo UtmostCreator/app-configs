@@ -13,6 +13,8 @@
     inputs.home-manager.nixosModules.home-manager
     ./first-login.nix
     ./maintenance.nix
+    ../../modules/nixos/docker.nix
+    ../../modules/nixos/timezone.nix
   ];
 
   nixpkgs = {
@@ -39,6 +41,21 @@
   services.power-profiles-daemon.enable = true;
   services.udisks2.enable = true;
   services.gvfs.enable = true;
+
+  # What the owner uses every day (T-0101 step 3b, T-0082). The stability
+  # module comes with maintenance.nix: firmware discovery and drive health.
+  myConfig.docker.enable = true;
+  # Containers run outside the user's app.slice, so its ceiling does not hold
+  # them (T-0064). Proposed numbers, not started on the laptop yet.
+  virtualisation.docker.daemon.settings.cgroup-parent = "docker.slice";
+  systemd.slices.docker.sliceConfig = {
+    MemoryHigh = "50%";
+    MemoryMax = "60%";
+  };
+  myConfig.desktopStability.enable = true;
+  services.tailscale.enable = true;
+  services.printing.enable = true;
+  fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
   environment.etc."app-configs/linux-niri".text = "linux-niri\n";
 
   # Recovery rehearsals deliberately disable greetd. The default login

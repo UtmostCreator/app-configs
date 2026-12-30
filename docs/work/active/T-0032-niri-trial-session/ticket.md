@@ -289,6 +289,8 @@ nix run --no-update-lock-file ./nix#niri-dux-trial -- --version
 
 Preparation verified on 25 November 2026. The package built, the version probe reported Dux 2.1.2, and the launcher refused a missing Niri socket and an already-owned notification name on a private test bus. The evaluated Niri configuration contains no Dux startup unit. Flake evaluation and the six Niri configuration fixtures passed. The full flake check stopped at a missing `xwininfo` store derivation during installation-test evaluation. A direct `xwininfo` build from the committed baseline reproduced the error. The physical shell trial is open.
 
+**Owner report, 2026-12-30:** the system booted and Dux works, with the top bar and the bottom bar showing. This was seen on the owner's laptop with the uncommitted `dux-trial.nix` layout (top bar, bottom dock). Not checked: the gates below, the notification owner, tray, closing a window from the bar and recovery after the shell stops. The ticket stays open.
+
 Before starting the trial, confirm a console login with Ctrl+Alt+F2 and return to Niri. Record the working NVIDIA boot entry and a bare-Niri lock and resume result. Ghostty is a terminal within Niri. The console login is the recovery check for a failed graphical session.
 
 From Ghostty inside Niri, start the shell manually and inspect the transient service and notification owner.

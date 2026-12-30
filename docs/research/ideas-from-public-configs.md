@@ -172,9 +172,9 @@ Numbers were counted on 2026-12-29, without tests unless it says so.
 
 | Level | What | Why | State |
 | --- | --- | --- | --- |
-| P0 | Processor microcode updates on Niri | Security repairs from the maker of the processor | Off ([T-0082](../work/active/T-0082-niri-laptop-missing-tools/ticket.md), G45) |
-| P1 | `smartd` and `fwupd` on Niri | A warning before a disk fails; firmware repairs, installed by hand | Off, module exists (G30) |
-| P1 | A list of package changes before a Niri update | You see what changes | `nix store diff-closures` is part of Nix |
+| P0 | Processor microcode updates on Niri | Security repairs from the maker of the processor | Declared on 2026-12-30, not started yet ([T-0082](../work/active/T-0082-niri-laptop-missing-tools/ticket.md), G45) |
+| P1 | `smartd` and `fwupd` on Niri | A warning before a disk fails; firmware repairs, installed by hand | Declared on 2026-12-30 with that module, not started yet (G30) |
+| P1 | A list of package changes before a Niri update | You see what changes | Built on 2026-12-30 into `sys-update --upgrade` and `--apply`, not run on the laptop |
 | P2 | `nix-diff`, started once with `nix run` | Says **why** two builds differ, when idea 4 or a refactor needs it | Not installed, need not be |
 | No | `sops` or agenix, USBGuard, AppArmor, Secure Boot, `rasdaemon`, `comma`, `direnv`, a second Git tool | No need shown, or a way to lock yourself out | Look again when a need appears |
 

@@ -55,9 +55,26 @@ The owner ruled out the GNOME desktop on this install (ADR-0012), and so GDM. No
 | **greetd + [ReGreet](https://github.com/rharish101/ReGreet)** | GTK4/Relm4, declarative NixOS `services.displayManager.regreet` (formerly `programs.regreet`, which the pinned nixpkgs keeps only as a rename alias), background/font/theme/CSS, user/session memory and selectable sessions, supported Cage/Niri greeter examples | Requires compositor, additional graphical/GTK dependencies and styling state; fewer benefits if a terminal greeter is sufficient; graphical login inherits GPU risk | **Feature-rich graphical benchmark**, not selected |
 | **GDM** (current) | Existing working GNOME fallback, GDM login/lock/keyboard/accessibility and PAM/keyring wiring | Pulls GNOME Shell for greeter and retains full GNOME-fallback coupling; more desktop dependencies than desired | **On the existing GNOME system only**; it cannot be the greeter of the GNOME-free install |
 | **Shell-matched greetd greeters** (`services.displayManager.dux-greeter`, `noctalia-greeter`) | Modules in the pinned nixpkgs; look and behave like the matching shell | Graphical, so they inherit the shell's and the GPU's risk; tie the login screen to the shell choice | Evaluate only if that shell is selected; not a candidate before |
+| **[ly](https://codeberg.org/fairyglade/ly)** (`services.displayManager.ly`, 1.5.1 in the pinned nixpkgs) | A text login like tuigreet, in one program without greetd; no compositor; box layout with session list, clock and optional animation | A second login manager, so greetd would have to go; in the one Niri setup that uses it, the session list opens on a wrong entry and the last session is not kept, because `/etc` is read-only on NixOS; not tested here | **Not selected**; see the comparison below |
 | **greetd + agreety** | Rescue-oriented very small TTY prompt, useful when customised greeter fails | Limited UI, session-selection UX and history | Emergency fallback, not daily choice |
 
 **Feature reach over appearance**: favour session selection, reliable PAM/keyring, last-user/session behaviour, power/reboot actions, keyboard accessibility, prompt startup and TTY rescue over themes. Upstream feature descriptions are **not machine-tested scores**. Versions in the old 2026-11-20 comparison were pinned then but must be re-evaluated against the actual new `flake.lock`.
+
+## ly against greetd with tuigreet (2026-12-30)
+
+The owner asked for this comparison. Both are text logins that need no working graphics, so they share the main advantage on a laptop with NVIDIA. Read in other setups and in the pinned nixpkgs; `ly` was not run here.
+
+| Question | greetd with tuigreet | ly |
+| --- | --- | --- |
+| In use here | Yes, since the installation of 2026-12-30; tested in guests | No |
+| Used by others | 13 of 32 public desktop setups, two on Niri | 4, one on Niri |
+| Parts | A small login service and a separate greeter. The greeter can be changed later (ReGreet, a shell's greeter) without changing the service | One program for both |
+| Remembers user and session | With the flags `--remember` and `--remember-session`; not switched on here yet | Built in, but the one Niri setup reports that saving fails on NixOS |
+| Starts Niri | Through `niri-session`, as now | Through the session files; the same setup had to hide entries so that Niri is one key away |
+| What the installer and the tests expect | greetd: the recovery rehearsals switch it off by name, and an assertion requires it | Would need those changed |
+| Look | Plain prompt, themeable colours | Box with clock; optional animations |
+
+**Result:** stay with greetd and tuigreet. `ly` does the same job with a nicer frame, and a change would cost a second round of login and recovery tests for no new ability. Look again if tuigreet stops being maintained, or if `--remember` proves unreliable here.
 
 ## Comparison and acceptance rubric
 

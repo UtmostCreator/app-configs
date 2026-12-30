@@ -102,7 +102,7 @@ Everything declared today is committed. Nothing in this list is done.
 
 | # | What | Who | It worked when |
 | --- | --- | --- | --- |
-| 1 | Install today's changes: `sys-update --apply`, then restart once | Owner | The last line says `PASS  Staged generation N`; after the restart `sys-readiness` passes |
+| 1 | Restart once after the update below | Owner | After the restart `sys-readiness` passes, and `docker`, `tailscale` and `fwupdmgr` exist |
 | 2 | Sleep and wake-up with the `nvidia-open` variant, and lock with the screen off while a notification arrives | Owner | The session comes back, and the screen stays off |
 | 3 | Docker: `docker run --rm hello-world`, then `systemctl show docker.slice -p MemoryMax` | Owner | The container runs, and the limit is 60% of memory |
 | 4 | Tailscale: `sudo tailscale up` | Owner | `tailscale status` lists this laptop |
@@ -117,6 +117,10 @@ Everything declared today is committed. Nothing in this list is done.
 | 13 | Try the installer for real: `mise run niri:usb:write`, then `niri-install` on a spare disk or in a guest | Owner with agent | [T-0102](../T-0102-usb-write-summary/ticket.md); the internal-disk mode has never run |
 | 14 | Windows column of the [shortcut table](../../../reference/desktop-apps.md#everyday-shortcuts-by-system) is a proposal | Owner | Set up on the PC, or the column says so |
 | 15 | Ideas from the other 44 public setups | Agent reads, owner chooses | A short list is added here |
+
+**Seen on the laptop on 2026-12-30:** `sys-update --apply` staged generation 2 (`nvidia-open`) from commit `664c4e46`, and named `sys-update rollback 1` as the way back. Not restarted yet.
+
+**Fault met on the way:** the first try stopped with `Selected and default boot entries differ`, and changed nothing. A new installation leaves the plain entry as the default, and the owner had started the `nvidia-open` entry. `sudo bootctl --esp-path=/boot set-default @current` made the update possible. Every new installation that is started with `nvidia-open` meets this at its first update. Not repaired: the message could name that command, or the installer could set the default.
 
 Not in this sprint, by the owner's choice: a new installation, the choice of desktop shell, and the backup.
 

@@ -404,10 +404,10 @@ login user. Review these by purpose. The six production activation hooks cover
 Niri directories, remote services, mutable application preferences and the macOS
 browser. Check each platform's behaviour before replacing a hook with a declaration.
 
-Full WSL ownership is already proposed in [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md).
-After a real restore and update rollback, compare a copy of WSL using its existing
-lock first. Prove it boots and rolls back before changing locks or retiring any
-`sys-setup` reconciliation. The proposal still requires an owner decision.
+Full WSL ownership is approved in [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md).
+A trial on a copy may start before the real restore and update rollback, with newer packages.
+The real WSL waits for both and moves with its existing lock first.
+Prove boot and rollback before retiring any `sys-setup` reconciliation.
 
 ### Remaining candidates
 

@@ -103,7 +103,7 @@ In one sentence: a lot of Bash was written quickly and without tests, it did wor
 | Remove `repo-stats.sh` | **Done**: nothing called it. RestSift and scc cover what was used |
 | Separate the temporary Niri parts from those in daily use, with a condition for removal | **Done** in [T-0032](../T-0032-niri-trial-session/ticket.md#everything-that-belongs-to-the-trial) |
 | Free the Kopia check and `install-claude` from the Niri host | **Done** |
-| Describe each whole NixOS system in this repository | **Later**, first in line: [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md), still proposed |
+| Describe each whole NixOS system in this repository | **Later**, first in line: [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md), approved on 2026-12-30: WSL first, on an exported copy |
 | Replace the text parser in `validate-config.sh` by checks in Nix | **Later**: removes 500 to 600 lines (estimate). Keep the check for files that both chezmoi and Home Manager write. See [T-0096](../T-0096-critical-script-faults/ticket.md#left-for-later-does-not-hold-up-a-release) |
 | Remove tests that only repeat a setting | **Later**, one by one, each with the owner's yes ([ADR-0094](../../../architecture/decisions/0094-how-much-to-check-and-test.md), proposed) |
 | Simplify the package comparison | **Later**: 500 to 1,000 lines (estimate). Trying `nh` is part of it, not a task of its own |

@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0029
   kind: ticket
-  status: blocked
+  status: open
   summary: "NixOS system ownership via nixosConfigurations (feature)"
   review:
     approval_ref: unknown
@@ -14,9 +14,9 @@ Source: local
 
 # T-0029: NixOS system ownership via nixosConfigurations (feature)
 
-Status: waiting. P1 ownership change waits for recovery proof and an owner decision on the NixOS-WSL copy. The GNOME pilot is built.
+Status: WSL in progress; the GNOME takeover waits. The GNOME pilot is built.
 
-**WSL:** steps, code, checks and removals are in [the WSL plan](wsl-plan.md). They wait for the owner.
+**WSL:** steps, code, checks and removals are in [the WSL plan](wsl-plan.md), approved by the [owner decision](#owner-decision-2026-12-30).
 
 The PC 2 pilot `linux-desktop-pilot` landed in `450e78e` and `4c57049`. The PC 1 takeover never started.
 
@@ -34,6 +34,18 @@ Live gate: record the evidence from the existing-PC backup and rollback procedur
 Review the exact candidate and require separate approval for activation. The
 [PC 1 build and rollback plan](plan.md) records the current build blockers,
 generation 17 protection and the GNOME parity gate before optional Niri.
+
+## Owner decision 2026-12-30
+
+The agent asked whether it may write the WSL code (T2 to T4), and whether the trial on the copy may start before the full restore test, with newer packages in the same step. The owner's words:
+
+> yes update plan if we can succeed with extra code we have to remove it.
+
+> we dont need separate branch we have to work on main.
+
+> approve ticket or adr plans update etc and push when safe and explain wsl2 what to do and why
+
+The agent reads this as approval of ADR-0092 and the [WSL plan](wsl-plan.md) with its recommended answers to questions 1 to 4, work and push on `main`, and the removal of replaced code. Not covered: the move of the real WSL (T7), and deleting anything on the WSL computer. Each needs its own yes.
 
 ## Summary
 Add `nixosConfigurations.linux-desktop` so the flake owns the running system.

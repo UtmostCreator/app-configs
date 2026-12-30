@@ -67,7 +67,7 @@ Waiting for a prerequisite. The owner or check needed to resume is listed below.
 
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
-| Later | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | P1 ownership change waits for recovery proof and an owner decision on the NixOS-WSL copy. The GNOME pilot is built. | 2026-11 |
+| Later | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | WSL: approved on 2026-12-30, code in progress; moving the real WSL needs its own yes. The GNOME takeover is paused. | 2026-11 |
 | Waits | [T-0031: Compositor-neutral window actions (refactor)](active/T-0031-compositor-neutral-window-actions/ticket.md) | P0 shortcut parity needs an operator on the Niri hardware. | 2026-12-15 |
 | Waits | [T-0032: Prove the Niri installation and trial session](active/T-0032-niri-trial-session/ticket.md) | P0 kit freeze waits for independent recovery, target choice and T-0066. Older VM evidence remains valid for its tested revision. | 2026-11 |
 | Waits | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | The remaining NixOS-WSL checks need a person at the Windows host. | 2026-11 |
@@ -111,6 +111,7 @@ Open or proposed. **Ready** means the next action only needs capacity. **Waiting
 | Next | [T-0105: Questions for the owner](active/T-0105-owner-questions/ticket.md) | open (27 questions in one list, with recommended answers) | 2026-12-30 |
 | Next | [T-0104: Which large parts can go?](active/T-0104-smaller-repository/ticket.md) | open, P1 (measured and planned; waits for four short answers) | 2026-12-30 |
 | Later | [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | open (script written, first real write not done) | 2026-12-29 |
+| Later | [T-0106: Which user setup steps on Niri to automate, and which to leave](active/T-0106-niri-user-setup-automation/ticket.md) | open, proposed (two owner questions; deferred ideas each name their moment) | 2026-12-30 |
 
 ## Finished, not archived yet
 

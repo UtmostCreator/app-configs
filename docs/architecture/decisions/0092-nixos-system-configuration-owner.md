@@ -1,24 +1,30 @@
 ---
 adr: 92
 format: 2
-status: proposed
+status: accepted
 date: 2026-12-24
 platforms: [nixos, wsl]
 domain: provisioning
 tags: [nixos, etc-nixos, flake-lock, ownership, wsl, system-setup]
-related: [1, 7, 12, 63, 66, 76, T-0029, T-0047, T-0099, T-0101]
+decided_on: 2026-12-30
+approval:
+  by: "owner"
+  ref: "../../work/active/T-0029-nixos-system-ownership/ticket.md#owner-decision-2026-12-30"
+amends: [1]
+related: [7, 12, 63, 66, 76, T-0029, T-0047, T-0099, T-0101]
+permits: [nixosConfigurations-for-wsl]
 documentation:
   schema_version: 1
   id: ADR-0092
   kind: adr
-  summary: "Proposed: this repository describes the whole NixOS system, so one lock file covers all of it"
+  summary: "This repository describes the whole NixOS system, so one lock file covers all of it"
 ---
 
 # ADR-0092: Who owns the NixOS system configuration
 
 ## Decision
 
-Proposed: we will describe every NixOS system completely in this repository, because two owners mean two lock files, and one of them can fall behind without anyone noticing.
+We will describe every NixOS system completely in this repository, because two owners mean two lock files, and one of them can fall behind without anyone noticing.
 
 - **WSL moves. The GNOME desktop does not (changed on 2026-12-29).** The owner plans to install Niri and then delete GNOME ([ADR-0012](0012-desktop-compositor-gnome-niri-hyprland.md#owner-directions-summarised)). `linux-niri` is already described here, so installing it replaces the move. The desktop moves only if Niri is not accepted.
 - Each computer gets one entry in the flake, as `linux-niri` already has.
@@ -28,11 +34,11 @@ Proposed: we will describe every NixOS system completely in this repository, bec
 - Moving and updating are separate steps. A computer first moves with the lock it has now, and the new build must match the running system or differ only in ways we can explain. Only then does it change to the shared lock. If something breaks, we know which step did it.
 - Home Manager stays a separate step in WSL and on the desktop, so a change to a home setting needs no system rebuild. The Niri laptop already builds both together and stays that way.
 
-This does **not** authorise a build on, or a change to, any computer. Until it is accepted, [ADR-0001](0001-wsl2-base-nixos-wsl.md) stays in force. It rules out a flake-owned WSL system in its milestone, so accepting this record means amending that clause. The desktop keeps the backup, approval and rollback gates of [T-0029](../../work/active/T-0029-nixos-system-ownership/ticket.md).
+The owner approved the code and a trial on an exported copy. This does **not** authorise a change to the real WSL or to any other computer. It amends the clause in [ADR-0001](0001-wsl2-base-nixos-wsl.md) that ruled out a flake-owned WSL system. The real WSL keeps its present setup until it is moved. The desktop keeps the backup, approval and rollback gates of [T-0029](../../work/active/T-0029-nixos-system-ownership/ticket.md).
 
 ### What the WSL move must include
 
-The owner asked on 2026-12-30 to record these with priorities. The list is part of the proposal and approves no change to a computer. P0: before the real WSL is touched. P1: the move is not finished without it. P2: useful soon after. P3: only when somebody needs it. The steps are in [T-0029](../../work/active/T-0029-nixos-system-ownership/wsl-plan.md).
+The owner asked on 2026-12-30 to record these with priorities. The list approves no change to the real WSL. P0: before the real WSL is touched. P1: the move is not finished without it. P2: useful soon after. P3: only when somebody needs it. The steps are in [T-0029](../../work/active/T-0029-nixos-system-ownership/wsl-plan.md).
 
 | Priority | Requirement | Why |
 | --- | --- | --- |
@@ -64,9 +70,9 @@ Not taken over: hiding the Windows programs from `PATH`, because copying and ope
 
 | Option | Benefit | Cost or risk | Result |
 | --- | --- | --- | --- |
-| Keep `/etc/nixos` and its scripts | No migration | Two locks and two owners; versions drift apart | Stays until acceptance |
+| Keep `/etc/nixos` and its scripts | No migration | Two locks and two owners; versions drift apart | Stays on each computer until it is moved |
 | Keep it, and let `sys-update` report the age of the second lock | Small and safe | The two owners remain | Good first step |
-| Describe the whole system here, WSL first | One lock, one owner, fewer script lines | Hardware settings, drivers and boot must be carried over exactly | Recommended |
+| Describe the whole system here, WSL first | One lock, one owner, fewer script lines | Hardware settings, drivers and boot must be carried over exactly | Chosen |
 | Move the GNOME desktop too, after WSL | One owner everywhere, also before Niri | A large and risky move of a system that will be deleted | Only if Niri is not accepted |
 | Desktop first | Solves the main case sooner | The daily computer becomes the test | Rejected |
 
@@ -74,7 +80,7 @@ WSL goes first because a copy of it can be exported and restored.
 
 ## Consequences
 
-- **Better:** one update and one rollback cover the whole system.
+- **Better:** one lock file covers the system and the user programs. In WSL, Home Manager keeps its own rollback.
 - **Cost:** a medium to large migration, and `flake.lock` updates now also change the kernel, drivers and desktop.
 - **Risk:** a missing hardware or boot setting can stop a computer from starting.
 
@@ -87,10 +93,8 @@ WSL goes first because a copy of it can be exported and restored.
 ## Open questions and revisit triggers
 
 - 2026-12-29: only `ops/update-all.sh` writes newer versions into `flake.lock`, and it does not run on Niri. Decide who does it before GNOME is deleted ([T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md#questions-for-the-owner)).
-- 2026-12-26: this comes after a real restore and a real update with rollback, see the [finish line](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line). The record is still a proposal.
-- Owner: shall `sudo` in WSL ask for a password? On 2026-12-30 it did not. Recommended: yes, as a change of its own after the move.
-- Owner: may the trial on the copy start before the real restore and update with rollback named below? Recommended: yes, for the copy only.
-- Owner: may the exported copy move and change to our newer packages in one step? Recommended: yes for the copy, which can be thrown away. The real WSL keeps the two steps above.
-- Owner: is it right that only WSL moves, and that Niri replaces the GNOME system instead of a move?
+- 2026-12-26: the move of the real WSL comes after a real restore and a real update with rollback, see the [finish line](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line). The trial on a copy may start before them.
+- After the move: shall `sudo` in WSL ask for a password? On 2026-12-30 it did not. Recommended: yes, as a change of its own.
+- The exported copy may move and change to our newer packages in one step, because it can be thrown away. The real WSL keeps the two steps above.
 - Decide how `sys-update` handles a lock update that also changes the system ([ADR-0076](0076-dependency-update-ownership.md)).
 - Stop if the WSL trial needs more code than it removes.

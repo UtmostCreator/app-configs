@@ -14,9 +14,9 @@ documentation:
 
 # NixOS-WSL as a computer of the flake: plan
 
-Status: blocked on the owner's answers below
+Status: approved, in progress
 Branch: main
-Designed against: `3d2bfca6`
+Designed against: `5f866fa8`
 Date: 2026-12-30
 
 Scope: do only what the criteria below need. Other ideas, also from a review or a pasted list, go under Notes as proposals. Carry on with an approved task without asking again, but every step below that names the owner's yes needs its own.
@@ -31,17 +31,19 @@ Scope: do only what the criteria below need. Other ideas, also from a review or 
 
 ## Decision
 
-Proposed in [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md), with the other choices and why they lost. **The owner has not approved it yet.**
+[ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md), with the other choices and why they lost. [Approved by the owner on 2026-12-30](ticket.md#owner-decision-2026-12-30).
 
-## Questions for the owner
+## Answers of the owner
 
-| Question | Recommended | Needed before |
-| --- | --- | --- |
-| 1. May WSL become a normal computer of the flake? (question 22 in [T-0105](../T-0105-owner-questions/ticket.md)) | Yes | Phase 2 (T2) |
-| 2. Shall `sudo` in WSL ask for a password? It does not today | First move without changing it. Then turn it on as a change of its own | Not needed for T2 to T7 |
-| 3. May the copy move and change to our newer packages in one step? | Yes for the copy. The real WSL takes two steps | Phase 3 (T5) |
-| 4. May the trial on the copy start before the real restore and the real update with rollback that ADR-0092 puts first? | Yes for the copy only | Phase 3 (T5) |
-| 5. May the code of T2 to T4 be pushed as a branch, so that the copy can fetch it? | Yes. `main` waits for the trial | Phase 3 (T5) |
+From the [decision of 2026-12-30](ticket.md#owner-decision-2026-12-30). Tasks name them by number.
+
+| Question | Answer |
+| --- | --- |
+| 1. May WSL become a normal computer of the flake? | Yes |
+| 2. Shall `sudo` in WSL ask for a password? It does not today | Not changed by the move. Turning it on is a change of its own, afterwards |
+| 3. May the copy move and change to our newer packages in one step? | Yes, the copy only. The real WSL takes two steps |
+| 4. May the trial on the copy start before the real restore and the real update with rollback? | Yes, the copy only |
+| 5. Where does the code of T2 to T4 go? | On `main`, without a branch. It changes no computer until somebody activates it |
 
 ## Acceptance criteria
 
@@ -65,8 +67,8 @@ T2, T3, T4 and T8 need an independent review.
   - Depends on: none. Changes nothing.
   - Covers: input for the later tasks.
   - Tests: none, it is read-only.
-- [ ] **T2: Add `wsl-nixos` to the flake** ([phase 2](#phase-2-code)).
-  - Depends on: T1 and question 1.
+- [x] **T2: Add `wsl-nixos` to the flake** ([phase 2](#phase-2-code)).
+  - Depends on: the values of T1 that are known. Its state version is compared before the first activation.
   - Covers: AC6.
   - Files: `nix/flake.nix`, `nix/flake.lock`, `nix/hosts/wsl-nixos/system.nix`, `ops/ci.sh`.
   - Verify: `nix flake check ./nix` and the build of `nixosConfigurations.wsl-nixos`. `ops/ci.sh` builds it too, so that an update that breaks it is seen before it reaches WSL.
@@ -90,7 +92,7 @@ T2, T3, T4 and T8 need an independent review.
   - Verify: the full Bash suite (`mise run test:bash`).
   - Review: independent.
 - [ ] **T5: Trial on the copy** ([phase 3](#phase-3-trial-on-a-copy)).
-  - Depends on: T2, T3, T4 and questions 3, 4 and 5.
+  - Depends on: T2, T3 and T4, all on GitHub.
   - Covers: AC1 to AC4, AC5 (`sys-setup` only), AC7 to AC10.
   - Tests: none, it is an acceptance run. Owner and agent.
 - [ ] **T6: Find, and try on the copy, how to keep today's package versions** ([phase 4](#phase-4-the-real-wsl)).
@@ -134,9 +136,12 @@ Measured by the session `W11-WSL2-setup` on 2026-12-30, without opening a file i
 | Host name and time zone | `nixos`, Europe/London |
 | `/etc/nixos` | `configuration.nix` with three `.bak` copies, `app-configs-extra.nix`, `app-configs-wsl.nix`. An older layout, without `app-configs-system.nix` |
 | Repository in WSL | `df66cec1`, no changes, 298 commits behind `b50391ea` |
+| Mounts | `/` on ext4, `/nix/store` read-only from the same disk, `/mnt/c` on 9p, and the usual WSL ones. No separate `/home` or `/boot` |
+| Older versions | System 4 and 5 (in use), Home Manager 5 and 6 (in use) |
+| Clean-up jobs | Both run `nix-collect-garbage` without options every week, so they delete no version by its age. A missed run starts as soon as the distribution starts, in a copy too |
 | Other | A stopped distribution `NixOS-restore`: leave it alone unless the owner says otherwise. About 311 GB free on C: |
 
-Still to do: the mounts, the state version, and the values from the files below. Also run `systemctl cat nix-gc.service` and `systemctl --user cat nix-gc.service`. Each names a script after `ExecStart=`: open that script too. If it says `--delete-older-than`, it deletes old versions, and with them the way back. Then stop its timer in the copy, and in the real WSL only after the owner's yes.
+Still to do: the state version, and the values from the files below.
 
 Only before `sudo` is changed to ask for a password: `sudo passwd -S <user>` must show `P`, which means that the user has one. If not, set one first, or `sudo` can lock you out. In PowerShell: `wsl -d NixOS -u root passwd <user>`.
 
@@ -156,57 +161,11 @@ Tasks T2, T3 and T4.
 
 ### T2: the flake
 
-In `nix/flake.nix`:
+The code is in `nix/flake.nix` (input `nixos-wsl` and output `nixosConfigurations.wsl-nixos`) and `nix/hosts/wsl-nixos/system.nix`.
 
-```nix
-# inputs
-nixos-wsl = {
-  url = "github:nix-community/NixOS-WSL/2611.7.3";
-  inputs.nixpkgs.follows = "nixpkgs";
-};
+What is known about this code: with NixOS-WSL release 2611.7.3 it built on 2026-12-30 on the Niri laptop. It was never started. Docker and Tailscale stay off. The user becomes trusted by Nix, because `sudo` asks for no password; that user is already equal to root today. Release 2605.7.2, which `bootstrap.ps1` pins, does not build: it stops at an assertion about `boot.bootspec.enable`.
 
-# outputs
-nixosConfigurations.wsl-nixos = nixpkgs.lib.nixosSystem {
-  specialArgs = { inherit inputs self vars; };
-  modules = [
-    inputs.nixos-wsl.nixosModules.default
-    ./hosts/wsl-nixos/system.nix
-  ];
-};
-```
-
-New file `nix/hosts/wsl-nixos/system.nix`:
-
-```nix
-{ vars, ... }:
-{
-  imports = [
-    ../../modules/nixos/system-setup.nix
-    ../../modules/nixos/docker.nix
-    ../../modules/nixos/wsl.nix
-  ];
-  nixpkgs.hostPlatform = "x86_64-linux";
-  networking.hostName = "nixos"; # the real value
-  system.stateVersion = "26.05"; # the real value; never raise it
-  wsl.enable = true;
-  wsl.ssh-agent.enable = true;
-  # sudo asks for no password, as before the move: question 2
-  myConfig.systemSetup = {
-    user = vars.username;
-    timeZone = "Europe/London";
-    linger = false; # as measured
-    wsl = true;
-  };
-}
-```
-
-What is known about this code: with NixOS-WSL release 2611.7.3 it built on 2026-12-30 on the Niri laptop, in a copy of the repository. It was never started. Docker and Tailscale stay off. The user becomes trusted by Nix, because `sudo` asks for no password; that user is already equal to root today. Release 2605.7.2, which `bootstrap.ps1` pins, does not build: it stops at an assertion about `boot.bootspec.enable`.
-
-Steps:
-
-- Add the code with the values from phase 1. Run `git add` on the new file before evaluating.
-- The new input adds entries to `flake.lock`. Tell the owner, and change no other input.
-- Run `nix flake check ./nix` and build `nixosConfigurations.wsl-nixos`. An independent review must pass.
+The new input added `nixos-wsl` and its `flake-compat` to `flake.lock`. No other input changed.
 
 ### T3: the old scripts refuse
 
@@ -241,13 +200,14 @@ You need: PowerShell on the Windows computer, and free disk space for two more c
 
 3. Open the copy with `wsl -d NixOS-test`. Both distributions look alike, so go on only when `echo $WSL_DISTRO_NAME` prints `NixOS-test`. Check this again each time you open it.
 
-   Update the repository in the copy, never the one in the real WSL. The code of phase 2 is not tested on WSL yet, so it must not be on the shared `main`. With the owner's yes it is pushed as a branch, here called `<branch>`. In the copy:
+   Update the repository in the copy, never the one in the real WSL. The code of phase 2 must be on GitHub first. In the copy:
 
    ```bash
    git -C ~/app-configs config --local core.sshCommand /mnt/c/Windows/System32/OpenSSH/ssh.exe
-   git -C ~/app-configs fetch origin
-   git -C ~/app-configs switch <branch>
+   git -C ~/app-configs pull --ff-only
    ```
+
+   Until this trial has passed, do not activate `wsl-nixos` anywhere else.
 
    The commands with `wsl -d NixOS` in the WSL guide work on the real one. Do not use them here.
 
@@ -355,6 +315,7 @@ Run after the trial (T5) and after each step of phase 4 (T7).
 
 ## State
 
-- 2026-12-30: an earlier version of these steps was sent to the session `W11-WSL2-setup` on the Windows computer. No answer has been seen.
+- 2026-12-30: the owner approved the plan. T2 is written: the system builds and `nix flake check` passes. It was never started. T3 and T4 come next.
+- 2026-12-30: an earlier version of these steps was sent to the session `W11-WSL2-setup` on the Windows computer. It answered, see the next line.
 - 2026-12-30: that session answered with measurements. They are in phase 1, and the plan was changed to fit them.
-- 2026-12-30: put into the plan-writer format. Only T1 is started.
+- 2026-12-30: put into the plan-writer format.

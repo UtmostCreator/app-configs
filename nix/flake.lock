@@ -26,6 +26,22 @@
       "locked": {
         "lastModified": 1767039857,
         "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
+        "owner": "edolstra",
+        "repo": "flake-compat",
+        "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
+        "type": "github"
+      },
+      "original": {
+        "owner": "edolstra",
+        "repo": "flake-compat",
+        "type": "github"
+      }
+    },
+    "flake-compat_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1767039857,
+        "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
         "owner": "NixOS",
         "repo": "flake-compat",
         "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
@@ -136,6 +152,28 @@
       "original": {
         "owner": "openclaw",
         "repo": "nix-openclaw-tools",
+        "type": "github"
+      }
+    },
+    "nixos-wsl": {
+      "inputs": {
+        "flake-compat": "flake-compat",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796594010,
+        "narHash": "sha256-+V15lOCQ1fD8GX5Q8o+tsCjACHNgODwRrydpHY5HMII=",
+        "owner": "nix-community",
+        "repo": "NixOS-WSL",
+        "rev": "bd3c54998610e86ff6531b879fb8d70b6cfda271",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "ref": "2611.7.3",
+        "repo": "NixOS-WSL",
         "type": "github"
       }
     },
@@ -273,6 +311,7 @@
         "home-manager": "home-manager",
         "nix-darwin": "nix-darwin",
         "nix-openclaw": "nix-openclaw",
+        "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-last-good": "nixpkgs-last-good",
         "selection": "selection",
@@ -403,7 +442,7 @@
     },
     "vicinae-extensions": {
       "inputs": {
-        "flake-compat": "flake-compat",
+        "flake-compat": "flake-compat_2",
         "nixpkgs": [
           "nixpkgs"
         ],

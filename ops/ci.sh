@@ -6,7 +6,8 @@
 #   release      Clean-candidate validation and JSON evidence for one release target.
 #
 # CI_BUILD_PROFILES selects the fast level's Linux activation builds when
-# running this script directly. It defaults to "linux-cli wsl-nixos".
+# running this script directly. It defaults to "linux-cli wsl-nixos", and
+# wsl-nixos builds its NixOS system too.
 # An empty value skips those builds. ops/ci-local.sh clears the environment.
 set -uo pipefail
 
@@ -94,6 +95,10 @@ build_homes() {
     nix build "${lock_flags[@]}" --no-link "./nix#homeConfigurations.$h.activationPackage" &
     build=$!
     wait "$build" || { echo "build failed: $h"; ok=1; }
+    [[ "$h" == wsl-nixos ]] || continue
+    nix build "${lock_flags[@]}" --no-link "./nix#nixosConfigurations.$h.config.system.build.toplevel" &
+    build=$!
+    wait "$build" || { echo "build failed: $h system"; ok=1; }
   done
   return "$ok"
 }

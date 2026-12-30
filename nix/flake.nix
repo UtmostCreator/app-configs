@@ -25,6 +25,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # The WSL modules for nixosConfigurations.wsl-nixos. A fixed release: an older
+    # one (2605.7.2) does not evaluate with our nixpkgs.
+    nixos-wsl = {
+      url = "github:nix-community/NixOS-WSL/2611.7.3";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -434,6 +441,16 @@
       # Experimental (ADR-0051): the same system on the Btrfs layout. VM
       # evidence only; no installed machine uses it.
       nixosConfigurations.linux-niri-btrfs = mkNiriHost ./hosts/linux-niri/disk-btrfs.nix;
+
+      # Not on a computer yet: the trial and the move are in
+      # docs/work/active/T-0029-nixos-system-ownership/wsl-plan.md.
+      nixosConfigurations.wsl-nixos = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs self vars; };
+        modules = [
+          inputs.nixos-wsl.nixosModules.default
+          ./hosts/wsl-nixos/system.nix
+        ];
+      };
 
       packages.x86_64-linux.install-claude =
         (import nixpkgs {

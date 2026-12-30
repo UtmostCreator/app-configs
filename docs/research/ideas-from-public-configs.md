@@ -359,7 +359,7 @@ Searched in all 53. Nine set up WSL; for two more it is only a mention.
 | Another distribution with Home Manager only | wimpysworld | Not read |
 | Dotfiles only | rverst | Not read |
 
-**For us:** we import the same official image, but then `ops/system-setup.sh` changes the stock `/etc/nixos`, and Home Manager is applied apart from it. None of the seven does that. The gain is in the flake computer, not in an image of our own: an image saves time only at the first installation, gets old, and replacing the distribution deletes what is in it. The choice is [question 22](../work/active/T-0105-owner-questions/ticket.md).
+**For us:** we import the same official image, but then `ops/system-setup.sh` changes the stock `/etc/nixos`, and Home Manager is applied apart from it. None of the seven does that. The gain is in the flake computer, not in an image of our own: an image saves time only at the first installation, gets old, and replacing the distribution deletes what is in it. The owner [chose the flake](../work/active/T-0029-nixos-system-ownership/ticket.md#owner-decision-2026-12-30) on 2026-12-30.
 
 **The strongest four for WSL**, by how much of their code is about it:
 

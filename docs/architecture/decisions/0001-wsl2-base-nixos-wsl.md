@@ -7,7 +7,7 @@ platforms: [wsl, nixos]
 domain: provisioning
 areas: [wsl, sys-setup, home-manager]
 permits: [nixos-wsl, standalone-home-manager, sys-setup]
-forbids: [nixosConfigurations-for-wsl]
+forbids: []
 amends: []
 supersedes: []
 superseded_by: []
@@ -38,7 +38,7 @@ Checked on a real PC on 2026-11-16 ([final run evidence](../../work/archive/2026
 
 ## Decision
 - WSL2 runs NixOS-WSL with the stock /etc/nixos, `ops/system-setup.sh` (sys-setup) and the standalone Home Manager `wsl` profile (output `wsl-nixos`), applied by the shared `ops/install.sh`.
-- No `nixosConfigurations` for WSL in this milestone.
+- No `nixosConfigurations` for WSL in this milestone. Amended on 2026-12-30 by [ADR-0092](0092-nixos-system-configuration-owner.md): the repository now describes the WSL system. A computer keeps the setup above until it is moved.
 
 ## Why
 - Same path as the NixOS desktop: reuse the NixOS modules and scripts, no WSL copies.

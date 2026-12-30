@@ -58,7 +58,6 @@ Status: open. Collected on 2026-12-30, because the owner wants to answer them to
 
 | # | Question | Recommended | Record |
 | --- | --- | --- | --- |
-| 22 | May WSL become a normal computer of the flake? | Yes, tried on an exported copy | [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md) |
 | 23 | Touch ID for `sudo` on the Mac? | Yes; nine of the setups with a Mac do | [T-0046](../T-0046-macos-first-run-readiness/ticket.md) |
 | 24 | May the setup install Homebrew on a Mac by itself? | Not yet: it now stops early and says what to do | T-0046 |
 | 25 | May CI build the Mac system on a hosted Mac? | Yes, at the next push | T-0046 |

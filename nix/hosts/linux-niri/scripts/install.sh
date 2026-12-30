@@ -1,10 +1,23 @@
 #!/usr/bin/env bash
 # TODO(niri-trial): pending test and removal, see T-0032.
 # Install the reviewed linux-niri generation from the project live USB.
-# Fresh external USB target only. Root/ESP inspection and rescue use the runbook.
+# Fresh external USB target by default. Root/ESP inspection and rescue use the runbook.
+#
+# --internal (owner, 2026-12-30, after a laptop installation that this script refused):
+#   Needs: the same live medium, and a writable NVMe or SATA whole disk.
+#   May change: that one disk, which is ERASED with what is on it. Other disks
+#     may stay connected; they are listed and never opened or written.
+#   Must stay true: the target is not the live medium, is idle (no mount, swap
+#     or holder), keeps its identity from selection to the last write, and is
+#     erased only after its device name is typed for the disk shown.
+#   Success: as without --internal. A failure after the confirmation leaves the
+#     target erased or partly prepared; a new run with --internal erases it again.
+#   --revision and --system are optional here: the medium names both, and the
+#     confirmation shows them.
 usage() {
   printf '%s\n' 'Usage: bash ops/niri/install.sh [--scan]' \
-    '       bash ops/niri/install.sh --install --target BY_ID --revision FULL_SHA --system STORE_PATH'
+    '       bash ops/niri/install.sh --install --target BY_ID --revision FULL_SHA --system STORE_PATH' \
+    '       bash ops/niri/install.sh --install --internal --target BY_ID [--revision FULL_SHA --system STORE_PATH]'
 }
 
 # Storage identity of the ext4 profile. select_storage replaces it when the
@@ -162,8 +175,14 @@ select_disk() {
     fail 1 'target must be a persistent whole-disk by-id link'
   disk=$(readlink -e "$target")
   require 'the live installer cannot be selected' test "$disk" != "$installer"
-  [[ $(lsblk -dnro TYPE "$disk") == disk && $(lsblk -dnro TRAN "$disk") == usb && $(lsblk -dnro RO "$disk") == 0 ]] ||
-    fail 1 'only a writable external USB disk is supported'
+  if [[ ${internal:-false} == true ]]; then
+    [[ $(lsblk -dnro TYPE "$disk") == disk && $(lsblk -dnro TRAN "$disk") =~ ^(nvme|sata)$ &&
+       $(lsblk -dnro RO "$disk") == 0 ]] ||
+      fail 1 'with --internal only a writable NVMe or SATA disk is supported'
+  else
+    [[ $(lsblk -dnro TYPE "$disk") == disk && $(lsblk -dnro TRAN "$disk") == usb && $(lsblk -dnro RO "$disk") == 0 ]] ||
+      fail 1 'only a writable external USB disk is supported'
+  fi
   wwn=$(lsblk -dnro WWN "$disk")
   serial=$(lsblk -dnro SERIAL "$disk")
   [[ "$wwn" =~ ^0x[[:xdigit:]]{6,}$ || "$serial" =~ ^[[:alnum:]_.-]{5,}$ ]] ||
@@ -190,20 +209,42 @@ guard_isolation() {
   disks=$(lsblk -dnrpo NAME,TYPE |
     awk '$2 == "disk" && $1 !~ /^\/dev\/zram[0-9]+$/ {print $1}' | sort) || return 1
   allowed=$(printf '%s\n' "$disk" "$installer" | sort) || return 1
-  [[ "$disks" == "$allowed" ]] || return 1
+  if [[ ${internal:-false} == true ]]; then
+    # Other disks may stay connected. Both of ours must still be there.
+    [[ "$disk" != "$installer" ]] || return 1
+    grep -Fxq -- "$disk" <<< "$disks" || return 1
+    grep -Fxq -- "$installer" <<< "$disks" || return 1
+  else
+    [[ "$disks" == "$allowed" ]] || return 1
+  fi
   active_swap=$(swapon --noheadings --raw --show=NAME) || return 1
   while IFS= read -r swap; do
     [[ -z $swap || $swap =~ ^/dev/zram[0-9]+$ ]] || return 1
   done <<< "$active_swap"
 }
 
+# The Niri partition names may exist only on the target that is about to be erased.
+own_labels() {
+  local label node parent
+  for label in "$esp_label" "$luks_label"; do
+    [[ -e /dev/disk/by-partlabel/$label || -L /dev/disk/by-partlabel/$label ]] || continue
+    node=$(readlink -e "/dev/disk/by-partlabel/$label") || return 1
+    parent=$(lsblk -dnro PKNAME "$node") || return 1
+    [[ -n $parent && "/dev/$parent" == "$disk" ]] || return 1
+  done
+}
+
 guard_fresh_target() {
   local mounts contents
   guard_isolation || return 1
   disk_idle "$disk" || return 1
-  blank_target || return 1
-  [[ ! -L /mnt && ! -e /dev/mapper/$mapper &&
-     ! -e /dev/disk/by-partlabel/$esp_label && ! -e /dev/disk/by-partlabel/$luks_label ]] || return 1
+  if [[ ${erase_pending:-false} == true ]]; then
+    own_labels || return 1
+  else
+    blank_target || return 1
+    [[ ! -e /dev/disk/by-partlabel/$esp_label && ! -e /dev/disk/by-partlabel/$luks_label ]] || return 1
+  fi
+  [[ ! -L /mnt && ! -e /dev/mapper/$mapper ]] || return 1
   mounts=$(findmnt -rn -o TARGET) || return 1
   if grep -Eq '^/mnt(/|$)' <<< "$mounts"; then return 1; fi
   if [[ -e /mnt ]]; then
@@ -251,14 +292,63 @@ confirm_erase() {
   local answer
   require 'isolate all other drives and ensure the target is idle and fresh' guard_fresh_target
   explain_credentials
-  message WARN 'Disko will partition and format the selected blank disk.'
+  if [[ ${internal:-false} == true ]]; then
+    message WARN 'The selected disk is ERASED, with every partition and file on it. This cannot be undone.'
+    printf 'On it now:\n'
+    lsblk -o NAME,SIZE,FSTYPE,LABEL "$disk"
+    printf 'These disks stay connected and are not touched:\n'
+    lsblk -dnpo NAME,SIZE,MODEL | awk -v target="$disk" -v live="$installer" \
+      '$1 != target && $1 != live && $1 !~ /zram/ { print "  " $0 }'
+  else
+    message WARN 'Disko will partition and format the selected blank disk.'
+  fi
   printf '%s · %s\n' "$(lsblk -dno MODEL "$disk")" "$(lsblk -dno SIZE "$disk")"
   printf '%s · serial %s · WWN %s\n' "$disk" "$(lsblk -dno SERIAL "$disk")" "$(lsblk -dno WWN "$disk")"
+  printf 'Deployment %s installs %s\n' "${revision:0:12}" "${system:-}"
   printf 'Compare deployment %s with your reviewed record.\n' "${revision:0:12}"
   printf 'Target: %s\n' "$target"
+  if [[ ${internal:-false} == true ]]; then
+    read -r -p "To erase, type the device name shown above, $disk (Enter cancels): " answer ||
+      fail 2 'operator cancelled'
+    [[ $answer == "$disk" ]] || fail 2 'operator cancelled or target did not match'
+    return 0
+  fi
   read -r -p 'To erase, retype the entire displayed by-id path (Enter cancels): ' answer ||
     fail 2 'operator cancelled'
   [[ $answer == "$target" ]] || fail 2 'operator cancelled or target did not match'
+}
+
+# --internal only: remove what is on the approved target, so that the same
+# blank-disk checks as for a fresh disk hold before Disko runs.
+erase_target() {
+  local node
+  require 'disk identity, mounts or isolation changed' guard_fresh_target
+  preparation='attempted; changes unknown'
+  while read -r node; do
+    [[ -n $node ]] || continue
+    run_logged "Erase /dev/$node" sudo -n wipefs --all --quiet -- "/dev/$node" ||
+      fail 1 'a partition of the target could not be erased'
+  done < <(lsblk -nro KNAME,TYPE "$disk" | awk '$2 == "part" { print $1 }')
+  run_logged "Erase $disk" sudo -n wipefs --all --quiet -- "$disk" || fail 1 'the target could not be erased'
+  # wipefs leaves the backup partition table at the end of the disk, and a
+  # partitioning tool can bring the old partitions back from it.
+  local sectors
+  sectors=$(sudo -n blockdev --getsz "$disk") || fail 1 'the size of the target could not be read'
+  if ! [[ $sectors =~ ^[0-9]+$ ]] || (( sectors <= 16384 )); then
+    fail 1 'the size of the target could not be read'
+  fi
+  run_logged 'Clear the first partition table' \
+    sudo -n dd if=/dev/zero of="$disk" bs=512 count=8192 conv=fsync status=none ||
+    fail 1 'the partition tables of the target could not be cleared'
+  run_logged 'Clear the backup partition table' \
+    sudo -n dd if=/dev/zero of="$disk" bs=512 seek=$(( sectors - 8192 )) count=8192 conv=fsync status=none ||
+    fail 1 'the partition tables of the target could not be cleared'
+  run_logged 'Read the partition table again' sudo -n blockdev --rereadpt "$disk" ||
+    fail 1 'the erased partition table could not be read again'
+  run_logged 'Settle device names' sudo -n udevadm settle ||
+    fail 1 'the device names did not settle after the erase'
+  erase_pending=false
+  message INFO 'The target is erased.'
 }
 
 prepare_disk() {
@@ -416,7 +506,7 @@ main() {
   export LC_ALL=C
   umask 077
   local -a stage_events=()
-  local mode=scan mode_arg='' expected_revision='' expected_system=''
+  local mode=scan mode_arg='' expected_revision='' expected_system='' internal=false erase_pending=false
   local target='' disk='' installer='' revision='' system='' account='' prepare='' selected_identity=''
   local scratch log phase=01/08 preparation=unstarted copy_state=unstarted target_mounted=false persisted_log=''
   while (( $# )); do
@@ -430,14 +520,20 @@ main() {
           --target) target=$2 ;; --revision) expected_revision=$2 ;; --system) expected_system=$2 ;;
         esac
         shift ;;
+      --internal) internal=true erase_pending=true ;;
       --help|-h) usage; return 0 ;;
       *) usage >&2; return 2 ;;
     esac
     shift
   done
+  if [[ $internal == true && $mode != install ]]; then usage >&2; return 2; fi
   if [[ $mode == install ]]; then
-    [[ -n $target && $expected_revision =~ ^[0-9a-f]{40}$ && $expected_system == /nix/store/* ]] ||
-      { usage >&2; return 2; }
+    if [[ $internal == true && -z $expected_revision && -z $expected_system ]]; then
+      [[ -n $target ]] || { usage >&2; return 2; }
+    else
+      [[ -n $target && $expected_revision =~ ^[0-9a-f]{40}$ && $expected_system == /nix/store/* ]] ||
+        { usage >&2; return 2; }
+    fi
     [[ -t 0 && $EUID != 0 ]] || { echo 'Install from the interactive console as the ordinary live user.' >&2; return 2; }
   elif [[ -n $target || -n $expected_revision || -n $expected_system ]]; then
     usage >&2; return 2
@@ -463,18 +559,24 @@ main() {
     trap - ERR INT TERM
     return
   fi
-  require 'reviewed revision mismatch' test "$expected_revision" = "$revision"
-  require 'reviewed system path mismatch' test "$expected_system" = "$system"
+  # With --internal both may be left out: the verified medium names them.
+  require 'reviewed revision mismatch' test "${expected_revision:-$revision}" = "$revision"
+  require 'reviewed system path mismatch' test "${expected_system:-$system}" = "$system"
   exec 8>"/run/user/$(id -u)/niri-disk-install.lock"
   require 'another installer holds the lock' flock -n 8
   select_disk
   sudo -v
-  require 'expected only the installer and an idle blank USB target' guard_fresh_target
+  if [[ $internal == true ]]; then
+    require 'expected an idle internal target; unmount it and close its encryption first' guard_fresh_target
+  else
+    require 'expected only the installer and an idle blank USB target' guard_fresh_target
+  fi
   stage 03/08 'Deployment verification'
   validate_deployment
   stage 04/08 'Destructive confirmation'
   confirm_erase
   stage 05/08 'Disk preparation'
+  [[ $internal != true ]] || erase_target
   prepare_disk
   stage 06/08 'System installation'
   install_system

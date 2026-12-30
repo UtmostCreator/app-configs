@@ -70,13 +70,19 @@ If this route is ever built, every check below is required: use Disko's explicit
 
 A USB adapter can report a different identity from the internal controller. Keep the installation-time by-id mapping separate from the stable partition identifiers used at boot. Compare identifiers on the destination and test a cold firmware boot, LUKS unlock and authenticated login. Use the destination hardware module for either route.
 
+## Internal disk beside other disks (2026-12-30)
+
+On 2026-12-30 the owner installed Niri on the internal SSD of a laptop with a second internal disk (Windows) and old partitions on the target. `ops/niri/install.sh` refused all three, so a script written on the live USB did the installation and was lost with the live session. The owner then asked for the repository to hold that route: "we must have an installer", needing only the disk passphrase and the login password.
+
+The installer has the mode `--internal` for this. It accepts an NVMe or SATA whole disk, lets other disks stay connected without opening them, and erases what is on the target after the operator types the device name of the disk shown. The identity, idle and mount checks are unchanged, and the default route still refuses other disks and a target that is not blank. Proposed, not approved in detail: the exact checks and wording. The limits are in the header of the [installer](../../../nix/hosts/linux-niri/scripts/install.sh). Not tested on a real disk or in a guest; see [T-0101](../../work/active/T-0101-replace-gnome-with-niri/ticket.md).
+
 ## Proof before a real installation
 
 Rehearse on an empty disposable UEFI disk, detach the installer and boot the installed system through the passphrase prompt. Rehearse a separate mount-only rescue and boot a distinct recovery generation. Check an independent Kopia restore before risking unique data. At installation time record the exact hardware revision and obtain confirmation of the physical target. The destination and its passphrase remain owner inputs. [Installation runbook](../../platforms/nixos/niri-install.md) · [ADR-0049](0049-niri-safest-staged-installation-order.md)
 
 ## Consequences and rollback
 
-- Installing erases the whole target disk. The installer needs the exact disk identity and refuses other disks.
+- Installing erases the whole target disk. The installer needs the exact disk identity and refuses other disks. With `--internal`, other disks may stay connected and are not written.
 - The passphrase is needed at every start. A lost passphrase without a backup means lost data.
 - Undo on a running system is not possible: a different layout needs a new installation and a restore from backup.
 

@@ -113,6 +113,10 @@ The owner: "i use all of Niri: Docker, Tailscale, printing, Android Studio, Obsi
 
 Still open: which laptop and disk first (question 1), and questions 2, 3, 4 and 6. For question 3 the Mac is a possible answer: it runs `ops/update-all.sh`, but a new `flake.lock` must be pushed from a work computer to reach Niri.
 
+## Installed on one laptop, 2026-12-30
+
+The owner installed `linux-niri-btrfs` at `6f478e4c` on the internal SSD of one laptop, beside a Windows disk, and it boots with the NVIDIA entry. This skipped steps 1 and 2 of the order above: no backup proof is recorded here. The installation used a script written on the live USB, which is lost. The [short route](../../../platforms/nixos/niri-install-media.md#the-short-route-two-commands) replaces it with `ops/niri/write-usb.sh`, `niri-install` and `mise run niri:setup`; none of the three has run end to end. Step 3b is declared and built ([T-0082](../T-0082-niri-laptop-missing-tools/ticket.md#compared-with-the-gnome-profile-2026-12-29)), not booted.
+
 ## Not included
 
 A second desktop beside Niri, implementing the storage changes owned by [T-0066](../T-0066-btrfs-niri-storage/ticket.md), encrypted secrets in Nix, and new features for either desktop.

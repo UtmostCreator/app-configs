@@ -573,3 +573,150 @@ release_fixture() {
     [ "$(cat "$receipt")" = "$revision" ]
     [ "$(stat -c '%a' "$receipt")" = 644 ]
 }
+
+# ── --internal: an internal SSD, other disks connected, an existing system erased ──
+
+@test "--internal: needs --install and a target; revision and system may be left out together" {
+    for tool in lsblk findmnt swapon; do
+        ln -s forbidden "$BATS_TEST_TMPDIR/bin/$tool"
+    done
+    for args in '--internal' '--scan --internal' '--install --internal' \
+        '--install --internal --target /dev/disk/by-id/nvme-example --revision abc'; do
+        # shellcheck disable=SC2086
+        run bash "$installer_script" $args
+        [ "$status" -eq 2 ]
+        [[ "$output" == Usage:* ]]
+        [ ! -e "$FORBIDDEN" ]
+    done
+}
+
+@test "--internal: an NVMe or SATA disk is accepted and a USB disk refused; without it the reverse" {
+    links="$BATS_TEST_TMPDIR/by-id"
+    mkdir "$links"
+    ln -s /dev/example-target "$links/nvme-example"
+    sed "s|/dev/disk/by-id/|$links/|g" "$installer_script" > "$BATS_TEST_TMPDIR/install.sh"
+    installer_script="$BATS_TEST_TMPDIR/install.sh"
+    load_installer
+    installer=/dev/example-live preparation=unstarted copy_state=unstarted target_mounted=false
+    readlink() { [[ "$1" == -e && -L "$2" ]] && echo /dev/example-target; }
+    disk_identity() { echo 'fixture identity'; }
+    lsblk() {
+        case "$2" in
+            TYPE) echo disk ;; TRAN) echo "$bus" ;; RO) echo "${read_only:-0}" ;;
+            WWN) echo 0x5000000000000001 ;; SERIAL) echo SERIAL123 ;;
+            *) return 1 ;;
+        esac
+    }
+    target="$links/nvme-example"
+    internal=true
+    for bus in nvme sata; do
+        run strict select_disk
+        [ "$status" -eq 0 ]
+    done
+    bus=usb run strict select_disk
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'with --internal only a writable NVMe or SATA disk is supported'* ]]
+    bus=nvme read_only=1 run strict select_disk
+    [ "$status" -eq 1 ]
+    internal=false
+    bus=nvme run strict select_disk
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'only a writable external USB disk is supported'* ]]
+}
+
+@test "--internal: other disks may stay connected, but the target and the live medium must both be there" {
+    load_installer
+    disk_fixture
+    internal=true
+    extra_disk=/dev/example-windows
+    run strict guard_isolation
+    [ "$status" -eq 0 ]
+    # Swap on a disk and a changed identity still block it.
+    fixture_swap=/dev/example-windows3
+    run strict guard_isolation
+    [ "$status" -ne 0 ]
+    unset fixture_swap
+    observed_identity='8:9 12345 disk nvme 0 another-serial'
+    run strict guard_isolation
+    [ "$status" -ne 0 ]
+    unset observed_identity
+    lsblk() { printf '%s disk\n' "$installer" /dev/example-windows; }
+    run strict guard_isolation
+    [ "$status" -ne 0 ]
+}
+
+@test "--internal: a Niri partition name on another disk blocks the erase" {
+    labels="$BATS_TEST_TMPDIR/by-partlabel"
+    mkdir "$labels"
+    sed "s|/dev/disk/by-partlabel/|$labels/|g" "$installer_script" > "$BATS_TEST_TMPDIR/install.sh"
+    installer_script="$BATS_TEST_TMPDIR/install.sh"
+    load_installer
+    disk=/dev/example-target esp_label=linux-niri-esp luks_label=linux-niri-luks
+    lsblk() { [[ "$*" == "-dnro PKNAME "* ]] && echo "${parent:-example-target}"; }
+    run strict own_labels
+    [ "$status" -eq 0 ]
+    : > "$labels/linux-niri-luks"
+    run strict own_labels
+    [ "$status" -eq 0 ]
+    parent=example-windows run strict own_labels
+    [ "$status" -ne 0 ]
+}
+
+@test "--internal: only the device name of the disk shown confirms the erase" {
+    load_installer
+    disk_fixture
+    internal=true
+    guard_fresh_target() { return 0; }
+    lsblk() { echo fixture; }
+    fail() { exit "$1"; }
+    revision=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa system=/nix/store/example
+    for response in "$target" ERASE yes ''; do
+        run strict confirm_erase <<< "$response"
+        [ "$status" -eq 2 ]
+    done
+    run strict confirm_erase < /dev/null
+    [ "$status" -eq 2 ]
+    run strict confirm_erase <<< "$disk"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'is ERASED'* ]]
+    [[ "$output" == *'stay connected and are not touched'* ]]
+}
+
+@test "--internal: the erase clears each partition, the disk and both partition tables, and stops at a failure" {
+    load_installer
+    disk_fixture
+    internal=true erase_pending=true preparation=unstarted copy_state=unstarted target_mounted=false
+    guard_fresh_target() { return 0; }
+    lsblk() { printf 'example-target disk\nexample-target1 part\nexample-target2 part\n'; }
+    calls="$BATS_TEST_TMPDIR/calls"
+    sudo() {
+        shift
+        printf '%s\n' "$*" >> "$calls"
+        case "$1" in
+            blockdev) [[ "$2" != --getsz ]] || echo 2000000 ;;
+            wipefs) [[ "$*" != *"${broken:-none}"* ]] ;;
+        esac
+    }
+    run strict erase_target
+    [ "$status" -eq 0 ]
+    run cat "$calls"
+    [ "${lines[0]}" = "wipefs --all --quiet -- /dev/example-target1" ]
+    [ "${lines[1]}" = "wipefs --all --quiet -- /dev/example-target2" ]
+    [ "${lines[2]}" = "wipefs --all --quiet -- $disk" ]
+    [[ "${lines[4]}" == "dd if=/dev/zero of=$disk bs=512 count=8192 "* ]]
+    [[ "${lines[5]}" == "dd if=/dev/zero of=$disk bs=512 seek=1991808 count=8192 "* ]]
+    [ "${lines[6]}" = "blockdev --rereadpt $disk" ]
+    # A partition that cannot be erased stops it before the disk is touched.
+    : > "$calls"
+    broken=example-target1
+    run strict erase_target
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'a partition of the target could not be erased'* ]]
+    [ "$(wc -l < "$calls")" -eq 1 ]
+}
+
+@test "niri-install (live USB): an unknown argument is refused before the stick is read" {
+    run bash "$BATS_TEST_DIRNAME/../../nix/hosts/linux-niri/scripts/live-install.sh" --target /dev/sda
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"unknown argument: --target (try --help)"* ]]
+}

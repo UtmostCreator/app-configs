@@ -16,6 +16,28 @@ The flash drive carries the installer. The Kingston holds the installed, encrypt
 
 For an existing Kingston or a suspected transport problem, use the [Linux storage read and write checks](storage-diagnostics.md) with separate live media and an evidence stick.
 
+## The short route: two commands
+
+Use this for a laptop that gets Niri on an internal SSD. Not tested end to end: on 2026-12-30 the checks before the write and the disk list were run on a Niri laptop, the write and an installation with `--internal` were not.
+
+1. **Make the stick, on a computer with this checkout.** The checkout must be clean and on `main`. The command builds the image, adds the repository, erases the stick you approve with `ERASE`, compares every byte and prints what was written:
+
+   ```bash
+   bash ops/niri/write-usb.sh
+   ```
+
+2. **Install, on the laptop.** Back up first: the disk you choose is erased. Boot the stick in UEFI mode, and at the console run:
+
+   ```bash
+   niri-install
+   ```
+
+   It lists the internal disks with what is on them. Choose the number, then type the device name to confirm, the new disk passphrase twice and the login password twice. Other disks stay connected and are not written. The user name is the one in `nix/vars/default.nix`. When it ends with `PASS`, run `sudo poweroff`, remove the stick and start the laptop.
+
+3. **After the first login,** run `mise run niri:setup` in `~/Projects/app-configs` ([what it does](niri-first-boot-handoff.md#set-up-your-user-dotfiles-tools-editor-extensions-git-hooks)).
+
+If a step fails, it names what it checked and what may have changed. A failed installation after the confirmation leaves the target erased; run `niri-install` again. The sections below are the long route with every check done by hand.
+
 ## Write the installer to a flash drive
 
 1. Leave the Kingston disconnected from the working PC. The prepared checkout retains the image with a Git-ignored Nix garbage-collection root. From the repository root, use `ISO="$PWD/nix/result-niri-installer/iso/nixos-minimal-26.11.20261114.5d2b81a-x86_64-linux.iso"` for this build. For a later build use its verified ISO instead. Run `sha256sum "$ISO"` and compare it with the record. An 8 GB or larger flash drive fits this image. Back up anything you want to keep.

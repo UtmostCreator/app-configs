@@ -82,5 +82,5 @@ Linux screenshots and image editing are in [ADR-0057](0057-wayland-screenshots-a
 
 | Question | Recommended | Why |
 |---|---|---|
-| Which image viewer and media player should `linux-niri` get? | A small native viewer such as `swayimg`, and `mpv` | The host has only `viu` in the terminal. Test both before choosing. |
+| Which image viewer and media player should `linux-niri` get? | `mpv`, and a small native viewer: `imv`, or `swayimg` as named before | The host has only `viu` in the terminal. Read on 2026-12-30: of 18 public Wayland setups, 14 name `mpv`, 6 `imv` and 4 Loupe; setups on Niri use `mpv` and `imv` ([ranking](../../research/ideas-from-public-configs.md#tools-the-other-setups-use-2026-12-30)). `swayimg` was not counted. Try for 14 days before choosing. |
 | Accept the remaining proposed rows? | Yes, except the Linux rows that ADR-0057, ADR-0058 and ADR-0071 compare | They record what is in use. |

@@ -93,4 +93,4 @@ Restore the original defaults and shortcuts through their owners, and remove onl
 | Question | Recommended | Why |
 |---|---|---|
 | Accept yazi, and Nimble Commander on macOS, as recorded? | Yes | They are already declared. |
-| Add a second graphical file manager on Linux? | Not now | GTK dialogs work without one. Revisit if Double Commander is awkward for daily browsing. |
+| Add a second graphical file manager on Linux? | Not now | GTK dialogs work without one. Revisit if Double Commander is awkward for daily browsing. Read on 2026-12-30: 9 of 18 public Wayland setups name Thunar, two of them on Niri, which supports "Thunar first" above. Double Commander itself is not installed on Niri yet ([T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md)). |

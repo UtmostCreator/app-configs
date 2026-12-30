@@ -153,4 +153,5 @@ The seven gates are in the [migration plan](../../plans/niri-migration.md#gates-
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Keep the GNOME ScreenCast portal and GNOME Keyring until a named problem appears? | Yes | Neither pulls in the GNOME desktop. The keyring passed in a guest. The portal was only present there; no screen was shared yet. The alternatives are less proven. |
+| Add `udiskie` so that a USB disk is mounted when it is plugged in? | A 14-day trial, after external disks were tried by hand | Read on 2026-12-30: 13 of 36 public setups name it, one of them on Niri ([ranking](../../research/ideas-from-public-configs.md#tools-the-other-setups-use-2026-12-30)). On the Niri laptop `udisks2` and `gvfs` run and nothing mounts by itself. It runs always and shows its notice through a notification service. |
 | When may GNOME leave the existing PC? | After you confirm that the Niri laptop works for daily use | Until then it is the working fallback. |

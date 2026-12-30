@@ -265,6 +265,35 @@ More practices to avoid, found on 2026-12-29:
 
 Proposed: look at it again on 24 June 2027. Delete each idea whose moment has not come and is no longer likely. An idea that is taken up moves to its ticket or decision record, and its row then only links there.
 
+## Tools the other setups use, 2026-12-30
+
+**Which tools do they have that we lack, and is any worth adding?** Few. Most of what they share is installed here already. Three are worth a 14-day trial on Niri, and one small pair is worth installing for the day the network fails. Nothing is installed by this page: the owner decides, under the [tool rules](../../.claude/rules/tools.md).
+
+How it was read: three readers searched the Nix files and package lists of all 53 setups, and of dc0d32, which is not one of them. A count means "named in that many setups", not "seen in daily use". Declarations were opened for the ranked rows only. Nothing was run.
+
+| Rank | Job | Tool | Named in | Niri setup among them | Closest here | Advice | Record |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Play a video file | `mpv` | 14 of 18 desktop setups | Yes | None; files open in Brave | Trial | [ADR-0036](../architecture/decisions/0036-screenshots-media-images-and-pdf.md#open-decisions) |
+| 2 | Mount a USB disk when it is plugged in | `udiskie` | 13 of 36 | Yes | `udisks2` and `gvfs` run, and nothing mounts by itself | Trial, if USB disks are used weekly. It runs always, and its notice needs a notification service | [ADR-0047](../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md#open-decisions) |
+| 3 | Look at an image | `imv`; runner-up Loupe | 6 and 4 of 18 | Yes | None | Trial, together with `mpv` | ADR-0036 |
+| 4 | Find out whether DNS or the route is at fault | `dig`, `mtr` | 11 and 6 of 18 | Does not matter | None: `curl` only says "failed" | Install without a trial: needed rarely, but then `nix run` cannot fetch it | None yet; one row in ADR-0029 if the owner agrees |
+| 5 | Notifications, battery warning, power menu | Noctalia shell; small alternative `mako` | 6 of 18 (three on Niri); `mako` about 10 of 36 | Yes | The Dux trial | Only when the shell choice is opened again | [ADR-0013](../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md#open-decisions) |
+| 6 | Browse files in a window | Thunar | 9 of 18 | Yes | Double Commander, chosen and not installed on Niri | Install Double Commander first. Thunar only if that is awkward for daily browsing | [ADR-0079](../architecture/decisions/0079-file-managers-by-platform.md#open-decisions) |
+| 7 | See what uses the NVIDIA card | `nvtop` | 5 of 18 | Does not matter | `nvidia-smi`, `btop` | Run it once with `nix run`, when the battery time is measured | None needed |
+| 8 | See what drains the battery | `powertop` | 4 of 18 | Does not matter | None | The same: `nix run`, and never its automatic tuning | None needed |
+| 9 | Record the screen | `wf-recorder` | 16 of 36 | Yes | OBS Studio, chosen and not installed | `nix run` when needed | ADR-0036 |
+| 10 | Monitor layout when docking | `kanshi` | 7 of 36 | Yes | The local monitor file of Niri | Only if a dock gives a wrong layout | None needed |
+| 11 | Annotate a screenshot | `satty` | 2 of 18 | Yes, both | Flameshot, chosen and not installed | Only if Flameshot fails on Niri | [ADR-0057](../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) |
+| 12 | Trusted HTTPS for local sites | `mkcert` | 2 of 18 dotfile setups | Does not matter | None | Only for a real need: it adds a root certificate, so it needs the full safety check | None yet |
+
+**Replacements: none.** No tool of theirs does a job better than the one here by enough to change it. Looked at and kept: `btop` (they use `htop` or `bottom`), `dust` (they use `ncdu`), `xh` (`httpie`), ripgrep (`ag`), Vicinae's clipboard history (`cliphist`), Soteria (other polkit agents), `swaylock` and `swayidle` (hypridle), power-profiles-daemon (TLP, auto-cpufreq: these fight it).
+
+**Not taken:** `nix-index` with a ready database (a second source of packages, and close to `comma`, which was refused), `moreutils` (its `parallel` collides with ours), `trash-cli`, `bandwhich`, `swayosd`, `gammastep`, `blueman` and `nm-applet` (need a tray; Dux and the terminal tools cover them), `zathura` (Brave opens PDFs), and on macOS Hammerspoon, yabai and Alfred (AeroSpace and Raycast cover them).
+
+**Already here, and the most common there:** ripgrep, fd, fzf, bat, eza, zoxide, atuin, yazi, jq, lazygit, delta, difftastic, gh, `nh`, `nvd`, nix-output-monitor, `btop`, upower, pavucontrol, brightnessctl, playerctl, udisks2, gvfs, power-profiles-daemon, `swaylock`, wl-clipboard, fwupd, smartd, zram, Tailscale, Docker.
+
+**Decided before and never installed:** IINA, the macOS video player of ADR-0036.
+
 [m1]: https://github.com/mitchellh/nixos-config/blob/baee99049d86d1b4ceb634b6d26d7c1bd8f4b9dc/lib/mksystem.nix
 [m2]: https://github.com/mitchellh/nixos-config/blob/baee99049d86d1b4ceb634b6d26d7c1bd8f4b9dc/users/mitchellh/ghostty.linux
 [m3]: https://github.com/mitchellh/nixos-config/blob/baee99049d86d1b4ceb634b6d26d7c1bd8f4b9dc/Makefile

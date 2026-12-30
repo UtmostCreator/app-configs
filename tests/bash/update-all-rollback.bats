@@ -768,7 +768,8 @@ started_run_with_new_lock() {
   # quiet nix and home-manager stubs, so the final verdict carries no warnings
   mkdir -p "$BATS_TEST_TMPDIR/hm-out/home-files"
   printf '#!/usr/bin/env bash\n[[ "$*" == *--print-out-paths* ]] && echo "%s"\nexit 0\n' "$BATS_TEST_TMPDIR/hm-out" > "$STUBS/nix"
-  printf '#!/usr/bin/env bash\nln -sfn "%s" "%s/home-manager-2-link"\nln -sfn home-manager-2-link "%s/home-manager"\nexit 0\n' \
+  # A note that needs no action is not a warning.
+  printf '#!/usr/bin/env bash\necho "There are 3 unread and relevant news items."\nln -sfn "%s" "%s/home-manager-2-link"\nln -sfn home-manager-2-link "%s/home-manager"\nexit 0\n' \
     "$BATS_TEST_TMPDIR/hm-out" "$HOME/.local/state/nix/profiles" "$HOME/.local/state/nix/profiles" > "$STUBS/home-manager"
   chmod +x "$STUBS/systemctl" "$STUBS/ai-auth-status" "$STUBS/nix" "$STUBS/home-manager"
   # the core-commands check must not depend on what this machine has installed
@@ -778,7 +779,8 @@ started_run_with_new_lock() {
   git -C "$FAKE" commit -q -m "drop the syncthing step"
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
   [ "$status" -eq 0 ]
-  [[ "$output" == *"updated"*"(no runtime verification gate for linux-cli)"* ]]
+  [[ "$output" == *"3 unread news entries"* ]]
+  [[ "$output" == *"OK    updated"*"(no runtime verification gate for linux-cli)"* ]] || { echo "$output"; return 1; }
   [ "$(meta_value runtime_verified)" = "n/a" ]
   [[ "$output" == *"no runtime verification gate for linux-cli"* ]]
   [[ "$output" != *"and verified"* ]]

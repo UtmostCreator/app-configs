@@ -104,7 +104,11 @@ ui_run() {
   # One capture file at a time: ui_err / ui_scan_warnings read it right after
   # their step, so the previous one can go instead of leaking a file per step.
   ui_cleanup
-  tmp="$(mktemp "${TMPDIR:-/tmp}/sys-update-step.XXXXXX")" || return 1
+  tmp="$(mktemp "${TMPDIR:-/tmp}/sys-update-step.XXXXXX")" || {
+    # The caller reports a failed step; without this line it blames the command.
+    ui_warn "$label" "did not run: no temporary file could be made in ${TMPDIR:-/tmp} (is the disk full?)"
+    return 1
+  }
   _UI_OWNED_LOG="$tmp"
   ui_log_only "" ; ui_log_only "\$ $*"
   if [[ "$UI_VERBOSE" == 1 ]]; then

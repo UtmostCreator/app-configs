@@ -202,24 +202,16 @@ inline_guards() {
     grep -q 'BATS_TEST_TMPDIR' "$REPO_ROOT/ops/lib/preflight.sh"
 }
 
-@test "install.sh calls preflight and carries no inline copy of its guards" {
+@test "install.sh and update-all.sh call preflight and carry no inline copy of its guards" {
     local f
     for f in ops/install.sh; do
         grep -q 'preflight_host_checks' "$REPO_ROOT/$f" || { echo "$f: no preflight_host_checks"; return 1; }
         grep -q 'preflight_bats_guard' "$REPO_ROOT/$f" || { echo "$f: no preflight_bats_guard"; return 1; }
     done
-    run inline_guards "$REPO_ROOT" ops/install.sh
-    [ -z "$output" ] || { echo "inline guard copies:"; echo "$output"; return 1; }
-}
-
-@test "known twin: update-all.sh still carries its own WSL1 refusal (finding; its bats guard is the shared one)" {
-    # update-all.sh uses preflight_bats_guard but keeps an inline WSL1 check
-    # for an explicit HOST_PROFILE=wsl. When it moves to preflight_host_checks,
-    # this test fails: delete it and add update-all.sh to the list above.
+    grep -q 'preflight_wsl_check' "$REPO_ROOT/ops/update-all.sh"
     grep -q 'preflight_bats_guard' "$REPO_ROOT/ops/update-all.sh"
-    run inline_guards "$REPO_ROOT" ops/update-all.sh
-    [[ "$output" == *"--wsl-version"* ]]
-    [[ "$output" != *"BATS_TEST_TMPDIR"* ]]
+    run inline_guards "$REPO_ROOT" ops/install.sh ops/update-all.sh
+    [ -z "$output" ] || { echo "inline guard copies:"; echo "$output"; return 1; }
 }
 
 @test "seeded: an inline WSL1 refusal or username check in install.sh is caught" {

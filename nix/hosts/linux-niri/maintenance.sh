@@ -151,6 +151,8 @@ stage_update() {
   local repo=$1 base=$2 variant=$3 running=$4 generation=$5 profile=$6
   local revision flake path expected target old_id new_id current new_gen manifest failure_message
   local staged output kept_id rebuilt=1 booted failed_id
+  local unread='The boot entries could not be read; the reason is above. Nothing was changed.
+      if sudo got no password in time, run again and stay near for the question: sys-update --apply'
   staged=$(readlink -e "$profile")
   revision=$(clean_revision "$repo") || return 1
   output=$(storage_output '') || die 'Unknown storage profile on this system.'
@@ -159,7 +161,8 @@ stage_update() {
   path=$(jq -nr --arg path "$repo" '$path | split("/") | map(@uri) | join("/")')
   flake="git+file://$path?dir=nix&rev=$revision"
   expected=$(awake nix build --no-update-lock-file --no-write-lock-file --max-jobs 1 --cores 2 --no-link --print-out-paths \
-    "$flake#nixosConfigurations.$output.config.system.build.toplevel")
+    "$flake#nixosConfigurations.$output.config.system.build.toplevel") ||
+    die 'The system could not be built; the reason is above. Nothing was changed.'
   # sys-update never changes the filesystem layout under a running system.
   [[ $(storage_output "$expected") == "$output" ]] ||
     die 'The candidate belongs to another storage profile. Nothing was changed.'
@@ -167,7 +170,7 @@ stage_update() {
   if [[ $staged != "$base" && $staged != "$expected" ]]; then
     # After a fallback the failed system is still the profile. A corrected
     # build may replace it; one that was never tried may not.
-    manifest=$(entries)
+    manifest=$(entries) || die "$unread"
     if ! failed_id=$(entry_id "$(variant_system "$staged" "$variant")" "$(generation_number "$profile")" <<< "$manifest") ||
       ! start_failed "$failed_id" <<< "$manifest"; then
       die 'A different system is already staged. Restart into it, or inspect bootctl list before updating.'
@@ -182,7 +185,7 @@ stage_update() {
   # Recheck after the potentially long build, before any privileged operation.
   app-configs-verify-first-boot --storage-only || die 'Storage verification failed.'
   [[ $(readlink -e "$profile") == "$staged" ]] || die 'System profile changed during build.'
-  manifest=$(entries)
+  manifest=$(entries) || die "$unread"
   # Several generations can hold the same system. Use the one that was booted.
   booted=$(jq -r --arg init "init=$running/init" '
     [.[] | select(.isSelected and (.options // "" | split(" ") | index($init) != null)) | .version // ""] |
@@ -190,7 +193,8 @@ stage_update() {
   if [[ $booted =~ ^[1-9][0-9]*$ && $(variant_system "$profile-$booted-link" "$variant") == "$running" ]]; then
     generation=$booted
   fi
-  old_id=$(entry_id "$running" "$generation" <<< "$manifest")
+  old_id=$(entry_id "$running" "$generation" <<< "$manifest") ||
+    die 'Cannot find the boot entry of the running system. Nothing was changed.'
   jq -e --arg id "$old_id" 'any(.[]; .id == $id and .isSelected)' <<< "$manifest" >/dev/null ||
     die 'Cannot confirm the selected boot entry.'
   failure_message='Staging incomplete. Inspect bootctl list, then retry the same revision.'
@@ -218,7 +222,7 @@ stage_update() {
     awake nixos-rebuild boot --sudo --max-jobs 1 --cores 2 --no-update-lock-file --no-write-lock-file --flake "$flake#$output" || rebuilt=0
     # The builder names an entry after its content, which includes the change
     # date of the store folder. So the rebuild can rename the working entry.
-    manifest=$(entries)
+    manifest=$(entries) || die "$failure_message"
     kept_id=$(entry_id "$running" "$generation" <<< "$manifest") || die "$failure_message"
     if [[ $kept_id != "$old_id" ]] &&
       jq -e --arg id "$old_id" 'any(.[]; .isDefault and .id != $id) | not' <<< "$manifest" >/dev/null; then
@@ -230,7 +234,7 @@ stage_update() {
   current=$(readlink -e "$profile")
   [[ $current == "$expected" ]] || die 'The staged system differs from the reviewed build.'
   new_gen=$(generation_number "$profile")
-  manifest=$(entries)
+  manifest=$(entries) || die "$failure_message"
   new_id=$(entry_id "$target" "$new_gen" <<< "$manifest") || die "$failure_message"
   if start_failed "$new_id" <<< "$manifest"; then
     die "This build already failed to start three times, so it is not selected again. The working system stays selected.
@@ -420,7 +424,8 @@ main() {
     fi
     app-configs-verify-first-boot --storage-only || die 'Storage verification failed.'
     id=$(entries | entry_id "$target" "$2") || die 'Cannot resolve that rollback entry.'
-    sudo bootctl --esp-path=/boot set-oneshot "$id"
+    sudo bootctl --esp-path=/boot set-oneshot "$id" ||
+      die "Generation $2 could not be selected; the reason is above. Check: sudo bootctl --esp-path=/boot list"
     printf 'PASS  Generation %s (%s) selected for the next boot only.\n' "$2" "${variant:-base}"
     return
   fi

@@ -272,6 +272,42 @@ STUB
   [[ "$output" == *"Roll back with: sys-update rollback"* ]]
 }
 
+# The commit hook takes seconds, so a Ctrl-C there is likely. The next step must
+# be a command that works, also in a folder with a space.
+@test "sys-update: stopped while the pins are committed -> it names the rollback and a commit command that works" {
+  mv "$FAKE" "$BATS_TEST_TMPDIR/my repo"
+  FAKE="$BATS_TEST_TMPDIR/my repo"
+  cat > "$FAKE/.git/hooks/pre-commit" <<'HOOK'
+#!/usr/bin/env bash
+read -r updater _ < "$SYS_UPDATE_STATE_DIR/lock.d/owner"
+kill -TERM "$updater"
+exit 1
+HOOK
+  chmod +x "$FAKE/.git/hooks/pre-commit"
+  run_update
+  [ "$status" -eq 143 ]
+  grep -q '"rev":"new"' "$FAKE/nix/flake.lock"
+  [[ "$output" == *"undo it:"*"sys-update rollback"* ]] || { echo "$output"; return 1; }
+  rm "$FAKE/.git/hooks/pre-commit"
+  keep="$(sed -n 's/^ *keep it: *//p' <<<"$output")"
+  bash -c "$keep"
+  [ "$(commits)" -eq 2 ]
+  clean
+}
+
+@test "sys-update: uncommitted changes in a folder with a space -> the printed Git commands work" {
+  mv "$FAKE" "$BATS_TEST_TMPDIR/my repo"
+  FAKE="$BATS_TEST_TMPDIR/my repo"
+  echo mine > "$FAKE/note"
+  run_update
+  [ "$status" -eq 1 ]
+  look="$(sed -n 's/^ *Resolve: *//p' <<<"$output")"
+  keep="$(sed -n '/add -- <your files>/s/^ *//p' <<<"$output")"
+  [[ "$(bash -c "$look")" == *note* ]]
+  bash -c "${keep//<your files>/note}"
+  clean
+}
+
 # The second Ctrl-C of an impatient person arrives while the pins go back.
 @test "sys-update: stopped again while the pins go back -> the restore still finishes" {
   export FAIL_SWITCH=1
@@ -314,11 +350,14 @@ STUB
 @test "WSL1 is refused with the conversion command" {
   printf '4.4.0-19041-Microsoft\n' >"$BATS_TEST_TMPDIR/osrelease"
   printf 'Linux version 4.4.0-19041-Microsoft (Microsoft@Microsoft.com)\n' > "$BATS_TEST_TMPDIR/version"
-  run env HOST_PROFILE=wsl DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" \
-    DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" \
-    PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
-  [ "$status" -eq 4 ]
-  [[ "$output" == *"WSL1"* ]]
-  [[ "$output" == *"wsl --set-version"* ]]
-  [[ "$output" != *"SYSTEM UPDATE"* ]]
+  # Another profile name does not make WSL1 a computer that works.
+  for profile in wsl linux-cli linux-desktop; do
+    run env HOST_PROFILE="$profile" DETECT_HOST_PROC_VERSION="$BATS_TEST_TMPDIR/version" \
+      DETECT_HOST_OSRELEASE="$BATS_TEST_TMPDIR/osrelease" \
+      PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
+    [ "$status" -eq 4 ] || { echo "$profile: $status $output"; return 1; }
+    [[ "$output" == *"WSL1"* ]]
+    [[ "$output" == *"wsl --set-version"* ]]
+    [[ "$output" != *"SYSTEM UPDATE"* ]]
+  done
 }

@@ -419,6 +419,46 @@ rollback_refused() {
     [ "$(readlink "$profile")" = system-1-link ]
 }
 
+@test "sys-update --apply: the build fails -> FAIL, and the system and the boot entries stay" {
+    nix() { echo 'error: builder failed' >&2; return 1; }
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'error: builder failed'*'FAIL  '*'Nothing was changed.'* ]] || { echo "$output"; return 1; }
+    [ ! -s "$history" ]
+    [ "$(readlink "$profile")" = system-1-link ]
+    [ "$(cat "$default")" = nixos-old.conf ]
+}
+
+# The build is long, so nobody may be there when sudo asks (seen on 2026-12-30).
+@test "sys-update --apply: sudo gets no password -> FAIL says whether something changed and how to go on" {
+    eval "model_$(declare -f entries)"
+    entries() {
+        [[ ! -e "$fixture/no-password" ]] || { echo 'sudo: timed out reading password' >&2; return 1; }
+        model_entries
+    }
+    touch "$fixture/no-password"
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'timed out'*'FAIL  '*'Nothing was changed.'*'sys-update --apply'* ]] || { echo "$output"; return 1; }
+    [ ! -s "$history" ]
+    [ "$(readlink "$profile")" = system-1-link ]
+    # After the new system is staged it must not say that nothing changed.
+    rm "$fixture/no-password"
+    eval "model_$(declare -f nixos-rebuild)"
+    nixos-rebuild() { model_nixos-rebuild "$@"; touch "$fixture/no-password"; }
+    run strict stage_update "$fixture" "$old" nvidia-open "$old-nv" 1 "$profile"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *'FAIL  Staging incomplete'* && "$output" != *'Nothing was changed'* ]] || { echo "$output"; return 1; }
+    [ "$(cat "$default")" = nixos-old.conf ]
+}
+
+@test "sys-update rollback: the boot choice cannot be written -> FAIL, never a silent stop" {
+    rollback_fixture
+    source "$fixture/maintenance.sh"
+    sudo() { return 1; }
+    rollback_refused 'FAIL  '
+}
+
 @test "sys-update rollback: the storage check fails -> no boot entry is chosen" {
     rollback_fixture
     source "$fixture/maintenance.sh"

@@ -41,6 +41,15 @@ setup() {
   [[ "$output" == *"broken"* ]]
 }
 
+@test "no room for a temporary file -> it says that the step did not run" {
+  run bash -c '
+    source "$1/ops/lib/update-ui.sh"; ui_init "$2"
+    TMPDIR="$1/no-such-folder" ui_run "flake inputs" echo ran; echo "status=$?"
+  ' _ "$REPO_ROOT" "$UI_LOG_FILE"
+  [[ "$output" == *"flake inputs"*"did not run"*"temporary file"*"status=1"* ]]
+  ! grep -qx ran "$UI_LOG_FILE"
+}
+
 @test "a failing step reports its status and surfaces the captured output" {
   run bash -c '
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"

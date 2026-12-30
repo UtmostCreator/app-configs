@@ -438,6 +438,14 @@ cancel_run() {
   rm -rf -- "${STATE_DIR:?}/gcroots/${RUN_ID:?}"
 }
 
+# say_undo_or_keep: the pins of an active update are not committed. Both ways on.
+# shellcheck disable=SC2329  # reached from on_exit
+say_undo_or_keep() {
+  printf '    undo it:  sys-update rollback\n'
+  printf '    keep it:  git -C %q commit --only -m "chore(nix): update flake inputs" -- %s\n' \
+    "$REPO_ROOT" "${UPDATE_FILES[*]}"
+}
+
 # What a failed or interrupted run leaves behind, by phase. Idempotent: the
 # EXIT trap is the only caller.
 # shellcheck disable=SC2329  # reached from on_exit
@@ -451,10 +459,12 @@ run_failed() {
               printf '  Roll back with: sys-update rollback   (Home Manager generation %s)\n' "${HM_GEN_BEFORE:-unknown}" ;;
     verify)   set_status failed:verify
               printf '  The update is activated but did not pass verification; flake.lock was kept. Choose one:\n'
-              printf '    undo it:  sys-update rollback\n'
-              printf '    keep it:  git -C %q commit --only -m "chore(nix): update flake inputs" -- %s\n' \
-                "$REPO_ROOT" "${UPDATE_FILES[*]}" ;;
-    *)        ui_warn "update" "stopped during the $PHASE phase; the update itself was already committed or applied" ;;
+              say_undo_or_keep ;;
+    *)        ui_warn "update" "stopped during the $PHASE phase; the update itself was already committed or applied"
+              if left_by_unfinished_update; then
+                printf '  The new versions are active, but their pins are not committed. Choose one:\n'
+                say_undo_or_keep
+              fi ;;
   esac
 }
 
@@ -563,11 +573,12 @@ if [[ "$SUBCOMMAND" != rollback ]] && ! HOST_PROFILE="$(bash "$REPO_ROOT/ops/det
   printf 'sys-update: host detection failed; set HOST_PROFILE to macos, linux-desktop, linux-cli or wsl\n' >&2
   exit 4
 fi
-# An explicit HOST_PROFILE=wsl is echoed back unchecked; it must still mean WSL2.
-if [[ "$SUBCOMMAND" != rollback && "$HOST_PROFILE" == wsl ]] \
-  && [[ "$(bash "$REPO_ROOT/ops/detect-host.sh" --wsl-version 2>/dev/null)" == 1 ]]; then
-  printf 'sys-update: WSL1 is not supported (no systemd, no real Linux kernel for Nix). Convert from PowerShell: wsl --set-version <distro> 2   (list distros: wsl --list --verbose)\n' >&2
-  exit 4
+# An explicit HOST_PROFILE is echoed back unchecked; WSL1 is refused under every
+# name. No profile is passed: hm_attr below refuses other WSL distros, and an
+# installed system without systemd only gets a warning in the checks.
+if [[ "$SUBCOMMAND" != rollback ]]; then
+  # shellcheck disable=SC2329  # called by preflight_wsl_check
+  (fail() { printf 'sys-update: %s\n' "$1" >&2; exit 4; }; preflight_wsl_check "$REPO_ROOT" "") || exit 4
 fi
 
 # The Home Manager flake output for this host, computed ONCE and used by the
@@ -996,7 +1007,7 @@ else
     1)
       DO_PULL=0
       if [[ "$MODE" == "apply" ]]; then
-        precheck_fail "upstream" "$GIT_BRANCH has an upstream that cannot be resolved (check: git -C $REPO_ROOT status -sb)"
+        precheck_fail "upstream" "$GIT_BRANCH has an upstream that cannot be resolved (check: git -C $(printf '%q' "$REPO_ROOT") status -sb)"
       else
         ui_warn "upstream" "$GIT_BRANCH has an upstream that cannot be resolved; repo self-update disabled"
       fi ;;
@@ -1203,8 +1214,8 @@ if [[ "$PRECHECK_FAILED" == 1 ]]; then
     if left_by_unfinished_update; then
       printf '  This is from an update that did not finish.\n  Go back:   sys-update rollback\n  Or keep it:\n'
     fi
-    printf '  Resolve:   git -C %s status\n' "$REPO_ROOT"
-    printf '             git -C %s add -- <your files> && git -C %s commit -m "chore(config): local changes" -- <your files>\n' "$REPO_ROOT" "$REPO_ROOT"
+    printf '  Resolve:   git -C %q status\n' "$REPO_ROOT"
+    printf '             git -C %q add -- <your files> && git -C %q commit -m "chore(config): local changes" -- <your files>\n' "$REPO_ROOT" "$REPO_ROOT"
     printf '             Save and verify your local changes before restoring tracked files. Back up untracked files separately.\n'
     printf '             (name only the files you changed: another session may own the rest)\n'
     printf '             (never git stash: it is shared by every worktree; untracked files must be moved aside or committed by hand)\n'
@@ -2258,7 +2269,8 @@ if [[ "$MODE" == "apply" ]]; then
   # Again: nix profile, mise and Homebrew came after the commit.
   to_disk
   printf '\n'
-  if (( UI_COUNT_WARN > 0 || ${#UI_NOTES[@]} > 0 )); then
+  # A note marked info needs no action, so it does not make this a warning.
+  if (( UI_COUNT_WARN > 0 )) || printf '%s\n' ${UI_NOTES[@]+"${UI_NOTES[@]}"} | grep -E '^(warn|error)' >/dev/null; then
     ui_warn "updated" "with warnings · $(ui_counts_line)"
   elif [[ "$HOST_PROFILE" != linux-desktop ]]; then
     ui_ok "updated" "(no runtime verification gate for $HOST_PROFILE) · $(ui_counts_line)"

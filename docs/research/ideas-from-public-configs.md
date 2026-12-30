@@ -286,6 +286,34 @@ How it was read: three readers searched the Nix files and package lists of all 5
 | 11 | Annotate a screenshot | `satty` | 2 of 18 | Yes, both | Flameshot, chosen and not installed | Only if Flameshot fails on Niri | [ADR-0057](../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) |
 | 12 | Trusted HTTPS for local sites | `mkcert` | 2 of 18 dotfile setups | Does not matter | None | Only for a real need: it adds a root certificate, so it needs the full safety check | None yet |
 
+### Counted in full, 2026-12-30
+
+Six more readers listed all software of 52 setups: the 53 without yadm and bashdot, which are tools, and with dc0d32. A count is the number of setups whose files name the tool. It is an upper bound: comments count too, and short names are counted too often. Use it to rank, not to prove. [ADR-0098](../architecture/decisions/0098-tools-taken-from-other-public-setups.md) proposes what to take.
+
+| Job | Named in, of 52 | Here |
+| --- | --- | --- |
+| Video player | `mpv` 28, VLC 17 | None on Niri |
+| Image viewer | `feh` 9, `imv` 8, Loupe 6 | None on Niri |
+| USB disks | `udiskie` 15 | `udisks2`, by hand |
+| Screenshot capture | `slurp` 26, `grim` 25 | Niri's own |
+| Screenshot annotation | `swappy` 12, `satty` 7, Flameshot 3 | None on Niri; Flameshot elsewhere |
+| Screen recording | OBS Studio 18, `wf-recorder` 15 | None on Niri |
+| Clipboard history | `cliphist` 12 | Vicinae |
+| Bar and notifications | waybar 21, `dunst` 12, `mako` 10, Noctalia 9, `swaync` 8 | Dux trial |
+| Lock | `swaylock` 18, hyprlock 11 | `swaylock` |
+| Launcher | rofi 16, fuzzel 14, Vicinae 8 | Vicinae |
+| File manager | `yazi` 24, Thunar 10, Nautilus 8, Dolphin 8 | `yazi`; no window on Niri |
+| Monitor layout | `kanshi` 6, `wdisplays` 5 | Niri's local file |
+| Sound, Bluetooth, network windows | `pavucontrol` 19, blueman 13, `nm-applet` 12 | `pavucontrol` |
+| Terminal | kitty 33, Ghostty 21 | Ghostty |
+| Browser | Firefox 32, Brave 11 | Brave |
+| System monitor | `btop` 27, `bottom` 24 | `btop` |
+| Network diagnosis | `nmap` 14, `mtr` 12 | None |
+| Virtual machines | virt-manager 22 | None |
+| Per-folder environments | `direnv` 37 | Refused before; `mise` does it |
+| Notes | Obsidian 20 | Obsidian |
+| AI in the terminal | Claude Code 21, Codex 18 | Both |
+
 **Replacements: none.** No tool of theirs does a job better than the one here by enough to change it. Looked at and kept: `btop` (they use `htop` or `bottom`), `dust` (they use `ncdu`), `xh` (`httpie`), ripgrep (`ag`), Vicinae's clipboard history (`cliphist`), Soteria (other polkit agents), `swaylock` and `swayidle` (hypridle), power-profiles-daemon (TLP, auto-cpufreq: these fight it).
 
 **Not taken:** `nix-index` with a ready database (a second source of packages, and close to `comma`, which was refused), `moreutils` (its `parallel` collides with ours), `trash-cli`, `bandwhich`, `swayosd`, `gammastep`, `blueman` and `nm-applet` (need a tray; Dux and the terminal tools cover them), `zathura` (Brave opens PDFs), and on macOS Hammerspoon, yabai and Alfred (AeroSpace and Raycast cover them).

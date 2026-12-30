@@ -52,6 +52,22 @@ render_gitconfig() {
     [ "$(git -C "$BATS_TEST_TMPDIR/clone" config core.sshCommand)" = ssh ]
 }
 
+@test "Git opens nvim on the profiles without VS Code, and VS Code elsewhere" {
+    local profile editor
+    while read -r profile editor; do
+        [ "$profile" != none ] || profile=''
+        render_gitconfig "{\"name\":\"T\",\"email\":\"t@e.test\",\"signingKey\":\"\",\"hostProfile\":\"$profile\"}"
+        run git config --file "$RENDERED" --get core.editor
+        [ "$output" = "$editor" ] || { echo "case '$profile': $output"; return 1; }
+    done <<'CASES'
+wsl nvim
+linux-cli nvim
+linux-desktop code --wait
+macos code --wait
+none code --wait
+CASES
+}
+
 @test "example placeholders do not become Git identity" {
     render_gitconfig '{"name":"Your Full Name","email":"you@example.com","signingKey":"","useGitDelta":false}'
 

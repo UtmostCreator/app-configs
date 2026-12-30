@@ -24,13 +24,13 @@ documentation:
 ---
 
 # ADR-0008: Git editor per host profile
-Status: decided-unverified (not yet implemented; T-0047 task S3-4) · Date: 2026-11-15 · Sources: T-0047 ticket (Decision) and plan, `home/dot_gitconfig.tmpl`
+Status: decided-unverified (built on 2026-12-30; not seen on a WSL2 or `linux-cli` computer yet) · Date: 2026-11-15 · Sources: T-0047 ticket (Decision) and plan, `home/dot_gitconfig.tmpl`
 
 **Decision:** Git opens `nvim` on the wsl and linux-cli profiles, and `code --wait` on macOS and linux-desktop.
 
 **Why:** `git commit` must work on hosts without VS Code.
 
-**Still open:** Nothing is built: the template sets `code --wait` everywhere. The `linux-niri` host has no chosen editor.
+**Still open:** The template sets it since 2026-12-30, and a test covers each profile. Nobody has made a commit with it on WSL2 or `linux-cli` yet. The `linux-niri` host has no chosen editor; it keeps `code --wait`.
 
 ## Decision
 `core.editor` is `nvim` on the wsl and linux-cli profiles and `code --wait` on macOS and linux-desktop, set as a template value in `home/dot_gitconfig.tmpl`. `GIT_EDITOR` still overrides it.
@@ -43,7 +43,7 @@ Status: decided-unverified (not yet implemented; T-0047 task S3-4) · Date: 2026
 ## Strong alternatives
 | Option | Why it lost |
 |--------|-------------|
-| `code --wait` everywhere (today) | Breaks `git commit` on hosts without VS Code. |
+| `code --wait` everywhere (until 2026-12-30) | Breaks `git commit` on hosts without VS Code. |
 | A wrapper or fallback script | Unneeded: a template value suffices. |
 
 ## Discarded

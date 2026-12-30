@@ -57,7 +57,7 @@ reruns one artisan test on every PHP change (watchexec).
 | Alias | Does |
 | --- | --- |
 | `git s` | `status -sb` |
-| `git up [args]` | `git pull --rebase`, but refuses a dirty tree (staged, unstaged or untracked) and changes nothing; commit, use `git wtn`, or make a WIP commit first |
+| `git up [args]` | `git pull --ff-only`: stops when both sides have new commits. Also refuses a dirty tree (staged, unstaged or untracked) and changes nothing; commit, use `git wtn`, or make a WIP commit first |
 | `git sync [branch]` | update the default branch without leaving yours (pulls if you are on it) |
 | `git nb <name>` | new branch from a freshly fetched default branch |
 | `git rbd` | rebase the current branch onto the freshly fetched default branch |

@@ -65,7 +65,7 @@
 	fptags = fetch --prune --prune-tags
 	# git up refuses changes listed by git status, including untracked files.
 	# The alias omits --autostash. Git configuration and caller flags still apply.
-	up    = "!f() { if [ -n \"$(git status --porcelain --untracked-files=normal)\" ]; then echo 'git up: working tree not clean (staged, unstaged or untracked changes). Commit them, move them aside (git wtn for a new worktree, or a WIP commit), then retry. git stash is not used: it is shared by every worktree.' >&2; exit 1; fi; git pull --rebase \"$@\"; }; f"
+	up    = "!f() { if [ -n \"$(git status --porcelain --untracked-files=normal)\" ]; then echo 'git up: working tree not clean (staged, unstaged or untracked changes). Commit them, move them aside (git wtn for a new worktree, or a WIP commit), then retry. git stash is not used: it is shared by every worktree.' >&2; exit 1; fi; git pull --ff-only \"$@\"; }; f"
 	pf    = push --force-with-lease
 	# --- Undo kit (time turner + rollback saves) ---
 	unstage = restore --staged .
@@ -330,7 +330,12 @@
 {{- if $useGitDelta }}
 	pager = delta
 {{- end }}
+{{- if has (toString (get . "hostProfile")) (list "wsl" "linux-cli") }}
+	# No VS Code there (ADR-0008).
+	editor = nvim
+{{- else }}
 	editor = code --wait
+{{- end }}
 {{- if eq (toString (get . "hostProfile")) "wsl" }}
 	# WSL has no SSH key: the key is in the agent of Windows. A clone can set its own.
 	sshCommand = /mnt/c/Windows/System32/OpenSSH/ssh.exe
@@ -390,8 +395,10 @@
 [fetch]
 	prune = true
 
+# A pull never merges or rebases by itself (ADR-0009). When both sides have new
+# commits it stops; `git pull --rebase` or `git rbd` is then your choice.
 [pull]
-	rebase = true
+	ff = only
 
 # Remember conflict resolutions and replay them on the next identical conflict.
 # A replayed resolution can be wrong for the new context: review replayed files

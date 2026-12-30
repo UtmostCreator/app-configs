@@ -436,14 +436,31 @@ no_stash() {
     ! git rev-parse --verify -q refs/stash >/dev/null
 }
 
-@test "up on a clean tree pulls and rebases" {
+@test "up and a plain pull take new commits, and refuse when both sides have some" {
+    local command
     up_fixture
+    for command in "git up" "git pull"; do
+        remote_commit theirs.txt "$command" "their change by $command"
+        # shellcheck disable=SC2086  # two words
+        run $command
+        [ "$status" -eq 0 ] || { echo "$command: $output"; return 1; }
+        [ "$(cat theirs.txt)" = "$command" ] || return 1
+    done
     printf 'mine\n' >mine.txt; git add mine.txt; git commit -qm mine
-    remote_commit theirs.txt theirs "their change"
-    run git up
-    [ "$status" -eq 0 ]
-    [ -f theirs.txt ]
-    [ "$(git log -1 --format=%s)" = "mine" ]
+    remote_commit theirs.txt later "their later change"
+    head_before="$(git rev-parse HEAD)"
+    for command in "git up" "git pull"; do
+        # shellcheck disable=SC2086
+        run $command
+        [ "$status" -ne 0 ] || { echo "$command went on"; return 1; }
+        [[ "$output" == *"Not possible to fast-forward"* ]] || { echo "$command: $output"; return 1; }
+        [ "$(git rev-parse HEAD)" = "$head_before" ] || return 1
+        [ -z "$(git status --porcelain)" ] || return 1
+        [ ! -d "$(git rev-parse --git-path rebase-merge)" ] || return 1
+    done
+    # On purpose it still works.
+    git pull -q --rebase
+    [ "$(git log -1 --format=%s)" = mine ]
     no_stash
 }
 
@@ -489,30 +506,6 @@ no_stash() {
     [ "$status" -ne 0 ]
     [ -z "$output" ]
     [[ "$stderr" == *"working tree not clean"* ]]
-}
-
-@test "a conflicting up stops in the rebase and leaves the stash list empty" {
-    up_fixture
-    printf 'mine\n' >f.txt; git commit -qam "mine edits f"
-    remote_commit f.txt theirs "their edit of f"
-    run git up
-    [ "$status" -ne 0 ]
-    [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]
-    no_stash
-}
-
-@test "aborting an interrupted up rebase restores the tree and keeps the stash list unchanged" {
-    up_fixture
-    printf 'mine\n' >f.txt; git commit -qam "mine edits f"
-    head_before="$(git rev-parse HEAD)"
-    remote_commit f.txt theirs "their edit of f"
-    run git up
-    [ "$status" -ne 0 ]
-    run git rebase --abort
-    [ "$status" -eq 0 ]
-    [ -z "$(git status --porcelain)" ]
-    [ "$(git rev-parse HEAD)" = "$head_before" ]
-    no_stash
 }
 
 @test "autostash is off: rebase.autoStash=false, merge.autoStash unset, no --autostash in an alias" {

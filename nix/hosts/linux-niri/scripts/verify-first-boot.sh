@@ -458,13 +458,37 @@ else
   record FAIL true 'Checkout contains local changes'
 fi
 
+# systemd keeps a Ghostty tab that was stopped for memory (by systemd-oomd or
+# the kernel) as a failed scope until the logout or reset-failed. The tab is
+# gone and no service is affected. Any other result, or no answer, is a failure.
+stopped_tab() {
+  local result
+  [[ $1 == app-ghostty-surface-transient-*.scope ]] &&
+    result=$(timeout 5 systemctl --user show -p Result --value -- "$1" 2>/dev/null) &&
+    [[ $result == oom-kill ]]
+}
+
 failed_units() {
-  local label=$1 units
+  local label=$1 units unit tabs=0 rest=''
   shift
   if ! units=$(timeout 5 systemctl "$@" list-units --state=failed --no-legend --no-pager --plain 2>/dev/null); then
     record UNKNOWN true "Could not query failed $label units"
-  elif [[ -n $units ]]; then
+    return
+  fi
+  while read -r unit _; do
+    if [[ $label == user ]] && stopped_tab "$unit"; then
+      tabs=$((tabs + 1))
+    else
+      rest+=$unit
+    fi
+  done <<< "$units"
+  if ((tabs)); then
+    record WARN false "Terminal tabs stopped for memory: $tabs. They ended with everything in them. Look: systemctl --user --failed"
+  fi
+  if [[ -n $rest ]]; then
     record FAIL true "Failed $label units present"
+  elif ((tabs)); then
+    record PASS true "No other failed $label units"
   else
     record PASS true "No failed $label units"
   fi

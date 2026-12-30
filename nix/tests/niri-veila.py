@@ -62,6 +62,15 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
         assert pid.isdigit(), pid
         return int(pid)
 
+    def assert_outside_app_slice():
+        # app.slice is the capped workload group (T-0064): the locker must not
+        # be in it, or a runaway job could end the lock.
+        session = f"/user.slice/user-{uid}.slice/user@{uid}.service/session.slice/"
+        pid = supervisor()
+        for process in (pid, curtain(pid)):
+            path = machine.succeed(f"cut -d: -f3- /proc/{process}/cgroup").strip()
+            assert path.startswith(session), path
+
     with subtest("suspend waits for secure lock before running its body"):
         machine.succeed(suspend, f"test -f {marker}", locked)
         result = machine.succeed(lock)
@@ -89,6 +98,8 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
     with subtest("restarting the idle manager leaves its active lock in place"):
         machine.succeed(f"loginctl lock-session {session}")
         machine.wait_until_succeeds(locked, timeout=wait)
+        # Asked for through logind, so swayidle started it.
+        assert_outside_app_slice()
         machine.succeed(lock)
         pid = supervisor()
         child = curtain(pid)
@@ -154,6 +165,7 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
         machine.send_key("meta_l-alt-l")
         wait_status("active_lock=true")
         machine.succeed(lock, locked)
+        assert_outside_app_slice()
         # A new supervisor applies the maximum backoff for the abandoned lock.
         machine.sleep(13)
         unlock()

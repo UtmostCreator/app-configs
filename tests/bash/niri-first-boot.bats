@@ -64,6 +64,7 @@ case "${0##*/} $*" in
     "git -C $HOME/Projects/app-configs merge-base --is-ancestor 000f889360c327bb65615cee3948f250141ba8b2 HEAD") exit "${STUB_REWRITTEN_ANCESTRY:-1}" ;;
     'systemctl is-system-running') echo "${STUB_STATE:-running}" ;;
     'systemctl list-units '*) echo "${STUB_SYSTEM_FAILURES:-}" ;;
+    'systemctl --user show -p Result --value -- '*) echo "${STUB_UNIT_RESULT-oom-kill}"; exit "${STUB_SHOW_RC:-0}" ;;
     'systemctl --user list-units '*) echo "${STUB_USER_FAILURES:-}"; exit "${STUB_USER_RC:-0}" ;;
     'nmcli -t -f TYPE,STATE device status') echo "${STUB_DEVICES:-loopback:connected (externally)}" ;;
     'ip -4 route show default'|'ip -6 route show default') echo "${STUB_ROUTE:-}" ;;
@@ -218,6 +219,38 @@ verify() {
     verify
     [ "$status" -eq 1 ]
     [[ $output == *'UNKNOWN  Could not query failed user units'* ]]
+}
+
+# Seen on 2026-12-30: systemd-oomd stopped one tab, and readiness failed for the rest of the login.
+@test 'a terminal tab that was stopped for memory is a warning; any other or unreadable result still fails' {
+    local tab=app-ghostty-surface-transient-1234.scope
+    export STUB_USER_FAILURES="$tab loaded failed failed $tab"
+    verify
+    [ "$status" -eq 0 ]
+    [[ $output == *'WARN  Terminal tabs stopped for memory: 1'* && $output == *'PASS  No other failed user units'* ]]
+
+    local result
+    for result in exit-code timeout ''; do
+        STUB_UNIT_RESULT=$result verify
+        [ "$status" -eq 1 ] || { echo "result: $result"; return 1; }
+        [[ $output == *'FAIL  Failed user units present'* ]] || return 1
+    done
+    STUB_SHOW_RC=1 verify
+    [ "$status" -eq 1 ]
+}
+
+@test 'a service or a system unit that was stopped for memory still fails' {
+    local tab='app-ghostty-surface-transient-1234.scope loaded failed failed tab' units
+    # A service, alone or next to a stopped tab.
+    for units in 'sample.service loaded failed failed Sample' \
+        "$tab"$'\nsample.service loaded failed failed Sample'; do
+        STUB_USER_FAILURES=$units verify
+        [ "$status" -eq 1 ] || { echo "units: $units"; return 1; }
+        [[ $output == *'FAIL  Failed user units present'* ]] || return 1
+    done
+    # A tab belongs to the user; the same name among the system units is a failure.
+    STUB_SYSTEM_FAILURES=$tab verify
+    [ "$status" -eq 1 ]
 }
 
 @test 'verified NVIDIA specialisation probes the live driver and active compositor' {

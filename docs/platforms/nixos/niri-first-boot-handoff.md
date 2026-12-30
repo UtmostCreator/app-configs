@@ -74,7 +74,7 @@ It runs `ops/niri/setup.sh`, in this order:
 3. **mise trust, Git hooks, QMD, VS Code extensions.** mise is told to trust this checkout, so that `mise run` works here; it installs no tool. The hooks come before QMD because they need no network. A failed extension is a warning. A failed trust, hook or QMD step stops the run; run the command again to continue.
 4. **GitHub, if you are not logged in.** It asks first. A yes opens the browser, and `gh` offers to create an SSH key and adds the public one to your account. An existing key is never replaced. Later: `bash ops/unix/github-login.sh`.
 5. **Tailscale, if it is not connected.** It asks first. A yes needs your sudo password and a login in the browser.
-6. **Readiness.** `sys-readiness` checks the system: disk, boot, services and the session. It does not check steps 1 to 5 ([T-0106](../../work/active/T-0106-niri-user-setup-automation/ticket.md)); the warnings above it name a step that is still open.
+6. **Readiness.** `sys-readiness` checks the system: disk, boot, services and the session. After the result it names what is done and what is still open among the dotfiles, Git hooks and QMD (required) and the VS Code extensions and GitHub login (optional). These lines do not change the exit status. It does not check your identity file, mise trust or Tailscale.
 
 The last line says `Done`. A second run is safe. The system itself is not changed by this command: update it with `sys-update --apply`.
 

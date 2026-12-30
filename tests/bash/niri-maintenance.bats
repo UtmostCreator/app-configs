@@ -520,6 +520,67 @@ maintain() {
     [[ "$output" == *"sys-update"*"--dry-run"* ]]
 }
 
+# The user setup as niri-setup leaves it: every probe answers "done".
+user_setup_fixture() {
+    dispatch_fixture
+    local repo="$fixture/home/Projects/app-configs" tool
+    mkdir -p "$fixture/booted-system/sw/bin"
+    printf '#!/usr/bin/env bash\necho revision\n' > "$fixture/booted-system/sw/bin/nixos-version"
+    printf '#!/usr/bin/env bash\necho "RESULT  system"\nexit "${VERIFY_RC:-0}"\n' > "$fixture/bin/app-configs-verify-first-boot"
+    printf '#!/usr/bin/env bash\nexit "${HOOKS_RC:-0}"\n' > "$repo/ops/install-git-hooks.sh"
+    printf '#!/usr/bin/env bash\necho private-probe-output\nexit "${QMD_RC:-0}"\n' > "$repo/ops/install-qmd.sh"
+    cp "$project/ops/vscode-extensions.sh" "$repo/ops/"
+    mkdir "$repo/ops/lib"
+    cp "$project"/ops/lib/{chezmoi-source,yours}.sh "$repo/ops/lib/"
+    printf '#!/usr/bin/env bash\ncase "$*" in *verify) exit "${VERIFY_DOTFILES_RC:-0}" ;; *status*) echo " M private-file"; exit "${STATUS_RC:-0}" ;; *) exit 1 ;; esac\n' > "$fixture/bin/chezmoi"
+    printf '#!/usr/bin/env bash\necho private-probe-output\ncase "$2" in status) exit "${GH_RC:-0}" ;; token) exit "${GH_TOKEN_RC:-1}" ;; *) exit 2 ;; esac\n' > "$fixture/bin/gh"
+    printf '#!/usr/bin/env bash\necho "${EXTENSIONS-}"\nexit "${CODE_RC:-0}"\n' > "$fixture/bin/code"
+    chmod +x "$fixture"/bin/* "$fixture/booted-system/sw/bin/nixos-version"
+    EXTENSIONS="$(sed -n '/^extensions=(/,/^)/p' "$project/ops/vscode-extensions.sh" | sed '1d;$d;s/^ *//')"
+    export EXTENSIONS HOST_PROFILE=linux-cli NIRI_SOCKET=/fixture
+}
+
+@test "sys-readiness: the user setup is reported as done, open or not checked, required apart from optional" {
+    user_setup_fixture
+    maintain readiness
+    [ "$status" -eq 0 ]
+    [ "$output" = $'RESULT  system\nPASS  User setup, done: dotfiles, Git hooks, QMD, VS Code extensions, GitHub login' ]
+
+    QMD_RC=1 HOOKS_RC=1 VERIFY_DOTFILES_RC=1 maintain readiness
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  User setup, required and still open: dotfiles, Git hooks, QMD. Run: niri-setup"* ]]
+    [[ "$output" == *"done: VS Code extensions, GitHub login"* && "$output" != *optional* ]]
+
+    GH_RC=1 EXTENSIONS='' maintain readiness
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"PASS  User setup, done: dotfiles, Git hooks, QMD"* ]]
+    [[ "$output" == *"INFO  User setup, optional and still open: VS Code extensions, GitHub login. Run: niri-setup"* ]]
+    [[ "$output" != *private* ]]
+}
+
+@test "sys-readiness: a user setup step that could not be checked is never reported as done or open" {
+    user_setup_fixture
+    # chezmoi fails, a check is missing, code fails, and gh has a login but no network.
+    rm "$fixture/home/Projects/app-configs/ops/install-qmd.sh"
+    VERIFY_DOTFILES_RC=1 STATUS_RC=1 CODE_RC=1 GH_RC=1 GH_TOKEN_RC=0 maintain readiness
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"UNKNOWN  User setup, not checked: dotfiles, QMD, VS Code extensions, GitHub login"* ]]
+    [[ "$output" == *"done: Git hooks"$'\n'* && "$output" != *"still open"* && "$output" != *private* ]]
+
+    unset NIRI_SOCKET
+    rm -r "$fixture/home/Projects/app-configs/ops"
+    maintain readiness
+    [[ "$output" == *"UNKNOWN  User setup, not checked: dotfiles, Git hooks, QMD, VS Code extensions"* ]]
+    [[ "$output" == *"INFO  The desktop was not checked: run sys-readiness inside Niri"* ]]
+}
+
+@test "sys-readiness: a failed system check keeps its exit status, whatever the user setup says" {
+    user_setup_fixture
+    VERIFY_RC=1 maintain readiness
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"PASS  User setup, done: "* ]]
+}
+
 @test "sys-update: another maintenance command holds the lock -> refused, nothing runs" {
     dispatch_fixture
     rm "$fixture/bin/flock"

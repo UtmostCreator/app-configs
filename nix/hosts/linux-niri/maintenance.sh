@@ -6,7 +6,8 @@ set -euo pipefail
 usage() {
   cat <<'HELP'
 sys-install [--dry-run]           Build the Niri system for this storage profile
-sys-readiness [SYSTEM REVISION]   Verify the booted profile or install receipt
+sys-readiness                     Verify the booted system and show open user setup steps
+sys-readiness SYSTEM REVISION     Verify the install receipt
 sys-update                        Show current system generation and checkout
 sys-update --upgrade              Fetch newer pinned versions, build them, commit flake.lock
 sys-update --apply                Stage the clean checkout for the next boot
@@ -257,6 +258,67 @@ generation_number() {
   printf '%s\n' "${BASH_REMATCH[1]}"
 }
 
+# What niri-setup leaves open, asked again on each run. Read-only: every probe
+# is the check of the step itself, and its output is never shown, because it can
+# hold names of accounts and files. The exit status stays that of the system.
+user_setup() {
+  local repo=$1 name need state list
+  local -a done_steps=() required=() optional=() unknown=()
+  probe() { timeout 20 "$@" </dev/null >/dev/null 2>&1; }
+  # Each answers 0 = done, 1 = open, anything else = could not be checked.
+  dotfiles_state() (
+    # shellcheck source=/dev/null
+    source "$repo/ops/lib/chezmoi-source.sh" 2>/dev/null || exit 2
+    chezmoi_source_set "$repo"
+    probe chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} verify && exit 0
+    # verify fails for a difference and for an error; only status tells them apart.
+    probe chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} status --no-tty && exit 1
+    exit 2
+  )
+  extensions_state() {
+    local out
+    out=$(timeout 20 bash "$repo/ops/vscode-extensions.sh" --dry-run </dev/null 2>/dev/null) || return 2
+    # The dry run also ends with 0 when there is no VS Code to ask.
+    case $out in
+      *' already installed'*) return 0 ;;
+      *'would install '*) return 1 ;;
+      *) return 2 ;;
+    esac
+  }
+  github_state() {
+    probe gh auth status --hostname github.com && return 0
+    command -v gh >/dev/null || return 2
+    # Without network the status fails too, although a login is stored.
+    if probe gh auth token --hostname github.com; then return 2; else return 1; fi
+  }
+  while IFS='|' read -r need name list; do
+    state=0
+    # shellcheck disable=SC2086 # a function, or bash with one script and a flag
+    case $list in
+      ops/*) if [[ -f $repo/${list%% *} ]]; then probe bash "$repo/"$list || state=$?; else state=2; fi ;;
+      *) "$list" || state=$? ;;
+    esac
+    case $state:$need in
+      0:*) done_steps+=("$name") ;;
+      1:required) required+=("$name") ;;
+      1:*) optional+=("$name") ;;
+      *) unknown+=("$name") ;;
+    esac
+  done <<'STEPS'
+required|dotfiles|dotfiles_state
+required|Git hooks|ops/install-git-hooks.sh --check
+required|QMD|ops/install-qmd.sh --check
+optional|VS Code extensions|extensions_state
+optional|GitHub login|github_state
+STEPS
+  joined() { local all; printf -v all '%s, ' "$@"; printf '%s' "${all%, }"; }
+  (( ! ${#done_steps[@]} )) || printf 'PASS  User setup, done: %s\n' "$(joined "${done_steps[@]}")"
+  (( ! ${#required[@]} )) || printf 'WARN  User setup, required and still open: %s. Run: niri-setup\n' "$(joined "${required[@]}")"
+  (( ! ${#optional[@]} )) || printf 'INFO  User setup, optional and still open: %s. Run: niri-setup\n' "$(joined "${optional[@]}")"
+  (( ! ${#unknown[@]} )) || printf 'UNKNOWN  User setup, not checked: %s\n' "$(joined "${unknown[@]}")"
+  [[ -n ${NIRI_SOCKET:-} ]] || echo 'INFO  The desktop was not checked: run sys-readiness inside Niri'
+}
+
 main() {
   local cmd=$1 repo="$HOME/Projects/app-configs" profile=/nix/var/nix/profiles/system
   local generation base running variant target id revision parent lock_fd running_output target_output run_log
@@ -288,7 +350,10 @@ main() {
     cleanup:0:|cleanup:1:--apply) exec bash "$repo/ops/cleanup.sh" "$@" ;;
     readiness:0:)
       revision=$(/run/booted-system/sw/bin/nixos-version --configuration-revision)
-      exec app-configs-verify-first-boot --current-profile "$revision" ;;
+      local status=0
+      app-configs-verify-first-boot --current-profile "$revision" || status=$?
+      user_setup "$repo"
+      return "$status" ;;
     readiness:2:*) exec app-configs-verify-first-boot "$@" ;;
     update:0:|update:1:--apply|update:1:--upgrade|update:2:rollback) ;;
     *) usage >&2; return 2 ;;

@@ -107,6 +107,18 @@ if [ -n "$focused_id" ]; then
   mru_write "$focused_id"
 fi
 
+# TODO(niri-trial): pending test and removal, see T-0032.
+# With a list in focus order (niri), a second window of the focused app is the
+# one to go to: treat it as an app that is not focused. The focused window is
+# left out by id, because niri notes the time of a new focus late.
+if [ -n "$focused_id" ] && wb_supports recency_order; then
+  other_id="$(printf '%s\n' "$ids" | grep -vxF "$focused_id" | head -n 1)"
+  if [ -n "$other_id" ]; then
+    any_id="$other_id"
+    focused_id=""
+  fi
+fi
+
 if [ -n "$focused_id" ]; then
   # App is in the foreground -> send it to the background. The MRU is
   # already recorded above, so re-pressing later returns to THIS window.

@@ -334,6 +334,33 @@ EOF
 niri|msg|action|focus-window-previous' ]
 }
 
+# Owner decision, 2026-12-30 (T-0105, answer 20): with a second window of the
+# app, the key switches between the two used last instead of leaving the app.
+@test "toggle helper on niri: a focused app with other windows -> its window used last, not another app" {
+    windows \
+        "$(window 1 '"code"' '"old"' false '100 5')" \
+        "$(window 2 '"brave-browser"' '"web"' false '250 0')" \
+        "$(window 3 '"code"' '"here"' true '300 0')" \
+        "$(window 4 '"Code"' '"before"' false '200 7')"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" code
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|focus-window|--id|4' ]
+    [[ "$(niri_calls)" != *focus-window-previous* ]]
+
+    # niri writes the focus time late, so after a quick tap the focused window
+    # is not first in the list yet. The next tap still goes back.
+    windows \
+        "$(window 3 '"code"' '"before"' false '300 0')" \
+        "$(window 4 '"code"' '"here"' true '200 7')"
+    run bash "$SCRIPTS/vicinae-toggle-app.sh" code
+    [ "$status" -eq 0 ]
+    [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|focus-window|--id|3' ]
+
+    NIRI_ACTION_FAIL=1 run bash "$SCRIPTS/vicinae-toggle-app.sh" code
+    [ "$status" -eq 1 ]
+    [[ "$output" = *"could not activate window 3"* ]]
+}
+
 @test "toggle helper on niri: a failed return to the previous window still exits 0" {
     windows "$(window 3 '"code"' '"proj"' true '200 7')"
     NIRI_ACTION_FAIL=1 run bash "$SCRIPTS/vicinae-toggle-app.sh" code

@@ -53,11 +53,11 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Open and save files from desktop apps | GNOME desktop portal | GTK desktop portal | Open and Save dialogs | Open and Save dialogs |
 | Choose a screen or window to share | GNOME ScreenCast portal | GNOME ScreenCast portal | Screen Recording permissions and app screen picker | Windows screen picker |
 | Approve privileged actions | GNOME authentication dialog | Soteria | macOS authorization dialog | User Account Control |
-| Choose default apps for files and links | GNOME Settings → Default Apps | — | Finder Get Info, System Settings | Settings → Default apps |
+| Choose default apps for files and links | Declared in Nix ([default applications](default-apps.md)), GNOME Settings → Default Apps | Declared in Nix ([default applications](default-apps.md)) | Finder Get Info, System Settings | Settings → Default apps |
 | Inspect running processes and their CPU, memory and disk use | GNOME System Monitor | btop (terminal UI) | Activity Monitor | Task Manager, Resource Monitor |
 | Check memory pressure and spot swapping | GNOME System Monitor, btop (terminal UI) | btop (terminal UI) | Activity Monitor → Memory | Task Manager → Memory, Resource Monitor |
 | See live desktop resource and network meters | GNOME System Monitor | — | Stats | TrafficMonitor Lite (personal) |
-| Inspect GPU usage | — | — | Activity Monitor → GPU History, Stats | Task Manager → Performance |
+| Inspect GPU usage | — | `nvidia-smi` (terminal, NVIDIA variant) | Activity Monitor → GPU History, Stats | Task Manager → Performance |
 | Read temperatures and fan speeds | — | — | Stats | HWiNFO (manual) |
 | View battery charge and recent energy use | GNOME Settings → Power | UPower (backend), Dux battery widget (trial) | System Settings → Battery, Stats | Settings → Power & battery |
 | Inspect battery capacity and health | — | — | System Information → Power, coconutBattery (optional) | — |
@@ -66,9 +66,9 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Inspect drive health and storage devices | GNOME Disks | smartd (staged) | Disk Utility | Settings → Disks & volumes (supported drives) |
 | Read system logs and individual error events | — | — | Console | Event Viewer |
 | Review crashes and update failures over time | — | — | Console → Reports | Reliability Monitor |
-| Identify apps that launch at sign-in | — | — | System Settings → Login Items & Extensions | Settings → Startup, Task Manager → Startup apps |
+| Identify apps that launch at sign-in | — | `spawn-at-startup` in the Niri configuration, `systemctl --user` | System Settings → Login Items & Extensions | Settings → Startup, Task Manager → Startup apps |
 | Inspect or control background system services | — | — | — | Services |
-| View and apply native OS and firmware updates | — | — | System Settings → Software Update | Windows Update |
+| View and apply native OS and firmware updates | `sys-update`, `fwupdmgr` | `sys-update --upgrade` and `--apply`, `fwupdmgr` (staged) | System Settings → Software Update | Windows Update |
 | See security and firewall status | — | — | System Settings → Privacy & Security and Network | Windows Security |
 | Browse files, folders and removable drives | GNOME Files (Nautilus) | Double Commander (staged) | Finder | File Explorer |
 | Compare folders and manage files in two panes | Double Commander (dual-pane group) | Double Commander (staged) | Nimble Commander (dual-pane group) | Double Commander |
@@ -103,6 +103,67 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Test HTTP APIs visually | Bruno (work) | — | Bruno (work) | Bruno (work) |
 | Browse databases and run SQL queries | — | — | Sequel Ace | HeidiSQL |
 | Develop and test Android apps | Android Studio (personal) | Android Studio (staged) | — | — |
+| Run containers | Docker engine | Docker engine with a memory limit (staged) | Colima with the Docker CLI | Docker inside WSL2 (optional, not tried) |
+| Use an AI assistant in the terminal | Claude Code, Codex, opencode (personal), GitHub Copilot CLI (work) | Claude Code, Codex | Claude Code, Codex, opencode (personal), GitHub Copilot CLI (work) | The same, inside WSL2 |
+| Read the terminal and editor font | JetBrains Mono Nerd Font | JetBrains Mono Nerd Font (staged) | JetBrains Mono and Meslo LG Nerd Fonts | JetBrains Mono Nerd Font |
+| Use a Unix shell | fish, zsh, bash | fish, zsh, bash | fish, zsh, bash | fish through MSYS2 with PowerShell 7 and Starship (personal), or WSL2 |
+| Read secrets from a password manager in scripts | 1Password CLI | — | 1Password CLI | — |
+
+## Gaps by system
+
+Read from the repository on 2026-12-30: the Nix files of each system, the Homebrew list for macOS and the two `winget` files for Windows. A gap is a task for which the repository installs or configures nothing on that system. "(staged)" in the tables above means declared in the repository and not yet seen working.
+
+### NixOS with Niri
+
+| Gap | Why | What closes it |
+| --- | --- | --- |
+| Graphical file manager, disk usage view, duplicate finder, archive window | Double Commander, QDirStat and Czkawka are only in the list of apps to build for tests, not installed | The owner's answer in [T-0082](../work/active/T-0082-niri-laptop-missing-tools/ticket.md) |
+| Firefox, Flameshot, OBS Studio, LocalSend, Vesktop | The same: built for tests, not installed | The same answer |
+| Key remapping (`keyd`) | The module exists and is not switched on for Niri | The same answer |
+| Image viewer, image editor, video player, simple text editor | No program is declared; files open in Brave or VS Code | Name the need first |
+| Settings windows for printers, Bluetooth, Wi-Fi, displays and accessibility | Niri has none. The services run; you use the Dux trial, `nmtui`, `bluetoothctl`, the CUPS web page and the Niri configuration | The choice of desktop shell, which is outside the present sprint |
+| Notifications, tray, wallpaper, battery widget | Come only from the Dux trial | The same choice |
+| Battery warning, and a clean power-off at critical battery | Nothing warns; the critical action is one that this system has switched off | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
+| Temperatures, fan speeds, battery health, live meters | No program is declared; `btop` shows processes and memory | Name the need first |
+| Logs and crash history in a window | Terminal only: `journalctl`, `sys-update-log` | No need shown |
+| Disks: format, mount, encryption in a window | Terminal only: `udisksctl`, `lsblk`. External disks are not mounted by themselves | Try ejecting and mounting (T-0082, row 8) |
+| Firewall status in a window | Terminal only | No need shown |
+| HTTP API client, database browser, 1Password CLI | Not declared on Niri | The owner's answer |
+| NVIDIA card stays awake | Niri keeps it open | Measure the battery time first |
+
+### NixOS with GNOME
+
+It will be replaced by Niri, so nothing is added. Its gaps in the table are tasks that GNOME's own apps cover without the repository, or `—` cells for which nothing is declared: GPU usage, temperatures, logs, startup apps and an image editor.
+
+### macOS
+
+| Gap | Why |
+| --- | --- |
+| Nothing here was run on a real Mac | The configuration is only evaluated and built; see [T-0046](../work/active/T-0046-macos-first-run-readiness/ticket.md) |
+| Launcher, clipboard and window shortcuts | Raycast keeps its settings in its own store, so the repository cannot apply them; they are set by hand |
+| Rectangle | The Karabiner profile calls it, and the repository does not install it |
+| Password vault, Telegram, Discord, Tailscale, Syncthing, Android Studio, duplicate finder | Not declared for macOS |
+| Flameshot | Removed on purpose; the system screenshot tool is used |
+
+### Windows 11
+
+| Gap | Why |
+| --- | --- |
+| Everything is installed by hand | You run one `winget import` file yourself ([ADR-0019](../architecture/decisions/0019-platform-scope-linux-macos-wsl2-first.md)); the repository does not change Windows beyond the small WSL preparation |
+| Raycast, PowerToys and every shortcut in the table | Proposed, not installed and not set up |
+| Vesktop, Syncthing Tray | Proposed only |
+| Work profile | Installs the shared tools and Bruno; KeePassXC and Flameshot only if IT allows them |
+
+### WSL2 and other Linux
+
+| System | What it gets | Gap |
+| --- | --- | --- |
+| WSL2 | The shell, the terminal tools, the developer tools and the editor settings. The desktop is Windows 11 | No desktop app is installed inside WSL2, on purpose. Docker there is optional and was not tried |
+| Other Linux | The same tools through Home Manager and chezmoi. With the host `linux-desktop` also the GNOME app set | Not tried outside NixOS. No system settings: services, drivers and the desktop stay with that distribution |
+
+### What this page does not cover
+
+Command-line tools without a window are in the [app catalogue](app-catalog.md) and in [systems and profiles](profiles.md). The settings inside each app (editor, terminal, shell) are in their own files under `home/`.
 
 ## Everyday shortcuts by system
 

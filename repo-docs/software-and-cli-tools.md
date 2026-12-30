@@ -79,9 +79,12 @@ mise run tools:optional:install
 
 ### AI Workflow Critical Additions
 
-- **[Claude Code](https://docs.claude.com/en/docs/claude-code)** - installed by its
+- **[Claude Code](https://docs.claude.com/en/docs/claude-code)** - on WSL and on the
+  Niri laptop it comes from Nix, so keep the Nix copy there
+  ([WSL steps](../docs/platforms/wsl/windows-and-wsl.md#where-to-run-claude-code)).
+  On every other computer it is installed by its
   own native installer into `~/.local/share/claude`, symlinked as
-  `~/.local/bin/claude`, and updated in place with `claude update`. It is
+  `~/.local/bin/claude`, and updated in place with `claude update`. There it is
   deliberately **not** in `nix/modules/home/dev.nix`: nixpkgs lags the release
   channel, and a second copy on `PATH` makes `claude update` report
   "Multiple installations found". Keep exactly one copy — if `npm -g ls` or
@@ -244,7 +247,7 @@ whole set on either OS.
 | Bruno | **Nix** | Homebrew cask | `gui.nix` / `darwin/homebrew.nix` |
 | Sequel Ace, BBEdit, BetterDisplay, AeroSpace, Karabiner, Ice, AltTab, Stats, NoTunes, LinearMouse | **macOS-only** (no Linux equivalent shipped) | Homebrew cask | `nix/modules/darwin/homebrew.nix` |
 | repomix, files-to-prompt, code2prompt | npm / uv / cargo (per-project, optional) | same | not in Nix; see "AI context packers" below |
-| Claude Code (`claude`) | **native installer** (`~/.local/bin/claude`, `claude update`) | same | not in Nix by design; see "AI Workflow Critical Additions" |
+| Claude Code (`claude`) | **native installer** (`~/.local/bin/claude`, `claude update`) | same | From Nix on WSL and Niri, not in Nix elsewhere; see "AI Workflow Critical Additions" |
 | glow, tldr (`tlrc`) | **Nix** | **Nix** | `cli.nix` |
 | dive, fx, gum | `mise run tools:optional:install` (aqua) | same | `mise.toml` optional task |
 | direnv | **DROPPED** (mise per-project env replaces it) | DROPPED | — |

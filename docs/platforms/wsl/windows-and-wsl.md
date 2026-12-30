@@ -33,6 +33,30 @@ The WSL distro = NixOS-WSL, the same path as the NixOS desktop (sys-setup + stan
 - Avoid: editing WSL files from Windows via `\wsl$` or `\wsl.localhost`. Also avoid `/mnt/c` repos from WSL.
 - `~/.claude` config and login are separate on each side.
 
+In WSL, Claude Code and Codex come from Nix and update with `sys-update`. Not tried on a WSL computer yet.
+
+**If you installed them yourself before,** that copy runs first. After the next `sys-update`, look:
+
+```bash
+type -a claude codex
+```
+
+Remove your own copy of a tool only when its name also shows a line with `.nix-profile`. Your settings and logins in `~/.claude` and `~/.codex` stay.
+
+Claude Code:
+
+```bash
+rm ~/.local/bin/claude
+```
+
+**Do you use Codex remote control on this computer? Then keep your Codex copy:** the service works only with that one. Otherwise:
+
+```bash
+rm ~/.local/bin/codex
+```
+
+Success: in a new terminal, `claude --version` and `codex --version` still answer. The old Claude versions in `~/.local/share/claude` stay on the disk and are not used any more.
+
 ## Docker
 
 - One engine: NixOS `virtualisation.docker` (unverified on WSL).

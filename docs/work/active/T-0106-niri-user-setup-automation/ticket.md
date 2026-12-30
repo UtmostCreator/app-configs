@@ -100,7 +100,7 @@ Its manual names only `config.ghostty`. **When a Ghostty update stops reading `c
 | 1 | Build step 1 now, during the freeze? | After the 14 days of [T-0097](../T-0097-real-computer-acceptance/ticket.md#finish-line), or at once if a setup step is really missed | The corrected page no longer promises the check, and no harm happened |
 | 2 | Keep the two-step start: installation, then `niri-setup`? | Yes | See the first row of "Not now" |
 
-### 4. One rehearsal for the first login (the owner said yes on 2026-12-30; not built)
+### 4. One rehearsal for the first login (the owner said yes on 2026-12-30; built, and the guest test passes)
 
 The profile for the three tools, the repeated first-login run and the seeder all change what a first login guarantees. They are proved together, in the existing guest test of the offline installation (`nix/tests/niri-install.nix`), before any of the three is changed on a laptop.
 

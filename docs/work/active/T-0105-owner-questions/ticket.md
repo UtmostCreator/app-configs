@@ -56,7 +56,7 @@ The owner sent these as one text. An answer allows its work, under the condition
 | 31 | A short core list of VS Code extensions, a list per platform, and recommendations per project | | To do |
 | 32 | The three seeded shell files go | After a fresh installation worked without them, offline login included | Guest test first |
 | 33 | Home Manager owns `swaylock/config` on Niri | Only this exact path, only on Niri | **Done 2026-12-30** |
-| 34 | Claude Code and Codex come from Nix on WSL, as on Niri | The pinned update brings new versions; no second installer beside it | To do; changes [ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md) |
+| 34 | Claude Code and Codex come from Nix on WSL, as on Niri | The pinned update brings new versions; no second installer beside it | Built, not seen on WSL; [ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md) |
 
 There was no question 22; the number was skipped.
 

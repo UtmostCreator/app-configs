@@ -75,6 +75,7 @@ in
       lockAtStartup = false;
       fadeToLockEnabled = false;
       syncModeWithPortal = false;
+      clockFormat = "24h"; # Every time that Dux shows.
       batteryNotifyLow = true; # At 20%. The warning at 10% is on by default.
       dockConfigs = [
         {
@@ -106,14 +107,24 @@ in
             }
           ];
           centerWidgets = [ ];
+          # From what you rarely look at to what you look at often.
           rightWidgets = [
             "systemTray"
-            "notificationButton"
-            "controlCenterButton"
-            "memUsage"
             "cpuUsage"
             "cpuTemp"
+            "memUsage"
             "network_speed_monitor"
+            # Without an icon of its own this button is a gear. The icon for
+            # screen sharing stays on: it takes the place of the gear.
+            {
+              id = "controlCenterButton";
+              enabled = true;
+              showNetworkIcon = false;
+              showVpnIcon = false;
+              showBluetoothIcon = false;
+              showAudioIcon = false;
+            }
+            "notificationButton"
             "battery"
             "clock"
           ];

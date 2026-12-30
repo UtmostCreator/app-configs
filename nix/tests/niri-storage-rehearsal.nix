@@ -168,5 +168,29 @@ pkgs.testers.runNixOSTest {
         cryptsetup="${pkgs.cryptsetup}/bin/cryptsetup",
         install_script="${../hosts/linux-niri/scripts/install.sh}",
     )
+  ''
+  + lib.optionalString (!benchmark) ''
+
+    with subtest("a destroyed LUKS header is restored from its saved copy (T-0080)"):
+        luks = "/dev/disk/by-partlabel/${lib.removeSuffix "root" mapper}luks"
+        header = "/root/luks-header.img"
+        unlock = f"echo -n {PASSPHRASE} | cryptsetup open --test-passphrase --key-file - {luks}"
+        target.shutdown()
+        installer.start()
+        installer.wait_for_unit("multi-user.target")
+        installer.succeed(unlock)
+        installer.succeed(f"cryptsetup luksHeaderBackup {luks} --header-backup-file {header}")
+        # The saved file is as long as the header area, so no data is overwritten.
+        installer.succeed(f"dd if=/dev/zero of={luks} bs=$(stat -c %s {header}) count=1 conv=fsync")
+        installer.fail(f"cryptsetup isLuks {luks}")
+        installer.fail(unlock)
+        installer.succeed(f"cryptsetup --batch-mode luksHeaderRestore {luks} --header-backup-file {header}")
+        installer.succeed(unlock)
+        installer.shutdown()
+        target.start()
+        target.wait_for_text("[Pp]assphrase", timeout=120)
+        target.send_chars(PASSPHRASE + "\n")
+        target.wait_for_unit("multi-user.target")
+        target.succeed("test $(readlink -f /run/booted-system) = ${system}")
   '';
 }

@@ -29,7 +29,8 @@ pkgs.testers.runNixOSTest {
       { nodes, ... }:
       {
         imports = [ base ];
-        system.extraDependencies = [ nodes.bad.system.build.toplevel ];
+        # In the store, but not held by this system: the last subtest removes it.
+        virtualisation.additionalPaths = [ nodes.bad.system.build.toplevel ];
       };
     bad = {
       imports = [ base ];
@@ -99,5 +100,25 @@ pkgs.testers.runNixOSTest {
           assert running() == bad
           machine.reboot()
           assert running() == good
+
+      # No command of this repository removes system versions, so plain Nix does it.
+      # tests/bash/generation-retention.bats checks which versions must stay.
+      with subtest("an old version that was kept still starts after pruning (T-0079)"):
+          profile = "/nix/var/nix/profiles/system"
+          # Run another version: a running system is safe from garbage collection.
+          machine.succeed(f"{boot} set-oneshot {entry(bad)}")
+          machine.reboot()
+          assert running() == bad
+          machine.succeed(f"nix-env -p {profile} --set {bad}")
+          machine.succeed(f"nix-env -p {profile} --delete-generations 2 && nix-collect-garbage")
+          machine.succeed(f"{profile}/bin/switch-to-configuration boot")
+          kept = machine.succeed(f"cd {profile}-1-link/.. && ls -d system-*-link").split()
+          assert kept == ["system-1-link", "system-3-link"], kept
+          machine.fail("test -e ${nodes.bad.system.build.toplevel}")
+          assert entry("${nodes.bad.system.build.toplevel}") == ""
+          machine.succeed(f"{boot} set-oneshot {entry(good)}")
+          machine.reboot()
+          assert running() == good
+          machine.wait_for_unit("greetd.service")
     '';
 }

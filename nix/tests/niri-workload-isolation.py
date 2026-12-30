@@ -362,6 +362,17 @@ def run_workload_isolation(machine, user, password):
         finally:
             machine.succeed(user_systemctl + "unset-environment HEAVY_MANAGER_SENTINEL'")
 
+    with subtest("eight heavy jobs started together all run, one after the other"):
+        machine.succeed(
+            f"su - {user} -c 'export XDG_RUNTIME_DIR=/run/user/{uid}; "
+            "for i in 1 2 3 4 5 6 7 8; do "
+            "(timeout 60 heavy-run echo ran-$i; echo code-$?) & done; wait' >/tmp/heavy-queue 2>&1"
+        )
+        queue = machine.succeed("cat /tmp/heavy-queue")
+        assert sorted(line for line in queue.split() if line.startswith(("ran-", "code-"))) == (
+            ["code-0"] * 8 + [f"ran-{i}" for i in range(1, 9)]
+        ), queue
+
     with subtest("a heavy job dies alone at the app-heavy.slice ceiling"):
         # T-0076, ADR-0068. The slice ceiling is lowered at run time so a
         # finite 512 MiB allocation is enough. The guest has more free memory

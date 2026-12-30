@@ -58,7 +58,7 @@ heavy() { timeout 20 bash "$SCRIPT" "$@"; }
     [ "$status" -eq 0 ]
     [ "$output" = 'a b|$HOME|' ]
     for arg in --user --wait --pipe --collect --same-dir --slice=app-heavy.slice \
-        --expand-environment=no --property=OOMPolicy=kill; do
+        --expand-environment=no --property=OOMPolicy=kill --property=StartLimitIntervalSec=0; do
         grep -qxF -e "$arg" "$FIXTURE/run-args" || { echo "missing $arg"; return 1; }
     done
     run grep -x -e '--scope' "$FIXTURE/run-args"

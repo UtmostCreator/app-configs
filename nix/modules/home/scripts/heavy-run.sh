@@ -121,9 +121,11 @@ fi
 # systemd starts queued units in name order. A fixed-width microsecond timestamp
 # makes that first come, first served.
 unit=heavy-run-${EPOCHREALTIME//[!0-9]/}-$$.service
+# systemd looks at a waiting unit again each time another job ends, and counts that
+# as a start. Its start limit (5 in 10 s) would refuse the job before it ever ran.
 run=(systemd-run --user --quiet --wait --pipe --collect --same-dir
   --expand-environment=no "--slice=$slice" "--unit=$unit"
-  "--description=heavy-run job" --property=OOMPolicy=kill --property=MemoryAccounting=yes
+  "--description=heavy-run job" --property=StartLimitIntervalSec=0 --property=OOMPolicy=kill --property=MemoryAccounting=yes
   "--property=ExecStopPost=-$heavy_run_reporter $unit ${label:-$unit}"
   "${job_limits[@]}")
 for name in "${DEFAULT_ENV[@]}" "${names[@]}"; do

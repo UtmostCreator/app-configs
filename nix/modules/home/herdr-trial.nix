@@ -1,4 +1,11 @@
-{ lib, pkgs, ... }:
+# Kept by the owner since 2026-12-31, on personal computers only (ADR-0053).
+# The command keeps its trial name until it is renamed.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   herdr = lib.getExe pkgs.herdr;
   # Herdr replaces a bad value with its default, so a bad file stops the build.
@@ -31,7 +38,7 @@ let
     '';
   };
 in
-{
+lib.mkIf (config.myConfig.profile == "personal") {
   home.packages = [ trial ];
   xdg.desktopEntries.herdr-trial = {
     name = "Herdr Trial";

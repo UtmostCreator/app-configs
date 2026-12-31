@@ -22,7 +22,7 @@ documentation:
 
 ## Decision
 
-Warn at 20% and 10%. Start a clean shutdown at 6%, the upper end of the [approved range](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md#owner-decisions-on-2026-12-31). The owner reports that the laptop may lose power at 5%. The former 2% threshold could miss the chance to shut down.
+Warn at 20% and 10%. Trigger the shutdown policy at 6%, the upper end of the [approved range](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md#owner-decisions-on-2026-12-31). The owner reports that the laptop may lose power at 5%. The former 2% threshold could miss the chance to shut down.
 
 The approval covers battery thresholds only. Dux provides warnings and UPower handles shutdown. The existing manual profile selection stays unchanged. This does not authorize a second power manager or automatic tuning alongside `power-profiles-daemon`. They would compete to write the same settings.
 
@@ -50,6 +50,6 @@ The approval covers battery thresholds only. Dux provides warnings and UPower ha
 
 ## Open questions and revisit triggers
 
-- Verify both warnings and the shutdown action in a simulation. Revisit the threshold if the machine loses power earlier.
+- The [December 31 simulation](../../work/active/T-0082-niri-laptop-missing-tools/evidence/battery-2026-12-31.md) confirmed both warning thresholds. UPower waited about 20 seconds at 6% before requesting shutdown. Confirm the warnings appear during ordinary use. Revisit the threshold if the machine loses power earlier.
 - Only if Dux does not warn: which battery warning? `poweralertd` or `batsignal`. Both are in the pinned Home Manager; one setup each uses them.
 - Revisit if the measured battery time is too short, or if a charge limit is wanted.

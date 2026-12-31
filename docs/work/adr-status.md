@@ -120,7 +120,7 @@ The rows include December 31 updates. The owner approved the battery thresholds 
 | [0096: Which language for the repository's own commands](../architecture/decisions/0096-operational-command-implementation-language.md) | `proposed` | Needs owner | The owner has not accepted the language rule or the order for tidying ops/update-all.sh. Part of it is already used: ops/kopia is Python and is checked by Ruff, BasedPyright and pytest. sys-backup itself is still read-only, and no use of Hypothesis was found. | You decide |
 | [0097: Which Linux distribution runs in WSL2](../architecture/decisions/0097-wsl2-runs-nixos-only.md) | `accepted` | Partly built | The real run on WSL2. | Another computer |
 | [0098: Which tools to take from other public setups](../architecture/decisions/0098-tools-taken-from-other-public-setups.md) | `proposed` | Needs evidence | Try imv, mpv and manual USB mounting before accepting the full tool list. | Laptop |
-| [0099: Laptop power and battery on Niri](../architecture/decisions/0099-laptop-power-and-battery.md) | `accepted` | Built, checks open | Verify warnings at 20% and 10% and simulate power-off at 6%. | Agent |
+| [0099: Laptop power and battery on Niri](../architecture/decisions/0099-laptop-power-and-battery.md) | `accepted` | Built, checks open | [Simulation passed](active/T-0082-niri-laptop-missing-tools/evidence/battery-2026-12-31.md). Confirm both warnings appear on screen. | Laptop |
 | [0100: Printing and scanning on Niri](../architecture/decisions/0100-printing-and-scanning.md) | `accepted` | Built, checks open | Check after activation that CUPS, discovery and scanning stay off. | Laptop |
 
 ## Questions for you

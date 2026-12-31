@@ -18,7 +18,7 @@ Status: open, P0. Most parts are built; the restart and the checks on the laptop
 
 ## Owner decisions on 2026-12-31
 
-For [ADR-0099](../../../architecture/decisions/0099-laptop-power-and-battery.md), the owner reported possible power loss at 5% and answered “20% 10% and shutdown around 5-6%”. Use 6% to leave the larger margin. Both Niri layouts evaluate to 20% low, 10% critical and 6% power-off. Verify Dux warnings during ordinary use. Check the shutdown action with a simulated battery, without draining the laptop.
+For [ADR-0099](../../../architecture/decisions/0099-laptop-power-and-battery.md), the owner reported possible power loss at 5% and answered “20% 10% and shutdown around 5-6%”. Use 6% to leave the larger margin. Both Niri layouts evaluate to 20% low, 10% critical and 6% power-off. The [isolated simulation](evidence/battery-2026-12-31.md) confirmed both warning thresholds and a power-off request about 20 seconds after 6%. Confirm visible warnings during ordinary use. Do not drain the laptop to test shutdown.
 
 For [ADR-0100](../../../architecture/decisions/0100-printing-and-scanning.md), the owner said “I accept ADR-0100 with printing, scanning and discovery off until needed.” This replaces the December 29 request for printing. Both layouts evaluate with CUPS, Avahi, ipp-usb and SANE off. The Btrfs system build passed without activation. Confirm after the next approved switch.
 
@@ -168,14 +168,14 @@ Three readers opened the recommended files of the 44 setups that were not opened
 
 | # | Addition | Size | Seen in | Checked here | Advice |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Power off at 6% | UPower | wimpysworld, Frost-Phoenix | Evaluated on both layouts | See the December 31 decision above. Live checks remain open. |
+| 1 | Power off at 6% | UPower | wimpysworld, Frost-Phoenix | Simulated | The fake login manager received the shutdown request. |
 | 2 | No sleep or lid action during `sys-update --apply`: `systemd-inhibit` before the rebuild | 1 line in `maintenance.sh` | librephoenix | The rebuild runs without it | **Built on 2026-12-30** with the librephoenix flags, for both builds and the boot-file write; the command was tried here, a closed lid was not |
 | 3 | TRIM through the encrypted disk (`allowDiscards`) | 1 line, plus a change at unlock | lovesegfault, EmergentMind | The weekly `fstrim` does nothing today: the encrypted device reports no discard support | Owner decides in [ADR-0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md); it shows which blocks are free |
 | 4 | Unlock the keyring at login: `security.pam.services.greetd.enableGnomeKeyring = true` | 1 line | raexera, TheMaxMur | Off for the greeter in the evaluated system | **Not needed:** the login service has the setting already and greetd uses it. The first reading was wrong |
 | 5 | One lock path: `loginctl lock-session`, and the handler starts the locker only when none runs | about 5 lines | fufexan, donovanglover, dc0d32 | The key, idle and sleep each start `swaylock` | Not built: a second `swaylock` is refused by Niri itself, as far as known, and a stopped `swayidle` would leave the key without a lock |
 | 6 | Native Wayland for VS Code, Obsidian and Brave: `NIXOS_OZONE_WL = "1"` | 1 line | jakehamilton | Not set | **Built on 2026-12-30**; remove the line in `system.nix` if the apps flicker |
 | 7 | Keep at most 10 boot entries: `systemd-boot.configurationLimit` | 1 line | seven setups | No limit; `/boot` is 1 GB and 7% full | Later, together with [T-0103](../T-0103-niri-boot-recovery/ticket.md) and ADR-0063 |
-| 8 | Battery warning (`poweralertd` or `batsignal`), Bluetooth battery level | 1 line each | XNM1, donovanglover, khanelinix | Not present | **Battery warning built on 2026-12-30** with Dux, at 20% and 10%; not seen yet |
+| 8 | Battery warning (`poweralertd` or `batsignal`), Bluetooth battery level | 1 line each | XNM1, donovanglover, khanelinix | Dux warnings simulated | Confirm both warnings on screen. Bluetooth battery reporting is separate. |
 | 9 | Greeter remembers the user name and shows typing | flags on one line | raexera, TheMaxMur | Not set | **Built on 2026-12-30** |
 | 10 | Memory test in the boot menu | 1 line | budimanjojo, colemickens | Not set | Only when the laptop freezes without a cause |
 

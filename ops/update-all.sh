@@ -106,8 +106,8 @@ fi
 # Re-exec contract. After a pull that moved HEAD, an apply restarts itself from
 # the pulled tree, before any configuration is touched, so the code that runs
 # the update is the code that was just fetched:
-#   exec env SYS_UPDATE_REEXEC=1 SYS_UPDATE_RUN_ID=<run id> \
-#            SYS_UPDATE_PULLED_FROM=<old HEAD> bash ops/update-all.sh <args> --no-pull --yes
+#   SYS_UPDATE_REEXEC=1 SYS_UPDATE_RUN_ID=<run id> SYS_UPDATE_PULLED_FROM=<old HEAD>
+#   ops/update-all.sh <args> --no-pull --yes
 # Every version of this script keeps these promises, so an old parent can start
 # a new child and the reverse:
 #   - the child accepts --no-pull and --yes and the three variables above;
@@ -1249,9 +1249,21 @@ fi
 reexec_updated() {
   ui_info "git pull" "the updater changed; restarting in the updated version"
   ui_cleanup
+  # An exec drops EXIT traps. Use the running updater's lock functions
+  # until the pulled script installs its own trap, even if it cannot load.
+  local cleanup
+  cleanup="$(declare -f state_lock_owner state_lock_owned state_lock_clear release_state_lock)" || exit 1
+  export SYS_UPDATE_REEXEC=1 SYS_UPDATE_RUN_ID="$RUN_ID" SYS_UPDATE_PULLED_FROM="$1"
   shopt -s execfail
-  exec env SYS_UPDATE_REEXEC=1 SYS_UPDATE_RUN_ID="$RUN_ID" SYS_UPDATE_PULLED_FROM="$1" \
-    bash "$REPO_ROOT/ops/update-all.sh" ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"} --no-pull --yes
+  # shellcheck disable=SC2016 # The new shell expands its own arguments.
+  exec bash -c "$cleanup"'
+    restart_dir=$1 restart_id=$2
+    shift 2
+    release_restart_lock() { release_state_lock "$restart_dir" "$restart_id"; }
+    trap release_restart_lock EXIT
+    source "$0"
+  ' "$REPO_ROOT/ops/update-all.sh" "$STATE_DIR" "$RUN_ID" \
+    ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"} --no-pull --yes
   ui_err "git pull" "cannot restart the updated updater (exec failed)"
   exit 1
 }

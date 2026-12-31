@@ -16,7 +16,7 @@ Source: local
 
 # T-0098: Do the tests of the most repaired scripts find real faults?
 
-Status: open. [Rollback now keeps both pins without jq](#rollback-without-jq-on-2026-12-31). Fault 17 still needs the time zone check, 18 needs lock recovery without flock and 19 needs matching install previews. See the outstanding test work below.
+Status: open. [Rollback now keeps both pins without jq](#rollback-without-jq-on-2026-12-31). [A failed restart now releases the update lock](#fault-18-reproduced-on-2026-12-31). Faults 17 and 19 still need the time zone and install preview checks. See the outstanding test work below.
 
 On 2026-12-25 every test of the scripts with the most fixes was read and judged against the known ways a test goes wrong. Many were also tried: a fault was put in a copy of the script, and the test had to notice it. State: commit `e8170cd7`.
 
@@ -55,7 +55,7 @@ Every test that needs work, with its repair: [the list](evidence/tests.md).
 | 15 | `sys-setup` | A typing error in `--replace=` is accepted | Run | Repaired |
 | 16 | `sys-install` | `--reconfigure` is ignored next to `--profile`; two different `--profile` values are accepted; `curl` is not checked before the Nix step | Run; `curl` only read | Repaired: `curl` before, both `--profile` cases on 2026-12-30 (refused with exit 2) |
 | 17 | `sys-readiness` | Only the time zone Europe/London counts as right; a trusted user whose name only begins with yours counts as you | Run | The trusted user is repaired (seen in the code on 2026-12-30: whole names are compared). The time zone is open: the repair changes a message, so the owner sees it first |
-| 18 | `sys-update` | Without `flock`, an updater that cannot restart leaves its lock behind; the printed repair commands do not quote paths | Run | Path quoting fixed. Lock recovery remains open. |
+| 18 | `sys-update` | Without `flock`, an updater that cannot restart leaves its lock behind; the printed repair commands do not quote paths | Run | [Repaired](#fault-18-reproduced-on-2026-12-31) |
 | 19 | `sys-install` | A dry run without Nix asks other questions than the real run, also about the groups `macInput` and `dualPane` on Linux | Run | Open |
 | 20 | `openclaw-telegram.md`, `ora4-audio.md` | They switch without a backup name | Code | Repaired |
 | 21 | `sys-update` | When the free disk space cannot be read, it says nothing | Run | Repaired: it warns |
@@ -71,7 +71,7 @@ One more fault, found while repairing these: `--yes`, or a `y` at the question, 
 
 ### The 13 faults that were left, by what they do to you
 
-Ranked on 2026-12-25. The first five are repaired, and on 2026-12-30 ranks 1 and 3; the others are open, in the order to repair them.
+The ranks are from 2026-12-25. Faults 17 and 19 remain open.
 
 | Rank | # | What it does to you | Loses data? | Mends itself? |
 | --- | --- | --- | --- | --- |
@@ -81,7 +81,7 @@ Ranked on 2026-12-25. The first five are repaired, and on 2026-12-30 ranks 1 and
 | Repaired | 25 | A file of yours decides who Nix trusts, though it was never meant to | No | No |
 | Repaired | 26 | The next run stops at an empty file that you never made | No | No |
 | Repaired | 16 | Two different `--profile` values: one of them is installed without a word. Another set of programs, and it can be changed back | No | No |
-| 2 | 18 | Without `flock`, a failed restart can block the next update. Rebooting does not guarantee recovery. Path quoting is fixed. | No | No |
+| Repaired | 18 | Without `flock`, an early exit in the pulled updater blocked the next update. Path quoting is also fixed. | No | No |
 | Repaired | 28 | On WSL1 with `HOST_PROFILE` set, the install starts and fails later, with a less clear message | No | No |
 | 4 | 17 | Outside the time zone Europe/London, `sys-readiness` always asks for a rebuild. The trust check now compares whole names. | No | No |
 | Fixed in source | 22 | After a stop at one moment the message lacks the next step | No | Yes, with the next update |
@@ -97,7 +97,9 @@ C37 in [T-0096](../T-0096-critical-script-faults/ticket.md) was confirmed too: `
 
 In the [disposable update fixture](../../../../tests/lib/update-all-fixture.bash) on Linux, force directory locking with `SYS_UPDATE_FORCE_MKDIR_LOCK=1`. Have the local upstream supply an updater that exits 42 before installing its exit trap. The update returned 42 and left `lock.d`. The next lock attempt returned 5. Moving the lock aside **in the fixture only** let the same attempt succeed.
 
-The [existing restart test](../../../../tests/bash/update-all-reexec.bats) covers host detection failure after the trap is installed. It cannot catch this earlier exit. The [lock implementation](../../../../ops/lib/state-lock.sh) checks boot IDs only on the `flock` path. Recovery must preserve a live updater's lock even if another process tries to start. macOS remains untested.
+The [restart test](../../../../tests/bash/update-all-reexec.bats) failed on the old updater and passed after the fix. The new shell installs a temporary exit trap before loading the pulled script. It releases the lock only if the process and run IDs still match. The test checks exit 42 and immediate reuse of the lock. Separate sandbox checks covered a missing script, a syntax error, a change of owner and a successful restart into the previous version.
+
+The parent must already have the fix. Existing stale locks, power loss and a forced kill that skips exit traps remain outside this repair. Linux passed the five restart cases, shell lint and all five speed comparisons. The integrated Niri host refused the standalone updater as expected with exit 2. Native macOS and Bash 3.2 still need a Mac. See the [Linux suite results](../T-0099-refactor-order/ticket.md#linux-test-timings-on-december-31).
 
 ### Rollback without jq on 2026-12-31
 

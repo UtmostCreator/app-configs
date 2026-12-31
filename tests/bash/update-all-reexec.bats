@@ -223,6 +223,21 @@ STUB
   [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
 }
 
+@test "a pulled updater that exits before its traps releases the directory lock and preserves its error" {
+  export SYS_UPDATE_FORCE_MKDIR_LOCK=1
+  fake_upstream_with_new_updater
+  local other="$BATS_TEST_TMPDIR/other"
+  printf 'exit 42\n' > "$other/ops/update-all.sh"
+  git -C "$other" commit -q -am "stop before installing the exit trap"
+  git -C "$other" push -q
+
+  run_update
+  [ "$status" -eq 42 ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
+  run bash -c 'source "$1/ops/lib/state-lock.sh"; acquire_state_lock "$2" retry || exit $?; release_state_lock "$2" retry' _ "$FAKE" "$SYS_UPDATE_STATE_DIR"
+  [ "$status" -eq 0 ]
+}
+
 @test "a restarted updater that stops before it takes over the run still frees the lock" {
   # On macOS nothing else frees lock.d: every later update would be refused.
   export SYS_UPDATE_FORCE_MKDIR_LOCK=1

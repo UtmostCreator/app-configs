@@ -57,7 +57,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | `open` | tests | 6 | Decide R11, R14 and R15. Disposable disk checks passed. Persistent coverage remains open. |
 | [T-0096: Choices left over from the fault search](active/T-0096-critical-script-faults/ticket.md) | `open` | backup | 14 | Your yes to the rest of the table, first the shared lock for install and update |
 | [T-0097: Does it safely set up, update and repair a real computer?](active/T-0097-real-computer-acceptance/ticket.md) | `in_progress` (was `open`) | niri | 11 | Update, restart, rollback, restore and 14 days of normal use on the laptop |
-| [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | `open` | tests | 5 | Check time zones, lock recovery and install previews. |
+| [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | `open` | tests | 5 | Check time zones and install previews. |
 | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | `blocked` (was `open`) | architecture | 10 | Waits until the finish line in T-0097 is reached |
 | [T-0100: Which tests are useless, and which can the code make unnecessary?](archive/2026/T-0100-test-necessity-review/ticket.md) | `closed` on 2026-12-31 | tests | 5 | Two reviews per suite and the full Linux run passed. |
 | [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | `in_progress` (was `open`) | niri | 8 | Retire GNOME dependencies as Niri takes over. Prove backup, rollback and 14 days of use before final cutover |
@@ -454,7 +454,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0097 | P2 | The main Linux PC needs its host profile recorded, a watched update with rollback, and a check of the applied-selection record. | Another computer |
 | T-0097 | P2 | macOS and WSL2 were never checked on real computers. | Another computer |
 | T-0097 | P3 | `sys-readiness` does not list four separate facts: running, started, configured and last verified version. | Later |
-| T-0098 | P3 | Fault 18: without `flock` (macOS), an updater that cannot restart leaves its lock behind. | Later |
+| T-0098 | P3 | [Fault 18](active/T-0098-most-repaired-scripts-review/ticket.md#fault-18-reproduced-on-2026-12-31) now releases the directory lock if the pulled updater exits early. | Done |
 | T-0098 | P3 | Fault 17: readiness calls every time zone other than Europe/London unfinished. | You decide |
 | T-0098 | P3 | Fault 19: a dry run of the installer without Nix asks other questions than the real run. | Later |
 | T-0098 | P3 | Several failure paths of sys-update, the installer and the test runner still have no test that would notice a fault. | Later |

@@ -441,7 +441,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0096 | P3 | C52-C57: other limits of the sys-backup project check are not repaired and not written in its help. | You decide |
 | T-0096 | P3 | C61: a home snapshot cannot put a link back where a folder stands now. It stops with an error and keeps the folder. | Later |
 | T-0096 | P3 | After a pull, the hook advises 'chezmoi apply', but 'mise run apply' also saves the list of written files. | Agent |
-| T-0096 | P3 | validate-config.sh --eval treats a setting that fails with an error as 'off', and CI does not run --eval. | Later |
+| T-0096 | P3 | The evaluated check now rejects broken program and service settings. T-0099 tracks CI integration. | Done |
 | T-0096 | P3 | A folder that the repository deletes would remove the owner's files without a copy. Repair this before the first remove or exact source. | Later |
 | T-0097 | P0 | No complete update, restart, normal work, rollback and second update has been done on the Niri laptop (finish line step 3). | You, at the laptop |
 | T-0097 | P0 | No independent backup copy was restored with the original disk disconnected (step 2). | You, at the laptop |

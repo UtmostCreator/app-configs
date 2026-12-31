@@ -433,6 +433,45 @@ eval_with() {
     done
 }
 
+@test "--eval: removed options are ignored and broken enable values fail" {
+    command -v nix >/dev/null || skip "nix not installed"
+    local group setting
+    for group in disabled programs services; do
+        setting='programs.example.enable = false;'
+        if [[ "$group" != disabled ]]; then
+            setting="$group.example.enable = throw \"broken enable fixture\";"
+        fi
+        cat >"$R/nix/flake.nix" <<EOF
+{
+  outputs = { self }: let
+    removed = { visible = false; type.name = "unspecified"; };
+  in {
+    homeConfigurations.linux-cli = {
+      options.programs.obsolete = removed;
+      options.services.old.enable = removed;
+      config = {
+        home = { packages = []; file = {}; };
+        xdg.configFile = {};
+        programs.obsolete = throw "removed program";
+        services.old.enable = throw "removed service option";
+        $setting
+      };
+    };
+  };
+}
+EOF
+        git -C "$R" add -A
+        VALIDATE_EVAL_PROFILES=linux-cli run bash "$R/ops/validate-config.sh" --eval
+        if [[ "$group" == disabled ]]; then
+            [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+            [[ "$output" == *"evaluated Home Manager config follows the policy"* ]]
+        else
+            [ "$status" -ne 0 ] || { echo "$group: $output"; return 1; }
+            [[ "$output" == *"nix eval failed"* && "$output" == *"broken enable fixture"* ]] || { echo "$output"; return 1; }
+        fi
+    done
+}
+
 @test "--eval: a failing, garbled or incomplete nix eval is a failure and shows its stderr" {
     printf '#!/bin/sh\necho "error: attribute boom missing" >&2\nexit 1\n' >"$STUBS/nix"; chmod +x "$STUBS/nix"
     git -C "$R" add -A

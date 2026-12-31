@@ -803,15 +803,19 @@ fi
 # generates itself (dconf/.keep, environment.d/10-home-manager.conf,
 # nix/nix.conf).
 EVAL_PROFILES="${VALIDATE_EVAL_PROFILES:-linux-desktop linux-cli wsl-nixos macos linux-niri}"
+# Home Manager keeps removed modules and enable options as hidden,
+# untyped options that throw on access. Errors in active options must propagate.
 # shellcheck disable=SC2016 # Nix source, not shell: no expansion wanted
-EVAL_QUERY='cfg: let
-  inherit (builtins) attrNames attrValues filter map isAttrs tryEval;
-  on = set: n: let r = tryEval (let v = set.${n}; in isAttrs v && (v.enable or false) == true); in r.success && r.value;
-  en = set: filter (on set) (attrNames set);
+EVAL_QUERY='cfg: options: let
+  inherit (builtins) attrNames attrValues filter map isAttrs;
+  removed = opt: (opt.visible or true) == false && (opt.type.name or "") == "unspecified";
+  on = opts: set: n: let opt = opts.${n} or {}; v = set.${n}; in
+    !(removed opt || removed (opt.enable or {})) && isAttrs v && (v.enable or false) == true;
+  en = opts: set: filter (on opts set) (attrNames set);
 in {
   packages = map (p: p.pname or (builtins.parseDrvName p.name).name) cfg.home.packages;
-  programs = en cfg.programs;
-  services = en cfg.services;
+  programs = en options.programs cfg.programs;
+  services = en options.services cfg.services;
   xdg = attrNames cfg.xdg.configFile;
   files = map (f: f.target) (filter (f: f.enable or true) (attrValues cfg.home.file));
 }'
@@ -831,13 +835,18 @@ if ((EVAL)); then
     e0=$ERRORS
     for profile in $EVAL_PROFILES; do
       eval_err="$(mktemp)"
-      attr="homeConfigurations.$profile.config"
-      query="$EVAL_QUERY"
+      attr="homeConfigurations.$profile"
+      query="h: ($EVAL_QUERY) h.config h.options"
       allowed_services="$ALLOWED_SERVICES vicinae"
       # TODO(niri-trial): pending test and removal, see T-0032.
       if [[ "$profile" == linux-niri ]]; then
-        attr="nixosConfigurations.linux-niri.config.home-manager.users"
-        query="users: let names = builtins.attrNames users; in assert builtins.length names == 1; ($EVAL_QUERY) users.\${builtins.head names}"
+        attr="nixosConfigurations.linux-niri"
+        query="h: let
+          users = h.config.home-manager.users;
+          names = builtins.attrNames users;
+          name = builtins.head names;
+          opts = h.options.home-manager.users.type.getSubOptions [ \"home-manager\" \"users\" name ];
+        in assert builtins.length names == 1; ($EVAL_QUERY) users.\${name} opts"
         allowed_services+=" swayidle"
       fi
       if ! json="$(nix eval --no-write-lock-file --no-eval-cache --json "$ROOT_DIR/nix#$attr" --apply "$query" 2>"$eval_err")" ||

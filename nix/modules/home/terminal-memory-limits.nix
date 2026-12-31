@@ -15,7 +15,7 @@
 # systemd-oomd can monitor individual tabs.
 #
 # The Ghostty main process stays outside the slice: Niri starts it in
-# app-niri-ghostty-*.scope, GNOME in app-com.mitchellh.ghostty.service and
+# niri-spawn-<pid>.scope, GNOME in app-com.mitchellh.ghostty.service and
 # Vicinae inside vicinae.service. Existing tabs keep their old placement
 # until reopened. Tune from
 # `systemctl --user show app-terminals.slice -p MemoryPeak`.

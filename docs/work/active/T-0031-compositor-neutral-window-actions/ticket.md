@@ -265,6 +265,8 @@ Reviewed separately and tested in this repository. Not installed on a computer a
 
 ## Application shortcuts on December 31
 
+Niri 26.12 starts commands in `app.slice/niri-spawn-<pid>.scope`. The command-specific `app-niri-*` names in the earlier trials describe the old build. To check a launch, compare the process cgroup with its PID as in the [graphical guest](../../../../nix/tests/niri-graphical.py). The scope prefix alone cannot identify an app.
+
 | Keys | Application | Niri window ID | Profile |
 | --- | --- | --- | --- |
 | Alt+Shift+O | Obsidian | `md.obsidian.Obsidian` | Both |

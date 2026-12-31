@@ -19,8 +19,8 @@ let
   # service and no polling is needed here.
   #
   # To start an application that is not running, vicinae-toggle-app has niri
-  # spawn the command given after `--` (wb_launch), so it gets a scope of its
-  # own, app-niri-<command>-<pid>.scope, not a place inside vicinae.service.
+  # spawn the command given after `--` (wb_launch). The application runs
+  # in its own niri-spawn-<pid>.scope under app.slice.
   # A binding therefore passes the command: <app_id> [wm_class] -- <command>.
   #
   # nix/hosts/linux-niri/config.kdl binds the application keys, Alt+E and

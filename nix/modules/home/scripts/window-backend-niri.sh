@@ -82,7 +82,7 @@ wb_niri_focus() {
   wb_niri_msg action focus-window --id "$1" >/dev/null
 }
 
-# niri starts the command in app-niri-<command>-<pid>.scope, a scope of its
+# niri starts the command in niri-spawn-<pid>.scope, a scope of its
 # own under app.slice (measured in the graphical test guest). It exits 0 for a
 # command that does not exist, so look the command up first. The lookup uses
 # this shell's PATH; niri resolves the name with its own.

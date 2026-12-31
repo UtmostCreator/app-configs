@@ -409,11 +409,10 @@ niri|msg|action|focus-window-previous' ]
 }
 
 # --- Launching (T-0031, T-0064) ------------------------------------------------
-# Measured in the graphical linux-niri guest on 2026-12-04: `vicinae app launch`
-# starts the application inside vicinae.service, and `niri msg action spawn`
-# starts it in its own app-niri-<command>-<pid>.scope. A child of a shell or of
-# the helper keeps the scope of its parent, so the helper hands niri the
-# application's own argv. niri 26.04 exits 0 for a command that does not exist.
+# Without a launch prefix, Vicinae starts apps inside vicinae.service.
+# Niri 26.12 gives each spawned command a niri-spawn-<pid>.scope. Children
+# inherit that scope, so the helper passes the app's own argv to Niri.
+# Niri 26.04 returned success even when the command did not exist.
 
 # An application named <name> on PATH. Only niri may start it, never the helper.
 stub_app() {

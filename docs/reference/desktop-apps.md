@@ -38,7 +38,7 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Reach common desktop controls | GNOME Quick Settings | Dux Control Center | Control Center | Quick Settings |
 | Find previously copied text and images | Vicinae Clipboard History | Vicinae Clipboard History | Raycast Clipboard History | Windows Clipboard History (Win+V) |
 | Configure global shortcuts and keyboard layouts | GNOME Settings | Niri configuration | System Settings, Raycast, AeroSpace | Settings, PowerToys Keyboard Manager (manual) |
-| Remap physical keys | Kanata on Niri; keyd on the GNOME desktop until it goes | — | Karabiner-Elements (input group) | PowerToys Keyboard Manager (manual) |
+| Remap physical keys | keyd | — | Karabiner-Elements (input group) | PowerToys Keyboard Manager (manual) |
 | Adjust mouse, trackpad and scrolling | GNOME Settings | Niri input settings | System Settings, LinearMouse (input group) | Settings |
 | Arrange, scale and rotate displays | GNOME Settings → Displays | Niri output settings | System Settings → Displays, BetterDisplay | Settings → Display |
 | Change the wallpaper and desktop appearance | GNOME Settings → Appearance | Dux | System Settings → Wallpaper and Appearance | Settings → Personalization |
@@ -120,7 +120,7 @@ Read from the repository on 2026-12-30: the Nix files of each system, the Homebr
 | Apps that are declared and not seen on the laptop yet: Double Commander, QDirStat, Czkawka, Firefox, OBS Studio, Satty, Beekeeper Studio, `xh`, LocalSend, Vesktop, opencode, `scrcpy` | Added on 2026-12-30, by profile, in [`workflow-apps.nix`](../../nix/hosts/linux-niri/workflow-apps.nix) | The next `sys-update --apply` and a restart, then open each once |
 | Receiving with LocalSend | The firewall keeps port 53317 closed; sending works without it | The owner's yes to open the port |
 | A key for the file manager, `Super+E` | Not set. Folders open in Double Commander from the next generation, unless you chose another app | After Double Commander was tried ([ADR-0098](../architecture/decisions/0098-tools-taken-from-other-public-setups.md)) |
-| Key remapping | Kanata is declared for Niri since 2026-12-31 and maps nothing yet. `keyd` is not used on Niri | The owner chose Kanata on 2026-12-31 |
+| Key remapping (`keyd`) | The module exists and is not switched on for Niri | Left out; the owner agreed on 2026-12-30 |
 | Image editor, simple text editor | No program is declared; text opens in VS Code | Name the need first |
 | Settings windows for printers, Bluetooth, Wi-Fi, displays and accessibility | Niri has none. Use the Dux control center, `nmtui`, `bluetoothctl` and the Niri configuration. Printing is off | No need shown yet |
 | Battery warning, and a clean power-off at critical battery | Dux warnings at 20% and 10% and UPower shutdown at 6% are configured. Live confirmation remains open | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
@@ -173,7 +173,7 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | Passwords of apps (keyring) | Declared | The login password opens the keyring; not confirmed by the owner |
 | Password vault | Works | KeePassXC on `Alt+1` |
 | Text size, scaling, keyboard-only use | Not known | Nobody has looked |
-| Key remapping | Kanata, with an empty mapping | Add remaps in `nix/hosts/linux-niri/kanata.kbd`; F1 waits for a key test (gap G33) |
+| Key remapping | Left out | `keyd` stays off until the owner asks for it |
 | GNOME apps and settings | Left out | Niri must not pull in GNOME |
 
 ### What the 53 public setups use for the open tasks
@@ -195,7 +195,7 @@ Proposed on 2026-12-30. Later that day the owner asked for the selected apps, so
 | HTTP API client | `httpie` or `xh` 11, Postman 4, Insomnia 4, Bruno 1 | `xh`; Bruno for `work` | Declared. Bruno stays the window choice ([ADR-0031](../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md)) |
 | Database browser | DBeaver 4, Beekeeper 2, a terminal one 1 | Beekeeper Studio | Declared ([ADR-0024](../architecture/decisions/0024-database-clients.md)) |
 | Printer set-up | printing switched on 14, `system-config-printer` 3 | Off until needed | Wait for a device |
-| Key remapping | `keyd` 7, kanata 5 (rated before the owner chose Kanata on 2026-12-31; not rated again) | Kanata service, empty mapping | Test F1 on the laptop first (gap G33) |
+| Key remapping | `keyd` 7, kanata 5 | `keyd` module, off | Test F1 on the laptop first (gap G33) |
 | Disk usage | terminal tools 19, a window 5 | `dust`, QDirStat | Declared |
 | Duplicate finder | Czkawka 1 | Czkawka | Declared |
 | Archives in a window | File Roller, Ark or PeaZip 10 | Terminal, Double Commander | Declared with the file manager |

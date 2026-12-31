@@ -143,7 +143,7 @@ From the pinned Nixpkgs, 2026-12-30. "Not checked" means look before real data g
 | 45 | Text that expands while typing | Editor snippets, fish abbreviations | You type the same text in many apps | Espanso, a trial: it reads every key | [0062](../../../architecture/decisions/0062-linux-system-wide-text-expansion.md) |
 | 46 | File name search | Vicinae, `fd` | Vicinae does not find a file | FSearch | [0055](../../../architecture/decisions/0055-linux-file-search-navigation-and-archives.md) |
 | 47 | Cloud storage | None | You name a provider | Rclone | [0061](../../../architecture/decisions/0061-linux-cloud-storage-transfer-and-recovery.md) |
-| 48 | Key remapping | Kanata, chosen by the owner on 2026-12-31; it maps nothing yet | F1 does not work on this keyboard | `keyd`, on the GNOME desktop only | [0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
+| 48 | Key remapping | None; you agreed on 2026-12-30 | F1 does not work on this keyboard | `keyd` | [0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
 | 49 | Mail | Webmail | You want mail offline | Thunderbird; not compared in a record yet | [0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
 | 58 | PDF merging and splitting | None | You have to do it | `qpdf` or `pdfunite` with `nix run` or `nix shell`; PDF Arranger with a window | [0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md) |
 | 59 | Looking into the GNOME keyring | None | An app cannot store or read its password | Seahorse with `nix run` | [0080](../../../architecture/decisions/0080-linux-secret-service.md) |

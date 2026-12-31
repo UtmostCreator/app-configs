@@ -59,7 +59,7 @@ The owner plans to delete GNOME after Niri is accepted ([T-0101](../T-0101-repla
 | Microcode updates (G45), `fwupd` and `smartd` (G30) | Off | On before the installation. The module for the last two exists |
 | NVIDIA driver | Off | Only if the computer that gets Niri has such a card. Test it before GNOME goes: it decides whether the screen works |
 | Docker (G36), Tailscale | Off | When a project or a remote login uses them. The modules exist |
-| Key remapping, for F1 (G33) | Kanata is declared since 2026-12-31 and maps nothing; `keyd` is not used on Niri | Test the key first; see [Kanata](#kanata-for-key-remapping) |
+| `keyd`, for F1 (G33) | Off | Test the key first |
 | Printing (G38) | Off | The owner says whether there is a printer |
 | Checks and Git: `just`, `lazygit`, `delta`, `gitleaks`, `shellcheck`, `shfmt`, `ruff`, `bats`, `actionlint` | Missing | Yes: this repository needs most of them. Look first which ones `mise` already brings |
 | Nix: `nh`, `nvd`, `nix-output-monitor`, `nixfmt`, `statix`, `deadnix` | Missing | Those that the checks use |
@@ -96,43 +96,6 @@ Left out on purpose: the GNOME extensions, the focus tracker and Flameshot; the 
 The file was a list that was only built for tests; its flake output `niri-workflow-apps` is gone. Satty takes the place of Flameshot, which [ADR-0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) ranks behind it for a first trial here. Satty cannot pin a screenshot or repeat the last region; if that is missed, look at Flameshot again. None of them starts by itself.
 
 `scrcpy` and `xh` came from a list that the owner sent the same day. It also named DBeaver; the owner then chose Beekeeper Studio ([T-0107](../T-0107-choose-one-tool-per-job/ticket.md)). It says to stop there until the declared apps and the hardware were tried. Only when what we have falls short: `udiskie`, `lm_sensors`, `kanshi`, `wlsunset`, `bluetui`, Pinta, GParted, `poweralertd`. Folders open in Double Commander where no other app was chosen (`default-apps.nix`).
-
-## Kanata for key remapping
-
-The owner, 2026-12-31: "remove keyd add https://github.com/jtroo/kanata and move native maybe commands to https://github.com/jtroo/kanata but f1 if https://github.com/jtroo/kanata can not simply reuse it leave for now".
-
-**Built:** `services.kanata` on `linux-niri`, with [`kanata.kbd`](../../../../nix/hosts/linux-niri/kanata.kbd), which maps nothing. **Not applied or tried on the laptop.**
-
-**Not done, with the reason:**
-
-- The hotkeys stay in Niri. The Kanata package from nixpkgs is built without command support and runs as a system user outside the desktop session, so it cannot start a program.
-- `nix/modules/nixos/keyd-f1-remap.nix` is not deleted. No flake output imports it and `keyd` is not installed on Niri. The GNOME desktop runs a hand-made copy; the file goes with GNOME ([T-0101](../T-0101-replace-gnome-with-niri/ticket.md)) unless the owner says sooner.
-- F1 is left alone until the key was tested.
-
-**Intake answers** ([rule](../../../../.claude/rules/intake.md#new-tool); facts looked up on 2026-12-31):
-
-| Question | Answer |
-| --- | --- |
-| Job | Change what a physical key sends: layers and tap-hold. No remap is named yet |
-| Platforms, profile | `linux-niri`; personal |
-| Source | [jtroo/kanata](https://github.com/jtroo/kanata), from nixpkgs through `services.kanata`; version 1.12.0 (latest release 1.13.0, 2026-12-18) |
-| Licence | LGPL-3.0-only, free |
-| Access | Reads all keyboard devices and writes `/dev/uinput` |
-| Data | Unknown whether anything leaves the computer by itself; the service has no network (`PrivateNetwork`) |
-| Running | Always, from boot: a remap must also hold on the login screen |
-| Upkeep | Last code change 2026-12-30; GitHub lists no security advisory, which does not prove it safe. Remove: delete the `services.kanata` block and `kanata.kbd`. It keeps no data or tokens |
-
-**Risk signs:**
-
-| Sign | Risk | What limits it | Remaining |
-| --- | --- | --- | --- |
-| System service | A fault in it affects every user of the keyboard | Own system user (`DynamicUser`), no capabilities, no network, no home folder, devices limited to input and `/dev/uinput` (nixpkgs module) | Low |
-| Reads keystrokes | It sees every password typed after boot | The limits above: it cannot send or store them where another user reads them. The disk passphrase is typed before it starts | Medium |
-| Starts by itself | A broken mapping makes the keyboard unusable at the login screen | The build runs `kanata --check`; the mapping is empty; the exit keys; the previous system in the boot menu | Medium until tried on the laptop |
-
-**Still to do for the full check:** a trial in a disposable guest or on the laptop. Check there: typing at the login screen, the US/RU switch, an external keyboard plugged in later, suspend and resume, the touchpad's ignore-while-typing, and the exit keys.
-
-**Result (proposed, the owner decides):** `trial`. The 14 days start at the first real remap; without one within 30 days of the apply, remove it ([tools rule](../../../../.claude/rules/tools.md#3-try-it-for-14-days)).
 
 **Background jobs moved from GNOME, 2026-12-31.** The owner: "add to niri claude-auto-update, codex-auto-update nix-gc repo-audit memory-pressure-monitor claude-remote-control-watchdog, codex-remote-control openclaw-gateway - dont remove later will be moved. - you can simply move them from gnome to niri and slosly start removing them from gnome". A comparison by `nix eval` had shown 13 user services and 9 timers on `linux-desktop` that `linux-niri` lacked.
 

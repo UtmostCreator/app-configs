@@ -64,16 +64,6 @@
   };
   myConfig.desktopStability.enable = true;
   services.tailscale.enable = true;
-  # Key remapping (ADR-0027, owner 2026-12-31). The file maps nothing yet. The
-  # service reads every keystroke as its own system user and cannot start
-  # programs: this package is built without command support.
-  services.kanata = {
-    enable = true;
-    keyboards.laptop = {
-      extraDefCfg = "process-unmapped-keys yes";
-      config = builtins.readFile ./kanata.kbd;
-    };
-  };
   fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
   environment.etc."app-configs/linux-niri".text = "linux-niri\n";
 

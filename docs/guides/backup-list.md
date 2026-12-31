@@ -551,9 +551,15 @@ argument, then run `mise run backup:check`. Setup never removes a rule for you.
 
 #### Limitations
 
-- Each run records what it took inside the repository itself. To restore on another computer you
-  need this script, the repository, its password, and a settings file with `REPO_ID`
-  (and `MOUNT` and `DISK_UUID`, or give the repository folder after the command).
+- Each run records what it took inside the repository itself. On a Linux computer with no backup
+  settings, mount the USB drive containing `kopia-backup` and run `mise run backup:restore-test FOLDER`.
+  Enter the repository password at the first prompt. Once the command confirms a complete run and
+  checks the destination, it saves the disk and repository IDs in `~/.config/kopia-recovery.json`
+  and the password in the login keyring. Later runs use the unlocked keyring.
+  If you changed the repository password, use
+  `mise run backup:restore-test -- --refresh-keyring FOLDER` with a new or empty destination.
+  For a differently named repository, use the saved settings file with `REPO_ID` and pass its folder
+  after the destination.
 - `restore-test` compares paths, entry types, file sizes and link targets with the snapshot.
   It does not compare file contents or test that applications work: open the password vault, run `git fsck` and load the database dumps yourself.
 - A run can save individual snapshots and still fail. Check the final result and

@@ -90,7 +90,7 @@ def mounts(part: dict[str, Any]) -> list[str]:
     return [p for p in cast("list[str | None]", part.get("mountpoints") or []) if p]
 
 
-def inspect_volume(part: dict[str, Any]) -> str:
+def inspect_volume(part: dict[str, Any], *, writable: bool = True) -> str:
     paths = mounts(part)
     if not paths:
         return "Cannot verify this drive. Mount its remaining partitions and retry."
@@ -107,12 +107,12 @@ def inspect_volume(part: dict[str, Any]) -> str:
             return SYSTEM
     except OSError:
         return "Cannot inspect this drive."
-    if part.get("ro") or not os.access(root, os.W_OK | os.X_OK):
+    if writable and (part.get("ro") or not os.access(root, os.W_OK | os.X_OK)):
         return "Read-only drive."
     return ""
 
 
-def drives(*, explain: bool = False) -> list[Drive]:
+def drives(*, explain: bool = False, writable: bool = True) -> list[Drive]:
     fields = "NAME,MODEL,TRAN,UUID,MOUNTPOINTS,RO,PARTTYPE,PARTFLAGS,PTTYPE,FSTYPE,TYPE"
     tree = output_json("lsblk", "--json", "--output", fields)
     result: list[Drive] = []
@@ -124,10 +124,10 @@ def drives(*, explain: bool = False) -> list[Drive]:
         volumes = data_volumes(device)
         if system_partition(device):
             reason = SYSTEM
-        elif device.get("tran") != "usb" or device.get("ro"):
+        elif device.get("tran") != "usb" or (writable and device.get("ro")):
             reason = "Requires a writable USB drive."
         else:
-            reasons = [inspect_volume(p) for p in volumes] or ["No data partition."]
+            reasons = [inspect_volume(p, writable=writable) for p in volumes] or ["No data partition."]
             reason = SYSTEM if SYSTEM in reasons else next(filter(None, reasons), "")
         if reason:
             unavailable.append(f"  {model!r} — {reason}")

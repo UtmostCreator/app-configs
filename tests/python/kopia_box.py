@@ -64,7 +64,11 @@ if args[:3] == ["repository", "connect", "filesystem"]:
     marker = Path(args[3].removeprefix("--path="), "kopia.repository.f")
     if not config or args[4:] != wanted or not marker.is_file():
         refuse()
-    config.write_text(marker.read_text())
+    store = marker.read_text()
+    expected_password = Path(store, "expected-password")
+    if expected_password.is_file() and env("KOPIA_PASSWORD") != expected_password.read_text():
+        refuse("incorrect password")
+    config.write_text(store)
     sys.exit()
 
 # A connection sees only its own repository's snapshots.

@@ -7,9 +7,10 @@ import shutil
 import stat
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
-from kopia_common import PINNED, STATE, fail, failures, stop, styled, succeeds, walk
+from kopia_common import PINNED, RECOVERY_PROFILE, STATE, fail, failures, stop, styled, succeeds, walk
 from kopia_inventory import listed_names
 from kopia_receipts import Entry
 from kopia_runs import Kopia, check_run, chosen_run, tally
@@ -141,7 +142,7 @@ def new_folder(wanted: str, sources: list[str]) -> Path:
     target = Path(wanted).resolve()
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         stop(f"{target} is not empty. Choose a new folder.")
-    for source in [*sources, str(STATE)]:
+    for source in [*sources, STATE, RECOVERY_PROFILE]:
         real = Path(source).resolve()  # a backed-up path may itself be a link
         if target.is_relative_to(real) or real.is_relative_to(target):
             stop(f"{target} overlaps {source}. Choose a folder outside the backed-up paths.")
@@ -149,7 +150,13 @@ def new_folder(wanted: str, sources: list[str]) -> Path:
 
 
 def restore_latest(
-    kopia: Kopia, wanted: str, repository: str, *, allow_incomplete: bool, run: str | None = None
+    kopia: Kopia,
+    wanted: str,
+    repository: str,
+    *,
+    allow_incomplete: bool,
+    run: str | None = None,
+    before_restore: Callable[[], None] | None = None,
 ) -> bool:
     selected = chosen_run(kopia, run)
     record, missing = selected.record, selected.missing
@@ -162,11 +169,16 @@ def restore_latest(
         return False
     protected = [*record["sources"], *record.get("system_sources", []), repository]
     # Also where the folder held open is now, should its name have changed.
-    target = new_folder(wanted, [*protected, os.path.realpath(PINNED), os.path.realpath(kopia.receipts)])
+    protected.extend((os.path.realpath(PINNED), os.path.realpath(kopia.receipts)))
+    target = new_folder(wanted, protected)
     needed = sum(entry["bytes"] for entry in record["snapshots"] if entry["path"] not in missing)
     free = shutil.disk_usage(next(folder for folder in [target, *target.parents] if folder.exists())).free
     if needed >= free:
         stop(f"The restore needs {needed} bytes and {free} are free.")
+    if complete and before_restore is not None:
+        before_restore()
+        if new_folder(wanted, protected) != target:
+            stop(f"Restore destination changed while preparing {target}. Choose a new folder and retry.")
     target.mkdir(parents=True, exist_ok=True)
     matched = 0
     for number, entry in enumerate(record["snapshots"], 1):

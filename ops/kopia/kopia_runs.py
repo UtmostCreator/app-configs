@@ -20,7 +20,7 @@ from kopia_common import PINNED, STATE, fail, output, output_json, setting, stop
 from kopia_exports import reset_stage
 from kopia_plan import Plan
 from kopia_receipts import Entry, confirmation_checksum, validate
-from kopia_safety import pin_folder
+from kopia_safety import pin_folder, pin_repository
 
 RECORD = STATE / "record"
 
@@ -29,6 +29,7 @@ class Kopia(NamedTuple):
     command: tuple[str, ...]
     env: dict[str, str]
     receipts: Path
+    repo_id: str = ""
 
 
 class Run(NamedTuple):
@@ -75,16 +76,23 @@ def write_record(run: str, sources: list[str], snapshots: list[dict[str, Any]], 
 
 
 @contextlib.contextmanager
-def connected(repository: str) -> Generator[Kopia]:
+def connected(
+    repository: str, *, password: str | None = None, mount: int | None = None, enroll: bool = False
+) -> Generator[Kopia]:
     """A separate read-only connection with no cache, to the expected repository only.
 
     The usual connection can report success from its cache while the disk is damaged.
     """
     if not os.path.isfile(f"{repository}/kopia.repository.f"):
         stop(f"Kopia repository not found at {repository}. Check the repository directory.")
-    expected = setting("REPO_ID")
-    password = os.environ.get("KOPIA_PASSWORD") or getpass.getpass("Kopia repository password: ")
-    with pin_folder(repository), tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR")) as private:
+    expected = None if enroll else setting("REPO_ID")
+    if password is None:
+        password = os.environ.get("KOPIA_PASSWORD") or getpass.getpass("Kopia repository password: ")
+    pinned = pin_folder(repository) if mount is None else pin_repository(mount, Path(repository).name)
+    with pinned, tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR")) as private:
+        marker = PINNED / "kopia.repository.f"
+        if not marker.is_file() or marker.is_symlink():
+            stop(f"Kopia repository not found at {repository}. Check the repository directory.")
         env = {
             "PATH": os.environ["PATH"],
             "HOME": private,
@@ -98,12 +106,12 @@ def connected(repository: str) -> Generator[Kopia]:
         if not succeeds(*command, *connect, *no_cache, env=env):
             stop(f"Could not connect to the repository at {repository}.")
         found = output_json(*command, "repository", "status", "--json", env=env).get("uniqueIDHex")
-        if not found:
+        if not isinstance(found, str) or not found:
             stop(f"Could not establish the identity of the repository at {repository}.")
-        if found != expected:
+        if expected is not None and found != expected:
             stop(f"Wrong Kopia repository in {repository}. Expected: {expected}. Detected: {found}.")
         # "..": the receipts beside the folder that is held open, wherever its name now leads.
-        yield Kopia(command, env, PINNED / ".." / "kopia-captures")
+        yield Kopia(command, env, PINNED / ".." / "kopia-captures", found)
 
 
 Tagged = list[tuple[dict[str, str], dict[str, Any]]]

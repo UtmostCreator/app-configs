@@ -64,6 +64,7 @@ from kopia_inventory import (
 )
 from kopia_plan import Plan
 from kopia_receipts import Entry, locked_folder, open_state_file, publish
+from kopia_recovery import recovery_connection
 from kopia_report import changed_source, report_capture
 from kopia_restore import restore_latest
 from kopia_runs import (
@@ -371,6 +372,7 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--run", metavar="ID", help="a run from 'runs'")
         if name == "restore-test":
             command.add_argument("--allow-incomplete", action="store_true")
+            command.add_argument("--refresh-keyring", action="store_true", help="replace the saved recovery password")
             command.add_argument("target", metavar="FOLDER")
         if name in ("runs", "verify", "restore-test"):
             command.add_argument("folder", metavar="DIR", nargs="?")
@@ -414,6 +416,26 @@ def dispatch(options: argparse.Namespace) -> int:
             return 0
         print("Setup cancelled. No settings changed.")
         return 1
+    if (
+        options.command == "restore-test"
+        and options.folder is None
+        and not os.environ.get("KOPIA_BACKUP_SETTINGS")
+        and (
+            options.refresh_keyring or os.path.lexists(common.RECOVERY_PROFILE) or not os.path.lexists(common.SETTINGS)
+        )
+    ):
+        with recovery_connection(refresh=options.refresh_keyring) as (repository, kopia, remember):
+            passed = restore_latest(
+                kopia,
+                options.target,
+                str(repository),
+                allow_incomplete=options.allow_incomplete,
+                run=options.run,
+                before_restore=remember,
+            )
+        return 0 if passed else 1
+    if options.command == "restore-test" and options.refresh_keyring:
+        stop("--refresh-keyring uses the mounted backup drive. Omit DIR and KOPIA_BACKUP_SETTINGS.")
     os.environ.update(load_settings(recovery=options.command in ("runs", "verify", "restore-test")))
     if options.command == "runs":
         return 0 if cmd_runs(options.folder) else 1

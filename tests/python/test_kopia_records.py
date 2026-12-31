@@ -28,6 +28,37 @@ def test_a_filename_cannot_steal_the_next_files_size(monkeypatch: pytest.MonkeyP
         restore.listed_name(listing, 0, {b"a", b"b", longer}, {b"a": [longer]})
 
 
+def test_restore_refuses_destination_replaced_during_enrollment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "path", [str(SCRIPT.parent), *sys.path])
+    restore = importlib.import_module("kopia_restore")
+    runs = importlib.import_module("kopia_runs")
+    source, target = tmp_path / "source", tmp_path / "restored"
+    source.mkdir()
+    run = runs.Run({"sources": [str(source)], "snapshots": [{"path": str(source), "bytes": 1}]}, [], (), "")
+
+    def select_run(_kopia: object, _wanted: str | None) -> Any:
+        return run
+
+    def confirm_run(_record: object, _missing: list[str]) -> bool:
+        return True
+
+    monkeypatch.setattr(restore, "chosen_run", select_run)
+    monkeypatch.setattr(restore, "check_run", confirm_run)
+    kopia = runs.Kopia(("kopia",), {}, tmp_path / "captures")
+
+    def replace_target() -> None:
+        target.symlink_to(source, target_is_directory=True)
+
+    with pytest.raises(SystemExit, match="2"):
+        restore.restore_latest(
+            kopia, str(target), str(tmp_path / "repository"), allow_incomplete=False, before_restore=replace_target
+        )
+    assert target.is_symlink()
+    assert not list(source.iterdir())
+
+
 def snapshot_items(label: str) -> list[dict[str, Any]]:
     """The snapshot list of the frozen run. The old shape also saved its record as "done"."""
     record = json.loads((FIXTURES / f"run-record-{label}.json").read_text())

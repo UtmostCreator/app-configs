@@ -57,6 +57,7 @@ HOME = os.path.expanduser("~")
 STATE = Path(HOME, ".local/state/kopia-backup")
 EXPORTS = STATE / "exports"
 SETTINGS = os.environ.get("KOPIA_BACKUP_SETTINGS") or f"{HOME}/.config/kopia-backup.env"
+RECOVERY_PROFILE = Path(HOME, ".config/kopia-recovery.json")
 failures: list[str] = []
 warnings: set[str] = set()
 active_writer: subprocess.Popen[bytes] | None = None

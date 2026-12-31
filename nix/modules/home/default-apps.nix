@@ -15,7 +15,7 @@ let
   # Programming / text file types that should open in VS Code by default.
   # These MIME types are what shared-mime-info commonly assigns to source
   # files; mapping them to code.desktop makes "Open" default to VS Code even
-  # though code.desktop does not itself advertise a MimeType= list.
+  # though code.desktop declares only text/plain, folders and its own workspaces.
   codeTypes = [
     "text/plain"
     "text/markdown"
@@ -85,7 +85,12 @@ let
     mkAssoc brave braveTypes
     // mkAssoc code codeTypes
     // lib.optionalAttrs (installed pkgs.imv) (mkAssoc "imv.desktop" imageTypes)
-    // lib.optionalAttrs (installed pkgs.mpv) (mkAssoc "mpv.desktop" videoTypes);
+    // lib.optionalAttrs (installed pkgs.mpv) (mkAssoc "mpv.desktop" videoTypes)
+    # VS Code also declares folders and would open them otherwise. Not on
+    # GNOME, which has Nautilus and its own extensions in this list.
+    // lib.optionalAttrs (installed pkgs.doublecmd && !installed pkgs.gnomeExtensions.vicinae) {
+      "inode/directory" = "doublecmd.desktop";
+    };
 
   # Home Manager's xdg.mimeApps module links mimeapps.list directly into the
   # Nix store. GLib follows that link when changing a default application and

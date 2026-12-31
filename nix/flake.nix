@@ -159,6 +159,7 @@
           modules = [
             ./hosts/linux-niri/system.nix
             { myConfig.veilaTrial.enable = true; }
+            { home-manager.users.${vars.username}.imports = [ ./hosts/linux-niri/workflow-apps.nix ]; }
             inputs.disko.nixosModules.disko
             storage
             ./hosts/linux-niri/hardware.nix
@@ -411,13 +412,6 @@
         };
       };
 
-      # TODO(niri-trial): pending test and removal, see T-0032.
-      packages.x86_64-linux.niri-workflow-apps =
-        let
-          inherit (self.nixosConfigurations.linux-niri) pkgs;
-        in
-        pkgs.linkFarmFromDrvs "niri-workflow-apps" (import ./hosts/linux-niri/workflow-apps.nix pkgs);
-
       homeConfigurations = {
         # TODO(gnome-removal): goes when the owner approves it, see T-0101 (first decide whether another Linux desktop stays supported).
         linux-desktop = mkProfile "linux-desktop";
@@ -479,7 +473,6 @@
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
           inherit inputs self vars;
         }).driver;
-
       # TODO(niri-trial): lock and suspend acceptance for T-0032.
       packages.x86_64-linux.niri-veila-vm-driver =
         (import ./tests/niri-graphical.nix {

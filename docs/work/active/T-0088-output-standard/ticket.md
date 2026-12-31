@@ -16,7 +16,7 @@ Source: local
 
 Status: waiting. P0 output changes need owner approval of the remaining samples.
 
-The misleading outputs and the first small fixes are done. Nine P0 cases remain.
+Five local P0 cases need review. The [examples](books.md#five-local-proposals-december-31) cover the rollback prompt, sync result, memory warning, disk scan and pre-push errors.
 
 ## Goal
 

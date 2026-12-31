@@ -153,10 +153,17 @@ None is part of this decision.
 
 ## Added in code (2026-12-23, not confirmed)
 
-- `heavy-run --needs SIZE` waits after the queue until SIZE plus 1 GB is free and memory stalls are below 15%. It keeps its place, so jobs behind it wait too. After the queue timeout it ends with exit 75. The stall value is not calibrated. T-0076 says that the owner asked for this in a review they passed on; it quotes no words ([details](../../work/active/T-0076-heavy-job-isolation/ticket.md#admission-under-pressure-p1)).
+- Only the outer call checks memory. [Nested calls skip the check](../../work/active/T-0076-heavy-job-isolation/ticket.md#admission-under-pressure-p1). `heavy-run --needs SIZE` waits after the queue until SIZE plus 1 GB is free and memory stalls are below 15%. It keeps its place, so jobs behind it wait too. After the queue timeout it ends with exit 75. The stall value is not calibrated. T-0076 says that the owner asked for this in a review they passed on; it quotes no words ([details](../../work/active/T-0076-heavy-job-isolation/ticket.md#admission-under-pressure-p1)).
 - `ops/ci.sh` and `ops/ci-local.sh` start themselves through the queue and ask for 11 GB, on a computer that has the slice.
 
 ## Open decisions
+
+[Automatic per-agent isolation](../../work/active/T-0076-heavy-job-isolation/ticket.md#automatic-per-agent-isolation)
+is a deferred P0 investigation. A separate systemd scope for each Claude or
+Codex session could contain unexpected work across projects without relying
+on the agent to choose `heavy-run`. It would add launch and recovery paths
+to maintain, and shared terminal pressure could still affect other sessions.
+The accepted queue policy stays in place. No agent limits are approved here.
 
 | Question | Recommended | Why |
 | --- | --- | --- |

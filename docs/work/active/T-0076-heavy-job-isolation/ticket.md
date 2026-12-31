@@ -19,7 +19,8 @@ Status: open. Compare a queued job with a direct run on the daily computer, chec
 The policy has been active on the GNOME desktop since 2026-12-19. The guest test passed.
 The CI scripts use `heavy-run`. The daily-host measurements are pending.
 
-Opened 2026-12-19. Priority: P1. Decision:
+Opened 2026-12-19. Priority: P0 when the [freeze ends](../T-0097-real-computer-acceptance/ticket.md#finish-line).
+Decision:
 [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md).
 Evidence: [findings](findings.md). Steps: [plan](plan.md).
 
@@ -80,6 +81,28 @@ Open:
 1. Whether heat or noise needs a target. If so, use a lower power profile during
    heavy work.
 2. Who moves `advanced-gym` and `restsift` onto `heavy-run`, in their own tickets.
+
+## Automatic per-agent isolation
+
+**P0, deferred by the owner on 2026-12-31.** After the freeze, investigate
+whether every Claude and Codex session can start in its own bounded systemd
+scope across projects. The [Herdr stall](findings.md#herdr-attach-stall-and-isolation-options-2026-12-31)
+showed why the user cannot reliably pick a heavy pane in advance.
+[93721c70](https://github.com/UtmostCreator/app-configs/commit/93721c709d63f32e83ace2dac1b7bdcf4dedbac8)
+removed the per-session soft limit. Direct commands can still bypass the queue.
+
+- [ ] Measure normal use with the shared terminal budget and `heavy-run`.
+      Distinguish pressure from an agent, the terminal slice and Nix daemon
+      builders. Consider a daemon budget only if builders cause the stalls.
+- [ ] In a disposable guest, compare per-agent scopes with the existing
+      policy and tmux pane limits. Check direct launches and restored
+      sessions in Herdr, Ghostty and tmux, including outside this repository.
+- [ ] Verify actual scope membership, failed scope creation, cancellation,
+      reattach and rollback. Under controlled pressure, check that unrelated
+      agents and the desktop remain responsive. Record any uncovered paths.
+- [ ] Report the tradeoffs in [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md#open-decisions)
+      before choosing limits or changing global launchers. Track advance
+      warnings separately in [T-0069](../T-0069-memory-pressure-monitor/ticket.md).
 
 ## Start-limit repair, 2026-12-30
 
@@ -143,6 +166,8 @@ queue. The rule and its values come from the Gradle guard of `advanced-gym`. The
 stall value is not calibrated on this host. Expected swap and missing hard limits,
 which [ADR-0054](../../../architecture/decisions/0054-linux-memory-pressure-and-workload-isolation.md)
 also proposes, are not checked.
+
+**Nested jobs, 2026-12-31.** With 6 GiB available in a disposable fixture, an outer `heavy-run --needs 8G` timed out with exit 75. Inside a simulated job in the same slice the identical request ran the marker command and returned 0. The [nested path](../../../../nix/modules/home/scripts/heavy-run.sh) avoids waiting for its own slot but skips the requested memory check. Put the full requirement on the outer call. Keep the nested case open until it refuses an unsupported request or enforces it without waiting on itself.
 
 ### Preflight for protected jobs, moved from ADR-0054 (2026-12-23)
 

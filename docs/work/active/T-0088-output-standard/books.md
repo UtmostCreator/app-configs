@@ -28,20 +28,20 @@ The rules and their IDs are in [rules for writing command output](../../../refer
 | 2 | `git cleanf` | Does not say that these files were never in Git, so they cannot come back | P0-1 | **Done 2026-12-23** |
 | 3 | `nreset` | Deletes `node_modules`, `.nuxt` and `.next` without a word. Without a lock file `npm ci` then refuses, and nothing is left | P0-10, P0-14 | **Done 2026-12-23** |
 | 4 | `ops/uninstall.sh` | `Proceed with uninstall?` does not name what goes. The lines above it do, but people often answer the question alone | P0-1 | **Done 2026-12-23** |
-| 5 | `sys-update rollback` | `Proceed with rollback?` does not name the computer or the version. The list above it does | P0-1, P0-5 | `Go back to version 210 on linux-desktop? [y/N]` |
+| 5 | `sys-update rollback` | `Proceed with rollback?` does not name the computer or the version. The list above it does | P0-1, P0-5 | [Review proposal 5](#five-local-proposals-december-31) |
 | 6 | `sys-cleanup --apply` | Names the versions it removes, but not that they are gone for good | P0-1 | **Done 2026-12-24** |
-| 7 | `mise run sync:apply` | No result line | P0-14 | `OK    sync  applied on linux-desktop` |
+| 7 | `mise run sync:apply` | No result line | P0-14 | [Review proposal 7](#five-local-proposals-december-31) |
 | 8 | `ws-verify` | Every failure says `NEEDS RESTART`, also when a restart does not help | P0-6 | Moved to multi-repo-setup. See [project interaction](../../../shared/overview/project-interaction.md). |
 | 9 | `projects:sync-main` | After several projects there is no result, so an early failure scrolls away | P0-8 | Moved to multi-repo-setup. See [project interaction](../../../shared/overview/project-interaction.md). |
 | 10 | `ws-stop-stack` | Says nothing, whether it stopped something or not | P0-14 | Moved to multi-repo-setup. See [project interaction](../../../shared/overview/project-interaction.md). |
-| 11 | macOS memory guard | Stops a program and writes it only to a log | P0-14 | Notification: `Memory limit reached. Sent a stop request to process 202.` |
-| 12 | Niri disk scan | Ends with `Sector scan exit status: 0`, which reads as "the disk is fine" but does not say whether bad blocks were found | P0-6 | `Scan finished. Bad blocks found: 0. Log: <file>` |
+| 11 | macOS memory guard | Stops a program and writes it only to a log | P0-14 | [Review proposal 11](#five-local-proposals-december-31) |
+| 12 | Niri disk scan | Ends with `Sector scan exit status: 0`, which reads as "the disk is fine" but does not say whether bad blocks were found | P0-6 | [Review proposal 12](#five-local-proposals-december-31) |
 | 13 | `sys-update --apply`, the question | It asks before it knows what will be removed. The removals appear later, after the build, and the update goes on without asking. The preview does not mention them either | P0-1, P0-2 | **Done 2026-12-23** |
 | 14 | `sys-update --selection-diff` | Says the update "stops here" for a file that `sys-update` treats as safe to merge. The preview of the same update says "no local edits" | P0-6 | **Done 2026-12-23** |
 | 15 | `sys-update` preview with `--allow-dirty` | Warns "updated from a dirty worktree", and then says "nothing was changed" | P0-6 | **Done 2026-12-23** |
 | 16 | Restoring a snapshot: `ops/snapshot-home.sh`, and `sys-update rollback` twice | Suggests `cp -a <snapshot>/. ~/`. That replaces every managed file with the old copy, also the ones you edited since. It gives no warning | P0-1, P0-4 | **Done 2026-12-24** |
 | 17 | `sys-readiness` | Ends with `ALL SET. Everything installed and usable.`, but it checks only a sample of the programs | P0-6 | **Done.** The summary now limits success to required checks and no outstanding TODOs. See `ops/readiness.sh` and `tests/bash/readiness.bats`. |
-| 18 | Pre-push hook | Without a secret scanner it prints the variable that skips the scan. For a protected branch it suggests a pull request, which the project rules forbid | P0-16 | `required: install gitleaks with sys-update, then push again`. The variable stays in the script's help |
+| 18 | Pre-push hook | Without a secret scanner it prints the variable that skips the scan. For a protected branch it suggests a pull request, which the project rules forbid | P0-16 | [Review proposal 18](#five-local-proposals-december-31) |
 
 ### Five local proposals, December 31
 

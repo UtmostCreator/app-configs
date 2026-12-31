@@ -14,6 +14,10 @@ Answer directly and match the detail and structure to the task. Apply the same p
 
 Use the shared [communication rules](.claude/rules/communication.md) for responses, docs, comments, identifiers and UI copy.
 
+## Commands to recommend
+
+When a `mise` task in `mise.toml` does the job, recommend `mise run <task>` instead of the command behind it. Where a `sys-*` command owns the job, such as updating or applying the system, recommend that, not a direct rebuild.
+
 <!-- glyphbrace:managed:begin guidance-codex:v1 -->
 # Repository Instructions
 

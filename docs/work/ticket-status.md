@@ -194,11 +194,11 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0029 | P3 | The GNOME computer's system is still not in the flake; this waits, and closes when GNOME is deleted. | Later |
 | T-0029 | P3 | H20: the GNOME computer has no smartd or fwupd; new work for GNOME only is not allowed now. | Later |
 | T-0031 | P1 | No record says that each window key was pressed on the laptop, under both the US and the Russian layout (G05). | You, at the laptop |
-| T-0031 | P1 | It is not proven on the laptop that Alt+E focuses the right VS Code project among several windows (G23); two projects with the same folder name are a known limit. | You, at the laptop |
+| T-0031 | P1 | G23 passed for [three distinct projects](active/T-0031-compositor-neutral-window-actions/ticket.md#three-vs-code-windows-on-december-31) in a guest. Check both layouts on the laptop. Identical folder names remain unresolved. | You, at the laptop |
 | T-0031 | P2 | Obsidian, Telegram and Vesktop opened and regained focus in nested Niri. G05 tracks the laptop check. | Done |
-| T-0031 | P2 | [Nested Niri](active/T-0031-compositor-neutral-window-actions/ticket.md#window-switching-on-december-31) passed 20 normal and 20 rapid taps and skipped a closed window. Switching immediately to a third project can pick the wrong pair. Repeat across monitors. | You, at the laptop |
+| T-0031 | P2 | [Nested Niri](active/T-0031-compositor-neutral-window-actions/ticket.md#window-switching-on-december-31) passed 20 normal and 20 rapid taps and skipped a closed window. Switching immediately to a third project can pick the wrong pair. Twenty paced switches passed across two virtual displays. Repeat on the laptop. | You, at the laptop |
 | T-0031 | P3 | [Niri window tests](active/T-0031-compositor-neutral-window-actions/ticket.md#scope-after-the-niri-decision) can proceed independently. The GNOME tracker and bindings stay unchanged until retirement. | Done |
-| T-0031 | P3 | Resizing was not measured on a scaled screen, a second monitor or in a column with several windows. | You, at the laptop |
+| T-0031 | P3 | Alt+Shift+F passed with a shared column on [two scaled virtual displays](active/T-0031-compositor-neutral-window-actions/ticket.md#resize-on-two-displays-on-december-31). Repeat on physical displays. | You, at the laptop |
 | T-0032 | P0 | No independent backup restore is proven, although this laptop is already in use and the order wanted the backup first. | You, at the laptop |
 | T-0032 | P0 | Rollback to an older system, rescue from the USB stick and a disk-only start afterwards are not proven on this laptop (G01, G13, G17, H14). | You, at the laptop |
 | T-0032 | P0 | The ticket says to keep the Kingston installation, but answer 1 uses a Kingston external SSD for backups; nobody recorded whether it is the same disk. | You, at the laptop |

@@ -244,7 +244,7 @@ Checked:
 - Graphical guest, real key presses, the new subtest passed in 10 of 10 runs (15 of 15 subtests in 9 of them; the tenth failed later, in the Vicinae window subtest, see [T-0064](../T-0064-niri-workload-isolation/ticket.md)): Alt+Shift+F on a narrowed tiled window gives 932 x 768; after `maximize-column` it gives 932 wide again; on the same window floating it gives 960 x 800 at (160, 0). The assertions are relative to the output (70 to 75% of the width tiled, exactly 75% and centred when floating).
 - GNOME PC: of the 152 packages of `homeConfigurations.linux-desktop` (counted again on 2026-12-05; 151 was a miscount), the four window helpers change and nothing else. Their text differs by added lines and one re-wrapped comment line in the dispatcher's capability list: the new dispatcher entry and its comment, a GNOME `wb_gnome_resize_percent` that refuses, and in `vicinae-resize` the branch that GNOME does not take because its backend does not declare `resize_percent`.
 
-Not verified: anything on hardware, a second monitor, a scaled output, a window in a multi-window column beyond the one measurement above, and the tiled centring, which niri does not report.
+The [later guest trial](#resize-on-two-displays-on-december-31) measured scaling, tiled centring and a shared column on two virtual displays. Physical checks remain open.
 
 Delivery: the four helpers of the confirmed portability defect now all have a Niri answer (toggle, recent projects, resize, and native recency in place of the tracker). What remains is the laptop check of every binding and the reference-refinement items still unticked above.
 
@@ -284,3 +284,27 @@ The [Niri tests](../../../../tests/bash/window-backend-niri.bats) caught both ol
 With four VS Code 1.151.1 projects on one virtual display, Alt+Shift+E alternated between two windows on all 20 simulated US taps. On the Russian layout, with the pair on separate workspaces, 20 taps took 6.94 seconds. Once Niri recorded the last focus, selecting a third project changed the pair, returning from Brave selected that project, and closing its partner made the shortcut skip to the next live project.
 
 A separate rapid run exposed a limit. After 20 taps ending on A, selecting C immediately made the shortcut return to B. Niri still ranked B ahead of A. Its focus timestamp took about 0.75 seconds to update in this session. Repeat on the laptop with two monitors and include an immediate switch to C.
+
+### Resize on two displays on December 31
+
+In an offline Niri 26.12 guest, set a 1280 × 800 output to 125% scaling. Niri reported a 1024 × 640 logical workspace including the bar. Start Ghostty, confirm its window ID has focus and shrink the window to 40% width and 45% height. Press Alt+Shift+F in each layout.
+
+| Layout | Before | After | Result |
+| --- | --- | --- | --- |
+| Tiled alone | 387 × 246 | 740 × 566 | Centred with 142 logical pixels on each side, allowing for rounding |
+| Floating | 410 × 269 | 768 × 598 | Exactly 75% wide, centred below the bar |
+| Two windows in one column | 387 × 246 and 387 × 304 | 740 × 424 and 740 × 126 | Both widened. The focused window grew taller and the other retained space. |
+
+For the second screen, use one virtual GPU with `max_outputs=2` and the guest kernel parameter `video=Virtual-2:1600x900@60e`. A separate virtual GPU left the second output inactive. Check the actual logical size in Niri. The second output reported 1861 × 785 at 275%. Move the column there, confirm the output and focus, then repeat. Both tiled windows widened from 722 to 1368. Floating the first and pressing the shortcut gave 1397 × 744, within two logical pixels of 75% width.
+
+The first attempt during startup lost focus before the shortcut. The measurements above come from the run that checked focus before each press. Repeat on the laptop for physical keyboard and display behaviour.
+
+### Three VS Code windows on December 31
+
+In a disposable offline graphical guest, close Vicinae’s welcome window and open two folders (`alpha` and `alphabet`) and a saved workspace (`nebula.code-workspace`) in separate VS Code windows with extensions disabled. Start each selection from Ghostty. Press Alt+E, wait for the Vicinae picker to take the keyboard, filter by a unique part of the path and press Enter.
+
+The real picker focused `alphabet`, `nebula (Workspace)` and `alpha` in that order. Niri reported the expected window ID after each selection and the same three IDs three seconds later. The two similar names test substring matching. Two different folders with identical names remain unresolved, as does the laptop check under both layouts.
+
+The same three selections passed with `alphabet` moved to the second virtual display. After opening a fourth folder, focus `alphabet` and then `alpha`. With a one-second pause after each focus change, Alt+Shift+E alternated between those two windows on all 20 presses. Manually focusing the fourth window changed the pair to that window and `alpha`. The [immediate switch](#window-switching-on-december-31) still needs checking without the pause.
+
+These graphical guests lacked the installed disk layout. The first-login storage check failed as expected. These results cover desktop actions only.

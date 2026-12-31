@@ -17,7 +17,7 @@ Source: local
 Status: open. Compare a queued job with a direct run on the daily computer, check responsiveness and verify rollback.
 
 The policy has been active on the GNOME desktop since 2026-12-19. The guest test passed.
-The CI scripts use `heavy-run`. The laptop sample below covers part of a test run. The build comparison is pending.
+The CI scripts use `heavy-run`. The [current baseline](evidence/niri-baseline-2026-12-31.md) covers a queued build and test. The direct comparison is pending.
 
 Opened 2026-12-19. Priority: P0 when the [freeze ends](../T-0097-real-computer-acceptance/ticket.md#finish-line).
 Decision:
@@ -248,7 +248,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| H12 | P0 | Heavy-job limits for a real job. The full check (`ops/ci.sh`, `ops/ci-local.sh`) uses `heavy-run` since 2026-12-23; the baseline is missing | A baseline exists and one real job uses `heavy-run` | [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) |
+| H12 | Done | [Queued build and guest test](evidence/niri-baseline-2026-12-31.md) measured on the Niri laptop. | A baseline exists and one real job uses `heavy-run` | [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md) |
 
 
 ## P1 follow-up after recovery

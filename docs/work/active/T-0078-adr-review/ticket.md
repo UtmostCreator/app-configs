@@ -47,10 +47,10 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Priority | Meaning | Gaps |
 | --- | --- | ---: |
 | Now | Part of the finish line, being worked on | 1 |
-| Next | Protects data or access, or needs one short answer | 14 |
+| Next | Protects data or access, or needs one short answer | 13 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 16 |
 | Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 62 |
-| Done | Closed | 47 |
+| Done | Closed | 48 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -189,7 +189,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | H09 | Waits | First run on a real Mac | [T-0046](../T-0046-macos-first-run-readiness/findings.md) |
 | H10 | Waits | Cold bootstrap install | [T-0097](../T-0097-real-computer-acceptance/ticket.md#checks-from-closed-tickets) |
 | H11 | Later | Release verification in hosted CI | [T-0070](../../archive/2026/T-0070-nix-verification/findings.md) |
-| H12 | Next | Heavy-job limits for a real job | [T-0076](../T-0076-heavy-job-isolation/ticket.md) |
+| H12 | Done | [Build and guest baseline](../T-0076-heavy-job-isolation/evidence/niri-baseline-2026-12-31.md) recorded with the active heavy-job limits. | [T-0076](../T-0076-heavy-job-isolation/ticket.md) |
 | H13 | Next | Decide the scan limit. The guest service found one of five scopes at 48 entries and all five at 384. | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |
 | H14 | Waits | Lock and suspend passed on the tested laptop. Check monitor reconnect, screen sharing, an older generation and rescue USB. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | H15 | Waits | Btrfs on a physical disk; its speed limits were missed in the guest | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |

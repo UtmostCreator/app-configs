@@ -15,7 +15,7 @@ documentation:
 # T-0076 plan
 
 Status: steps 1, 4, 5 and 6 done, step 2 mostly done. Step 7 is activated. The
-full check of this repo is the first caller since 2026-12-23; no other project has moved. The step 3 baseline was not recorded first.
+full check of this repo is the first caller since 2026-12-23; no other project has moved. The [step 3 baseline](evidence/niri-baseline-2026-12-31.md) was recorded after activation on December 31. Step 3a remains open.
 
 Every safer option found later repeats the same path: ADR, research, plan,
 execution, verification.
@@ -24,7 +24,7 @@ execution, verification.
 | --- | --- | --- |
 | 1. Decide | Owner reviewed ADR-0068 | Done 2026-12-19 |
 | 2. Research the gaps | Second search done 2026-12-19, see [findings](findings.md#challenge-to-the-first-plan). Cancel signals and starting inside a service are probed. [Ctrl+C passed in a pseudoterminal](ticket.md#start-limit-repair-2026-12-30). Check Gradle daemon lifetime | Findings updated; ADR changed if a result contradicts it |
-| 3. Baseline | Record build time, CPU temperature, slice `cpu.stat`, and session memory stall for one normal build and one test run | Numbers stored under `evidence/` |
+| 3. Baseline, done | Record build time, CPU temperature, slice `cpu.stat`, and session memory stall for one normal build and one test run | Numbers stored under `evidence/` |
 | 3a. Compare | Same build: current, idle weight, idle weight plus quota. Then with a higher `session.slice` weight, and with the slice outside `app.slice`. Repeat with the lower power profile. Record build time, temperature and session CPU wait | One variant chosen from measurements |
 | 4. Tests first | Write failing Bats tests for the slice declaration and for `heavy-run`: exit code, queue timeout, nesting, cancel, environment names, missing user manager | Tests fail for the expected reason |
 | 5. Build | Add the slice beside [terminal-memory-limits.nix](../../../../nix/modules/home/terminal-memory-limits.nix) and package `heavy-run`. Keep `X-SwitchMethod=keep-old` | Tests and Home Manager evaluation pass |

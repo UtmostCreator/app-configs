@@ -251,6 +251,36 @@ no_program() {
     [[ "$output" == *"FAIL  shop"*"not known"*"filter"* ]]
 }
 
+@test "projects: a filter list that cannot be read is 'not checked', and no filter runs" {
+    project shop
+    cd "$P/shop"
+    echo '* filter=x' >.gitattributes
+    git config filter.x.clean "$EVIL"
+    same_size a
+    local real; real="$(command -v git)"
+    mkdir -p "$BATS_TEST_TMPDIR/nolist"
+    printf '#!/usr/bin/env bash\ncase "$*" in *"config --includes --list"*) exit 124 ;; esac\nexec %q "$@"\n' "$real" >"$BATS_TEST_TMPDIR/nolist/git"
+    chmod +x "$BATS_TEST_TMPDIR/nolist/git"
+    rm -f "$RAN"
+    list 'critical ~/Projects/shop'
+    PATH="$BATS_TEST_TMPDIR/nolist:$PATH" check
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  shop"*"not checked: Git could not read its filter settings"* ]]
+    [ ! -e "$RAN" ]
+}
+
+@test "projects: a failed list of the project's worktrees is 'not checked', never safe" {
+    project shop
+    local real; real="$(command -v git)"
+    mkdir -p "$BATS_TEST_TMPDIR/notrees"
+    printf '#!/usr/bin/env bash\ncase "$*" in *"worktree list"*) exit 124 ;; esac\nexec %q "$@"\n' "$real" >"$BATS_TEST_TMPDIR/notrees/git"
+    chmod +x "$BATS_TEST_TMPDIR/notrees/git"
+    list 'critical ~/Projects/shop'
+    PATH="$BATS_TEST_TMPDIR/notrees:$PATH" check
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"FAIL  shop"*"not checked: Git could not list its worktrees"* ]]
+}
+
 @test "projects: nothing is fetched, no server is contacted and no file changes" {
     project shop
     git -C "$P/shop" remote set-url origin ssh://host.invalid/x
@@ -806,6 +836,10 @@ deleted_worktree() {
     project shop
     cd "$P/shop"
     echo one >'b c'; echo one >gone
+    # Reproduce a coarse file clock and require Git to read the edited bytes.
+    git config core.trustctime false
+    git config core.checkStat minimal
+    touch -t 202001010000 a 'b c'
     git add .
     git commit -qm more
     git push -q origin main
@@ -813,11 +847,13 @@ deleted_worktree() {
     # A file that a sparse checkout left out is no lost work.
     git update-index --skip-worktree gone 'b c'
     git update-index --assume-unchanged a
+    git config core.ignoreStat true
     rm gone
     check
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     for flag in 'b c' a; do
         same_size "$flag"
+        touch -t 202001010000 "$flag"
         [ -z "$(git status --porcelain)" ]   # Git says nothing
         before="$(state; git ls-files -v)"
         check
@@ -825,5 +861,6 @@ deleted_worktree() {
         [[ "$output" == *"FAIL  shop"*"1 changed or new file"* ]] || { echo "$flag: $output"; return 1; }
         [ "$(state; git ls-files -v)" = "$before" ]
         echo one >"$flag"
+        touch -t 202001010000 "$flag"
     done
 }

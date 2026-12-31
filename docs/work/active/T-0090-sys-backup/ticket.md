@@ -48,7 +48,7 @@ Use disposable repositories and synthetic data for development. The owner record
 | P0 | [BUG-013](../../../known-bugs.md) and a failure after confirmation publication | Require successful capture, one encrypted run record and a matching separate receipt. For legacy receipts that also list a confirmation snapshot, require that exact snapshot. Tests interrupt the directory sync, block a concurrent reader, fail publication and recover the previous run. |
 | P0 | A missing receipt or a changed manifest could be mistaken for proof | Verify exact IDs, repository, checksum and record. Pinning changes IDs. Only explicit salvage is available after ID changes. Keep the original capture evidence. |
 | P0 | A restore could follow a link ending in a slash or write under a system archive source | Reject both. New records preserve system source paths. Old records may lack them, so salvage only into separate storage. |
-| P0 | K1 allowed environment overrides | A private connection now uses a small environment and zero cache flags. Independent readback of effective cache settings remains open. |
+| P0 | K1 allowed environment overrides | A private connection now uses a small environment and zero cache flags. The integration test checks the saved settings. Each real run still needs to check them before reading snapshots. |
 | P1 | An extra ignore rule silently omitted a selected vault | Compare expected paths and totals with each saved object. Real Kopia omitted a test vault under a nested ignore rule. The wrapper recorded an incomplete run without a receipt. A fixture also substituted a different path of equal size. |
 | P1 | Setup could accept a repository swapped during creation | Keep the directory pinned through policy checks and settings replacement. Exercise replacement after creation and before saving. |
 | P1 | Editing the plan during capture changed the archived instructions | Parse and export one byte sequence. The run record includes its SHA-256 digest. |
@@ -62,6 +62,8 @@ Inventory checks cannot prove file contents or application recovery. The invento
 
 Real Kopia 0.23.1 on Linux with synthetic data and simulated mount identity passed capture, verification and byte comparison. A repository-only copy allowed explicit salvage with a failing status. Copying the receipts enabled ordinary verification and restore. Both copies used the same physical filesystem. This leaves independent media, real application recovery, abrupt power loss and the [Niri gate](../T-0101-replace-gnome-with-niri/ticket.md#order) open.
 
+On 2026-12-31 the [real Kopia test](../../../../tests/python/test_kopia_real.py) confirmed that the recovery helper saved `readonly: true` and `caching: {}` with Kopia 0.23.1 and removed the temporary configuration on exit. In disposable copies the test failed when read-only mode was removed or the content cache was enabled.
+
 ## Git check rules
 
 Tested with Git 2.56.1 on made-up projects. "Ran" means a program named by the project was started.
@@ -70,11 +72,19 @@ Tested with Git 2.56.1 on made-up projects. "Ran" means a program named by the p
 | --- | --- | --- |
 | `core.fsmonitor` | Ran | `-c core.fsmonitor=false` |
 | Hooks, through an index update | Ran with plain `git status` | `--no-optional-locks` |
-| Filters (`filter.NAME.clean`, `.process`) | Ran, also with `ls-files -m` | Read the names from the settings first, then blank each one with `-c` |
+| Filters (`filter.NAME.clean`, `.process`) | Ran, also with `ls-files -m` | Read filter names first and override their commands in the Git environment. A failed read is still unsafe. |
 | Settings inside a submodule | Ran from the parent project, even with the options above | `--ignore-submodules=dirty` (compares the commit, runs nothing in there); check each submodule as its own project |
 | `core.sshCommand` | Ran on `ls-remote` | Set `GIT_SSH_COMMAND` ourselves |
 | `remote.NAME.uploadpack`, `ext::` addresses | Ran on `ls-remote` | `GIT_ALLOW_PROTOCOL=https:ssh` |
 | Missing objects are fetched without asking | Ran and used the network | `--no-lazy-fetch` |
+
+**P0 false success, 2026-12-31.** On a clean disposable project with Git 2.56.1, the normal check exited 0. Returning 124 only for the filter list still produced exit 0, `OK` and `Project programs: blocked`. [`blank_filters`](../../../../ops/backup.sh) loses the producer's exit status through process substitution. This trial did not run a project program. On a failed or partial list, stop before checking files, mark the project unchecked and return 1 for the report. Keep the clean case as a control. The failure message awaits owner approval.
+
+**Repaired in the working tree, 2026-12-31.** `blank_filters` now writes the list to a file and returns 1 when the read fails or is stopped. The project is then reported as `not checked: Git could not read its filter settings`, with exit 1, before any file check. A new test in [`backup-projects.bats`](../../../../tests/bash/backup-projects.bats) returns 124 for the filter list only: it failed on the old code and passes now, and all 70 tests of that file pass. The full Bash suite has not run on this state. The message wording is proposed, not approved.
+
+**Same fault, repaired in the working tree, 2026-12-31.** The independent review found two more reads in `ops/backup.sh` that lost Git's exit status, both of `git worktree list`. The list is now read once for both loops. When it fails, the project is reported as `not checked: Git could not list its worktrees`, with exit 1. A new test in [`backup-projects.bats`](../../../../tests/bash/backup-projects.bats) fails that command with 124: it failed on the old code, where the project was reported `OK`, and passes now. `backup-projects.bats` and `single-owner.bats` pass, 91 tests together. The full Bash suite and a review of this repair have not run. The message wording is proposed, not approved.
+
+**Same-size edits, 2026-12-31.** The full suite and one of 15 isolated repetitions reported a clean project after a file marked `assume-unchanged` changed. The [regression test](../../../../tests/bash/backup-projects.bats) now gives the edit the same timestamp and size as the original. It failed before the repair. The check now reinserts present flagged entries into a temporary index without cached file metadata. It preserves absent sparse paths. All 69 cases and 15 repetitions passed on Git 2.56.1. The clean control exited 0 and edits under both flags exited 1 without changing the project.
 
 - **New projects are only reported.** Read their settings as text, and run no other Git command there until the owner puts them on the list.
 - With filters blanked, a file that uses one (Git LFS, for example) can look changed. Report such a project as "not known", never as safe.
@@ -389,9 +399,19 @@ Keep the results for each copy separate. Record dates, elapsed time and outcomes
 | Priority | What to demonstrate | Evidence so far |
 | --- | --- | --- |
 | P0 | On another computer, with the original disk and copy 1 disconnected, open the independently stored copy 2 using the paper password. Restore and open the vault, check a Git project and compare required files and permissions. | Open. A local test made copy 1 inaccessible. Both temporary copies were on the same machine. |
-| P0 | Check the restored exports against the expected database list. Load roles and dumps into an empty disposable PostgreSQL instance, query known rows and open them in the application. | Open. A disposable PostgreSQL 18.7 application dump restored a known row. Roles and application startup still need testing. |
+| P0 | Check the restored exports against the expected database list. Load roles and dumps into an empty disposable PostgreSQL instance, query known rows and open them in the application. | Open. [Disposable PostgreSQL recovery](#postgresql-recovery-on-2026-12-31) passed for the expected dumps, roles, ownership, grants and a known row. Repeat from each backup and open the real application. |
 | P0 | Recover a file deleted before the latest run. Verify the current restore omits it and a chosen older run restores its original contents. | Passed with Kopia 0.23.1 on Linux and synthetic data. With copy 1 inaccessible, verifying copy 2 and restoring both runs took about 3 seconds. Repeat on independent media. |
 | P1 | For each copy, record the age of the last usable recovery point and time the drill through application startup. Compare both with the [proposed targets](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md#1-what-to-back-up). Demonstrate a warning when a scheduled backup is missed, including when no job starts. | Open. Timing the small local test covers only verification and file recovery. Scheduling still needs an owner decision. |
+
+#### PostgreSQL recovery on 2026-12-31
+
+PostgreSQL 18.7 ran on private Unix sockets with TCP disabled. With a Docker stand-in, `export_volume` produced `roles.sql` and exactly the expected dumps for `postgres`, `template1` and a sample application. The source was stopped before recovery. These exports went directly to the drill without passing through Kopia.
+
+With `postgres` as the initial administrator on both clusters, `ON_ERROR_STOP` halted the roles import at the duplicate role. Starting with a distinct recovery administrator let the [documented import](../../../guides/backup-list.md) finish. The two existing databases received their dumps without `--create`. The application dump created its database. The writer owned the table and the reader retrieved the expected row but lacked insert permission. Loading roles and dumps through the final query took about 0.1 seconds, excluding cluster setup.
+
+In a second drill the sample table used a custom tablespace. Redirecting its absolute path in a copy of the global export to an empty recovery directory preserved the tablespace assignment and the row. The restored server reported the new directory.
+
+#### Interim backup safeguards
 
 The interim script checks for repository overlap with its working files before export cleanup.
 It refuses linked lock and receipt files, keeps PostgreSQL names literal and treats local database files as ordinary selected files. Regression tests use disposable sources.

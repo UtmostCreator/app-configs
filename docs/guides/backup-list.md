@@ -644,13 +644,15 @@ restore from it in the same way. It has its own stage.
   into folders named `01-…`, `02-…`; move what you need from there.
 - Without the script, confirm the mounted disk and repository identity first.
   In Bash, pick a new private connection and list the snapshots. Enter the
-  repository password only at Kopia's prompt.
+  repository password only at Kopia's prompt. Kopia asks again for each later
+  command, because `--no-persist-credentials` stops it saving the password.
 
   ```bash
   unset KOPIA_CACHE_DIRECTORY
   recovery=$(mktemp -d "$HOME/recovery.XXXXXXXX") &&
     kopia --config-file="$recovery/check.config" repository connect filesystem \
-      --path=/path/to/disk/kopia --readonly --content-cache-size-mb=0 --metadata-cache-size-mb=0 &&
+      --path=/path/to/disk/kopia --readonly --no-persist-credentials \
+      --content-cache-size-mb=0 --metadata-cache-size-mb=0 &&
     kopia --config-file="$recovery/check.config" snapshot list --all --json
   ```
 
@@ -666,16 +668,30 @@ restore from it in the same way. It has its own stage.
     kopia --config-file="$recovery/check.config" snapshot restore --no-overwrite-files ROOT_ID "$destination/source"
   ```
 
+  When you have finished, remove the connection. The restored files stay in the
+  recovery folder until you move or delete them.
+
+  ```bash
+  kopia --config-file="$recovery/check.config" repository disconnect
+  ```
+
 - System files are in `system-config.tar` in the restored exports folder. Unpack it into a
   folder and copy only what you need.
-- For PostgreSQL, use an isolated recovery cluster. Review and load `roles.sql`
-  first, resolving any conflicts with built-in roles. For each application database
-  whose name does not already exist, run
+- For PostgreSQL, compare the restored dumps with the expected database list.
+  Use a new isolated recovery cluster. Choose an [initial administrator name](https://www.postgresql.org/docs/18/app-initdb.html)
+  absent from the exported roles. Otherwise a [duplicate role](https://www.postgresql.org/docs/18/app-pg-dumpall.html)
+  can stop the import before application roles are created.
+  Review a copy of the trusted `roles.sql` export. It can also create tablespaces.
+  Redirect each tablespace to its own empty directory on recovery storage owned
+  by the PostgreSQL server account. Stop if any path still points to live data.
+  Confirm both commands target the isolated cluster as its initial administrator.
+  Load the reviewed copy with `psql -X -v ON_ERROR_STOP=1 -d postgres -f reviewed.sql`.
+  For each application database whose name does not already exist, run
   `pg_restore --exit-on-error --create --dbname=postgres example.dump` with the
   restored dump path. This connects to the recovery cluster's `postgres` database
   and creates the original database with its settings. Inspect existing databases
   such as `template1` separately. Never drop them to make the command work.
-  Check known rows and open the application.
+  Check ownership and permissions, query known rows as the application user and open the application.
 - Restore to a new folder first. A usual order is vault, SSH and GPG keys, this repository, settings, projects, databases.
 - Before you reinstall a system or wipe a disk, make a new backup and get it to
   **Approved**. Before wiping, have two copies on separate disks, each checked and

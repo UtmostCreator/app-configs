@@ -138,14 +138,21 @@ git_loud() {
 # nothing) and give each an empty command. Passed through the environment,
 # because "git -c" cannot take a name that holds "=".
 blank_filters() {
-  local key n=0 pairs=()
+  local key n=0 pairs=() names
   FILTERS=()
+  # A file, so that a failed or stopped read is seen: with no names, every filter would run.
+  names="$(mktemp)" || return 1
+  if ! git_in "$1" config --includes --list --name-only -z >"$names"; then
+    rm -f -- "$names"
+    return 1
+  fi
   while IFS= read -r -d '' key; do
     case "$key" in filter.*.clean | filter.*.smudge | filter.*.process | filter.*.required) ;; *) continue ;; esac
     pairs+=("GIT_CONFIG_KEY_$n=$key")
     if [[ "$key" == *.required ]]; then pairs+=("GIT_CONFIG_VALUE_$n=false"); else pairs+=("GIT_CONFIG_VALUE_$n="); fi
     n=$((n + 1))
-  done < <(git_in "$1" config --includes --list --name-only -z)
+  done <"$names"
+  rm -f -- "$names"
   ((n == 0)) || FILTERS=("GIT_CONFIG_COUNT=$n" "${pairs[@]}")
 }
 
@@ -153,21 +160,26 @@ blank_filters() {
 # skip-worktree, also when it was edited. Copy the project's index to INDEX without those
 # marks. A skip-worktree file that is not there was left out on purpose: it keeps its mark.
 show_skipped() {
-  local names="$2.names" entry status=0
-  git_in "$1" ls-files -v -z >"$names" || return 1
-  : >"$names.h"; : >"$names.S"
+  local names="$2.names" entry path git_dir
+  git_in "$1" ls-files -v --stage -z >"$names" || return 1
+  # Reinsert the mode, object and stage without Git's cached timestamps or
+  # flags. Clearing only the flags can hide a same-size edit on a coarse clock.
   while IFS= read -r -d '' entry; do
-    [[ "$entry" != [[:lower:]]' '* ]] || printf '%s\0' "${entry#??}" >>"$names.h"
-    [[ "$entry" != [Ss]' '* || ( ! -e "$1/${entry#??}" && ! -L "$1/${entry#??}" ) ]] || printf '%s\0' "${entry#??}" >>"$names.S"
-  done <"$names"
-  if [[ -s "$names.h" || -s "$names.S" ]]; then
-    # -p: by the index's date Git knows which files it must read again. Without
-    # splitIndex=false, it could write a part of the index into the project.
-    cp -p -- "$(git_in "$1" rev-parse --absolute-git-dir)/index" "$2" &&
-      GIT_INPUT="$names.h" INDEX_COPY="$2" git_in "$1" -c core.splitIndex=false update-index -z --no-assume-unchanged --stdin &&
-      GIT_INPUT="$names.S" INDEX_COPY="$2" git_in "$1" -c core.splitIndex=false update-index -z --no-skip-worktree --stdin || status=1
+    case "$entry" in
+      [Ss]' '*)
+        path="${entry#*$'\t'}"
+        [[ -e "$1/$path" || -L "$1/$path" ]] || continue ;;
+      [[:lower:]]' '*) ;;
+      *) continue ;;
+    esac
+    printf '%s\0' "${entry#??}" || return 1
+  done <"$names" >"$names.stage" || return 1
+  if [[ -s "$names.stage" ]]; then
+    git_dir="$(git_in "$1" rev-parse --absolute-git-dir)" || return 1
+    cp -p -- "$git_dir/index" "$2" || return 1
+    # Never write a shared index in the project or mark entries unchanged again.
+    GIT_INPUT="$names.stage" INDEX_COPY="$2" git_in "$1" -c core.splitIndex=false -c core.ignoreStat=false update-index -z --index-info
   fi
-  return "$status"
 }
 
 mtime() { stat -c %Y -- "$1" 2>/dev/null || stat -f %m -- "$1" 2>/dev/null; }
@@ -211,7 +223,7 @@ finding() {
 }
 
 check_project() { # KIND DIR NAME
-  local kind="$1" dir="$2" name="$3" common commits stash=0 changed=0 ignored=0 entry text server="" refs parts=() tree own places
+  local kind="$1" dir="$2" name="$3" common commits stash=0 changed=0 ignored=0 entry text server="" refs parts=() tree own places worktrees
   if [[ ! -e "$dir" ]]; then finding "$kind" "$name" "missing: $(tilde "$dir")"; return; fi
   if [[ ! -e "$dir/.git" && ! -f "$dir/HEAD" ]]; then finding "$kind" "$name" "not a Git project, so not checked"; return; fi
   FILTERS=()
@@ -227,7 +239,11 @@ check_project() { # KIND DIR NAME
     more "investigate: git -C $(tilde "$dir") rev-parse"
     return
   fi
-  blank_filters "$dir"
+  if ! blank_filters "$dir"; then
+    finding "$kind" "$name" "not checked: Git could not read its filter settings"
+    more "investigate: git -C $(tilde "$dir") config --includes --list"
+    return
+  fi
   # What is in a folder that cannot be read is skipped without a word: branches,
   # worktrees and what a stopped rebase put aside. "-size" makes find look at each
   # file: a folder can show its names and still not let anyone reach them.
@@ -254,6 +270,13 @@ check_project() { # KIND DIR NAME
       if [[ -f "$entry" ]] && read -r text <"$entry" && [[ "$text" =~ ^[0-9a-f]{40,64}$ ]]; then refs+=("$text"); fi
     done
   done
+  # Read once, for the commits here and the other folders below. A list that failed
+  # would hide a commit or a whole folder.
+  if ! worktrees="$(git_in "$dir" worktree list --porcelain)"; then
+    finding "$kind" "$name" "not checked: Git could not list its worktrees"
+    more "investigate: git -C $(tilde "$dir") worktree list"
+    return
+  fi
   # A deleted worktree folder is no entry of its own; its commit is still here.
   while IFS= read -r entry; do
     case "$entry" in
@@ -261,7 +284,7 @@ check_project() { # KIND DIR NAME
       'HEAD '*) text="${entry#HEAD }" ;;
       detached) [[ -e "$tree" ]] || refs+=("$text") ;;
     esac
-  done < <(git_in "$dir" worktree list --porcelain)
+  done <<<"$worktrees"
   # "git replace --graft" can show a commit from here below a commit of the server.
   if ! commits="$(git_in "$dir" --no-replace-objects rev-list --count "${refs[@]}" --not --remotes --)" || [[ ! "$commits" =~ ^[0-9]+$ ]]; then
     finding "$kind" "$name" "not checked: Git could not count its commits"
@@ -338,7 +361,7 @@ check_project() { # KIND DIR NAME
       text="$(git_in "$common" rev-parse --show-toplevel)" && tree="$text"
     fi
     found "$tree"
-  done < <(git_in "$dir" worktree list --porcelain)
+  done <<<"$worktrees"
 
   if [[ -z "$(git_in "$dir" remote)" ]]; then server="no server; "; else server_age "$common" "$name"; fi
   ((commits == 0)) || parts+=("$(plural "$commits" commit commits) not represented by cached remote references")

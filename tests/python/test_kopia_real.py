@@ -1,5 +1,6 @@
 """Real Kopia, disposable home and repository, simulated USB mount."""
 
+import importlib
 import json
 import os
 import shutil
@@ -16,7 +17,7 @@ ODD_NAME = " two\n-rw-r--r-- 1 2026-01-01 00:00:00 UTC x suffix "
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="setup needs Linux mounts")
 
 
-def test_real_kopia_restores_the_plan_and_refuses_stale_exclusions(box: Box) -> None:
+def test_real_kopia_restores_the_plan_and_refuses_stale_exclusions(box: Box, monkeypatch: pytest.MonkeyPatch) -> None:
     tools = box.root / "tools"
     tools.mkdir()
     for name in ("lsblk", "findmnt"):
@@ -56,7 +57,21 @@ exclusion_lists:
     )
 
     create_repository(box)
+    check_connection(box, monkeypatch)
     check_recovery(box, source)
+
+
+def check_connection(box: Box, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Check what real Kopia saved, independently of the flags the stub expects.
+    monkeypatch.setattr(sys, "path", [str(SCRIPT.parent), *sys.path])
+    runs = importlib.import_module("kopia_runs")
+    with runs.connected(str(box.root / "example"), password=box.env["KOPIA_PASSWORD"], enroll=True) as connection:
+        config = Path(connection.env["HOME"]) / "check.config"
+        saved = json.loads(config.read_bytes())
+        assert saved.get("readonly") is True
+        assert saved.get("caching") == {}
+        assert not Path(f"{config}.kopia-password").exists()
+    assert not config.exists()
 
 
 def create_repository(box: Box) -> None:

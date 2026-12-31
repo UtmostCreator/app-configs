@@ -4,7 +4,7 @@ documentation:
   id: T-0101
   kind: ticket
   status: in_progress
-  summary: "Back up, install NixOS with Niri, use it, and only then delete the GNOME system and the code that only GNOME needs"
+  summary: "Move useful GNOME features to Niri incrementally and prove recovery before final cutover"
   relations:
     related: [T-0029, T-0032, T-0066, T-0080, T-0081, T-0082, T-0090, T-0097, T-0099]
   review:
@@ -16,11 +16,18 @@ Source: local
 
 # T-0101: How do we replace the GNOME system by Niri without losing anything?
 
-Status: in_progress (checked on 2026-12-30, was open). Left first: Backup proof, a real upgrade and rollback, 14 days; then your yes to remove GNOME. Earlier note: open, P0 for recovery and installation safety. The replacement is waiting for independent recovery and the target choice.
+Status: in_progress. Move useful features to Niri and remove redundant GNOME dependencies as each replacement is verified. Backup, rollback and daily use still gate the final cutover.
 
 The owner, 2026-12-29: "next plan to backup and install later nixos niri gnome would be deleted".
 
-**Read as:** first the backup, later the Niri installation, and at the end GNOME goes. The words name no disk and no date. They do not approve erasing a disk, a restart into a new system or the removal of code: each of these needs a yes at that moment.
+**Owner update, 2026-12-31.** Retire GNOME code incrementally as useful features move to Niri. Keep the working GNOME profile available until step 8. The instruction does not identify or authorise erasing a disk.
+
+### First migration checks
+
+- **Folders.** Niri installs Thunar independently of the two-pane group. The [shared defaults](../../../../nix/modules/home/default-apps.nix) no longer use the GNOME Vicinae extension to choose a file manager. New Niri profiles get Thunar. Existing preferences survive activation. Check Super+E, open and save dialogs and USB eject on the laptop.
+- **Hidden files.** Both Linux desktops now request hidden files in GTK 3 and 4 dialogs. The installed schemas define both boolean keys. The Nautilus preference stays in the GNOME host. The separate `gnome-files.nix` module is gone. Check dotfiles in open and save dialogs after activation.
+- **Installed packages.** The [audit](../T-0086-one-installer-per-command/ticket.md) checks Niri's installed packages directly. It no longer needs a GNOME build on Niri.
+- **Services.** [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#desktop-dependencies) runs the portal backends and Secret Service without the GNOME desktop. Verify screen sharing and credentials before changing providers. Printing stays off under [ADR-0100](../../../architecture/decisions/0100-printing-and-scanning.md).
 
 This page holds the order. The details stay in the tickets it links to.
 
@@ -30,9 +37,9 @@ This page holds the order. The details stay in the tickets it links to.
 | --- | --- |
 | The settings in `/etc/nixos` of the GNOME computer move into this repository ([T-0029](../T-0029-nixos-system-ownership/ticket.md), [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md)) | Not for GNOME: that would be work on a system that goes away. The Niri system is already described here completely |
 | The 14 days count on Niri | Start only when setup is complete and the owner names the day |
-| GNOME parts are kept in step with Niri | Repair them only for lost data, safety or a session that does not start |
+| GNOME-specific assumptions in shared code | Remove them once Niri covers the useful behavior. Keep the existing login and recovery path working |
 
-## Three gaps that this plan brings to light
+## Gaps identified on December 29
 
 Read in the code on 2026-12-29:
 
@@ -71,7 +78,7 @@ recovery, hardware acceptance and a clean release run remain open.
 | 5. Prove the way back | Update, restart, roll back, update again. Repair once from the USB stick. Then restore your data and repeat the GNOME baseline on Niri | Record the paired results in T-0032. Investigate each new failure before retiring the fallback | Owner and agent |
 | 6. Close the update gap | Use the Niri updater chosen in answer 2. `sys-update --upgrade` (the owner made this the first priority on 2026-12-30) | A newer `flake.lock` reached Niri, was started and was rolled back | Agent |
 | 7. Use it | On Niri, starting on the day the owner names once setup is complete. Complete 14 days of normal use, with the five results of the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line). GNOME stays untouched | The owner says that Niri works for daily use | Owner |
-| 8. Delete GNOME | Tag the last commit that has GNOME. Remove its code, then erase its disk. Two separate yeses | The [conditions for removing GNOME](../../../plans/niri-migration.md#gates-before-gnome-is-removed) are met, and all checks pass | Owner, then agent |
+| 8. Delete GNOME | Preserve the last verified GNOME revision before removing the remaining desktop target. Tagging and disk erasure each require separate authorisation | The [conditions for removing GNOME](../../../plans/niri-migration.md#gates-before-gnome-is-removed) are met, and all checks pass | Owner, then agent |
 
 **Stop** when a restored file differs, when the disk cannot be named with certainty, when a check fails on the exact commit, or when a rollback does not start. If GNOME is intact, return to it. Otherwise use the proven recovery media. Record what happened.
 
@@ -79,11 +86,11 @@ recovery, hardware acceptance and a clean release run remain open.
 
 ## What can go in step 8
 
-Lines on 2026-12-29. An estimate of the size, not an approval.
+Estimates from December 29, with the two remaining GNOME module sizes updated on December 31.
 
 | Part | Lines | Condition |
 | --- | ---: | --- |
-| `nix/modules/home/gnome-extensions.nix`, `gnome-files.nix`, `gnome-keybindings.nix` | 420 | None left on Linux with GNOME |
+| `nix/modules/home/gnome-extensions.nix`, `gnome-keybindings.nix` | 394 | No remaining GNOME desktop |
 | `window-backend-gnome.sh` and `vicinae-focus-tracker.sh` | 104 | The window keys work on Niri ([T-0031](../T-0031-compositor-neutral-window-actions/ticket.md)) |
 | `linux-desktop-pilot`, its virtual machine and its test | 294 | T-0029 is closed |
 | 45 places in the Bash tests with the tag `gnome` | not counted | `bash ops/run-bats.sh --filter-tags gnome` lists them |
@@ -119,7 +126,7 @@ The owner: "i use all of Niri: Docker, Tailscale, printing, Android Studio, Obsi
 
 ## Installed on one laptop, 2026-12-30
 
-The owner installed `linux-niri-btrfs` at `6f478e4c` on the internal SSD of one laptop, beside a Windows disk, and it boots with the NVIDIA entry. This skipped steps 1 and 2 of the order above: no backup proof is recorded here. The installation used a script written on the live USB, which is lost. The [short route](../../../platforms/nixos/niri-install-media.md#the-short-route-three-commands) replaces it with `ops/niri/write-usb.sh`, `niri-install` and `niri-setup` (also `mise run setup`); none of the three has run end to end. Step 3b is declared and built ([T-0082](../T-0082-niri-laptop-missing-tools/ticket.md#compared-with-the-gnome-profile-2026-12-29)), not booted.
+The owner installed `linux-niri-btrfs` at `6f478e4c` on the internal SSD of one laptop, beside a Windows disk, and it boots with the NVIDIA entry. This skipped steps 1 and 2 of the order above: no backup proof is recorded here. The installation used a script written on the live USB, which is lost. The [short route](../../../platforms/nixos/niri-install-media.md#the-short-route-three-commands) replaces it with `ops/niri/write-usb.sh`, `niri-install` and `niri-setup` (also `mise run setup`); none of the three has run end to end. Generation 6 booted with the step 3b additions ([T-0082](../T-0082-niri-laptop-missing-tools/ticket.md#compared-with-the-gnome-profile-2026-12-29)). Daily use remains open.
 
 ## Not included
 

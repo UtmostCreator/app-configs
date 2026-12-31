@@ -30,7 +30,7 @@ Status: proposed · Date: 2026-12-20
 
 **Why:** High memory use alone does not explain a stall. The monitor should show what was waiting, and why, without killing anything.
 
-**Still open:** The trial runs on `linux-desktop` only, from about 19:00 on 2026-12-23, with a review about 2026-12-30. The owner passed on a review that approves a warn-only seven-day trial after the guest checks, then asked for the update; no words of their own are quoted, and the rest of this record is not approved. The [checks before the trial](../../platforms/nixos/desktop-stability.md#warn-only-memory-pressure-trial) passed in the guest, but returning to the previous Home Manager generation has not been tried. Niri and the macOS trial are pending. See [Open decisions](#open-decisions).
+**Still open:** The GNOME trial began on 2026-12-23. Its measurements and Home Manager rollback are still pending. On December 31 the owner requested the monitor on Niri. [Generation 6](../../work/active/T-0069-memory-pressure-monitor/ticket.md) runs the timer and the sampler exited successfully. Alert thresholds and macOS rollout remain open. See [Open decisions](#open-decisions).
 
 ## Context and current state
 
@@ -147,5 +147,5 @@ This record used to hold about ten proposals. Moving them approved none of them.
 | Question | Recommended | Why |
 | --- | --- | --- |
 | After the seven days, does the monitor stay on `linux-desktop` with these alert values? | Decide at the review, about 2026-12-30 | The trial shows how many alerts are useful |
-| May Niri run the same trial afterwards? | **Answered 2026-12-31: yes.** The owner listed `memory-pressure-monitor` among the jobs to add to Niri: "add to niri … memory-pressure-monitor … you can simply move them from gnome to niri and slosly start removing them from gnome". Declared for `linux-niri`; not yet applied or seen running there | One host first; the second needs its own approval |
+| May Niri run the same trial afterwards? | **Answered 2026-12-31: yes.** The owner listed `memory-pressure-monitor` among the jobs to add to Niri: "add to niri … memory-pressure-monitor … you can simply move them from gnome to niri and slosly start removing them from gnome". The timer was active on generation 6 and the sampler exited 0 | Judge the alerts separately on each host |
 | On macOS, may the terminal memory guard run in report-only mode for a comparison before its enforcement policy changes? | Yes | The guard ranks processes by RSS, which can misjudge real memory pressure |

@@ -225,9 +225,9 @@ config-surface owner chosen. No decision → no Phase 1.
       config surface = `__________` (typed vs raw symlink, §10)
 - [ ] Inventory GNOME-locked surface removed in Phase 6:
       `gnome-keybindings.nix` (256L), `gnome-extensions.nix` (53L),
-      `gnome-files.nix` (28L, 2 GTK keys to migrate), GNOME bits in `gui.nix` (369L),
+      GNOME bits in `gui.nix` (369L),
       imports at `nix/hosts/linux-desktop/home.nix:8-10`
-- [ ] Confirm kept: `nix/modules/home/default-apps.nix` (pure XDG)
+- [ ] Confirm kept: `nix/modules/home/default-apps.nix` (XDG and GTK chooser settings)
 
 ### Phase 1 — NixOS system layer (additive; GNOME still default)
 
@@ -287,8 +287,8 @@ config-surface owner chosen. No decision → no Phase 1.
 ### Phase 6 — GNOME cutover (SINGLE revertable commit — the real Nix thinning)
 
 - [ ] Make Hyprland the default session; disable GDM
-- [ ] Migrate the 2 GTK keys out of `gnome-files.nix`
-- [ ] Delete `gnome-keybindings.nix`, `gnome-extensions.nix`, `gnome-files.nix`
+- [x] The two GTK chooser keys moved into the shared desktop defaults under T-0101.
+- [ ] Delete `gnome-keybindings.nix`, `gnome-extensions.nix`
 - [ ] Strip GNOME from `gui.nix`; drop dead imports from `linux-desktop/home.nix:8-10`
 - [ ] Reconcile the `future-upgrade-plan.md item #12` comment pointers at
       `gui.nix:87` and `gnome-extensions.nix:40` in the SAME commit

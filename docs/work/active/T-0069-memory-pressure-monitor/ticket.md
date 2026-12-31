@@ -22,6 +22,9 @@ owns the limits, and
 [ADR-0064](../../../architecture/decisions/0064-niri-resource-monitoring.md)
 owns the interactive tools. The monitor is built. The seven-day trial runs on
 `linux-desktop` since 2026-12-23.
+
+On 2026-12-31 the [Niri rollout](../T-0082-niri-laptop-missing-tools/ticket.md) reached generation 6. The user timer was enabled and active and the last sampler invocation exited 0. Alert quality, the GNOME measurements and rollback remain unverified.
+
 Take a week of representative measurements before adopting the trial thresholds.
 
 ## Gap check on a381fcd4

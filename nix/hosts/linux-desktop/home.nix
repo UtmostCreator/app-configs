@@ -11,8 +11,7 @@
     ../../modules/home/gui.nix
     ../../modules/home/default-apps.nix
     ../../modules/home/qmd-gpu.nix
-    # TODO(gnome-removal): goes when the owner approves it, see T-0101 (three imports).
-    ../../modules/home/gnome-files.nix
+    # TODO(gnome-removal): goes when the owner approves it, see T-0101 (two imports).
     ../../modules/home/gnome-extensions.nix
     ../../modules/home/gnome-keybindings.nix
     ../../modules/home/herdr.nix
@@ -35,6 +34,8 @@
   # Put new desktop app processes in sibling scopes under the existing app budget.
   programs.vicinae.settings.providers.applications.preferences.launchPrefix =
     "${lib.getExe' pkgs.systemd "systemd-run"} --user --scope --slice=app.slice --quiet --expand-environment=no --";
+
+  dconf.settings."org/gnome/nautilus/preferences".show-hidden-files = true;
 
   # Bound GNOME's index to document and media roots. Vicinae indexes project source.
   dconf.settings."org/freedesktop/tracker/miner/files" = {

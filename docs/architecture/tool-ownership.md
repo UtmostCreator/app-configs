@@ -125,7 +125,8 @@ a new one needs a row here.
 | Item | Evidence |
 |------|----------|
 | `systemd.user.services` / `systemd.user.timers` | `nix/modules/home/ai-cli-updates.nix`, `nix/modules/home/dev.nix`, `nix/modules/home/gui.nix`, `nix/modules/home/openclaw.nix` |
-| `dconf.settings` (Linux GNOME) | `nix/modules/home/gnome-extensions.nix`, `nix/modules/home/gnome-files.nix`, `nix/modules/home/gnome-keybindings.nix` |
+| GTK 3 and 4 file chooser preferences (Niri and GNOME) | `nix/modules/home/default-apps.nix` |
+| `dconf.settings` (Linux GNOME) | `nix/modules/home/gnome-extensions.nix`, `nix/hosts/linux-desktop/home.nix`, `nix/modules/home/gnome-keybindings.nix` |
 | `xdg.dataFile."applications/mimeapps.list"` (Linux) | `nix/modules/home/default-apps.nix` |
 | `home.activation.checkNiriDirectories` and `home.activation.createNiriDirectories` | [Niri first-login directories](../../nix/hosts/linux-niri/home.nix) |
 | `home.activation.mutableMimeApps` (Linux) | `nix/modules/home/default-apps.nix` |

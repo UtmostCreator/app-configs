@@ -371,8 +371,8 @@ need no protection. Keep `.prettierrc` for editor discovery.
 If consolidating documentation, move the two `repo-docs/` guides to
 `docs/reference/` with their links and `ops/doctor.sh` checks in one change.
 Keep operational templates in place. The Syncthing script reads its template
-directly from `reference/`. The desktop still imports `gnome-files.nix`.
-Retire it with the GNOME profile only after the owner releases the fallback.
+directly from `reference/`. The GTK file chooser settings moved to `default-apps.nix`.
+Only the GNOME host sets the Nautilus preference.
 Neovim is still packaged. Check actual plugin use before pruning its configuration.
 
 Upstream groups [feature code and tests](https://github.com/natsukium/dotfiles/tree/95f359a8ae67a31653f2858cc560b79d7b65194f/modules/features/renovate)

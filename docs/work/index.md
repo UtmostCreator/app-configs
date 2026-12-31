@@ -53,7 +53,7 @@ Only implementation under way belongs here. Move a finished change awaiting inde
 |---|---|---|---|
 | Now | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | WSL: approved on 2026-12-30, code in progress; moving the real WSL needs its own yes. The GNOME takeover is paused. | 2026-11 |
 | **Now** | [T-0097: Does it safely set up, update and repair a real computer?](active/T-0097-real-computer-acceptance/ticket.md) | in progress: Update, restart, rollback, restore and 14 days of normal use on the laptop | 2026-12-24 |
-| Next | [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | in progress: Backup proof, a real upgrade and rollback, 14 days; then your yes to remove GNOME | 2026-12-29 |
+| Next | [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | in progress: Retire GNOME dependencies as Niri takes over. Prove backup, rollback and 14 days of use before final cutover | 2026-12-29 |
 | Next | [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | Check ChatGPT links before clipboard history stores them. | 2026-12-31 |
 
 ## Waiting for a review, the owner or another computer

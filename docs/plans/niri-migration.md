@@ -34,7 +34,7 @@ At every milestone run the functional check and record a comparable performance 
 | Stage | Packages or functions | Configuration and acceptance |
 | --- | --- | --- |
 | First install | Claude Code, Codex CLI, Git, networking CLI, native Niri, Ghostty, Vicinae, brightnessctl, playerctl, PipeWire/WirePlumber, xwayland-satellite | Build from the target package set. Check console networking, keys and graphical startup without downloads. |
-| Authentication and portals | greetd/tuigreet, swaylock/swayidle, one polkit agent, GNOME Keyring, GNOME ScreenCast portal and GTK chooser | Verify actual PAM, D-Bus, file selection and screen-sharing behaviour. Keep these providers through shell trials. |
+| Authentication and portals | greetd/tuigreet, Veila/swayidle, one polkit agent, GNOME Keyring, GNOME ScreenCast portal and GTK chooser | Verify actual PAM, D-Bus, file selection and screen-sharing behaviour. Keep these providers through shell trials. |
 | Daily applications | Browser and Code, KeePassXC and Kopia, file manager, Obsidian, communication tools, Android Studio, diagnostics and screenshot tools | Audit against the individual app ADRs. Install needed packages separately from enabling machine-specific accounts or background jobs. Verify the MIME handler and application itself. |
 | Optional desktop features | Bar, notifications, tray, OSD, clipboard and window actions | Follow ADR-0013 and ADR-0048. Pin shell assets and plugins; keep one owner per function and test service crash/restart. |
 
@@ -44,7 +44,7 @@ The Home Manager configuration under `nix/hosts/linux-niri/` is the package mani
 
 ## Release transition
 
-Keep the GNOME configuration available in releases while the owner tests the separate Niri installation. Once the owner confirms NixOS + Niri works for daily use on the laptop, tag the last verified GNOME-capable revision with its lockfile. Subsequent releases can then remove the GNOME desktop target and desktop-specific modules. Keep the tag as the reproducible reference for the older setup. The new host imports its own system, storage, hardware, home and KDL from `nix/hosts/linux-niri/`. It shares the desktop-neutral MIME defaults and package definitions. The Niri screen-sharing portal and credential provider remain explicit support components. A source-isolation rehearsal produced the identical installed closure with all GNOME host and desktop module files absent. [Verification record](../work/active/T-0032-niri-trial-session/ticket.md#verification-record)
+Remove redundant GNOME dependencies as their replacements pass on Niri. [T-0101](../work/active/T-0101-replace-gnome-with-niri/ticket.md#first-migration-checks) records progress. Keep the working GNOME profile available while the owner tests Niri. Once the owner confirms NixOS + Niri works for daily use on the laptop, tag the last verified GNOME-capable revision with its lockfile. Subsequent releases can then remove the GNOME desktop target and desktop-specific modules. Keep the tag as the reproducible reference for the older setup. The new host imports its own system, storage, hardware, home and KDL from `nix/hosts/linux-niri/`. It shares the desktop-neutral MIME defaults and package definitions. The Niri screen-sharing portal and credential provider remain explicit support components. A source-isolation rehearsal produced the identical installed closure with all GNOME host and desktop module files absent. [Verification record](../work/active/T-0032-niri-trial-session/ticket.md#verification-record)
 
 ### Gates before GNOME is removed
 

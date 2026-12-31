@@ -5,10 +5,6 @@
   ...
 }:
 let
-  # Desktop-entry IDs verified present on this host (NixOS GNOME) under
-  # /run/current-system/sw/share/applications and ~/.nix-profile/share/applications:
-  #   brave-browser.desktop  (declares application/pdf + http/https + text/html)
-  #   code.desktop           (VS Code)
   brave = "brave-browser.desktop";
   code = "code.desktop";
 
@@ -86,12 +82,7 @@ let
     // mkAssoc code codeTypes
     // lib.optionalAttrs (installed pkgs.imv) (mkAssoc "imv.desktop" imageTypes)
     // lib.optionalAttrs (installed pkgs.mpv) (mkAssoc "mpv.desktop" videoTypes)
-    # VS Code also declares folders and would open them otherwise. Not on
-    # GNOME, which has Nautilus and its own extensions in this list.
-    // lib.optionalAttrs (installed pkgs.doublecmd && !installed pkgs.gnomeExtensions.vicinae) {
-      "inode/directory" = "doublecmd.desktop";
-    }
-    # Where Thunar is installed, it opens folders instead of Double Commander.
+    # Niri installs Thunar for folders. The optional two-pane app is independent.
     // lib.optionalAttrs (installed pkgs.thunar) { "inode/directory" = "thunar.desktop"; };
 
   # Home Manager's xdg.mimeApps module links mimeapps.list directly into the
@@ -109,11 +100,17 @@ let
 
 in
 {
+  # Show dotfiles in GTK open and save dialogs on both Linux desktops.
+  dconf.settings = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+    "org/gtk/settings/file-chooser".show-hidden = true;
+    "org/gtk/gtk4/settings/file-chooser".show-hidden = true;
+  };
+
   # Default applications (Linux desktop only).
   #
   # Keep both standard locations linked to one mutable file. In particular,
   # this must not use xdg.mimeApps: that module intentionally generates a
-  # read-only store link, which prevents GNOME from changing defaults.
+  # read-only store link, which prevents desktop apps from changing defaults.
   #
   # They count only where you have no preference (the owner, 2026-12-26). One of
   # yours is replaced when you say so: xdg-mime default brave-browser.desktop text/html

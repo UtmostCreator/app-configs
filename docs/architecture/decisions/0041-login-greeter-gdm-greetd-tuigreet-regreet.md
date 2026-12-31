@@ -32,7 +32,7 @@ Status: trial (greetd with **tuigreet** is the first greeter of the GNOME-free n
 
 **Why:** GDM would bring GNOME Shell with it. A text login still works when the graphics stack is broken.
 
-**Still open:** The owner uses tuigreet daily. Guest tests cover a rejected password, login and logout. On the laptop, check a rejected password, logout back to the greeter and TTY recovery before deciding whether to keep it.
+**Still open:** The owner uses tuigreet daily. The [guest trial](#guest-login-and-recovery-on-31-december) passed. On the laptop, check a rejected password, logout back to the greeter and TTY recovery before deciding whether to keep it.
 
 **Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 
@@ -94,9 +94,17 @@ A P0 failure disqualifies a greeter, whatever else it offers. No candidate was s
 
 **Selection rule:** Never choose from paper estimates. Record real GPU, TTY and keyboard measurements. A visually superior greeter cannot win if a crashed compositor prevents login or there is no reliable rescue path. Check `greetd` session wrappers, environment/PATH injection and start `niri-session` rather than a bare unsupervised Niri process.
 
+## Guest login and recovery on 31 December
+
+A temporary script using the [Veila VM driver](../../../nix/tests/niri-graphical.nix) passed seven checks. With greetd active, F3 listed only Niri. No GDM, SDDM, LightDM or Ly process was running. A wrong password left Niri stopped. The correct password started it. Ctrl+Alt+F2 opened a text login where the test user ran `id -u`, logged out and returned to the same Niri session on tty1.
+
+After desktop logout, the user manager and GCR socket disappeared. The guest rebooted with a different boot ID. Tuigreet remembered the user and required a password. Login started Niri and unlocked the [dummy application item](0080-linux-secret-service.md#context). The guest then powered off. The driver requested reboot and poweroff directly. The greeter's power menu and physical laptop remain untested here.
+
+**Locked session.** An ordinary quit returned to the password prompt. During a lock, `niri msg action quit --skip-confirmation` returned success but no greeter appeared within 30 seconds. A repeat confirmed that Veila and the session lock stayed active. Stopping the Niri service and killing the compositor in separate locked sessions both returned to the password prompt. In each case the old user session, manager and GCR socket disappeared and a new password login worked. Repeat on the destination before accepting recovery.
+
 ## Required trial checks
 
-- [ ] VM: greetd lists exactly the configured sessions (only niri on the GNOME-free install); correct login, bad-password retry, logout/relogin, poweroff/reboot, no two display managers active.
+- [x] The [VM trial](#guest-login-and-recovery-on-31-december) covered the session list, failed and successful login, logout and login again, reboot, poweroff and display manager ownership.
 - [ ] PC 2: graphical greeter on actual GPU; text greeter on 2560×1600 console; correct switching of US/RU layouts if needed; recovery via TTY when GTK/Cage, Niri or shell fails; last session preservation/restart.
 - [ ] PC 2: login keyring/PAM vs KeePassXC correctly separated; Secret portal access after unlock; correct user services and `XDG_CURRENT_DESKTOP`.
 - [ ] If keeping GNOME fallback, confirm GDM-free GNOME **locking**, not merely the ability to log in. If unsupported, stop replacement and retain GDM.

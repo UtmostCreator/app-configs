@@ -100,7 +100,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G12 | Later | File manager and file chooser | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G13 | Later | Rollback and data restore on the laptop | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G14 | Later | Validation, pilot and shell regression checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G15 | Later | greetd and tuigreet are in trial. Check failed login, logout and console recovery. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G15 | Later | The [guest trial](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md#guest-login-and-recovery-on-31-december) passed. Repeat failed login, logout and console recovery on the laptop. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G16 | Done | Old migration instructions are stale | [T-0033](../../archive/2026/T-0033-refresh-stale-migration-docs/ticket.md) |
 | G17 | Later | Emergency recovery of a broken session | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G18 | Later | Portal shortcuts, secrets and routing | [T-0032](../T-0032-niri-trial-session/ticket.md) |
@@ -193,7 +193,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | H13 | Next | Memory-pressure monitor | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |
 | H14 | Waits | Lock and suspend passed on the tested laptop. Check monitor reconnect, screen sharing, an older generation and rescue USB. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | H15 | Waits | Btrfs on a physical disk; its speed limits were missed in the guest | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
-| H16 | Waits | Secret storage after a reboot on Niri | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| H16 | Waits | Two guests retrieved a dummy item after reboot. Repeat on the laptop. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | H17 | Next | The main Linux PC has no recorded host profile (`detect-host.sh --source` prints `default`) | [T-0097](../T-0097-real-computer-acceptance/ticket.md#checks-from-closed-tickets) |
 | H18 | Done | Desktop memory changes and bounded Vicinae indexing | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |
 | H19 | Done | On the GNOME desktop, `vicinae.service` and its focus tracker have been stopped since 2026-12-19, and Vicinae runs outside its service | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |

@@ -28,7 +28,7 @@ The owner, 2026-12-29: "next plan to backup and install later nixos niri gnome w
 - **Hidden files.** Both Linux desktops now request hidden files in GTK 3 and 4 dialogs. The installed schemas define both boolean keys. The Nautilus preference stays in the GNOME host. The separate `gnome-files.nix` module is gone. Check dotfiles in open and save dialogs after activation.
 - **Window switching.** [Niri uses its own focus order](../T-0031-compositor-neutral-window-actions/ticket.md#window-switching-on-december-31). Its shortcuts no longer write GNOME's saved window IDs. The GNOME fallback still uses them.
 - **Installed packages.** The [audit](../T-0086-one-installer-per-command/ticket.md) checks Niri's installed packages directly. It no longer needs a GNOME build on Niri.
-- **Services.** [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#desktop-dependencies) runs the portal backends and Secret Service without the GNOME desktop. Verify screen sharing and credentials before changing providers. Printing stays off under [ADR-0100](../../../architecture/decisions/0100-printing-and-scanning.md).
+- **Services.** [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#desktop-dependencies) runs the portal backends and Secret Service without the GNOME desktop. The [guest checks](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md) covered GTK open and save and keyring retrieval after reboot. Verify screen sharing and credentials on the laptop before changing providers. Printing stays off under [ADR-0100](../../../architecture/decisions/0100-printing-and-scanning.md).
 
 This page holds the order. The details stay in the tickets it links to.
 

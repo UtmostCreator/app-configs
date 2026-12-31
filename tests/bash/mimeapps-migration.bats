@@ -35,8 +35,8 @@ activate_twice() {
     [ "$backups" = "$(find "${state%/*}/mimeapps-backups" -type f | wc -l)" ]
 }
 
-@test "legacy-only file is saved, including additions/removals and original bytes" {
-    printf '# keep raw\n[Added Associations]\na/b=keep.desktop;\n[Removed Associations]\na/b=drop.desktop;\n' > "$legacy"
+@test "legacy migration keeps original bytes and honours removal even when the same file adds the app" {
+    printf '# keep raw\n[Added Associations]\na/b=keep.desktop;drop.desktop;\n[Removed Associations]\na/b=drop.desktop;\n' > "$legacy"
     cp "$legacy" "$BATS_TEST_TMPDIR/raw"
     activate_twice
     grep -qx 'a/b=keep.desktop;' "$state"

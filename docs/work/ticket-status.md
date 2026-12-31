@@ -382,7 +382,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0089 | P2 | C21: a file removed from the repository stays on the computer, because there is no `.chezmoiremove` file and no test. | Later |
 | T-0089 | P2 | The hand-installed `chezmoi`, `mise` and `lefthook` in the Nix profile still come first on this laptop. | You, at the laptop |
 | T-0089 | P2 | The managed agent text allows merging when safe checks pass, but the project rules require an explicit request. | You decide |
-| T-0089 | P3 | No test covers one MIME file that both adds and removes the same app, although a planted fault passed the suite. | Agent |
+| T-0089 | P3 | The legacy MIME migration test now detects an addition overriding a removal in the same file. | Done |
 | T-0089 | P3 | The agent files say the Glyphbrace install record belongs in Git, but Git ignores that folder. | You decide |
 | T-0089 | P3 | `.claude/rules/project.md` has grown from about 2,100 to 3,094 words and is loaded for every task. | You decide |
 | T-0089 | P3 | The removals were never seen on a Mac, where old casks stay until somebody uninstalls them. | Another computer |

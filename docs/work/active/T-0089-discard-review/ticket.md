@@ -121,7 +121,7 @@ Suggested wording is in the [findings](findings.md#proposed-wording). The first 
 
 - **Nix lint hid its findings:** done on 2026-12-28. The two deadnix findings are fixed, and unused names now fail `nix flake check` (also in CI) and `mise run nix:lint`. statix stays advice: 14 of its 20 findings are repeated keys, a matter of taste, and none was a fault.
 - **Nix commands that name the flake with `path:`** copy files that Git ignores under `nix/` into the Nix store, where every user can read them. Shown with a dummy file on 2026-12-28; only caches and build links were there. `ops/install.sh`, `ops/audit.sh`, `ops/validate-config.sh`, `ops/ci.sh` and `ops/lib/hm-switch.sh` do this. Check whether `./nix` does the same job in each. P3.
-- **No test for "removed beats added"** in `merge-mimeapps.py`: when one file both adds and removes an app for a file type, the removal must win. The code is right, but a planted fault passed all nine Bats tests on 2026-12-28. P3.
+- **MIME removal takes precedence.** Done on 2026-12-31. The [legacy migration test](../../../../tests/bash/mimeapps-migration.bats) now adds and removes the same app in one file. In a disposable copy, reversing precedence passed the original suite and failed the extended case. The case rejected both exit-only stubs and passed with the real merger.
 - **Packages installed by hand with `nix profile`** move outside the lock. Declare or remove them in [T-0086](../T-0086-one-installer-per-command/ticket.md). P2.
 
 ## Not included

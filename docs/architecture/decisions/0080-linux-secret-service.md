@@ -46,11 +46,11 @@ Keep GNOME Keyring as the only running Secret Service on Niri. Never run two pro
 
 ### SSH key lifetime on Niri
 
-**Owner, 2026-12-31:** "after login password entered it is now doesnt need ssh passphrase each time. and 8h could be kept as reference for work profile or if strict policy applies." This accepts the two paragraphs below: the login unlocks SSH on this personal laptop, and the eight-hour limit is a reference for a work laptop or a strict policy. The owner also called the earlier keyring and GCR set-up over-governed. Seen by the owner on the laptop; no committed test covers it.
+**Owner, 2026-12-31:** "after login password entered it is now doesnt need ssh passphrase each time. and 8h could be kept as reference for work profile or if strict policy applies." This accepts the two paragraphs below: the login unlocks SSH on this personal laptop, and the eight-hour limit is a reference for a work laptop or a strict policy. The owner also called the earlier keyring and GCR set-up over-governed. The owner observed this on the laptop. The [Veila guest](../../../nix/tests/niri-veila.py) checks the login collection and SSH socket without an identity.
 
 **Screen lock, 2026-12-31.** The owner clarified “if screens locks we must still be able to push pull changes esp ai”. On the personal Niri laptop, keep GCR available after password login while the screen is locked. A background job with access to the agent can still authenticate. A push still needs explicit authorisation. Keep the screen password prompt for interactive access.
 
-[T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) records successful SSH authentication while locked. Verify background Git operations and logout separately. The eight-hour option below applies to stricter profiles.
+[T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) records successful SSH authentication while locked. In the guest, logout stopped the user manager and removed the socket. Verify background Git transfers and the end of signing access separately. The eight-hour option below applies to stricter profiles.
 
 Use GCR for login-based SSH access. GitHub SSH connects directly to the GCR socket so terminal and graphical clients use the same agent. An encrypted key can be unlocked on demand with its passphrase saved in the login keyring. GCR can retrieve that passphrase again while the keyring is unlocked, so removing a cached key does not enforce an eight-hour cutoff.
 

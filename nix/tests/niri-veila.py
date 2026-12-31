@@ -18,7 +18,10 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
     uid = machine.succeed(f"id -u {user}").strip()
     runtime = f"/run/user/{uid}"
     manager = f"--user --machine={user}@.host"
-    machine.wait_until_succeeds(f"systemctl {manager} is-active niri.service")
+    # The systemd bridge opens an extra PAM session during password login.
+    machine.wait_until_succeeds(
+        f"runuser -u {user} -- env XDG_RUNTIME_DIR={runtime} systemctl --user is-active niri.service"
+    )
     machine.wait_until_succeeds(f"test -S {runtime}/niri.*.sock")
     socket = machine.succeed(f"echo {runtime}/niri.*.sock").strip()
     display = socket.split("/")[-1].split(".")[1]
@@ -52,6 +55,25 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
             f"{status} | grep -x {shlex.quote(field)} >/dev/null", timeout=wait
         )
 
+    def check_login_access():
+        # Read only the lock flag. The guest has no SSH identity.
+        bus = ("busctl", "--user", "--json=short")
+        service = "org.freedesktop.secrets"
+        alias = command(
+            *bus, "call", service, "/org/freedesktop/secrets",
+            "org.freedesktop.Secret.Service", "ReadAlias", "s", "login",
+        )
+        path = json.loads(machine.succeed(alias))["data"][0]
+        assert path.startswith("/org/freedesktop/secrets/collection/"), path
+        check = command(*bus, "get-property", service, path, "org.freedesktop.Secret.Collection", "Locked")
+        assert json.loads(machine.succeed(check))["data"] is False, "login keyring locked"
+        ssh = command("ssh", "-G", "github.com")
+        machine.succeed(f"{ssh} 2>/dev/null | grep -Eq '^identityagent /run/user/(%i|{uid})/gcr/ssh$'")
+        machine.succeed(command(
+            f"/etc/profiles/per-user/{user}/bin/python3", "-IS", "-c",
+            f"import socket; s=socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect('{runtime}/gcr/ssh'); s.close()"
+        ))
+
     def supervisor():
         pid = machine.succeed(f"{status} | sed -n 's/^supervisor_pid=//p'").strip()
         assert pid.isdigit(), pid
@@ -71,6 +93,7 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
             path = machine.succeed(f"cut -d: -f3- /proc/{process}/cgroup").strip()
             assert path.startswith(session), path
 
+    check_login_access()
     with subtest("suspend waits for secure lock before running its body"):
         machine.succeed(suspend, f"test -f {marker}", locked)
         result = machine.succeed(lock)
@@ -118,10 +141,12 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
         before = int(machine.succeed("wc -l < /tmp/veila-cli"))
         machine.sleep(3)
         assert int(machine.succeed("wc -l < /tmp/veila-cli")) > before
+        check_login_access()
         machine.succeed(locked, command("niri", "msg", "action", "power-on-monitors"))
         machine.send_key("shift")
         machine.sleep(1)
         unlock()
+        check_login_access()
         machine.succeed(f"systemctl {manager} stop veila-cli-test.service")
 
     with subtest("curtain crash keeps the session locked and permits authentication after cooldown"):
@@ -169,3 +194,11 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
         # A new supervisor applies the maximum backoff for the abandoned lock.
         machine.sleep(13)
         unlock()
+
+    with subtest("logout ends the user manager and removes the GCR socket"):
+        machine.execute(command("niri", "msg", "action", "quit", "--skip-confirmation"))
+        machine.wait_until_succeeds("pidof tuigreet", timeout=wait)
+        machine.wait_until_succeeds(
+            f"test ! -e {runtime}/gcr/ssh && systemctl show user@{uid}.service -p ActiveState --value | grep -Fx inactive",
+            timeout=timedelta(seconds=60),
+        )

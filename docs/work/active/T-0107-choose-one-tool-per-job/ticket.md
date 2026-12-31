@@ -53,16 +53,16 @@ These matter more than another application. Each has an owner already; nothing h
 | | Workflow | What does it | State | Checked in |
 | --- | --- | --- | --- | --- |
 | P0 | Restore a backup | Kopia | A restore passed, from the same drive. Not from an independent one | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
-| P0 | Lock the screen, sleep and wake | Owned by another session; not chosen here | Open | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| P0 | Lock the screen, sleep and wake | Veila and swayidle | The laptop locked before suspend and required a password on wake. Guest crash recovery passed. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | P0 | Go back to an older system | NixOS generations, the rescue USB | Passed in a guest; open on the laptop | [T-0097](../T-0097-real-computer-acceptance/ticket.md) |
-| P0 | One SSH agent | GCR after password login | Verify background Git pull and push during a screen lock and check logout | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| P0 | One SSH agent | GCR after password login | The guest retained the agent socket while locked and removed it on logout. Verify background Git transfers and the end of signing access. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | P0 | Apps can store passwords | GNOME Keyring | Installed; not tried after a restart | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | P1 | Share the screen without showing private windows | PipeWire and the GNOME portal. Niri needs that portal for this, so it stays when GNOME goes | Open | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | P1 | Firmware updates and disk health | `fwupd` and `smartd` | Both services run; no warning was tried | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | P1 | Reach a phone over USB | `scrcpy`, which uses its own copy of `adb`. For `adb` as a command: the Android SDK | Open: connect one phone | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | P1 | Files, links and folders open in the right app | `default-apps.nix` | Open after the next update | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | P1 | Text size on every screen | Niri's scaling | Open, with two monitors | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| P1 | Battery warning and health | Dux and UPower | Verify warnings at 20% and 10%. Simulate the 6% shutdown. | [T-0105](../../archive/2026/T-0105-owner-questions/ticket.md) |
+| P1 | Battery warning and health | Dux and UPower | The simulation confirmed both warnings and the 6% shutdown request. Check warnings during ordinary use. | [T-0082](../T-0082-niri-laptop-missing-tools/evidence/battery-2026-12-31.md) |
 | P1 | Mount, copy to and eject a USB stick | UDisks2; try it in Double Commander | Open | [T-0105](../../archive/2026/T-0105-owner-questions/ticket.md) |
 
 ## 2. The ten close calls, answered
@@ -137,7 +137,7 @@ From the pinned Nixpkgs, 2026-12-30. "Not checked" means look before real data g
 | 39 | Monitor layouts | A local file, and a docking helper another session is building | Two docks need different layouts | `kanshi`; `wdisplays` once to find a layout | [0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md) |
 | 40 | Night light | Not known: look in Dux first | Dux has none and you want it | `wlsunset` or `gammastep` | [0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md) |
 | 41 | Temperatures and fans | btop shows processor temperatures | The laptop is hot or loud | `lm_sensors` | [0037](../../../architecture/decisions/0037-system-monitoring-diagnostics-device-software.md) |
-| 42 | Battery warning | Dux, not seen yet | Dux does not warn at 20% | `poweralertd` | [0099](../../../architecture/decisions/0099-laptop-power-and-battery.md) |
+| 42 | Battery warning | Dux, simulated at 20% and 10% | Dux misses a warning during normal use | `poweralertd` | [0099](../../../architecture/decisions/0099-laptop-power-and-battery.md) |
 | 43 | Partitions in a window | Terminal | Only when needed | GParted with `nix run` | None |
 | 44 | Printing and scanning | Off until needed | A printer or scanner is there | Avahi, `simple-scan` | [0100](../../../architecture/decisions/0100-printing-and-scanning.md) |
 | 45 | Text that expands while typing | Editor snippets, fish abbreviations | You type the same text in many apps | Espanso, a trial: it reads every key | [0062](../../../architecture/decisions/0062-linux-system-wide-text-expansion.md) |

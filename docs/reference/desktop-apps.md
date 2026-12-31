@@ -80,7 +80,7 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | View and manage disk encryption | GNOME Disks (LUKS volumes) | — | System Settings → FileVault | BitLocker or Device Encryption (where supported) |
 | Transfer files to nearby devices | LocalSend (personal) | LocalSend (personal, staged) | AirDrop, LocalSend (personal) | Nearby sharing, LocalSend (personal) |
 | Browse and transfer files over SFTP | GNOME Files, Double Commander (dual-pane group) | Double Commander (installed) | Nimble Commander (dual-pane group) | WinSCP |
-| View and manage synced folders and peers | Syncthing web UI (personal) | Syncthing web UI (staged) | — | Syncthing Tray (proposed) |
+| View and manage synced folders and peers | Syncthing web UI (personal) | Syncthing web UI (personal, staged) | — | Syncthing Tray (proposed) |
 | Open and manage a personal password vault | KeePassXC | KeePassXC | — | KeePassXC (personal) |
 | Store credentials for desktop apps | GNOME Keyring | GNOME Keyring | Keychain Access | Credential Manager |
 | Connect to a private network and inspect its status | Tailscale (personal) | Tailscale (staged) | Not on work Macs ([ADR-0029](../architecture/decisions/0029-networking-and-remote-access.md)) | Tailscale (personal) |
@@ -94,7 +94,7 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Play local video | GNOME Videos | — | QuickTime Player | Media Player |
 | Write and browse linked notes | Obsidian | Obsidian (installed) | Obsidian | Obsidian |
 | Read and send email | Webmail in Brave or Firefox | Webmail in Brave | Mail, webmail | Outlook, webmail |
-| Chat through Telegram | Telegram Desktop (personal) | Telegram Desktop (installed) | — | Telegram Desktop (personal) |
+| Chat through Telegram | Telegram Desktop (personal) | Telegram Desktop (personal, installed) | — | Telegram Desktop (personal) |
 | Use Discord communities | Vesktop (personal) | Vesktop (personal, installed) | — | Vesktop (proposed) |
 | Summarize meetings | — | — | Granola (personal) | — |
 | Open terminal sessions in a desktop window | Ghostty | Ghostty | Ghostty, Terminal | Windows Terminal |

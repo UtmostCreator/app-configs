@@ -137,7 +137,6 @@ in
       osv-scanner
       hyperfine
       obsidian
-      telegram-desktop
       # ADR-0098: 14 days from the first use, then keep or remove.
       mpv
       imv
@@ -199,17 +198,17 @@ in
       openssh
       seedShell
     ])
-    # Android development, personal only (ADR-0026). Gradle 8.13 of advanced-gym
-    # runs on JDK 17 or 21, not Studio's bundled 25; Maestro runs its UI flows.
     ++ lib.optionals (config.myConfig.profile == "personal") [
+      pkgs.telegram-desktop
+      # Android development (ADR-0026). Gradle 8.13 in advanced-gym needs
+      # JDK 17 or 21 instead of Studio's bundled 25. Maestro runs its UI flows.
       pkgs.android-studio
       pkgs.jdk21
       maestro
     ]
     ++ lib.optional config.myConfig.groups.go pkgs.go;
 
-  # As on the GNOME profile: a user service, without the tray.
-  services.syncthing = {
+  services.syncthing = lib.mkIf (config.myConfig.profile == "personal") {
     enable = true;
     tray.enable = false;
   };

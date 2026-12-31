@@ -335,7 +335,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0082 | P1 | The first monthly Btrfs check has no result yet. | Later |
 | T-0082 | P2 | Tailscale is installed but logged out. | You, at the laptop |
 | T-0082 | P2 | Super+E and Super+N are configured. The Telegram and Obsidian shortcuts passed in nested Niri. | Done |
-| T-0082 | P2 | Telegram and Syncthing are installed for both profiles; the plan is to give them only to `personal`. | Agent |
+| T-0082 | P2 | [Profile check](active/T-0082-niri-laptop-missing-tools/ticket.md) on December 31. Only `personal` gets Telegram and the Syncthing unit. | Done in configuration |
 | T-0082 | P2 | No log viewer except `journalctl`. lnav is run on demand since the owner's answer of 2026-12-31 (G47). | – |
 | T-0082 | P2 | Brightness of the external monitor cannot be changed: ddcutil is not installed and there is no i2c device for it (G39). | You, at the laptop |
 | T-0082 | P2 | Secure Boot, `nix-ld` and a secret store for services stay off until recovery works or something needs them. | Later |

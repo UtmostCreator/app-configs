@@ -14,13 +14,13 @@ Source: local
 
 # T-0082: Add the tools and services the Niri laptop lacks
 
-Status: open, P0. Most parts are built; the restart and the checks on the laptop are left (see "Left to do").
+Status: open, P0. [Generation 4 is running](evidence/niri-boot-2026-12-31.md). The owner checks and update recovery steps below remain open.
 
 ## Owner decisions on 2026-12-31
 
 For [ADR-0099](../../../architecture/decisions/0099-laptop-power-and-battery.md), the owner reported possible power loss at 5% and answered “20% 10% and shutdown around 5-6%”. Use 6% to leave the larger margin. Both Niri layouts evaluate to 20% low, 10% critical and 6% power-off. The [isolated simulation](evidence/battery-2026-12-31.md) confirmed both warning thresholds and a power-off request about 20 seconds after 6%. Confirm visible warnings during ordinary use. Do not drain the laptop to test shutdown.
 
-For [ADR-0100](../../../architecture/decisions/0100-printing-and-scanning.md), the owner said “I accept ADR-0100 with printing, scanning and discovery off until needed.” This replaces the December 29 request for printing. Both layouts evaluate with CUPS, Avahi, ipp-usb and SANE off. The Btrfs system build passed without activation. Confirm after the next approved switch.
+For [ADR-0100](../../../architecture/decisions/0100-printing-and-scanning.md), the owner said “I accept ADR-0100 with printing, scanning and discovery off until needed.” This replaces the December 29 request for printing. Both layouts evaluate with CUPS, Avahi, ipp-usb and SANE off. The [booted system check](evidence/niri-boot-2026-12-31.md#printing-and-scanning) confirmed all four remain off.
 
 ## Problem
 
@@ -31,12 +31,12 @@ The Niri laptop setup leaves out tools and services that the other computers hav
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | G30 | Done | Firmware and drive health services are enabled | The existing module is enabled; flashing stays manual | [ADR-0037](../../../architecture/decisions/0037-system-monitoring-diagnostics-device-software.md) |
-| G31 | P0 | The terminal font is not installed | JetBrainsMono Nerd Font is declared and icons show | [ADR-0025](../../../architecture/decisions/0025-terminal-environment.md) |
-| G32 | P0 | No image viewer or media player | One of each is tested and declared | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
+| G31 | P0 | Fontconfig selected JetBrainsMono Nerd Font and the tested glyphs exist | JetBrainsMono Nerd Font is declared and icons show | [ADR-0025](../../../architecture/decisions/0025-terminal-environment.md) |
+| G32 | Done | imv and mpv are installed | Both [rendered test files](evidence/niri-boot-2026-12-31.md#desktop-and-viewers) | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
 | G33 | P0 | F1 may send a media key instead of opening Brave | The key is tested on the laptop, and the module is imported only if needed | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
-| G34 | P0 | The time zone is unset, so the clock shows UTC | The zone is set and checked at first login | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
+| G34 | P0 | Europe/London is configured and verified in the running session | The zone is set and checked at first login | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | G35 | P0 | The evaluated Btrfs home package list includes `p7zip`, Neovim, lazygit, delta and difftastic on 2026-12-31. | Confirm which tools stay. The earlier archive decision needs clarification. | [ADR-0028](../../../architecture/decisions/0028-files.md), [ADR-0031](../../../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md) |
-| G36 | P0 | No container engine | A project needs one and it is installed, or the row says not needed | [ADR-0030](../../../architecture/decisions/0030-containers-and-local-services.md) |
+| G36 | Done | Docker is active and docker.slice has a 60% limit | The [December 30 test](#left-to-do-2026-12-30) ran hello-world and checked the limit | [ADR-0030](../../../architecture/decisions/0030-containers-and-local-services.md) |
 | G37 | Done | Keep `nix-ld` off until a program needs it | A real failure is recorded and it is enabled, or it stays off on purpose | [ADR-0026](../../../architecture/decisions/0026-editors-and-ides.md) |
 | G38 | Done | The owner has no printer. Leave printing, scanning and discovery off until needed. | Choice recorded above | ADR-0100 |
 | G39 | P0 | External monitor brightness cannot be changed | `ddcutil` is tested, or the gap is accepted | None |
@@ -44,7 +44,7 @@ The Niri laptop setup leaves out tools and services that the other computers hav
 | G41 | P0 | No secret store for system services | A service needs one and an ADR selects it, or the owner defers it | None |
 | G42 | P0 | Secure Boot is off | The owner decides after recovery works on the laptop | None |
 | G43 | P0 | No email client decision on any system | The owner chooses webmail or a client | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
-| G45 | P0 | CPU microcode updates are off for both Intel and AMD | The CPU maker is checked on the laptop with `lscpu`, only that option is on, and the kernel log shows the result | None |
+| G45 | P0 | AMD CPU and microcode revision reported by the kernel confirmed. The shared image enables both vendors. | The CPU maker is checked on the laptop with `lscpu`, only that option is on, and the kernel log shows the result | None |
 | G46 | P0 | If early start-up fails there is no local root shell; the rescue USB is the only way in | The owner chose the USB on 2026-12-30 (T-0105 answer 4). Physical recovery remains in T-0103 | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | G47 | Done | Use `journalctl` with lnav on demand | Answered 2026-12-31: lnav on demand, not installed: `journalctl -b -o json --no-pager \| nix run nixpkgs#lnav -- -q`. No lazyjournal trial now | [ADR-0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
 | G48 | P0 | `sys-update-log` finds nothing on Niri, because its updater saves no log | A failed Niri update leaves a private log that `sys-update-log` opens | [ADR-0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
@@ -76,7 +76,7 @@ The full list comes from comparing `home.packages` of `linux-desktop` with the p
 | Part | Now on Niri |
 | --- | --- |
 | G30, G45, G34, G31 | `fwupd` and `smartd` on, microcode for both CPU makers, time zone Europe/London, JetBrainsMono Nerd Font |
-| G36, Tailscale, G38 | Docker (rootful, the user in the `docker` group), Tailscale and printing (CUPS) on |
+| G36, Tailscale, G38 | Docker (rootful, the user in the `docker` group), Tailscale and printing (CUPS) on at that date. ADR-0100 subsequently disabled printing. |
 | Programs | Android Studio, Obsidian, Telegram, Syncthing as a user service without the tray |
 | Checks and Git | `bats`, `bubblewrap`, `shellcheck`, `shfmt`, `gitleaks`, `delta`, `difftastic`, `lazygit`, `ruff`, `basedpyright`, `actionlint`, `markdownlint-cli`, `lychee`, `nixfmt`, `statix`, `deadnix`, `nh`, `nvd`, `nix-output-monitor` |
 | Utilities | `neovim`, `p7zip`, `unzip`, `wget`, `wl-clipboard`, `pavucontrol` |
@@ -133,6 +133,8 @@ Read on the running Btrfs system with the `nvidia-open` variant. Nothing was cha
 | Failed services | None, for the system and for the user | |
 
 ## Left to do, 2026-12-30
+
+The [December 31 checks](evidence/niri-boot-2026-12-31.md) confirm the booted generation and the commands listed in steps 1 and 1c. Steps 1 and 1b describe the original plan from generation 2. Do not target generation 3 again. The booted system alone cannot establish which update command ran, whether readiness passed or whether recovery works.
 
 Use the [laptop checks A to K](../../archive/2026/T-0105-owner-questions/ticket.md#to-do-at-the-laptop) after backup and rescue media checks. Record A, D to G and J here, B, C and I in T-0106, H in ADR-0098 and K in T-0060. Check G concerns the warning only. Do not run the laptop flat.
 

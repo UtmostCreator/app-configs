@@ -121,11 +121,11 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G29 | Later | Heavy jobs can still slow the session | [T-0064](../T-0064-niri-workload-isolation/ticket.md) |
 | G30 | Done | Firmware and health services are enabled. The laptop checks remain in T-0082 step 5. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G31 | Later | JetBrainsMono Nerd Font is declared. Check icons after restart. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G32 | Later | Try imv and mpv with real files. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G32 | Done | Both viewers rendered generated files on an isolated Wayland display. Daily use remains a separate trial. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G33 | Later | Test F1 on the laptop. The owner declined keyd. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G34 | Later | Europe/London is configured. Verify the clock on first login. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G34 | Later | Europe/London was verified in the running session. First-login appearance remains unverified. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G35 | Later | Niri declares all five packages directly. Confirm the Git tools in ADR-0031 and resolve the archive choice in ADR-0028. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md#done-when) |
-| G36 | Later | Docker is enabled. Verify a container and its memory limit. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G36 | Done | The December 30 hello-world test passed. The 60% limit was confirmed again on generation 4. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G37 | Done | Leave nix-ld off until a real failure demonstrates a need. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G38 | Done | ADR-0100 keeps printing, scanning and discovery off until needed. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G39 | Later | External monitor brightness cannot be changed | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
@@ -134,7 +134,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G42 | Later | Secure Boot is off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G43 | Later | No email client decision on any system | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G44 | Later | Old boot files can fill the 1 GiB boot partition (a check now stops the update first) | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
-| G45 | Later | Both microcode options were enabled. Check the active vendor and kernel result. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G45 | Later | AMD and the microcode revision reported by the kernel were verified. The shared image still enables both vendors. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G46 | Later | The owner chose the installer USB. Prove physical recovery under T-0103. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G47 | Done | Use journalctl and run lnav on demand. No lazyjournal trial. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G48 | Later | Niri updates leave no log to read later | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |

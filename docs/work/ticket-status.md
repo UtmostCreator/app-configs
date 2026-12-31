@@ -43,7 +43,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | `open` (was `blocked`) | niri | 3 | Confirm the record file, and the old timer on the GNOME computer |
 | [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | `open` | backup | 11 | A backup on the Kingston SSD, restored without the original disk |
 | [T-0081: Review Nix trust, caches and version pins](active/T-0081-nix-trust-caches-and-pins/ticket.md) | `open` (was `proposed`) | architecture | 10 | Remove an old entry on the main Linux PC; a review date for the pins |
-| [T-0082: Add the tools and services the Niri laptop lacks](active/T-0082-niri-laptop-missing-tools/ticket.md) | `open` | niri | 14 | Install the new system: `sys-update --apply`, restart, then the checks |
+| [T-0082: Add the tools and services the Niri laptop lacks](active/T-0082-niri-laptop-missing-tools/ticket.md) | `open` | niri | 14 | Generation 4 is running. Finish the laptop and recovery checks. |
 | [T-0083: Fix unreachable pages and weak documentation checks](archive/2026/T-0083-documentation-checks/ticket.md) | `closed` on 2026-12-31 | docs | 4 | ADR-0047 moves confirmed. RestSift availability is tracked in T-0078. |
 | [T-0084: Start only the apps and services that need it](active/T-0084-startup-apps-and-services/ticket.md) | `proposed` | architecture | 4 | Your yes to the start rules in ADR-0081 |
 | [T-0085: Test and choose the remaining everyday tools](active/T-0085-everyday-tool-choices/ticket.md) | `open` (was `proposed`) | tools | 8 | Try Satty and Beekeeper once on the laptop |
@@ -203,7 +203,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0032 | P0 | Rollback to an older system, rescue from the USB stick and a disk-only start afterwards are not proven on this laptop (G01, G13, G17, H14). | You, at the laptop |
 | T-0032 | P0 | The ticket says to keep the Kingston installation, but answer 1 uses a Kingston external SSD for backups; nobody recorded whether it is the same disk. | You, at the laptop |
 | T-0032 | P1 | The running system is a live test of uncommitted work: it differs from the booted system and from both saved generations. | You, at the laptop |
-| T-0032 | P1 | The permanent Dux service has not been seen running; Dux still runs from the old trial unit. | You, at the laptop |
+| T-0032 | P1 | The permanent Dux service is active. The trial unit is absent. | Done |
 | T-0032 | P1 | Most shell and taskbar checks for Dux were not run: ten monitor reconnects, notifications with the screen off, closing windows from the dock, crash recovery and long use. | You, at the laptop |
 | T-0032 | P1 | Screen sharing, hiding private windows while sharing, and screenshots with two monitors are not proven on the laptop (G11, G26). | You, at the laptop |
 | T-0032 | P2 | The laptop check fails because of a terminal tab that ran out of memory. Repaired here; it needs the next update. | You, at the laptop |
@@ -326,8 +326,8 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0081 | P2 | The Ghostty workaround is still needed by its own version rule, and nobody tried Ghostty 1.4.0 under ibus again. | You, at the laptop |
 | T-0081 | P2 | OpenClaw and the input nixpkgs-last-good stay pinned to an old revision, used only by the GNOME desktop once semgrep is moved. | Later |
 | T-0081 | P2 | No scheduled check builds newer inputs and only reports (I02). | Later |
-| T-0082 | P0 | The checkout has 36 changed or new paths, mostly from other sessions. `sys-update --apply` refuses a dirty checkout, so nothing newer can be installed until they are finished and committed. | Agent |
-| T-0082 | P0 | The update after generation 2 was tried and not finished: the sudo password question timed out. The new system with Dux, mpv, imv, mtr and niri-setup is still not installed. | You, at the laptop |
+| T-0082 | P0 | The December 30 snapshot counted 36 changed or new paths. `sys-update --apply` refuses a dirty checkout, so nothing newer can be installed until they are finished and committed. | Agent |
+| T-0082 | P0 | [Generation 4 is running](active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md) with Dux, mpv, imv, mtr and niri-setup. | Done |
 | T-0082 | P0 | Lock with the screen off while a notification arrives, and waking with NVIDIA in daily use, are not confirmed by the owner. One suspend and wake-up did finish. | You, at the laptop |
 | T-0082 | P0 | Pinned versions were never upgraded from this laptop: `sys-update --upgrade`, install, restart and one rollback are all untried, so newer security updates do not arrive. | You, at the laptop |
 | T-0082 | P1 | Screen sharing, clipboard, sound, Bluetooth, second monitor, shutdown, disk eject, battery warning, a phone with scrcpy and each new app have not all been seen working. | You, at the laptop |
@@ -348,7 +348,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0084 | P2 | No test compares declared services, timers and login items with one approved list. | Later |
 | T-0084 | P2 | The Claude remote-control and background-session services were made by hand on the GNOME desktop; the repository holds only drop-ins and a watchdog. | Later |
 | T-0084 | P3 | The login items on the Mac were never looked at. | Another computer |
-| T-0085 | P1 | Satty is chosen and declared but not installed on the laptop yet; it must mark up and save one real screenshot (D11). | You, at the laptop |
+| T-0085 | P1 | Satty is installed. Mark up and save one real screenshot (D11). | You, at the laptop |
 | T-0085 | P1 | Beekeeper Studio is declared on the laptop but was never opened there (U04). | You, at the laptop |
 | T-0085 | P2 | The Mac and Windows entries for Beekeeper, and IINA on the Mac, are decided but not declared (U04, U05). | Another computer |
 | T-0085 | P2 | The numbers in the tool rules were added by an agent and are not confirmed; the first review itself is done (D19). | You decide |
@@ -501,7 +501,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0104 | P3 | The browser scripts wait for a repository of their own, which only the owner can create (row 6). | You decide |
 | T-0105 | P0 | No backup on the Kingston SSD Storage with a proven restore is recorded. The owner put this first (answer 1). | You, at the laptop |
 | T-0105 | P0 | The start fallback after three tries and the tested repair USB are not proven on the laptop (answers 3 and 4). | You, at the laptop |
-| T-0105 | P1 | Update, restart and laptop checks A to J are open. The newest apps are not installed. | You, at the laptop |
+| T-0105 | P1 | Update, restart and laptop checks A to J are open. Verify the remaining apps against generation 4. | You, at the laptop |
 | T-0105 | P1 | sys-update --apply needs a clean checkout, but over 30 files are changed and not committed, so check A cannot start yet. | You decide |
 | T-0105 | P1 | Of the six records, 0099 and 0100 are now settled. 0041, 0078, 0081 and 0098 remain open. | You decide |
 | T-0105 | P2 | Answer 28: the user setup lines in `sys-readiness` are built. Their exact text needs your yes. | You decide |
@@ -522,7 +522,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0106 | P3 | The list of home folders is written three times: installer, `home.nix` and first-boot check. | Later |
 | T-0106 | P3 | The stray Ghostty file with no settings can be moved away and then deleted. | You, at the laptop |
 | T-0107 | P0 | P0 and P1 workflows are not all proven: independent restore, lock and sleep, rollback, SSH agent, stored passwords, screen sharing, USB, phone and battery. | You, at the laptop |
-| T-0107 | P1 | The selected new apps are declared but not installed, so none can be opened yet. | You, at the laptop |
+| T-0107 | P1 | Confirm the selected apps in use. Generation 4 includes the viewers and Beekeeper Studio. | You, at the laptop |
 | T-0107 | P1 | The app list and its flake change are not committed, so an update cannot install them. | Agent |
 | T-0107 | P2 | Some answers are missing in their records: Brave for PDF (0058), no office suite for now (0071), xh (0031), and Pinta deferred (0057). | Agent |
 | T-0107 | P2 | The yazi trial has no result. It ends 14 days after the first real use, or on 2027-01-29. | You, at the laptop |

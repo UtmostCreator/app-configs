@@ -498,11 +498,10 @@ PY
 @test "settings of the caller for the scripts under test do not reach the tests" {
     local names="HOST_PROFILE DRY_RUN EXIT_CODE KEEP_DAYS TRUST_USER ENABLE_DOCKER DOTFILES_SNAPSHOT_ROOT APP_CONFIGS_STATE_DIR HM_BIN GIT_CONFIG_COUNT"
     mkdir -p "$BATS_TEST_TMPDIR/in"
-    cat >"$BATS_TEST_TMPDIR/in/a.bats" <<IN
-@test "none" {
-    for n in $names; do [ -z "\${!n+x}" ] || { echo "\$n is set"; return 1; }; done
-}
-IN
+    # Keep the nested fixture out of the outer suite's test count.
+    printf '%s\n' '@test "none" {' \
+        '    for n in '"$names"'; do [ -z "${!n+x}" ] || { echo "$n is set"; return 1; }; done' \
+        '}' >"$BATS_TEST_TMPDIR/in/a.bats"
     # shellcheck disable=SC2086 # a list of names
     run env $(printf '%s=1 ' $names) bash "$REPO_ROOT/ops/run-bats.sh" "$BATS_TEST_TMPDIR/in/a.bats"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# bats file_tags=component:niri,niri-trial
+# bats file_tags=component:niri,niri-trial,risk:critical
 # TODO(niri-trial): pending test and removal, see T-0032.
 # ops/niri/write-usb.sh: refusals and the final comparison report.
 # The write itself erases a stick; T-0102 records what was seen on a real one.
@@ -38,17 +38,23 @@ stick_check() { # MODE
 case "$*" in
   *TYPE,TRAN,RO,SIZE,SERIAL*) echo "disk usb 0 64000000000 SER1" ;;
   *MOUNTPOINTS*) [[ "$MODE" != mounts-fail ]] || exit 1; [[ "$MODE" != mounted ]] || echo /mnt ;;
-  *KNAME*) [[ "$MODE" != children-fail ]] || exit 1; echo "$PART" ;;
+  *KNAME*) [[ "$MODE" != children-fail ]] || exit 1; printf '%s\n' stick stick1 ;;
+  *) exit 2 ;;
 esac
 STUB
-  chmod +x "$BATS_TEST_TMPDIR/bin/lsblk"
+  cat >"$BATS_TEST_TMPDIR/bin/ls" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  "-A /sys/class/block/stick/holders") exit 0 ;;
+  "-A /sys/class/block/stick1/holders")
+    [[ "$MODE" != holders-fail ]] || exit 1
+    [[ "$MODE" != held ]] || echo dm-0 ;;
+  *) exit 2 ;;
+esac
+STUB
+  chmod +x "$BATS_TEST_TMPDIR/bin/"{lsblk,ls}
   { echo 'set -euo pipefail'; sed -n '/^identity() {/,/^}/p' "$SCRIPT"; echo 'identity /dev/stick || exit 9'; } >"$BATS_TEST_TMPDIR/check.sh"
-  local part=""
-  for part in /sys/class/block/*; do [[ -d "$part/holders" && -z "$(ls -A "$part/holders")" ]] && break; done
-  [[ -d "$part/holders" ]] || skip "no block device without a holder on this computer"
-  part="${part##*/}"
-  [[ "$1" != holders-fail ]] || part=no-such-device
-  MODE="$1" PART="$part" PATH="$BATS_TEST_TMPDIR/bin:$PATH" run bash "$BATS_TEST_TMPDIR/check.sh"
+  MODE="$1" PATH="$BATS_TEST_TMPDIR/bin:$PATH" run bash "$BATS_TEST_TMPDIR/check.sh"
 }
 
 @test "write-usb: a stick that nothing uses is accepted; a mounted one, or a check that fails, is refused" {
@@ -56,7 +62,7 @@ STUB
   [ "$status" -eq 0 ] || { echo "free: $status $output"; return 1; }
   [ "$output" = "64000000000 SER1" ]
   local mode
-  for mode in mounted mounts-fail children-fail holders-fail; do
+  for mode in mounted held mounts-fail children-fail holders-fail; do
     stick_check "$mode"
     [ "$status" -eq 9 ] || { echo "$mode: $status $output"; return 1; }
   done

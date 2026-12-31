@@ -37,8 +37,10 @@ index() { python3 -I "$REPO_ROOT/ops/adr-index.py" "$@"; }
     run index --root "$BATS_TEST_TMPDIR"
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     sed -i 's/^status: .*/status: retired/' "$DIR/0101-example.md"
+    printf '0101\tRetired\n' >"$DIR/delivery-state.tsv"
     run index --root "$BATS_TEST_TMPDIR"
     [ "$status" -eq 1 ]
+    [[ "$output" == *"required: python3 ops/adr-index.py --write"* ]]
 }
 
 @test "a record without a state, a state without a record and a missing marker stop the update" {

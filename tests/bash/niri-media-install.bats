@@ -686,7 +686,7 @@ release_fixture() {
     load_installer
     disk_fixture
     internal=true erase_pending=true preparation=unstarted copy_state=unstarted target_mounted=false
-    guard_fresh_target() { return 0; }
+    guard_fresh_target() { [[ $isolated == true ]]; }
     lsblk() { printf 'example-target disk\nexample-target1 part\nexample-target2 part\n'; }
     calls="$BATS_TEST_TMPDIR/calls"
     sudo() {
@@ -697,6 +697,13 @@ release_fixture() {
             wipefs) [[ "$*" != *"${broken:-none}"* ]] ;;
         esac
     }
+    isolated=false
+    run strict erase_target
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"disk identity, mounts or isolation changed"* ]]
+    [ ! -e "$calls" ]
+
+    isolated=true
     run strict erase_target
     [ "$status" -eq 0 ]
     run cat "$calls"

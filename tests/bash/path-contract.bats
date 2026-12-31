@@ -44,6 +44,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
 
 @test "the scanner reads the sources it claims to (a scan of nothing would pass)" {
     run python3 -I "$SCAN" "$REPO_ROOT"
+    [ "$status" -eq 1 ]
     # Only the allowlisted references are missing (docs naming gitignored data), so markdown was walked.
     [[ "$output" == *"(path)"* ]]
     [[ "$output" == *"home/.chezmoidata/personal.yaml"* ]]
@@ -53,7 +54,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
     printf '\nbash ops/ghost-script.sh\n' >>"$copy/ops/doctor.sh"
     run scan "$copy"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"ops/doctor.sh:"*"ops/ghost-script.sh (literal)"* ]]
 }
 
@@ -61,7 +62,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
     printf '\nROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"\nsource "$ROOT/ops/lib/ghost.sh"\nsource "${BASH_SOURCE[0]%%/*}/ghost2.sh"\n' >>"$copy/ops/cleanup.sh"
     run scan "$copy"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *'$ROOT/ops/lib/ghost.sh (var)'* ]]
     [[ "$output" == *'ghost2.sh'* ]]
 }
@@ -70,7 +71,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
     printf 'function ghost\n    bash "$DOTFILES_DIR/ops/ghost-tmpl.sh" $argv\nend\n' >>"$copy/home/dot_config/fish/conf.d/dotfiles.fish.tmpl"
     run scan "$copy"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *'$DOTFILES_DIR/ops/ghost-tmpl.sh (var)'* ]]
 }
 
@@ -78,7 +79,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
     printf '\n[tasks.ghost]\ndescription = "x"\nrun = "bash ops/ghost-task.sh"\n' >>"$copy/mise.toml"
     run scan "$copy"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"mise.toml:"*"ops/ghost-task.sh (mise)"* ]]
 }
 
@@ -86,7 +87,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
     printf '\n# x\n  ghost = builtins.readFile ./scripts/ghost.sh;\n' >>"$copy/nix/modules/home/dev.nix"
     run scan "$copy"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"nix/modules/home/dev.nix:"*"./scripts/ghost.sh (nix)"* ]]
 }
 
@@ -94,7 +95,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
     printf '\nSee [gone](docs/guides/ghost.md) and `ops/ghost-doc.sh`.\n' >>"$copy/README.md"
     run scan "$copy"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"README.md:"*"docs/guides/ghost.md (link)"* ]]
     [[ "$output" == *"README.md:"*"ops/ghost-doc.sh (path)"* ]]
 }
@@ -104,7 +105,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     printf '%s\n' '' '# Same' '# Same' '```' '# Only code' '```' \
         '[ok](#same) [ok](#same-1) [bad](#only-code)' '[bad](docs/index.md#ghost-heading)' >>"$copy/README.md"
     run scan "$copy"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"README.md:"*"#only-code (anchor)"* ]] || { echo "$output"; return 1; }
     [[ "$output" == *"README.md:"*"docs/index.md#ghost-heading (anchor)"* ]] || { echo "$output"; return 1; }
     [[ "$output" != *"#same"* ]] || { echo "$output"; return 1; }
@@ -114,7 +115,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     local copy="$BATS_TEST_TMPDIR/repo"; repo_copy "$copy"
     printf '# Orphan\n' >"$copy/docs/guides/orphan.md"
     run scan "$copy"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"docs/guides/orphan.md:"*"(unreachable)"* ]] || { echo "$output"; return 1; }
 }
 
@@ -125,7 +126,7 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
     cp "$copy/docs/plans/old.md" "$copy/docs/research/old.md"
     cp "$copy/docs/plans/old.md" "$copy/docs/current.md"
     run scan "$copy"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"docs/current.md:"*"ghost-plan"* ]] || { echo "$output"; return 1; }
     [[ "$output" != *"/old.md"* ]] || { echo "$output"; return 1; }
 }
@@ -133,6 +134,6 @@ scan() { python3 -I "$SCAN" "$1" --allow "$ALLOW" --check-allow-used; }
 @test "an allowlist entry that matches nothing fails the scan" {
     printf '*|ops/never-referenced.sh|stale\n' >>"$ALLOW"
     run scan "$REPO_ROOT"
-    [ "$status" -ne 0 ]
+    [ "$status" -eq 1 ]
     [[ "$output" == *"unused allowlist entry"*"ops/never-referenced.sh"* ]]
 }

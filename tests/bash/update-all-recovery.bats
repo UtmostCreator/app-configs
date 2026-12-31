@@ -119,7 +119,8 @@ clean() { [ -z "$(git -C "$FAKE" status --porcelain)" ]; }
   git -C "$FAKE" diff --name-only HEAD~1 HEAD | grep -qx 'nix/packages/brave/release.json'
   git -C "$FAKE" diff --name-only HEAD~1 HEAD | grep -qx 'nix/flake.lock'
   run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh"
-  [[ "$output" != *"stopped before"* ]]
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"Report only"* && "$output" != *"stopped before"* ]]
 }
 
 @test "rollback does not commit a lock that had local edits before it ran" {

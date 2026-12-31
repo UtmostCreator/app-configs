@@ -48,7 +48,11 @@ JSON
     cat >"$BATS_TEST_TMPDIR/bin/res" <<'SH'
 #!/usr/bin/env bash
 d="$(dirname "$0")/../parts"; mkdir -p "$d"; : >"$d/$$"
-for a in "$@"; do [[ "$a" != docs/* || "$a" == *.json ]] || printf '%s\n' "$a" >>"$d.roots"; done
+shift 2 # verify frontmatter
+for a in "$@"; do
+    [[ "$a" != --* ]] || break
+    printf '%s\n' "$a" >>"$d.roots"
+done
 for ((i = 0; i < 500; i++)); do set -- "$d"/*; (($# > 1)) && break; sleep 0.02; done
 (($# > 1)) || { echo "only one part ran"; exit 1; }
 if mkdir "$d.bad" 2>/dev/null; then
@@ -60,6 +64,10 @@ SH
     [ "$status" -eq 1 ]
     [[ "$output" == *"docs/bad.md: "*"kind is wrong"* && "$output" != *"only one part"* ]] || { echo "$output"; return 1; }
     local want
-    want="$(cd "$REPO_ROOT" && find docs -mindepth 1 -maxdepth 1 \( -type d -o -name '*.md' \) ! -name ai | LC_ALL=C sort)"
+    want="$({
+        cd "$REPO_ROOT" || exit 1
+        printf '%s\n' SECURITY.md repo-docs reference scripts/ai ops/dev-stack/docs home/dot_config/browser/tampermonkey/README.md
+        find docs -mindepth 1 -maxdepth 1 \( -type d -o -name '*.md' -o -name '*.markdown' \) ! -name ai
+    } | LC_ALL=C sort)"
     [ "$(LC_ALL=C sort "$BATS_TEST_TMPDIR/parts.roots")" = "$want" ]
 }

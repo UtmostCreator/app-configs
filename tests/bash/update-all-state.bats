@@ -45,6 +45,7 @@ STUB
   export STUB_SECOND_UPDATE=1 FAIL_FLAKE_UPDATE=1
   for mode in 0 1; do
     export SYS_UPDATE_FORCE_MKDIR_LOCK="$mode"
+    : >"$BATS_TEST_TMPDIR/second-update"
     run_update
     [ "$status" -eq 1 ]
     grep -q 'another sys-update' "$BATS_TEST_TMPDIR/second-update"
@@ -813,8 +814,17 @@ unfinished_update() {
 
 @test "sys-update: a Git command that ends soon is waited for" {
   : >"$FAKE/.git/index.lock"
-  # The other Git ends during the first wait.
-  printf '#!/usr/bin/env bash\nif [ -e "%s" ]; then rm -f "%s"; : > "$BATS_TEST_TMPDIR/git-waited"; fi\nexec "%s" "$@"\n' "$FAKE/.git/index.lock" "$FAKE/.git/index.lock" "$(command -v sleep)" >"$STUBS/sleep"
+  # Release only the simulated lock. A later progress tick can overlap Git's own commit.
+  export simulated_lock="$FAKE/.git/index.lock"
+  cat >"$STUBS/sleep" <<'STUB'
+#!/usr/bin/env bash
+if [[ $1 == 0.1 && ! -e $BATS_TEST_TMPDIR/git-waited ]]; then
+  mv -- "$simulated_lock" "$BATS_TEST_TMPDIR/git-waited"
+fi
+exec "$real_sleep" "$@"
+STUB
+  real_sleep="$(command -v sleep)"
+  export real_sleep
   chmod +x "$STUBS/sleep"
   run_update
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }

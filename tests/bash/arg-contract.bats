@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # bats file_tags=component:shell
 # Argument contract for every script a user can reach from an entry point
-# (mise tasks, ~/.local/bin helpers, fish functions, zsh aliases):
+# (mise tasks, ~/.local/bin helpers, fish functions):
 #
 #   --help                   exits 0, prints usage, calls no mutating tool
 #   --definitely-not-a-flag  exits non-zero (not a timeout, not "command not

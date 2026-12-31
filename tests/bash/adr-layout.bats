@@ -191,6 +191,7 @@ CASES
     version_2 0101 's/^(tags: .*)/\1\nsupersedes: [102]/'
     version_2 0102
     run layout "$ROOT"
+    [ "$status" -eq 1 ]
     [[ "$output" == *"0101-example.md  supersedes 102, but ADR 102 does not list it in superseded_by"* ]] || { echo "$output"; return 1; }
     version_2 0102 's/^status: .*/status: superseded/; s/^(tags: .*)/\1\nsuperseded_by: [101]/'
     run layout "$ROOT"

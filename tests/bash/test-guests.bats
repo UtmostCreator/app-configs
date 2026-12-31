@@ -19,9 +19,12 @@ guests() { run bash "$BATS_TEST_DIRNAME/../../ops/test-guests.sh" "$@"; }
 @test "test-guests: all guests pass -> exit 0, each result and log is named, nothing is left behind" {
   guests
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [[ "$output" == *"PASS  update"* && "$output" == *"PASS  interruption"* && "$output" == *"PASS  recovery"* ]]
+  local part
+  for part in update interruption recovery system system-recovery backup; do
+    grep -qxF "PASS  $part" <<<"$output"
+    [ -s "$XDG_STATE_HOME/app-configs/guest-tests/$part.log" ]
+  done
   [[ "$output" == *"RESULT ok    install"* ]]
-  [ -s "$XDG_STATE_HOME/app-configs/guest-tests/update.log" ]
   [ -z "$(ls -d "$T"/g* 2>/dev/null)" ]
 }
 

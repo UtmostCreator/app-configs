@@ -184,7 +184,14 @@ STUB
 # After a power cut in a guest, every copy of the last snapshot was an empty file.
 @test "the copies and the list are written to the disk before the snapshot is called complete" {
   echo mine >"$HOME/.a"; echo .a >"$MANAGED_FILE"
-  printf '#!/usr/bin/env bash\nfor last; do :; done\ncat "$last/.a" >"%s"; exit "${SYNC_EXIT:-0}"\n' "$BATS_TEST_TMPDIR/written" >"$STUBS/sync"
+  cat >"$STUBS/sync" <<'STUB'
+#!/usr/bin/env bash
+for last; do :; done
+grep -qxF -- '- .a' "$last/MANIFEST.txt" || exit 1
+grep -qx 'copied: 1' "$last/MANIFEST.txt" || exit 1
+cat "$last/.a" >"$BATS_TEST_TMPDIR/written" || exit 1
+exit "${SYNC_EXIT:-0}"
+STUB
   chmod +x "$STUBS/sync"
   snap
   [ "$status" -eq 0 ]

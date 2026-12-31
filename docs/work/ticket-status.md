@@ -204,7 +204,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0032 | P0 | The ticket says to keep the Kingston installation, but answer 1 uses a Kingston external SSD for backups; nobody recorded whether it is the same disk. | You, at the laptop |
 | T-0032 | P1 | [Generation 6](active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) matches the booted and running systems, including the NVIDIA specialisation at `83db1188`. | Done |
 | T-0032 | P1 | The permanent Dux service is active. The trial unit is absent. | Done |
-| T-0032 | P1 | Dux passed the guest restart and single-window close checks. Verify unsaved work, ten monitor reconnects, notifications with the screen off, crash recovery and daily use on the laptop. | You, at the laptop |
+| T-0032 | P1 | The [Dux guest](active/T-0032-niri-trial-session/ticket.md#closing-windows-from-the-dock) passed restart, single-window close and unsaved draft checks. Verify these on the laptop along with ten monitor reconnects, notifications with the screen off, crash recovery and daily use. | You, at the laptop |
 | T-0032 | P1 | Native screenshots hid KeePassXC on [two virtual displays](active/T-0032-niri-trial-session/ticket.md#native-screenshot-privacy-on-two-displays-on-december-31). Check screenshots and remote sharing on the laptop (G11, G26). | You, at the laptop |
 | T-0032 | P2 | The laptop check fails because of a terminal tab that ran out of memory. Repaired here; it needs the next update. | You, at the laptop |
 | T-0032 | P2 | Sound, microphone, Bluetooth, USB stick, file dialogs, the admin password window and an offline start were not each tried on the laptop (G12, G24). | You, at the laptop |

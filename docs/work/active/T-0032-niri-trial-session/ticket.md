@@ -428,7 +428,7 @@ These checks moved here on 2026-12-22, when ADR-0045 was merged into [ADR-0013](
 **P0 — mandatory for this user's desktop**
 - [ ] Persistent, visible **running-application/task manager** and favourite pins; bottom placement works. A stronger alternative placement can be chosen only on actual testing.
 - [ ] Left-click a running icon **focuses the existing instance**; a non-running favourite launches once; grouped icons cycle or expose all windows. Test three VS Code windows, two browser windows, terminal, Telegram/Vesktop and a second output.
-- [ ] User can **close the selected window** from the taskbar/dock with a discoverable mouse action; unsaved-changes prompts work; multi-window app is not killed accidentally. Independently test **close all app windows**, if offered.
+- [x] [Verified in guests](#closing-windows-from-the-dock). User can **close the selected window** from the taskbar/dock with a discoverable mouse action; unsaved-changes prompts work; multi-window app is not killed accidentally. Independently test **close all app windows**, if offered.
 - [ ] Hide/restore path (whether this stays P0 is an [open owner question](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md#open-decisions)): where offered, park the correct window, show its hidden status, restore it to the intended current/original workspace and handle multiple windows. If not supported, record this as a failed requirement **rather than implying Niri supports native minimisation**; an explicitly agreed alternate workflow may be evaluated before cutover.
 - [ ] No click-to-focus loops, dead taskbar clicks, duplicate launches, wrong-window focus or stale entries after app exit, shell restart, workspace switch or external-monitor hotplug.
 - [ ] Niri multi-workspace switching, native Alt+Tab, Vicinae launcher/clipboard and US/Russian keybindings do not conflict. Keep the existing manual shortcut review in ADR-0012.
@@ -657,7 +657,15 @@ Holding L in the power menu locked the session. Both logind and Veila reported i
 
 For G04, the bottom dock showed Yazi, VS Code, Ghostty, Brave and KeePassXC in the configured order. We opened two Ghostty windows and one unpinned Volume Control window. After restarting only `dms.service`, Niri reported the same three window IDs. Screenshots before and after showed the same pins, two indicators under one Ghostty icon and a separate Volume Control icon. Closing all three windows through Niri removed the indicators and the unpinned icon. The five pins remained.
 
-After a Dux restart, right-clicking Ghostty showed two window entries with separate close buttons. Left-clicking showed two previews. Clicking the first preview’s close button removed only window 4. The other terminal (5) gained focus and Volume Control (6) stayed open. Both terminals were idle. Check unsaved changes, three VS Code projects and external displays separately.
+After a Dux restart, right-clicking Ghostty showed two window entries with separate close buttons. Left-clicking showed two previews. Clicking the first preview’s close button removed only window 4. The other terminal (5) gained focus and Volume Control (6) stayed open. Both terminals were idle.
+
+### Closing windows from the dock
+
+We opened three VS Code projects with extensions disabled. Each contained a file named `note.txt`. `apricot` and `cherry` were on workspace 1 and `plum` on workspace 2. The dock showed three previews under one icon. Closing `apricot` from its preview left `cherry` and `plum` open. Focusing each twice through Niri preserved both window IDs.
+
+With an unsaved draft in each of two VS Code windows, clicking one preview’s close button brought up the save prompt for that draft. Escape kept both drafts and the original windows open.
+
+In separate guests, **Close All Windows** closed both idle Ghostty windows and left Volume Control running. Ghostty kept its pin without running indicators. With two unsaved VS Code drafts the same action opened two save prompts. Cancelling each with Escape kept both original windows and their unsaved text. Repeat on the laptop before desktop acceptance.
 
 ## Display checks on December 31
 

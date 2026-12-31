@@ -294,7 +294,7 @@ setups:
     pro: "One owner per file; strong way back; decisions explained"
     con: "ops/update-all.sh has 2206 lines and repeats knowledge; many tools"
     why: "Strong on updates and checks: no other setup here has a lock, tested versions and one way back together. Weak on protection, because the backup is not finished, and on simplicity, because of much own code, many tests and many pages"
-    first_install: {steps: "one installer run from our own USB, then niri-setup after the first login", how: "The only one of the 17 with an installation that needs no network: the ISO carries the system and a Git bundle of this repository", at: "nix/hosts/linux-niri/scripts/live-install.sh", limit: "Niri only, seen in a virtual machine and on one laptop. The user setup is a second step, and nothing lists what is still left after it (T-0106)"}
+    first_install: {steps: "one installer run from our own USB, then niri-setup after the first login", how: "The only one of the 17 with an installation that needs no network: the ISO carries the system and a Git bundle of this repository", at: "nix/hosts/linux-niri/scripts/live-install.sh", limit: "Niri only, seen in a virtual machine and on one laptop. User setup remains separate. Pending steps were missing at review time. Update on 2026-12-31: sys-readiness lists them (T-0106)"}
   - name: kclejeune/system
     commit: "81b2969"
     kind: setup

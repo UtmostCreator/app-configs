@@ -449,8 +449,8 @@ A record is written when a job exists here, not because other setups have a tool
 
 | Rank | Idea | Who | For us |
 | --- | --- | --- | --- |
-| 1 | A list of what is left by hand, computed from the computer each time | caillou, natsukium | Take it, small: step 1 of [T-0106](../work/active/T-0106-niri-user-setup-automation/ticket.md). The checks exist |
-| 2 | One script that can be run again and does partitions, installation, keys and the user's files | wimpysworld | We have the script. What is left is the second stage; T-0106 names the moment to fold it in |
+| 1 | A list of what is left by hand, computed from the computer each time | caillou, natsukium | Take it, small: step 1 of [T-0106](../work/archive/2026/T-0106-niri-user-setup-automation/ticket.md). The checks exist |
+| 2 | One script that can be run again and does partitions, installation, keys and the user's files | wimpysworld | We have the script. The owner kept user setup separate in T-0106 |
 | 3 | The host key is made before the installation, so secrets open at the first start | srid, EmergentMind, wimpysworld | Not now: we have no secret for a system service (gap G41). It is the way to take when one comes |
 | 4 | The installer runs straight from GitHub, nothing is cloned | nmasur, dustinlyons | No: it needs the network, and ours works without |
 | 5 | Ready-built packages are fetched and not built | wimpysworld, mitchellh | Our ISO carries them already. For updates this is [ADR-0075](../architecture/decisions/0075-nix-binary-caches-and-trust.md) |

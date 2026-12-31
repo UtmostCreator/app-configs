@@ -50,7 +50,7 @@ The owner sent these as one text. An answer allows its work, under the condition
 | 25 | CI builds the Mac system | Only for changes that matter, on Apple Silicon, without private data | Written 2026-12-30; proven only after a push |
 | 26 | KeePassXC, Telegram and Syncthing only where they are used | | Agreed |
 | 27 | `git pull` only fast-forward | Never reset, stash or solve a conflict by itself | **Built 2026-12-30** |
-| 28 | `sys-readiness` also checks the user setup | Tell required, optional and unfinished apart | Built 2026-12-30, not installed; the text needs a yes, [T-0106](../../../active/T-0106-niri-user-setup-automation/ticket.md) step 1 |
+| 28 | `sys-readiness` also checks the user setup | Tell required, optional and unfinished apart | Built 2026-12-30, not installed; the text needs a yes, [T-0106](../T-0106-niri-user-setup-automation/ticket.md) step 1 |
 | 29 | Two steps stay | After the first login the desktop and a terminal work already | Agreed |
 | 30 | No wait for the network at start-up | Check that Docker and Tailscale come back after an offline start (check D) | Built; laptop |
 | 31 | A short core list of VS Code extensions, a list per platform, and recommendations per project | | To do |
@@ -100,7 +100,7 @@ There was no question 22; the number was skipped.
 
 ## A quicker setup
 
-Added on 2026-12-30 from [T-0106](../../../active/T-0106-niri-user-setup-automation/ticket.md).
+Added on 2026-12-30 from [T-0106](../T-0106-niri-user-setup-automation/ticket.md).
 
 | # | Question | Recommended | Why | Record |
 | --- | --- | --- | --- | --- |

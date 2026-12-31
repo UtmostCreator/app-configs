@@ -65,7 +65,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0103: Recover the Niri laptop from a system that does not start](active/T-0103-niri-boot-recovery/ticket.md) | `open` | niri | 6 | See the fallback on the laptop, and test the rescue USB |
 | [T-0104: Which large parts can go, and how do we avoid regressions?](active/T-0104-smaller-repository/ticket.md) | `open` | architecture | 8 | The approved removals. You put them last in the order |
 | [T-0105: Questions for the owner](archive/2026/T-0105-owner-questions/ticket.md) | `closed` (2026-12-31) | niri | 14 | All 33 questions answered. T-0082 tracks checks and T-0078 tracks decisions. |
-| [T-0106: Which user setup steps on Niri to automate, and which to leave](active/T-0106-niri-user-setup-automation/ticket.md) | `open` | niri | 8 | See the first login on the laptop; shorten the VS Code list |
+| [T-0106: Which user setup steps on Niri to automate, and which to leave](archive/2026/T-0106-niri-user-setup-automation/ticket.md) | `closed` on 2026-12-31 | niri | 8 | The installed readiness command detected a missing hook. T-0082 tracks the desktop setup. |
 | [T-0107: Choose one tool for each desktop job](active/T-0107-choose-one-tool-per-job/ticket.md) | `open` | tools | 8 | Install and try the chosen apps; your yes to tables 3 to 5 |
 
 ## Questions for you
@@ -513,10 +513,10 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0105 | P2 | Answers 6, 23 and 34 need other computers: the WSL guide, Touch ID on a Mac, and Claude Code and Codex from Nix on WSL. | Another computer |
 | T-0105 | P2 | TRIM, removing Noctalia, and the three seeded shell files wait for earlier proofs (answers 5, 19 and 32). | Later |
 | T-0105 | P3 | Answer 9: the browser userscripts wait for a new repository, which only the owner can create. | You decide |
-| T-0106 | P1 | Step 1 is built: `sys-readiness` shows the user setup. Its exact text needs your yes. | You decide |
+| T-0106 | P1 | The installed `sys-readiness` detected a missing hook and cleared the warning after restoration. T-0088 tracks wording approval. | You decide |
 | T-0106 | P1 | Niri installation and session guests passed on the exact booted commit `83db1188`. | Done |
 | T-0106 | P1 | The new first login and the new order in `niri-setup` were not seen on the laptop. | You, at the laptop |
-| T-0106 | P2 | First login still writes three shell files. They may go when a fresh offline login works without them (step 4c). | Agent |
+| T-0106 | P2 | The [offline guest](archive/2026/T-0106-niri-user-setup-automation/ticket.md#offline-trial-without-shell-files-on-december-31) worked without the three shell files. T-0104 tracks removal. | Agent |
 | T-0106 | P2 | Generation 6 has all three tools. Check the desktop terminal before removing the duplicate user profile copies. | You, at the laptop |
 | T-0106 | P2 | The VS Code list must become a short core list, one list per platform and recommendations per project. | Agent |
 | T-0106 | P3 | The list of home folders is written three times: installer, `home.nix` and first-boot check. | Later |

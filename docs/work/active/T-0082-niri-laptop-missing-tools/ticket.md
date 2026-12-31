@@ -136,7 +136,7 @@ Read on the running Btrfs system with the `nvidia-open` variant. Nothing was cha
 
 The [December 31 checks](evidence/niri-boot-2026-12-31.md#generation-6-after-restart) confirm the booted generation and the commands listed in steps 1 and 1c. Steps 1 and 1b describe the original plan from generation 2. Do not target generation 3 again. The booted system alone cannot establish which update command ran, whether readiness passed or whether recovery works.
 
-Use the [laptop checks A to K](../../archive/2026/T-0105-owner-questions/ticket.md#to-do-at-the-laptop) after backup and rescue media checks. Record A, D to G and J here, B, C and I in T-0106, H in ADR-0098 and K in T-0060. Check G concerns the warning only. Do not run the laptop flat.
+Use the [laptop checks A to K](../../archive/2026/T-0105-owner-questions/ticket.md#to-do-at-the-laptop) after backup and rescue media checks. Record A, C to G, I and J here, B in T-0086, H in ADR-0098 and K in T-0060. For I, keep the existing Ghostty settings until the replacement has been verified. Check G concerns the warning only. Do not run the laptop flat.
 
 Seen on the laptop on 2026-12-30 after the restart into generation 2: row 1 (`sys-readiness` passes; the three commands exist), row 3 (`hello-world` ran, the limit is 60% of memory) and part of row 5 (`fwupdmgr get-devices` answers, `smartd` is active). Tailscale is installed and logged out. The other rows are open.
 
@@ -144,7 +144,7 @@ Seen on the laptop on 2026-12-30 after the restart into generation 2: row 1 (`sy
 | --- | --- | --- | --- |
 | 1 | Restart once after the update below | Owner | After the restart `sys-readiness` passes, and `docker`, `tailscale` and `fwupdmgr` exist |
 | 1b | Install what was built after generation 2, with the new `sys-update` itself: the block "[Update with the new command](../../../platforms/nixos/niri-first-boot-handoff.md#update-with-the-new-command)" | Owner | The last lines say `PASS  Staged generation 3` and that generation 2 starts again by itself |
-| 1c | Restart, then run `niri-setup` once | Owner | The Dux bar appears without a command, applications have icons, `sys-readiness` passes, and `mpv`, `mtr` and `niri-setup` exist |
+| 1c | Restart, then run `niri-setup` once | Owner | The first login finishes, Git hooks install before QMD, `niri-setup` completes, the Dux bar appears automatically, applications have icons, `sys-readiness` passes, and `mpv`, `mtr` and `niri-setup` exist |
 | 2 | Sleep and wake-up with the `nvidia-open` variant, and lock with the screen off while a notification arrives | Owner | The session comes back, and the screen stays off |
 | 3 | Docker: `docker run --rm hello-world`, then `systemctl show docker.slice -p MemoryMax` | Owner | The container runs, and the limit is 60% of memory |
 | 4 | Tailscale: `sudo tailscale up`, or say yes in `niri-setup` | Owner | `tailscale status` lists this laptop |

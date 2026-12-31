@@ -108,6 +108,10 @@ A test may go alone only when another test catches the same planted fault. A tes
 - Lines before and after are in this ticket for each row.
 - No row lost a check that nobody named.
 
+## Follow-up from the Niri setup review
+
+[The removal candidates](../../archive/2026/T-0106-niri-user-setup-automation/ticket.md#removal-candidates-reviewed-on-december-30) include the first-login shell files, the repeated folder list and VS Code extensions. Preserve existing shell edits and verify offline login before removing the seeder. Identify the extensions each real project uses before separating core, platform and project lists.
+
 ## Next step
 
 **Owner:** create the repository for the userscripts (row 6).

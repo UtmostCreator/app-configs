@@ -168,7 +168,7 @@ Step counts and download progress for `sys-update` ([ADR-0052](../../../architec
 ## Checks
 
 - `tests/bash/output-standard.bats` tests the shared rules; each command's own suite tests its text.
-- The [Niri session and installation guests](../T-0106-niri-user-setup-automation/ticket.md#repeat-on-the-booted-commit) passed on December 31 at `83db1188`. First login ran in the guest. The readiness wording has separate shell tests. A physical update with the new question and macOS and Windows checks remain open. On macOS include the private copy of `sys-update`, `git undohard` and `git cleanf`.
+- The [Niri session and installation guests](../../archive/2026/T-0106-niri-user-setup-automation/ticket.md#repeat-on-the-booted-commit) passed on December 31 at `83db1188`. First login ran in the guest. The readiness wording has separate shell tests. The owner still needs to approve the [required and optional setup messages](../../ticket-status.md#questions-for-you). A physical update with the new question and macOS and Windows checks remain open. On macOS include the private copy of `sys-update`, `git undohard` and `git cleanf`.
 
 ## Next step
 

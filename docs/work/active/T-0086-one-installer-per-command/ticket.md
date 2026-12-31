@@ -70,6 +70,8 @@ Removing any package automatically. The old system packages on the desktop belon
 
 ## Next step
 
+On the Niri laptop, check `type -a chezmoi mise lefthook` in the desktop terminal before deciding whether to remove the duplicate user copies. [T-0106](../../archive/2026/T-0106-niri-user-setup-automation/ticket.md) verified the system copies in the agent shell only.
+
 **Owner:** answer the two questions in [ADR-0078](../../../architecture/decisions/0078-one-owner-per-binary.md).
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

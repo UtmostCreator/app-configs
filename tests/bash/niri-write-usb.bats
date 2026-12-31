@@ -36,7 +36,10 @@ stick_check() { # MODE
   cat >"$BATS_TEST_TMPDIR/bin/lsblk" <<'STUB'
 #!/usr/bin/env bash
 case "$*" in
-  *TYPE,TRAN,RO,SIZE,SERIAL*) echo "disk usb 0 64000000000 SER1" ;;
+  *TYPE,TRAN,RO,SIZE,SERIAL*)
+    if [[ $MODE == bad-size ]]; then echo "disk usb 0 64GB SER1"; exit 0; fi
+    echo "disk usb 0 64000000000 SER1"
+    if [[ $MODE == multiple ]]; then echo "disk usb 0 64000000000 SER2"; fi ;;
   *MOUNTPOINTS*) [[ "$MODE" != mounts-fail ]] || exit 1; [[ "$MODE" != mounted ]] || echo /mnt ;;
   *KNAME*) [[ "$MODE" != children-fail ]] || exit 1; printf '%s\n' stick stick1 ;;
   *) exit 2 ;;
@@ -62,7 +65,7 @@ STUB
   [ "$status" -eq 0 ] || { echo "free: $status $output"; return 1; }
   [ "$output" = "64000000000 SER1" ]
   local mode
-  for mode in mounted held mounts-fail children-fail holders-fail; do
+  for mode in bad-size multiple mounted held mounts-fail children-fail holders-fail; do
     stick_check "$mode"
     [ "$status" -eq 9 ] || { echo "$mode: $status $output"; return 1; }
   done
@@ -109,6 +112,61 @@ FIXTURE
       [[ "$output" == *"partly written"* ]]
       [[ "$output" != *"written and compared"* && "$output" != *"test-revision"* ]]
       [[ "$output" != *"unplug"* ]]
+    fi
+  done
+}
+
+@test "write-usb: refuse a failed identity query before and after ERASE" {
+  export HOME="$BATS_TEST_TMPDIR/home"
+  mkdir -p "$HOME/by-id"
+  touch "$HOME/stick"
+  ln -s "$HOME/stick" "$HOME/by-id/usb-fixture"
+  local mode selection="$HOME/select"
+  {
+    echo 'set -euo pipefail'
+    sed -n '/^fail() {/p' "$SCRIPT"
+    cat <<'FIXTURE'
+device='' image=test.iso bytes=4 revision=test-revision storage=btrfs
+lsblk() {
+  case "$*" in
+    '-dnpro NAME,TRAN,TYPE') echo "$HOME/stick usb disk" ;;
+    "-bdnro TYPE,TRAN,RO,SIZE,SERIAL $HOME/stick")
+      echo 'disk usb 0 64000000000 SER1'
+      [[ $mode != selection && ( $mode != recheck || ! -e $HOME/approved ) ]] ;;
+    "-nro KNAME $HOME/stick") echo stick ;;
+    '-dnro MOUNTPOINTS /dev/stick') return 0 ;;
+    "-o NAME,SIZE,TYPE,FSTYPE,LABEL,MODEL,SERIAL $HOME/stick") echo fixture ;;
+    *) exit 97 ;;
+  esac
+}
+readlink() {
+  command readlink "$@" || return 1
+  [[ $mode != link-fail || ! -e $HOME/approved ]]
+}
+ls() { [[ $* == '-A /sys/class/block/stick/holders' ]]; }
+sudo() { [[ $* == -v ]] || exit 97; touch "$HOME/approved"; }
+FIXTURE
+    # Replace the by-id directory and the block device with a private file.
+    sed -n '/^identity() {/,/^started=/p' "$SCRIPT" |
+      sed 's|/dev/disk/by-id/|$HOME/by-id/|g; s/-b "$node"/-f "$node"/'
+    echo 'echo "ready $seen"'
+  } >"$selection"
+  for mode in success selection recheck link-fail; do
+    rm -f "$HOME/approved"
+    mode="$mode" run bash "$selection" <<<ERASE
+    if [[ $mode == success ]]; then
+      [ "$status" -eq 0 ] || return 1
+      [[ "$output" == *'ready 64000000000 SER1'* ]] || return 1
+      [ -e "$HOME/approved" ] || return 1
+    else
+      [ "$status" -eq 1 ] || { echo "$mode: $output"; return 1; }
+      [[ "$output" == *'Nothing was written.'* ]] || return 1
+      [[ "$output" != *ready* ]] || return 1
+      if [[ $mode == recheck || $mode == link-fail ]]; then
+        [ -e "$HOME/approved" ] || return 1
+      else
+        [ ! -e "$HOME/approved" ] || return 1
+      fi
     fi
   done
 }

@@ -16,7 +16,7 @@ Source: local
 
 # T-0102: Show what was written after an installer USB is made
 
-Status: open. Resolve the failed identity check before any real write. The final comparison and report passed isolated tests.
+Status: open. The identity check is fixed. Resolve partial USB discovery before any real write. The final comparison and report passed isolated tests.
 
 ## Problem
 
@@ -56,9 +56,11 @@ Checked: the refusals in `tests/bash/niri-write-usb.bats`, and on a Niri laptop 
 
 ## Failed identity query on 2026-12-31
 
-**P0.** In an isolated test of [the target check](../../../../ops/niri/write-usb.sh), a simulated `lsblk` printed a plausible USB identity and exited 1. The check returned 0 and accepted the same size and serial as the successful control. The shell read the line but lost the producer's exit status. Partition, mount and holder results were synthetic. No device was opened.
+**Fixed in source.** In an isolated test of [the target check](../../../../ops/niri/write-usb.sh), a simulated `lsblk` printed a plausible USB identity and exited 1. The check returned 0 and accepted the same size and serial as the successful control. The shell read the line but lost the producer's exit status. Partition, mount and holder results were synthetic. No device was opened.
 
-Require a successful identity query before accepting the line, both during selection and immediately before writing. Keep the failed query out of the candidate list and stop if a selected device cannot be verified. The real write and readback still need a separately authorised stick.
+The writer now requires one successful identity result with a positive byte count. The [selection test](../../../../tests/bash/niri-write-usb.bats) reproduced the failure before confirmation and again after `ERASE`. Both now stop before the write. The second check also rejects a by-id lookup that prints the expected path and then fails.
+
+**Open P0 for automatic discovery.** In the same disposable fixture, `lsblk -dnpro NAME,TRAN,TYPE` returned one candidate and exited 1. The writer still offered the candidate and reached the simulated write boundary after confirmation. Discard the whole list on failure before presenting any choice. The failure wording awaits approval. No physical device was used.
 
 ## Comparison and summary check, 2026-12-31
 

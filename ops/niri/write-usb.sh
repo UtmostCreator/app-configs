@@ -97,9 +97,11 @@ bytes="$(stat -c %s "$image")"
 # ── 3. The stick ────────────────────────────────────────────────────────────
 # identity NODE: "SIZE SERIAL" of a writable whole USB disk that nothing uses, else fails.
 identity() {
-  local node="$1" type tran ro size serial part parts mounts holders
-  read -r type tran ro size serial < <(lsblk -bdnro TYPE,TRAN,RO,SIZE,SERIAL "$node") || return 1
-  [[ "$type" == disk && "$tran" == usb && "$ro" == 0 && -n "$serial" ]] || return 1
+  local node="$1" details type tran ro size serial part parts mounts holders
+  details="$(lsblk -bdnro TYPE,TRAN,RO,SIZE,SERIAL "$node")" || return 1
+  [[ $details != *$'\n'* ]] || return 1
+  read -r type tran ro size serial <<<"$details" || return 1
+  [[ "$type" == disk && "$tran" == usb && "$ro" == 0 && $size =~ ^[1-9][0-9]*$ && -n "$serial" ]] || return 1
   # A question that fails gives no answer; it must not count as "nothing uses it".
   parts="$(lsblk -nro KNAME "$node")" && [[ -n "$parts" ]] || return 1
   while read -r part; do
@@ -110,9 +112,11 @@ identity() {
   printf '%s %s\n' "$size" "$serial"
 }
 by_id() { # the whole-disk usb link of a node
-  local link
+  local link resolved
   for link in /dev/disk/by-id/usb-*; do
-    [[ "$link" != *-part[0-9]* && "$(readlink -e "$link")" == "$1" ]] && { printf '%s\n' "$link"; return 0; }
+    [[ "$link" != *-part[0-9]* ]] || continue
+    resolved="$(readlink -e "$link")" || continue
+    [[ "$resolved" == "$1" ]] && { printf '%s\n' "$link"; return 0; }
   done
   return 1
 }
@@ -151,8 +155,10 @@ read -r -p 'Type ERASE to write the image (Enter cancels): ' answer || answer=""
 
 sudo -v || fail "sudo is needed to write to the stick"
 # Again: the question can wait, and a stick can be swapped meanwhile.
-[[ "$(readlink -e "$device")" == "$node" && "$(identity "$node")" == "$seen" ]] \
-  || fail "the stick changed after you approved it"
+if ! resolved="$(readlink -e "$device")" || [[ $resolved != "$node" ]] ||
+   ! current="$(identity "$node")" || [[ $current != "$seen" ]]; then
+  fail "the stick changed after you approved it"
+fi
 started="$(date +%s)"
 partial="The stick may be partly written and may not boot. Run this again."
 sudo dd if="$image" of="$node" bs=4M oflag=direct conv=fsync status=progress || fail "the write failed" "$partial"

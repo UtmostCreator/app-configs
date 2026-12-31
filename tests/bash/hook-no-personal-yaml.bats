@@ -42,6 +42,16 @@ stage() {
     done
 }
 
+@test "no-personal-yaml refuses a force-added first-install draft" {
+    for f in data data.new; do
+        git reset -q
+        stage "home/.chezmoidata/personal.yaml.seed.abc123/$f"
+        run bash ops/hooks/no-personal-yaml.sh
+        [ "$status" -eq 1 ]
+        [[ "$output" == *"private per-host data is staged: home/.chezmoidata/personal.yaml.seed.abc123/$f"* ]]
+    done
+}
+
 @test "no-personal-yaml allows similarly named paths" {
     stage home/.chezmoidata/personal.yaml.example
     stage home/personal.yaml.example

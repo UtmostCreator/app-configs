@@ -281,6 +281,18 @@ Open:
 - `github/sync-main.sh` (now in multi-repo-setup) reads a failed `git status` as "no changes". Git itself still refuses a merge that would overwrite one.
 - [ ] seen on macOS and on WSL2
 
+## Private file guard on 2026-12-31
+
+**P0.** With a synthetic Git response listing a protected filename, [the guard](../../../../ops/hooks/no-personal-yaml.sh) refused the commit with exit 1. When the matcher returned 2 it allowed the same list with exit 0. No real index or private file was used. The guard must refuse protected names even if an external matcher fails. Keep the ordinary clean case silent and retain the existing refusal when Git fails.
+
+### Private first-install files
+
+On 2026-12-31 a disposable terminal test with placeholders and umask 022 showed that [first install](../../../../ops/seed-personal-yaml.sh) overwrote a file created during the prompt. The intermediate file had mode 0644 before the final copy was restricted to 0600.
+
+The script now stages the draft in a private directory ignored by Git. It sets mode 0600 and publishes with `link`, which requires hard-link support on the destination filesystem. The exit trap removes the temporary copies. A competing file wins even if it appears at publication. The [Linux tests](../../../../tests/bash/seed-personal-yaml.bats) checked intermediate and final modes and preservation of a competing file. The original terminal fixture also passed after the fix. Terminating setup at the prompt removed the 0700 staging directory and left no destination file. macOS remains unverified.
+
+The private draft directory is ignored during ordinary staging. A forced add can still put a draft or its rewrite into the index, so the guard refuses both temporary names too. It now matches in Bash, which removes the failing-matcher case above. [Its tests](../../../../tests/bash/hook-no-personal-yaml.bats) use synthetic files.
+
 ## Commits with a wrong or missing label
 
 History stays as it is. Read this instead:

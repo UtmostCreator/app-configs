@@ -30,8 +30,11 @@ esac
 }
 
 mkdir -p "$(dirname "$dest")"
-tmp="$(mktemp "$dest.XXXXXX")"
-trap 'rm -f "$tmp"' EXIT
+# Keep both the draft and each rewrite private while the prompt is open.
+umask 077
+stage="$(mktemp -d "$dest.seed.XXXXXX")"
+tmp="$stage/data"
+trap 'rm -f "$tmp" "$tmp.new"; rmdir "$stage"' EXIT
 sed -E \
   -e "s/^hostProfile:.*/hostProfile: \"$profile\"/" \
   -e "s/^gui:.*/gui: $gui/" \
@@ -68,6 +71,10 @@ if [[ -t 0 && -t 2 ]]; then
 else
   printf 'seed-personal-yaml: no terminal, so name and email keep their placeholders; edit %s before chezmoi apply\n' "$dest" >&2
 fi
+# Another installer may have finished while we were asking for the identity.
 chmod 600 "$tmp"
-mv "$tmp" "$dest"
-trap - EXIT
+if ! error="$(link "$tmp" "$dest" 2>&1)"; then
+  [[ -f "$dest" ]] && exit 0
+  printf '%s\n' "$error" >&2
+  exit 1
+fi

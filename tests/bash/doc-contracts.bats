@@ -30,7 +30,8 @@ named_tasks() {
 }
 
 @test "private per-host chezmoi data files are gitignored" {
-    for f in home/.chezmoidata/personal.yaml home/.chezmoidata/personal.local.yaml home/.chezmoidata/projects.yaml; do
+    for f in home/.chezmoidata/personal.yaml home/.chezmoidata/personal.local.yaml home/.chezmoidata/projects.yaml \
+        home/.chezmoidata/personal.yaml.seed.abcdef/data; do
         git check-ignore -q "$f" || { echo "not ignored: $f"; return 1; }
     done
 }
@@ -52,7 +53,11 @@ named_tasks() {
 }
 
 @test ".lefthook.yml: pre-commit -> runs the guard for private data files" {
-    grep -q 'bash ops/hooks/no-personal-yaml.sh' .lefthook.yml || { echo ".lefthook.yml does not run the guard script"; return 1; }
+    awk '
+        /^[^[:space:]#]/ { precommit = ($1 == "pre-commit:") }
+        precommit && $1 == "run:" && $2 == "bash" && $3 == "ops/hooks/no-personal-yaml.sh" && (NF == 3 || $4 ~ /^#/) { found = 1 }
+        END { exit !found }
+    ' .lefthook.yml || { echo ".lefthook.yml does not run the guard script"; return 1; }
     # What the script refuses is tested in hook-no-personal-yaml.bats.
 }
 

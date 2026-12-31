@@ -66,10 +66,34 @@ value() { yq -r ".$1" "$DEST"; }
 @test "in a terminal it asks for the identity and keeps the file private" {
     command -v script >/dev/null || skip "util-linux script is not available"
     [ "$(uname -s)" = Linux ] || skip "script(1) arguments differ on this platform"
+    # Inspect permissions while awk is writing, before the final chmod.
+    REAL_AWK="$(command -v awk)"
+    REAL_LINK="$(command -v link)"
+    export REAL_AWK REAL_LINK COMPETING_FILE="" MODES="$BATS_TEST_TMPDIR/modes"
+    mkdir "$BATS_TEST_TMPDIR/bin"
+    cat >"$BATS_TEST_TMPDIR/bin/awk" <<'SH'
+#!/bin/sh
+stat -Lc %a "/proc/$$/fd/1" >>"$MODES"
+exec "$REAL_AWK" "$@"
+SH
+    cat >"$BATS_TEST_TMPDIR/bin/link" <<'SH'
+#!/bin/sh
+if [ -n "${COMPETING_FILE:-}" ]; then printf 'keep me\n' >"$COMPETING_FILE"; fi
+exec "$REAL_LINK" "$@"
+SH
+    chmod +x "$BATS_TEST_TMPDIR/bin/"{awk,link}
+    export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+    umask 022
     printf 'Test Person\nt@example.test\n\n' |
         script -qec "bash '$SCRIPT' '$EXAMPLE' '$DEST' linux-desktop" /dev/null >/dev/null
     [ "$(value name)" = "Test Person" ]
     [ "$(value email)" = "t@example.test" ]
     [ "$(value signingKey)" = "" ]
     [ "$(stat -c %a "$DEST")" = 600 ]
+    [ "$(sort -u "$MODES")" = 600 ]
+
+    export COMPETING_FILE="$BATS_TEST_TMPDIR/other"
+    printf 'New Person\n\n\n' |
+        script -qec "bash '$SCRIPT' '$EXAMPLE' '$COMPETING_FILE' linux-desktop" /dev/null >/dev/null
+    [ "$(cat "$COMPETING_FILE")" = "keep me" ]
 }

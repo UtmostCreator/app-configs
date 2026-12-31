@@ -65,7 +65,7 @@ In review. An implementation or assessment is ready for a separate verdict. Keep
 | Later | [T-0036: WSL open/BROWSER in zsh and the bash fallback (bug)](active/T-0036-wsl-open-zsh-bash/ticket.md) | pending review (built on 2026-12-30; a WSL computer has to show it) | 2026-11 |
 | Later | [T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)](active/T-0060-github-date-userscript-modifier-clicks/ticket.md) | pending review (repaired on 2026-12-30; the owner tries it once in the browser) | 2026-11-21 |
 | Next | [T-0087: Fix the Git pull setting and the failing prompt test](active/T-0087-small-git-and-prompt-defects/ticket.md) | pending review (the pull setting is built; the owner tries `git up` once) | 2026-12-22 |
-| Next | [T-0069: Warn-only desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | running on the main Linux PC; the review of the trial is due about 2026-12-30 | 2026-12-07 |
+| Next | [T-0069: Warn-only desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | The seven-day GNOME trial still needs all six observations and the rollback check | 2026-12-07 |
 | Next | [T-0078: Review every decision record](active/T-0078-adr-review/ticket.md) | pending review (the review is finished; the gap index and the owner questions below are open) | 2026-12-22 |
 | Later | [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | pending review: The first real write of a USB stick | 2026-12-29 |
 
@@ -78,7 +78,7 @@ Waiting for a prerequisite. The owner or check needed to resume is listed below.
 | Waits | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | The remaining NixOS-WSL checks need a person at the Windows host. | 2026-11 |
 | Waits | [T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)](active/T-0046-macos-first-run-readiness/ticket.md) | P1 hosted build waits for publication. Activation and permissions need the real Mac. | 2026-11 |
 | Waits | [T-0066: Adopt Btrfs for NixOS/Niri storage](active/T-0066-btrfs-niri-storage/ticket.md) | P0 before a fresh kit. Independent restore and physical acceptance remain open. Guest performance missed the proposed limits. | 2026-12-05 |
-| Later | [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | P0 output changes need owner approval of the remaining samples. | 2026-12-22 |
+| Later | [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | Review the [five remaining samples](active/T-0088-output-standard/books.md#five-local-proposals-december-31). | 2026-12-22 |
 | Later | [T-0089: Drop what is not used](active/T-0089-discard-review/ticket.md) | P0 removals await the R6 decision and live verification. Linux builds alone do not close them. | 2026-12-22 |
 | Waits | [T-0055: Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)](active/T-0055-windows-safe-settings/ticket.md) | blocked: Your choice: what happens to the Windows settings when `bootstrap.ps1` goes | 2026-11-16 |
 | Later | [T-0059: OpenCode OTel plugin: verify against a live session, redact at the source (bug)](active/T-0059-opencode-otel-plugin-verification/ticket.md) | blocked: Your choice: keep or drop the OpenCode tracing plugin. It can pass on private error text | 2026-11-21 |
@@ -98,7 +98,7 @@ Open or proposed. **Ready** means the next action only needs capacity. **Waiting
 | Later | [T-0086: Give each command one installer](active/T-0086-one-installer-per-command/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
 | Later | [T-0093: Small follow-ups after the NixOS-WSL setup](active/T-0093-wsl-follow-ups/ticket.md) | open (nothing here blocks daily use of WSL2) | 2026-12-24 |
 | Later | [T-0094: Messages that are still wrong or incomplete](active/T-0094-output-findings/ticket.md) | open (waits for the owner's choice; nothing here is changed) | 2026-12-24 |
-| Later | [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | Review R5, R11 and R13–R16. The December 30 fixes are recorded. | 2026-12-24 |
+| Later | [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | Review R5, R11 and R14–R16. The December 30 fixes are recorded. | 2026-12-24 |
 | Later | [T-0096: Choices left over from the fault search](active/T-0096-critical-script-faults/ticket.md) | open (C58 audit fixed locally, obsolete user timer cleanup still pending) | 2026-12-25 |
 | Later | [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | Check time zones, lock recovery without flock and install previews. | 2026-12-25 |
 | Later | [T-0100: Which tests are useless, and which can the code make unnecessary?](active/T-0100-test-necessity-review/ticket.md) | All current Bats files are listed. Independent reviews and accepted changes remain open. | 2026-12-28 |

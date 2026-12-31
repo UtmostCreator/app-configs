@@ -35,6 +35,7 @@ The Niri laptop setup leaves out tools and services that the other computers hav
 | G32 | P0 | No image viewer or media player | One of each is tested and declared | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
 | G33 | P0 | F1 may send a media key instead of opening Brave | The key is tested on the laptop, and the module is imported only if needed | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
 | G34 | P0 | The time zone is unset, so the clock shows UTC | The zone is set and checked at first login | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
+| G35 | P0 | The evaluated Btrfs home package list includes `p7zip`, Neovim, lazygit, delta and difftastic on 2026-12-31. | Confirm which tools stay. The earlier archive decision needs clarification. | [ADR-0028](../../../architecture/decisions/0028-files.md), [ADR-0031](../../../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md) |
 | G36 | P0 | No container engine | A project needs one and it is installed, or the row says not needed | [ADR-0030](../../../architecture/decisions/0030-containers-and-local-services.md) |
 | G37 | Done | Keep `nix-ld` off until a program needs it | A real failure is recorded and it is enabled, or it stays off on purpose | [ADR-0026](../../../architecture/decisions/0026-editors-and-ides.md) |
 | G38 | Done | The owner has no printer. Leave printing, scanning and discovery off until needed. | Choice recorded above | ADR-0100 |

@@ -360,7 +360,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0088 | P1 | P0 place 12: the Kingston disk scan prints only an exit status and never says how many bad blocks were found. | You decide |
 | T-0088 | P1 | P0 place 18: without a scanner the pre-push hook prints the variable that skips the secret scan, and for a protected branch it suggests a pull request. | You decide |
 | T-0088 | P1 | The six status words, rules 1 to 11, the notification text and the exceptions in ADR-0083 are used but not confirmed. | You decide |
-| T-0088 | P2 | Of the 9 P0 places called open, only 5 are left here (numbers 5, 7, 11, 12, 18); number 17 is repaired and 8 to 10 moved to another repository. | Agent |
+| T-0088 | P2 | Reconciled on December 31. [Five local cases](active/T-0088-output-standard/books.md#five-local-proposals-december-31) remain. Case 17 is fixed and 8–10 moved with their commands. | Done |
 | T-0088 | P2 | P0 place 7: `mise run sync:apply` ends without a result line. | You decide |
 | T-0088 | P2 | The bare Niri `sys-update` prints two raw store paths and Git status, with no verdict and no hint to `--apply`. | You decide |
 | T-0088 | P2 | The Niri guest tests were not run after the readiness and first-login texts changed, according to the ticket. | Agent |
@@ -476,7 +476,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0101 | P2 | GNOME code and its disk stay until every condition is met and the owner says yes twice (step 8). | Later |
 | T-0102 | P1 | The build, write, comparison and summary were never run for real, so the acceptance is not met. | You, at the laptop |
 | T-0102 | P1 | The script starts only when nothing in the checkout is uncommitted. | You, at the laptop |
-| T-0102 | P2 | No test shows that a failed comparison hides the success summary. This was only read in the code. | Later |
+| T-0102 | P2 | Resolved on December 31. The comparison test rejects a one-byte mismatch, write failure, interruption and failed flush. | Done |
 | T-0103 | P0 | The fallback after three failed starts is not active on the laptop: the running generation is older than this work. | You, at the laptop |
 | T-0103 | P0 | The first update must start the new `sys-update` from the build, because the installed one stages in the old way without the fallback. | You, at the laptop |
 | T-0103 | P0 | The installer USB is now the only repair tool when the disk does not open, and it was not tested. | You, at the laptop |

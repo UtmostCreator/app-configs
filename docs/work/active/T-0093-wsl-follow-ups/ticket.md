@@ -34,7 +34,7 @@ The setup is live and accepted ([evidence](../../archive/2026/T-0047-nixos-wsl/e
 
 | ID | Priority | Gap | Done when |
 | --- | --- | --- | --- |
-| U06 | P0 | **Built 2026-12-30**, not seen on WSL2 or `linux-cli` yet: `nvim` there, `code --wait` elsewhere (`home/dot_gitconfig.tmpl`, tested in `gitconfig-template.bats`). Was: The Git editor is not set per host ([ADR-0008](../../../architecture/decisions/0008-git-editor-per-host-profile.md)). On WSL without `code`, `git commit` without `-m` has no editor, and readiness does not say so | A failing template test exists first, then the setting |
+| U06 | Done | [ADR-0008](../../../architecture/decisions/0008-git-editor-per-host-profile.md) sets `nvim` for WSL and Linux CLI and `code --wait` for desktop and macOS. | On 2026-12-31 the same `gitconfig-template.bats` case failed on the parent of `49c7f026` (WSL returned `code --wait`) and passed on the current template in isolated copies. Live use is C5. |
 | U07 | P0 | No script installs the AI command-line tools only when they are missing ([ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md)) | The script passes and changes nothing on a second run. **Built another way on 2026-12-30:** on WSL both come from Nix, as the owner chose ([question 34](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)), so no script is needed there. Left: see it on WSL, and decide about `linux-cli` |
 | B1 | P1 | The bootstrap repairs file ownership with a plain `chown -R`, which can cross into mounted folders | It changes only the paths it found. **Waits, 2026-12-30:** the tests may run only on GitHub's Windows computer, and the [WSL plan](../T-0029-nixos-system-ownership/wsl-plan.md) changes this same step and may remove the script |
 | B2 | P2 | Git over SSH in WSL needs a setting per clone (`core.sshCommand`, the Windows `ssh.exe`) | Built on 2026-12-30 in `dot_gitconfig.tmpl` for the WSL profile. A fresh install has to show it |
@@ -52,6 +52,7 @@ The gap index of the ADR review ([T-0078](../T-0078-adr-review/ticket.md#gap-ind
 | C2 | T-0047 AC-NEG: macOS and the other Linux hosts are unchanged, with builds. The Bash suite and the flake check pass on the WSL PC | A Mac, `linux-desktop`, `linux-cli` |
 | C3 | T-0047 AC-B2: a failed validation leaves `/etc/nixos` as it was | Any NixOS host |
 | C4 | T-0047 AC-T1: the bootstrap dry run stops at step 0 while Windows waits for a restart | A Windows PC in that state |
+| C5 | In a disposable repository with a staged dummy change, no hooks and no editor override, run `git var GIT_EDITOR` and start a commit without a message argument. Expect `nvim` and cancel with `:cq`. Verify the branch tip is unchanged. | WSL2 and `linux-cli` |
 
 ## Not included
 

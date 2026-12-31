@@ -53,8 +53,8 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Now | Part of the finish line, being worked on | 1 |
 | Next | Protects data or access, or needs one short answer | 14 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 17 |
-| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 74 |
-| Done | Closed | 34 |
+| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 73 |
+| Done | Closed | 35 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -77,7 +77,7 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | S04 | Next | `sys-setup` no longer adds your user to `trusted-users`, which is equal to root. An old entry stays until it is removed on each computer | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
 | S05 | Later | `ops/audit.sh` does not tell storage failures apart | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | S06 | Done | Nobody had tested what an interrupted update leaves behind | [T-0097](../T-0097-real-computer-acceptance/ticket.md#scenarios) |
-| S07 | Next | Nix records new store files before they are safely on disk. The setting is built and tested, and not yet active | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
+| S07 | Next | Both Nix sync settings evaluate to true. Measure the update cost and verify store contents after interrupting a build in the storage guest. | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | S08 | Next | The disk encryption header has no backup | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S09 | Next | Nobody has shown that a backup opens without the password vault | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S10 | Next | Local Git checks passed on Linux fixtures. Remote-only comparisons and the macOS run remain open. | [T-0090](../T-0090-sys-backup/ticket.md) |
@@ -124,7 +124,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G32 | Later | Try imv and mpv with real files. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G33 | Later | Test F1 on the laptop. The owner declined keyd. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G34 | Later | Europe/London is configured. Verify the clock on first login. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G35 | Later | `p7zip`, Neovim, lazygit, delta and difftastic are missing | [T-0042](../../archive/2026/T-0042-install-selection/ticket.md) |
+| G35 | Later | Niri declares all five packages directly. Confirm the Git tools in ADR-0031 and resolve the archive choice in ADR-0028. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md#done-when) |
 | G36 | Later | Docker is enabled. Verify a container and its memory limit. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G37 | Done | Leave nix-ld off until a real failure demonstrates a need. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G38 | Done | ADR-0100 keeps printing, scanning and discovery off until needed. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
@@ -147,7 +147,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | D06 | Done | The README and profiles page show platform evidence. | [T-0083](../../archive/2026/T-0083-documentation-checks/ticket.md) |
 | D07 | Waits | The Apple Silicon workflow is written. A hosted run waits for publication. | [T-0046](../T-0046-macos-first-run-readiness/ticket.md#checks-from-closed-tickets) |
 | D08 | Later | Commands have few expected-output tests | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
-| D09 | Later | No Linux file-name search tool is chosen | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |
+| D09 | Later | Measure Vicinae against ADR-0055 before deciding whether FSearch needs a trial. | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |
 | D10 | Done | No disk usage tool is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D11 | Later | Satty is selected. Verify annotation on the laptop. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D12 | Later | Brave handles viewing. Test filling, annotation and reopening before adding tools. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
@@ -169,7 +169,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | U03 | Waits | The NVIDIA profile is not captured | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
 | U04 | Later | Beekeeper Studio is declared for Niri. Test it and settle Mac and Windows entries. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | U05 | Later | IINA is not declared on macOS | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| U06 | Later | The Git editor is not set per host | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
+| U06 | Done | The per-profile editor test failed before the fix and passes now. T-0093 C5 tracks live use. | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
 | U07 | Later | Nix owns the WSL tools. Verify on WSL and decide the linux-cli path. | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
 | U08 | Later | zsh does not match the main shell yet | [T-0036](../T-0036-wsl-open-zsh-bash/ticket.md) |
 | U09 | Later | Nobody owns the audit before two context packers are removed | [T-0042](../../archive/2026/T-0042-install-selection/ticket.md) |

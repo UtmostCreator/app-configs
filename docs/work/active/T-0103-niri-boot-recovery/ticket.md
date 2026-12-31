@@ -4,7 +4,7 @@ documentation:
   id: T-0103
   kind: ticket
   status: open
-  summary: "Let the Niri laptop recover by itself from a system that does not start, and give a repair shell when the disk does not open"
+  summary: "Fall back after three failed boots on Niri and use the installer USB for early recovery"
   relations:
     related: [T-0032, T-0079, T-0101]
   review:

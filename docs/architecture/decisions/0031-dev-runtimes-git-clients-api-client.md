@@ -51,7 +51,7 @@ One status per row.
 | Job | Pick | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
 | Runtimes | Nix (ADR-0014). Windows host: none. Discard Node, Yarn, Python, Go, JDK 22, NuGet, Composer and MongoDB Shell there (T-0042 AC28). GitHub CLI on Windows is the exception, through ADR-0043's manifests | mise globals | P+W | Pr | Record; discards by hand |
-| Runtimes and Git tools, linux-niri | **Gap:** `nix/hosts/linux-niri/home.nix` declares PHP, Composer, Node, pnpm, Python, uv and `gh` itself. It does not import `dev.nix`, so lazygit, delta, difftastic and Neovim are absent (G35 in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#tool-coverage-audit-2026-12-22)) | import part of `dev.nix` | P | Pr | Partly built |
+| Runtimes and Git tools, linux-niri | `nix/hosts/linux-niri/home.nix` declares the runtimes and `gh` directly. The December 31 [G35 check](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md#done-when) also found lazygit, delta, difftastic and Neovim. | Import part of `dev.nix` | P | Pr | Declared, approval open |
 | Git for Windows | keep: needed by bootstrap step C, the Windows hooks (T-0051), ADR-0016's Git Bash status line, and `docs/platforms/windows/setup.md` | git in WSL only | P+W | Pr | By hand, with the ADR-0043 manifests |
 | Git UI | lazygit, gh and VS Code Source Control. Discard GitHub Desktop and Git Extensions | gitui; Fork; GitKraken | P+W | Pr | Record |
 | Git diff tools | keep both: delta is the git pager, difft is used through aliases (roles, not a single pick) | none | P+W | Pr | Record |
@@ -68,4 +68,4 @@ One status per row.
 |---|---|---|
 | Accept the picks (Nix runtimes, lazygit, `gh`, VS Code, delta, difftastic)? | Yes | They are already installed on the main hosts, so nothing changes. |
 | Accept the discards (Postman, GitHub Desktop, Git Extensions, native Windows runtimes)? | Yes | No manifest or module installs them. |
-| Which shared Git tools should `linux-niri` get? | lazygit, delta and difftastic | The shared Git configuration has difftastic aliases, and the rest of `dev.nix` is not needed for that. |
+| Keep the three shared Git tools now declared on `linux-niri`? | lazygit, delta and difftastic | The shared Git configuration has difftastic aliases, and the rest of `dev.nix` is not needed for that. |

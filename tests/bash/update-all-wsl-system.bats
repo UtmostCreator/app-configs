@@ -8,40 +8,32 @@
 bats_require_minimum_version 1.5.0
 load ../lib/update-all-fixture.bash
 
-# wsl_host [MARKER]: the profile points at an old system, with the marker of ours or without.
-wsl_host() {
+wsl_paths() {
   export HOST_PROFILE=wsl
-  : > "$DETECT_HOST_NIXOS_MARKER"
   PROFILE="$SYS_UPDATE_SYSTEM_ROOT/nix/var/nix/profiles/system"
   OLD="$BATS_TEST_TMPDIR/old-system" NEW="$BATS_TEST_TMPDIR/new-system"
+}
+
+# wsl_host [MARKER]: the profile points at an old system, with the marker of ours or without.
+wsl_host() {
+  wsl_paths
+  export STUB_WSL_OUT="$NEW"
+  : > "$DETECT_HOST_NIXOS_MARKER"
   mkdir -p "$OLD/etc/app-configs" "$NEW/etc/app-configs" "${PROFILE%/*}"
   touch "$NEW/etc/app-configs/wsl-nixos"
   [[ "${1:-moved}" != moved ]] || touch "$OLD/etc/app-configs/wsl-nixos"
   ln -s "$OLD" "$PROFILE-1-link"
   ln -s system-1-link "$PROFILE"
-  mv "$STUBS/nix" "$STUBS/nix.real"
-  cat > "$STUBS/nix" <<STUB
-#!/usr/bin/env bash
-if [[ "\$1" == build && "\$*" == *nixosConfigurations.wsl-nixos.* ]]; then
-  printf 'nix %s\n' "\$*" >> "\$STUB_LOG"
-  [[ "\${FAIL_SYSTEM_BUILD:-0}" != 1 ]] || exit 1
-  [[ "\$*" != *--print-out-paths* ]] || echo "$NEW"
-  exit 0
-fi
-exec "\$0.real" "\$@"
-STUB
-  chmod +x "$STUBS/nix"
 }
 system_now() { readlink -f "$PROFILE"; }
 rollback_run() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" rollback --yes "$@"; }
 
 @test "wsl system: an apply sets the built system for the next start, after Home Manager; a rollback returns both" {
-  wsl_host
-  run_update
-  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  wsl_paths
+  updated_once
   [ "$(system_now)" = "$NEW" ]
-  [[ "$output" == *"wsl --terminate"* ]]
-  [ "$(grep -o '^home-manager switch\|^nix-env --profile [^ ]*/system --set' "$STUB_LOG" | cut -d' ' -f1 | paste -sd' ' -)" = "home-manager nix-env" ]
+  grep -q 'wsl --terminate' "$BATS_FILE_TMPDIR/wsl-output"
+  [ "$(grep -o '^home-manager switch\|^nix-env --profile [^ ]*/system --set' "$BATS_FILE_TMPDIR/wsl-calls" | cut -d' ' -f1 | paste -sd' ' -)" = "home-manager nix-env" ]
   [ "$(readlink -f "$(meta_value system_gcroot)")" = "$OLD" ]
   rollback_run
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
@@ -95,9 +87,8 @@ rollback_run() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" roll
 }
 
 @test "wsl system: a rollback that cannot return the system -> changes nothing or says incomplete, and works later" {
-  wsl_host
-  run_update
-  [ "$status" -eq 0 ]
+  wsl_paths
+  updated_once
   STUB_SUDO_FAIL=1 rollback_run
   [ "$status" -eq 1 ]
   [[ "$output" == *"nothing was rolled back"* ]]
@@ -115,8 +106,8 @@ rollback_run() { run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" roll
 }
 
 @test "wsl system: a dry run of the rollback names the system and changes nothing" {
-  wsl_host
-  run_update
+  wsl_paths
+  updated_once
   rollback_run --dry-run
   [ "$status" -eq 0 ]
   [[ "$output" == *"$OLD"* ]]
@@ -156,9 +147,8 @@ STUB
 }
 
 @test "wsl system: the previous system is gone from the store -> a rollback changes nothing" {
-  wsl_host
-  run_update
-  [ "$status" -eq 0 ]
+  wsl_paths
+  updated_once
   mv "$OLD" "$OLD.gone"
   rollback_run
   [ "$status" -eq 1 ]

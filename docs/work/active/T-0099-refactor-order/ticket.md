@@ -352,7 +352,7 @@ unit-suite and Niri configuration files passed together (20 cases). The full Bat
 rerun reported 2,542 cases including six skips, with no assertion failures. The
 runner failed because the repository status changed and the three-signal rollback
 case in `system-setup.bats` took 1,084 ms alone against a 1,000 ms limit. Keep the
-rollback assertions and timing limit. The full gate remains open.
+rollback assertions and timing limit. That run did not pass the full gate.
 
 On December 31 the Niri laptop ran `mise run test:bash` at `77ec419f` with local changes. Two Home Manager assertions could not run because the sandbox Nix database was busy. With `RUN_BATS_JOBS=8` the suite took 216 seconds before retiming. It passed 2,604 cases and skipped one macOS probe. The command exited 1 on timing alone. In isolation the Python suite took 95.706 seconds against 30. Six installer, setup and update tests took 1.060 to 1.532 seconds against one second each. The limits and assertions are unchanged.
 
@@ -361,6 +361,14 @@ The next eight-worker run before `eb9c1c66` took 194 seconds before retiming. It
 The 30-second Python suite budget is provisional. On 2026-12-29 the 73 tests took 29.6 seconds, then 29.786, 29.180 and 30.140 seconds in repeated isolated runs. The third passed alone in 28.991 seconds. The same cases crossed the threshold without a code change. Profile repeated interpreter and subprocess startup under comparable load before making the budget permanent. Preserve the real CLI, rollback limits and recovery assertions.
 
 On December 31, `pytest -q -p no:cacheprovider tests/python --durations=20 --tb=no` in the repository’s Linux test sandbox passed 207 tests in 96.28 seconds while an installation guest ran. The real Kopia restore case took 23.24 seconds. The next slowest took 2.96 seconds. Across 20 warm launches, the median was 12.36 ms for an empty Python process and 61.95 ms for the backup CLI’s help, both with `-IS`. The suite now has 134 more cases than the provisional measurement. Repeat on an idle machine before drawing conclusions about regressions.
+
+### Linux test timings on December 31
+
+With the laptop idle, the 207 Python tests took 85.435 seconds and 85.557 seconds on retry. The test box now uses GNU Parallel when available. Pytest discovers the whole suite in each worker. Three workers take one slow module each and the fourth runs the remaining tests, including new modules. The trial passed 49, 37, 1 and 120 cases respectively in 24.394 seconds overall. A planted failure in a new module and both exit-only stubs failed the check. Without GNU Parallel the serial run still covers all tests and can exceed 30 seconds.
+
+Four WSL rollback cases now copy one successful update using the existing fixture. Each rollback still runs on its own copy. The setup suite checks invalid environment settings separately from recovery of an invalid saved choice. The recovery test also checks that the corrected default disappears from the file.
+
+On `cd2c281b` with local changes, `RUN_BATS_JOBS=8 mise run test:bash` exited 0. The first pass took 150 seconds. Of 2,612 cases, 2,611 passed and one macOS memory probe was skipped. All seven slow cases met their limits on isolated retry, including Python at 24.988 seconds against 30. No timing limit changed. This run covers Linux with WSL stand-ins. Native Windows, WSL and macOS were not run here.
 
 ### Which folders to borrow
 

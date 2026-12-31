@@ -1831,7 +1831,7 @@ STUB
   [ "$(value systemSetup user)" = '"alice"' ]
 }
 
-@test "a switch that is not 0 or 1 -> refused by name, nothing is written; a recorded one is refused until it is given again" {
+@test "an invalid switch in the environment is refused by name without writing files" {
   apply_setup
   printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
   before="$(state "$FIX")"
@@ -1842,11 +1842,18 @@ STUB
     [[ "$output" == *"invalid $name 'true' (0 or 1)"* ]] || { echo "$name: $output"; return 1; }
     [ "$(state "$FIX")" = "$before" ]
   done
-  # What the version before could record.
+}
+
+@test "a saved invalid Docker group setting blocks setup until corrected" {
+  apply_setup
+  printf '%s\n' "$DESK_CFG" > "$FIX/configuration.nix"
   ok_run desk_run DOCKER_GROUP=1
   sed -i 's/DOCKER_GROUP=1/DOCKER_GROUP=true/' "$FIX/app-configs-extra.nix"
   desk_run
   [ "$status" -eq 1 ]
   [[ "$output" == *"invalid DOCKER_GROUP 'true' (0 or 1)"* ]]
   APPLY_ARGS=--replace=app-configs-extra.nix ok_run desk_run DOCKER_GROUP=0
+  # The default is omitted from the saved choices.
+  [ -s "$FIX/app-configs-extra.nix" ]
+  [[ "$(<"$FIX/app-configs-extra.nix")" != *DOCKER_GROUP=* ]]
 }

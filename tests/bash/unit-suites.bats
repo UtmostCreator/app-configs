@@ -18,7 +18,16 @@ setup() {
 
 @test "the Python tests pass (tests/python)" {
     command -v pytest >/dev/null || { echo "pytest not found"; return 1; }
-    run pytest -q -p no:cacheprovider "$REPO_ROOT/tests/python"
+    cd "$REPO_ROOT"
+    # Give the three slowest modules one worker each. The fourth runs
+    # everything else discovered by pytest, including new modules.
+    if command -v parallel >/dev/null && [[ "$(parallel --version </dev/null)" == *"GNU parallel"* ]]; then
+        run parallel --jobs 4 --halt soon,fail=1 pytest -q -p no:cacheprovider tests/python -k ::: \
+            test_kopia_backup test_kopia_capture test_kopia_real \
+            'not (test_kopia_backup or test_kopia_capture or test_kopia_real)'
+    else
+        run pytest -q -p no:cacheprovider tests/python
+    fi
     [ "$status" -eq 0 ] || { echo "$output"; return 1; }
     [[ "$output" == *" passed"* ]]
 }

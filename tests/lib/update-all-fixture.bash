@@ -38,8 +38,13 @@ setup_file() {
       BATS_TEST_TMPDIR="$BATS_FILE_TMPDIR/updated"
       mkdir -p "$BATS_TEST_TMPDIR"
       fixture
+      if declare -F wsl_host >/dev/null; then wsl_host; fi
       run_update
       [ "$status" -eq 0 ] || { echo "$output" >&2; exit 1; }
+      if [[ "$HOST_PROFILE" == wsl ]]; then
+        printf '%s' "$output" > "$BATS_FILE_TMPDIR/wsl-output"
+        cp "$STUB_LOG" "$BATS_FILE_TMPDIR/wsl-calls"
+      fi
       : > "$STUB_LOG"
     )
   fi
@@ -171,6 +176,9 @@ case "$tool \$*" in
                           [[ "\${STUB_TERM_AFTER_UPDATE:-0}" == 1 ]] && kill -TERM "\$PPID"
                           [[ "\${STUB_INT_AFTER_UPDATE:-0}" == 1 ]] && kill -INT "\$PPID" ;;
   "nix flake check"*)     printf 'warning: The check omitted these incompatible systems: aarch64-darwin\n' >&2 ;;
+  "nix build "*nixosConfigurations.wsl-nixos.*)
+                          [[ "\${FAIL_SYSTEM_BUILD:-0}" != 1 && -n "\${STUB_WSL_OUT:-}" ]] || exit 1
+                          [[ "\$*" != *--print-out-paths* ]] || echo "\$STUB_WSL_OUT" ;;
   "nix build"*)          [[ "\${FAIL_HOST_BUILD:-0}" == 1 ]] && exit 1
                           [[ "\${FAIL_HOST_BUILD:-0}" == override && "\$*" == *--override-input* ]] && exit 1
                           if [[ "\$*" == *--print-out-paths* ]]; then

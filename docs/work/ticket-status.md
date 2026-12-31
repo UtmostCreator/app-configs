@@ -465,7 +465,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0099 | P2 | validate-config.sh still reads Nix files as text with its own parser. The evaluated check does not run in CI or at commit. | Later |
 | T-0099 | P2 | The local five-profile evaluation caught three Niri ownership omissions and passed after correction. A full CI comparison remains open. | Agent |
 | T-0099 | P2 | [macOS CI](https://github.com/UtmostCreator/app-configs/actions/runs/52901045762/job/163775645971) built the system at `4e130e52`. | Done |
-| T-0099 | P2 | The latest eight-worker run passed 2,609 cases and skipped one macOS probe. Four timing failures keep the full check open. | Agent |
+| T-0099 | P2 | The [eight-worker Linux run](active/T-0099-refactor-order/ticket.md#linux-test-timings-on-december-31) passed 2,611 cases and skipped one macOS probe. All seven timing retries passed. | Done |
 | T-0099 | P3 | Declaration checks in three Bats files could move to Nix checks: terminal-memory-limits, memory-pressure-monitor and selection. | Later |
 | T-0099 | P3 | Removed the unused Blade exclusion after checking tracked, local and ignored files and the generators. | Done |
 | T-0099 | P3 | The two pages in repo-docs could move to docs/reference with their links and the check in doctor.sh. | Later |

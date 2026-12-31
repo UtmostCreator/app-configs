@@ -16,6 +16,8 @@ documentation:
 
 The first nine were read on 2026-12-24 by reading files only. No code from these repositories was run, and large parts of the bigger ones were not read. The [earlier bpavlo review](niri-reference-bpavlo-nix-config.md) covers Niri components in more detail.
 
+Which hotkeys these setups declare is in [public-config-hotkeys.yaml](public-config-hotkeys.yaml), matched by a script on 2026-12-31.
+
 ## How the ranking works
 
 | Word | Strength of the idea | Usefulness at the right moment |

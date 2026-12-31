@@ -1,0 +1,538 @@
+# Hotkeys in the 53 public setups of ideas-from-public-configs.md, read on 2026-12-31.
+# A script matched patterns in shallow clones; nothing was run. Treat every value as a lead to check.
+# tools: layer that declares hotkeys, how many lines matched, and up to three files. Declared is not used.
+# keys: keys found near an action in window manager files. Mod is usually Super. A match can be wrong;
+# no entry means not found, not absent. mod_e was read by hand.
+# habits: help-overlay, capslock-remap, modes and hyper are word matches.
+scanned_on: 2026-12-31
+setups:
+  - name: "ahmedelgabri/dotfiles"
+    commit: "54f876dd1019"
+    tools:
+      "hammerspoon": {matches: 10, files: ["config/.hammerspoon/window-management.lua", "config/.hammerspoon/mappings.lua"]}
+      "karabiner": {matches: 4, files: ["nix/parts/modules/darwin/karabiner.nix", "config/karabiner/karabiner.json"]}
+      "neovim": {matches: 60, files: ["nix/parts/modules/shared/mail.nix", "config/nvim/plugin/fzf.lua", "config/nvim/plugin/core.lua"]}
+      "shell": {matches: 10, files: ["nix/parts/modules/shared/user-shell.nix", "config/zsh.d/zsh/config/input.zsh", "config/zsh.d/zsh/config/extras.zsh"]}
+      "terminal": {matches: 40, files: ["config/kitty/kitty.conf"]}
+      "tmux": {matches: 45, files: ["config/tmux/tmux.conf"]}
+    keys: {}
+    habits: ["hyper"]
+  - name: "anishathalye/dotfiles"
+    commit: "54c0977019e7"
+    tools:
+      "neovim": {matches: 22, files: ["vimrc"]}
+      "shell": {matches: 13, files: ["zsh/settings.zsh"]}
+      "tmux": {matches: 27, files: ["tmux.conf"]}
+    keys: {}
+  - name: "Aylur/dotfiles"
+    commit: "5ee45cbf275d"
+    tools:
+      "gnome-dconf": {matches: 1, files: ["home/home-manager/dconf.nix"]}
+      "neovim": {matches: 2, files: ["home/nvim/lua/config/keymaps.lua"]}
+      "terminal": {matches: 6, files: ["home/ghostty/config"]}
+      "tmux": {matches: 11, files: ["home/tmux/config.nu", "home/tmux/tmux.conf"]}
+      "xremap/kmonad/xkb": {matches: 1, files: ["system/nixos/desktop.nix"]}
+    keys: {}
+    habits: ["help-overlay"]
+  - name: "bashdot/bashdot"
+    commit: "b840f42e62c1"
+    tools: {}
+    keys: {}
+  - name: "budimanjojo/nix-config"
+    commit: "60f0dd1e6e60"
+    tools:
+      "hyprland": {matches: 19, files: ["modules/modules/homeManager/core/myHome/windowManager/hyprland/_config/default.nix", "modules/modules/homeManager/core/myHome/windowManager/add-on/screenshotter/default.nix", "modules/modules/homeManager/core/myHome/windowManager/hyprland/_config/keybindings.nix"]}
+      "neovim": {matches: 10, files: ["modules/modules/generic/nixvim/keymaps.nix", "modules/modules/nixos/core/mySystem/services/btrfs-autoscrub/default.nix", "modules/modules/generic/nixvim/plugins/snacks/picker.nix"]}
+      "shell": {matches: 1, files: ["modules/modules/homeManager/core/myHome/shell/fish/default.nix"]}
+      "sway/i3": {matches: 2, files: ["modules/modules/homeManager/core/myHome/windowManager/sway/_config/default.nix", "modules/modules/homeManager/core/myHome/windowManager/i3/_config/default.nix"]}
+      "terminal": {matches: 3, files: ["modules/modules/homeManager/core/myHome/windowManager/add-on/screenshotter/default.nix", "modules/modules/homeManager/core/myHome/shell/lf/default.nix"]}
+      "tmux": {matches: 62, files: ["modules/modules/homeManager/core/myHome/multiplexer/tmux/config/tmux.conf", "modules/modules/homeManager/core/myHome/windowManager/add-on/screenshotter/default.nix", "modules/modules/homeManager/core/myHome/windowManager/hyprland/_config/keybindings.nix"]}
+      "zellij": {matches: 1, files: ["modules/modules/homeManager/core/myHome/multiplexer/zellij/config/config.kdl"]}
+    keys:
+      scratchpad: ["Mod+P"]
+      float: ["Mod+Shift+SPACE"]
+    habits: ["modes"]
+  - name: "caillou/dotfiles"
+    commit: "6f5d5d5405e3"
+    tools:
+      "hammerspoon": {matches: 4, files: ["dot_hammerspoon/windows.lua", "tests/hammerspoon.bats", "dot_hammerspoon/init.lua"]}
+      "karabiner": {matches: 141, files: ["tests/karabiner.bats", ".chezmoiscripts/run_after_50-karabiner.sh.tmpl", "dot_config/private_fish/functions/karabinerRestart.fish"]}
+      "macos-symbolichotkeys": {matches: 4, files: ["tests/defaults.bats", ".chezmoiscripts/run_onchange_after_60-defaults.sh.tmpl"]}
+    keys: {}
+    habits: ["capslock-remap"]
+  - name: "colemickens/nixcfg"
+    commit: "796a738b5e3f"
+    tools:
+      "shell": {matches: 5, files: ["mixins/zsh.nix"]}
+      "tmux": {matches: 105, files: ["profiles/gui-tidewm-gpui-shell.nix"]}
+      "zellij": {matches: 1, files: ["mixins/zellij.keybindings.kdl"]}
+    keys: {}
+    habits: ["help-overlay"]
+  - name: "dc-tec/nixos-config"
+    commit: "eb17cd572315"
+    tools:
+      "hyprland": {matches: 2, files: ["modules/nixos/desktop/desktop-environment/hyprland.nix"]}
+      "neovim": {matches: 4, files: ["modules/nixos/storage/zfs.nix", "modules/shared/utils/packages.nix", "lib/emudhra-policy.nix"]}
+      "skhd": {matches: 105, files: ["modules/darwin/desktop/skhd.nix"]}
+      "terminal": {matches: 5, files: ["modules/nixos/desktop/desktop-environment/wlogout.nix"]}
+      "tmux": {matches: 3, files: ["modules/darwin/t3-wireguard-proxy.nix", "modules/nixos/desktop/desktop-environment/hyprland.nix"]}
+    keys:
+      terminal: ["Cmd+RETURN", "Cmd+Shift+RETURN", "Mod+Alt+E", "Mod+RETURN"]
+      window_switcher: ["Alt+X", "Cmd+ALT", "Cmd+X", "Mod+TAB"]
+      float: ["Alt+T", "Mod+V"]
+      browser: ["Alt+F", "Mod+Alt+F"]
+  - name: "donovanglover/nix-config"
+    commit: "3c9abd67da82"
+    tools:
+      "hyprland": {matches: 16, files: ["home/hyprland.nix"]}
+      "neovim": {matches: 34, files: ["home/neovim.nix"]}
+      "niri": {matches: 54, files: ["home/niri.nix"]}
+      "tmux": {matches: 3, files: ["home/hyprland.nix"]}
+    keys:
+      terminal: ["Mod+Shift+RETURN"]
+      overview: ["Mod+5", "Mod+Shift+O"]
+      float: ["Mod+V"]
+    habits: ["help-overlay", "modes"]
+  - name: "dustinlyons/nixos-config"
+    commit: "ccbe2284f5a2"
+    tools: {}
+    keys: {}
+  - name: "EmergentMind/nix-config"
+    commit: "745abfb7d9b4"
+    tools:
+      "keyd": {matches: 3, files: ["hosts/genoa/keyd-remaps.nix", "hosts/common/core/keyd.nix"]}
+      "neovim": {matches: 22, files: ["hosts/common/users/default.nix", "modules/hosts/microvms/network.nix", "home/media/common/default.nix"]}
+      "niri": {matches: 80, files: ["home/common/optional/desktops/niri/binds.kdl"]}
+      "shell": {matches: 1, files: ["home/common/optional/atuin.nix"]}
+      "terminal": {matches: 2, files: ["home/common/optional/kitty.nix", "home/common/core/ghostty.nix"]}
+      "zellij": {matches: 1, files: ["home/common/optional/zellij/config.kdl"]}
+    keys: {}
+    habits: ["capslock-remap", "help-overlay"]
+  - name: "erictossell/nixflakes"
+    commit: "c7960d38ed4c"
+    tools:
+      "hyprland": {matches: 120, files: ["modules/hyprland/config/laptop.nix", "modules/hyprland/config/desktop.nix"]}
+      "terminal": {matches: 3, files: ["modules/core/terminal/alacritty/alacritty.toml"]}
+      "tmux": {matches: 116, files: ["modules/hyprland/config/laptop.nix", "modules/hyprland/config/desktop.nix"]}
+    keys:
+      terminal: ["Mod+B", "Mod+E", "Mod+G", "Mod+Q", "Mod+T", "Mod+V"]
+      float: ["Mod+C"]
+      browser: ["Mod+G"]
+  - name: "FelixKratz/dotfiles"
+    commit: "67ad686ea6d4"
+    tools:
+      "neovim": {matches: 5, files: [".config/svim/svimrc"]}
+      "skhd": {matches: 32, files: [".config/skhd/skhdrc"]}
+      "terminal": {matches: 12, files: [".config/kitty/kitty.conf"]}
+    keys: {}
+  - name: "Frost-Phoenix/nixos-config"
+    commit: "66cc581645be"
+    tools:
+      "hyprland": {matches: 8, files: ["modules/home/swayosd.nix", "modules/home/hyprland/binds.nix"]}
+      "shell": {matches: 35, files: ["modules/home/zsh/zsh_keybinds.nix", "modules/home/zsh/zsh.nix"]}
+      "terminal": {matches: 2, files: ["modules/home/kitty.nix", "modules/home/ghostty/ghostty.nix"]}
+      "tmux": {matches: 2, files: ["modules/home/swayosd.nix", "modules/home/hyprland/binds.nix"]}
+    keys:
+      terminal: ["Mod+RETURN", "Mod+Shift+RETURN"]
+      browser: ["Mod+B"]
+    mod_e: "Nemo"
+  - name: "fufexan/dotfiles"
+    commit: "980a024aa1c4"
+    tools:
+      "hyprland": {matches: 47, files: ["system/programs/hyprland/binds.lua", "system/programs/hyprland/smartgaps.lua"]}
+      "kanata": {matches: 2, files: ["system/services/kanata/main.kbd", "system/services/kanata/default.nix"]}
+      "neovim": {matches: 8, files: [".tack/default.nix", "system/programs/hyprland/default.nix", "home/terminal/programs/xdg.nix"]}
+      "shell": {matches: 9, files: ["home/terminal/shell/zsh.nix"]}
+    keys: {}
+  - name: "geerlingguy/dotfiles"
+    commit: "575f77a28a33"
+    tools:
+      "neovim": {matches: 5, files: [".vimrc"]}
+      "shell": {matches: 2, files: [".zshrc"]}
+    keys: {}
+  - name: "gvolpe/nix-config"
+    commit: "79cd1758bb2f"
+    tools:
+      "gnome-dconf": {matches: 12, files: ["notes/gnome/settings.dconf"]}
+      "neovim": {matches: 8, files: [".tack/default.nix"]}
+      "niri": {matches: 105, files: ["home/wm/niri/config/binds.kdl", "home/wm/niri/config/misc.kdl"]}
+      "shell": {matches: 1, files: ["home/programs/fish/default.nix"]}
+      "terminal": {matches: 6, files: ["home/programs/wlogout/default.nix", "home/programs/kitty/kitty.conf"]}
+      "tmux": {matches: 19, files: ["home/programs/tmux/default.conf", "home/programs/fish/default.nix"]}
+    keys:
+      terminal: ["Mod+RETURN"]
+      scratchpad: ["Mod+Ctrl+F", "Mod+Ctrl+S"]
+      overview: ["Mod+O"]
+      window_switcher: ["Alt+TAB", "Mod+GRAVE"]
+      float: ["Mod+V"]
+    mod_e: "emoji picker"
+    habits: ["capslock-remap", "help-overlay"]
+  - name: "hlissner/dotfiles"
+    commit: "010299adaf44"
+    tools:
+      "neovim": {matches: 14, files: ["config/nvim/lua/config/keymaps.lua", "config/nvim/lua/plugins/telescope.lua", "test/nixos/modules/wm/noctalia.nix"]}
+      "niri": {matches: 6, files: ["config/niri/config.kdl"]}
+      "shell": {matches: 16, files: ["config/zsh/keybinds.zsh"]}
+      "tmux": {matches: 51, files: ["config/tmux/tmux.conf", "modules/hey.nix"]}
+      "xremap/kmonad/xkb": {matches: 1, files: ["modules/profiles/hardware/ergodox.nix"]}
+    keys:
+      window_switcher: ["Mod+Ctrl+TAB", "Mod+TAB"]
+    habits: ["help-overlay"]
+  - name: "holman/dotfiles"
+    commit: "99f306ed1094"
+    tools:
+      "shell": {matches: 6, files: ["zsh/config.zsh"]}
+    keys: {}
+  - name: "isabelroses/dotfiles"
+    commit: "404856bdcecc"
+    tools:
+      "hyprland": {matches: 32, files: ["home/isabel/hyprland/config.lua"]}
+      "neovim": {matches: 17, files: ["modules/flake/packages/docs/fleet.nix", "systems/fleet.nix", "modules/nixos/services/nginx.nix"]}
+      "terminal": {matches: 1, files: ["home/isabel/ghostty.nix"]}
+      "tmux": {matches: 1, files: ["modules/nixos/services/redis.nix"]}
+    keys: {}
+    mod_e: "COSMIC Files"
+    habits: ["help-overlay", "modes"]
+  - name: "jakehamilton/config"
+    commit: "bf9898e24680"
+    tools:
+      "skhd": {matches: 16, files: ["nilla/systems/macos/modules/desktop/addons/skhd.nix"]}
+    keys: {}
+    habits: ["capslock-remap"]
+  - name: "jessfraz/dotfiles"
+    commit: "3448144f3338"
+    tools:
+      "macos-symbolichotkeys": {matches: 1, files: ["bin/macos-defaults"]}
+      "sway/i3": {matches: 71, files: [".i3/config"]}
+    keys:
+      terminal: ["Mod+RETURN"]
+      float: ["Mod+Shift+SPACE"]
+    habits: ["modes"]
+  - name: "joshsymonds/nix-config"
+    commit: "f5d128d5991c"
+    tools:
+      "aerospace": {matches: 3, files: ["home-manager/aerospace/aerospace/aerospace.toml"]}
+      "keyd": {matches: 7, files: ["modules/services/keyd.nix", "hosts/gnomon/default.nix", "home-manager/niri/default.nix"]}
+      "neovim": {matches: 5, files: ["home-manager/claude-code/default.nix", "modules/disko/btrfs-impermanence.nix", "hosts/common.nix"]}
+      "niri": {matches: 11, files: ["home-manager/niri/default.nix"]}
+      "shell": {matches: 1, files: ["home-manager/zsh/default.nix"]}
+      "terminal": {matches: 1, files: ["home-manager/kitty/default.nix"]}
+      "tmux": {matches: 16, files: ["home-manager/tmux/default.nix", "hosts/ultraviolet/services/playroom.nix"]}
+    keys:
+      window_switcher: ["Alt+TAB", "Mod+GRAVE", "Mod+TAB"]
+    habits: ["capslock-remap", "help-overlay"]
+  - name: "juspay/nixos-unified-template"
+    commit: "5b3be42b4bae"
+    tools:
+      "neovim": {matches: 2, files: ["modules/home/neovim/nixvim.nix", "modules/home/default.nix"]}
+    keys: {}
+    habits: ["help-overlay"]
+  - name: "kclejeune/system"
+    commit: "e4a3b1b2aaef"
+    tools:
+      "aerospace": {matches: 2, files: ["modules/home/assets/dotfiles/aerospace/aerospace.toml"]}
+      "hammerspoon": {matches: 1, files: ["modules/home/assets/dotfiles/hammerspoon/init.lua"]}
+      "hyprland": {matches: 47, files: ["modules/home/hyprland.nix"]}
+      "kanata": {matches: 1, files: ["modules/darwin/kanata.nix"]}
+      "keyd": {matches: 2, files: ["modules/nixos/keyd.nix"]}
+      "neovim": {matches: 15, files: ["modules/nixos/gateway.nix", "modules/home/assets/nvim/lua/init.lua", "modules/nixos/traceway.nix"]}
+      "tmux": {matches: 5, files: ["modules/home/tmux.nix"]}
+      "xremap/kmonad/xkb": {matches: 1, files: ["modules/darwin/kanata.nix"]}
+    keys:
+      window_switcher: ["Alt+TAB"]
+      float: ["Alt+F"]
+    habits: ["capslock-remap", "help-overlay", "modes"]
+  - name: "khaneliman/khanelinix"
+    commit: "d4daef96a6f5"
+    tools:
+      "aerospace": {matches: 4, files: ["modules/home/programs/graphical/wms/aerospace/rules.nix", "modules/home/programs/graphical/wms/aerospace/default.nix", "modules/home/programs/graphical/wms/aerospace/bindings.nix"]}
+      "gnome-dconf": {matches: 2, files: ["tests/gnome-regressions.py"]}
+      "hammerspoon": {matches: 10, files: ["modules/home/programs/graphical/apps/hammerspoon/default.nix"]}
+      "hyprland": {matches: 2, files: ["modules/nixos/display-managers/regreet/default.nix"]}
+      "karabiner": {matches: 28, files: ["modules/darwin/services/karabiner-elements/default.nix", "modules/home/system/input/karabiner.nix", "overlays/karabiner-elements/default.nix"]}
+      "kde-plasma": {matches: 7, files: ["tests/reliability.py", "modules/home/theme/stylix/default.nix", "modules/home/programs/graphical/desktop-environment/plasma/default.nix"]}
+      "neovim": {matches: 69, files: ["tests/module-regressions.nix", "tests/graphical-commands.nix", "modules/home/programs/terminal/editors/neovim/default.nix"]}
+      "niri": {matches: 48, files: ["modules/home/programs/graphical/wms/niri/binds.nix"]}
+      "shell": {matches: 12, files: ["modules/home/programs/terminal/shells/zsh/rc/binds.zsh", "modules/home/programs/terminal/shells/zsh/rc/misc.zsh"]}
+      "skhd": {matches: 4, files: ["modules/home/services/skhd/default.nix"]}
+      "terminal": {matches: 10, files: ["modules/home/programs/graphical/addons/wlogout/default.nix", "tests/gnome-regressions.nix", "modules/home/programs/terminal/emulators/kitty/default.nix"]}
+      "tmux": {matches: 59, files: ["modules/home/programs/terminal/tools/tmux/default.nix", "modules/home/programs/terminal/tools/zellij/keybinds.nix", "modules/home/programs/graphical/wms/hyprland/binds.nix"]}
+      "zellij": {matches: 2, files: ["modules/home/programs/terminal/tools/zellij/keybinds.nix", "modules/home/programs/terminal/tools/zellij/default.nix"]}
+    keys:
+      terminal: ["Cmd+ALT", "Cmd+ENTER", "Mod+RETURN"]
+      float: ["Alt+Shift+SPACE", "Alt+Shift+X", "Alt+T", "Alt+V"]
+      browser: ["Cmd+ALT"]
+    mod_e: "Yazi in Kitty"
+    habits: ["capslock-remap", "help-overlay", "hyper", "modes"]
+  - name: "librephoenix/nixos-config"
+    commit: "7b11edde495b"
+    tools:
+      "hyprland": {matches: 4, files: ["modules/user/hyprland/default.nix"]}
+      "kde-plasma": {matches: 1, files: ["modules/user/plasma/default.nix"]}
+      "neovim": {matches: 1, files: ["flake.nix"]}
+      "shell": {matches: 2, files: ["modules/user/shell/default.nix"]}
+      "terminal": {matches: 1, files: ["modules/user/terminal/kitty.nix"]}
+      "tmux": {matches: 1, files: ["modules/user/hyprland/default.nix"]}
+    keys:
+      scratchpad: ["Mod+B", "Mod+D", "Mod+F", "Mod+N", "Mod+Z"]
+      float: ["Mod+T"]
+    habits: ["capslock-remap"]
+  - name: "lovesegfault/nix-config"
+    commit: "93ca590c408e"
+    tools:
+      "macos-symbolichotkeys": {matches: 1, files: ["modules/darwin/graphical/default.nix"]}
+      "neovim": {matches: 4, files: ["modules/shared/tmux-bindings.nix", "modules/home/neovim/core.nix", "modules/flake-parts/actions.nix"]}
+      "shell": {matches: 12, files: ["modules/home/zsh.nix", "modules/home/fish.nix"]}
+      "tmux": {matches: 1, files: ["modules/shared/tmux-bindings.nix"]}
+    keys: {}
+    habits: ["help-overlay"]
+  - name: "malob/nix-config"
+    commit: "e97f7733e04f"
+    tools:
+      "neovim": {matches: 5, files: ["modules/lib/_colorscheme.nix", "modules/apps/claude.nix"]}
+    keys: {}
+    habits: ["help-overlay"]
+  - name: "mathiasbynens/dotfiles"
+    commit: "b7c7894e7bb2"
+    tools:
+      "macos-symbolichotkeys": {matches: 1, files: [".macos"]}
+      "neovim": {matches: 2, files: [".vimrc"]}
+      "tmux": {matches: 2, files: [".tmux.conf"]}
+    keys: {}
+  - name: "MatthiasBenaets/nix-config"
+    commit: "9a73fa72af32"
+    tools:
+      "aerospace": {matches: 2, files: ["modules/programs/aerospace.nix"]}
+      "hyprland": {matches: 3, files: ["modules/gui/hyprland.nix"]}
+      "keyd": {matches: 1, files: ["modules/hardware/keyboard.nix"]}
+      "neovim": {matches: 15, files: ["modules/programs/kitty.nix", "modules/editors/nixvim/autocmd.nix", "modules/editors/nixvim/pi-nvim.nix"]}
+      "niri": {matches: 111, files: ["modules/gui/niri.nix"]}
+      "skhd": {matches: 26, files: ["modules/programs/skhd.nix"]}
+      "terminal": {matches: 4, files: ["modules/programs/kitty.nix"]}
+      "tmux": {matches: 6, files: ["modules/programs/tmux.nix", "modules/gui/hyprland.nix"]}
+    keys:
+      terminal: ["Alt+ENTER", "Alt+RETURN", "Mod+RETURN", "Mod+T"]
+      overview: ["Mod+O"]
+      window_switcher: ["Alt+TAB"]
+      float: ["Alt+F", "Mod+V"]
+    mod_e: "Thunar"
+    habits: ["capslock-remap", "help-overlay"]
+  - name: "max-baz/dotfiles"
+    commit: "4ffb27a9a6d4"
+    tools:
+      "kanata": {matches: 2, files: ["modules/linux/keyboard.nix"]}
+      "neovim": {matches: 1, files: ["modules/common/home/packages.nix"]}
+      "sway/i3": {matches: 4, files: ["modules/linux/sway.nix"]}
+      "terminal": {matches: 1, files: ["modules/common/home/kitty.nix"]}
+      "xremap/kmonad/xkb": {matches: 1, files: ["modules/linux/sway.nix"]}
+    keys: {}
+  - name: "Mic92/dotfiles"
+    commit: "ef5bfe0c639c"
+    tools:
+      "hyprland": {matches: 37, files: ["home/.config/hypr/hyprland.conf", "machines/eve/modules/stalwart/default.nix"]}
+      "keyd": {matches: 2, files: ["nixosModules/keyd.nix"]}
+      "neovim": {matches: 55, files: ["home/.vimrc", "home/.vim/autoload/plug.vim", "nixosModules/ksmbd.nix"]}
+      "shell": {matches: 7, files: ["home/.zshrc"]}
+      "terminal": {matches: 3, files: ["home/.config/ghostty/config"]}
+      "tmux": {matches: 14, files: ["home/.tmux.conf", "machines/eve/modules/stalwart/default.nix"]}
+      "zellij": {matches: 1, files: ["home/.config/zellij/config.yaml"]}
+    keys:
+      float: ["Mod+V"]
+    habits: ["capslock-remap", "help-overlay"]
+  - name: "Misterio77/nix-starter-configs"
+    commit: "fe4c4b136e0e"
+    tools: {}
+    keys: {}
+  - name: "mitchellh/nixos-config"
+    commit: "baee99049d86"
+    tools:
+      "sway/i3": {matches: 71, files: ["users/mitchellh/i3"]}
+      "terminal": {matches: 29, files: ["users/mitchellh/ghostty.linux", "users/mitchellh/kitty"]}
+    keys:
+      terminal: ["Mod+N"]
+      float: ["Mod+Shift+SPACE"]
+  - name: "namishh/crystal"
+    commit: "b43ab1d0fd4e"
+    tools:
+      "hyprland": {matches: 97, files: ["home/namish/conf/ui/hyprland/default.nix"]}
+      "neovim": {matches: 1, files: ["home/shared/bin/dmenu/emoji.nix"]}
+      "shell": {matches: 3, files: ["home/namish/conf/shell/zsh/default.nix"]}
+      "terminal": {matches: 1, files: ["home/namish/conf/utils/sxhkd/default.nix"]}
+      "tmux": {matches: 79, files: ["home/namish/conf/ui/hyprland/default.nix", "home/namish/conf/shell/tmux/default.nix"]}
+      "xremap/kmonad/xkb": {matches: 1, files: ["home/namish/conf/ui/swayfx/default.nix"]}
+    keys:
+      terminal: ["Mod+RETURN", "Mod+Shift+RETURN"]
+      scratchpad: ["Mod+EQUAL"]
+      float: ["Mod+Shift+SPACE"]
+    habits: ["capslock-remap", "help-overlay", "modes"]
+  - name: "natsukium/dotfiles"
+    commit: "043362feeed0"
+    tools:
+      "hyprland": {matches: 43, files: ["modules/features/window-manager/hyprland.nix"]}
+      "neovim": {matches: 62, files: ["modules/features/editor/neovim/init.lua", "modules/features/editor/neovim/lua/plugins/dap.lua", "modules/features/editor/neovim/lua/plugins/misc.lua"]}
+      "niri": {matches: 115, files: ["modules/features/window-manager/niri/defaultKeyBind.nix", "modules/features/window-manager/niri/default.nix"]}
+      "shell": {matches: 2, files: ["modules/features/shell/fish/default.nix", "modules/configuration.org"]}
+      "skhd": {matches: 5, files: ["modules/features/window-manager/skhd.nix"]}
+      "terminal": {matches: 3, files: ["modules/features/terminal/kitty/default.nix", "modules/features/gh-dash.nix"]}
+      "tmux": {matches: 42, files: ["modules/features/window-manager/hyprland.nix", "modules/features/shell/fish/default.nix"]}
+    keys:
+      terminal: ["Mod+RETURN"]
+      float: ["Mod+V"]
+    mod_e: "Dolphin"
+    habits: ["help-overlay", "modes"]
+  - name: "nmasur/dotfiles"
+    commit: "868aee83688a"
+    tools:
+      "hammerspoon": {matches: 9, files: ["platforms/home-manager/modules/nmasur/presets/services/hammerspoon/Spoons/MoveWindow.spoon/init.lua", "platforms/home-manager/modules/nmasur/presets/services/hammerspoon/Spoons/MoveWindow.spoon/worklayout.lua", "platforms/home-manager/modules/nmasur/presets/services/hammerspoon/Spoons/Launcher.spoon/init.lua"]}
+      "kanata": {matches: 6, files: ["platforms/nixos/modules/nmasur/presets/services/kanata.nix", "platforms/nixos/modules/nmasur/profiles/gui.nix", "hosts/x86_64-linux/staff/default.nix"]}
+      "neovim": {matches: 72, files: ["pkgs/applications/editors/neovim/nmasur/neovim/config/telescope.lua", "pkgs/applications/editors/neovim/nmasur/neovim/config/gitsigns.lua", "pkgs/applications/editors/neovim/nmasur/neovim/config/lsp.lua"]}
+      "shell": {matches: 23, files: ["platforms/home-manager/modules/nmasur/presets/programs/fzf/default.nix", "platforms/home-manager/modules/nmasur/presets/programs/fish.nix", "platforms/home-manager/modules/nmasur/presets/programs/nixpkgs.nix"]}
+      "terminal": {matches: 9, files: ["platforms/home-manager/modules/nmasur/presets/programs/wezterm.nix", "platforms/home-manager/modules/nmasur/presets/services/volnoti.nix", "platforms/home-manager/modules/nmasur/presets/services/i3.nix"]}
+      "tmux": {matches: 37, files: ["platforms/home-manager/modules/nmasur/presets/programs/tmux.nix", "platforms/home-manager/modules/nmasur/presets/programs/fzf/default.nix", "platforms/home-manager/modules/nmasur/presets/programs/fish.nix"]}
+      "zellij": {matches: 1, files: ["platforms/home-manager/modules/nmasur/presets/programs/zellij.nix"]}
+    keys: {}
+    habits: ["help-overlay"]
+  - name: "NotAShelf/nyx"
+    commit: "d407b4d6e5ab"
+    tools:
+      "hyprland": {matches: 14, files: ["homes/notashelf/programs/graphical/wms/hyprland/config/extraConfig.nix", "homes/notashelf/programs/graphical/wms/hyprland/config/binds.nix"]}
+      "neovim": {matches: 48, files: ["homes/notashelf/programs/terminal/editors/neovim/plugins/extra.nix", "homes/notashelf/programs/terminal/tools/neomutt/binds.nix", "modules/core/roles/microvm/system/os/programs/neovim.nix"]}
+      "shell": {matches: 8, files: ["homes/notashelf/programs/terminal/shell/zsh/rc/binds.zsh"]}
+      "terminal": {matches: 1, files: ["homes/notashelf/programs/terminal/emulators/kitty/default.nix"]}
+      "tmux": {matches: 55, files: ["modules/core/common/system/os/programs/nano.nix", "homes/notashelf/programs/terminal/tools/newsboat/default.nix", "homes/notashelf/programs/terminal/shell/bash.nix"]}
+    keys: {}
+    habits: ["help-overlay", "modes"]
+  - name: "notusknot/dotfiles-nix"
+    commit: "a034dcb6daff"
+    tools:
+      "hyprland": {matches: 28, files: ["modules/hyprland/hyprland.conf"]}
+      "neovim": {matches: 1, files: ["modules/nvim/init.lua"]}
+      "shell": {matches: 1, files: ["modules/zsh/default.nix"]}
+    keys: {}
+  - name: "paulirish/dotfiles"
+    commit: "03ed72aad22c"
+    tools:
+      "shell": {matches: 2, files: [".bashrc"]}
+      "tmux": {matches: 1, files: [".tmux.conf"]}
+    keys: {}
+  - name: "raexera/yuki"
+    commit: "719f884bbc2e"
+    tools:
+      "hyprland": {matches: 5, files: ["home/raexera/window-managers/hyprland/config/binds.nix"]}
+      "terminal": {matches: 1, files: ["home/raexera/programs/kitty.nix"]}
+      "tmux": {matches: 1, files: ["home/raexera/window-managers/hyprland/config/binds.nix"]}
+    keys:
+      terminal: ["Mod+RETURN"]
+      scratchpad: ["Mod+GRAVE"]
+      float: ["Mod+SPACE"]
+    mod_e: "editor"
+  - name: "redyf/nixdots"
+    commit: "11ec08310b31"
+    tools:
+      "hyprland": {matches: 2, files: ["hosts/desktop/home.nix", "home/desktop/hyprland/binds.nix"]}
+      "shell": {matches: 1, files: ["home/shells/zsh/default.nix"]}
+      "sway/i3": {matches: 43, files: ["home/desktop/sway/default.nix"]}
+      "terminal": {matches: 1, files: ["home/desktop/ghostty/default.nix"]}
+      "tmux": {matches: 10, files: ["home/cli/tools/tmux/default.nix", "hosts/desktop/home.nix", "home/desktop/hyprland/binds.nix"]}
+    keys:
+      terminal: ["Mod+RETURN"]
+      float: ["Mod+S"]
+  - name: "rverst/dotfiles"
+    commit: "be765b283427"
+    tools:
+      "neovim": {matches: 94, files: ["home/dot-ideavimrc", "flavours/work/dot-config/fiege-claude/config/nvim/plugin/keymap.lua", "flavours/work/dot-config/fiege-claude/config/nvim/lua/rv/plugins.lua"]}
+      "shell": {matches: 9, files: ["config/dot-config/zsh/.zshrc", "local/dot-local/scripts/tm"]}
+      "terminal": {matches: 2, files: ["config/dot-config/kitty/kitty.conf"]}
+      "tmux": {matches: 10, files: ["config/dot-config/tmux/tmux.conf", "flavours/work/dot-config/fiege-claude/config/tmux/tmux.conf"]}
+    keys: {}
+    habits: ["help-overlay"]
+  - name: "ryan4yin/nix-config"
+    commit: "0df8d80cf1d8"
+    tools:
+      "neovim": {matches: 14, files: ["outputs/default.nix", "outputs/x86_64-linux/tests/microvm-guest-parity/expr.nix", "outputs/x86_64-linux/tests/microvm-guest-parity/expected.nix"]}
+      "niri": {matches: 86, files: ["home/linux/gui/niri/conf/keybindings.kdl"]}
+      "tmux": {matches: 1, files: ["hosts/12kingdoms-youko/homelab-services/valkey.nix"]}
+    keys:
+      terminal: ["Mod+Ctrl+RETURN", "Mod+RETURN", "Mod+Shift+RETURN"]
+      float: ["Mod+V"]
+    mod_e: "session menu"
+    habits: ["capslock-remap", "help-overlay"]
+  - name: "ryan4yin/nix-darwin-kickstarter"
+    commit: "1823fa1d8df1"
+    tools:
+      "neovim": {matches: 1, files: ["rich-demo/home/core.nix"]}
+    keys: {}
+  - name: "Sly-Harvey/NixOS"
+    commit: "a6324841680a"
+    tools:
+      "hyprland": {matches: 112, files: ["modules/desktop/hyprland/lua/binds.lua"]}
+      "kde-plasma": {matches: 1, files: ["modules/desktop/plasma6/default.nix"]}
+      "neovim": {matches: 3, files: ["modules/desktop/hyprland/programs/noctalia/default.nix", "modules/core/dns.nix"]}
+      "shell": {matches: 3, files: ["modules/core/zsh.nix"]}
+      "terminal": {matches: 8, files: ["modules/desktop/hyprland/programs/wlogout/default.nix", "modules/programs/terminal/wezterm/wezterm.lua", "modules/programs/terminal/kitty/default.nix"]}
+      "tmux": {matches: 32, files: ["modules/programs/cli/tmux/default.nix"]}
+    keys:
+      scratchpad: ["Mod+Ctrl+S", "Mod+S"]
+      window_switcher: ["Mod+TAB"]
+      float: ["Mod+W"]
+    mod_e: "Thunar (Yazi on one host)"
+    habits: ["capslock-remap"]
+  - name: "srid/nixos-config"
+    commit: "3353592d55c7"
+    tools:
+      "neovim": {matches: 2, files: ["modules/home/services/email/default.nix"]}
+      "niri": {matches: 37, files: ["configurations/nixos/gossamer/desktop/niri.nix"]}
+      "shell": {matches: 2, files: ["modules/home/cli/atuin.nix"]}
+      "tmux": {matches: 4, files: ["modules/home/cli/tmux.nix", "configurations/home/toor@kolu-bot.nix"]}
+    keys:
+      terminal: ["Mod+RETURN"]
+      overview: ["Mod+O"]
+      float: ["Mod+V"]
+      browser: ["Alt+K", "Alt+L", "Alt+U"]
+    mod_e: "Dolphin"
+    habits: ["capslock-remap", "help-overlay"]
+  - name: "TheMaxMur/NixOS-Configuration"
+    commit: "f4e8e97fd898"
+    tools:
+      "hyprland": {matches: 4, files: ["home/modules/hyprland/binds/default.nix"]}
+      "neovim": {matches: 6, files: ["system/nixos/modules/services/postgresql/default.nix", "system/nixos/modules/programs/systemPackages/default.nix", "system/machine/rasp/modules/nginx/default.nix"]}
+      "shell": {matches: 1, files: ["home/modules/fish/default.nix"]}
+      "terminal": {matches: 3, files: ["home/modules/sway/keybinds/default.nix", "home/modules/alacritty/default.nix"]}
+      "tmux": {matches: 1, files: ["home/modules/hyprland/binds/default.nix"]}
+      "vscode": {matches: 8, files: ["home/modules/vscode/keybindings/keybindings.json"]}
+      "xremap/kmonad/xkb": {matches: 1, files: ["home/modules/sway/default.nix"]}
+    keys:
+      terminal: ["Mod+RETURN"]
+      window_switcher: ["Mod+J"]
+    mod_e: "Thunar"
+  - name: "thoughtbot/dotfiles"
+    commit: "939a27005b2d"
+    tools:
+      "neovim": {matches: 19, files: ["vimrc", "vim/plugin/ctags.vim"]}
+      "shell": {matches: 10, files: ["zsh/configs/keybindings.zsh"]}
+      "tmux": {matches: 8, files: ["tmux.conf"]}
+    keys: {}
+  - name: "wimpysworld/nix-config"
+    commit: "987bdb8d531d"
+    tools:
+      "hyprland": {matches: 3, files: ["home-manager/_mixins/desktop/compositor/mango/bindings.nix"]}
+      "neovim": {matches: 48, files: ["home-manager/_mixins/agentic/assistants/default.nix", "home-manager/_mixins/desktop/apps/terminal/kitty.nix", "pkgs/export-agentic-dots/manifest.nix"]}
+      "terminal": {matches: 8, files: ["home-manager/_mixins/desktop/compositor/components/wleave/default.nix", "home-manager/_mixins/desktop/apps/terminal/kitty.nix"]}
+      "tmux": {matches: 5, files: ["nixos/_mixins/server/roamgate/default.nix", "home-manager/_mixins/agentic/moltis/default.nix", "home-manager/_mixins/desktop/compositor/mango/bindings.nix"]}
+    keys: {}
+    habits: ["capslock-remap"]
+  - name: "XNM1/linux-nixos-hyprland-config-dotfiles"
+    commit: "9518598180b4"
+    tools:
+      "hyprland": {matches: 85, files: ["home/.config/hypr/hyprland.lua"]}
+      "shell": {matches: 8, files: ["home/.config/fish/functions/fzf_key_bindings.fish", "home/.config/fish/functions/fish_user_key_bindings.fish"]}
+      "terminal": {matches: 1, files: ["home/.config/kitty/kitty.conf"]}
+      "xremap/kmonad/xkb": {matches: 1, files: ["nixos/keyboard.nix"]}
+      "zellij": {matches: 1, files: ["home/.config/zellij/config.kdl"]}
+    keys: {}
+    mod_e: "screenshot editor"
+    habits: ["modes"]
+  - name: "yadm-dev/yadm"
+    commit: "bbb58e6625de"
+    tools: {}
+    keys: {}

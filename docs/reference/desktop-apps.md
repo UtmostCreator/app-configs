@@ -167,7 +167,7 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | A system that does not start | Declared | After three tries the earlier one starts by itself; passed in a virtual machine ([T-0103](../work/active/T-0103-niri-boot-recovery/ticket.md)) |
 | Low-battery warning | Configured | Dux at 20% and 10%, UPower shutdown at 6% |
 | Opening files with the right app | Partly verified | [Guest launches](../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#file-and-link-launches-in-the-guest) covered web links, PDF, JSON, images and video. Check [defaults](default-apps.md) on the laptop. |
-| Browsing files in a window | Installed | Try Thunar and Double Commander on the laptop |
+| Browsing files in a window | Partly verified | [Thunar rename, Trash and undo](../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#thunar-and-gtk-dialogs) passed in a guest. The laptop keeps Double Commander. |
 | Viewing images and video | Declared | `imv` and `mpv`, a trial of 14 days |
 | Archives | Declared | Double Commander, or in the terminal `7z`, `unzip`, `tar` |
 | External disk: mount, unmount, eject | Not known | `udisks2` runs; nothing mounts by itself; not tried |

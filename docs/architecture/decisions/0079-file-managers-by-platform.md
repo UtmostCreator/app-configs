@@ -47,7 +47,7 @@ Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profile
 
 ### Dolphin or Thunar on Linux
 
-The two source records disagreed. ADR-0028 called Dolphin "the established general-purpose feature comparator". ADR-0055 put Thunar first, with a paper estimate of 87/100, and deferred Dolphin. Neither was tested.
+The two source records disagreed. ADR-0028 called Dolphin "the established general-purpose feature comparator". ADR-0055 put Thunar first, with a paper estimate of 87/100, and deferred Dolphin. At the time neither had been tested.
 
 This record proposes one order: keep Double Commander, try Thunar first if a conventional browser is needed, and use Dolphin only to check which features are missing. Thunar is GTK, like the portal in use. Dolphin brings the KDE frameworks. This is a proposal, not a selection.
 
@@ -76,9 +76,14 @@ For Niri, **Nautilus is not automatically preferred**. The GNOME-free niri insta
 
 **Primary file-manager scoring:** give explicit weight to 1) window/project context and keyboard browsing, 2) split panes/tabs, 3) multi-rename, SFTP/SMB, archives, 4) file-operation correctness, undo/trash and safe deletes, 5) `org.freedesktop.FileManager1`, MIME and removable drives, 6) dependency closure, updates and community reliability. **Dolphin** is the established general-purpose feature comparator; **Double Commander** remains the specialised high-functionality baseline; **COSMIC Files** is a modern third candidate. Do not retain Nautilus merely to satisfy `FileChooser` if the GTK portal passes, and do not uninstall it while the GNOME portal still routes file selection to Nautilus.
 
+### Thunar preferences on Niri
+
+Home Manager installs Thunar. The [Niri system](../../../nix/hosts/linux-niri/system.nix) registers its existing Xfconf 4.20.0 dependency for D-Bus activation. This lets Thunar save preferences on demand in both profiles. It leaves the folder handler unchanged. To undo the registration, remove `programs.xfconf.enable` and rebuild through the normal update workflow. Saved preferences remain in the user profile.
+
 ## Acceptance criteria
 
-- [ ] P1: Verify file rename and delete visibility, default-open, mounts and trash.
+- [x] In a fresh Niri guest, [verify Thunar rename, Trash and undo](../../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#thunar-and-gtk-dialogs) in the folder view and on disk.
+- [ ] P1: Verify default-open, rename, Trash and mounts on the laptop with disposable files.
 - [ ] P1: Verify the scoring items above with disposable files.
 - [ ] P2: Select a default graphical browser only after meaningful workflow improvement.
 

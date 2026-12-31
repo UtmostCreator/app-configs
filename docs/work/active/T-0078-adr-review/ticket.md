@@ -107,7 +107,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G19 | Later | [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) has no mail handler. Repeat the [guest launches](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#file-and-link-launches-in-the-guest) on the laptop. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G20 | Later | English, Russian and Unicode passed in Firefox. Verify Compose and keyboard navigation on the laptop. | [T-0032](../T-0032-niri-trial-session/ticket.md#keyboard-input-on-december-31) |
 | G21 | Done | Veila locked before suspend and required a password on wake. See the laptop evidence in T-0032. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G22 | Later | GTK chooser preferences moved to both desktops. Keep the working GNOME profile through recovery and daily-use checks. | [T-0101](../T-0101-replace-gnome-with-niri/ticket.md) |
+| G22 | Later | [GTK chooser checks](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#thunar-and-gtk-dialogs) covered hidden files in a guest. Keep the working GNOME profile through recovery and daily-use checks. | [T-0101](../T-0101-replace-gnome-with-niri/ticket.md) |
 | G23 | Later | Launcher and VS Code projects | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
 | G24 | Later | Audio, network, Bluetooth and removable drives | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G25 | Later | Niri owns pin updates. Verify upgrade, restart and rollback with retained generations. | [T-0029](../T-0029-nixos-system-ownership/ticket.md) |

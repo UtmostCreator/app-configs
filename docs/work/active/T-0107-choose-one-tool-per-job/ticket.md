@@ -55,7 +55,7 @@ These matter more than another application. Each has an owner already; nothing h
 | P0 | Restore a backup | Kopia | A restore passed, from the same drive. Not from an independent one | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | P0 | Lock the screen, sleep and wake | Veila and swayidle | The laptop locked before suspend and required a password on wake. Guest crash recovery passed. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | P0 | Go back to an older system | NixOS generations, the rescue USB | Passed in a guest; open on the laptop | [T-0097](../T-0097-real-computer-acceptance/ticket.md) |
-| P0 | One SSH agent | GCR after password login | The guest retained the agent socket while locked and removed it on logout. Verify background Git transfers and the end of signing access. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| P0 | One SSH agent | GCR after password login | SSH authentication passed on the locked laptop. Two guests pulled and pushed while locked and after unlock. Signing failed after logout. | [T-0032](../T-0032-niri-trial-session/ticket.md#veila-lock-screen) |
 | P0 | Apps can store passwords | GNOME Keyring | Installed; not tried after a restart | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | P1 | Share the screen without showing private windows | PipeWire and the GNOME portal. Niri needs that portal for this, so it stays when GNOME goes | Open | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | P1 | Firmware updates and disk health | `fwupd` and `smartd` | Both services run; no warning was tried | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |

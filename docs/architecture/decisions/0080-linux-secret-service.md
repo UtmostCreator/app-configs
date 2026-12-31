@@ -38,7 +38,7 @@ ADR-0023 decides which password manager the owner uses. This record decides whic
 
 The **KeePassXC password-manager decision stays unchanged**. An operating-system **Secret Service daemon** (`org.freedesktop.secrets`) and an XDG **Secret portal backend** (`org.freedesktop.impl.portal.Secret`) are different interfaces from KeePassXC's main database and browser extension. Replacing GNOME Shell does **not** force removal of the GNOME Keyring daemon.
 
-**Tested in a guest, 31 December.** The [Veila test](../../../nix/tests/niri-veila.py) reads a dummy item while locked and again after the previous user manager exits and a fresh password login starts Niri. The [laptop checks](../../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen) still need a restart and Git transfers during screen lock.
+**Tested in a guest, 31 December.** The [Veila test](../../../nix/tests/niri-veila.py) reads a dummy item while locked and again after the previous user manager exits and a fresh password login starts Niri. The [laptop checks](../../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen) still need a dummy application item across a restart (H16).
 
 ## Proposed decision
 
@@ -50,7 +50,7 @@ Keep GNOME Keyring as the only running Secret Service on Niri. Never run two pro
 
 **Screen lock, 2026-12-31.** The owner clarified “if screens locks we must still be able to push pull changes esp ai”. On the personal Niri laptop, keep GCR available after password login while the screen is locked. A background job with access to the agent can still authenticate. A push still needs explicit authorisation. Keep the screen password prompt for interactive access.
 
-[T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) records successful SSH authentication while locked. In the guest, logout stopped the user manager and removed the socket. Verify background Git transfers and the end of signing access separately. The eight-hour option below applies to stricter profiles.
+[T-0032](../../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen) records successful SSH authentication on the locked laptop. Two disposable guests pulled and pushed via GCR while locked and after unlock. After logout the former agent could no longer sign, and fresh SSH authentication failed. The eight-hour option below applies to stricter profiles.
 
 Use GCR for login-based SSH access. GitHub SSH connects directly to the GCR socket so terminal and graphical clients use the same agent. An encrypted key can be unlocked on demand with its passphrase saved in the login keyring. GCR can retrieve that passphrase again while the keyring is unlocked, so removing a cached key does not enforce an eight-hour cutoff.
 

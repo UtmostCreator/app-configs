@@ -521,7 +521,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0106 | P2 | The VS Code list must become a short core list, one list per platform and recommendations per project. | Agent |
 | T-0106 | P3 | The list of home folders is written three times: installer, `home.nix` and first-boot check. | Later |
 | T-0106 | P3 | The stray Ghostty file with no settings can be moved away and then deleted. | You, at the laptop |
-| T-0107 | P0 | P0 and P1 workflows are not all proven: independent restore, lock and sleep, rollback, SSH agent, stored passwords, screen sharing, USB, phone and battery. | You, at the laptop |
+| T-0107 | P0 | [Locked Git transfers](active/T-0032-niri-trial-session/ticket.md#veila-lock-screen) passed in two guests. Laptop checks remain for independent restore, lock and sleep, rollback, stored passwords, screen sharing, USB, phone and battery. | You, at the laptop |
 | T-0107 | P1 | Confirm the selected apps in use. Generation 4 includes the viewers and Beekeeper Studio. | You, at the laptop |
 | T-0107 | P1 | Commit `0f819d5c` contains the app list and flake change. Generation 6 includes it. | Done |
 | T-0107 | P2 | ADRs 0058, 0071, 0031 and 0057 record the decisions on Brave, office apps, xh and Pinta. | Done |

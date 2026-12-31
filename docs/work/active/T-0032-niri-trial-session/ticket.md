@@ -326,7 +326,7 @@ Depends on the pre-migration backup gate in the acceptance list above. Source: `
 
 ### Veila lock screen
 
-**Guest checks on 31 December (C04).** All ten Veila checks passed. The guest stored a dummy item, retrieved it while the display was locked, logged out and waited for the user manager and GCR socket to disappear. A fresh password login unlocked the collection and retrieved the same item. The test used no SSH identity. Laptop restart and Git transfers remain open.
+**Guest checks on 31 December (C04).** All ten Veila checks passed. The guest stored a dummy item, retrieved it while the display was locked, logged out and waited for the user manager and GCR socket to disappear. A fresh password login unlocked the collection and retrieved the same item. The test used no SSH identity. The separate transfer check is below.
 
 The Niri host enables Veila 0.6.0 with `myConfig.veilaTrial.enable`.
 NixOS owns the PAM service, theme and wallpaper under `/etc/veila`. Swayidle
@@ -355,7 +355,15 @@ GitHub SSH authentication through GCR passed
 while logind reported the session locked. These observations cover the
 installed profile and the displays tested.
 
-**Background Git during screen lock (2026-12-31, [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md#ssh-key-lifetime-on-niri)).** The personal laptop must keep authorised jobs working after password login, including AI jobs. In a disposable Niri session with a test key and a local SSH remote, check a fresh pull and push while locked without another prompt. Verify the expected commits at both ends. Repeat after screen unlock. After logout, check that the former session’s agent can no longer sign. These checks remain open. H16 separately covers application secrets.
+**Background Git during screen lock, 31 December ([ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md#ssh-key-lifetime-on-niri)).** Two disposable Veila guests passed all five steps with a temporary test script. The permanent test covers the agent socket and keyring item. The transfer check used OpenSSH on loopback only, with a bare repository and two working copies.
+
+1. After password login, load a disposable identity into GCR and remove the private file. Use the GitHub SSH policy with the destination overridden to loopback, a pinned guest host key, no connection sharing and no prompts. Unset `SSH_AUTH_SOCK` for the Git client so the configured `IdentityAgent` selects GCR.
+2. Lock Veila and turn off the display. Pull a new commit from the second working copy through the remote. Push a different commit back. Compare the pulled commit with the source and the pushed commit with the bare repository. The second run confirmed the display was off before and after the transfers and SSH failed with `IdentityAgent=none`.
+3. Unlock with the password and repeat with fresh commits. Both transfers and both commit comparisons passed again.
+4. Log out and wait for the user manager to stop and the GCR socket to disappear.
+5. With the server still running, the old agent could no longer sign (`ssh-add -T`). A fresh `git ls-remote` failed public-key authentication.
+
+The laptop observation above covers SSH authentication. No real repository, saved SSH passphrase or AI client was used in the guest. H16 still needs a dummy application item across a laptop restart.
 
 **Source verification, 2026-12-31.** Commit `d19c40fa` selects GCR in the Niri shell loaders. Commit `d307dd7d` points GitHub SSH at the same socket outside the shell. The loader tests check socket selection, not network transfers.
 

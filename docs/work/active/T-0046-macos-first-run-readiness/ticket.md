@@ -225,14 +225,12 @@ Steps 4, 5, 9 and 10 change the live Mac (LIVE).
    (b) nix-darwin's uninstaller at the locked rev, for example `sudo nix run
    github:LnL7/nix-darwin/<locked rev>#darwin-uninstaller` (LnL7 matches the
    flake.lock owner; do not rely on the rename redirect); (c) only then
-   `sudo /nix/nix-installer uninstall`. Homebrew casks stay installed. If the
-   switch fails on git `safe.directory`, one possible workaround is to re-run
-   it with a `path:` flake ref, `sudo darwin-rebuild switch --flake
-   "path:$PWD/nix#macos" ...` (or the `sudo nix run` form with `path:`);
-   unverified. Do not use
-   `git config --global` for this: macOS `sudo` keeps HOME, so root would write
-   to the chezmoi-managed `~/.gitconfig`, and `sys-update` then refuses to run
-   over a hand-edited managed file.
+   `sudo /nix/nix-installer uninstall`. Homebrew casks stay installed. If Git
+   reports `safe.directory`, stop and record the ownership error for the Mac
+   check. Keep Git’s ownership check in place. Using `path:` for the checkout
+   can [copy ignored files into the Nix store](../T-0089-discard-review/ticket.md#small-follow-ups).
+   Avoid `sudo git config --global` too. It can write to the managed
+   `~/.gitconfig` when sudo preserves HOME, blocking `sys-update`.
 5. AC14 (LIVE): a switch with a selection override per the T-0042 evidence
    recipe, with `shasum -a 256`, from a clean checkout of main, comparing the
    lock hash before and after (not against the pinned value). Expect success, a clean git status, an unchanged lock,

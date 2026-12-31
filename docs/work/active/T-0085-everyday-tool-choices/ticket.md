@@ -26,7 +26,7 @@ Several ADRs compare tools but have no test result, so nobody can choose. Others
 | --- | --- | --- | --- | --- |
 | D10 | P0 | **Done 2026-12-22:** compared and written down. The owner decided to install nothing new. Was: No disk usage tool is chosen | dua, gdu and ncdu are compared on one read-only folder | [ADR-0056](../../../architecture/decisions/0056-linux-disk-usage-and-storage-investigation.md) |
 | D11 | P0 | The owner chose Satty on 2026-12-30 ([T-0107](../T-0107-choose-one-tool-per-job/ticket.md)). [Guest markup passed](#satty-on-december-31). Laptop use remains open | Satty marks up and saves one real screenshot. Swappy and Flameshot are compared only if it fails | [ADR-0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) |
-| D12 | P0 | No PDF editor is chosen | Annotate, fill, save and reopen pass with dummy files | [ADR-0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md) |
+| D12 | Done | [Brave preserved a form entry and a pen stroke](#pdf-form-on-december-31) in a disposable Niri guest. | Annotate, fill, save and reopen pass with dummy files | [ADR-0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md) |
 | D13 | P0 | [Three guest checks](../../../platforms/nixos/nix-package-discovery.md#disposable-niri-vm-result) passed. Stale entries, launch failures and resource use remain unmeasured. | Index size, speed and stale entries are measured in a guest | [ADR-0065](../../../architecture/decisions/0065-nix-package-discovery.md) |
 | D14 | P0 | No Linux tool for cloud file transfer is chosen | The owner names a cloud provider, or says none is needed | [ADR-0061](../../../architecture/decisions/0061-linux-cloud-storage-transfer-and-recovery.md) |
 | D16 | P0 | The password manager for work PCs waits on employer policy | The owner checks it, then installs by hand | [ADR-0039](../../../architecture/decisions/0039-windows-work-password-manager.md) |
@@ -47,9 +47,15 @@ In a fresh offline guest, create a SQLite database containing a `fruit` table wi
 
 The graphical guests lack the installed disk layout. Their first-login storage check failed. These trials cover local applications only. Laptop use, remote databases, password storage and the other operating systems remain open.
 
+## PDF form on December 31
+
+Open a one-page local AcroForm in Brave in an offline Niri guest. Tab into the text field, enter `orange` and leave the field. Choose the pen and draw a diagonal stroke below the field. Save to a second file with Ctrl+S and reopen the copy.
+
+The saved copy retained the field value. Poppler’s `pdftotext` extracted `orange` only from the copy. A full-page rendering with `pdftoppm` showed both the value and the stroke. A byte comparison confirmed the input was unchanged. This completes D12 for the dummy form. Printing, complex forms, page rearrangement and use on the laptop remain unverified. No editor was added.
+
 ## Order of work
 
-1. Run the small tests with dummy files: screenshots ([ADR-0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md)) and PDF editing ([ADR-0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md)).
+1. Guest checks passed for screenshots ([ADR-0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md)) and PDF editing ([ADR-0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md)).
 2. Measure the package finder in a guest ([ADR-0065](../../../architecture/decisions/0065-nix-package-discovery.md)).
 3. Done by the owner's answer of 2026-12-31: Herdr stays without the five sessions ([ADR-0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md)).
 4. On the remaining systems, declare Beekeeper Studio ([ADR-0024](../../../architecture/decisions/0024-database-clients.md)) and IINA ([ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md)), after their open questions are answered.
@@ -61,6 +67,6 @@ New candidates, unless every current one fails. Office apps stay in [ADR-0071](.
 
 ## Next step
 
-**Together at the screen:** the screenshot and PDF tests. They need someone who looks at the result, and they install nothing permanently.
+On the laptop, try F13 and Save As in Satty. In Beekeeper Studio, open a test database and run a read-only query.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

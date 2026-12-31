@@ -49,8 +49,8 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Now | Part of the finish line, being worked on | 1 |
 | Next | Protects data or access, or needs one short answer | 14 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 16 |
-| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 67 |
-| Done | Closed | 42 |
+| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 66 |
+| Done | Closed | 43 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -146,7 +146,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | D09 | Later | Measure Vicinae against ADR-0055 before deciding whether FSearch needs a trial. | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |
 | D10 | Done | No disk usage tool is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D11 | Later | Satty is selected. Verify annotation on the laptop. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| D12 | Later | Brave handles viewing. Test filling, annotation and reopening before adding tools. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D12 | Done | Brave saved a filled and annotated dummy form. Poppler showed both changes after reopening. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D13 | Later | [Three guest checks](../../../platforms/nixos/nix-package-discovery.md#disposable-niri-vm-result) passed. Stale entries, launch failures and resource use remain unmeasured. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D14 | Later | No Linux tool for cloud file transfer is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D15 | Next | The health indicator in the desktop bar waits for the monitor trial | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |

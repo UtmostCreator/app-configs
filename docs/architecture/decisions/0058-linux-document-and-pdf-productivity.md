@@ -28,9 +28,11 @@ Status: proposed · Date: 2026-12-08
 
 **Decision for the personal Niri laptop, 2026-12-30.** The owner chose Brave for reading PDFs ([T-0107](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#2-the-ten-close-calls-answered), row 5). Try Okular only when forms or notes are needed. PDF Arranger remains a proposal for merging, splitting and reordering pages.
 
-**Why:** reading, annotation and page changes are separate jobs, and Brave covers only the first well.
+**Why.** Brave handles reading and the simple form and pen workflow tested below. Rearranging pages is a separate job.
 
-**Still open:** no trial has run, and neither tool is in the repo. Brave is the PDF default on both Linux desktops.
+**Still open.** Okular and PDF Arranger remain untried. Brave is the PDF default on both Linux desktops.
+
+On 2026-12-31, [Brave saved a filled and annotated PDF](../../work/active/T-0085-everyday-tool-choices/ticket.md#pdf-form-on-december-31) in an offline Niri guest. Poppler rendered the text and pen stroke. The original was unchanged.
 
 Office suites and document preview moved to [ADR-0071](0071-office-suites-by-profile.md) on 2026-12-22. That decision covers every OS; this one is Linux only.
 

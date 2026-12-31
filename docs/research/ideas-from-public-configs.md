@@ -126,7 +126,7 @@ Files were read, nothing was run, and large parts of the biggest setups were ski
 | P2 | After three failed starts, start the last good version by itself (`boot.loader.systemd-boot.bootCounting`) | ryan4yin | A version that does not start | [T-0032](../work/active/T-0032-niri-trial-session/ticket.md), only after a test in a virtual machine: it changes the names of the start entries, which `maintenance.sh` matches. His computers unlock the disk without a password; ours do not |
 | P2 | A test of memory pressure from the disk | joshsymonds | A computer that only waits, below every limit | [T-0064](../work/active/T-0064-niri-workload-isolation/ticket.md#a-stronger-pressure-test-2026-12-29) |
 | P2 | Encrypted secrets with a recovery key kept elsewhere | lovesegfault, rverst, ryan4yin | Nothing today | Only when a system service needs a secret; own decision record |
-| P2 | Tests of Nix values in Nix (`lib.runTests`) | hlissner | Slow Bash tests that only read a value | [T-0100](../work/active/T-0100-test-necessity-review/ticket.md), where it replaces a test |
+| P2 | Tests of Nix values in Nix (`lib.runTests`) | hlissner | Slow Bash tests that only read a value | [T-0100](../work/archive/2026/T-0100-test-necessity-review/ticket.md), where it replaces a test |
 | P2 | A workaround that says when it is no longer needed (`lib.warnIf`) | gvolpe | Ours for Ghostty ends silently | At its next change |
 
 ### What the other reviews said

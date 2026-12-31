@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0100
   kind: ticket
-  status: open
+  status: closed
   summary: "Review every Bats file twice for tests that are useless or that a change in the code could make unnecessary, and note which files to move to Python first"
   relations:
     related: [T-0095, T-0098, T-0099]
@@ -16,9 +16,11 @@ Source: local
 
 # T-0100: Which tests are useless, and which can the code make unnecessary?
 
-Status: open. All 144 current suites have two independent reviews. Of the 16 suites awaiting commits at review time, `retired-names.bats` landed in `93721c70` and `backup-projects.bats` in `e3cee429`. Twelve more are included in this review commit. The private setup changes in `seed-personal-yaml.bats` and `doc-contracts.bats` still need the [private draft guard](../T-0096-critical-script-faults/ticket.md#private-first-install-files) before they can land. The review covers the files as tested, before subsequent edits to the memory monitor and terminal limits.
+Status: closed on 2026-12-31. All 144 Bats suites received two independent reviews. The accepted changes landed in `93721c70`, `e3cee429`, `601dc83a` and `4a54bdbb`. No tests were removed in this review. Further consolidation belongs to [T-0104](../../../active/T-0104-smaller-repository/ticket.md).
 
-The rules are in [tests.md](../../../../.claude/rules/tests.md#test-necessity-and-scope). The order of refactoring is [T-0099](../T-0099-refactor-order/ticket.md).
+Both reviewers rechecked the four suites changed through `0346e6ef`. They retained all 78 cases covering package collisions, hook wiring, forced staging, private file permissions and concurrent creation. The final Linux run of `mise run test:bash` with timing profiling disabled matched all 2,604 discovered names. 2,603 passed and the native macOS memory check was skipped. Native Windows and macOS verification remains separate.
+
+The rules are in [tests.md](../../../../../.claude/rules/tests.md#test-necessity-and-scope). The order of refactoring is [T-0099](../../../active/T-0099-refactor-order/ticket.md).
 
 ## What each reviewer looks for
 
@@ -31,7 +33,7 @@ Keep every test that protects data, deletion, overwriting, secrets, recovery, is
 ## How a file gets done
 
 - Reviewer A and reviewer B work apart and do not read each other's result first.
-- A test goes only with the evidence that [tests.md](../../../../.claude/rules/tests.md#test-necessity-and-scope) asks for. Where the two disagree, it stays and the disagreement is noted.
+- A test goes only with the evidence that [tests.md](../../../../../.claude/rules/tests.md#test-necessity-and-scope) asks for. Where the two disagree, it stays and the disagreement is noted.
 - Changes land only after the full suite passes. A file is `yes` in **Done** when both reviews are in and their accepted changes are committed.
 
 Reviews of 2026-12-28 by one agent for each group of files do not count as either of the two.
@@ -52,18 +54,18 @@ The layout and path checks have the highest priority for a move to Python. The r
 
 ## Backup, restart and command arguments on 2026-12-31
 
-Both reviewers recommended keeping all 105 current cases. The 69 backup cases cover local work, offline checks and recovery. Two more cases landed in `e3cee429` for failed filter and worktree queries in [T-0090](../T-0090-sys-backup/ticket.md#git-check-rules). The 24 restart cases depend on real shell and lock behaviour. They miss the [exit before trap installation](../T-0098-most-repaired-scripts-review/ticket.md#fault-18-reproduced-on-2026-12-31). The 12 argument cases include a distinct doctor regression. Their discovery helper does not scan zsh aliases as the old header claimed. The header now lists only the sources checked.
+Both reviewers recommended keeping all 105 current cases. The 69 backup cases cover local work, offline checks and recovery. Two more cases landed in `e3cee429` for failed filter and worktree queries in [T-0090](../../../active/T-0090-sys-backup/ticket.md#git-check-rules). The 24 restart cases depend on real shell and lock behaviour. They miss the [exit before trap installation](../../../active/T-0098-most-repaired-scripts-review/ticket.md#fault-18-reproduced-on-2026-12-31). The 12 argument cases include a distinct doctor regression. Their discovery helper does not scan zsh aliases as the old header claimed. The header now lists only the sources checked.
 
 ## Disk and recovery checks on 2026-12-31
 
-Both reviewers recommended keeping all 173 cases. The 18 disk detection cases could use Python for JSON fixtures. The five USB cases now use a simulated disk and partition. They still need to cover [failed identity queries](../T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31). Keep the shell coverage for recovery (16), rollback (64) and state (70). The recovery preview now requires success and each lock mode starts with an empty result. [Rollback without jq](../T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31) still needs coverage.
+Both reviewers recommended keeping all 173 cases. The 18 disk detection cases could use Python for JSON fixtures. The five USB cases now use a simulated disk and partition. They still need to cover [failed identity queries](../../../active/T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31). Keep the shell coverage for recovery (16), rollback (64) and state (70). The recovery preview now requires success and each lock mode starts with an empty result. [Rollback without jq](../../../active/T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31) still needs coverage.
 
 ## Remaining critical suites on 2026-12-31
 
 Both reviewers recommended retaining all 267 update and recovery cases and all 189 installation and clean-up cases. That covers every current file tagged `risk:critical`. No removal was approved.
 
 - The snapshot test now checks the manifest at sync time. Keep the real file and permission checks. The generation tests still need a bound on the wait for the confirmation prompt.
-- The installer test now checks that a refusal at the last identity check prevents all writes. A [partition query failure](../T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31) after that check still needs a repair.
+- The installer test now checks that a refusal at the last identity check prevents all writes. A [partition query failure](../../../active/T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31) after that check still needs a repair.
 - Keep shell coverage of activation, failed switches, lock ownership, cancelled updates, recovery and interrupted installation. Check the initial command's exit before inspecting the next command's result. The Nix installer download stub should stop if the output argument is missing.
 
 In isolated copies the strengthened tests caught an ignored partition holder, a skipped second lock probe, a failed preview, an incomplete snapshot manifest and a bypassed final identity check. All five cases passed with the faults removed.
@@ -74,10 +76,10 @@ The reviewers retained all 1,381 cases in these 108 suites. No deletion had proo
 
 | Area | Suites | Cases | Evidence and follow-up |
 | --- | ---: | ---: | --- |
-| Niri and workload limits | 9 | 120 | Keep first boot, offline login and signal safety checks. The [nested memory check](../T-0076-heavy-job-isolation/ticket.md#admission-under-pressure-p1) failed in a fixture. |
+| Niri and workload limits | 9 | 120 | Keep first boot, offline login and signal safety checks. The [nested memory check](../../../active/T-0076-heavy-job-isolation/ticket.md#admission-under-pressure-p1) failed in a fixture. |
 | Test tools and readiness | 13 | 178 | The nested fixture in `test-isolation.bats` inflated the planned count by one. After the fix all 2,600 names matched the full run. Omitting the backup guest now fails the default guest test. |
 | Platforms and profiles | 13 | 112 | Keep native evaluations and platform refusals. Check for incomplete profile traversal and failed template rendering before accepting empty results. |
-| Managed files and audits | 13 | 169 | Keep ownership, retry and privacy tests. See [the reproduced guard failure](../T-0096-critical-script-faults/ticket.md#private-file-guard-on-2026-12-31). |
+| Managed files and audits | 13 | 169 | Keep ownership, retry and privacy tests. See [the guard failure and subsequent repair](../../../active/T-0096-critical-script-faults/ticket.md#private-file-guard-on-2026-12-31). |
 | Shell, Git and SSH | 16 | 277 | Keep real Git, routing and recovery checks. Selecting an agent socket cannot prove that a locked session can pull or push. |
 | AI tools and indexing | 14 | 175 | Keep redaction and retry checks. Check malformed input after a successful start and failures on later result pages. |
 | Commands and reports | 14 | 136 | Keep cancellation, exit status and privacy checks. A failed history search must be distinguishable from zero matches. |
@@ -87,11 +89,11 @@ The reviewers retained all 1,381 cases in these 108 suites. No deletion had proo
 
 The full run saw one missing commit in the short Git wait case. Running the old sleep stub twice with a fresh lock between calls showed that it deleted the second lock too. A progress tick could therefore interfere with the real commit in the disposable repository. The fixture now moves the simulated lock once during the 0.1-second wait. Repeating the two-lock check preserved the second file. The test still requires two commits. The concurrent updater probe also clears its own trigger in the child, so a missing lock cannot start an unbounded chain of updates.
 
-The final Linux run with `RUN_BATS_PROFILE=0 mise run test:bash` matched all 2,602 discovered names. It passed 2,601 and skipped the macOS memory probe. This run included two new Git query failure cases and the pending private setup changes. It did not measure a timing baseline. Native macOS and Windows runs remain unverified on this Linux host.
+The earlier Linux run with `RUN_BATS_PROFILE=0 mise run test:bash` matched all 2,602 discovered names. It passed 2,601 and skipped the macOS memory probe. This run included two new Git query failure cases and the pending private setup changes. It did not measure a timing baseline. Native macOS and Windows runs remain unverified on this Linux host.
 
 ## Files
 
-Original counts are from 2026-12-28. Added five missing files on 2026-12-31 with counts from that day. Counts in the table are historical. A Python priority is a recommendation, not approval to move a test.
+Original counts are from 2026-12-28. Added five missing files on 2026-12-31 with counts from that day. The four suites rechecked at closure use their final counts. Other counts are historical. A Python priority is a recommendation, not approval to move a test.
 
 | File | Lines | Tests | Reviewer A | Reviewer B | Done | Python |
 | --- | ---: | ---: | --- | --- | --- | --- |
@@ -100,10 +102,10 @@ Original counts are from 2026-12-28. Added five missing files on 2026-12-31 with
 | `adr-layout.bats` | 211 | 12 | done | done | yes | high |
 | `ai-auth-status.bats` | 202 | 15 | done | done | yes | high |
 | `ai-cli-auto-update.bats` | 199 | 10 | done | done | yes | no |
-| `app-slice-memory-limit.bats` | 71 | 4 | Retain all three hosts | Retain duplicate checks | [Moved to Nix](../T-0099-refactor-order/ticket.md#linux-configuration-checks-2026-12-29) | no |
+| `app-slice-memory-limit.bats` | 71 | 4 | Retain all three hosts | Retain duplicate checks | [Moved to Nix](../../../active/T-0099-refactor-order/ticket.md#linux-configuration-checks-2026-12-29) | no |
 | `apply-guards.bats` | 109 | 8 | done | done | yes | no |
 | `arg-contract.bats` | 254 | 9 | done | done | yes | low |
-| `audit.bats` | 815 | 51 | done | done | yes | high |
+| `audit.bats` | 872 | 54 | done | done | yes | high |
 | `backup-projects.bats` | 779 | 67 | done | done | yes | high |
 | `cbm-ui-wrapper.bats` | 25 | 1 | done | done | yes | no |
 | `chezmoi-source.bats` | 155 | 8 | done | done | yes | no |
@@ -127,7 +129,7 @@ Original counts are from 2026-12-28. Added five missing files on 2026-12-31 with
 | `desktop-ux.bats` | 99 | 7 | done | done | yes | no |
 | `detect-host.bats` | 499 | 47 | done | done | yes | low |
 | `detect-os-disks.bats` | 296 | 18 | done | done | yes | high |
-| `doc-contracts.bats` | 153 | 9 | done | done | pending | low (one review: high for parsing) |
+| `doc-contracts.bats` | 126 | 8 | done | done | yes | low (one review: high for parsing) |
 | `docs-frontmatter.bats` | 65 | 4 | done | done | yes | low |
 | `doctor.bats` | 76 | 7 | done | done | yes | no |
 | `dotfiles-yours.bats` | 379 | 22 | done | done | yes | low (one review: high) |
@@ -147,7 +149,7 @@ Original counts are from 2026-12-28. Added five missing files on 2026-12-31 with
 | `heavy-run.bats` | 310 | 22 | done | done | yes | no |
 | `history-report.bats` | 116 | 7 | done | done | yes | high |
 | `hm-switch.bats` | 455 | 39 | done | done | yes | no |
-| `hook-no-personal-yaml.bats` | 98 | 7 | done | done | yes | no |
+| `hook-no-personal-yaml.bats` | 108 | 8 | done | done | yes | no |
 | `install-fresh-copy.bats` | 90 | 4 | done | done | yes | no (one review: low) |
 | `install-hm-first-run.bats` | 138 | 6 | done | done | yes | no (one review: low) |
 | `install-host.bats` | 680 | 49 | done | done | yes | no (one review: low) |
@@ -192,7 +194,7 @@ Original counts are from 2026-12-28. Added five missing files on 2026-12-31 with
 | `retired-names.bats` | 43 | 3 | done | done | yes | low |
 | `rules-index.bats` | 57 | 2 | done | done | yes | high |
 | `run-bats.bats` | 692 | 47 | done | done | yes | high |
-| `seed-personal-yaml.bats` | 57 | 6 | done | done | pending | no |
+| `seed-personal-yaml.bats` | 99 | 8 | done | done | yes | no |
 | `selection-diff.bats` | 968 | 61 | done | done | yes | low (one review: high for the classifier) |
 | `selection-facts-parallel.bats` | 77 | 4 | done | done | yes | no |
 | `selection.bats` | 451 | 22 | done | done | yes | high |

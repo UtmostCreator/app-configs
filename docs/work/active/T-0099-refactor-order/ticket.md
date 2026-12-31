@@ -41,7 +41,7 @@ GNOME will be deleted after Niri is accepted ([T-0101](../T-0101-replace-gnome-w
 
 About 910 of the 1,590 lines of code in `ops/update-all.sh`, and 505 of 640 in `ops/install.sh`, are in no function. A test can only reach them by running the whole script, which makes the tests long: `update-all-apply.bats` changed in half of the commits that changed the script. So when this file is due, first move **decisions** (what to do, from facts already read) into functions or Python, and leave the commands in Bash. Do not cut the file into more files only to make it shorter. See the [change history and test review](../../../research/ideas-from-public-configs.md#from-the-owners-books-2026-12-29). It does not change the order: after the 14 days.
 
-**P1 after recovery and acceptance.** In the last 200 commits touching `ops/` or `tests/bash/` through `fbb60581`, 23 changed `ops/update-all.sh` and 11 of those also changed `update-all-rollback.bats`. Inspect the rollback boundary before splitting files. Frequent joint edits alone do not justify deletion. Apply [ADR-0094](../../../architecture/decisions/0094-how-much-to-check-and-test.md) and [T-0100](../T-0100-test-necessity-review/ticket.md) to any candidate replacement.
+**P1 after recovery and acceptance.** In the last 200 commits touching `ops/` or `tests/bash/` through `fbb60581`, 23 changed `ops/update-all.sh` and 11 of those also changed `update-all-rollback.bats`. Inspect the rollback boundary before splitting files. Frequent joint edits alone do not justify deletion. Apply [ADR-0094](../../../architecture/decisions/0094-how-much-to-check-and-test.md) and [T-0100](../../archive/2026/T-0100-test-necessity-review/ticket.md) to any candidate replacement.
 
 **Do not count success in lines alone.** Also note: how many places own one setting, how long a usual change takes to check, how long a new computer takes, and whether the last rollback and restore worked. The share of Nix in all lines says nothing.
 
@@ -411,7 +411,7 @@ Prove boot and rollback before retiring any `sys-setup` reconciliation.
 
 ### Remaining candidates
 
-These are follow-ups for [T-0100](../T-0100-test-necessity-review/ticket.md). Compare total
+These are follow-ups to the completed review in [T-0100](../../archive/2026/T-0100-test-necessity-review/ticket.md). Compare total
 maintained lines, run time and detected faults for each trial before moving more tests.
 
 | Area | Next comparison |

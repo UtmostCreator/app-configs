@@ -59,7 +59,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0097: Does it safely set up, update and repair a real computer?](active/T-0097-real-computer-acceptance/ticket.md) | `in_progress` (was `open`) | niri | 11 | Update, restart, rollback, restore and 14 days of normal use on the laptop |
 | [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | `open` | tests | 5 | Rollback without jq can replace a valid file with a truncated copy. |
 | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | `blocked` (was `open`) | architecture | 10 | Waits until the finish line in T-0097 is reached |
-| [T-0100: Which tests are useless, and which can the code make unnecessary?](active/T-0100-test-necessity-review/ticket.md) | `open` | tests | 5 | All 144 suites reviewed twice. Two suites await the private setup repair. |
+| [T-0100: Which tests are useless, and which can the code make unnecessary?](archive/2026/T-0100-test-necessity-review/ticket.md) | `closed` on 2026-12-31 | tests | 5 | Two reviews per suite and the full Linux run passed. |
 | [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | `in_progress` (was `open`) | niri | 8 | Backup proof, a real upgrade and rollback, 14 days; then your yes to remove GNOME |
 | [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | `open` | niri | 3 | Reject failed disk identification before writing. |
 | [T-0103: Recover the Niri laptop from a system that does not start](active/T-0103-niri-boot-recovery/ticket.md) | `open` | niri | 6 | See the fallback on the laptop, and test the rescue USB |
@@ -471,7 +471,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0099 | P3 | The two pages in repo-docs could move to docs/reference with their links and the check in doctor.sh. | Later |
 | T-0100 | P2 | All 144 current Bats files have two reviews. | Done |
 | T-0100 | P2 | No tests removed. Require equivalent coverage before any retirement. | Done |
-| T-0100 | P2 | Writing repeated tests as tables is approved and only done for detect-host.bats. | Agent |
+| T-0100 | P2 | Further table conversions are tracked in T-0104, row 7. | Moved |
 | T-0100 | P3 | Resolved 2026-12-31. Added and reviewed all five missing files. | Done |
 | T-0100 | P3 | Both reviewers retained the 12 runtime cases in `repo-audit-timer.bats` after two checks moved to Nix. | Done |
 | T-0101 | P0 | Niri was installed before the backup was proven. Every needed folder still needs two independent copies, each restored. | You, at the laptop |

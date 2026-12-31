@@ -60,7 +60,7 @@ This proposal does not grant permission to remove tests. Before replacing a test
 
 ## Confirmation
 
-- Before acceptance, replay ten past fixes. For each fault, show the proposed check fails for the right reason and passes on the repair. Include failures on both sides of a state change, such as a backup interrupted before and after its final record becomes visible. Record any lost coverage in [T-0100](../../work/active/T-0100-test-necessity-review/ticket.md) before retiring a check.
+- Before acceptance, replay ten past fixes. For each fault, show the proposed check fails for the right reason and passes on the repair. Include failures on both sides of a state change, such as a backup interrupted before and after its final record becomes visible. Record any lost coverage in the active change ticket using the criteria from [T-0100](../../work/archive/2026/T-0100-test-necessity-review/ticket.md) before retiring a check.
 - Record before and after: the time until the first useful failure, the time of the whole run, and every fault that got past its level.
 
 ## Open questions and revisit triggers

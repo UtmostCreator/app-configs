@@ -18,7 +18,7 @@ Source: local
 
 Status: open. R1–R4 and R6–R10 plus R12 are implemented. Track R5 with T-0096 C10. R11, R14 and R15 need choices here. R13 and R16 moved with the workspace commands.
 
-On 2026-12-24 all 2,746 Bats tests were read. That review left 2,625. The [latest review](../T-0100-test-necessity-review/ticket.md) counted 2,600 on 2026-12-31. The commits name each removed test and the test that still finds its fault. Merged tests are only counted, not listed: 132 went into another test, with their checks kept. "Run" means that the fault was reproduced; "Code" means that it was only read.
+On 2026-12-24 all 2,746 Bats tests were read. That review left 2,625. The [latest review](../../archive/2026/T-0100-test-necessity-review/ticket.md) counted 2,604 at closure on 2026-12-31. The commits name each removed test and the test that still finds its fault. Merged tests are only counted, not listed: 132 went into another test, with their checks kept. "Run" means that the fault was reproduced; "Code" means that it was only read.
 
 ## Done on the owner's choice, 2026-12-24
 

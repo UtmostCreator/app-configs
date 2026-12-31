@@ -219,7 +219,7 @@ The older `linux-desktop-pilot` remains a reference for its own Niri/GDM smoke t
 | **Power, suspend and lid policy** | The Niri host enables `power-profiles-daemon` and UPower. The December 30 laptop checks covered manual suspend, lid close and wake. | **—** | **P0 G21** for a portable PC, otherwise P1; one policy owner among power-profiles-daemon/TLP/TuneD, and lock-before-suspend. |
 | **USB mounts / audio / network / Bluetooth** | The Niri host declares NetworkManager, Bluetooth, udisks2, GVfs, PipeWire and rtkit (G27) | **—** for optional GUIs | **P1 G24**, P0 for required audio/Secret; inspect udisks2+GVfs, PipeWire+WirePlumber, BlueZ, shell controls; do not duplicate service owners. |
 | **Nix update and retained recovery generations** | One system generation owns the Niri host and home | Boot-test and retain a known-good generation and copy the closure to independent storage | **P1 G25**; official `nixos-rebuild`, optional `nh` frontend, `nvd` diff; no second flake or uncontrolled GC. |
-| **Screencast privacy and capture** | Niri/GNOME portal, Flameshot inherited | **—** | **P1 G26**, **P0 if secrets leak**; test native sensitive-window exclusion, native screenshots and optional Satty annotation before replacing applications. |
+| **Screencast privacy and capture** | Niri and GNOME portal | Direct captures hid KeePassXC. Interactive regions included it. | **P1 G26**, **P0 if secrets leak**; test native sensitive-window exclusion, native screenshots and optional Satty annotation before replacing applications. |
 | **Wayland theme, UI utilities, night light** | Dux owns the bar theme, wallpaper and night mode | [Guest results](../../work/active/T-0032-niri-trial-session/ticket.md#display-checks-on-december-31) | **P2 G08**. Test night mode on a physical display. |
 
 ### New uncovered gaps (G17–G28; G29 to G43 are listed below)
@@ -339,6 +339,6 @@ Evaluated `nixosConfigurations.linux-niri` at commit `8149600a`: enabled service
 
 - **Shell-dependent:** notifications, tray, taskbar, power menu, on-screen volume, network and Bluetooth controls, wallpaper and night light. Dux provides them. See the [guest checks](../../work/active/T-0032-niri-trial-session/ticket.md#dux-controls-on-december-31) and verify hardware separately. Fallbacks such as `swayosd`, `wlogout`, `impala` and `bluetuith` matter only if the chosen shell lacks the function.
 - **Monitor profiles:** start with Niri's own output settings. Trial `kanshi` or `shikane` only if docking needs automatic profiles (G10).
-- **Screen recording:** OBS is staged. `gpu-screen-recorder` is a lighter candidate for ADR-0057.
+- **Screen recording:** OBS hid KeePassXC and a Dux notification in a guest recording. See the [guest results](../../work/active/T-0032-niri-trial-session/ticket.md#capture-privacy-on-december-31). `gpu-screen-recorder` is a lighter candidate for ADR-0057.
 - **Colour picker:** built into Niri as `niri msg pick-color`.
 - **Office suites:** [ADR-0071](../../architecture/decisions/0071-office-suites-by-profile.md).

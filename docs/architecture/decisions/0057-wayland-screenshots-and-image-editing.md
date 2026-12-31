@@ -32,7 +32,9 @@ Status: proposed · Date: 2026-12-08
 
 **Why.** Native capture needs no extra daemon, but nothing yet replaces Flameshot's pin and last-region workflow on Niri.
 
-**Still open.** Verify the laptop workflow and privacy of edited exports.
+**Privacy.** [Interactive region captures](../../work/active/T-0032-niri-trial-session/ticket.md#capture-privacy-on-december-31) included the KeePassXC welcome screen. Move it out of view before selecting an area, including when using the Satty shortcut.
+
+**Still open.** Verify the laptop workflow and edited exports.
 
 **Guest checks on 2026-12-31.** [Native window and screen captures](../../work/active/T-0032-niri-trial-session/ticket.md#native-screenshot-privacy-on-two-displays-on-december-31) hid KeePassXC. [Satty saved an annotated screenshot](../../work/active/T-0085-everyday-tool-choices/ticket.md#satty-on-december-31).
 

@@ -647,7 +647,17 @@ In an offline guest, use [two virtual displays](../T-0031-compositor-neutral-win
 | 1280 × 800 | 190 colours in each | Both solid opaque black |
 | 5120 × 2160 | 220 and 218 colours respectively | Both solid opaque black |
 
-All four protected PNGs contained only header, image data and end chunks. The [Niri rule](../../../../nix/hosts/linux-niri/config.kdl) worked for these two capture actions. The guest lacks the installed disk layout and failed the unrelated first-login storage check. G11 and G26 remain open for the laptop, region selection, OBS and remote viewing.
+All four protected PNGs contained only header, image data and end chunks. The [Niri rule](../../../../nix/hosts/linux-niri/config.kdl) worked for these two capture actions. The guest lacks the installed disk layout and failed the unrelated first-login storage check. G11 and G26 remain open for the laptop and remote viewing.
+
+## Capture privacy on December 31
+
+**Move KeePassXC out of view before selecting a region.** Print, Super+Shift+S and the Satty shortcut use Niri’s interactive picker. It includes visible KeePassXC content in the saved image. [Niri’s window rules](https://github.com/niri-wm/niri/blob/v26.12/docs/wiki/Configuration%3A-Window-Rules.md#block-out-from) distinguish interactive selection from automatic capture.
+
+In two offline Niri 26.12 guests, open KeePassXC without a database, switch to fullscreen and select part of it with Super+Shift+S. The first saved PNG included part of the welcome text. The second (1021 × 681) showed the toolbar, logo and welcome text. In the same session, `screenshot-screen` showed a black window and the pointer. No vault was opened.
+
+**OBS Studio 33.0.3.** In a disposable guest, use the PipeWire desktop source and select the 1280 × 800 display in the GNOME portal. Record a fullscreen terminal, switch to an empty fullscreen KeePassXC window, then return to the terminal and send a critical test notification. Stop recording in OBS before copying the file. An earlier copy made while recording was incomplete and excluded.
+
+FFmpeg decoded the finished 54.5-second H.264 recording without errors. At 26 seconds the terminal text was readable. The picture went black from 32.4 to 40.5 seconds while KeePassXC was in front. At 44 and 46 seconds the terminal was visible with a black rectangle where the local screenshot showed the Dux notification. This covers one virtual display and the saved recording. Repeat on the laptop and check a remote viewer separately.
 
 ## Dux controls on December 31
 

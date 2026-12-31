@@ -47,9 +47,9 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Priority | Meaning | Gaps |
 | --- | --- | ---: |
 | Now | Part of the finish line, being worked on | 1 |
-| Next | Protects data or access, or needs one short answer | 13 |
+| Next | Protects data or access, or needs one short answer | 14 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 16 |
-| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 63 |
+| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 62 |
 | Done | Closed | 47 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
@@ -111,7 +111,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G23 | Later | Launcher and VS Code projects | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
 | G24 | Later | Audio, network, Bluetooth and removable drives | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G25 | Later | Niri owns pin updates. Verify upgrade, restart and rollback with retained generations. | [T-0029](../T-0029-nixos-system-ownership/ticket.md) |
-| G26 | Later | Privacy during capture | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G26 | Next | Decide how to handle KeePassXC in region captures. Check the [capture results](../T-0032-niri-trial-session/ticket.md#capture-privacy-on-december-31) before laptop and remote tests. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G27 | Later | Acceptance of the Niri-only host | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G28 | Later | User environment and installer choice | [T-0042](../../archive/2026/T-0042-install-selection/ticket.md) |
 | G29 | Later | Heavy jobs can still slow the session | [T-0064](../T-0064-niri-workload-isolation/ticket.md) |

@@ -78,7 +78,7 @@ One status per row.
 
 ## See also
 
-On 2026-12-31, [native window and screen captures](../../work/active/T-0032-niri-trial-session/ticket.md#native-screenshot-privacy-on-two-displays-on-december-31) hid KeePassXC on two virtual displays. [Brave’s live preview](../../work/active/T-0032-niri-trial-session/ticket.md#brave-screen-sharing-on-december-31) also hid KeePassXC on one virtual display. Remote viewing remains unverified.
+On 2026-12-31, [native window and screen captures](../../work/active/T-0032-niri-trial-session/ticket.md#native-screenshot-privacy-on-two-displays-on-december-31) hid KeePassXC on two virtual displays. [Brave’s live preview](../../work/active/T-0032-niri-trial-session/ticket.md#brave-screen-sharing-on-december-31) also hid KeePassXC on one virtual display. [Interactive regions](../../work/active/T-0032-niri-trial-session/ticket.md#capture-privacy-on-december-31) included KeePassXC. OBS hid KeePassXC and a Dux notification in a guest recording. Remote viewing remains unverified.
 
 Linux screenshots and image editing are in [ADR-0057](0057-wayland-screenshots-and-image-editing.md), Linux PDF tools in [ADR-0058](0058-linux-document-and-pdf-productivity.md), and office suites in [ADR-0071](0071-office-suites-by-profile.md); those are proposals, so the rows above stand until each is decided. Screen sharing is a separate job, owned by [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md#screencast-portal-p0-functionality-p1-replacement-experiment).
 

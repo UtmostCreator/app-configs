@@ -306,7 +306,7 @@ How far each column is proven:
 | Show the desktop | — | Super+D | Win+D | Win+D |
 | Hide or minimise the window | — (Niri has no minimise) | Super+H | Win+Down | Win+Down |
 | Lock the screen | Super+Alt+L | Super+L | Win+L | Win+L |
-| Take a screenshot of an area | Print | F4 | Cmd+Shift+4 | Win+Shift+S |
+| Take a screenshot of an area | Print or Super+Shift+S | F4 | Cmd+Shift+4 | Win+Shift+S |
 | Take a screenshot of the screen or the window | Ctrl+Print, Alt+Print | — | Cmd+Shift+5 | — |
 | Record the screen | — | Alt+Shift+4 | Alt+Shift+4 | Alt+Shift+4 |
 | Switch the keyboard layout | — | Super+Space | Ctrl+Space | Win+Space |
@@ -314,6 +314,8 @@ How far each column is proven:
 | Show the list of shortcuts | Mod+Shift+/ | — | — | — |
 | Give the shortcuts back from a remote desktop or VM window | Mod+Escape | — | — | — |
 | Leave the session | Mod+Shift+E | — | — | — |
+
+**Niri screenshot privacy.** Move KeePassXC out of view before selecting an area or sending it to Satty. The [guest comparison](../work/active/T-0032-niri-trial-session/ticket.md#capture-privacy-on-december-31) showed that the actions bound to Ctrl+Print and Alt+Print hid KeePassXC. The region picker included its visible contents.
 
 A dash means that the repository declares no key for it there; the system may
 still have one of its own. Volume, playback and brightness keys work on Niri

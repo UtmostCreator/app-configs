@@ -67,7 +67,7 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| S01 | Next | A guest started a kept version after pruning. Check installed timers on each host | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
+| S01 | Next | A guest booted a kept version after pruning. Niri and WSL timers checked. Check the GNOME computer | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
 | S02 | Now | All 46 snapshots passed verification and restore on one drive. Prove independent recovery. | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S03 | Waits | Time Machine recovery has never been checked | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S04 | Next | `sys-setup` no longer adds your user to `trusted-users`, which is equal to root. An old entry stays until it is removed on each computer | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |

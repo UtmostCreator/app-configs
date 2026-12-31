@@ -14,9 +14,13 @@ Source: local
 
 # T-0079: Stop clean-up from deleting safe rollback versions
 
-Status: open. The guest boot check passed. Confirm the record format and check the installed timers on each host. Keep real pruning on hold until S01 closes.
+Status: open. The guest boot check passed. Confirm the record format and check the timers on the GNOME computer. Keep real pruning on hold until S01 closes.
 
 The weekly timers and `sys-cleanup --gc` are fixed in the repository and live on the WSL PC since 2026-12-24. The old desktop system timer was last reported masked with the 14-day limit still present.
+
+## Niri timer on 2026-12-31
+
+On generation 6, `systemctl show nix-gc.timer` reported an active, enabled system timer scheduled for Mondays at midnight. Its service starts the Nix store script `nix-gc-start`, which runs `nix-collect-garbage` without arguments. This matches the [weekly configuration](../../../../nix/hosts/linux-niri/system.nix). It leaves generation links in place. The user manager reported `nix-gc.timer` as absent. No cleanup was run.
 
 ## Problem
 

@@ -34,7 +34,7 @@ Status: decided-unverified · Date: 2026-12-13
 
 **Owner:** at least three versions always stay, and garbage collection runs without pruning. The words of 2026-12-23 are in [T-0079](../../work/active/T-0079-safe-rollback-generations/ticket.md#owner-decision-2026-12-23). On 2026-12-22 the owner also agreed that nothing is deleted by age alone, and that nothing is pruned until this policy and the recovery steps are tested. That is a summary; the exact words are not recorded.
 
-**Still open:** the record file needs owner confirmation and the installed timers need checking. On 2026-12-31 a [guest booted a retained system after direct Nix pruning](../../work/active/T-0079-safe-rollback-generations/ticket.md#nearly-full-boot-partition-on-2026-12-31) with at most 16 MiB free on its EFI partition. This does not clear pruning on a real computer.
+**Still open:** the record file needs owner confirmation. The GNOME computer still needs a timer check. [Niri](../../work/active/T-0079-safe-rollback-generations/ticket.md#niri-timer-on-2026-12-31) and WSL have no weekly age limit. On 2026-12-31 a [guest booted a retained system after direct Nix pruning](../../work/active/T-0079-safe-rollback-generations/ticket.md#nearly-full-boot-partition-on-2026-12-31) with at most 16 MiB free on its EFI partition. This does not clear pruning on a real computer.
 
 ## Decision
 

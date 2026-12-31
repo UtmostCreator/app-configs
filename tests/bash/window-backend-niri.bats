@@ -332,6 +332,7 @@ EOF
     [ "$status" -eq 0 ]
     [ "$(niri_calls)" = 'niri|msg|--json|windows
 niri|msg|action|focus-window-previous' ]
+    [ ! -e "$XDG_RUNTIME_DIR/vicinae-toggle-app" ]
 }
 
 # Owner decision, 2026-12-30 (T-0105, answer 20): with a second window of the
@@ -383,10 +384,7 @@ niri|msg|action|focus-window-previous' ]
     [ "$status" -ne 0 ]
 }
 
-# The toggle helper writes MRU IDs too. On Niri it ignores saved IDs and
-# follows the compositor's focus order.
-
-@test "toggle helper on niri: a stale state file does not beat niri's focus order" {
+@test "toggle helper on niri: follows compositor focus order and leaves saved IDs alone" {
     windows \
         "$(window 1 '"code"' '"old"' false '100 5')" \
         "$(window 2 '"brave-browser"' '"web"' true '300 0')" \
@@ -396,6 +394,7 @@ niri|msg|action|focus-window-previous' ]
     run bash "$SCRIPTS/vicinae-toggle-app.sh" code
     [ "$status" -eq 0 ]
     [ "$(niri_calls | tail -n 1)" = 'niri|msg|action|focus-window|--id|3' ]
+    [ "$(cat "$XDG_RUNTIME_DIR/vicinae-toggle-app/code")" = 1 ]
 }
 
 @test "toggle helper on niri: an unreachable compositor -> names niri, starts no second instance" {

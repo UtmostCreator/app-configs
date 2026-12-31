@@ -55,17 +55,21 @@ launch() {
   exit 1
 }
 
-# Remember one window ID per sanitized class under the runtime directory
-# or /tmp. Files can outlive a session, so check against the current list.
-state_dir="${XDG_RUNTIME_DIR:-/tmp}/vicinae-toggle-app"
-mkdir -p "$state_dir" 2>/dev/null || true
-mru_key="$(printf '%s' "$wm_class" | tr '[:upper:]' '[:lower:]' | sed 's#[^A-Za-z0-9._-]#_#g')"
-mru_file="$state_dir/$mru_key"
+# Niri already orders windows by focus time. Only backends without
+# that order need the tracker's per-application file.
+mru_file=""
+if ! wb_supports recency_order; then
+  state_dir="${XDG_RUNTIME_DIR:-/tmp}/vicinae-toggle-app"
+  mkdir -p "$state_dir" 2>/dev/null || true
+  mru_key="$(printf '%s' "$wm_class" | tr '[:upper:]' '[:lower:]' | sed 's#[^A-Za-z0-9._-]#_#g')"
+  mru_file="$state_dir/$mru_key"
+fi
 
 mru_read() {
   [ -f "$mru_file" ] && cat "$mru_file" 2>/dev/null || true
 }
 mru_write() {
+  [ -n "$mru_file" ] || return 0
   printf '%s' "$1" > "$mru_file" 2>/dev/null || true
 }
 
@@ -101,8 +105,6 @@ any_id="$(printf '%s' "$json" | jq -r --arg c "$wm_class" '
 ids="$(printf '%s' "$json" | jq -r --arg c "$wm_class" '
   .[] | select((.wm_class // "" | ascii_downcase) == ($c | ascii_downcase)) | .id' 2>/dev/null)"
 
-# Record MRU: whenever a window of this app is focused (about to be
-# hidden or already in front), remember it as the one to restore next.
 if [ -n "$focused_id" ]; then
   mru_write "$focused_id"
 fi
@@ -120,8 +122,6 @@ if [ -n "$focused_id" ] && wb_supports recency_order; then
 fi
 
 if [ -n "$focused_id" ]; then
-  # App is in the foreground -> send it to the background. The MRU is
-  # already recorded above, so re-pressing later returns to THIS window.
   # TODO(niri-trial): pending test and removal, see T-0032.
   # A backend that cannot hide (niri) goes back to the previous window.
   if wb_supports hide; then

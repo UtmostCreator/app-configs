@@ -26,6 +26,7 @@ The owner, 2026-12-29: "next plan to backup and install later nixos niri gnome w
 
 - **Folders.** Niri installs Thunar independently of the two-pane group. The [shared defaults](../../../../nix/modules/home/default-apps.nix) no longer use the GNOME Vicinae extension to choose a file manager. New Niri profiles get Thunar. Existing preferences survive activation. Check Super+E, open and save dialogs and USB eject on the laptop.
 - **Hidden files.** Both Linux desktops now request hidden files in GTK 3 and 4 dialogs. The installed schemas define both boolean keys. The Nautilus preference stays in the GNOME host. The separate `gnome-files.nix` module is gone. Check dotfiles in open and save dialogs after activation.
+- **Window switching.** [Niri uses its own focus order](../T-0031-compositor-neutral-window-actions/ticket.md#window-switching-on-december-31). Its shortcuts no longer write GNOME's saved window IDs. The GNOME fallback still uses them.
 - **Installed packages.** The [audit](../T-0086-one-installer-per-command/ticket.md) checks Niri's installed packages directly. It no longer needs a GNOME build on Niri.
 - **Services.** [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#desktop-dependencies) runs the portal backends and Secret Service without the GNOME desktop. Verify screen sharing and credentials before changing providers. Printing stays off under [ADR-0100](../../../architecture/decisions/0100-printing-and-scanning.md).
 
@@ -73,7 +74,7 @@ recovery, hardware acceptance and a clean release run remain open.
 | 3. Prepare | Follow [the build guide](../../../platforms/nixos/niri-install.md#2-select-and-build-the-deployment) on a clean local commit. Match the hardware, lock digest, system, offline Git bundle, image and installation test to that revision and layout. Repeat steps 3 and 3a if 3b changes the candidate | [T-0032 milestone 2](../T-0032-niri-trial-session/ticket.md) records the exact candidate, passing tests and ISO SHA-256 | Agent |
 | 3a. USB only | After approval to overwrite that USB, verify the transferred image against the recorded digest. Boot for inspection only | Screen, keyboard, network and expected destination identity confirmed. Stop before installation | Owner |
 | 3b. Make Niri complete | Go through the list in [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md#compared-with-the-gnome-profile-2026-12-29): each part is needed, or not. Turn on microcode, firmware updates and the disk health watch first | Every row has an answer, and what is needed builds in the exact commit of step 3 | Owner, then agent |
-| 3c. GNOME baseline | Before changing the destination, record pass, fail or untested on GNOME for network and remote login, screens and sound, lock and resume, printing, sync, projects and the required apps in [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md). Keep private details off Git | A dated baseline for this computer distinguishes existing failures from regressions | Owner and agent |
+| 3c. GNOME baseline | Before changing the destination, record pass, fail or untested on GNOME for network and remote login, screens and sound, lock and resume, sync, projects and the required apps in [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md). Keep private details off Git | A dated baseline for this computer distinguishes existing failures from regressions | Owner and agent |
 | 4. Install | On a disk that does **not** hold GNOME, if there is one. Disconnect every other disk: the installer refuses to run beside them, which also protects GNOME ([ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md)). Follow the [guide](../../../platforms/nixos/niri-install.md) | It starts from its own disk, and login, network, sound, screens, lock and suspend work | Owner |
 | 5. Prove the way back | Update, restart, roll back, update again. Repair once from the USB stick. Then restore your data and repeat the GNOME baseline on Niri | Record the paired results in T-0032. Investigate each new failure before retiring the fallback | Owner and agent |
 | 6. Close the update gap | Use the Niri updater chosen in answer 2. `sys-update --upgrade` (the owner made this the first priority on 2026-12-30) | A newer `flake.lock` reached Niri, was started and was rolled back | Agent |
@@ -118,7 +119,7 @@ The owner: "i use all of Niri: Docker, Tailscale, printing, Android Studio, Obsi
 
 | About | Answer | What follows |
 | --- | --- | --- |
-| Question 5 | All seven are needed on Niri | Each one goes into step 3b |
+| Question 5 | Six of the seven remain in scope after the December 31 printing decision | Check Docker, Tailscale, Android Studio, Obsidian, Telegram and Syncthing in step 3b |
 | Question 7 | Yes. The Mac will be used with the setup it had, mostly with the work profile | The Mac setup stays and must work, not only build. Nothing was run on a Mac yet |
 | Graphics, part of question 1 | Both laptops have an NVIDIA card | The driver is needed and is tested before GNOME goes |
 

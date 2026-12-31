@@ -60,7 +60,7 @@ Backend capability (not portable): hide-if-focused, the same key restores. GNOME
 
 ## Open checks
 - Closed 2026-12-04: `wb_niri_focused` returned 2 ("not the expected JSON") when no window is focused, because niri answers `null`. It now returns 3 for that case and keeps 2 for a broken reply; `vicinae-resize`, its first packaged caller, treats 3 as nothing to do.
-- Whether niri gets a hide emulation: UNVERIFIED. Cyrillic binding behaviour: letter bindings work under the Russian layout in the graphical guest (2026-12-04); unverified on the laptop.
+- Check the laptop under both layouts. With a single focused window of the app, the key returns to the previous window. With several it switches within the app.
 
 ## Application-scoped MRU and shortcut parity follow-up (2026-12-15)
 
@@ -87,12 +87,12 @@ The owner chose switching within an app on Niri on 2026-12-30. The earlier GNOME
 
 ## Reference implementation refinement (2026-12-02)
 
-Source: [bpavlo Niri module](https://github.com/bpavlo/nix-config/blob/e9664266b84f808f189a292a161643d757a88669/modules/home/applications/niri.nix); [reference review](../../../research/niri-reference-bpavlo-nix-config.md). Static review only; no backend or keybindings implemented.
+Source: [bpavlo Niri module](https://github.com/bpavlo/nix-config/blob/e9664266b84f808f189a292a161643d757a88669/modules/home/applications/niri.nix); [reference review](../../../research/niri-reference-bpavlo-nix-config.md). The original review was static. The backend and bindings shipped in December.
 
-- [ ] Use the pinned Niri JSON IPC contract inside the existing backend, not an additional spawn-or-focus implementation. Cover full focus timestamp (including sub-second precision), null/missing app IDs and timestamps, stable tie handling, focused-window identity, IPC failure vs empty results, app closed between query/action, and no duplicate launch on transport error. Prefer direct argv over arbitrary shell interpolation; only launch on a successful no-match result.
+- [x] Use the pinned Niri JSON IPC contract inside the existing backend, not an additional spawn-or-focus implementation. Cover full focus timestamp (including sub-second precision), null/missing app IDs and timestamps, stable tie handling, focused-window identity, IPC failure vs empty results, app closed between query/action, and no duplicate launch on transport error. Prefer direct argv over arbitrary shell interpolation; only launch on a successful no-match result.
 - [ ] Verify two or more VS Code windows/projects with the same app ID, exact folder/workspace matching, MRU focus across workspaces and outputs, app-specific identity and GNOME regression parity. Use the existing event-stream decision rather than introducing an unconditional poller; keep hide/restore capability-gated.
 - [ ] Compare/add required shell-neutral shortcuts: numbered workspaces, move column/window, monitor focus/move, floating toggle, fullscreen, preset sizes and incremental resize. Check physical US/RU keys, reserved Super+Space layout switch, launcher/clipboard and Ghostty conflicts; document the selected bindings only after owner checks. Keep KDL single-writer and validate with the packaged compositor.
-- [ ] Add fixtures for IPC and focus failure cases and review the application launch path against [T-0064](../T-0064-niri-workload-isolation/ticket.md) so focusing/launching does not bypass workload isolation. Preserve existing GNOME behaviour and do not introduce niri-flake or shell-specific shortcuts as a required dependency.
+- [x] Add fixtures for IPC and focus failure cases and review the application launch path against [T-0064](../T-0064-niri-workload-isolation/ticket.md) so focusing/launching does not bypass workload isolation. Preserve existing GNOME behaviour and do not introduce niri-flake or shell-specific shortcuts as a required dependency.
 
 ## Progress, 2026-12-03: Niri backend library (fixtures and guest only)
 
@@ -216,11 +216,11 @@ Limits of that evidence:
 
 **Next, in order.**
 
-1. The toggle helper reads its own state file before the list order. On Niri no tracker keeps that file fresh, so it can point at an older window than niri's timestamp. Either skip the file when the backend orders by focus time, or feed it from niri's event stream.
+1. Done in source. [Niri supplies the focus order](#window-switching-on-december-31). The helper now leaves saved IDs alone.
 2. Launch through `niri msg action spawn`. The helper's `vicinae app launch` starts the application inside `vicinae.service`, outside the per-application scope. Done on 2026-12-04, see above; every binding has to pass the command after `--`.
-3. A Niri-only module that packages the helper with `WINDOW_BACKEND=niri`, without importing `gui.nix`.
+3. Done. [The Niri module](../../../../nix/modules/home/niri-window-actions.nix) packages the helper with `WINDOW_BACKEND=niri` without importing `gui.nix`.
 4. Owner decisions before any binding: which keys, and whether a hide emulation is wanted. The Cyrillic twins look unnecessary (probe above). Decided on 2026-12-04, see above.
-5. The helper's error text still names the GNOME extension.
+5. Done. When Niri is unreachable, the helper names Niri. Only the GNOME backend names the GNOME extension.
 
 **Progress, 2026-12-04 (evening): resize ported, and no focus tracker on Niri.** The last two GNOME-only helpers named in this ticket.
 
@@ -279,3 +279,13 @@ Reviewed separately and tested in this repository. Not installed on a computer a
 [The common configuration](../../../../nix/hosts/linux-niri/config.kdl) includes [the personal bindings](../../../../nix/hosts/linux-niri/workflow-apps.nix) when present. Both configurations passed `niri validate`. The ownership check now requires each KDL target in its own Niri module. In disposable copies it rejected a third file, the wrong module, another desktop and a system-wide declaration. Telegram launches with the case-sensitive command `Telegram`. Obsidian's GNOME window class differs from its Wayland ID.
 
 A nested Niri session ran on a disposable Wayland display with a temporary home, private bus and no network. Simulated US key presses opened each app. Repeating the combinations after switching focus returned to the existing window of each app with exactly one matching window. The focus checks passed with both US and Russian layouts. No accounts were used. Physical keyboard checks and daily use remain open.
+
+### Window switching on December 31
+
+The [toggle helper](../../../../nix/modules/home/scripts/vicinae-toggle-app.sh) used to write the focused window ID even on Niri, which already supplies the focus order. Niri now skips the directory, file and key conversion. Its wrapper no longer needs `sed`. GNOME still uses the saved IDs.
+
+The [Niri tests](../../../../tests/bash/window-backend-niri.bats) caught both old behaviours in a disposable home. Switching away created a directory and returning to an app replaced a saved ID. The fixed helper passed all 106 window and wiring tests. With the packaged helper from the Btrfs build in a nested Niri session, simulated US shortcuts launched Telegram, Obsidian and Vesktop. The Russian shortcuts focused each existing window without creating a state directory. This leaves the laptop keyboard checks open.
+
+With four VS Code 1.151.1 projects on one virtual display, Alt+Shift+E alternated between two windows on all 20 simulated US taps. On the Russian layout, with the pair on separate workspaces, 20 taps took 6.94 seconds. Once Niri recorded the last focus, selecting a third project changed the pair, returning from Brave selected that project, and closing its partner made the shortcut skip to the next live project.
+
+A separate rapid run exposed a limit. After 20 taps ending on A, selecting C immediately made the shortcut return to B. Niri still ranked B ahead of A. Its focus timestamp took about 0.75 seconds to update in this session. Repeat on the laptop with two monitors and include an immediate switch to C.

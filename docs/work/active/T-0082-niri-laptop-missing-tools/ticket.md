@@ -60,14 +60,14 @@ The owner plans to delete GNOME after Niri is accepted ([T-0101](../T-0101-repla
 | NVIDIA driver | Off | Only if the computer that gets Niri has such a card. Test it before GNOME goes: it decides whether the screen works |
 | Docker (G36), Tailscale | Off | When a project or a remote login uses them. The modules exist |
 | `keyd`, for F1 (G33) | Off | Test the key first |
-| Printing (G38) | Off | The owner says whether there is a printer |
+| Printing (G38) | Off | Keep off until needed under ADR-0100 |
 | Checks and Git: `just`, `lazygit`, `delta`, `gitleaks`, `shellcheck`, `shfmt`, `ruff`, `bats`, `actionlint` | Missing | Yes: this repository needs most of them. Look first which ones `mise` already brings |
 | Nix: `nh`, `nvd`, `nix-output-monitor`, `nixfmt`, `statix`, `deadnix` | Missing | Those that the checks use |
 | Go, PHP, database and security tools (about 20) | Missing | In the project that uses them, not in the system |
 | Programs: Firefox, Obsidian, Telegram, Vesktop, Android Studio, LocalSend, Syncthing, 1Password CLI | Missing | One answer for each |
 | Only for GNOME: two extensions, the focus tracker, Flameshot | Missing | No |
 
-The owner, 2026-12-29: Docker, Tailscale, printing, Android Studio, Obsidian, Telegram and Syncthing are all used, and both laptops have an NVIDIA card. So these parts and the NVIDIA driver are needed. The other rows are still open.
+The owner, 2026-12-29: Docker, Tailscale, printing, Android Studio, Obsidian, Telegram and Syncthing are all used, and both laptops have an NVIDIA card. The December 31 decision removed printing from this list. See the current checks above before installing anything else.
 
 The full list comes from comparing `home.packages` of `linux-desktop` with the packages of `linux-niri`.
 

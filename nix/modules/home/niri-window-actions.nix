@@ -40,7 +40,6 @@ in
             pkgs.niri
             pkgs.jq
             pkgs.coreutils
-            pkgs.gnused
             pkgs.gnugrep
           ]
         }:$PATH

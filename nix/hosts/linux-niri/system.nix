@@ -139,7 +139,9 @@
     extraSpecialArgs = { inherit inputs; };
     sharedModules = [
       {
+        # Warn-only (ADR-0069): one sample a minute, a notification under pressure.
         myConfig.memoryPressureMonitor = lib.mkIf config.zramSwap.enable {
+          enable = lib.mkDefault true;
           expectedSwap = lib.mkDefault "present";
           swapDevices = lib.mkDefault [ "/dev/zram0" ];
         };
@@ -148,6 +150,12 @@
     users.${vars.username} = import ./home.nix;
   };
 
+  # Weekly, as on the GNOME desktop: removes only store paths that nothing
+  # refers to. No age limit, so it never deletes a generation (ADR-0063).
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+  };
   # A build gives way to the desktop: CPU and disk only when nothing else
   # wants them. The owner chose this on 2026-12-30. Not measured.
   nix.daemonCPUSchedPolicy = "idle";

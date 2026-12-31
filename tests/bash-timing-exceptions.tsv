@@ -248,7 +248,7 @@ heavy-run.bats	--needs waits under heavy memory pressure, says so, and starts wh
 update-all-state.bats	an update succeeds after a failed one, without any clean-up by hand	Runs the updater twice with a writable repository and isolated tools.
 heavy-run.bats	a job that never leaves the queue is cancelled with exit 75	Waits for the shortest possible queue time limit, one second.
 heavy-run.bats	a job that leaves the queue in time runs, also when a new second begins at once	Waits for the next second of the clock, up to one second.	2500	1006 ms alone, NixOS desktop, 2026-12-25
-memory-pressure-monitor.bats	Nix evaluation: only the GNOME desktop opts in, and opting in installs only Linux timers	Evaluates several complete host configurations with Nix.	15000	10800 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23
+memory-pressure-monitor.bats	Nix evaluation: the GNOME desktop and the Niri laptop opt in, and opting in installs only Linux timers	Evaluates several complete host configurations with Nix.	15000	10800 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23
 update-ui.bats	the caller's exit trap never runs inside a ticker, with a terminal	Runs 100 updater steps on one processor to provoke the race.	4000	1584 ms alone, NixOS desktop with other work running, 2026-12-25
 update-all-plan.bats	T-0043: a failed apply writes no record and leaves an existing one alone	Runs the whole updater against stubs: about 270 program starts, over 1 s on an idle WSL2 laptop.	3000	1793 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23
 update-all-plan.bats	rollback --dry-run shows what would be restored and never rolls back	Runs the whole updater against stubs: about 270 program starts, over 1 s on an idle WSL2 laptop.	3000	1610 ms alone, WSL2 on a Ryzen 7 4800H, 2026-12-23

@@ -59,8 +59,11 @@ setup_file() {
             swayidleSlice = home.systemd.user.services.swayidle.Service.Slice or "";
             vicinaePrefix = home.programs.vicinae.settings.providers.applications.preferences.launchPrefix or "";
             soteriaSlice = c.systemd.user.services.polkit-soteria.serviceConfig.Slice or "";
-            gnomeOrAgentDropIns = builtins.filter (
-              name: builtins.match "systemd/user/(vte-spawn-|claude-remote-control|codex-remote-control).*" name != null
+            gnomeDropIns = builtins.filter (
+              name: builtins.match "systemd/user/vte-spawn-.*" name != null
+            ) (builtins.attrNames files);
+            agentDropIns = builtins.filter (
+              name: builtins.match "systemd/user/(claude-remote-control@|codex-remote-control)[.]service[.]d/.*" name != null
             ) (builtins.attrNames files);
           }' >"$NIRI_JSON"
 }
@@ -146,8 +149,9 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
 }
 
 # bats test_tags=niri-trial
-@test "linux-niri: no GNOME Console or AI remote-control drop-in is pulled in" {
-    [ "$(niri_field '.gnomeOrAgentDropIns | length')" = "0" ]
+@test "linux-niri: no GNOME Console drop-in is pulled in, and the agent services keep their limits" {
+    [ "$(niri_field '.gnomeDropIns | length')" = "0" ]
+    [ "$(niri_field '.agentDropIns | sort | join(" ")')" = "systemd/user/claude-remote-control@.service.d/50-memory.conf systemd/user/claude-remote-control@.service.d/restart-backoff.conf systemd/user/codex-remote-control.service.d/50-memory.conf" ]
 }
 
 # An application chosen in the Vicinae window is a child of the Vicinae server

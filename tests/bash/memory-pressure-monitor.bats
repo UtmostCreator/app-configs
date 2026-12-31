@@ -639,7 +639,7 @@ PYTEST
 }
 
 # bats test_tags=nix
-@test "Nix evaluation: only the GNOME desktop opts in, and opting in installs only Linux timers" {
+@test "Nix evaluation: the GNOME desktop and the Niri laptop opt in, and opting in installs only Linux timers" {
     # Warnings, such as a store in use by another test, are not part of the answer.
     run --separate-stderr timeout 900 nix eval --max-jobs 1 --cores 2 --offline --no-write-lock-file --json --impure --expr "
       let
@@ -676,7 +676,7 @@ PYTEST
       }"
     [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
     jq -e '
-      [.niri,.cli] | all((.enable | not) and .service == null and .timer == null and .wantedBy == [])
+      [.cli] | all((.enable | not) and .service == null and .timer == null and .wantedBy == [])
     ' <<<"$output"
     jq -e '
       [.desktopTrial,.niriTrial] | all(.enable and .service.Type == "oneshot"
@@ -684,7 +684,7 @@ PYTEST
         and .timer.OnStartupSec == "1min" and .timer.OnUnitActiveSec == "1min"
         and .wantedBy == ["timers.target"] and (.timer | has("OnCalendar") | not))
     ' <<<"$output"
-    jq -e '.desktop == .desktopTrial and .desktop.swap == "present" and .desktop.devices == []
+    jq -e '.desktop == .desktopTrial and .niri == .niriTrial and .desktop.swap == "present" and .desktop.devices == []
            and .niriTrial.swap == "present" and .niriTrial.devices == ["/dev/zram0"]
            and (.niriNoSwap.swap == "absent" and .niriNoSwap.devices == ["/dev/zram0"])
            and ([.desktopTrial, .niriTrial] | all(.service.ExecStart |

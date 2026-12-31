@@ -87,6 +87,15 @@ in
     ../../modules/home/memory-limit.nix
     ../../modules/home/terminal-memory-limits.nix
     ../../modules/home/herdr.nix
+    # Background jobs moved over from the GNOME desktop (owner, 2026-12-31): the
+    # weekly read-only audit, the AI CLI updaters with the login check, and the
+    # remote-control watchers. The updaters and watchers skip until a
+    # self-installed claude or codex exists in ~/.local/bin; the Nix packages
+    # in system.nix are updated by sys-update.
+    ../../modules/home/audit.nix
+    ../../modules/home/ai-cli-updates.nix
+    ../../modules/home/claude-remote-control.nix
+    ../../modules/home/codex-remote-control.nix
     # Window helpers with the Niri backend (T-0031); config.kdl binds the keys.
     ../../modules/home/niri-window-actions.nix
     ./dux.nix
@@ -141,7 +150,9 @@ in
       nvd
       p7zip
       pavucontrol
+      repomix
       ruff
+      scc
       shellcheck
       shfmt
       statix

@@ -97,6 +97,19 @@ The file was a list that was only built for tests; its flake output `niri-workfl
 
 `scrcpy` and `xh` came from a list that the owner sent the same day. It also named DBeaver; the owner then chose Beekeeper Studio ([T-0107](../T-0107-choose-one-tool-per-job/ticket.md)). It says to stop there until the declared apps and the hardware were tried. Only when what we have falls short: `udiskie`, `lm_sensors`, `kanshi`, `wlsunset`, `bluetui`, Pinta, GParted, `poweralertd`. Folders open in Double Commander where no other app was chosen (`default-apps.nix`).
 
+**Background jobs moved from GNOME, 2026-12-31.** The owner: "add to niri claude-auto-update, codex-auto-update nix-gc repo-audit memory-pressure-monitor claude-remote-control-watchdog, codex-remote-control openclaw-gateway - dont remove later will be moved. - you can simply move them from gnome to niri and slosly start removing them from gnome". A comparison by `nix eval` had shown 13 user services and 9 timers on `linux-desktop` that `linux-niri` lacked.
+
+| Job | On Niri now (declared, evaluated; not applied or seen running) |
+| --- | --- |
+| `repo-audit` (weekly), `ai-auth-check` (daily), `memory-pressure-monitor` (each minute, warn-only) | Active after the next apply |
+| Weekly store cleanup | `nix.gc` at system level, without an age limit, so no generation is deleted ([ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md)). Before this, Niri had no scheduled cleanup |
+| `claude-auto-update`, `codex-auto-update`, `codex-remote-control` | Installed, but they skip: they act on a self-installed `~/.local/bin/claude` or `codex`, and Niri installs both as Nix packages |
+| `claude-remote-control-watchdog` | Installed; it skips until the remote-control target is set up by hand |
+| `openclaw-gateway` | Stays on GNOME for now, as the owner said; moved later |
+| `repomix`, `scc` | Added: the commit hook warned that both were missing |
+
+Still on GNOME only: the same modules, until the owner removes them there. Open: whether Claude Code and Codex move from Nix packages to their own installers on Niri, which is what would make the two updaters do anything.
+
 Left: open each once on the laptop, and connect a phone with `scrcpy` once, which also shows whether USB debugging works. Add `Super+E` and a key for the notification list when the other session has finished with `config.kdl`. Telegram, Syncthing and Android Studio are still in `home.nix` for both profiles; move them to `personal` when the other session has finished with that file. Open the LocalSend port only after the owner's yes.
 
 ## Order of work

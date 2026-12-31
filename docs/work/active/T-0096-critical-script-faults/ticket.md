@@ -217,6 +217,17 @@ Results on 2026-12-25:
 | What does it cost? | Copying 97 store paths (420 MB) to an SSD took 4.4 to 7.0 seconds with it and 0.8 to 1.5 without, 4 runs each. Most of that is work that the disk does later anyway: with a full write to disk at the end it was 4.5 to 7.3 against 3.8 to 4.5 seconds |
 | What changes against today? | `sys-update` asked for it only in the switch and the rollback. Now every download and build pays it too. A whole update is not measured yet |
 
+On December 31, the running and booted systems both matched generation 6, specialisation `nvidia-open` at `83db1188`. The session and the following check without user settings both returned `true` for each option.
+
+```bash
+for option in fsync-store-paths fsync-metadata; do
+  env -i PATH=/run/current-system/sw/bin HOME=/var/empty NIX_USER_CONF_FILES=/dev/null \
+    /run/current-system/sw/bin/nix --extra-experimental-features nix-command config show "$option"
+done
+```
+
+This checks configuration. The daemon measurements above came from a guest. [S07](../T-0066-btrfs-niri-storage/findings.md) still needs an interrupted build and a store contents check.
+
 `sys-update` asks Nix first. It sets the option itself only where the system does not have it and Nix trusts the user, for example on another Linux.
 
 ## Reopened on 2026-12-25: safety

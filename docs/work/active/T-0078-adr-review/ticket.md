@@ -73,7 +73,7 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | S04 | Next | `sys-setup` no longer adds your user to `trusted-users`, which is equal to root. An old entry stays until it is removed on each computer | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
 | S05 | Later | `ops/audit.sh` does not tell storage failures apart | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | S06 | Done | Nobody had tested what an interrupted update leaves behind | [T-0097](../T-0097-real-computer-acceptance/ticket.md#scenarios) |
-| S07 | Next | Both Nix sync settings evaluate to true. Measure the update cost and verify store contents after interrupting a build in the storage guest. | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
+| S07 | Next | Generation 6 reports both Nix sync settings enabled without user overrides. Measure the update cost and verify store contents after interrupting a build in the storage guest. | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | S08 | Next | The disk encryption header has no backup | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S09 | Next | Nobody has shown that a backup opens without the password vault | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S10 | Next | Local Git checks passed on Linux fixtures. Remote-only comparisons and the macOS run remain open. | [T-0090](../T-0090-sys-backup/ticket.md) |
@@ -169,7 +169,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | U07 | Later | Nix owns the WSL tools. Verify on WSL and decide the linux-cli path. | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
 | U08 | Later | zsh does not match the main shell yet | [T-0036](../T-0036-wsl-open-zsh-bash/ticket.md) |
 | U09 | Later | Nobody owns the audit before two context packers are removed | [T-0042](../../archive/2026/T-0042-install-selection/ticket.md) |
-| U10 | Later | Settings are not compared across systems | [T-0048](../T-0048-cross-os-settings/ticket.md) |
+| U10 | Later | The first comparison covers all three desktops. The baseline and overrides remain open. | [T-0048](../T-0048-cross-os-settings/ticket.md) |
 | U11 | Later | The `op` command is absent on Niri | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | U12 | Later | Nothing warns when two tools install the same command, and some packages were installed by hand | [T-0086](../T-0086-one-installer-per-command/ticket.md) |
 | U13 | Later | The Claude remote-control and background-session services were made by hand, so the repository cannot review or rebuild them | [T-0084](../T-0084-startup-apps-and-services/ticket.md) |

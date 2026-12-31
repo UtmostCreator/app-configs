@@ -89,7 +89,7 @@ Open or proposed. **Ready** means the next action only needs capacity. **Waiting
 
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
-| Later | [T-0048: Cross-OS settings inventory, baseline and per-host overrides (feature)](active/T-0048-cross-os-settings/ticket.md) | Waiting until after acceptance to choose a Linux baseline. Windows and Mac inventories are recorded. | 2026-11-15 |
+| Later | [T-0048: Cross-OS settings inventory, baseline and per-host overrides (feature)](active/T-0048-cross-os-settings/ticket.md) | Waiting until after acceptance to choose a Linux baseline. Windows, macOS and Niri inventories are recorded. | 2026-11-15 |
 | Next | [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | P0 after the freeze. Compare queued and direct jobs, then assess [automatic per-agent isolation](active/T-0076-heavy-job-isolation/ticket.md#automatic-per-agent-isolation). | 2026-12-19 |
 | **Now** | [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | open, P0 (46 snapshots restored on one drive, independent recovery pending) | 2026-12-22 |
 | Next | [T-0082: Add the tools and services the Niri laptop lacks](active/T-0082-niri-laptop-missing-tools/ticket.md) | Generation 6 is running. Verify the remaining laptop and recovery steps. | 2026-12-22 |

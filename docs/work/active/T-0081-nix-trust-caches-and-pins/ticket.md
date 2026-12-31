@@ -51,7 +51,7 @@ Read on 2026-12-29 by searching for `TEMPORARY`. None of the tries was run that 
 
 The owner approved these conditions on 2026-12-25. No live computer changes before all of them hold.
 
-- The system's own Nix configuration sets `fsync-store-paths` ([T-0096](../T-0096-critical-script-faults/ticket.md#disk-settings)). **Built and tested on 2026-12-25, on no live computer yet.**
+- The system's own Nix configuration sets `fsync-store-paths` ([T-0096](../T-0096-critical-script-faults/ticket.md#disk-settings)). The Niri laptop reported both sync options enabled on December 31, including with user settings excluded.
 - In a virtual machine, a user who is not trusted updates and rolls back, and the protection works. **Shown on 2026-12-25** ([T-0097](../T-0097-real-computer-acceptance/ticket.md#scenarios)).
 - No other right that equals root replaces this one.
 

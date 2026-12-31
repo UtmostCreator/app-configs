@@ -24,7 +24,7 @@ documentation:
 ---
 
 # ADR-0010: Cross-OS settings: inventory before alignment
-Status: decided; phase 1 (Windows inventory) done, read-only · Date: 2026-11-15 · Sources: T-0048 ticket and windows.yaml (docs/work/active/T-0048-cross-os-settings)
+Status: decided; three read-only inventories recorded by 2026-12-31 · Date: 2026-11-15 · Sources: T-0048 ticket and windows.yaml (docs/work/active/T-0048-cross-os-settings)
 
 **Decision:** Record each system's real settings first, then compare, then choose a baseline. Never guess a value.
 
@@ -32,7 +32,7 @@ Status: decided; phase 1 (Windows inventory) done, read-only · Date: 2026-11-15
 
 **Approval:** The method was a session decision of 2026-11-15; no owner words were kept. The quote below covers only the exception it stands with.
 
-**Still open:** The NixOS inventory, the baseline, per-host overrides and the apply command are not built (T-0048).
+**Still open:** [T-0048](../../work/active/T-0048-cross-os-settings/ticket.md) compares the three inventories. Whether to add a common baseline, per-host overrides or an apply command remains open.
 
 ## Decision
 - One YAML inventory per system with real values, then compare, then choose a baseline, then per-host overrides, then an optional apply command.
@@ -66,7 +66,7 @@ None recorded.
 - The phases and their progress are in [T-0048](../../work/active/T-0048-cross-os-settings/ticket.md#summary).
 - An apply command that changes Windows power settings needs admin and its own ADR (ADR-0019).
 - Later apply steps need a restore point (`powercfg /export`) and a `--dry-run` first.
-- NixOS and macOS read commands in the ticket are unverified research input.
+- The inventories describe the systems at capture time. A configured action still needs a separate check in use.
 
 ## Open decisions
 [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md) was closed and archived on 2026-12-24. The two rows below about its end therefore hold nothing up any more.

@@ -1,0 +1,106 @@
+system: nixos
+captured: 2026-12-31
+source:
+  os: NixOS 27.05.20261230.c844c73
+  form_factor: laptop
+  generation: 6
+  specialisation: nvidia-open
+  revision: 83db11880b9429ec2bac95b9cc289f28b28a2dc4
+  note: "Niri. Source paths describe the booted revision. Configured actions were not triggered."
+  logind: "busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager PROPERTY"
+settings:
+  default_browser:
+    value: brave-browser.desktop
+    unit: enum
+    raw: brave-browser.desktop
+    how: xdg-settings get default-web-browser
+  default_handlers:
+    value: {json: code.desktop, pdf: brave-browser.desktop}
+    unit: enum
+    raw: [application/json, application/pdf]
+    how: xdg-mime query default TYPE
+  display_off:
+    value: 600
+    unit: s
+    raw: swayidle power-off-monitors
+    how: "git show 83db1188:nix/hosts/linux-niri/home.nix and systemctl --user is-active swayidle.service"
+  hibernate_after:
+    value: unavailable
+    unit: s
+    raw: CanHibernate returned no
+    how: busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate
+  hibernation_enabled:
+    value: false
+    unit: bool
+    raw: CanHibernate returned no
+    how: busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate
+  idle_lock:
+    value: 300
+    unit: s
+    raw: swayidle lock
+    how: git show 83db1188:nix/hosts/linux-niri/home.nix
+  key_repeat_delay:
+    value: 600
+    unit: ms
+    raw: delay=600
+    how: Wayland wl_keyboard.repeat_info on the running seat
+  key_repeat_speed:
+    value: 25
+    unit: Hz
+    raw: rate=25
+    how: Wayland wl_keyboard.repeat_info on the running seat
+  keyboard_layout:
+    value: [us, ru]
+    unit: enum
+    raw: [English (US), Russian]
+    how: niri msg -j keyboard-layouts
+  lid_close:
+    value: {default: suspend, external_power_override: unset, docked: ignore}
+    unit: enum
+    raw: [suspend, "", ignore]
+    how: logind HandleLidSwitch, HandleLidSwitchExternalPower and HandleLidSwitchDocked
+  locale:
+    value: en_US.UTF-8
+    unit: enum
+    raw: LANG=en_US.UTF-8
+    how: "systemctl --user show-environment | grep '^LANG='"
+  lock_on_wake:
+    value: true
+    unit: bool
+    raw: niri-lock-before-sleep
+    how: systemctl show systemd-suspend.service -p ExecStartPre
+  power_button:
+    value: poweroff
+    unit: enum
+    raw: poweroff
+    how: logind HandlePowerKey
+  sleep:
+    value: ignore
+    unit: enum
+    raw: IdleAction=ignore
+    how: logind IdleAction
+  sleep_button:
+    value: suspend
+    unit: enum
+    raw: suspend
+    how: logind HandleSuspendKey
+  theme:
+    value: no_preference
+    unit: enum
+    raw: "v u 0"
+    how: busctl --user call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.Settings ReadOne ss org.freedesktop.appearance color-scheme
+  time_format_24h:
+    value: true
+    unit: bool
+    raw: Dux clockFormat 24h
+    how: git show 83db1188:nix/hosts/linux-niri/dux.nix
+  timezone:
+    value: Europe/London
+    unit: enum
+    raw: Timezone=Europe/London
+    how: timedatectl show -p Timezone
+  touchpad_scroll:
+    value: natural_on
+    unit: enum
+    raw: touchpad natural-scroll
+    how: git show 83db1188:nix/hosts/linux-niri/config.kdl

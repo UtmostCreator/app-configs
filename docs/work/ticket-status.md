@@ -30,7 +30,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0036: WSL open/BROWSER in zsh and the bash fallback (bug)](active/T-0036-wsl-open-zsh-bash/ticket.md) | `pending_review` | wsl | 2 | See `open` and `BROWSER` work once on the WSL computer |
 | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | `blocked` | wsl | 7 | Needs a person at the Windows computer, after the WSL trial |
 | [T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)](active/T-0046-macos-first-run-readiness/ticket.md) | `blocked` | macos | 10 | Needs a real Mac: first run, permissions and rollback |
-| [T-0048: Cross-OS settings inventory, baseline and per-host overrides (feature)](active/T-0048-cross-os-settings/ticket.md) | `open` | architecture | 9 | The list of Niri settings, and your choice of the common values |
+| [T-0048: Cross-OS settings inventory, baseline and per-host overrides (feature)](active/T-0048-cross-os-settings/ticket.md) | `open` | architecture | 9 | Three inventories recorded. Decide whether common settings would help after acceptance. |
 | [T-0055: Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)](active/T-0055-windows-safe-settings/ticket.md) | `blocked` (was `open`) | other | 6 | Your choice: what happens to the Windows settings when `bootstrap.ps1` goes |
 | [T-0059: OpenCode OTel plugin: verify against a live session, redact at the source (bug)](active/T-0059-opencode-otel-plugin-verification/ticket.md) | `blocked` (was `open`) | tools | 5 | Your choice: keep or drop the OpenCode tracing plugin. It can pass on private error text |
 | [T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)](active/T-0060-github-date-userscript-modifier-clicks/ticket.md) | `pending_review` | tools | 1 | Try the new script once in the browser |
@@ -202,7 +202,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0032 | P0 | No independent backup restore is proven, although this laptop is already in use and the order wanted the backup first. | You, at the laptop |
 | T-0032 | P0 | Rollback to an older system, rescue from the USB stick and a disk-only start afterwards are not proven on this laptop (G01, G13, G17, H14). | You, at the laptop |
 | T-0032 | P0 | The ticket says to keep the Kingston installation, but answer 1 uses a Kingston external SSD for backups; nobody recorded whether it is the same disk. | You, at the laptop |
-| T-0032 | P1 | The running system is a live test of uncommitted work: it differs from the booted system and from both saved generations. | You, at the laptop |
+| T-0032 | P1 | [Generation 6](active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) matches the booted and running systems, including the NVIDIA specialisation at `83db1188`. | Done |
 | T-0032 | P1 | The permanent Dux service is active. The trial unit is absent. | Done |
 | T-0032 | P1 | Most shell and taskbar checks for Dux were not run: ten monitor reconnects, notifications with the screen off, closing windows from the dock, crash recovery and long use. | You, at the laptop |
 | T-0032 | P1 | Screen sharing, hiding private windows while sharing, and screenshots with two monitors are not proven on the laptop (G11, G26). | You, at the laptop |
@@ -233,7 +233,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0046 | P2 | No page sorts the Mac settings into managed, owner-configurable, observe-only and unsupported (AC-A), although the inventoried Mac is managed by an employer. | Later |
 | T-0046 | P2 | Five checks moved from closed tickets are open: native build, update lock recovery, old Bash dry runs, push scan stop and the Cmd key. | Another computer |
 | T-0046 | P3 | The Homebrew docker-compose and its comment are probably unnecessary, because Home Manager's docker brings compose. | Another computer |
-| T-0048 | P2 | The NixOS inventory is missing (AC-3, gap U10). The table still names GNOME as its source, but Niri replaces GNOME. | Later |
+| T-0048 | P2 | [Niri inventory](active/T-0048-cross-os-settings/nixos.yaml) and comparison recorded on December 31 (AC-3). U10 still needs a decision on common settings. | Done |
 | T-0048 | P2 | Niri differs from your earlier wish: touchpad natural scrolling is on, while the Mac and the proposal have it off. | You decide |
 | T-0048 | P2 | No real run of the Windows taskbar script is recorded, so it is unknown whether pins work and stay on Windows 11 Home (H08). | Another computer |
 | T-0048 | P3 | No baseline of common values is chosen (AC-4); the only proposal describes GNOME. | You decide |
@@ -267,7 +267,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0066 | P0 | Real project files, KeePassXC data and settings were never restored from an independent Kopia copy (item 7 AC4, item 9 AC1). | You, at the laptop |
 | T-0066 | P1 | Btrfs missed the proposed speed limits in two guest benchmarks, and the owner has not accepted or rejected that (item 8 AC2, AC3, AC5; gap H15). | You decide |
 | T-0066 | P1 | The 14 days of use and the hardware checks (restart, rollback, sleep, wake-up, development work) are not finished on this Btrfs disk (item 9 AC3, AC4). | You, at the laptop |
-| T-0066 | P1 | The setting that writes store files safely to disk (S07) is in the repository but not active on the laptop. | You, at the laptop |
+| T-0066 | P1 | Generation 6 reports both Nix sync settings enabled. S07 still needs the interrupted-build check. | Done |
 | T-0066 | P2 | The snapshot rule, the 80% and 90% space warnings and the monthly check run on the laptop, but the owner never confirmed them. | You decide |
 | T-0066 | P2 | The extra update time caused by fsync-store-paths was never measured. | You, at the laptop |
 | T-0066 | P2 | The first scheduled Btrfs check and the first scheduled snapshot of /home have not run yet on this laptop. | Later |
@@ -317,7 +317,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0080 | P2 | The finished backup is now compared with the plan, but the old prediction rules remain and the time for a large backup is not recorded (S17). | Agent |
 | T-0080 | P3 | Bringing back a file that file sync deleted was never tested (step 8). | You, at the laptop |
 | T-0081 | P0 | An old entry in trusted-users (equal to root) may still exist on the main Linux PC and must be removed there after the first restored backup. | Another computer |
-| T-0081 | P1 | The Niri laptop does not yet run with fsync-store-paths; the setting is in the repository but not applied. | You, at the laptop |
+| T-0081 | P1 | Niri reports `fsync-store-paths = true` even without user settings. | Done |
 | T-0081 | P1 | Pins for GitHub Actions, the Nix installer, the WSL image and the fixed flake inputs have no owner or review date. | You decide |
 | T-0081 | P1 | The system follows nixpkgs-unstable, which does not wait for the NixOS boot and install tests. | You decide |
 | T-0081 | P1 | Nothing reports known vulnerabilities in installed programs (V01). | Later |
@@ -429,7 +429,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0095 | P3 | R14: 38 tests guard the agent rows script, whose header says Claude Code removed its setting. It is unknown whether the installed version shows the rows again. | You, at the laptop |
 | T-0095 | P3 | R15: an update with --allow-dirty that is stopped right after the new flake.lock is written leaves the new file, not the owner's edits. | You decide |
 | T-0095 | P3 | 246 of 319 rows in the list of slow tests have no limit, so those tests can get slower unnoticed. | Later |
-| T-0096 | P1 | Disk protection is not active on the Niri laptop yet: Nix there still reports fsync-store-paths = false although the configuration sets it to true. | You, at the laptop |
+| T-0096 | P1 | The [laptop check](active/T-0096-critical-script-faults/ticket.md#disk-settings) confirmed the system Nix settings on generation 6. | Done |
 | T-0096 | P1 | C6: sys-install does not take the lock of sys-update, so both can switch programs at the same time. | You decide |
 | T-0096 | P2 | C5: after a failed update, sys-update rollback says there is nothing to roll back and does not offer the good update before it. | You decide |
 | T-0096 | P2 | C22: after a one-time rollback on Niri, a corrected version cannot be staged while an untried one waits, and the message names no command to clear it. | You decide |

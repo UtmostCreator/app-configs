@@ -47,7 +47,7 @@ The Niri laptop setup leaves out tools and services that the other computers hav
 | G45 | P0 | AMD CPU and microcode revision reported by the kernel confirmed. The shared image enables both vendors. | The CPU maker is checked on the laptop with `lscpu`, only that option is on, and the kernel log shows the result | None |
 | G46 | P0 | If early start-up fails there is no local root shell; the rescue USB is the only way in | The owner chose the USB on 2026-12-30 (T-0105 answer 4). Physical recovery remains in T-0103 | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | G47 | Done | Use `journalctl` with lnav on demand | Answered 2026-12-31: lnav on demand, not installed: `journalctl -b -o json --no-pager \| nix run nixpkgs#lnav -- -q`. No lazyjournal trial now | [ADR-0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
-| G48 | P0 | `sys-update-log` finds nothing on Niri, because its updater saves no log | A failed Niri update leaves a private log that `sys-update-log` opens | [ADR-0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
+| G48 | Done | On December 31 a disposable staging fixture refused the boot entry change. The updater exited nonzero and wrote one mode 0600 log. | The repository’s `sys-update-log` displayed the failure from that fixture | [ADR-0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
 | U11 | P0 | The `op` command is absent on Niri | The owner says whether the laptop needs it | [ADR-0023](../../../architecture/decisions/0023-password-managers-and-secrets-cli.md) |
 
 ## Compared with the GNOME profile, 2026-12-29
@@ -99,16 +99,16 @@ The file was a list that was only built for tests; its flake output `niri-workfl
 
 **Background jobs moved from GNOME, 2026-12-31.** The owner: "add to niri claude-auto-update, codex-auto-update nix-gc repo-audit memory-pressure-monitor claude-remote-control-watchdog, codex-remote-control openclaw-gateway - dont remove later will be moved. - you can simply move them from gnome to niri and slosly start removing them from gnome". A comparison by `nix eval` had shown 13 user services and 9 timers on `linux-desktop` that `linux-niri` lacked.
 
-| Job | On Niri now (declared, evaluated; not applied or seen running) |
+| Job | Generation 6 on December 31 |
 | --- | --- |
-| `repo-audit` (weekly), `ai-auth-check` (daily), `memory-pressure-monitor` (each minute, warn-only) | Active after the next apply |
-| Weekly store cleanup | `nix.gc` at system level, without an age limit, so no generation is deleted ([ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md)). Before this, Niri had no scheduled cleanup |
-| `claude-auto-update`, `codex-auto-update`, `codex-remote-control` | Installed, but they skip: they act on a self-installed `~/.local/bin/claude` or `codex`, and Niri installs both as Nix packages |
-| `claude-remote-control-watchdog` | Installed; it skips until the remote-control target is set up by hand |
+| `repo-audit` (weekly), `ai-auth-check` (daily), `memory-pressure-monitor` (each minute, warn-only) | All three timers were enabled and active. The memory sampler last exited 0 |
+| Weekly store cleanup | The system timer was active. `nix.gc` at system level, without an age limit, so no generation is deleted ([ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md)). Before this, Niri had no scheduled cleanup |
+| `claude-auto-update`, `codex-auto-update`, `codex-remote-control` | Timers active. They target a self-installed `~/.local/bin/claude` or `codex`, and Niri installs both as Nix packages |
+| `claude-remote-control-watchdog` | Timer active. It skips until the remote-control target is set up by hand |
 | `openclaw-gateway` | Stays on GNOME for now, as the owner said; moved later |
 | `repomix`, `scc` | Added: the commit hook warned that both were missing |
 
-Still on GNOME only: the same modules, until the owner removes them there. Open: whether Claude Code and Codex move from Nix packages to their own installers on Niri, which is what would make the two updaters do anything.
+Keep shared modules available to both hosts until their GNOME callers retire. Timer state alone does not prove a remote connection or an update. Open: whether Claude Code and Codex move from Nix packages to their own installers on Niri, which is what would make the two updaters do anything.
 
 Left: open each once on the laptop, and connect a phone with `scrcpy` once, which also shows whether USB debugging works. Try the configured shortcuts `Super+E` for the home folder and `Super+N` for notifications. Android Studio is now installed only with `personal`. Telegram and Syncthing are still in `home.nix` for both profiles; move them to `personal` when the other session has finished with that file. Open the LocalSend port only after the owner's yes.
 

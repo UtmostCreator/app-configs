@@ -87,7 +87,7 @@ These words cover a pin away from 620.85.02 on `linux-niri`, to 620.73.04 or ano
 
 **Upkeep:** a pinned version gets no updates, and a newer kernel may stop it from building; the build then fails and does not fall back to another driver. The pin does not lift itself. The build warns when nixpkgs has a stable driver other than 620.85.02; then read the reports again and decide.
 
-Until the new system runs, the laptop still uses 620.85.02 in that entry: start the plain entry for work with data that matters. On 2026-12-31 the Btrfs error counters were all 0 and the kernel log had no checksum error; no scrub had run yet.
+On generation 6 with `nvidia-open`, `/sys/module/nvidia/version` reported 620.73.04. This confirms the pin took effect. It does not establish driver stability or data integrity. On 2026-12-31 the Btrfs error counters were all 0 and the kernel log had no checksum error; no scrub had run yet.
 
 ## Proposed decision
 

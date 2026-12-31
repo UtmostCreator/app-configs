@@ -4,15 +4,17 @@ documentation:
   id: TPL-0052
   kind: template
   status: template
-  summary: Ticket template
+  summary: Ticket template with the required review fields
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
 <!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Ticket template
 
 Start `docs/work/active/<work-id>/ticket.md`, named by the
 [active work rules](../../work/active/README.md), from the minimum front matter.
-Add a field from the maximum version only when real evidence fills it; leave it
-out rather than write `unknown`, an empty value or a guess. Keep a field only if
+For the required review fields, use `unknown` until approval is recorded and name whoever wrote the summary. Omit optional fields without evidence. Keep a field only if
 a real query, automated check or project decision is materially better because
 it exists. If the project has its own metadata schema or validator, it wins.
 
@@ -26,6 +28,9 @@ documentation:
   kind: ticket
   status: open
   summary: "One line: the outcome this ticket delivers"
+  review:
+    approval_ref: unknown
+    summary_by: "<who wrote the summary>"
 ---
 ```
 
@@ -39,6 +44,9 @@ documentation:
   kind: ticket
   status: blocked
   summary: "One line: the outcome this ticket delivers"
+  review:
+    approval_ref: unknown
+    summary_by: "<who wrote the summary>"
   type: bug
   priority: P1
   areas: ["<area>"]

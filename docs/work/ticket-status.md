@@ -39,7 +39,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0069: T-0069 Desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | `pending_review` | tools | 6 | Read the results of the seven-day trial on the main Linux PC |
 | [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | `in_progress` | niri | 4 | Owner confirmed cleanup on 2026-12-31. Verify that history receives only clean links. |
 | [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | `open` | tools | 8 | Measure a heavy job on a daily computer; find the unstable Herdr part of the guest test |
-| [T-0078: Review every decision record](active/T-0078-adr-review/ticket.md) | `pending_review` | architecture | 9 | Your answers to batch 1, and the NVIDIA version on this laptop |
+| [T-0078: Review every decision record](active/T-0078-adr-review/ticket.md) | `pending_review` | architecture | 9 | Remaining batch 1 approvals and hardware checks |
 | [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | `open` (was `blocked`) | niri | 3 | Confirm the record file, and the old timer on the GNOME computer |
 | [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | `open` | backup | 11 | A backup on the Kingston SSD, restored without the original disk |
 | [T-0081: Review Nix trust, caches and version pins](active/T-0081-nix-trust-caches-and-pins/ticket.md) | `open` (was `proposed`) | architecture | 10 | Remove an old entry on the main Linux PC; a review date for the pins |
@@ -60,7 +60,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | `open` | tests | 5 | Rollback without jq can replace a valid file with a truncated copy. |
 | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | `blocked` (was `open`) | architecture | 10 | Waits until the finish line in T-0097 is reached |
 | [T-0100: Which tests are useless, and which can the code make unnecessary?](archive/2026/T-0100-test-necessity-review/ticket.md) | `closed` on 2026-12-31 | tests | 5 | Two reviews per suite and the full Linux run passed. |
-| [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | `in_progress` (was `open`) | niri | 8 | Backup proof, a real upgrade and rollback, 14 days; then your yes to remove GNOME |
+| [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | `in_progress` (was `open`) | niri | 8 | Retire GNOME dependencies as Niri takes over. Prove backup, rollback and 14 days of use before final cutover |
 | [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | `open` | niri | 3 | Reject failed disk identification before writing. |
 | [T-0103: Recover the Niri laptop from a system that does not start](active/T-0103-niri-boot-recovery/ticket.md) | `open` | niri | 6 | See the fallback on the laptop, and test the rescue USB |
 | [T-0104: Which large parts can go, and how do we avoid regressions?](active/T-0104-smaller-repository/ticket.md) | `open` | architecture | 8 | The approved removals. You put them last in the order |
@@ -96,17 +96,17 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | T-0066 | Do you accept that Btrfs missed the proposed speed limits in the virtual machine (item 8 AC2, AC3, AC5)? | Yes, for this laptop, because it already runs on Btrfs and the space and file-recovery benefits passed. Open it again if daily work feels slow. |
 | T-0066 | Do you accept the running rules: seven daily and four weekly snapshots of /home, warnings at 80% and 90% used, and a monthly check? | Yes. They are active on the laptop and passed in a guest. |
 | T-0066 | After the 14 days and a proven restore, may Btrfs become the only Niri layout and ext4 be retired? | Yes, once you confirm that the old Kingston installation is no longer needed as an ext4 system. |
-| T-0069 | May the warn-only monitor be switched on for seven days on the Niri laptop, once the GNOME trial has been reviewed? | Yes. It only warns, the guest test passed, and Niri is the system that stays. Today's tab kill is a real case that it should report. |
+| T-0069 | May the warn-only monitor run on Niri? | Answered on December 31. It runs on generation 6. Judge alert quality separately. |
 | T-0075 | Do you still want copied text to be cleaned automatically of ChatGPT anchors and tracking parameters? | **Answered 2026-12-31.** Remove ChatGPT tracking before history saves the link. Check the separate Mermaid cases too. |
 | T-0075 | Is Vicinae the final owner of the clipboard history on Niri? | Yes. It runs, Alt+V opens it and the history in Dux is switched off. A yes closes gap G06. |
 | T-0076 | Do heat or fan noise need a target during heavy work? | No. The findings say the reported reading was below the CPU's published limit. Judge by whether the desktop stays responsive, and use the power-saver profile when noise disturbs you. |
 | T-0076 | Who moves restsift to heavy-run, and should advanced-gym share one lock with it? | One small ticket in each repository. Keep the stricter Gradle guard of advanced-gym, and only add a shared lock. |
-| T-0078 | ADR-0089: this laptop already runs NVIDIA 620.85.02, the version you hold back on the GNOME PC. Go back to an accepted version here, or accept the risk? | **Answered 2026-12-31:** pin 620.73.04. The repository now does; until the update is applied, start the plain entry for work with real data. |
+| T-0078 | ADR-0089 asks whether the driver hold covers Niri. | Answered on December 31. Generation 6 runs the requested 620.73.04 pin. |
 | T-0078 | Do you accept batch 1 (the records that describe what is already installed)? | Yes for all rows except ADR-0081 and ADR-0098, which are not ready. A yes changes records only. |
 | T-0078 | ADR-0082: do you confirm the questions that agents already ask before a new tool or ticket? | Yes; they can change later. |
-| T-0078 | ADR-0069: keep the memory monitor and its alert values after the seven-day trial on the main PC? | Look at its log first. Keep it only if the alerts were useful, and do not add it to Niri before the finish line. |
+| T-0078 | ADR-0069: keep the memory monitor and its alert values after the seven-day trial on the main PC? | Judge the GNOME alerts from the trial results. Generation 6 already runs the Niri sampler. |
 | T-0078 | ADR-0038: drop the route that prepares an SSD attached to the running PC? | Yes. The live USB route works, and the installer refuses extra disks on purpose. |
-| T-0078 | Do you confirm the three label changes (0045 superseded, 0053 trial, 0043 decided-unverified)? | Yes. |
+| T-0078 | Do you confirm 0045 as superseded and 0043 as decided-unverified? | Yes. The separate Herdr trial in 0053 has ended. |
 | T-0079 | Is ~/.config/app-configs/keep-generations the right place and format for versions you verified (kind, number, 'verified' or 'protected', store path, note)? | Yes. Pruning refuses to work without it, and the store path stops a number from meaning another version. |
 | T-0079 | Will the GNOME computer still be used, or may its timer stay masked until GNOME is removed? | If you still use it, run 'sudo sys-setup --apply' there once. If not, keep the mask and drop this check when GNOME goes. |
 | T-0080 | Is the Kingston SSD 'Storage' a different disk from the old Kingston that holds the first Niri installation? | Check model, size and contents before setup. If it is the old Niri disk, say first that this installation may go. |
@@ -276,7 +276,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0066 | P2 | ext4 is still the default profile. It can go only after the owner accepts Btrfs and no Niri computer uses ext4 (item 9 AC5, AC6). | Later |
 | T-0066 | P3 | Nobody recorded that the GNOME, WSL, Windows and macOS setups are unaffected (item 9 AC7). | Another computer |
 | T-0069 | P1 | The seven-day trial is due for review today, but every row of its acceptance table still says 'Pending'. | Another computer |
-| T-0069 | P1 | The monitor is off on the Niri laptop, although Niri replaces GNOME and a terminal tab was killed there for memory pressure today. | You decide |
+| T-0069 | P1 | The owner requested the warn-only monitor. The Niri timer is active and the last sample exited 0. | Done |
 | T-0069 | P2 | Going back to the previous Home Manager generation was never tried on the trial computer. | Another computer |
 | T-0069 | P3 | The sampler does not read CPU pressure. | Later |
 | T-0069 | P3 | A quiet sample stores an empty disk baseline, so the first anomaly has no disk differences. | Later |
@@ -293,14 +293,14 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0076 | P3 | Ctrl+C from a real terminal and a real Gradle build were never tried through heavy-run. | You, at the laptop |
 | T-0076 | P3 | Job history, the full preflight, task limits and the disk and polling trials are proposals that nobody approved. | Later |
 | T-0076 | P3 | On Niri, Nix builds now give way to other work, but the effect was not measured, and builds still have no memory limit. | Later |
-| T-0078 | P0 | The laptop runs NVIDIA 620.85.02. The owner answered on 2026-12-31: the repository pins 620.73.04. The laptop keeps 620.85.02 until the next update is applied. An open report describes damaged files. | You, at the laptop |
-| T-0078 | P0 | Physical proof is missing for backup on another disk, lock and suspend, monitor reconnect, screen sharing and rollback (S02, H14, H16, G rows). | You, at the laptop |
+| T-0078 | P0 | The loaded NVIDIA module reports 620.73.04 on generation 6. Stability is still unverified. | Done |
+| T-0078 | P0 | Physical proof is missing for backup on another disk, monitor reconnect, screen sharing and rollback (S02, H14, H16, G rows). | You, at the laptop |
 | T-0078 | P1 | Batch 1 is unanswered (D01): installed choices still count as unapproved. T-0105 covers only six records, and accepts none of them yet. | You decide |
-| T-0078 | P2 | The result counts, the gap index, batch 2 and batch 3 still show finished or answered work as open. | Agent |
+| T-0078 | P2 | Recounted 100 records and 140 gaps. Updated batches 2 and 3 with the December 31 decisions and checks. | Done |
 | T-0078 | P2 | Smaller batch 2 answers are missing: trial end dates, monthly pin review, nixos-unstable channel, extra caches, Mac folders, output and tool rules, Btrfs limits. | You decide |
 | T-0078 | P2 | The memory monitor trial (ADR-0069) reaches its review date today and no verdict is recorded. | Another computer |
 | T-0078 | P2 | WSL, Windows and Mac proofs in the H, U and D07 rows are open. | Another computer |
-| T-0078 | P3 | Three label changes made by the agent (0043, 0045, 0053) are not confirmed (D04). | You decide |
+| T-0078 | P3 | Check the remaining label changes for 0043 and 0045. The Herdr trial ended (D04). | You decide |
 | T-0078 | P3 | Leftovers from closed tickets have no other home: mise comfort, the never-started release workflow, small rollback notes, desktop search and GNOME parts. | Later |
 | T-0079 | P1 | The system timer on the GNOME computer (linux-desktop) still holds the old 14-day limit and is only masked. | Another computer |
 | T-0079 | P2 | The owner has not confirmed the record file keep-generations and its format, and no version is recorded on this laptop. | You decide |
@@ -359,7 +359,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0086 | P1 | The rule 'one installer per command' in ADR-0078 waits for the owner's word 'accepted'. | You decide |
 | T-0086 | P1 | Three hand-installed packages on the Niri laptop hide the system copies: chezmoi, mise and lefthook. | You, at the laptop |
 | T-0086 | P2 | No check warns when two tools install the same command. | Later |
-| T-0086 | P2 | On the Niri laptop the existing check for hand-installed packages compares with the GNOME desktop, so its result does not fit this laptop. | Agent |
+| T-0086 | P2 | The Niri package audit uses the installed user profile. The collision fixture passed on December 31. | Done |
 | T-0086 | P3 | The hand-installed packages and old copies on the GNOME desktop were last read in November and December. | Another computer |
 | T-0087 | P1 | The laptop still has the old Git settings, so `git pull` and `git up` rebase there until the dotfiles are applied. | You, at the laptop |
 | T-0087 | P2 | `git up` was not run once with the new setting on a real computer. | You, at the laptop |
@@ -371,7 +371,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0088 | P2 | Reconciled on December 31. [Five local cases](active/T-0088-output-standard/books.md#five-local-proposals-december-31) remain. Case 17 is fixed and 8–10 moved with their commands. | Done |
 | T-0088 | P2 | P0 place 7: `mise run sync:apply` ends without a result line. | You decide |
 | T-0088 | P2 | The bare Niri `sys-update` prints two raw store paths and Git status, with no verdict and no hint to `--apply`. | You decide |
-| T-0088 | P2 | The Niri guest tests were not run after the readiness and first-login texts changed, according to the ticket. | Agent |
+| T-0088 | P2 | Niri session and installation guests passed at `83db1188`. Physical update and other platforms remain open. | Done |
 | T-0088 | P2 | Changed outputs were never seen on a Mac: private copy of `sys-update`, `git undohard`, `git cleanf`, uninstall and restore text. | Another computer |
 | T-0088 | P2 | Command arguments and output go into the private run log without a filter for secrets. | Later |
 | T-0088 | P3 | About 50 outputs were never reviewed again and 31 are partly done (groups 1 to 9). They are wording and layout work, so they wait until after the finish line. | Later |
@@ -481,7 +481,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0101 | P1 | The three-command installation route has not run from start to end: write USB, `niri-install`, `niri-setup`. | You, at the laptop |
 | T-0101 | P1 | 14 days of normal use on Niri are not finished (step 7). | Later |
 | T-0101 | P2 | There is no dated list of what worked on GNOME before the change, so new faults cannot be told from old ones (step 3c). | Another computer |
-| T-0101 | P2 | GNOME code and its disk stay until every condition is met and the owner says yes twice (step 8). | Later |
+| T-0101 | P2 | Retire the remaining GNOME target after the recovery and daily-use checks. Disk erasure requires separate approval. | Later |
 | T-0102 | P1 | The build, write, comparison and summary were never run for real, so the acceptance is not met. | You, at the laptop |
 | T-0102 | P1 | The script starts only when nothing in the checkout is uncommitted. | You, at the laptop |
 | T-0102 | P2 | Resolved on December 31. The comparison test rejects a one-byte mismatch, write failure, interruption and failed flush. | Done |
@@ -514,7 +514,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0105 | P2 | TRIM, removing Noctalia, and the three seeded shell files wait for earlier proofs (answers 5, 19 and 32). | Later |
 | T-0105 | P3 | Answer 9: the browser userscripts wait for a new repository, which only the owner can create. | You decide |
 | T-0106 | P1 | Step 1 is built: `sys-readiness` shows the user setup. Its exact text needs your yes. | You decide |
-| T-0106 | P1 | The guest test passed on a checkout with other sessions' changes. It must run again on the exact commit. | Agent |
+| T-0106 | P1 | Niri installation and session guests passed on the exact booted commit `83db1188`. | Done |
 | T-0106 | P1 | The new first login and the new order in `niri-setup` were not seen on the laptop. | You, at the laptop |
 | T-0106 | P2 | First login still writes three shell files. They may go when a fresh offline login works without them (step 4c). | Agent |
 | T-0106 | P2 | After the update, remove the three old tools from the user profile, because they hide the copies of the system. | You, at the laptop |

@@ -333,7 +333,7 @@ Evaluated `nixosConfigurations.linux-niri` at commit `8149600a`: enabled service
 | **G45** CPU microcode, P0 | The AMD laptop reported microcode revision `0x0a70410a` | The shared image enables both vendor options | Review the shared-image requirement in T-0082 |
 | **G46** Early start-up shell, P0 | `boot.initrd.systemd.emergencyAccess` is off and root has no password | Keep the rescue USB | [ADR-0049](../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | **G47** Log viewer, P0 | Only `journalctl` | lnav on demand, no lazyjournal trial | [ADR-0084](../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
-| **G48** Update log, P0 | The Niri updater saves none | A private log file per run | [ADR-0084](../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
+| **G48** Update log, done | A failed staging fixture saved a private log | `sys-update-log` displayed the failure | [ADR-0084](../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
 
 ### Already owned; do not open a new ADR
 

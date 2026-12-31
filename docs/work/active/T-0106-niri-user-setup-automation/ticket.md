@@ -130,11 +130,17 @@ On the laptop, after the update: check with `type -a` that the three names come 
 | b. The report is written once | Built. `tests/bash/niri-first-login.bats` passes, 14 of 14: no second report, a missing checkout restored, a failed report written again. Passed in the guest. Laptop: not run |
 | c. The seeder goes, if a login works without it | Not built |
 
-**Guest test passed on 2026-12-30** (`nix build ./nix#niri-install-test`), on a worktree that also held uncommitted changes of other sessions. Run it again on the commit. On the way there it showed three faults that the network wait had hidden:
+**Guest test passed on 2026-12-30** (`nix build ./nix#niri-install-test`), on a worktree that also held uncommitted changes of other sessions. The [repeat on the booted commit](#repeat-on-the-booted-commit) passed. On the way there it showed three faults that the network wait had hidden:
 
 - Without network a system unit failed. Repaired, see [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md).
 - The test typed the user name before the login screen had taken the first console. It waits now.
 - The rollback check compared the boot entry with its file name. With the boot tries of [T-0103](../T-0103-niri-boot-recovery/ticket.md) the file is `NAME+3.conf` and the entry is `NAME.conf`. The test was wrong; `sys-update rollback` chose the right entry.
+
+### Repeat on the booted commit
+
+On December 31 both `niri-session-vm-test` and `niri-install-test` passed at `83db11880b9429ec2bac95b9cc289f28b28a2dc4`. For each attribute repeat with `heavy-run -- nix build --no-link -L "git+file://$PWD?rev=$(git rev-parse 83db1188)&dir=nix#ATTRIBUTE"`. The revision excluded concurrent edits.
+
+The ext4 guest installed onto a blank virtual disk, booted through UEFI and LUKS, prepared the workspace offline, started Niri and restored the working generation from a text console after the greeter was disabled. This leaves physical Btrfs recovery and the owner's setup open.
 
 ## How quick is a setup, compared with the others
 

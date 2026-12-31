@@ -51,7 +51,7 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0064](0064-niri-resource-mon
 Three gaps on Niri when this was written; the second is closed:
 
 1. **App output is lost.** Niri 26.04 sends the output of every app it starts to `/dev/null`. That covers shortcuts and Vicinae's app launches. Only services reach the journal: Niri itself, Vicinae's server, portals and audio.
-2. **`sys-update-log` found nothing.** Closed on 2026-12-30: the Niri `sys-update` now writes a private log for each run, and the laptop has a first one. Opening it with `sys-update-log` was not checked.
+2. **`sys-update-log` found nothing.** Closed on 2026-12-30: the Niri `sys-update` now writes a private log for each run, and the laptop has a first one. On December 31 `sys-update-log` displayed a simulated staging failure from a mode 0600 log in a disposable folder.
 3. **lnav was not installed** when this was read. It is declared in `nix/modules/home/dev.nix`, which Niri does not import. On Niri it is run on demand (owner, 2026-12-31).
 
 ## Proposed decision

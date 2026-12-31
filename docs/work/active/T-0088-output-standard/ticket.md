@@ -168,7 +168,7 @@ Step counts and download progress for `sys-update` ([ADR-0052](../../../architec
 ## Checks
 
 - `tests/bash/output-standard.bats` tests the shared rules; each command's own suite tests its text.
-- **Not run:** the Niri guest tests, macOS and Windows. On macOS check the private copy of `sys-update`, `git undohard` and `git cleanf` too. No real update was applied with the new question. The Niri readiness and first-login text changed, so run the guest tests before the next release.
+- The [Niri session and installation guests](../T-0106-niri-user-setup-automation/ticket.md#repeat-on-the-booted-commit) passed on December 31 at `83db1188`. First login ran in the guest. The readiness wording has separate shell tests. A physical update with the new question and macOS and Windows checks remain open. On macOS include the private copy of `sys-update`, `git undohard` and `git cleanf`.
 
 ## Next step
 

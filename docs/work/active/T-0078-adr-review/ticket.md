@@ -16,24 +16,20 @@ Status: pending review (the review is finished; the gap index and the owner ques
 
 ## Result
 
-All 86 ADRs were compared with the code on 2026-12-22. Each one now has a state, one next action and one person who can take it. The [ADR index](../../../architecture/decisions/index.md) shows the states and groups the records by question.
-
-"Resolved" here means **classified with a next step**. It does not mean the owner's choices were made for them.
+The December 22 review classified the original 86 records. On December 31 the [ADR index](../../../architecture/decisions/index.md) covered 100 records. [ADR status](../../adr-status.md) gives the next action and who can take it. Classification alone does not settle owner choices.
 
 | State | ADRs |
 | --- | ---: |
-| Built, checks open | 23 |
-| Needs owner | 15 |
-| Partly built | 17 |
-| Built, needs owner | 7 |
-| Needs evidence | 6 |
-| Policy | 8 |
-| Selected, not built | 3 |
+| Built, checks open | 27 |
+| Partly built | 19 |
+| Needs owner | 14 |
+| Needs evidence | 11 |
+| Policy | 9 |
+| Built, needs owner | 8 |
+| Superseded | 5 |
 | In trial | 3 |
-| Superseded | 3 |
-| Implemented | 1 |
-
-Next step belongs to: Owner 47, Agent 19, Hardware 14, None 6.
+| Implemented | 2 |
+| Selected, not built | 2 |
 
 ## Scope
 
@@ -53,8 +49,8 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Now | Part of the finish line, being worked on | 1 |
 | Next | Protects data or access, or needs one short answer | 14 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 17 |
-| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 73 |
-| Done | Closed | 35 |
+| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 70 |
+| Done | Closed | 38 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -65,7 +61,7 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | D01 | Next | Check remaining approvals individually. ADR-0099 and ADR-0100 are decided. ADR-0041 remains in trial. | The owner accepts or rejects each row in batch 1 | None |
 | D02 | Next | Some choices are settled in T-0105. Use the current ADR for each remaining choice. | Each row in batch 2 has an answer in its ADR | None |
 | D03 | Later | Most tools are selected. The op CLI remains open in T-0082. | Each row in batch 3 has an answer | None |
-| D04 | Later | Three label changes were the agent's choice | The owner confirms or reverses them | [ADR-0043](../../../architecture/decisions/0043-windows-winget-app-manifests.md), [ADR-0045](../../../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md), [ADR-0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md) |
+| D04 | Later | Two historical label changes remain. The owner settled Herdr. | The owner confirms or reverses them | [ADR-0043](../../../architecture/decisions/0043-windows-winget-app-manifests.md), [ADR-0045](../../../architecture/decisions/0045-niri-windows-like-desktop-shell-ux.md), [ADR-0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md) |
 
 ### S: data, rollback and system safety
 
@@ -111,7 +107,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G19 | Later | [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) has no mail handler. Test launches from Niri. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G20 | Later | Input methods and accessibility | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G21 | Done | Veila locked before suspend and required a password on wake. See the laptop evidence in T-0032. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G22 | Later | GNOME parts are not retired one by one | [T-0033](../../archive/2026/T-0033-refresh-stale-migration-docs/ticket.md) |
+| G22 | Later | GTK chooser preferences moved to both desktops. Keep the working GNOME profile through recovery and daily-use checks. | [T-0101](../T-0101-replace-gnome-with-niri/ticket.md) |
 | G23 | Later | Launcher and VS Code projects | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
 | G24 | Later | Audio, network, Bluetooth and removable drives | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G25 | Later | Niri owns pin updates. Verify upgrade, restart and rollback with retained generations. | [T-0029](../T-0029-nixos-system-ownership/ticket.md) |
@@ -133,11 +129,11 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G41 | Later | No secret store for system services | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G42 | Later | Secure Boot is off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G43 | Later | No email client decision on any system | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G44 | Later | Old boot files can fill the 1 GiB boot partition (a check now stops the update first) | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
+| G44 | Later | The fallback guest passed with at most 16 MiB free. Generation retention still needs a cleanup policy. | [T-0079](../T-0079-safe-rollback-generations/ticket.md) |
 | G45 | Later | AMD and the microcode revision reported by the kernel were verified. The shared image still enables both vendors. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G46 | Later | The owner chose the installer USB. Prove physical recovery under T-0103. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G47 | Done | Use journalctl and run lnav on demand. No lazyjournal trial. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G48 | Later | Niri updates leave no log to read later | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G48 | Done | A simulated staging failure left a private log and `sys-update-log` returned the failure. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 
 ### D: missing decisions, pages and comparisons
 
@@ -237,10 +233,10 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | B02 | Done | ADR-0033 did not point to ADR-0086 | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | B03 | Done | ADR-0066 uses the standard heading. | [T-0083](../../archive/2026/T-0083-documentation-checks/ticket.md) |
 | B04 | Done | `docs/work/index.md` left out the newest tickets | [T-0083](../../archive/2026/T-0083-documentation-checks/ticket.md) |
-| B05 | Done | `AGENTS.md`: edit still needed | [T-0083](../../archive/2026/T-0083-documentation-checks/ticket.md) |
+| B05 | Done | The agent instructions link to the rules index | [T-0083](../../archive/2026/T-0083-documentation-checks/ticket.md) |
 | B06 | Done | The session re-entry guide is linked again. | [T-0083](../../archive/2026/T-0083-documentation-checks/ticket.md) |
 
-**Niri prerequisite, 2026-12-31.** RestSift (res) is missing on this host. The front matter and structure checks remain blocked until it is available.
+**Checks on December 31.** RestSift is available. With jv 0.7.0 on PATH, `mise run docs:frontmatter` checked 370 documents and 131 related IDs after both shared templates gained review metadata. `mise run arch:check` still exits 3 because `ops/` has 45 production files and the error threshold is 40. Track the directory work in [T-0099](../T-0099-refactor-order/ticket.md).
 
 ## Owner questions
 
@@ -273,7 +269,7 @@ Without a yes, 0038, 0046, 0049, 0064 and 0067 should become `proposed`, because
 
 | Priority | ADR | Question | Recommended |
 | --- | --- | --- | --- |
-| P0 | 0089 | Does the hold on NVIDIA 620.85.02 also cover the laptop (`linux-niri`)? Its next build would take that driver | **Answered 2026-12-31:** yes; the repository pins 620.73.04 |
+| P0 | 0089 | Does the driver hold cover Niri? | Answered. The running driver on generation 6 is 620.73.04. Stability remains unverified. |
 | P0 | 0063 | Never delete system generations by age alone? | **Answered yes on 2026-12-22.** The weekly timers are fixed |
 | P0 | 0033, 0086 | Where do the two Kopia copies live, and when is one real project restored from them? | An encrypted external disk now, a second one in another building next. Restore before personal data moves to the laptop |
 | P0 | 0086 | Keep Kopia's default history? It deletes older backups. May the next part of `sys-backup` be built with throw-away repositories? Can you add the exact words of your approval note of 2026-12-22? | History: only after the first proven restore. Next part: yes |
@@ -284,13 +280,13 @@ Without a yes, 0038, 0046, 0049, 0064 and 0067 should become `proposed`, because
 | P0 | 0082, 0083, 0085 | Use the numbers and rules an agent added: two levels of check and the eight questions; output rules 1 to 11; weekly use, a 14-day trial and a review every three months; a pinned version only where the installer can pin? | Yes to all. They are in use and can change later |
 | P0 | 0021 | Do WSL and `linux-cli` count as work, and should graphics drivers stay out of every profile? | Decide per record; the reasons are in 0021 |
 | P0 | 0081 | Accept the start rules, and open the Codebase Memory page by hand? | Yes. Start OpenClaw by hand too, unless you message it daily |
-| P0 | 0051 | Accept the slower Btrfs results for a blank-SSD trial only? | Yes; ext4 stays the default |
+| P0 | 0051 | Has the Btrfs trial passed on hardware? | The laptop boots Btrfs. Physical acceptance remains open. Keep ext4 available. |
 | P0 | 0072 | Allow TRIM on encrypted disks after a trial, although it shows which blocks are free? | Yes |
-| P0 | 0071 | Microsoft Office for work on Windows and macOS, LibreOffice at home unless the trial favours ONLYOFFICE? | Yes |
-| P0 | 0013 | Stop at the first Niri shell that passes, skip iNiR and COSMIC unless both candidates fail, and accept the listed trial limits? Had you already chosen Noctalia? | Yes |
+| P0 | 0071 | Should work computers use employer-supplied Office? | Yes if the employer provides it. Personal Niri is settled. Install nothing until local editing requires LibreOffice. |
+| P0 | 0013 | Which Niri shell should stay? | Dux is selected. Finish laptop checks in T-0032. |
 | P0 | 0042 | Allow NixOS-WSL at work when IT approves, and fold the rule into ADR-0015? | Yes |
 | P0 | 0009 | Keep fast-forward only for `main`, correct `pull.rebase = true`, and allow a force-push only when you ask for it? | Yes |
-| P0 | 0069 | After the seven-day trial (review about 2026-12-30), keep the monitor and its alert values, and then try it on Niri? | Decide at the review |
+| P0 | 0069 | Keep the monitor and its alert values after review? | The Niri sampler is running. Check alert quality and the GNOME trial results before adopting the values. |
 | P0 | 0074 | Confirm the new name `vscode:extensions:install`, keep the old one until 2027-03-22, and leave `just` out? The naming rules are answered | Yes |
 | P0 | 0052, 0073, 0088 | Add step counts and timings, then measure before any partial update? | Yes |
 | P0 | 0051 | Accept seven daily and four weekly snapshots, warnings at 80% and 90%, and a monthly scrub for the Btrfs trial? | Yes, for the trial |
@@ -312,20 +308,20 @@ These follow the label definitions, but the choice was the agent's. Say so if yo
 | ADR | Change | Reason |
 | --- | --- | --- |
 | 0045 | `proposed` to `superseded` by 0013 | Both chose the Niri shell. The open points moved to 0013 as questions |
-| 0053 | `proposed` to `trial` | You asked for the Herdr trial, and the launcher exists |
+| 0053 | Formerly `trial` | The owner ended the Herdr trial on December 31. It stays on personal profiles. |
 | 0043 | `decided` to `decided-unverified` | No `winget import` run is recorded |
 
 ### Batch 3: what the Niri laptop should get
 
-| ADR | Tool | Recommended |
+| ADR | Tool | December 31 evidence and remaining decisions |
 | --- | --- | --- |
-| 0025 | JetBrainsMono Nerd Font | Yes; the terminal is configured for it |
-| 0037 | Firmware and drive-health services, on the GNOME desktop too | Yes; firmware updates stay manual |
-| 0036 | An image viewer and `mpv` | Yes, after a short test. No archive tool: you answered that on 2026-12-22 |
-| 0026, 0031 | Neovim, lazygit, delta and difftastic | Yes |
-| 0008 | `code --wait` as the Git editor | Yes |
-| 0023 | The `op` CLI | Only once the laptop does development work |
-| 0030 | Docker | Only when a project needs it |
+| 0025 | JetBrainsMono Nerd Font | Fontconfig found the font and glyphs. Check the icons in a terminal. |
+| 0037 | Firmware and drive health | Both services ran on Niri. Check firmware availability. The GNOME profile is retiring. |
+| 0036 | imv and mpv | Both rendered test files. The owner trial remains separate. |
+| 0026, 0031 | Neovim, lazygit, delta and difftastic | Generation 6 resolved all four executables. Confirm the Git tool selection. |
+| 0008 | Git editor | VS Code is installed. Verify a real edit with `code --wait`. |
+| 0023 | `op` CLI | Absent. Decide whether a project needs it. |
+| 0030 | Docker | The laptop ran hello-world on December 30. The general container policy remains open. |
 
 ## Left over from closed tickets
 
@@ -352,7 +348,7 @@ Moved here on 2026-12-26, all **Later**:
 | 0052 also designed partial updates | Split into 0073 |
 | 0069 repeated 0054, 0068 and other records | Cut to the monitor and its alerts |
 | 0020 and 0035 carried a full implementation contract | Moved to the [T-0055 specification](../T-0055-windows-safe-settings/spec.md) |
-| 0053 was `proposed`, but the owner had asked for the trial | Status is `trial` |
+| 0053 was `proposed`, but the owner had asked for the trial | Trial ended. The remaining choices are in ADR-0053. |
 | 0043 was `decided`, with no recorded import run | Status is `decided-unverified` |
 | Many titles named the winner or the mechanism | Titles now start with the subject. File names did not change, so links stay valid |
 

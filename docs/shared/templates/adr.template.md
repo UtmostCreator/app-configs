@@ -4,10 +4,15 @@ documentation:
   id: TPL-0053
   kind: template
   status: template
-  summary: Decision record template
+  summary: General decision record template and link to the app-configs format
+  review:
+    approval_ref: unknown
+    summary_by: agent
 ---
 <!-- glyphbrace: seeded once and yours to edit. Glyphbrace never rewrites or removes it. -->
 # Decision record template
+
+In app-configs, use the [project ADR template](../../architecture/decisions/adr-template.md). The generic examples below apply to projects without their own format.
 
 Write a record only when the choice is hard to undo, would surprise a later
 reader without its reason, and had real alternatives. An idea that was simply

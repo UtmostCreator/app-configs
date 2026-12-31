@@ -31,7 +31,8 @@ The user-facing procedure is the macOS setup doc, docs/platforms/macos/setup.md.
 This ticket changes no code; the fixes below are separate work.
 
 ## Findings
-Verified by reading the files unless marked.
+
+These are the original findings at `ed39171`. For the current shell checks see [Bash 3.2 compatibility](#bash-32-compatibility-on-december-31).
 - BLOCKER: newer nix-darwin refuses `darwin-rebuild switch|check` unless run as
   root ("system activation must now be run as root"; locked nix-darwin source,
   pkgs/nix-tools/darwin-rebuild.sh around lines 149-152; read by the
@@ -177,6 +178,14 @@ Smaller follow-ups, same ticket, any order: correct the gui.nix header; correct 
 docs/guides/shell-setup.md for macOS; make the readiness macOS GUI sample able
 to report a failure (or document that it cannot); decide on the fish login shell.
 
+## Bash 3.2 compatibility on December 31
+
+A temporary GNU Bash 3.2.57 build on Linux reproduced two faults in `1ca452bb`. The updater failed to parse a `case` inside command substitution. Under `set -u`, queuing the first notice failed because the list was empty. The updater now selects the existing chezmoi message directly and guards expansion of the empty list.
+
+In disposable copies, run the [Mac preview](../../../../tests/bash/update-all-plan.bats) and [first notice](../../../../tests/bash/update-ui.bats) cases with that interpreter. Both failed on the old scripts and passed on the fix. On macOS these cases use `/bin/bash`.
+
+All 29 scripts listed in [the portability check](../../../../tests/bash/portable-bash.bats) passed syntax checking with Bash 3.2.57. With the installer and updater entry points running under that shell, six installer cases and seven updater cases passed. A separate Mac-profile report wrote no install record, changed no pins and invoked no activation. The tests simulated Nix, Homebrew, sudo and the system switch. Steps 2, 3 and 8 still need a real Mac.
+
 ## Verification
 Run on a fresh Mac, in this order. Each step lists expected output and
 rollback. This is also the setup doc's procedure.
@@ -235,8 +244,8 @@ Steps 4, 5, 9 and 10 change the live Mac (LIVE).
    with no CLI and no [MISS]. Rollback: none.
 8. sys-update in report mode: `/bin/bash ops/update-all.sh`. Do not type
    `sys-update`; the wrapper always adds --apply. `/bin/bash` because plain
-   `bash` is likely 5.3 after activation (evaluated, unverified). Under bash 3.2
-   it may fail on mapfile; that is a finding until fix 4 lands. Rollback: none.
+   `bash` is likely 5.3 after activation (evaluated, unverified). Expect a complete report with no syntax or empty-array error. See the
+   [Linux checks](#bash-32-compatibility-on-december-31). No rollback is needed.
 9. `sys-update --apply` (LIVE), only after fix 1. Expect "no runtime
    verification gate for macos". Rollback: `sys-update rollback` (do_rollback,
    ops/update-all.sh:473-545) restores files and prints `sudo <previous

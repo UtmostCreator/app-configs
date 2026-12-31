@@ -223,7 +223,9 @@ assert_dry_run_acted_on_nothing() {
   cp "$STUBS/home-manager" "$STUBS/darwin-rebuild"
   touch "$BREW_LOG" "$SUDO_LOG"
   local head; head="$(git -C "$FAKE" rev-parse HEAD)"
-  run env PATH="$STUBS:$PATH" bash "$FAKE/ops/update-all.sh" --apply --dry-run
+  local shell=bash
+  if [[ $OSTYPE == darwin* ]]; then shell=/bin/bash; fi
+  run env PATH="$STUBS:$PATH" "$shell" "$FAKE/ops/update-all.sh" --apply --dry-run
   [ "$status" -eq 0 ]
   [[ "$output" == *"Dry run: nothing was changed."* ]]
   assert_dry_run_acted_on_nothing "$head"

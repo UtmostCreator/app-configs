@@ -317,9 +317,7 @@ Fixes are specified in the ticket. Numbers match its fix tasks.
    The default-browser script still exits 1 if Brave is missing.
 3. **AeroSpace tap now declared.** The Homebrew manifest uses
    `nikitabobko/tap/aerospace`; verify installation on the first real switch.
-4. **Bash 3.2 on a Mac remains unverified.** The old `mapfile` calls are gone
-   from `ops/update-all.sh`. Use the system Bash in step 8 to check the full
-   path on macOS.
+4. **Bash 3.2 on a Mac remains unverified.** The [Linux compatibility checks](../../work/active/T-0046-macos-first-run-readiness/ticket.md#bash-32-compatibility-on-december-31) caught two updater errors. Both are fixed. Use the system Bash in step 8 to verify the report on macOS.
 5. **Default browser step is fatal on failure.** The script exits 1 on a
    `duti` failure or if the HTML or PDF handler does not match; that a declined dialog aborts
    the activation is an inference *(unverified)*.

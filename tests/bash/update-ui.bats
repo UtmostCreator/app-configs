@@ -164,7 +164,9 @@ WAIT_FOR_TEXT='for _ in $(seq 100); do grep -qF -- "$2" "$1" && exit 0; sleep 0.
 }
 
 @test "an error in a step that passed is shown as WARN, not FAIL" {
-  run bash -c '
+  local shell=bash
+  if [[ $OSTYPE == darwin* ]]; then shell=/bin/bash; fi
+  run "$shell" -uc '
     source "$1/ops/lib/update-ui.sh"; ui_init "$2"
     ui_note error "log" "builder failed"
     ui_notes_report

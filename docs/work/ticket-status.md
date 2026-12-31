@@ -424,7 +424,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0094 | P3 | N12 reproduced on one fixture. Readiness sends users with stopped timers to setup, which says “Nothing to add”. Decide what advice to show. | You decide |
 | T-0094 | P3 | N27: one Starship test failed once and passed five times; the cause is not known. | Later |
 | T-0095 | P2 | [Recovery tests](../../tests/bash/niri-recovery-checks.bats) now cover the installer idle check, Kingston scan, filesystem probe and acceptance result. T-0032 covers the erase guard. | Done |
-| T-0095 | P2 | Tests on a real Mac, a real WSL2 and with Bash 3.2 were never run. | Another computer |
+| T-0095 | P2 | [Bash 3.2.57 cases passed on Linux](active/T-0046-macos-first-run-readiness/ticket.md#bash-32-compatibility-on-december-31). Native Mac and WSL2 checks remain open. | Another computer |
 | T-0095 | P3 | R11: the commit hook refuses the usual mark for a breaking change, such as 'feat!:' or 'feat(x)!:'. | You decide |
 | T-0095 | P3 | [R14](active/T-0095-test-review/ticket.md#agent-rows-on-2026-12-31) has 28 renderer tests. Confirm the custom agent rows appear in Claude Code 2.1.358. | You, at the laptop |
 | T-0095 | P3 | R15: an update with --allow-dirty that is stopped right after the new flake.lock is written leaves the new file, not the owner's edits. | You decide |

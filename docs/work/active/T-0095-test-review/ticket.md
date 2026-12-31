@@ -79,7 +79,7 @@ Four more disposable cases used the isolated Bats recovery fixture. Failing eith
 
 ## Not verified
 
-- macOS and WSL2: only with stubs. Bash 3.2 is never run.
+- Native macOS and WSL2. The [Bash 3.2.57 checks](../T-0046-macos-first-run-readiness/ticket.md#bash-32-compatibility-on-december-31) used Linux with simulated Mac tools.
 - The full Niri virtual machine suite and Windows PowerShell tests. The [boot fallback guest](../T-0079-safe-rollback-generations/ticket.md) passed separately.
 - Tests that need zsh, Ghostty or user namespaces are skipped where those are missing. Whether they run on GitHub was not checked.
 

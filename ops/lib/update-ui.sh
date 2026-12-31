@@ -190,7 +190,7 @@ ui_note() {
   local sev="$1" src="$2"; shift 2
   local entry="$sev"$'\t'"$src"$'\t'"$*"
   local existing
-  for existing in "${UI_NOTES[@]}"; do
+  for existing in ${UI_NOTES[@]+"${UI_NOTES[@]}"}; do
     [[ "$existing" == "$entry" ]] && return 0   # never repeat the same note
   done
   UI_NOTES+=("$entry")

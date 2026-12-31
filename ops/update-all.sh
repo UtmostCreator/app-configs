@@ -1837,7 +1837,13 @@ if [[ "$STEP_FAILED" == 0 ]] && have chezmoi; then
   fi
   if [[ "$_named_ok" == 1 ]] && run_step "chezmoi" chezmoi "${CHEZMOI_ARGS[@]}"; then
     [[ "$MODE" != apply ]] || chezmoi_ours_save || ui_warn "chezmoi" "could not save which dotfiles are from this repository; the next run can ask for them again"
-    [[ "$MODE" == "apply" ]] && ui_ok "chezmoi" "$(case "$PENDING" in unknown) echo 'applied; how many files changed is unknown (chezmoi status failed)' ;; 0) echo 'already in sync' ;; *) echo "$PENDING file(s) applied" ;; esac)"
+    if [[ "$MODE" == apply ]]; then
+      case "$PENDING" in
+        unknown) ui_ok "chezmoi" "applied; how many files changed is unknown (chezmoi status failed)" ;;
+        0) ui_ok "chezmoi" "already in sync" ;;
+        *) ui_ok "chezmoi" "$PENDING file(s) applied" ;;
+      esac
+    fi
   else
     step_fail "chezmoi" "not all dotfiles were applied; see what differs: chezmoi $(chezmoi_source_hint)diff"
   fi

@@ -264,13 +264,17 @@ broken() {
 @test "sys-update: mise upgraded a tool -> the version change is in the report" {
   cat > "$STUBS/mise" <<'STUB'
 #!/usr/bin/env bash
+printf '%s %s\n' "$*" "$PWD" >> "$BATS_TEST_TMPDIR/mise-calls"
 case "$1" in
   ls) v=1.0; [[ ! -e "$BATS_TEST_TMPDIR/upgraded" ]] || v=2.0
       printf '{"node":[{"version":"%s","active":true}]}' "$v" ;;
   up | upgrade) : > "$BATS_TEST_TMPDIR/upgraded" ;;
 esac
 STUB
-  run_update
+  cd "$FAKE"
+  run env PATH="$STUBS:$PATH" HOST_PROFILE=linux-cli bash "$FAKE/ops/update-all.sh" --apply --yes --no-cleanup
   [ "$status" -eq 0 ]
+  printf '%s %s\n' 'ls --json' "$HOME" upgrade "$HOME" 'ls --missing' "$HOME" 'ls --json' "$HOME" > "$BATS_TEST_TMPDIR/expected"
+  diff -u "$BATS_TEST_TMPDIR/expected" "$BATS_TEST_TMPDIR/mise-calls"
   [[ "$output" == *"mise tools"*"node"*"1.0"*"2.0"* ]] || { echo "$output"; return 1; }
 }

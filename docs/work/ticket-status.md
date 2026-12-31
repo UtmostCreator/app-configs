@@ -436,7 +436,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0096 | P2 | The old user updater timer must be retired on the computer that still has it. It is not on the Niri laptop. | Another computer |
 | T-0096 | P2 | sys-setup has not asked real Nix on NixOS-WSL, and nothing was seen on macOS or WSL2. | Another computer |
 | T-0096 | P3 | C10: a selection.toml or host file that is a link becomes a normal file when the installer writes it. | You decide |
-| T-0096 | P3 | C20: 'mise upgrade' depends on the folder where sys-update starts. | Agent |
+| T-0096 | P3 | [C20](active/T-0096-critical-script-faults/ticket.md#mise-working-directory-on-2026-12-31) now checks and upgrades mise tools from home even if the update starts in a project. | Done |
 | T-0096 | P3 | C33: readiness and the installer accept only the time zone Europe/London (same fault as T-0098 number 17). | You decide |
 | T-0096 | P3 | C52-C57: other limits of the sys-backup project check are not repaired and not written in its help. | You decide |
 | T-0096 | P3 | C61: a home snapshot cannot put a link back where a folder stands now. It stops with an error and keeps the folder. | Later |

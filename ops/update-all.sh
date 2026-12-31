@@ -1378,7 +1378,7 @@ if [[ "$MODE" == "apply" ]]; then
   fi
   HM_PKGS_BEFORE="$(packages_in_profile "$HM_PROFILE")"
   PROFILE_PKGS_BEFORE="$(packages_in_profile "$HOME/.nix-profile")"
-  if MISE_BEFORE="$(mise_versions)"; then MISE_OK=1; fi
+  if MISE_BEFORE="$(cd -- "$HOME" && mise_versions)"; then MISE_OK=1; fi
   if [[ -z "$HM_PKGS_BEFORE" && -e "$HM_PROFILE" ]]; then ui_warn "package state" "the installed packages could not be listed; the summary cannot name what changed"
   else ui_ok "package state" "$(printf '%s\n' "$HM_PKGS_BEFORE" | grep -cvFx -e "$UVR_EMPTY_SET" -e "") Home Manager packages recorded"; fi
 
@@ -2107,6 +2107,9 @@ fi
 # mise ----------------------------------------------------------------------
 if [[ "$STEP_FAILED" == 0 ]]; then
   if have mise; then
+    # Keep the command shown in previews and logs. Only mise changes directory.
+    # shellcheck disable=SC2329  # invoked through run_step and ui_run
+    mise() (cd -- "$HOME" && command mise "$@")
     if run_step "mise" mise upgrade; then
       ui_scan_warnings
       [[ "$MODE" == "apply" ]] && ui_ok "mise" "tools upgraded"
@@ -2114,6 +2117,7 @@ if [[ "$STEP_FAILED" == 0 ]]; then
       ui_warn "mise" "upgrade returned non-zero (see the run log)"
       ui_note warn mise "mise upgrade did not complete cleanly"
     fi
+    unset -f mise
   else
     ui_skip "mise" "not on PATH"
   fi
@@ -2181,7 +2185,7 @@ if [[ "$MODE" == "apply" && "$DO_VERIFY" == 1 ]]; then
   else ui_warn "core commands" "not on PATH: ${VERIFY_MISSING[*]} (open a new shell?)"; fi
 
   if have mise; then
-    if ! MISE_MISSING="$(mise ls --missing 2>/dev/null)"; then
+    if ! MISE_MISSING="$(cd -- "$HOME" && mise ls --missing 2>/dev/null)"; then
       ui_warn "mise" "not checked: mise ls failed"
       ui_note warn mise "missing tools were not checked: mise ls failed"
     elif MISE_MISSING="$(grep -c . <<< "$MISE_MISSING")"; [[ "$MISE_MISSING" -eq 0 ]]; then ui_ok "mise" "no missing tools"
@@ -2271,7 +2275,7 @@ if [[ "$MODE" == "apply" ]]; then
   render_package_delta "nix profile" "$PROFILE_PKGS_BEFORE" "$(packages_in_profile "$HOME/.nix-profile")"
   printf '\n'
   MISE_AFTER=""
-  if [[ "$MISE_OK" == 1 ]]; then MISE_AFTER="$(mise_versions)" || MISE_OK=0; fi
+  if [[ "$MISE_OK" == 1 ]]; then MISE_AFTER="$(cd -- "$HOME" && mise_versions)" || MISE_OK=0; fi
   report_mise_changes "$MISE_BEFORE" "$MISE_AFTER" "$MISE_OK"
 
   ui_notes_report

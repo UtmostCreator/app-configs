@@ -77,7 +77,7 @@ These can lose a version to go back to, or change the wrong thing.
 | C16 | `sys-setup` | Docker or stability turned off while `configuration.nix` still names one of its options | Keep the import without the switch | Code |
 | C17 | `sys-setup` | On a first run, fish or any `nix.gc` line in `configuration.nix` means no login shell or no weekly clean-up | Keep ADR-0017, or add the missing part | Run, Code |
 | C18 | `sys-setup` | [Fixed in source](#built-on-2026-12-30). Original fault — Started from a root login, without `sudo` and `USER_NAME`, it sets up root as the user | Refuse without `USER_NAME`, as `tailscale-setup.sh` does | Run |
-| C20 | `sys-update` | `mise upgrade` depends on the folder where it is started | Always run it from the home folder | Run |
+| C20 | `sys-update` | [Fixed on 31 December](#mise-working-directory-on-2026-12-31). Starting in a project selected its tools for upgrade | Check and upgrade tools from home | Run |
 | C21 | Niri `sys-update` | After an unfinished update that renamed the boot entry, a retry waits for a restart | Say so in the message | Run |
 | C22 | Niri `sys-update` | After a rollback, a corrected version cannot be staged | Name the command that clears the staged one | Code |
 | C30 | `sys-install`, `sys-update` | Done on 2026-12-25: a `selection.toml` that links to a missing file stops every install, update and switch | Done | Run |
@@ -291,6 +291,12 @@ Open:
 - `tests/bash/memory-pressure-monitor.bats`, "loaded and kernel slice limits", can fail on an overloaded computer: the monitor waits 0.5 s for a service and then says "unknown", as it should. Seen once on 2026-12-26.
 - `github/sync-main.sh` (now in multi-repo-setup) reads a failed `git status` as "no changes". Git itself still refuses a merge that would overwrite one.
 - [ ] seen on macOS and on WSL2
+
+## Mise working directory on 2026-12-31
+
+The [standalone updater](../../../../ops/update-all.sh) now runs both version snapshots, the upgrade and the missing-tool check in the user's home directory. A failed change of directory stops that call. Other steps keep their working directory.
+
+The [version report test](../../../../tests/bash/update-all-apply-steps.bats) started the updater in a disposable project. The old script ran all four calls there. The new one ran them in the fixture home and still reported the version change. The failed-check test, shell lint and five speed comparisons passed. The integrated Niri host refused the standalone path with exit 2 as expected. On Linux, `RUN_BATS_JOBS=8 mise run test:bash` passed 2,614 cases with one macOS probe skipped. Native macOS and WSL still need their own hosts.
 
 ## Private file guard on 2026-12-31
 

@@ -24,6 +24,7 @@ in
       obs-studio # screen recording
       qdirstat # disk usage
       satty # marks up a screenshot that Niri saved (ADR-0057)
+      thunar # folder window; lists external drives and mounts them (ADR-0079)
       xh # HTTP requests by hand; keep curl for scripts
     ])
     ++ lib.optional groups.dualPane pkgs.doublecmd # files, archives, SFTP

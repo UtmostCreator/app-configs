@@ -90,7 +90,9 @@ let
     # GNOME, which has Nautilus and its own extensions in this list.
     // lib.optionalAttrs (installed pkgs.doublecmd && !installed pkgs.gnomeExtensions.vicinae) {
       "inode/directory" = "doublecmd.desktop";
-    };
+    }
+    # Where Thunar is installed, it opens folders instead of Double Commander.
+    // lib.optionalAttrs (installed pkgs.thunar) { "inode/directory" = "thunar.desktop"; };
 
   # Home Manager's xdg.mimeApps module links mimeapps.list directly into the
   # Nix store. GLib follows that link when changing a default application and

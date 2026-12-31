@@ -363,6 +363,8 @@ installed profile and the displays tested.
 
 [Soteria now requires a running graphical session](../../../../nix/hosts/linux-niri/system.nix) and stops with it. All nine Veila guest checks passed, including one start and one stop through logout. In a separate guest, killing Soteria during the session produced an active replacement with a new process ID.
 
+**G02 X11 guest check, December 31.** Niri logged an X11 socket connection and started `xwayland-satellite`. In the same guest, `ghostty --gtk-single-instance=false --title=X11-Window-Probe` with `GDK_BACKEND=x11` opened a window. The satellite and Niri both reported its title, and `pidof Xwayland` succeeded. Logout stopped the user manager and removed the GCR socket.
+
 G02 remains open. Dux and Soteria still reported errors when Wayland closed and the GTK portal failed to start during logout. The graphical guest also reported a failed boot-result service. The encrypted storage guests cover boot counting separately.
 
 **G21 closed for the tested laptop.** The December 30 observations above cover manual suspend, closing the undocked lid and password unlock on wake. The evaluated Btrfs configuration enables Veila and power-profiles-daemon with TLP, auto-cpufreq and TuneD disabled. A rejected password and recovery from a broken locker remain separate checks.
@@ -593,7 +595,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | G01 | P0 | Destination hardware, disk identity and boot recovery | The disk layout is validated on a disposable disk and on the laptop | [ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md) |
-| G02 | P0 | Session services | Check remaining service errors on logout and on-demand X11 apps | None |
+| G02 | P0 | Session services | X11 guest check passed. Resolve the remaining service errors on logout | None |
 | G03 | P0 | Notifications, tray, permission prompts, lock and idle | One provider for each works on the laptop | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
 | G04 | P0 | Dux chosen on 2026-12-30 | Pinned and running apps behave as expected after restart | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
 | G07 | P0 | Power menu, quick settings and on-screen volume or brightness | Each works in the chosen shell | None |

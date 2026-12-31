@@ -31,7 +31,9 @@ workflows. No new permanent clipboard manager or shell choice is requested.
 
 ## Browser trial, 2026-12-31
 
-A standalone prototype ran in Firefox 162.0.1 on a local fixture with synthetic selection events and simulated clipboard writes. The checks covered exact query fields, repeated cleaning, unrelated values, fragments, encoded data, plain text, HTML link targets and image passthrough. The prototype is outside the repository. Real Copy buttons, browser context menus, immediate paste, Vicinae history and Mermaid anchors remain unverified. Keep the ticket open until those paths are checked.
+A standalone prototype ran in Firefox 162.0.1 on a local fixture with synthetic selection events and simulated clipboard writes. The checks covered exact query fields, repeated cleaning, unrelated values, fragments, encoded data, plain text, HTML link targets and image passthrough. The prototype is outside the repository. Version `2026.12.31.2` also removed both standalone Mermaid examples below. The original script failed the first marker check. The updated version passed selection and simulated plain and rich writes, repeated markers, Unicode and CRLF checks. It preserved URL fragments, similar identifiers and the page text. Markers split across HTML nodes remain unverified.
+
+Real Copy buttons, browser context menus, immediate paste and Vicinae history remain unverified. Keep the ticket open until those paths are checked.
 
 ## Scope and evidence
 

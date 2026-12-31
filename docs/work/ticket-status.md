@@ -284,7 +284,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0075 | P2 | A background watcher can overwrite a newer copy, and an instant paste can still get the uncleaned text; the ticket names no tested way around this. | Later |
 | T-0075 | P2 | The final owner of the clipboard history is not closed in the gap list (G06), although Vicinae does the job and Dux history is off. | You decide |
 | T-0075 | P2 | Alt+V, image history and leaving out passwords from the clipboard history were not checked on the laptop. | You, at the laptop |
-| T-0075 | P3 | A browser prototype handles the tracking parameter in fixtures. Real history and Mermaid anchors still need checks. | Later |
+| T-0075 | P3 | Firefox fixtures passed for the tracking field and standalone Mermaid markers. Check real copy paths, split formatting and history. | Later |
 | T-0076 | P2 | A 30-second laptop sample showed more CPU wait and no memory stalls in the desktop, terminals and Codex during tests. The controlled build comparison remains open. | Agent |
 | T-0076 | P2 | No representative build and test run with its time before and after is recorded on a daily computer. | Agent |
 | T-0076 | P2 | Returning to the earlier behaviour was never tried. | You, at the laptop |

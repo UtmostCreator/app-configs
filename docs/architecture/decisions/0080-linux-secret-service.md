@@ -30,7 +30,7 @@ Status: proposed (GNOME Keyring runs today as the baseline; no permanent provide
 
 **Why:** applications such as browsers and VS Code store their own passwords through this service. GNOME Keyring passed a login test in a VM guest, and a second provider would conflict with it.
 
-**Still open:** the permanent provider, and a check on the real laptop.
+**Still open.** One [fresh guest login with the laptop apps](../../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen) lost the keyring daemon before a dummy item could be stored. Investigate that failure, check login and retrieval on the laptop and confirm the permanent provider.
 
 ADR-0023 decides which password manager the owner uses. This record decides which background service stores secrets for applications. [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) decides which GNOME-named parts stay.
 

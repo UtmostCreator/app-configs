@@ -208,7 +208,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0032 | P1 | Screen sharing, hiding private windows while sharing, and screenshots with two monitors are not proven on the laptop (G11, G26). | You, at the laptop |
 | T-0032 | P2 | The laptop check fails because of a terminal tab that ran out of memory. Repaired here; it needs the next update. | You, at the laptop |
 | T-0032 | P2 | Sound, microphone, Bluetooth, USB stick, file dialogs, the admin password window and an offline start were not each tried on the laptop (G12, G24). | You, at the laptop |
-| T-0032 | P2 | Storing a secret and reading it back after a restart was not tried (G18, H16). | You, at the laptop |
+| T-0032 | P2 | Two guest reboots passed. A [separate guest login](active/T-0032-niri-trial-session/ticket.md#veila-lock-screen) lost the keyring daemon. Investigate and verify retrieval on the laptop (G18, H16). | You, at the laptop |
 | T-0032 | P2 | The NVIDIA driver logs repeated platform power messages and one out-of-memory line; their effect is unknown. | You, at the laptop |
 | T-0032 | P2 | The desktop register names Veila as the lock screen and keeps swaylock for rollback. | Done |
 | T-0032 | P3 | Generation 6 has no mail handler. Test opening links, PDFs, folders and images from Niri (G19). | You, at the laptop |

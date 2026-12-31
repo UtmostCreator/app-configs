@@ -82,7 +82,7 @@ Each percentage covers the listed checkpoints for the named scope. Complexity re
 | [T-0030](../../archive/2026/T-0030-validator-nixos-programs-and-niri/ticket.md) Configuration ownership (closed 2026-12-03) | P0 build | Medium | 100% (3/3) | Positive and negative fixture suites passed · Six evaluated user profiles passed · Disposable chezmoi render checked the KDL exclusion | Repeat these checks if the deployment revision changes the relevant modules. |
 | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) Window actions | P0 daily-use cutover | High | 75% (3/4) | Backend contract recorded · GNOME backend landed · Helpers and keys wired to the Niri backend on the Niri host, pressed in the graphical guest, the Alt+Shift+F resize included; no focus tracker needed on Niri | Verify focus and keyboard parity on hardware |
 | [T-0033](../../archive/2026/T-0033-refresh-stale-migration-docs/ticket.md) Migration documentation | P2 maintenance | Medium | 100% (8/8) | The eight documentation checks, including the non-authoritative marking audit | Verify the Vicinae extension comment against the pinned build · Add fetched sources to the stale-table rows |
-| [T-0064](../T-0064-niri-workload-isolation/ticket.md) Workload isolation | P1; P0 before prolonged AI or developer workloads | Medium | 71% (5/7) | Integrated limits declared · Guest placement and kernel ceilings measured · Bounded guest leaf OOM contained · Regression suites extended · Stability guide corrected | Claude or Codex task processes on Niri with an account · Owner decision on a limit for VS Code · Confirm a sustained session on the laptop after recovery and owner approval |
+| [T-0064](../T-0064-niri-workload-isolation/ticket.md) Workload isolation | P1; P0 before prolonged AI or developer workloads | Medium | 86% (6/7) | Integrated limits, guest OOM containment, application and task placement, regression suites and stability guide | Confirm a sustained laptop session after recovery and owner approval. The VS Code limit is a separate decision |
 | [T-0042](../../archive/2026/T-0042-install-selection/ticket.md) Installer selection | P0 Niri selector | Medium | 100% (3/3) | Explicit locked build tested · Conflicting selection rejected · Installed-host legacy bootstrap guard tested | The original selection ticket retains its separate real-Mac checks and extension decisions. |
 | [T-0066](../T-0066-btrfs-niri-storage/ticket.md) Btrfs storage (opened 2026-12-05, counted separately) | P0 before the kit freeze and any new installation | High | 67% (6/9 verified) | Btrfs installation, first login, update, recovery, snapshots, monitoring and failure containment passed in disposable guests. The ext4 regression and paired benchmark drivers passed | Workload and latency limits missed · Real-data restore · Physical deployment gates |
 
@@ -327,6 +327,21 @@ Depends on the pre-migration backup gate in the acceptance list above. Source: `
 ### Veila lock screen
 
 **Guest checks on 31 December (C04).** All ten Veila checks passed. The guest stored a dummy item, retrieved it while the display was locked, logged out and waited for the user manager and GCR socket to disappear. A fresh password login unlocked the collection and retrieved the same item. The test used no SSH identity. The separate transfer check is below.
+
+**First-login failure in a guest with laptop apps, December 31 (H16).**
+One fresh boot of the [temporary graphical guest](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#folder-shortcuts-in-a-disposable-guest)
+failed in the original `check_login_access()` before the file trial, before
+storing a dummy item and before stopping Dux. The login alias resolved.
+Reading the collection's `Locked` property then lost the D-Bus connection.
+GNOME Keyring logged a missing client and session, followed by a GLib
+assertion and SIGABRT. Other boots of this guest passed that check.
+
+The cause is unknown. The probe used `runuser`, so the previous change away
+from the systemd bridge does not rule out this failure. No Git transfer was
+attempted on that boot. Keep H16 open. On the next candidate, repeat cold
+password login with the application module present, check for daemon exits
+and verify dummy item retrieval across logout and reboot. A later successful
+login alone cannot establish reliability.
 
 The Niri host enables Veila 0.6.0 with `myConfig.veilaTrial.enable`.
 NixOS owns the PAM service, theme and wallpaper under `/etc/veila`. Swayidle

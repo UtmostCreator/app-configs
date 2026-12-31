@@ -147,13 +147,13 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | D10 | Done | No disk usage tool is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D11 | Later | Satty is selected. Verify annotation on the laptop. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D12 | Later | Brave handles viewing. Test filling, annotation and reopening before adding tools. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
-| D13 | Later | The Nix package finder has no measurements | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D13 | Later | [Three guest checks](../../../platforms/nixos/nix-package-discovery.md#disposable-niri-vm-result) passed. Stale entries, launch failures and resource use remain unmeasured. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D14 | Later | No Linux tool for cloud file transfer is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D15 | Next | The health indicator in the desktop bar waits for the monitor trial | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |
 | D16 | Later | The password manager for work PCs waits on employer policy | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D17 | Done | The owner kept Herdr alongside tmux and ended the trial. The launcher name remains in T-0085. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D18 | Later | The system follows a channel that skips the NixOS boot tests | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
-| D19 | Later | Tools are added but never reviewed or removed | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| D19 | Later | The [first review](../../../architecture/decisions/0085-tool-selection-and-retirement.md#first-review) finished on 22 December. The review thresholds still need the owner’s decision. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D20 | Later | Unused packages, second command names, old files and finished tickets are kept | [T-0089](../T-0089-discard-review/ticket.md) |
 
 ### U: decided but not finished

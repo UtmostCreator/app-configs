@@ -17,26 +17,28 @@ documentation:
   id: ADR-0057
   kind: adr
   status: proposed
-  summary: "Keep Flameshot; test Satty and Swappy"
+  summary: "Annotate Niri screenshots with Satty. Pinning and repeating a region remain open."
   review:
-    approval_ref: unknown
+    approval_ref: "../../work/active/T-0107-choose-one-tool-per-job/ticket.md#2-the-ten-close-calls-answered"
     summary_by: agent
 ---
 
 # ADR-0057: Linux screenshots and image editing
 Status: proposed · Date: 2026-12-08
 
-**Proposal:** keep Niri's own capture keys, trial Satty and Swappy for annotation against Flameshot.
+**Proposal.** Keep Niri’s capture keys. Compare other editors only if Satty cannot do a required job.
 
-**Owner decision for Niri, 2026-12-30.** Use Satty for annotation. Defer a separate image editor until Satty falls short. Try Pinta then ([T-0107, row 8](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#2-the-ten-close-calls-answered)).
+**Owner decision for Niri, 2026-12-30.** Use Satty for annotation ([T-0107, row 1](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#2-the-ten-close-calls-answered)). Defer a separate image editor until Satty falls short. Try Pinta then ([T-0107, row 8](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#2-the-ten-close-calls-answered)).
 
-**Why:** native capture needs no extra daemon, but nothing yet replaces Flameshot's pin and last-region workflow on Niri.
+**Why.** Native capture needs no extra daemon, but nothing yet replaces Flameshot's pin and last-region workflow on Niri.
 
-**Still open:** no trial has run. Satty is declared on `linux-niri`; Swappy and Pinta are not in the repo.
+**Still open.** Verify the laptop workflow and privacy of edited exports.
+
+**Guest checks on 2026-12-31.** [Native window and screen captures](../../work/active/T-0032-niri-trial-session/ticket.md#native-screenshot-privacy-on-two-displays-on-december-31) hid KeePassXC. [Satty saved an annotated screenshot](../../work/active/T-0085-everyday-tool-choices/ticket.md#satty-on-december-31).
 
 ## Context and evidence
 
-Niri KDL already declares capture and a durable screenshot folder. Flameshot is installed on `linux-desktop`. It was never installed on `linux-niri`, which declares Satty since 2026-12-30 for a first trial; pin and last region have no answer there yet; Satty is annotation, not capture. Preserve independent portal and lock ownership.
+Niri takes screenshots and saves them in `~/Pictures/Screenshots`. Satty handles markup. Flameshot runs on `linux-desktop` only. Preserve independent portal and lock ownership.
 
 Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profile](../../../nix/modules/home/cli.nix), [staged apps](../../../nix/hosts/linux-niri/workflow-apps.nix), [tool ownership](../tool-ownership.md), [ADR-0036](0036-screenshots-media-images-and-pdf.md). These are configuration sources, not live host evidence. Upstream links are starting evidence; exact release and runtime verification remain open.
 
@@ -72,7 +74,7 @@ Earlier paper estimates gave Satty 92/100 and Pinta 86/100. They are not measure
 
 ## Proposed decision
 
-Defer Pinta until needed. Compare Satty and Swappy with Flameshot. Keep Print/Ctrl+Print/Alt+Print, screenshot folder and screen sharing; check F4 conflicts.
+Keep Print, Ctrl+Print, Alt+Print, the screenshot folder and screen sharing. Check F4 conflicts. Compare Swappy and Flameshot only if Satty falls short.
 
 Existing accepted owner decisions remain in force; this is a proposed refinement.
 
@@ -80,13 +82,11 @@ Existing accepted owner decisions remain in force; this is a proposed refinement
 
 - [ ] P0: Dummy local images, no uploads or portal/lock changes. Verify opaque redaction in exported images and metadata.
 - [ ] P1: Test region/window/monitor, mixed scale, two displays, layouts, resume, clipboard, crop, text, arrows, pin and last region; document gaps. Measure startup/RSS/closure and app scope.
-- [ ] P2: Retire Flameshot only on relevant Niri profile after parity and approval.
+- [ ] P2. Keep Flameshot on the GNOME computer until parity and retirement are approved. Niri has no Flameshot installation to remove.
 
 ## Consequences and rollback
 
-Restore shortcuts through current owner; retain native capture and Flameshot. Do not restart shared portal/session services.
-
-Installation, defaults, permissions and removals remain deferred.
+If annotation fails, use the native capture keys and keep the original PNG. Leave Flameshot on GNOME. Do not restart shared portal or session services. This comparison authorises no additional installations, permission changes or removals.
 
 ## Completion
 
@@ -97,4 +97,4 @@ Unfinished comparison draft of 2026-12-08, not an approval to install or remove 
 | Question | Recommended | Why |
 |---|---|---|
 | How can a screenshot be pinned on Niri? | Try Flameshot's own pin first. If it does not stay in view: open the image in a small viewer as a floating window, and add [`nsticky`](https://github.com/lonerOrz/nsticky) if it must follow to every workspace | Read on 2026-12-30: none of the 53 setups has a pin tool. `latchshot`, `wayfreeze`, `wayshot`, `gradia` and Satty name no pin in their descriptions. Niri keeps floating windows above tiled ones. `nsticky` keeps a window on all workspaces, and gvolpe runs it on Niri; it is not in the pinned nixpkgs, so it would add a source of its own. Nothing was tried here. |
-| After the trial, which annotation tool replaces or joins Flameshot on `linux-niri`? | Decide after the trial; keep Flameshot until pin and last region have an answer | Nothing has been tested yet. |
+| Do you use the same capture area repeatedly? | Check during daily use before adding a tool. | The annotation trial did not cover repeated capture. |

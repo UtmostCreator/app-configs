@@ -32,7 +32,7 @@ Status: partly-decided (Beekeeper, DBeaver on macOS and HeidiSQL are decided-unv
 
 **Still open:** whether Sequel Ace stays on macOS, and the `mysql` command line row.
 
-**Built so far:** HeidiSQL is in both Windows manifests, and Sequel Ace is a macOS cask. Beekeeper is declared on the Niri laptop since 2026-12-30, and on no other system. DBeaver is not declared anywhere.
+**Built so far:** HeidiSQL is in both Windows manifests, and Sequel Ace is a macOS cask. Beekeeper is declared on the Niri laptop since 2026-12-30, and on no other system. DBeaver is not declared anywhere. On 2026-12-31, [Beekeeper queried a disposable SQLite database](../../work/active/T-0085-everyday-tool-choices/ticket.md#beekeeper-studio-on-december-31) in an offline Niri guest.
 
 **Niri laptop, 2026-12-30:** the owner answered "Beekeeper Studio, unless DBeaver demonstrates a required advantage" ([T-0107](../../work/active/T-0107-choose-one-tool-per-job/ticket.md), row 3). An earlier list of the same day had named DBeaver. This keeps the decision of 2026-11-16. On macOS, DBeaver then waits for such an advantage too.
 

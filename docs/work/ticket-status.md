@@ -348,13 +348,13 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0084 | P2 | No test compares declared services, timers and login items with one approved list. | Later |
 | T-0084 | P2 | The Claude remote-control and background-session services were made by hand on the GNOME desktop; the repository holds only drop-ins and a watchdog. | Later |
 | T-0084 | P3 | The login items on the Mac were never looked at. | Another computer |
-| T-0085 | P1 | Satty is installed. Mark up and save one real screenshot (D11). | You, at the laptop |
-| T-0085 | P1 | Beekeeper Studio is declared on the laptop but was never opened there (U04). | You, at the laptop |
+| T-0085 | P1 | [Satty saved an annotated PNG](active/T-0085-everyday-tool-choices/ticket.md#satty-on-december-31) in a guest. F13 and Save As passed there. Repeat on the laptop (D11). | You, at the laptop |
+| T-0085 | P1 | [Beekeeper queried SQLite](active/T-0085-everyday-tool-choices/ticket.md#beekeeper-studio-on-december-31) in a guest. Confirm laptop use (U04). | You, at the laptop |
 | T-0085 | P2 | The Mac and Windows entries for Beekeeper, and IINA on the Mac, are decided but not declared (U04, U05). | Another computer |
 | T-0085 | P2 | The numbers in the tool rules were added by an agent and are not confirmed; the first review itself is done (D19). | You decide |
 | T-0085 | P2 | The employer's rule for a password manager on work PCs was not checked (D16). | Another computer |
 | T-0085 | P3 | The owner ended the Herdr trial. Commit `720e4166` restricts the launcher to personal profiles (D17). | Done |
-| T-0085 | P3 | The Nix package finder has no measurements, and nobody has asked for it since (D13). | You decide |
+| T-0085 | P3 | D13 passed three guest checks. Decide whether stale entries, failed launches and resource use still warrant a trial. | You decide |
 | T-0085 | P3 | No cloud provider is named (D14). | You decide |
 | T-0086 | P1 | The rule 'one installer per command' in ADR-0078 waits for the owner's word 'accepted'. | You decide |
 | T-0086 | P1 | The user profile has separate copies of chezmoi, mise and lefthook. The agent shell finds the system copies. Check the desktop terminal. | You, at the laptop |

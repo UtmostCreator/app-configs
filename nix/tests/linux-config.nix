@@ -89,6 +89,19 @@ let
   enabled = (withPolicy { enable = true; }).services;
 in
 {
+  # These control compatibility with existing data across updates (T-0097).
+  state-versions =
+    let
+      btrfs = self.nixosConfigurations.linux-niri-btrfs.config;
+    in
+    assert niri.config.system.stateVersion == "26.11";
+    assert niri.config.home-manager.users.${username}.home.stateVersion == "26.11";
+    assert btrfs.system.stateVersion == "26.11";
+    assert btrfs.home-manager.users.${username}.home.stateVersion == "26.11";
+    assert self.nixosConfigurations.wsl-nixos.config.system.stateVersion == "26.05";
+    assert self.homeConfigurations.wsl-nixos.config.home.stateVersion == "24.11";
+    pkgs.writeText "state-versions" "";
+
   repo-audit = pkgs.runCommand "repo-audit-check" { } (
     lib.concatMapStringsSep "\n" audit [
       "linux-desktop"

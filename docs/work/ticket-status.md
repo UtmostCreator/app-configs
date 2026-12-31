@@ -450,7 +450,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0097 | P1 | Publication is on hold until the backup repairs, independent recovery and this finish line are done; then the whole unpublished range needs a review and secret scan. | Later |
 | T-0097 | P1 | Nobody measured how much slower a normal update becomes with the safe disk writes. | You, at the laptop |
 | T-0097 | P2 | No test covers uninstalling, restoring the copies of your files, or a second install in the same machine. | Later |
-| T-0097 | P2 | No test notices a changed state version on Niri or WSL. Only the GNOME pilot system has one, and that goes with GNOME. | Later |
+| T-0097 | P2 | The [Linux flake check](../../nix/tests/linux-config.nix) detects a changed system or Home Manager compatibility version on either Niri layout and WSL. | Done |
 | T-0097 | P2 | The main Linux PC needs its host profile recorded, a watched update with rollback, and a check of the applied-selection record. | Another computer |
 | T-0097 | P2 | macOS and WSL2 were never checked on real computers. | Another computer |
 | T-0097 | P3 | `sys-readiness` does not list four separate facts: running, started, configured and last verified version. | Later |

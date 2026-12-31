@@ -215,7 +215,13 @@ Also open:
 - Uninstall, and restoring the copies of your files.
 - A second install in the same machine: it must change nothing that it does not name.
 - `sys-readiness` does not say which version is running, which one was started, which one is configured and which one was last verified. These are four facts, and each can be "not known".
-- No test notices a changed `system.stateVersion` or `home.stateVersion`. A changed value can damage the data of a service.
+
+**Compatibility versions, 2026-12-31.** The [Linux flake check](../../../../nix/tests/linux-config.nix)
+now checks the evaluated system and Home Manager versions for both Niri
+layouts (26.11 for each) and WSL (26.05 and 24.11 respectively). These
+versions protect existing data across updates. Review any migration before
+changing them. In an isolated fixture the original values passed and changing
+each of the six values separately to 25.05 failed the corresponding assertion.
 
 ## Checks from closed tickets
 

@@ -23,7 +23,7 @@ execution, verification.
 | Step | Work | Done when |
 | --- | --- | --- |
 | 1. Decide | Owner reviewed ADR-0068 | Done 2026-12-19 |
-| 2. Research the gaps | Second search done 2026-12-19, see [findings](findings.md#challenge-to-the-first-plan). Cancel signals and starting inside a service are probed. Still to probe: Ctrl+C from a terminal and Gradle daemon lifetime | Findings updated; ADR changed if a result contradicts it |
+| 2. Research the gaps | Second search done 2026-12-19, see [findings](findings.md#challenge-to-the-first-plan). Cancel signals and starting inside a service are probed. [Ctrl+C passed in a pseudoterminal](ticket.md#start-limit-repair-2026-12-30). Check Gradle daemon lifetime | Findings updated; ADR changed if a result contradicts it |
 | 3. Baseline | Record build time, CPU temperature, slice `cpu.stat`, and session memory stall for one normal build and one test run | Numbers stored under `evidence/` |
 | 3a. Compare | Same build: current, idle weight, idle weight plus quota. Then with a higher `session.slice` weight, and with the slice outside `app.slice`. Repeat with the lower power profile. Record build time, temperature and session CPU wait | One variant chosen from measurements |
 | 4. Tests first | Write failing Bats tests for the slice declaration and for `heavy-run`: exit code, queue timeout, nesting, cancel, environment names, missing user manager | Tests fail for the expected reason |

@@ -58,8 +58,8 @@ Related work keeps its owner:
 - [x] A second job queues, then runs. A job past its queue deadline exits with a
       documented code.
 - [x] Exit code, working directory, output and cancellation behave the same as
-      running the command directly. Nested calls do not deadlock. Ctrl+C from a
-      real terminal and a Gradle build are still to be tried.
+      running the command directly. Nested calls do not deadlock. Ctrl+C passed in a
+      pseudoterminal. A Gradle build is still to be tried.
 - [x] No child process survives its job.
 - [x] In a disposable guest, a job that exceeds its memory ceiling dies alone.
       A sentinel in `app-terminals.slice` survives.
@@ -120,7 +120,11 @@ removed the per-session soft limit. Direct commands can still bypass the queue.
 
 Seen on 2026-12-25. Two test runs called `heavy-run` within seconds. systemd refused one job with `start-limit-hit` ("Start request repeated too quickly"), so its command never ran. The log of that run only said that it waited in the queue.
 
-The [launcher](../../../../nix/modules/home/scripts/heavy-run.sh) sets `StartLimitIntervalSec=0` on each transient job. All 22 cases in `heavy-run.bats` passed on Linux on 2026-12-31, including the service arguments and queue timeout. These tests use stand-ins. On the daily computer, verify that simultaneous jobs each run or report a refusal. A queue message alone does not establish that the command ran.
+The [launcher](../../../../nix/modules/home/scripts/heavy-run.sh) sets `StartLimitIntervalSec=0` on each transient job. All 22 cases in `heavy-run.bats` passed on Linux on 2026-12-31, including the service arguments and queue timeout. These tests use stand-ins. The installed Niri launcher had the repair on December 31. During the [ext4 rehearsal](../T-0103-niri-boot-recovery/ticket.md#btrfs-recovery-on-2026-12-31), `systemctl --user show` reported `Slice=app-heavy.slice`, `StartLimitIntervalUSec=0` and an effective limit of 14,754,447,360 bytes on the running job. This limit covers the client. The Nix daemon runs separately in `system.slice`.
+
+In a pseudoterminal, Ctrl+C cancelled a queued probe with exit 130 before its command started. Its pending unit disappeared and both other waiting jobs kept their places. In a second pseudoterminal, Ctrl+C stopped an active probe with exit 130. Its child process had been in the same service and disappeared after cancellation.
+
+Two probes submitted about 52 ms apart both ran to completion in separate services in `app-heavy.slice`. The second started 42 ms after the first finished. Both exited 0.
 
 It does not block the backup work ([T-0090](../T-0090-sys-backup/ticket.md)).
 

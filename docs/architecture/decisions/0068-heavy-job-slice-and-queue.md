@@ -30,7 +30,7 @@ Status: decided-unverified · Date: 2026-12-19 (owner accepted the revised propo
 
 **Why:** Builds and tests shared a budget with terminals and AI sessions, so one overload could slow them all.
 
-**Still open:** The slice is active on the GNOME desktop and passed the guest test. It and `heavy-run` are also installed on the Niri laptop (seen on 2026-12-30); no job was seen running there. The full check of this repo is the first caller since 2026-12-23. The baseline, the seven-day trial and other callers are pending in [T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md). The owner has not confirmed the two later additions, see [Open decisions](#open-decisions).
+**Still open:** The slice is active on both Linux desktops. On December 31 the [Niri laptop](../../work/active/T-0076-heavy-job-isolation/ticket.md#start-limit-repair-2026-12-30) ran the ext4 rehearsal in the slice with the start limit disabled. The full check of this repo is the first caller since 2026-12-23. The baseline, the seven-day trial and other callers are pending in [T-0076](../../work/active/T-0076-heavy-job-isolation/ticket.md). The owner has not confirmed the two later additions, see [Open decisions](#open-decisions).
 
 **Approved:** T-0076 records the acceptance of 2026-12-19: transient services, one job at a time, no CPU quota by default and systemd-oomd off for this slice. It has no quoted words.
 

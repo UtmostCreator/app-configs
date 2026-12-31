@@ -290,7 +290,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0076 | P2 | Returning to the earlier behaviour was never tried. | You, at the laptop |
 | T-0076 | P2 | heavy-run and the Gradle guard of advanced-gym do not know about each other and can both count the same free memory. | Later |
 | T-0076 | P2 | The full isolation guest test is unstable: the Herdr part fails in most runs, also without the new changes. Cause not known. | Agent |
-| T-0076 | P3 | Ctrl+C from a real terminal and a real Gradle build were never tried through heavy-run. | You, at the laptop |
+| T-0076 | P3 | [Ctrl+C](active/T-0076-heavy-job-isolation/ticket.md#start-limit-repair-2026-12-30) stopped queued and running probes in a pseudoterminal. Try a real Gradle build. | You, at the laptop |
 | T-0076 | P3 | Job history, the full preflight, task limits and the disk and polling trials are proposals that nobody approved. | Later |
 | T-0076 | P3 | On Niri, Nix builds now give way to other work, but the effect was not measured, and builds still have no memory limit. | Later |
 | T-0078 | P0 | The loaded NVIDIA module reports 620.73.04 on generation 6. Stability is still unverified. | Done |

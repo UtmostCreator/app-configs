@@ -638,6 +638,17 @@ and the [physical acceptance checklist](#deferred-physical-acceptance) for the
 hardware, a real screen share with dummy sensitive content, and daily workflows.
 A new Btrfs installation requires a separately approved blank target.
 
+## Native screenshot privacy on two displays on December 31
+
+In an offline guest, use [two virtual displays](../T-0031-compositor-neutral-window-actions/ticket.md#resize-on-two-displays-on-december-31) at 100% and 275%. Open Ghostty in fullscreen, confirm focus and output, capture both the window and the screen, then move it to the other output and repeat. Do the same with a fresh KeePassXC window and no database. Use Niri’s `screenshot-window` and `screenshot-screen` actions with the pointer and notifications off.
+
+| Screen size | Ghostty window and screen | KeePassXC window and screen |
+| --- | --- | --- |
+| 1280 × 800 | 190 colours in each | Both solid opaque black |
+| 5120 × 2160 | 220 and 218 colours respectively | Both solid opaque black |
+
+All four protected PNGs contained only header, image data and end chunks. The [Niri rule](../../../../nix/hosts/linux-niri/config.kdl) worked for these two capture actions. The guest lacks the installed disk layout and failed the unrelated first-login storage check. G11 and G26 remain open for the laptop, region selection, live sharing through OBS and a browser, and notification privacy on a remote screen.
+
 ## Gaps from the ADR review (2026-12-22)
 
 The ADR review found these gaps. The owner set all of them to P0. Listing one here does not approve the fix; the [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows the suggested order.

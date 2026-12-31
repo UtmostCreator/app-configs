@@ -205,7 +205,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0032 | P1 | [Generation 6](active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) matches the booted and running systems, including the NVIDIA specialisation at `83db1188`. | Done |
 | T-0032 | P1 | The permanent Dux service is active. The trial unit is absent. | Done |
 | T-0032 | P1 | Most shell and taskbar checks for Dux were not run: ten monitor reconnects, notifications with the screen off, closing windows from the dock, crash recovery and long use. | You, at the laptop |
-| T-0032 | P1 | Screen sharing, hiding private windows while sharing, and screenshots with two monitors are not proven on the laptop (G11, G26). | You, at the laptop |
+| T-0032 | P1 | Native screenshots hid KeePassXC on [two virtual displays](active/T-0032-niri-trial-session/ticket.md#native-screenshot-privacy-on-two-displays-on-december-31). Check screenshots and remote sharing on the laptop (G11, G26). | You, at the laptop |
 | T-0032 | P2 | The laptop check fails because of a terminal tab that ran out of memory. Repaired here; it needs the next update. | You, at the laptop |
 | T-0032 | P2 | Sound, microphone, Bluetooth, USB stick, file dialogs, the admin password window and an offline start were not each tried on the laptop (G12, G24). | You, at the laptop |
 | T-0032 | P2 | Three guest reboots passed. A [separate guest login](active/T-0032-niri-trial-session/ticket.md#veila-lock-screen) lost the keyring daemon. Investigate and verify retrieval on the laptop (G18, H16). | You, at the laptop |

@@ -51,7 +51,7 @@ bind_of() {
     command -v nix >/dev/null || skip "nix not installed"
     command -v jq >/dev/null || skip "jq not installed"
     # The Niri host's Home Manager config is part of its NixOS system.
-    evaluated="$(nix eval --json "path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config" --apply 'c:
+    evaluated="$(nix eval --json "$REPO_ROOT/nix#nixosConfigurations.linux-niri.config" --apply 'c:
       let
         home = builtins.head (builtins.attrValues c.home-manager.users);
         named = name: builtins.filter (p: (p.name or "") == name) home.home.packages;

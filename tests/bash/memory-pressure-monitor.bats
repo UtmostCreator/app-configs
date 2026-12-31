@@ -653,9 +653,11 @@ PYTEST
 # bats test_tags=nix
 @test "Nix evaluation: the GNOME desktop and the Niri laptop opt in, and opting in installs only Linux timers" {
     # Warnings, such as a store in use by another test, are not part of the answer.
+    local repo_uri
+    repo_uri="$(python3 -c 'import pathlib, sys; print(pathlib.Path(sys.argv[1]).as_uri())' "$REPO")"
     run --separate-stderr timeout 900 nix eval --max-jobs 1 --cores 2 --offline --no-write-lock-file --json --impure --expr "
       let
-        f = builtins.getFlake \"path:$REPO/nix\";
+        f = builtins.getFlake \"git+$repo_uri?dir=nix\";
         settings = { myConfig.memoryPressureMonitor.enable = true; };
         desktop = f.homeConfigurations.linux-desktop;
         niri = f.nixosConfigurations.linux-niri;

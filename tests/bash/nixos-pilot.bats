@@ -22,7 +22,7 @@ setup_file() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     export PILOT_JSON="$BATS_FILE_TMPDIR/pilot.json"
     user="$(nix eval --raw -f "$REPO_ROOT/nix/vars/default.nix" username)"
-    nix eval --json "path:$REPO_ROOT/nix#nixosConfigurations.linux-desktop-pilot" \
+    nix eval --json "$REPO_ROOT/nix#nixosConfigurations.linux-desktop-pilot" \
         --apply "h: let c = h.config; u = c.users.users.\"$user\"; in {
           hostName = c.networking.hostName;
           gdm = c.services.displayManager.gdm.enable;

@@ -204,9 +204,7 @@ EOF
 # ── Home Manager wiring ─────────────────────────────────────────────────────
 
 hm_eval() {
-    nix eval --json --impure --expr "
-      let hm = (builtins.getFlake \"path:${HM_FLAKE_ROOT:-$REPO_ROOT}/nix\").homeConfigurations.linux-desktop.config;
-      in $1"
+    nix eval --json "${HM_FLAKE_ROOT:-$REPO_ROOT}/nix#homeConfigurations.linux-desktop.config" --apply "hm: $1"
 }
 
 @test "units: ai-auth-status is installed and checked every morning" {

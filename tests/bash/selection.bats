@@ -139,21 +139,21 @@ sel() {
 drv() {
     local args=()
     mapfile -t args < <(sel "$2")
-    timeout 600 nix eval --raw "path:$REPO_ROOT/nix#homeConfigurations.$1.activationPackage.drvPath" "${args[@]}"
+    timeout 600 nix eval --raw "$REPO_ROOT/nix#homeConfigurations.$1.activationPackage.drvPath" "${args[@]}"
 }
 
 # drvd <fixture>: drvPath of darwinConfigurations.macos.system.
 drvd() {
     local args=()
     mapfile -t args < <(sel "$1")
-    timeout 600 nix eval --raw "path:$REPO_ROOT/nix#darwinConfigurations.macos.system.drvPath" "${args[@]}"
+    timeout 600 nix eval --raw "$REPO_ROOT/nix#darwinConfigurations.macos.system.drvPath" "${args[@]}"
 }
 
 # casks <fixture>: the names in darwinConfigurations.macos homebrew.casks, as JSON.
 casks() {
     local args=()
     mapfile -t args < <(sel "$1")
-    timeout 600 nix eval --json "path:$REPO_ROOT/nix#darwinConfigurations.macos.config.homebrew.casks" \
+    timeout 600 nix eval --json "$REPO_ROOT/nix#darwinConfigurations.macos.config.homebrew.casks" \
         "${args[@]}" --apply 'cs: map (c: c.name) cs'
 }
 
@@ -162,7 +162,7 @@ hmjson() {
     local host="$1" fixture="$2" attr="$3" args=()
     shift 3
     mapfile -t args < <(sel "$fixture")
-    timeout 600 nix eval --json "path:$REPO_ROOT/nix#homeConfigurations.$host.config${attr:+.$attr}" \
+    timeout 600 nix eval --json "$REPO_ROOT/nix#homeConfigurations.$host.config${attr:+.$attr}" \
         "${args[@]}" "$@"
 }
 
@@ -282,7 +282,7 @@ pk() { cat "$BATS_FILE_TMPDIR/pkgs-$1.json"; }
     APP_CONFIGS_SELECTION_DIR="$dir" selection_args
     [ "${#SELECTION_ARGS[@]}" -eq 3 ]
     run --separate-stderr timeout 600 nix eval --json \
-        "path:$REPO_ROOT/nix#homeConfigurations.linux-cli.config.myConfig.groups" "${SELECTION_ARGS[@]}"
+        "$REPO_ROOT/nix#homeConfigurations.linux-cli.config.myConfig.groups" "${SELECTION_ARGS[@]}"
     [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
     run jq -e '. == {go: false, macInput: true, media: false, security: true}' <<<"$output"
     [ "$status" -eq 0 ]

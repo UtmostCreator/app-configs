@@ -28,7 +28,7 @@ setup_file() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     host="${MEMORY_LIMITS_HOST:-linux-desktop}"
     export LIMITS_JSON="$BATS_FILE_TMPDIR/limits.json"
-    nix eval --json "path:$REPO_ROOT/nix#homeConfigurations.$host.config" \
+    nix eval --json "$REPO_ROOT/nix#homeConfigurations.$host.config" \
         --apply 'c: {
           slice = c.systemd.user.slices.app-terminals.Slice;
           sliceUnit = c.systemd.user.slices.app-terminals.Unit;
@@ -43,7 +43,7 @@ setup_file() {
           vicinaePrefix = c.programs.vicinae.settings.providers.applications.preferences.launchPrefix or "";
         }' >"$LIMITS_JSON"
     export NIRI_JSON="$BATS_FILE_TMPDIR/niri.json"
-    nix eval --json "path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config" \
+    nix eval --json "$REPO_ROOT/nix#nixosConfigurations.linux-niri.config" \
         --apply 'c:
           let
             home = builtins.head (builtins.attrValues c.home-manager.users);

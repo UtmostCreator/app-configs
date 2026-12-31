@@ -165,14 +165,10 @@ codex_state() { cat "$XDG_STATE_HOME/codex-auto-update/installed-version"; }
 
 # ── Home Manager units ──────────────────────────────────────────────────────
 
-# Evaluate the unit facts once per file: every `nix eval` of path:nix copies
-# the flake into the store and re-evaluates it. A failure is recorded, not
-# raised, so the script tests above still run.
+# Evaluate once and save errors so independent tests can still run.
 setup_file() {
     export HM_JSON="$BATS_FILE_TMPDIR/hm.json"
-    REPO_NIX="$(cd "$BATS_TEST_DIRNAME/../../nix" && pwd)" nix eval --json --impure --expr '
-      let hm = (builtins.getFlake "path:${builtins.getEnv "REPO_NIX"}").homeConfigurations.linux-desktop.config;
-      in {
+    nix eval --json "$BATS_TEST_DIRNAME/../../nix#homeConfigurations.linux-desktop.config" --apply 'hm: {
         timers = [ hm.systemd.user.timers.claude-auto-update.Timer hm.systemd.user.timers.codex-auto-update.Timer ];
         force = builtins.attrNames (builtins.listToAttrs (builtins.filter (f: f.value) (builtins.map (n: { name = n; value = hm.home.file.${n}.force; }) (builtins.attrNames hm.home.file))));
       }' >"$HM_JSON" 2>"$BATS_FILE_TMPDIR/hm.err" || true

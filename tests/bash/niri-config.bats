@@ -29,7 +29,7 @@ inactive() {
 
 @test "niri config: the pinned niri accepts it (niri validate)" {
     command -v nix >/dev/null || skip "nix not installed"
-    local package="path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config.programs.niri.package"
+    local package="$REPO_ROOT/nix#nixosConfigurations.linux-niri.config.programs.niri.package"
     # A build in the box copies the whole package first, so only when it is missing.
     niri="$(nix eval --raw "$package")"
     [ -x "$niri/bin/niri" ] || niri="$(nix build --no-link --print-out-paths "$package")"
@@ -43,7 +43,7 @@ inactive() {
 
 @test "niri config: monitor settings come from a local file, which may be missing" {
     command -v nix >/dev/null || skip "nix not installed"
-    local package="path:$REPO_ROOT/nix#nixosConfigurations.linux-niri.config.programs.niri.package"
+    local package="$REPO_ROOT/nix#nixosConfigurations.linux-niri.config.programs.niri.package"
     # A build in the box copies the whole package first, so only when it is missing.
     niri="$(nix eval --raw "$package")"
     [ -x "$niri/bin/niri" ] || niri="$(nix build --no-link --print-out-paths "$package")"

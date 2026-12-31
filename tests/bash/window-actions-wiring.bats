@@ -18,7 +18,7 @@ setup_file() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
     host="${WINDOW_ACTIONS_HOST:-linux-desktop}"
     export WIRING_JSON="$BATS_FILE_TMPDIR/wiring.json"
-    nix eval --json "path:$REPO_ROOT/nix#homeConfigurations.$host.config" \
+    nix eval --json "$REPO_ROOT/nix#homeConfigurations.$host.config" \
         --apply 'c:
           let
             prefix = "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/";

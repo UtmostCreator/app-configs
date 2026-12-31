@@ -233,7 +233,7 @@ write_profile() { printf '%b' "$2" >"$T/repo/nix/profiles/$1.toml"; }
         if [ "$h" = macos ]; then os=darwin; fi
         out="$(render "$os" "$h" true)"
         got="$(sed -n 's/^# host default profile: //p' <<<"$out")"
-        want="$(timeout 600 nix eval --raw "path:$REPO_ROOT/nix#homeConfigurations.${h/#wsl/wsl-nixos}.config.myConfig.profile")"
+        want="$(timeout 600 nix eval --raw "$REPO_ROOT/nix#homeConfigurations.${h/#wsl/wsl-nixos}.config.myConfig.profile")"
         [ -n "$got" ] || { echo "$h: no host default profile line"; return 1; }
         [ "$got" = "$want" ] || { echo "$h: template says '$got', nix says '$want'"; return 1; }
     done
@@ -244,7 +244,7 @@ write_profile() { printf '%b' "$2" >"$T/repo/nix/profiles/$1.toml"; }
     local out got want
     out="$(render darwin macos true)"
     got="$(sed -n 's/^# host default profile: //p' <<<"$out")"
-    want="$(timeout 600 nix eval --raw "path:$REPO_ROOT/nix#darwinConfigurations.macos.config.home-manager.users" \
+    want="$(timeout 600 nix eval --raw "$REPO_ROOT/nix#darwinConfigurations.macos.config.home-manager.users" \
         --apply 'us: (builtins.head (builtins.attrValues us)).myConfig.profile')"
     [ -n "$got" ]
     [ "$got" = "$want" ] || { echo "template says '$got', darwin user says '$want'"; return 1; }

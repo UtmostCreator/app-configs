@@ -20,14 +20,10 @@ render_ghostty() {
         --source "$REPO_ROOT/home" execute-template "$@" <"$GHOSTTY_TMPL"
 }
 
-# Evaluate the linux-desktop Home Manager facts once per file: every
-# `nix eval` of path:nix copies the flake into the store and re-evaluates it.
-# A failure is recorded, not raised, so the template tests still run.
+# Evaluate once and save errors so independent tests can still run.
 setup_file() {
     export HM_JSON="$BATS_FILE_TMPDIR/hm.json"
-    REPO_NIX="$(cd "$BATS_TEST_DIRNAME/../../nix" && pwd)" nix eval --json --impure --expr '
-      let hm = (builtins.getFlake "path:${builtins.getEnv "REPO_NIX"}").homeConfigurations.linux-desktop.config;
-      in {
+    nix eval --json "$BATS_TEST_DIRNAME/../../nix#homeConfigurations.linux-desktop.config" --apply 'hm: {
         # Merged across modules, the list evaluates to a GVariant string ("@as [...]").
         gtfNotEnabled = let v = hm.dconf.settings."org/gnome/shell".enabled-extensions;
           in builtins.match ".*grand-theft-focus@zalckos[.]github[.]com.*" (toString v) == null;

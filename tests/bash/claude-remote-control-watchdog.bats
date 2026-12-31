@@ -133,7 +133,7 @@ enable_project() {
     command -v nix >/dev/null || skip "nix not installed"
     command -v jq >/dev/null || skip "jq not installed"
     host="${WATCHDOG_HOST:-linux-desktop}"
-    json="$(nix eval --json "path:$REPO_ROOT/nix#homeConfigurations.$host.config" --apply 'c: {
+    json="$(nix eval --json "$REPO_ROOT/nix#homeConfigurations.$host.config" --apply 'c: {
       onCalendar = c.systemd.user.timers.claude-remote-control-watchdog.Timer.OnCalendar;
       persistent = c.systemd.user.timers.claude-remote-control-watchdog.Timer.Persistent;
       wantedBy = c.systemd.user.timers.claude-remote-control-watchdog.Install.WantedBy;

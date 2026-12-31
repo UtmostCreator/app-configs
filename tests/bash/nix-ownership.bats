@@ -4,19 +4,12 @@
 # profiles and the macOS Determinate-Nix/Homebrew declarations, checked from
 # the evaluated flake. Nothing is built or activated.
 
-# Evaluate each profile once per file: every `nix eval` of path:nix copies the
-# flake into the store and re-evaluates it. A failure is recorded, not raised,
-# so every test still reports it.
+# Evaluate each profile once and save errors for each dependent test.
 setup_file() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
-    export REPO_NIX="$REPO_ROOT/nix"
     local p
     for p in linux-desktop linux-cli wsl-nixos macos; do
-        PROFILE="$p" nix eval --json --impure --expr '
-          let
-            flake = builtins.getFlake "path:${builtins.getEnv "REPO_NIX"}";
-            hm = flake.homeConfigurations.${builtins.getEnv "PROFILE"}.config;
-          in {
+        nix eval --json "$REPO_ROOT/nix#homeConfigurations.$p.config" --apply 'hm: {
             packageNull = hm.nix.package == null;
             nixConf = hm.xdg.configFile ? "nix/nix.conf";
             settings = hm.nix.settings;
@@ -25,9 +18,7 @@ setup_file() {
             packages = builtins.map (x: x.pname or x.name or "") hm.home.packages;
           }' >"$BATS_FILE_TMPDIR/hm-$p.json" 2>"$BATS_FILE_TMPDIR/hm-$p.err" || true
     done
-    nix eval --json --impure --expr '
-      let darwin = (builtins.getFlake "path:${builtins.getEnv "REPO_NIX"}").darwinConfigurations.macos.config;
-      in {
+    nix eval --json "$REPO_ROOT/nix#darwinConfigurations.macos.config" --apply 'darwin: {
         nixEnable = darwin.nix.enable;
       }' >"$BATS_FILE_TMPDIR/darwin.json" 2>"$BATS_FILE_TMPDIR/darwin.err" || true
 }

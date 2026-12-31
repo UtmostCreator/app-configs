@@ -218,7 +218,7 @@ recent_full_check() {
     command -v nix >/dev/null || skip "nix not installed"
     command -v jq >/dev/null || skip "jq not installed"
     host="${CODEX_RC_HOST:-linux-desktop}"
-    json="$(nix eval --json "path:$REPO_ROOT/nix#homeConfigurations.$host.config" --apply 'c: {
+    json="$(nix eval --json "$REPO_ROOT/nix#homeConfigurations.$host.config" --apply 'c: {
       onCalendar = c.systemd.user.timers.codex-remote-control.Timer.OnCalendar;
       exec = c.systemd.user.services.codex-remote-control.Service.ExecStart;
       killMode = c.systemd.user.services.codex-remote-control.Service.KillMode;

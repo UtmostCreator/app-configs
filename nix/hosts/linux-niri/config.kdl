@@ -192,8 +192,8 @@ binds {
     Mod+Shift+S repeat=false { screenshot; }
     Ctrl+Print { screenshot-screen; }
     Alt+Print { screenshot-window; }
-    // F13 arrives as XF86Tools. Marks up the newest screenshot; press Print first.
-    XF86Tools hotkey-overlay-title="Mark up the last screenshot" { spawn-sh "f=$(ls -t \"$HOME\"/Pictures/Screenshots/*.png | head -n 1) && satty --filename \"$f\""; }
+    // F13 arrives as XF86Tools. Select an area, press Enter, then mark it up in Satty.
+    XF86Tools hotkey-overlay-title="Screenshot an area and mark it up" { spawn-sh "d=\"$HOME/Pictures/Screenshots\"; old=$(ls -t \"$d\"/*.png 2>/dev/null | head -n 1); niri msg action screenshot; for i in $(seq 300); do sleep 0.2; new=$(ls -t \"$d\"/*.png 2>/dev/null | head -n 1); if [ \"$new\" != \"$old\" ]; then sleep 0.3; exec satty --filename \"$new\"; fi; done"; }
 
     // Media keys also work while the screen is locked.
     XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }

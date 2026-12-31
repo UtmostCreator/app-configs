@@ -53,6 +53,7 @@
   services.gvfs.enable = true;
   # Thunar needs D-Bus to start Xfconf to remember settings such as Ctrl+H.
   programs.xfconf.enable = true;
+  programs.nix-ld.enable = true;
 
   # What the owner uses every day (T-0101 step 3b, T-0082). The stability
   # module comes with maintenance.nix: firmware discovery and drive health.

@@ -1103,19 +1103,30 @@ ok_run() { "$@"; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
   same_module docker "$REPO_ROOT/nix/modules/nixos/docker.nix"
 }
 
-@test "apply: stopped during the test build -> every file is back, exit code of the signal, no switch" {
+assert_build_interrupted() {
+  local sig=$1
   apply_setup
   printf '%s\n' "$WSL_STOCK" > "$FIX/configuration.nix"
   before="$(state "$FIX")"
-  for sig in TERM:143 INT:130 HUP:129; do
-    : > "$REBUILD_LOG"
-    printf '#!/bin/sh\necho "$1" >> "$REBUILD_LOG"\nkill -%s "$PPID"\n' "${sig%:*}" > "$BATS_TEST_TMPDIR/stubs/nixos-rebuild"
-    wsl_run
-    [ "$status" -eq "${sig#*:}" ] || { echo "$sig: $status $output"; return 1; }
-    [[ "$output" == *"restored every touched file"* ]]
-    [ "$(cat "$REBUILD_LOG")" = dry-build ]
-    [ "$(state "$FIX")" = "$before" ]
-  done
+  : > "$REBUILD_LOG"
+  printf '#!/bin/sh\necho "$1" >> "$REBUILD_LOG"\nkill -%s "$PPID"\n' "${sig%:*}" > "$BATS_TEST_TMPDIR/stubs/nixos-rebuild"
+  wsl_run
+  [ "$status" -eq "${sig#*:}" ] || { echo "$sig: $status $output"; return 1; }
+  [[ "$output" == *"restored every touched file"* ]]
+  [ "$(cat "$REBUILD_LOG")" = dry-build ]
+  [ "$(state "$FIX")" = "$before" ]
+}
+
+@test "apply: TERM during the test build restores every file, exits 143 and skips the switch" {
+  assert_build_interrupted TERM:143
+}
+
+@test "apply: INT during the test build restores every file, exits 130 and skips the switch" {
+  assert_build_interrupted INT:130
+}
+
+@test "apply: HUP during the test build restores every file, exits 129 and skips the switch" {
+  assert_build_interrupted HUP:129
 }
 
 @test "apply: a TERM while the switch runs -> the switch ends first, and the files match the new system" {

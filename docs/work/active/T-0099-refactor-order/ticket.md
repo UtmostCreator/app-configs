@@ -370,6 +370,8 @@ Four WSL rollback cases now copy one successful update using the existing fixtur
 
 On `cd2c281b` with local changes, `RUN_BATS_JOBS=8 mise run test:bash` exited 0. The first pass took 150 seconds. Of 2,612 cases, 2,611 passed and one macOS memory probe was skipped. All seven slow cases met their limits on isolated retry, including Python at 24.988 seconds against 30. No timing limit changed. This run covers Linux with WSL stand-ins. Native Windows, WSL and macOS were not run here.
 
+On `d4fd5454` with local changes, the combined interruption test took 1,081 ms alone. With a fresh fixture for each signal, TERM, INT and HUP took 331, 320 and 372 ms. Each checks the exit code, restored files, recovery message and absence of a switch. The same eight-worker command passed in 150 seconds before retiming. All six slow cases passed alone. Of 2,615 cases, 2,614 passed and the macOS memory probe was skipped.
+
 ### Which folders to borrow
 
 **P2 after acceptance, root review at fbb60581.** Git tracked 11 root dotfiles.

@@ -97,14 +97,14 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G09 | Later | Shell plugins have no reproducible install or update path | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G10 | Later | Monitor layout, GPU, scaling and hotplug | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G11 | Later | Screenshots and screen sharing | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G12 | Later | File manager and file chooser | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G12 | Later | [Both folder preferences and two-pane copying](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#folder-shortcuts-in-a-disposable-guest) passed in a guest. Confirm daily use and GTK dialogs on the laptop. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G13 | Later | Rollback and data restore on the laptop | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G14 | Later | Validation, pilot and shell regression checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G15 | Later | The [guest trial](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md#guest-login-and-recovery-on-31-december) passed. Repeat failed login, logout and console recovery on the laptop. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G16 | Done | Old migration instructions are stale | [T-0033](../../archive/2026/T-0033-refresh-stale-migration-docs/ticket.md) |
 | G17 | Later | Emergency recovery of a broken session | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G18 | Later | Portal shortcuts, secrets and routing | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G19 | Later | [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) has no mail handler. Test launches from Niri. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G19 | Later | [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) has no mail handler. Repeat the [guest launches](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#file-and-link-launches-in-the-guest) on the laptop. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G20 | Later | Input methods and accessibility | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G21 | Done | Veila locked before suspend and required a password on wake. See the laptop evidence in T-0032. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G22 | Later | GTK chooser preferences moved to both desktops. Keep the working GNOME profile through recovery and daily-use checks. | [T-0101](../T-0101-replace-gnome-with-niri/ticket.md) |

@@ -86,6 +86,8 @@ Two topics stay here:
 | Input and special characters | Native Niri KDL + XKB/Compose; Fcitx5 or IBus only if required by actual text-input use |
 | URI/desktop activation | The existing mutable `mimeapps.list` owner (`nix/modules/home/default-apps.nix`, which avoids `xdg.mimeApps` on purpose so GNOME can still write defaults), checked with `xdg-mime query`, `xdg-open`, desktop entry and custom URI tests; not a new command dispatcher |
 
+The [guest launch checks](../../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#file-and-link-launches-in-the-guest) covered browser, PDF, folder, editor and media handlers. Check the laptop separately and settle how to handle mail links.
+
 The [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) holds gaps G05, G06, G19, G20, G23 and G33.
 
 ## Open decisions

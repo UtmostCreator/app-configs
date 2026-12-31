@@ -129,7 +129,7 @@ FIXTURE
 device='' image=test.iso bytes=4 revision=test-revision storage=btrfs
 lsblk() {
   case "$*" in
-    '-dnpro NAME,TRAN,TYPE') echo "$HOME/stick usb disk" ;;
+    '-dnpro NAME,TRAN,TYPE') echo "$HOME/stick usb disk"; [[ $mode != discovery ]] ;;
     "-bdnro TYPE,TRAN,RO,SIZE,SERIAL $HOME/stick")
       echo 'disk usb 0 64000000000 SER1'
       [[ $mode != selection && ( $mode != recheck || ! -e $HOME/approved ) ]] ;;
@@ -151,7 +151,7 @@ FIXTURE
       sed 's|/dev/disk/by-id/|$HOME/by-id/|g; s/-b "$node"/-f "$node"/'
     echo 'echo "ready $seen"'
   } >"$selection"
-  for mode in success selection recheck link-fail; do
+  for mode in success discovery selection recheck link-fail; do
     rm -f "$HOME/approved"
     mode="$mode" run bash "$selection" <<<ERASE
     if [[ $mode == success ]]; then
@@ -165,6 +165,7 @@ FIXTURE
       if [[ $mode == recheck || $mode == link-fail ]]; then
         [ -e "$HOME/approved" ] || return 1
       else
+        [[ "$output" != *"The stick to ERASE"* ]] || return 1
         [ ! -e "$HOME/approved" ] || return 1
       fi
     fi

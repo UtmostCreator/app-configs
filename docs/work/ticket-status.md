@@ -61,7 +61,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | `blocked` (was `open`) | architecture | 10 | Waits until the finish line in T-0097 is reached |
 | [T-0100: Which tests are useless, and which can the code make unnecessary?](archive/2026/T-0100-test-necessity-review/ticket.md) | `closed` on 2026-12-31 | tests | 5 | Two reviews per suite and the full Linux run passed. |
 | [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | `in_progress` (was `open`) | niri | 8 | Retire GNOME dependencies as Niri takes over. Prove backup, rollback and 14 days of use before final cutover |
-| [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | `open` | niri | 3 | Reject partial USB discovery before writing. |
+| [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | `open` | niri | 3 | Verify the summary at the next approved USB write. |
 | [T-0103: Recover the Niri laptop from a system that does not start](active/T-0103-niri-boot-recovery/ticket.md) | `open` | niri | 6 | See the fallback on the laptop, and test the rescue USB |
 | [T-0104: Which large parts can go, and how do we avoid regressions?](active/T-0104-smaller-repository/ticket.md) | `open` | architecture | 8 | The approved removals. You put them last in the order |
 | [T-0105: Questions for the owner](archive/2026/T-0105-owner-questions/ticket.md) | `closed` (2026-12-31) | niri | 14 | All 33 questions answered. T-0082 tracks checks and T-0078 tracks decisions. |
@@ -173,7 +173,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 
 These three P0 findings came from disposable tests after the December 30 count. No physical disk was changed.
 
-- [T-0102](active/T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31). The identity check is fixed. Automatic discovery still accepts a partial device list when the listing fails.
+- [T-0102](active/T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31). Both the identity check and automatic discovery reject failed queries in source. The physical write remains open.
 - [T-0032](active/T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31). Fixed in source. The installer uses the checked partition list. Older media still need replacement before use.
 - [T-0098](active/T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31). Fixed in source. Without `jq`, standalone rollback now keeps the working files and reports incomplete recovery.
 

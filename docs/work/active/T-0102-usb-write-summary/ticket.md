@@ -16,7 +16,7 @@ Source: local
 
 # T-0102: Show what was written after an installer USB is made
 
-Status: open. The identity check is fixed. Resolve partial USB discovery before any real write. The final comparison and report passed isolated tests.
+Status: open. Identity and discovery checks are fixed in source. A real write still needs verification. The final comparison and report passed isolated tests.
 
 ## Problem
 
@@ -60,7 +60,7 @@ Checked: the refusals in `tests/bash/niri-write-usb.bats`, and on a Niri laptop 
 
 The writer now requires one successful identity result with a positive byte count. The [selection test](../../../../tests/bash/niri-write-usb.bats) reproduced the failure before confirmation and again after `ERASE`. Both now stop before the write. The second check also rejects a by-id lookup that prints the expected path and then fails.
 
-**Open P0 for automatic discovery.** In the same disposable fixture, `lsblk -dnpro NAME,TRAN,TYPE` returned one candidate and exited 1. The writer still offered the candidate and reached the simulated write boundary after confirmation. Discard the whole list on failure before presenting any choice. The failure wording awaits approval. No physical device was used.
+**Automatic discovery fixed in source.** In the same disposable fixture, `lsblk -dnpro NAME,TRAN,TYPE` returned one candidate and exited 1. The old writer offered that disk for erasure. It now discards the list before showing a disk or requesting privileges. It keeps any diagnostic from `lsblk` and reports “no stick chosen”. The test caught the old writer and a version that ignored the failure. No physical device was used.
 
 ## Comparison and summary check, 2026-12-31
 

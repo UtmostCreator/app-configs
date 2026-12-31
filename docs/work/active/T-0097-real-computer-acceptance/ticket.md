@@ -196,7 +196,7 @@ On 2026-12-31 all ten `update` scenarios passed after the guest saved its verifi
 Isolated tests on 2026-12-31 found three issues that affect Niri installation.
 
 - Use a version with the [project report repairs](../T-0090-sys-backup/ticket.md#git-check-rules). An older copy can report a clean project after a failed Git query.
-- The [USB identity check](../T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31) now rejects failed queries. Automatic discovery must still reject partial listings before writing a stick.
+- The [USB identity check](../T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31) now rejects failed queries and partial disk listings. Verify the summary at the next approved write.
 - Use a kit with the [corrected partition check](../T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31). Older bundles still contain the unsafe second scan.
 
 The [standalone updater](../T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31) now refuses to restore unvalidated JSON files. [Niri rollback](../../../../nix/hosts/linux-niri/maintenance.sh) selects a boot entry for the next start and does not restore those files.

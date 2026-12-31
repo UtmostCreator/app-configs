@@ -122,10 +122,12 @@ by_id() { # the whole-disk usb link of a node
 }
 
 if [[ -z "$device" ]]; then
+  # A failing lsblk can print a partial list. Never offer a disk from it.
+  inventory="$(lsblk -dnpro NAME,TRAN,TYPE)" || fail "no stick chosen"
   candidates=()
   while read -r node tran type; do
     [[ "$tran" == usb && "$type" == disk ]] && link="$(by_id "$node")" && candidates+=("$link")
-  done < <(lsblk -dnpro NAME,TRAN,TYPE)
+  done <<<"$inventory"
   ((${#candidates[@]})) || fail "no USB stick found; plug one in and run this again"
   if ((${#candidates[@]} == 1)); then
     device="${candidates[0]}"

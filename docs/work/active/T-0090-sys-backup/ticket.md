@@ -60,7 +60,7 @@ Use disposable repositories and synthetic data for development. The owner record
 
 Inventory checks cannot prove file contents or application recovery. The inventory reader handles embedded line breaks and rejects ambiguous name collisions. Existing receipts do not retroactively prove path coverage. Keep T-0080 S16 and S17 open for real coverage and recovery evidence.
 
-Real Kopia 0.23.1 on Linux with synthetic data and simulated mount identity passed capture, verification and byte comparison. A repository-only copy allowed explicit salvage with a failing status. Copying the receipts enabled ordinary verification and restore. Both copies used the same physical filesystem. This leaves independent media, real application recovery, abrupt power loss and the [Niri gate](../T-0101-replace-gnome-with-niri/ticket.md#order) open.
+Real Kopia 0.23.1 on Linux with synthetic data and simulated mount identity passed capture, verification and byte comparison. A repository-only copy allowed explicit salvage with a failing status. Copying the receipts enabled ordinary verification and restore. Both copies used the same physical filesystem. The [guest interruption trial](../T-0080-backup-and-restore-proof/ticket.md#receipt-interruptions-on-2026-12-31) covered receipt publication. Independent media, real application recovery, physical power loss and the [Niri gate](../T-0101-replace-gnome-with-niri/ticket.md#order) remain open.
 
 On 2026-12-31 the [real Kopia test](../../../../tests/python/test_kopia_real.py) confirmed that the recovery helper saved `readonly: true` and `caching: {}` with Kopia 0.23.1 and removed the temporary configuration on exit. In disposable copies the test failed when read-only mode was removed or the content cache was enabled.
 

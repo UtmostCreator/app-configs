@@ -311,7 +311,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0080 | P0 | The disk encryption header of this laptop has no recorded backup and there is no recorded second recovery key (S08). | You, at the laptop |
 | T-0080 | P1 | No Time Machine restore was ever recorded (S03). | Another computer |
 | T-0080 | P1 | Documented all seven [loss and exposure steps](../shared/operations/security/README.md#respond-to-loss-or-exposure) on December 31. The rehearsal below remains open (S14). | Done |
-| T-0080 | P1 | Nothing warns about a failed, missing or too old backup, and power loss during the receipt write was not tested in a guest (S15). | Later |
+| T-0080 | P1 | S15 guest receipt checks passed on ext4 and exFAT. Alerts for failed, missing or overdue backups remain open. | Later |
 | T-0080 | P2 | The theft page was not printed and not walked through from another device (S14). | You, at the laptop |
 | T-0080 | P2 | A backup only warns when a folder beside the plan cannot be read, and still ends with success. | You decide |
 | T-0080 | P2 | The finished backup is now compared with the plan, but the old prediction rules remain and the time for a large backup is not recorded (S17). | Agent |

@@ -38,9 +38,25 @@ Status: open, P0 (Linux capture, verification and restore passed on one drive. I
 
 S15 remains open. Keep the latest attempt, successful capture, verified contents and compared restore separate for each copy. A failed or interrupted operation never advances a later stage. A capture receipt alone cannot advance the last approved recovery point.
 
-- [ ] Test file sync, rename and directory sync separately. A reader must never accept a partial write. Rehearse power loss in a disposable guest before claiming crash durability.
+- [x] Interrupt receipt publication in a disposable guest at file sync, rename and directory sync. Check that the reader rejects partial writes.
 - [ ] Measure the age of the recovered data at the incident and elapsed time until the restored applications work. Include obtaining keys and setting up a clean computer. Keep private proof off Git.
 - [ ] Check daily or more often, early enough to act before the proposed 24-hour data loss limit. Distinguish a failed attempt, unavailable disk, missing or unreadable evidence and overdue recovery point. Notify on actionable changes, deduplicate continuing failures and test delivery. Leave the weekly audit timer alone during the freeze.
+
+### Receipt interruptions on 2026-12-31
+
+A temporary offline NixOS guest ran the receipt writer and reader from `c06b74fb` with synthetic records. For each row, pause both writers at the same step on separate ext4 and exFAT virtual disks. Crash the guest, restart with the same disks, check each filesystem, remount and read the receipts.
+
+| Interrupted after | Result on both disks |
+| --- | --- |
+| Flushing part of the JSON | No published receipt |
+| Flushing the JSON and its temporary `!` marker | No published receipt |
+| Syncing the file | No published receipt |
+| Renaming the file | No published receipt |
+| Syncing the directory | Reader rejected the marked receipt |
+| Removing the marker, before the final sync | The marker survived and the reader rejected the receipt |
+| Syncing the file again | Reader accepted the complete receipt and rejected a mismatched manifest list |
+
+All 14 checks preserved the previous receipt’s checksum and accepted a new receipt after restart. Other disks may persist the rename or marker removal earlier. The reader must reject incomplete evidence either way. This exercise covered receipt publication only. Physical drive failures, backup contents, alerts and independent recovery remain unverified.
 
 ## Order of work
 

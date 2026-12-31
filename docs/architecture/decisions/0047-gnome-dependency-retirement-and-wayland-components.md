@@ -36,7 +36,7 @@ Status: partly-decided (the niri install carries no GNOME desktop, by the owner'
 
 **Built so far:** `nix/hosts/linux-niri/system.nix` sets the portal and refuses to build if GDM, GNOME Shell, the GNOME session, its extensions or Nautilus enter the closure.
 
-**Guest checks on 31 December.** The [GTK chooser](0079-file-managers-by-platform.md) opened and saved disposable files. [Keyring access](0080-linux-secret-service.md#context) survived a guest reboot and password login. Neither check exercises remote screen sharing.
+**Guest checks on 31 December.** The [GTK chooser](0079-file-managers-by-platform.md) opened and saved disposable files. [Keyring access](0080-linux-secret-service.md#context) survived a guest reboot and password login. [Brave shared one virtual screen](../../work/active/T-0032-niri-trial-session/ticket.md#brave-screen-sharing-on-december-31) through the GNOME portal. Its preview hid KeePassXC and a critical notification while showing Ghostty. Cancel ended the track after one observed black frame. No remote viewer connected.
 
 **Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Verify what a remote participant can actually see when a window is shared.
 

@@ -647,7 +647,22 @@ In an offline guest, use [two virtual displays](../T-0031-compositor-neutral-win
 | 1280 × 800 | 190 colours in each | Both solid opaque black |
 | 5120 × 2160 | 220 and 218 colours respectively | Both solid opaque black |
 
-All four protected PNGs contained only header, image data and end chunks. The [Niri rule](../../../../nix/hosts/linux-niri/config.kdl) worked for these two capture actions. The guest lacks the installed disk layout and failed the unrelated first-login storage check. G11 and G26 remain open for the laptop, region selection, live sharing through OBS and a browser, and notification privacy on a remote screen.
+All four protected PNGs contained only header, image data and end chunks. The [Niri rule](../../../../nix/hosts/linux-niri/config.kdl) worked for these two capture actions. The guest lacks the installed disk layout and failed the unrelated first-login storage check. G11 and G26 remain open for the laptop, region selection, OBS and remote viewing.
+
+## Brave screen sharing on December 31
+
+In an offline Niri guest, open a local HTML page in Brave. From a button, call `navigator.mediaDevices.getDisplayMedia({video:true,audio:false})`. Play the returned stream in a muted video on the page. Watch for the video track’s `ended` event.
+
+1. Choose Entire Screen in Brave. Select the single virtual display in the GNOME portal and approve sharing. The preview showed a live 1280 × 800 stream.
+2. Leave fullscreen and open KeePassXC with no database. Niri reported `org.keepassxc.KeePassXC` focused. Its window was black inside the video while the bar and browser remained visible.
+3. Focus Brave and open Ghostty beside it. The preview showed the terminal and its prompt.
+4. Focus the sharing control and activate Stop sharing with the keyboard. The control disappeared, the preview went black and the page received `ended`.
+
+**Cancel.** Selecting Cancel in the GNOME picker initially left a black 2 × 2 preview. Repeat with a video frame callback that checks dimensions and RGB values, and record the track state separately. The page observed one black 2 × 2 frame, received `ended` and still showed one frame after 12 more seconds. No desktop content appeared in the observed frame.
+
+**Notification privacy.** Reload and approve a new share. Send a critical dummy notification over D-Bus. Niri listed `dms:notification-popup`. The local display showed the title and body above Ghostty. The same area in Brave’s live video was black while the terminal remained visible. In a separate run an ordinary notification returned an ID without displaying a popup.
+
+The guest had no network adapter. The unrelated first-login storage check failed on the guest disk layout. This checks the local browser stream only. Test the laptop with two monitors, a remote viewer and dummy data before closing G11 or G26.
 
 ## Gaps from the ADR review (2026-12-22)
 

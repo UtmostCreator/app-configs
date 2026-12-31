@@ -31,9 +31,13 @@ workflows. No new permanent clipboard manager or shell choice is requested.
 
 ## Browser trial, 2026-12-31
 
-A standalone prototype ran in Firefox 162.0.1 on a local fixture with synthetic selection events and simulated clipboard writes. The checks covered exact query fields, repeated cleaning, unrelated values, fragments, encoded data, plain text, HTML link targets and image passthrough. The prototype is outside the repository. Version `2026.12.31.2` also removed both standalone Mermaid examples below. The original script failed the first marker check. The updated version passed selection and simulated plain and rich writes, repeated markers, Unicode and CRLF checks. It preserved URL fragments, similar identifiers and the page text. Markers split across HTML nodes remain unverified.
+The standalone userscript `chatgpt-clean-copy-trial.user.js` is outside this repository and has not been installed. Version `2026.12.31.3` passed 76 Firefox fixture checks and 9,330 combinations of exact, repeated, empty and unrelated query fields in Node. The previous version left a Mermaid marker in HTML when formatting split it across two nodes. The fix checks the whole line and deletes matching characters from the detached copy. It also preserves a longer value such as `chatgpt.com.example` across formatting.
 
-Real Copy buttons, browser context menus, immediate paste and Vicinae history remain unverified. Keep the ticket open until those paths are checked.
+**Brave and Firefox in disposable Niri guests.** A local page loaded the script directly in both browsers. Firefox 162.0.1 ran from its Nix store path because the guest profile omitted it. The first paste after Ctrl+C had the clean link in plain text and HTML. A button using `writeText` and the browser's Copy link address both gave the expected clean text. A split marker disappeared from both formats. Alt+V showed the four expected entries. A search for `utm` returned no results. In a separate Brave run, searching for the older button entry and pressing Enter pasted its clean text. The DMS welcome panel appeared during earlier keyboard runs. The final runs stopped DMS in the guests. No laptop clipboard or history was read.
+
+**Menu tradeoff.** Copy link address bypassed the copy event and kept the tracking field in the old version. The trial briefly changes the link target while the browser builds its menu. The original target was back by the first paste in both browsers. Other menu actions such as opening a new tab can also receive the clean URL.
+
+**Still open.** Repeat from ChatGPT with the userscript manager, including its response Copy button. Check pasting into VS Code, Ghostty and a graphical editor, Firefox history recall, sensitive exclusions and rapid copies. A history search alone cannot prove the absence of transient writes.
 
 ## Scope and evidence
 

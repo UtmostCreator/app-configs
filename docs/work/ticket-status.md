@@ -257,7 +257,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0064 | P1 | A Ghostty tab with 144 processes was stopped for memory on 2026-12-30. The workload is not known, and nobody has judged whether the tab limit is right. | Agent |
 | T-0064 | P1 | The tab's soft limit (40%, about 12.2 GiB) probably makes a busy tab stall until systemd-oomd kills everything in it, before the 50% hard limit applies. | You decide |
 | T-0064 | P1 | AC6: no sustained development session, safe logout and known-good boot recovery are recorded for the laptop. | You, at the laptop |
-| T-0064 | P2 | AC3: the real Claude and Codex task placement on Niri is now visible on this laptop, but it is not recorded in the ticket. | Agent |
+| T-0064 | P2 | AC3: on December 31 a remote Codex task and its Bash and Python descendants shared the same capped service on Niri. Claude was absent. The VS Code check is separate. | Done |
 | T-0064 | P2 | VS Code, its terminals and its AI extension have no limit of their own; a kill at the 90% ceiling closes every VS Code window. | You decide |
 | T-0064 | P2 | The Docker memory limits (50% soft, 60% hard) are proposed numbers that nobody has measured on the laptop. | You, at the laptop |
 | T-0064 | P2 | The stronger pressure test, with much disk reading below the memory limit, is conditional and not approved. | Later |
@@ -285,7 +285,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0075 | P2 | The final owner of the clipboard history is not closed in the gap list (G06), although Vicinae does the job and Dux history is off. | You decide |
 | T-0075 | P2 | Alt+V, image history and leaving out passwords from the clipboard history were not checked on the laptop. | You, at the laptop |
 | T-0075 | P3 | A browser prototype handles the tracking parameter in fixtures. Real history and Mermaid anchors still need checks. | Later |
-| T-0076 | P2 | There is no baseline, so nobody can show that sessions stay responsive or that memory stalls do not rise under a heavy job. | Agent |
+| T-0076 | P2 | A 30-second laptop sample showed more CPU wait and no memory stalls in the desktop, terminals and Codex during tests. The controlled build comparison remains open. | Agent |
 | T-0076 | P2 | No representative build and test run with its time before and after is recorded on a daily computer. | Agent |
 | T-0076 | P2 | Returning to the earlier behaviour was never tried. | You, at the laptop |
 | T-0076 | P2 | heavy-run and the Gradle guard of advanced-gym do not know about each other and can both count the same free memory. | Later |
@@ -310,7 +310,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0080 | P0 | Nobody opened the backup on another computer with only the paper password (S09). | Another computer |
 | T-0080 | P0 | The disk encryption header of this laptop has no recorded backup and there is no recorded second recovery key (S08). | You, at the laptop |
 | T-0080 | P1 | No Time Machine restore was ever recorded (S03). | Another computer |
-| T-0080 | P1 | Documented all seven [loss and exposure steps](../shared/operations/security/README.md#respond-to-loss-or-exposure) on December 31. The rehearsal below remains open (S14). | Agent |
+| T-0080 | P1 | Documented all seven [loss and exposure steps](../shared/operations/security/README.md#respond-to-loss-or-exposure) on December 31. The rehearsal below remains open (S14). | Done |
 | T-0080 | P1 | Nothing warns about a failed, missing or too old backup, and power loss during the receipt write was not tested in a guest (S15). | Later |
 | T-0080 | P2 | The theft page was not printed and not walked through from another device (S14). | You, at the laptop |
 | T-0080 | P2 | A backup only warns when a folder beside the plan cannot be read, and still ends with success. | You decide |
@@ -322,9 +322,9 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0081 | P1 | The system follows nixpkgs-unstable, which does not wait for the NixOS boot and install tests. | You decide |
 | T-0081 | P1 | Nothing reports known vulnerabilities in installed programs (V01). | Later |
 | T-0081 | P2 | Two extra caches, nix-community and Garnix, are trusted without a measured benefit, and only the build-only pilot host uses them. | You decide |
-| T-0081 | P2 | The semgrep workaround can probably go: the normal pinned nixpkgs now has a finished build in the official cache. | Agent |
+| T-0081 | P2 | Commit `688fecbc` removed the Semgrep override. The development profile uses current nixpkgs. | Done |
 | T-0081 | P2 | The Ghostty workaround is still needed by its own version rule, and nobody tried Ghostty 1.4.0 under ibus again. | You, at the laptop |
-| T-0081 | P2 | OpenClaw and the input nixpkgs-last-good stay pinned to an old revision, used only by the GNOME desktop once semgrep is moved. | Later |
+| T-0081 | P2 | OpenClaw and the input nixpkgs-last-good stay pinned to an old revision, used only by the GNOME desktop now that Semgrep has moved. | Later |
 | T-0081 | P2 | No scheduled check builds newer inputs and only reports (I02). | Later |
 | T-0082 | P0 | The December 30 checkout blocker is past. Generation 6 booted commit `83db1188`. Future updates still require a clean checkout. | Done |
 | T-0082 | P0 | [Generation 6 is running](active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) with Dux, mpv, imv, mtr and niri-setup. | Done |
@@ -418,10 +418,10 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0094 | P2 | N13: on macOS the general rollback hint names a command that only prints a manual switch and exits 1. | You decide |
 | T-0094 | P3 | N19: 'Review and commit checkout changes before staging' reads like `git add` on the Niri laptop. | You decide |
 | T-0094 | P3 | N5, N20 and N26: 'packages', 'the profile may have moved' and 'freed' are still unclear words. | You decide |
-| T-0094 | P3 | N25: the installer still makes the snapshot, whose text explains a restore, before anything is replaced. Whether that text still shows was not checked. | Agent |
+| T-0094 | P3 | N25 confirmed in a disposable home. Restore advice appears before approval. Decide when to show it. | You decide |
 | T-0094 | P3 | N9: the Windows status line step says to close sessions first, then writes at once. | Later |
 | T-0094 | P3 | N6 and N23: the `ws-verify` messages belong to the repository multi-repo-setup now. | Nobody |
-| T-0094 | P3 | N12: `sys-readiness` and `sys-setup` may disagree about whether something is left to do. | Agent |
+| T-0094 | P3 | N12 reproduced on one fixture. Readiness sends users with stopped timers to setup, which says “Nothing to add”. Decide what advice to show. | You decide |
 | T-0094 | P3 | N27: one Starship test failed once and passed five times; the cause is not known. | Later |
 | T-0095 | P2 | 17 disposable checks passed for scan-kingston.sh, check-filesystem-write.sh, acceptance.sh and disk_idle. Dedicated Bats coverage remains open. | Agent |
 | T-0095 | P2 | Tests on a real Mac, a real WSL2 and with Bash 3.2 were never run. | Another computer |
@@ -465,7 +465,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0099 | P2 | validate-config.sh still reads Nix files as text with its own parser. The evaluated check does not run in CI or at commit. | Later |
 | T-0099 | P2 | The local five-profile evaluation caught three Niri ownership omissions and passed after correction. A full CI comparison remains open. | Agent |
 | T-0099 | P2 | No macOS job in CI builds the Mac system. The owner agreed to it on 2026-12-30. | Another computer |
-| T-0099 | P2 | The full Bash run of 2026-12-29 was not a pass: the repository changed during the run and one test took 1,084 ms against 1,000 ms. | Agent |
+| T-0099 | P2 | December 31 rerun with eight workers passed 2,604 cases and skipped one macOS probe. Seven timing failures keep the full check open. | Agent |
 | T-0099 | P3 | Declaration checks in three Bats files could move to Nix checks: terminal-memory-limits, memory-pressure-monitor and selection. | Later |
 | T-0099 | P3 | The rule about .prettierignore protects no file in Git, so the file can probably go. | Agent |
 | T-0099 | P3 | The two pages in repo-docs could move to docs/reference with their links and the check in doctor.sh. | Later |

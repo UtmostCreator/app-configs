@@ -355,6 +355,8 @@ runner failed because the repository status changed and the three-signal rollbac
 case in `system-setup.bats` took 1,084 ms alone against a 1,000 ms limit. Keep the
 rollback assertions and timing limit. The full gate remains open.
 
+On December 31 the Niri laptop ran `mise run test:bash` at `77ec419f` with local changes. Two Home Manager assertions could not run because the sandbox Nix database was busy. With `RUN_BATS_JOBS=8` the suite took 216 seconds before retiming. It passed 2,604 cases and skipped one macOS probe. The command exited 1 on timing alone. In isolation the Python suite took 95.706 seconds against 30. Six installer, setup and update tests took 1.060 to 1.532 seconds against one second each. The limits and assertions are unchanged.
+
 The 30-second Python suite budget is provisional. On 2026-12-29 the 73 tests took 29.6 seconds, then 29.786, 29.180 and 30.140 seconds in repeated isolated runs. The third passed alone in 28.991 seconds. The same cases crossed the threshold without a code change. Profile repeated interpreter and subprocess startup under comparable load before making the budget permanent. Preserve the real CLI, rollback limits and recovery assertions.
 
 ### Which folders to borrow

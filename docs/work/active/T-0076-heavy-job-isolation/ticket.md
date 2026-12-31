@@ -17,7 +17,7 @@ Source: local
 Status: open. Compare a queued job with a direct run on the daily computer, check responsiveness and verify rollback.
 
 The policy has been active on the GNOME desktop since 2026-12-19. The guest test passed.
-The CI scripts use `heavy-run`. The daily-host measurements are pending.
+The CI scripts use `heavy-run`. The laptop sample below covers part of a test run. The build comparison is pending.
 
 Opened 2026-12-19. Priority: P0 when the [freeze ends](../T-0097-real-computer-acceptance/ticket.md#finish-line).
 Decision:
@@ -69,6 +69,18 @@ Related work keeps its owner:
       any temperature target the owner sets, with sessions responsive. Build time before
       and after is recorded.
 - [ ] Rollback restores the previous behaviour.
+
+## Niri laptop sample on December 31, 2026
+
+During the [eight-worker Bash run](../T-0099-refactor-order/ticket.md), the heavy slice used 266.4 CPU seconds in 30 seconds without a CPU quota. The job peaked at 8.97 GiB of memory and used no swap. The comparison window lasted 30 seconds after the job ended. The heavy slice used no CPU in that window.
+
+| Group | CPU wait during the run | CPU wait afterwards |
+| --- | ---: | ---: |
+| Desktop session | 69.2 ms | 3.6 ms |
+| Terminals | 29.1 ms | 5.7 ms |
+| Remote Codex service | 29.8 ms | 1.0 ms |
+
+These are differences in the `some total` counters in each group's `cpu.pressure`. The corresponding `memory.pressure` counters did not increase in either window. This sample cannot establish interactive response times or replace the planned comparison of the same build with and without the queue.
 
 ## Owner decisions
 

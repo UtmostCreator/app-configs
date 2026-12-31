@@ -34,6 +34,8 @@ Three trust choices were made without a review. `sys-setup --apply` put your use
 
 ## Temporary workarounds
 
+Commit `688fecbc` retired the Semgrep override. Only the GNOME desktop uses `nixpkgs-last-good` for OpenClaw. Keep it until the gateway moves or the normal package passes its build.
+
 The only list. The comment in the code explains the fault; this table says when it can go. ADR-0076 keeps the pins that are meant to stay. Add a row with the workaround and delete it in the commit that removes it. The idea is from [colemickens and ryan4yin](../../../research/ideas-from-public-configs.md#all-53-again-2026-12-29).
 
 | Where | Since | Remove when | How to try |

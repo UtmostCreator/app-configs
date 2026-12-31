@@ -40,7 +40,7 @@ Found on 2026-12-24 while fixing [T-0088](../T-0088-output-standard/ticket.md). 
 | --- | --- | --- | --- |
 | N10 | `--selection-diff` | "IN SYNC" compares the current lock file; an update fetches newer versions first | Code |
 | N11 | `sys-setup` failure | Suggests a rollback also when nothing was changed, which goes back one version too far | Code; the effect was not run |
-| N12 | `sys-readiness` and `sys-setup` | One can say "run it", the other "nothing to do" | Partly checked |
+| N12 | `sys-readiness` and `sys-setup` | Readiness checks running services. Setup checks whether Nix loads the settings. The files can be current while the timers are stopped. | On December 31 the same desktop fixture gave “Nothing to add” with both timers stopped and again with nix-gc active. Only the stopped case sent the user back to setup |
 | N13 | `sys-update` on macOS | Names a rollback that does not switch the system back | Code |
 | N14 | `sys-update`, nix profile | "no entries" when the list cannot be read | Code |
 | N15 | `sys-update` | "Nothing was changed" after a pull | Code |
@@ -58,7 +58,7 @@ Found on 2026-12-24 while fixing [T-0088](../T-0088-output-standard/ticket.md). 
 | N22 | `tailscale-setup.sh` | The preview reads like an order | Removed on 2026-12-26 |
 | N23 | `ws-verify` on Linux | Some fixes still name macOS programs | Moved to [multi-repo-setup](../../../shared/overview/project-interaction.md). No local change. |
 | N24 | Pre-push hook, possible secret | Does not say how to find the file without printing the value | Seen |
-| N25 | `sys-install` | Prints how to restore a snapshot in the middle of the run, before anything is replaced | Seen |
+| N25 | `sys-install` | The installer captures the snapshot path before approval, but restore instructions still reach the terminal | On December 31 a disposable home with one file produced the correct copy, one path on stdout and restore instructions on stderr. No restore ran |
 | N26 | `sys-cleanup` | "freed" is the change in free disk space, so other programs count too | Seen |
 
 ## Not a message

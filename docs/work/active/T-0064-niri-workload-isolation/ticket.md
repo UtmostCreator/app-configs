@@ -16,7 +16,7 @@ Source: local
 
 Status: open. A Ghostty tab with 144 processes stopped under memory pressure on 2026-12-30. Identify the workload before changing limits. The cause of the growth is unknown. The laptop session and the VS Code limit decision remain open.
 
-Five of seven criteria passed in evaluation and a disposable guest. AC3 still needs Claude or Codex task descendants and a manually opened VS Code terminal. AC6 needs the laptop session. No physical activation was performed.
+Five of seven criteria passed in evaluation and a disposable guest. AC3 still needs a manually opened VS Code terminal. The laptop check below covers a Codex task. AC6 needs the laptop session. No physical activation was performed.
 
 Priority: P1 (P0 gate before an unbounded or prolonged AI/developer workload on the trial laptop); complexity: medium.
 
@@ -152,7 +152,7 @@ The change is one line on the Niri home: Vicinae's application launch prefix is 
 
 - [x] AC1: Evaluate the actual integrated user from `nixosConfigurations.linux-niri.config.home-manager.users`; reproduce the missing or ineffective protection before implementation. Capture effective app.slice and terminal scope values on an authorised test session, and compare with standalone desktop/CLI.
 - [x] AC2: One declarative owner per drop-in. Shared percentage-based limits apply to Niri without importing GNOME or changing unrelated hosts; no accidental duplicate service or global fixed-byte limit. If policy needs changing, record measurement and rationale first.
-- [ ] AC3: Inspect process cgroups for direct Ghostty launch, new tab, Vicinae launch, VS Code integrated terminal and representative Claude/Codex descendants; prove caps apply where expected, and Niri, shell and independent locker remain outside the workload-kill scope. Explicitly document uncovered launches; do not claim all user processes are bounded. *Partly met on 2026-12-03:* Niri, the idle controller, both lock paths, the polkit agent, a Niri-started application and the first Ghostty tab are asserted in the guest. The Vicinae window launch, a new tab, the VS Code integrated terminal and real Claude or Codex descendants are documented above as not exercised. *2026-12-04:* a typed command and a new tab are now asserted in the graphical guest; the other three remain. *Later that day:* the helper's launch path is asserted in its own scope, and the Vicinae placement is measured rather than inferred; a launch from the Vicinae window itself stays in `vicinae.service` and stays documented as uncovered. *Evening of 2026-12-04:* the Vicinae window launch is fixed and asserted, a VS Code task terminal and the real `claude` and `codex` binaries are asserted in the guest, and a live Claude session's tool processes were read on the GNOME PC. Left: what Claude or Codex start for a task on Niri (needs an account) and a VS Code terminal opened by hand. The box stays open for those two.
+- [ ] AC3: Inspect process cgroups for direct Ghostty launch, new tab, Vicinae launch, VS Code integrated terminal and representative Claude/Codex descendants; prove caps apply where expected, and Niri, shell and independent locker remain outside the workload-kill scope. Explicitly document uncovered launches; do not claim all user processes are bounded. *Partly met on 2026-12-03:* Niri, the idle controller, both lock paths, the polkit agent, a Niri-started application and the first Ghostty tab are asserted in the guest. The Vicinae window launch, a new tab, the VS Code integrated terminal and real Claude or Codex descendants are documented above as not exercised. *2026-12-04:* a typed command and a new tab are now asserted in the graphical guest; the other three remain. *Later that day:* the helper's launch path is asserted in its own scope, and the Vicinae placement is measured rather than inferred; a launch from the Vicinae window itself stays in `vicinae.service` and stays documented as uncovered. *Evening of 2026-12-04:* the Vicinae window launch is fixed and asserted, a VS Code task terminal and the real `claude` and `codex` binaries are asserted in the guest, and a live Claude session's tool processes were read on the GNOME PC. The December 31 check below covers Codex descendants on Niri. A VS Code terminal opened by hand remains unverified.
 - [x] AC4: Extend app-slice and terminal memory regression tests to evaluate the integrated host; verify standalone fixtures still pass. Run the affected Bats suites, ownership validator (including --eval), packaged KDL check, and relevant Niri VM/session tests. Record exact commands and any skipped checks.
 - [x] AC5: In a disposable, bounded VM use an isolated workload and explicit resource/time limits to demonstrate that pressure cannot terminate the compositor/lock session through the intended workload cgroup; collect memory.events, cgroup membership, peak RAM/swap, and journal evidence. Never deliberately exhaust a daily-use machine.
 - [ ] AC6: Only after T-0032 recovery and owner approval, confirm normal parallel tests and a representative sustained development session on the laptop. Confirm no critical regression, safe logout, known-good boot recovery and retained baseline. No destructive stress test on the physical laptop.
@@ -226,6 +226,16 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | G29 | P0 | Heavy jobs can still slow the session | The laptop session check passes, and the VS Code limit is decided | None |
+
+## Laptop process placement on December 31, 2026
+
+On generation 6, the process tree and cgroup limits showed where the work ran.
+
+- Codex, its Bash child and the Python process Bash started all ran in `app.slice/codex-remote-control-now.service`. Its soft and hard limits were 12.2 and 15.3 GiB, the same as each of four Ghostty tab scopes. This was a remote Codex task. No Claude process was present.
+- The Bash suite launched through `heavy-run` ran under `app-heavy.slice`, which capped its jobs together at 13.7 GiB.
+- Niri and the main swayidle service ran in `session.slice`. A separate swayidle process in `screen-off-now.service` ran in `app.slice`.
+
+This checks placement only. It does not identify the workload that stopped on December 30 or test recovery under pressure.
 
 ## Built on 2026-12-30
 

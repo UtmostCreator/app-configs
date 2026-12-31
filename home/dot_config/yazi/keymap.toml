@@ -1,0 +1,5 @@
+# Ctrl+D replaces Yazi's "move down half a page"; PageDown still moves.
+[[mgr.prepend_keymap]]
+on = "<C-d>"
+run = "shell -- ripdrag %s -x"
+desc = "Drag the selected files"

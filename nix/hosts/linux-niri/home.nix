@@ -172,6 +172,13 @@ in
         ps.pytest
       ]))
       uv
+      # Books to Markdown (markdown-tools/convert.sh in the personal library).
+      calibre
+      pandoc
+      poppler-utils
+      # Drag files from Yazi into a browser upload area: Ctrl+D
+      # (home/dot_config/yazi/keymap.toml).
+      ripdrag
       gh
       keychain
       openssh

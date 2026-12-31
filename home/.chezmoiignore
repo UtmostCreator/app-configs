@@ -113,6 +113,12 @@ Library/**
 .local/bin/sys-readiness
 {{- end }}
 
+{{- if not (or (eq $hostProfile "linux-niri") (eq .chezmoi.hostname "linux-niri")) }}
+# Yazi's Ctrl+D runs ripdrag, which only the Niri laptop installs.
+.config/yazi
+.config/yazi/**
+{{- end }}
+
 {{- if eq .chezmoi.os "darwin" }}
 # Linux VS Code path excluded on macOS.
 .config/Code

@@ -49,8 +49,8 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Now | Part of the finish line, being worked on | 1 |
 | Next | Protects data or access, or needs one short answer | 13 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 16 |
-| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 65 |
-| Done | Closed | 45 |
+| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 63 |
+| Done | Closed | 47 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -89,10 +89,10 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G01 | Later | Destination hardware, disk identity and boot recovery | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G02 | Later | Session services | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G03 | Later | Notifications, tray, permission prompts, lock and idle | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G04 | Later | Dux is permanent. Check pinned and running apps after restart. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G04 | Done | Five pins, two grouped terminal windows and one unpinned app survived a Dux restart in the guest. | [T-0032](../T-0032-niri-trial-session/ticket.md#dux-controls-on-december-31) |
 | G05 | Later | Window switching and bilingual shortcuts are proven only in a guest | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
 | G06 | Later | Verify history and ChatGPT link cleanup together with T-0075. | [T-0075](../T-0075-clipboard-sanitisation/ticket.md) |
-| G07 | Later | Power menu, quick settings and on-screen volume or brightness | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G07 | Done | Dux showed volume and mute changes in the guest. The power menu locked through Veila. | [T-0032](../T-0032-niri-trial-session/ticket.md#dux-controls-on-december-31) |
 | G08 | Later | Wallpaper, theme, cursor and night light | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G09 | Later | Shell plugins have no reproducible install or update path | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G10 | Later | Monitor layout, GPU, scaling and hotplug | [T-0032](../T-0032-niri-trial-session/ticket.md) |

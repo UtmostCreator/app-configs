@@ -649,6 +649,16 @@ In an offline guest, use [two virtual displays](../T-0031-compositor-neutral-win
 
 All four protected PNGs contained only header, image data and end chunks. The [Niri rule](../../../../nix/hosts/linux-niri/config.kdl) worked for these two capture actions. The guest lacks the installed disk layout and failed the unrelated first-login storage check. G11 and G26 remain open for the laptop, region selection, OBS and remote viewing.
 
+## Dux controls on December 31
+
+In an offline Niri guest with Dux 2.2.1, Super+A showed quick settings. With a virtual PipeWire output, the panel followed the volume key from 40% to 45%. Volume down returned it to 40% and `wpctl` reported the virtual output muted after the mute key. Screenshots showed the volume bar and the muted icon. Escape dismissed quick settings and the Ctrl+Alt+Delete power menu.
+
+Holding L in the power menu locked the session. Both logind and Veila reported it locked. The guest password unlocked it. This covers G07 in the shell. Real speakers, microphone, brightness keys and power actions such as shutdown still need hardware checks.
+
+For G04, the bottom dock showed Yazi, VS Code, Ghostty, Brave and KeePassXC in the configured order. We opened two Ghostty windows and one unpinned Volume Control window. After restarting only `dms.service`, Niri reported the same three window IDs. Screenshots before and after showed the same pins, two indicators under one Ghostty icon and a separate Volume Control icon. Closing all three windows through Niri removed the indicators and the unpinned icon. The five pins remained.
+
+After a Dux restart, right-clicking Ghostty showed two window entries with separate close buttons. Left-clicking showed two previews. Clicking the first preview’s close button removed only window 4. The other terminal (5) gained focus and Volume Control (6) stayed open. Both terminals were idle. Check unsaved changes, three VS Code projects and external displays separately.
+
 ## Display checks on December 31
 
 **G10, docking.** The laptop reported one active internal panel at 150% scale. The docking timer was waiting and its last service run succeeded. The [helper](../../../../nix/hosts/linux-niri/home.nix) is specific to the Dell S3425DW.
@@ -691,8 +701,8 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | G01 | P0 | Destination hardware, disk identity and boot recovery | The disk layout is validated on a disposable disk and on the laptop | [ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md) |
 | G02 | P0 | Session services | X11 guest check passed. Resolve the remaining service errors on logout | None |
 | G03 | P0 | Notifications, tray, permission prompts, lock and idle | One provider for each works on the laptop | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
-| G04 | P0 | Dux chosen on 2026-12-30 | Pinned and running apps behave as expected after restart | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
-| G07 | P0 | Power menu, quick settings and on-screen volume or brightness | Each works in the chosen shell | None |
+| G04 | P0 | [Done in the guest](#dux-controls-on-december-31) | Pins and running apps survive a Dux restart | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
+| G07 | P0 | [Done in the guest](#dux-controls-on-december-31) | Power menu, quick settings and on-screen volume work in Dux | None |
 | G08 | P0 | Wallpaper, theme, cursor and night light | The chosen shell or a named tool owns each | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
 | G09 | P0 | Shell plugins have no reproducible install or update path | Plugins are pinned, or an exception is recorded | [ADR-0021](../../../architecture/decisions/0021-cross-platform-parity-and-profiles.md) |
 | G10 | P0 | Monitor layout, GPU, scaling and hotplug | `niri msg outputs` is captured and reconnecting works on the laptop | None |

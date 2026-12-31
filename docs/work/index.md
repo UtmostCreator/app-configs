@@ -64,7 +64,6 @@ In review. An implementation or assessment is ready for a separate verdict. Keep
 |---|---|---|---|
 | Later | [T-0036: WSL open/BROWSER in zsh and the bash fallback (bug)](active/T-0036-wsl-open-zsh-bash/ticket.md) | pending review (built on 2026-12-30; a WSL computer has to show it) | 2026-11 |
 | Later | [T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)](active/T-0060-github-date-userscript-modifier-clicks/ticket.md) | pending review (repaired on 2026-12-30; the owner tries it once in the browser) | 2026-11-21 |
-| Next | [T-0087: Fix the Git pull setting and the failing prompt test](active/T-0087-small-git-and-prompt-defects/ticket.md) | pending review (the pull setting is built; the owner tries `git up` once) | 2026-12-22 |
 | Next | [T-0069: Warn-only desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | The seven-day GNOME trial still needs all six observations and the rollback check | 2026-12-07 |
 | Next | [T-0078: Review every decision record](active/T-0078-adr-review/ticket.md) | pending review (the review is finished; the gap index and the owner questions below are open) | 2026-12-22 |
 

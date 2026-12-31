@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0087
   kind: ticket
-  status: pending_review
+  status: closed
   summary: "Fix the Git pull setting and the failing prompt test"
   review:
     approval_ref: unknown
@@ -14,13 +14,13 @@ Source: local
 
 # T-0087: Fix the Git pull setting and the failing prompt test
 
-Status: pending review. All three rows are done; the pull setting was not seen on a computer yet.
+Status: closed on 2026-12-31. All three fixes passed, including the installed pull settings on the Niri laptop.
 
 ## Problem
 
 Small defects that have no other home:
 
-- `home/dot_gitconfig.tmpl` sets `pull.rebase = true`, and the `git up` alias runs `git pull --rebase`. [ADR-0009](../../../architecture/decisions/0009-two-machines-one-history.md) requires fast-forward only.
+- `home/dot_gitconfig.tmpl` sets `pull.rebase = true`, and the `git up` alias runs `git pull --rebase`. [ADR-0009](../../../../architecture/decisions/0009-two-machines-one-history.md) requires fast-forward only.
 - Test 6 in `tests/bash/starship-untracked.bats` ("full prompt shows both the existing indicator and the line count") fails at line 79, where it expects `U:1`. It failed before the ADR review too. **Fixed:** the test ran with `TERM=dumb`, where Starship prints no prompt.
 - In disposable repositories under `~/herd/`, a missing `~/.gitconfig-work` silently selected the personal author and committer. Resetting both fields alone still allowed a name with an empty email.
 
@@ -28,7 +28,7 @@ Small defects that have no other home:
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| C01 | P0 | **Done 2026-12-30**, on the owner's answer: `pull.ff = only`, and `git up` uses `--ff-only`. `git-shortcuts.bats` checks both. Was: `home/dot_gitconfig.tmpl` rebases on pull, while ADR-0009 requires fast-forward | The setting and the ADR agree | [ADR-0009](../../../architecture/decisions/0009-two-machines-one-history.md) |
+| C01 | P0 | **Done 2026-12-30**, on the owner's answer: `pull.ff = only`, and `git up` uses `--ff-only`. `git-shortcuts.bats` checks both. Was: `home/dot_gitconfig.tmpl` rebases on pull, while ADR-0009 requires fast-forward | The setting and the ADR agree | [ADR-0009](../../../../architecture/decisions/0009-two-machines-one-history.md) |
 | C02 | P1 | **Fixed 2026-12-29.** Work commits inherited personal defaults | `gitconfig-template.bats` checks both identities and real commits in disposable repositories, including missing and partial settings, overrides and linked worktrees | Keep the work folder and the private include |
 | C10 | P0 | **Done 2026-12-22:** the prompt was fine. Starship prints nothing when `TERM=dumb`, which agent shells set. The test now sets a terminal type. Was: `tests/bash/starship-untracked.bats` test 6 fails, and failed before this review | The cause is found and the test passes unweakened | None |
 
@@ -49,8 +49,13 @@ Git rejects an empty name itself. For a name without an email, `git var` can ret
 
 Other Git aliases and prompt changes.
 
-## Next step
+## Laptop verification on 2026-12-31
 
-**Owner:** apply the dotfiles, run `git up` once, and close this ticket.
+On the Niri laptop with Git 2.56.1, the global `alias.up` matched the template exactly. A fresh local clone inherited that alias and `pull.ff = only`. We used two disposable repositories with local file transport only.
 
-The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.
+1. Add a commit in the source repository. Run `git up` in the clone. Repeat with a second commit and plain `git pull`. Each fast-forwarded to the source commit and brought in its file.
+2. Commit independently in both repositories. Both commands refused the divergence with exit 128. The clone fetched the new source tip, kept its own HEAD and stayed clean. No rebase, merge or stash was left behind.
+
+All 75 tests in `git-shortcuts.bats`, `gitconfig-template.bats` and `starship-untracked.bats` passed without skips.
+
+The [gap index](../../../active/T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

@@ -48,7 +48,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0084: Start only the apps and services that need it](active/T-0084-startup-apps-and-services/ticket.md) | `proposed` | architecture | 4 | Your yes to the start rules in ADR-0081 |
 | [T-0085: Test and choose the remaining everyday tools](active/T-0085-everyday-tool-choices/ticket.md) | `open` (was `proposed`) | tools | 8 | Try Satty and Beekeeper once on the laptop |
 | [T-0086: Give each command one installer](active/T-0086-one-installer-per-command/ticket.md) | `proposed` | architecture | 5 | Your yes to ADR-0078, then a small warning check |
-| [T-0087: Fix the Git pull setting and the failing prompt test](active/T-0087-small-git-and-prompt-defects/ticket.md) | `pending_review` | tools | 2 | Run `git up` once on the laptop with the new setting |
+| [T-0087: Fix the Git pull setting and the failing prompt test](archive/2026/T-0087-small-git-and-prompt-defects/ticket.md) | `closed` on 2026-12-31 | tools | 2 | Both installed pull commands passed on the Niri laptop. |
 | [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | `blocked` | tools | 14 | Your yes to five remaining texts |
 | [T-0089: Drop what is not used](active/T-0089-discard-review/ticket.md) | `blocked` | tools | 9 | The clean-up on the main Linux PC, which can go together with GNOME |
 | [T-0090: Build `sys-backup`](active/T-0090-sys-backup/ticket.md) | `open` (was `in_progress`) | backup | 11 | Filter and worktree query failures now stop the project check in source. The choice of backup command remains open. |
@@ -361,8 +361,8 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0086 | P2 | No check warns when two tools install the same command. | Later |
 | T-0086 | P2 | The Niri package audit uses the installed user profile. The collision fixture passed on December 31. | Done |
 | T-0086 | P3 | The hand-installed packages and old copies on the GNOME desktop were last read in November and December. | Another computer |
-| T-0087 | P1 | The laptop still has the old Git settings, so `git pull` and `git up` rebase there until the dotfiles are applied. | You, at the laptop |
-| T-0087 | P2 | `git up` was not run once with the new setting on a real computer. | You, at the laptop |
+| T-0087 | P1 | The laptop uses `pull.ff = only` and the managed `git up` alias. | Done |
+| T-0087 | P2 | Both pull commands fast-forwarded and refused divergent histories in disposable local repositories. | Done |
 | T-0088 | P0 | P0 place 5: the rollback question names neither the version nor the computer. | You decide |
 | T-0088 | P1 | P0 place 11: the macOS memory guard stops a program and only logs it; no notification is sent. | You decide |
 | T-0088 | P1 | P0 place 12: the Kingston disk scan prints only an exit status and never says how many bad blocks were found. | You decide |

@@ -117,7 +117,7 @@ Files were read, nothing was run, and large parts of the biggest setups were ski
 | --- | --- | --- | --- | --- |
 | P0 | The time of the last **good** backup is written last, and a warning comes when it is old or missing | ryan4yin | A failed run can be recorded as complete | [T-0080](../work/active/T-0080-backup-and-restore-proof/ticket.md), S15 |
 | P1 | Ask for failed services of the system too | khaneliman, max-baz | Done on 2026-12-29. The audit asked only for those of the user | [T-0096](../work/active/T-0096-critical-script-faults/ticket.md), C58 |
-| P1 | Test which Git identity applies | caillou | Done on 2026-12-29. Work commits could carry the personal name without a word | [T-0087](../work/active/T-0087-small-git-and-prompt-defects/ticket.md), C02 |
+| P1 | Test which Git identity applies | caillou | Done on 2026-12-29. Work commits could carry the personal name without a word | [T-0087](../work/archive/2026/T-0087-small-git-and-prompt-defects/ticket.md), C02 |
 | P1 | One list of workarounds with "remove when" | colemickens, ryan4yin | They were only comments in the code | [T-0081](../work/active/T-0081-nix-trust-caches-and-pins/ticket.md#temporary-workarounds), list made |
 | P1 | A job that builds the Mac system on a Mac runner | dustinlyons, isabelroses, jessfraz, malob | It was only evaluated, on Linux | [T-0046](../work/active/T-0046-macos-first-run-readiness/ticket.md#a-mac-in-ci-2026-12-29) |
 | P1 | Compare all affected derivation paths with identical inputs before and after a pure refactor | kclejeune | Detect changed build instructions. Runtime checks remain separate | [T-0099](../work/active/T-0099-refactor-order/ticket.md#what-the-plan-for-niri-changes-2026-12-29) |

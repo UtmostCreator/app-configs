@@ -203,7 +203,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 
 | ID | Priority | Gap | Ticket |
 | --- | --- | --- | --- |
-| C01 | Done | The pull setting and git up both require fast-forward. The live check stays in T-0087. | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
+| C01 | Done | The installed `git up` and `git pull` fast-forwarded and refused divergence on Niri. | [T-0087](../../archive/2026/T-0087-small-git-and-prompt-defects/ticket.md) |
 | C02 | Done | `sys-cleanup --gc` exits 2 on `linux-niri` without saying why, and the README describes only the other hosts | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
 | C03 | Later | `sys-update` behaves differently on Niri and elsewhere under one name | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
 | C04 | Done | The Niri guests check GTK open and save and retrieve a dummy keyring item after logout and login. | [T-0032](../T-0032-niri-trial-session/ticket.md#veila-lock-screen) |
@@ -212,7 +212,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | C07 | Done | the migration implementation plan (removed; in Git history) shows an unpinned Nix installer command | [T-0071](../../archive/2026/T-0071-reproducible-bootstrap/ticket.md) |
 | C08 | Done | The `sys-update` version report has a spacing defect (`ops/update-version-report.sh`) | [T-0010](../../archive/2026/T-0010-update-lifecycle/ticket.md) |
 | C09 | Done | Comments in `ops/windows/` and `tests/windows/` name ADR-0020 and ADR-0035 as the contract, which moved | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
-| C10 | Done | `tests/bash/starship-untracked.bats` test 6 fails, and failed before this review | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
+| C10 | Done | The full prompt test passed with a terminal type that lets Starship render it. | [T-0087](../../archive/2026/T-0087-small-git-and-prompt-defects/ticket.md) |
 | C11 | Later | Two extra Nix caches have no measured benefit | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
 | C12 | Later | Pins for GitHub Actions, the installer and the WSL image have no owner or review date | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
 | C13 | Done | ADR-0047 links to its research and retirement gates. Other editorial moves wait for the next relevant edit. | [T-0083](../../archive/2026/T-0083-documentation-checks/ticket.md) |
@@ -327,7 +327,7 @@ These follow the label definitions, but the choice was the agent's. Say so if yo
 
 Moved here on 2026-12-26, all **Later**:
 
-- **Code that contradicts a record** ([T-0091](../../archive/2026/T-0091-adr-format-and-repair/ticket.md)): `nix/hosts/linux-niri/nvidia-open.nix` pins no driver; `sys-cleanup --gc` adds `--apply` by itself; the Niri maintenance advice and a boot menu limit of 2 against at least three kept versions; `ops/cleanup.sh` names `brew cleanup --prune=all` without a preview. The Git pull setting is in [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md). **Do the first one before the next build for the laptop.**
+- **Code that contradicts a record** ([T-0091](../../archive/2026/T-0091-adr-format-and-repair/ticket.md)): `nix/hosts/linux-niri/nvidia-open.nix` pins no driver; `sys-cleanup --gc` adds `--apply` by itself; the Niri maintenance advice and a boot menu limit of 2 against at least three kept versions; `ops/cleanup.sh` names `brew cleanup --prune=all` without a preview. The Git pull setting is in [T-0087](../../archive/2026/T-0087-small-git-and-prompt-defects/ticket.md). **Do the first one before the next build for the laptop.**
 - **Comfort of the mise tasks** ([T-0020](../../archive/2026/T-0020-mise-tasks/ticket.md)): test one file by name, a guided first run, short names, and the gaps C03 and D08.
 - **The release workflow on GitHub** was never started (H11, [T-0070](../../archive/2026/T-0070-nix-verification/ticket.md)).
 - **Small notes on the rollback** (R4-02, R4-03, R4-05, R5-01 to R5-03, [T-0010](../../archive/2026/T-0010-update-lifecycle/ticket.md)).

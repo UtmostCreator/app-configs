@@ -140,7 +140,7 @@ The larger steps with their own order stay where they are: the backup on a secon
 | 24 | May the setup install Homebrew on a Mac by itself? | Not yet: it now stops early and says what to do | T-0046 |
 | 25 | May CI build the Mac system on a hosted Mac? | Yes, at the next push | T-0046 |
 | 26 | Is the Mac ever used privately? | Only then KeePassXC, Telegram and Syncthing | ADR-0023, ADR-0033 |
-| 27 | `git pull` only when nothing has to be merged? | Yes | [T-0087](../../../active/T-0087-small-git-and-prompt-defects/ticket.md) |
+| 27 | `git pull` only when nothing has to be merged? | Yes | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
 
 ## Records to accept
 

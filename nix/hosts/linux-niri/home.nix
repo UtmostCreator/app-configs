@@ -15,6 +15,37 @@ let
     else
       "${pkgs.swaylock}/bin/swaylock -f";
   niriAction = "${pkgs.niri}/bin/niri msg action";
+  dockedDisplay = pkgs.writeShellApplication {
+    name = "niri-docked-display";
+    runtimeInputs = [
+      pkgs.jq
+      pkgs.niri
+    ];
+    text = ''
+      outputs=$(niri msg --json outputs)
+      laptop=$(jq -r 'keys | map(select(startswith("eDP-"))) | if length == 1 then .[0] else empty end' <<< "$outputs")
+      [[ -n "$laptop" ]] || exit 0
+      dell=$(jq -r 'to_entries[] | select(.value.model == "DELL S3425DW" and .value.logical != null) | .key' <<< "$outputs")
+      laptop_enabled=$(jq -r --arg laptop "$laptop" '.[$laptop].logical != null' <<< "$outputs")
+
+      # A stale compositor output is insufficient to turn off the laptop panel.
+      if [[ -n "$dell" && "$dell" != *$'\n'* ]]; then
+        for status in /sys/class/drm/card*-"$dell"/status; do
+          if [[ -r "$status" && $(<"$status") == connected ]]; then
+            if [[ "$laptop_enabled" == true ]]; then
+              niri msg action focus-monitor "$dell"
+              niri msg output "$laptop" off
+            fi
+            exit 0
+          fi
+        done
+      fi
+
+      if [[ "$laptop_enabled" == false ]]; then
+        niri msg output "$laptop" on
+      fi
+    '';
+  };
   h = config.home.homeDirectory;
   seedShell = pkgs.writeShellApplication {
     name = "app-configs-seed-shell";
@@ -157,6 +188,40 @@ in
       }
     else
       { source = ./config.kdl; };
+  xdg.configFile."swaylock/config".text = ''
+    color=111111
+    font=monospace
+    indicator-idle-visible
+    show-keyboard-layout
+    indicator-radius=72
+    indicator-thickness=5
+    inside-color=111111
+    ring-color=66788a
+    key-hl-color=79d4d4
+    ring-wrong-color=d26666
+    text-wrong-color=ffffff
+  '';
+  # On this laptop, the output-profile trial left the panel off after unplug.
+  systemd.user.services.niri-docked-display = {
+    Unit = {
+      ConditionEnvironment = "NIRI_SOCKET";
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "oneshot";
+      ExecStart = lib.getExe dockedDisplay;
+      TimeoutStartSec = "5s";
+    };
+  };
+  systemd.user.timers.niri-docked-display = {
+    Unit.PartOf = [ "graphical-session.target" ];
+    Timer = {
+      OnActiveSec = "1s";
+      OnUnitInactiveSec = "2s";
+      AccuracySec = "500ms";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
   # app.slice is the capped workload group. Keep the idle controller and the
   # locker out of it: swayidle starts swaylock for idle, sleep and logind
   # locks, and the lock shortcut makes Niri start swaylock in an

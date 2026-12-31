@@ -15,6 +15,10 @@ input {
         tap
         natural-scroll
     }
+    mouse {
+        accel-profile "flat"
+        accel-speed 0.0
+    }
 }
 
 screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"

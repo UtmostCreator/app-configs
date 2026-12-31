@@ -37,7 +37,19 @@ The standalone userscript `chatgpt-clean-copy-trial.user.js` is outside this rep
 
 **Menu tradeoff.** Copy link address bypassed the copy event and kept the tracking field in the old version. The trial briefly changes the link target while the browser builds its menu. The original target was back by the first paste in both browsers. Other menu actions such as opening a new tab can also receive the clean URL.
 
-**Still open.** Repeat from ChatGPT with the userscript manager, including its response Copy button. Check pasting into VS Code, Ghostty and a graphical editor, Firefox history recall, sensitive exclusions and rapid copies. A history search alone cannot prove the absence of transient writes.
+### First paste and history recall
+
+In fresh Niri guests with Dux running, load the same script directly on a local test page in Brave and Firefox 162.0.2. Use only synthetic data.
+
+1. Select `https://example.org/path?q=1&utm_source=chatgpt.com#ok` and press Ctrl+C. The first Ctrl+Shift+V in Ghostty delivered exactly `https://example.org/path?q=1#ok` to a test input reader.
+2. Copy the same URL with a `button` prefix and a space through `writeText`. Paste into a new VS Code text file and save. Both files contained the prefix and the cleaned URL.
+3. Copy the selection again, then search for `button` in Alt+V. In both browsers the older entry pasted as clean plain text.
+
+**Rapid copies.** In each browser, run 12 pairs of consecutive Ctrl+C operations followed immediately by Ctrl+V into a rich text field. All 24 pastes across both browsers retained the second URL’s sequence number and `#seed` in both text and link destination, with `utm_source` removed. From the last copy event to editor input, median and nearest-rank P95 were 76.5 and 117 ms in Firefox and 82 and 102 ms in Brave. These times include simulated keystrokes and focus changes. With 12 samples per browser the P95 is the maximum. Filter overhead remains unmeasured.
+
+**History exclusions.** In a separate guest, use `wl-copy` for two ordinary words, a third dummy word marked `--sensitive` between them and a 160 × 100 PNG. Vicinae 0.31.2 showed three items, including the image preview. Search found the ordinary control and no match for the sensitive word. This checks the hint only. It cannot prove which hints other applications send or rule out a transient write.
+
+**Still open.** Test the userscript on ChatGPT after installation, including its response Copy button. Verify the first paste, image recall, pinned entries and sensitive exclusions on the laptop using disposable content. Confirm the history provider before closing G06.
 
 ## Scope and evidence
 

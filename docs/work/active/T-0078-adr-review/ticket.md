@@ -91,7 +91,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G03 | Later | Notifications, tray, permission prompts, lock and idle | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G04 | Done | Five pins, two grouped terminal windows and one unpinned app survived a Dux restart in the guest. | [T-0032](../T-0032-niri-trial-session/ticket.md#dux-controls-on-december-31) |
 | G05 | Later | Window switching and bilingual shortcuts are proven only in a guest | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
-| G06 | Later | Verify history and ChatGPT link cleanup together with T-0075. | [T-0075](../T-0075-clipboard-sanitisation/ticket.md) |
+| G06 | Later | Guest history recall passed. Test on ChatGPT after installation on the laptop and decide the history provider. | [T-0075](../T-0075-clipboard-sanitisation/ticket.md) |
 | G07 | Done | Dux showed volume and mute changes in the guest. The power menu locked through Veila. | [T-0032](../T-0032-niri-trial-session/ticket.md#dux-controls-on-december-31) |
 | G08 | Later | Wallpaper, theme, cursor and night light | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G09 | Later | Shell plugins have no reproducible install or update path | [T-0032](../T-0032-niri-trial-session/ticket.md) |

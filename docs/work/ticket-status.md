@@ -37,7 +37,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0064: Protect the integrated Niri session from runaway developer workloads](active/T-0064-niri-workload-isolation/ticket.md) | `open` (was `blocked`) | niri | 10 | Find what filled the terminal tab that was stopped on 2026-12-30; a sustained work session |
 | [T-0066: Adopt Btrfs for NixOS/Niri storage](active/T-0066-btrfs-niri-storage/ticket.md) | `blocked` | niri | 11 | A restore from an independent backup, and your yes to the missed speed limits |
 | [T-0069: T-0069 Desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | `pending_review` | tools | 6 | Read the results of the seven-day trial on the main Linux PC |
-| [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | `in_progress` | niri | 4 | Owner confirmed cleanup on 2026-12-31. Verify that history receives only clean links. |
+| [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | `in_progress` | niri | 4 | Owner confirmed cleanup on 2026-12-31. Guest history recall passed. Verify on ChatGPT after installation. |
 | [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | `open` | tools | 8 | Measure a heavy job on a daily computer; find the unstable Herdr part of the guest test |
 | [T-0078: Review every decision record](active/T-0078-adr-review/ticket.md) | `pending_review` | architecture | 9 | Remaining batch 1 approvals and hardware checks |
 | [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | `open` (was `blocked`) | niri | 3 | Confirm the record file, and the old timer on the GNOME computer |
@@ -281,10 +281,10 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0069 | P3 | The sampler does not read CPU pressure. | Later |
 | T-0069 | P3 | A quiet sample stores an empty disk baseline, so the first anomaly has no disk differences. | Later |
 | T-0069 | P3 | D15: the health indicator in the desktop bar waits for the end of this trial and for ADR-0070. | Later |
-| T-0075 | P2 | A background watcher can overwrite a newer copy, and an instant paste can still get the uncleaned text; the ticket names no tested way around this. | Later |
+| T-0075 | P2 | The browser trial cleans the link before the first write. No desktop watcher was added. Verify the actual ChatGPT copy paths. | You, at the laptop |
 | T-0075 | P2 | The final owner of the clipboard history is not closed in the gap list (G06), although Vicinae does the job and Dux history is off. | You decide |
 | T-0075 | P2 | Alt+V, image history and leaving out passwords from the clipboard history were not checked on the laptop. | You, at the laptop |
-| T-0075 | P3 | [Guest copy checks](active/T-0075-clipboard-sanitisation/ticket.md#browser-trial-2026-12-31) covered split markers and Vicinae search. Verify the real ChatGPT page, paste targets and Firefox history recall. | Later |
+| T-0075 | P3 | [Guest checks](active/T-0075-clipboard-sanitisation/ticket.md#first-paste-and-history-recall) passed for Ghostty, VS Code, Brave and Firefox history recall, an image preview and a synthetic sensitive item. Verify the real ChatGPT page in the userscript manager. | You, at the laptop |
 | T-0076 | P2 | A 30-second laptop sample showed more CPU wait and no memory stalls in the desktop, terminals and Codex during tests. The controlled build comparison remains open. | Agent |
 | T-0076 | P2 | No representative build and test run with its time before and after is recorded on a daily computer. | Agent |
 | T-0076 | P2 | Returning to the earlier behaviour was never tried. | You, at the laptop |

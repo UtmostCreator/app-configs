@@ -47,10 +47,10 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Priority | Meaning | Gaps |
 | --- | --- | ---: |
 | Now | Part of the finish line, being worked on | 1 |
-| Next | Protects data or access, or needs one short answer | 14 |
+| Next | Protects data or access, or needs one short answer | 13 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 16 |
 | Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 65 |
-| Done | Closed | 44 |
+| Done | Closed | 45 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -72,8 +72,8 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | S03 | Waits | Time Machine recovery has never been checked | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S04 | Next | `sys-setup` no longer adds your user to `trusted-users`, which is equal to root. An old entry stays until it is removed on each computer | [T-0081](../T-0081-nix-trust-caches-and-pins/ticket.md) |
 | S05 | Later | `ops/audit.sh` does not tell storage failures apart | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
-| S06 | Done | Nobody had tested what an interrupted update leaves behind | [T-0097](../T-0097-real-computer-acceptance/ticket.md#scenarios) |
-| S07 | Next | Generation 6 reports both Nix sync settings enabled without user overrides. Measure the update cost and verify store contents after interrupting a build in the storage guest. | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
+| S06 | Done | Guest updates recovered after interruptions during the switch and rollback. | [T-0097](../T-0097-real-computer-acceptance/ticket.md#scenarios) |
+| S07 | Done | Measured sync cost in a Btrfs guest. Full store checks passed before the simulated power cut, after reboot and after retry. | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | S08 | Next | The disk encryption header has no backup | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S09 | Next | Nobody has shown that a backup opens without the password vault | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S10 | Next | Local Git checks passed on Linux fixtures. Remote-only comparisons and the macOS run remain open. | [T-0090](../T-0090-sys-backup/ticket.md) |

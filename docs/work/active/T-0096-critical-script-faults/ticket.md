@@ -226,7 +226,7 @@ for option in fsync-store-paths fsync-metadata; do
 done
 ```
 
-This checks configuration. The daemon measurements above came from a guest. [S07](../T-0066-btrfs-niri-storage/findings.md) still needs an interrupted build and a store contents check.
+This checks configuration. The daemon measurements above came from a guest. The [S07 guest](../T-0066-btrfs-niri-storage/findings.md#interrupted-build-on-2026-12-31) passed a full store check after a power cut during a build.
 
 `sys-update` asks Nix first. It sets the option itself only where the system does not have it and Nix trusts the user, for example on another Linux.
 

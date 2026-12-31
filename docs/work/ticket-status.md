@@ -267,9 +267,9 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0066 | P0 | Real project files, KeePassXC data and settings were never restored from an independent Kopia copy (item 7 AC4, item 9 AC1). | You, at the laptop |
 | T-0066 | P1 | Btrfs missed the proposed speed limits in two guest benchmarks, and the owner has not accepted or rejected that (item 8 AC2, AC3, AC5; gap H15). | You decide |
 | T-0066 | P1 | The 14 days of use and the hardware checks (restart, rollback, sleep, wake-up, development work) are not finished on this Btrfs disk (item 9 AC3, AC4). | You, at the laptop |
-| T-0066 | P1 | Generation 6 reports both Nix sync settings enabled. S07 still needs the interrupted-build check. | Done |
+| T-0066 | P1 | Generation 6 reports both Nix sync settings enabled. The S07 guest passed all three store checks, including after an interrupted build. | Done |
 | T-0066 | P2 | The snapshot rule, the 80% and 90% space warnings and the monthly check run on the laptop, but the owner never confirmed them. | You decide |
-| T-0066 | P2 | The extra update time caused by fsync-store-paths was never measured. | You, at the laptop |
+| T-0066 | P2 | Guest timings cover store copies and builds. The cost of a full laptop update remains unmeasured. | You, at the laptop |
 | T-0066 | P2 | The first scheduled Btrfs check and the first scheduled snapshot of /home have not run yet on this laptop. | Later |
 | T-0066 | P2 | TRIM through the encrypted disk is approved but not built; it waits for a backup that was restored. | Later |
 | T-0066 | P2 | The live audit checks only the temporary folder's file system. It does not tell full blocks, full inodes and read-only mounts apart (S05). | Later |

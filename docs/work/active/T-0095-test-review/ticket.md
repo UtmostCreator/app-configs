@@ -54,13 +54,15 @@ Where such tests came from: [what the commit history says](../../../research/com
 
 Commit `c5f635d0` removed the separate Tailscale setup script and connected the OpenCode tracing tests to `unit-suites.bats`. The full Linux run passed that case and the Niri build failure case.
 
-Seventeen disposable checks passed. These were one-off checks. The four subjects still lack dedicated Bats coverage.
+Seventeen disposable checks passed. [Three repeatable Bats tests](../../../../tests/bash/niri-recovery-checks.bats) now cover the four subjects. They simulate the disk, privileges, flush, direct read and boot environment. Only the earlier one-off filesystem check used real direct I/O.
 
 | Subject | What passed |
 | --- | --- |
 | Installer `disk_idle` and `scan-kingston.sh` | Both accepted an idle synthetic disk and refused a mounted partition, an unreadable mount query and an active holder. The scanner stopped when the disk sequence changed after authentication and returned the simulated sector scan failure. All device, privilege and scan commands were simulated. |
 | `check-filesystem-write.sh` | A temporary directory passed a real 16 MiB write, flush and direct readback. Simulated read-only, emergency read-only and unknown mount options were refused. No probe file remained. |
 | `acceptance.sh` | With a synthetic boot revision and no graphical session, a successful first boot check reported skipped graphical probes. A failed check returned 1 and an unavailable revision returned 2. |
+
+In isolated copies the tests caught an installer ignoring a holder, a scanner missing either identity check after selection, a write probe ignoring a checksum mismatch and acceptance ignoring a failed boot check. Each test also rejected replacing its subject with an unconditional exit 0 or 1.
 
 The [later partition scan](../T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31) still needs repair. The idle check alone cannot protect against that failure.
 

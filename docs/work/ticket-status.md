@@ -423,7 +423,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0094 | P3 | N6 and N23: the `ws-verify` messages belong to the repository multi-repo-setup now. | Nobody |
 | T-0094 | P3 | N12 reproduced on one fixture. Readiness sends users with stopped timers to setup, which says “Nothing to add”. Decide what advice to show. | You decide |
 | T-0094 | P3 | N27: one Starship test failed once and passed five times; the cause is not known. | Later |
-| T-0095 | P2 | 17 disposable checks passed for scan-kingston.sh, check-filesystem-write.sh, acceptance.sh and disk_idle. Dedicated Bats coverage remains open. | Agent |
+| T-0095 | P2 | [Recovery tests](../../tests/bash/niri-recovery-checks.bats) now cover the installer idle check, Kingston scan, filesystem probe and acceptance result. The separate erase guard remains open in T-0032. | Done |
 | T-0095 | P2 | Tests on a real Mac, a real WSL2 and with Bash 3.2 were never run. | Another computer |
 | T-0095 | P3 | R11: the commit hook refuses the usual mark for a breaking change, such as 'feat!:' or 'feat(x)!:'. | You decide |
 | T-0095 | P3 | R14: 38 tests guard the agent rows script, whose header says Claude Code removed its setting. It is unknown whether the installed version shows the rows again. | You, at the laptop |

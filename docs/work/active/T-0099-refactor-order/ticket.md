@@ -361,6 +361,8 @@ The next eight-worker run before `eb9c1c66` took 194 seconds before retiming. It
 
 The 30-second Python suite budget is provisional. On 2026-12-29 the 73 tests took 29.6 seconds, then 29.786, 29.180 and 30.140 seconds in repeated isolated runs. The third passed alone in 28.991 seconds. The same cases crossed the threshold without a code change. Profile repeated interpreter and subprocess startup under comparable load before making the budget permanent. Preserve the real CLI, rollback limits and recovery assertions.
 
+On December 31, `pytest -q -p no:cacheprovider tests/python --durations=20 --tb=no` in the repository’s Linux test sandbox passed 207 tests in 96.28 seconds while an installation guest ran. The real Kopia restore case took 23.24 seconds. The next slowest took 2.96 seconds. Across 20 warm launches, the median was 12.36 ms for an empty Python process and 61.95 ms for the backup CLI’s help, both with `-IS`. The suite now has 134 more cases than the provisional measurement. Repeat on an idle machine before drawing conclusions about regressions.
+
 ### Which folders to borrow
 
 **P2 after acceptance, root review at fbb60581.** Git tracked 11 root dotfiles.

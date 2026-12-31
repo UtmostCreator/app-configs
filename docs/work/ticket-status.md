@@ -196,7 +196,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0031 | P1 | No record says that each window key was pressed on the laptop, under both the US and the Russian layout (G05). | You, at the laptop |
 | T-0031 | P1 | It is not proven on the laptop that Alt+E focuses the right VS Code project among several windows (G23); two projects with the same folder name are a known limit. | You, at the laptop |
 | T-0031 | P2 | Obsidian, Telegram and Vesktop opened and regained focus in nested Niri. G05 tracks the laptop check. | Done |
-| T-0031 | P2 | The 20-tap test with four VS Code windows, across workspaces and monitors and with a window closed, was not run. | You, at the laptop |
+| T-0031 | P2 | [Nested Niri](active/T-0031-compositor-neutral-window-actions/ticket.md#window-switching-on-december-31) passed 20 normal and 20 rapid taps and skipped a closed window. Switching immediately to a third project can pick the wrong pair. Repeat across monitors. | You, at the laptop |
 | T-0031 | P3 | The GNOME part of the plan (first check a real GNOME session, replace the focus tracker, one source for all bindings) should not be done. | Later |
 | T-0031 | P3 | Resizing was not measured on a scaled screen, a second monitor or in a column with several windows. | You, at the laptop |
 | T-0032 | P0 | No independent backup restore is proven, although this laptop is already in use and the order wanted the backup first. | You, at the laptop |
@@ -357,7 +357,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0085 | P3 | The Nix package finder has no measurements, and nobody has asked for it since (D13). | You decide |
 | T-0085 | P3 | No cloud provider is named (D14). | You decide |
 | T-0086 | P1 | The rule 'one installer per command' in ADR-0078 waits for the owner's word 'accepted'. | You decide |
-| T-0086 | P1 | Three hand-installed packages on the Niri laptop hide the system copies: chezmoi, mise and lefthook. | You, at the laptop |
+| T-0086 | P1 | The user profile has separate copies of chezmoi, mise and lefthook. The agent shell finds the system copies. Check the desktop terminal. | You, at the laptop |
 | T-0086 | P2 | No check warns when two tools install the same command. | Later |
 | T-0086 | P2 | The Niri package audit uses the installed user profile. The collision fixture passed on December 31. | Done |
 | T-0086 | P3 | The hand-installed packages and old copies on the GNOME desktop were last read in November and December. | Another computer |
@@ -465,9 +465,9 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0099 | P2 | validate-config.sh still reads Nix files as text with its own parser. The evaluated check does not run in CI or at commit. | Later |
 | T-0099 | P2 | The local five-profile evaluation caught three Niri ownership omissions and passed after correction. A full CI comparison remains open. | Agent |
 | T-0099 | P2 | No macOS job in CI builds the Mac system. The owner agreed to it on 2026-12-30. | Another computer |
-| T-0099 | P2 | December 31 rerun with eight workers passed 2,604 cases and skipped one macOS probe. Seven timing failures keep the full check open. | Agent |
+| T-0099 | P2 | The latest eight-worker run passed 2,609 cases and skipped one macOS probe. Four timing failures keep the full check open. | Agent |
 | T-0099 | P3 | Declaration checks in three Bats files could move to Nix checks: terminal-memory-limits, memory-pressure-monitor and selection. | Later |
-| T-0099 | P3 | The rule about .prettierignore protects no file in Git, so the file can probably go. | Agent |
+| T-0099 | P3 | Removed the unused Blade exclusion after checking tracked, local and ignored files and the generators. | Done |
 | T-0099 | P3 | The two pages in repo-docs could move to docs/reference with their links and the check in doctor.sh. | Later |
 | T-0100 | P2 | All 144 current Bats files have two reviews. | Done |
 | T-0100 | P2 | No tests removed. Require equivalent coverage before any retirement. | Done |
@@ -488,7 +488,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0103 | P0 | Generation 6 booted successfully. Verify the retained default and the three tries on the preferred entry. | You, at the laptop |
 | T-0103 | P0 | Generation 6 includes the new `sys-update` with fallback staging. | Done |
 | T-0103 | P0 | The installer USB is now the only repair tool when the disk does not open, and it was not tested. | You, at the laptop |
-| T-0103 | P1 | The virtual machine test does not run the real `sys-update` after a fallback, although `Done when` asks for it. Only Bats tests with stand-ins cover it. | Agent |
+| T-0103 | P1 | The [Btrfs guest](active/T-0103-niri-boot-recovery/ticket.md#btrfs-recovery-on-2026-12-31) ran the installed updater after automatic fallback. It refused the failed build and staged a committed revert. | Done |
 | T-0103 | P1 | Both must be seen on the laptop only after the backup is proven. | Later |
 | T-0103 | P2 | Nothing limits the number of boot entries. `/boot` has 1 GB, and an update stops when less than 200 MB is free. | Later |
 | T-0104 | P1 | The repository grew instead of shrinking: about 166,100 lines without lock files, against 155,700 in the ticket. Test lines grew too. | Agent |
@@ -517,7 +517,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0106 | P1 | Niri installation and session guests passed on the exact booted commit `83db1188`. | Done |
 | T-0106 | P1 | The new first login and the new order in `niri-setup` were not seen on the laptop. | You, at the laptop |
 | T-0106 | P2 | First login still writes three shell files. They may go when a fresh offline login works without them (step 4c). | Agent |
-| T-0106 | P2 | After the update, remove the three old tools from the user profile, because they hide the copies of the system. | You, at the laptop |
+| T-0106 | P2 | Generation 6 has all three tools. Check the desktop terminal before removing the duplicate user profile copies. | You, at the laptop |
 | T-0106 | P2 | The VS Code list must become a short core list, one list per platform and recommendations per project. | Agent |
 | T-0106 | P3 | The list of home folders is written three times: installer, `home.nix` and first-boot check. | Later |
 | T-0106 | P3 | The stray Ghostty file with no settings can be moved away and then deleted. | You, at the laptop |

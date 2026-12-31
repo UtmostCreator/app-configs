@@ -14,7 +14,7 @@ Source: local
 
 # T-0029: NixOS system ownership via nixosConfigurations (feature)
 
-Status: WSL in progress. T1 is complete. T2 built on Niri and WSL, and T3 and T4 passed local checks. [T5](wsl-plan.md#state) still needs a trial on a copy before any change to the real WSL system. The GNOME takeover stays paused.
+Status: WSL in progress. T1 is complete. T2 built on Niri and WSL, and T3 and T4 reached GitHub and passed CI at `6f6af90f`. [T5](wsl-plan.md#state) still needs a trial on a copy before any change to the real WSL system. The GNOME takeover stays paused.
 
 **WSL:** steps, code, checks and removals are in [the WSL plan](wsl-plan.md), approved by the [owner decision](#owner-decision-2026-12-30).
 
@@ -199,7 +199,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 
 ## Built on 2026-12-30
 
-Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+On 31 December, [Linux CI](https://github.com/UtmostCreator/app-configs/actions/runs/52901418755/job/163776969273) passed at `6f6af90f`, including the fetch step before sandboxed tests. The [Windows job](https://github.com/UtmostCreator/app-configs/actions/runs/52901418755/job/163776969092) passed the bootstrap, taskbar and terminal suites. The [next run](https://github.com/UtmostCreator/app-configs/actions/runs/52910638902) at `2116b16b` passed on Windows but the Linux job was cancelled. These results cover the named revisions only. What is still open: [ticket status](../../ticket-status.md).
 
 - 'fetch for the tests' no longer waits for the store copy of the repository itself, which the tests do not need. The jq line in ops/ci.sh now reads '.inputs | .. | .path? // empty'.
 - Linux CI: ops/ci.sh has a new first step, 'fetch for the tests'. It puts every flake input, niri and zsh into the Nix store before the Bats tests start. The test box still has no internet.

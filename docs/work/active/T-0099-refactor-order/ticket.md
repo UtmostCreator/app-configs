@@ -256,7 +256,7 @@ The owner's goal of 2026-12-28 is to be able to match or beat [khanelivim](https
 | Its strength | Here now | What closes the gap |
 | --- | --- | --- |
 | Tests start the built program with an empty environment, and one without the computer's programs on `PATH` | Bats runs commands in a test box with stand-ins; NixOS virtual machines run a built system | Run installed commands with only their declared programs ([test rules](../../../../.claude/rules/tests.md)); no ticket yet |
-| CI builds on Linux and macOS | Linux and Windows only | A macOS runner; needs a push ([T-0097](../T-0097-real-computer-acceptance/ticket.md#what-happens-to-each-piece-of-advice)) |
+| CI builds on Linux and macOS | Linux and Windows CI passed at `6f6af90f`. The Mac build passed at `4e130e52` | Check the activation revision ([T-0097](../T-0097-real-computer-acceptance/ticket.md#what-happens-to-each-piece-of-advice)) |
 | Flake split with flake-parts, one folder for each part | One plain flake | Not wanted: no need shown ([ADR-0096](../../../architecture/decisions/0096-operational-command-implementation-language.md)) |
 | Separate checks for unused Nix code, format and lint | deadnix and format required; Ruff for Python in CI | Done |
 
@@ -296,8 +296,7 @@ build matching system outputs. Its [CLI package](https://github.com/natsukium/do
 runs pytest during the build. Consider this pattern for packaged Python tools with isolated fixtures.
 
 Our [CI](../../../../ops/ci.sh) already evaluates all systems and builds Linux CLI and WSL
-activation packages. Trial a native macOS job building `darwinConfigurations.macos.system`
-and measure the cost of adding the Linux desktop activation build. Keep full host builds
+activation packages. The [macOS job](https://github.com/UtmostCreator/app-configs/actions/runs/52901045762/job/163775645971) built `darwinConfigurations.macos.system` at `4e130e52`. Measure the cost of adding the Linux desktop activation build. Keep full host builds
 separate from routine local checks until their cost is known.
 
 WSL shares the Linux app slice. Verify enforcement inside the [running guest](../../../platforms/wsl/windows-and-wsl.md)
@@ -341,7 +340,7 @@ assertions. Disabling greetd alone triggered neither.
 On Linux, 25 refactor tests passed in Nix. Classifying shell files as Python in
 a temporary copy caused three failures. The Linux desktop, CLI and WSL activation
 packages built without activation. The Darwin Python derivation evaluated. A native
-macOS build and live WSL audit remain unverified.
+macOS build was unverified in this run. See [the later hosted result](#cross-platform-checks). The live WSL audit remains open.
 
 The original CI shell supplied pytest and Python separately. BasedPyright
 could not import pytest on the original file or the revised file. CI now uses

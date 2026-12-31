@@ -294,13 +294,13 @@ Bash 3.2, activation, Homebrew, GUI permissions and service checks.
 
 ## A Mac in CI (2026-12-29)
 
-The [workflow](../../../../.github/workflows/macos.yml) builds the system on Apple Silicon. It has no activation or native flake check step. No hosted result is recorded yet. The original proposal follows.
+The [workflow](../../../../.github/workflows/macos.yml) builds the system on Apple Silicon. It has no activation or native flake check step. The [hosted build](https://github.com/UtmostCreator/app-configs/actions/runs/52901045762/job/163775645971) passed at `4e130e52` on 31 December. The build step took 2 minutes 11 seconds and the job took 2 minutes 51 seconds. The local lockfile has since changed. Recheck the revision chosen for activation. The original proposal follows.
 
 1. A job on a Mac runner that builds `./nix#darwinConfigurations.macos.system` and runs the native flake checks. `nix flake check` alone is not enough: `darwin-macos` there writes only a name into a file.
 2. Later, a computer only for CI that is really switched on, with Homebrew off, as [malob](../../../research/ideas-from-public-configs.md#all-53-again-2026-12-29) does.
 3. On the real Mac, a list of what a person still has to allow by hand (Accessibility, Input Monitoring, login items). Use `sys-readiness` for it, not a new command.
 
-Step 1 needs a push, which needs the owner's yes, and its running time is not known.
+Step 1 still lacks native flake checks. The hosted build did not test activation, Homebrew, permissions or rollback.
 
 ## Repaired and borrowed, 2026-12-30
 
@@ -336,7 +336,7 @@ Moved here on 2026-12-26. Do them on the first day with a real Mac.
 
 ## Built on 2026-12-30
 
-Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
+The hosted system build passed. [Supervised activation](../../ticket-status.md) remains open.
 
 - New workflow .github/workflows/macos.yml builds ./nix#darwinConfigurations.macos.system on macos-latest (Apple Silicon). It runs on a push to main that changes relevant Nix files, or by hand. It activates nothing and uses no secret.
 - mise run sync:apply on a Mac checks sudo before it writes a dotfile.

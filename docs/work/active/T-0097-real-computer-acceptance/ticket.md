@@ -109,7 +109,7 @@ In one sentence: a lot of Bash was written quickly and without tests, it did wor
 | Replace the text parser in `validate-config.sh` by checks in Nix | **Later**: removes 500 to 600 lines (estimate). Keep the check for files that both chezmoi and Home Manager write. See [T-0096](../T-0096-critical-script-faults/ticket.md#left-for-later-does-not-hold-up-a-release) |
 | Remove tests that only repeat a setting | **Later**, one by one, each with the owner's yes ([ADR-0094](../../../architecture/decisions/0094-how-much-to-check-and-test.md), proposed) |
 | Simplify the package comparison | **Later**: 500 to 1,000 lines (estimate). Trying `nh` is part of it, not a task of its own |
-| Check macOS and WSL2 on real systems | **Later**: a Mac job on GitHub and a run on NixOS-WSL. Needs a push |
+| Check macOS and WSL2 on real systems | **Later**. The [Mac build](https://github.com/UtmostCreator/app-configs/actions/runs/52901045762/job/163775645971) passed. Real Mac activation and a NixOS-WSL trial are open. |
 | A ready-made WSL image from Nix | **Later**, only if it replaces code in `bootstrap.ps1`. Needs a new decision record |
 | One list of computers that also makes the test list | **Later**, together with ADR-0092: extend `nix/vars/default.nix`, no second list |
 | Package commands with `writeShellApplication` | **Later**, only for a command that failed because a program was missing |

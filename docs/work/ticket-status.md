@@ -24,7 +24,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 
 | Ticket | Status | Area | Open issues | What is left first |
 | --- | --- | --- | ---: | --- |
-| [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | `in_progress` | architecture | 10 | WSL: the push, the trial on a copy (T5, T6), your yes for the real move (T7), then the clean-up (T8) |
+| [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | `in_progress` | architecture | 10 | WSL: the trial on a copy (T5, T6), your yes for the real move (T7), then the clean-up (T8) |
 | [T-0031: Compositor-neutral window actions (refactor)](active/T-0031-compositor-neutral-window-actions/ticket.md) | `open` (was `blocked`) | niri | 6 | Press every window key on the laptop, with both keyboard layouts |
 | [T-0032: Prove the Niri installation and trial session](active/T-0032-niri-trial-session/ticket.md) | `open` (was `blocked`) | niri | 15 | Use the corrected installer bundle. Recovery and laptop checks remain open. |
 | [T-0036: WSL open/BROWSER in zsh and the bash fallback (bug)](active/T-0036-wsl-open-zsh-bash/ticket.md) | `pending_review` | wsl | 2 | See `open` and `BROWSER` work once on the WSL computer |
@@ -183,8 +183,8 @@ P0 protects data or the laptop; P3 can wait longest.
 
 | Ticket | Priority | Open issue | Who |
 | --- | --- | --- | --- |
-| T-0029 | P1 | WSL code T3 and T4 is not on GitHub, so its Windows CI job has not run and the trial cannot start. | You decide |
-| T-0029 | P1 | The GitHub checks failed because the tests had no downloads. Repaired here; not proven until a push. | Agent |
+| T-0029 | P1 | T3 and T4 are on GitHub. [Windows CI](https://github.com/UtmostCreator/app-configs/actions/runs/52901418755/job/163776969092) passed at `6f6af90f`. | Done |
+| T-0029 | P1 | [Linux CI](https://github.com/UtmostCreator/app-configs/actions/runs/52901418755/job/163776969273) passed with inputs fetched before the sandboxed tests at `6f6af90f`. | Done |
 | T-0029 | P1 | T5: nobody has started the new WSL system; the trial on the copy NixOS-test, with rollback and recovery shell, is open. | Another computer |
 | T-0029 | P1 | T6: the way to move the real WSL while keeping its present package versions is unknown and must be tried on the copy. | Another computer |
 | T-0029 | P1 | T7: the real WSL is not moved; it needs T5, T6, a real restore, a real update with rollback and a separate yes. | Later |
@@ -224,7 +224,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0040 | P2 | H03, H06 and H07 on Windows are open: one commit and push with hooks, the Claude status line, and one recorded winget import. | Another computer |
 | T-0040 | P2 | Existing systems follow the copy-first plan. Only clean installations use the bootstrap guide. | Done |
 | T-0046 | P1 | The setup never ran on a real Mac: verification steps 1 to 10, AC-D, the /etc conflicts, launchd, Gatekeeper and rollback have no result. | Another computer |
-| T-0046 | P1 | A CI job that builds the Mac system is written. It has not run; it needs a push. | Another computer |
+| T-0046 | P1 | The [Mac system build](https://github.com/UtmostCreator/app-configs/actions/runs/52901045762/job/163775645971) passed at `4e130e52`. Recheck the lockfile selected for activation. | Done |
 | T-0046 | P1 | The LiteLLM login agent runs a script that nobody provides and restarts for ever; it is still deployed to every Mac. | You decide |
 | T-0046 | P2 | Touch ID for `sudo` is declared now. Nobody has tried it, or the password beside it, on a Mac. | Another computer |
 | T-0046 | P2 | No repository file creates the log folders of the LiteLLM and Codebase Memory agents, and nothing documents how to check or unload them (AC-F). | Another computer |
@@ -464,7 +464,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0099 | P2 | update-all.sh and install.sh are still the most expensive files. Decisions should move into functions, and update and rollback rules should be joined. | Later |
 | T-0099 | P2 | validate-config.sh still reads Nix files as text with its own parser. The evaluated check does not run in CI or at commit. | Later |
 | T-0099 | P2 | The local five-profile evaluation caught three Niri ownership omissions and passed after correction. A full CI comparison remains open. | Agent |
-| T-0099 | P2 | No macOS job in CI builds the Mac system. The owner agreed to it on 2026-12-30. | Another computer |
+| T-0099 | P2 | [macOS CI](https://github.com/UtmostCreator/app-configs/actions/runs/52901045762/job/163775645971) built the system at `4e130e52`. | Done |
 | T-0099 | P2 | The latest eight-worker run passed 2,609 cases and skipped one macOS probe. Four timing failures keep the full check open. | Agent |
 | T-0099 | P3 | Declaration checks in three Bats files could move to Nix checks: terminal-memory-limits, memory-pressure-monitor and selection. | Later |
 | T-0099 | P3 | Removed the unused Blade exclusion after checking tracked, local and ignored files and the generators. | Done |
@@ -509,7 +509,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0105 | P2 | Answer 7: the archive has not left main. No Git tag exists and 92 archive files are still there. | Agent |
 | T-0105 | P2 | Answers 8 and 31, removing the program menu and shortening the VS Code extension list, are not done. | Agent |
 | T-0105 | P2 | Answer 11, removing the Neovim pages, has a condition that no longer clearly holds, because the owner later said Neovim stays. | You decide |
-| T-0105 | P2 | Answer 25: the CI job for the Mac is written and not proven until a push. | Another computer |
+| T-0105 | P2 | Answer 25. The [Mac build job](https://github.com/UtmostCreator/app-configs/actions/runs/52901045762/job/163775645971) passed at `4e130e52`. | Done |
 | T-0105 | P2 | Answers 6, 23 and 34 need other computers: the WSL guide, Touch ID on a Mac, and Claude Code and Codex from Nix on WSL. | Another computer |
 | T-0105 | P2 | TRIM, removing Noctalia, and the three seeded shell files wait for earlier proofs (answers 5, 19 and 32). | Later |
 | T-0105 | P3 | Answer 9: the browser userscripts wait for a new repository, which only the owner can create. | You decide |

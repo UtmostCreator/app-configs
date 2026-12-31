@@ -51,7 +51,7 @@ Only implementation under way belongs here. Move a finished change awaiting inde
 
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
-| Now | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | WSL: approved on 2026-12-30, code in progress; moving the real WSL needs its own yes. The GNOME takeover is paused. | 2026-11 |
+| Now | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | WSL code passed CI. Run T5 and T6 on a copy. Moving the real WSL needs its own approval. The GNOME takeover is paused. | 2026-11 |
 | **Now** | [T-0097: Does it safely set up, update and repair a real computer?](active/T-0097-real-computer-acceptance/ticket.md) | in progress: Update, restart, rollback, restore and 14 days of normal use on the laptop | 2026-12-24 |
 | Next | [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | in progress: Retire GNOME dependencies as Niri takes over. Prove backup, rollback and 14 days of use before final cutover | 2026-12-29 |
 | Next | [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | Check ChatGPT links before clipboard history stores them. | 2026-12-31 |
@@ -75,7 +75,7 @@ Waiting for a prerequisite. The owner or check needed to resume is listed below.
 | Priority | Ticket | Status | Opened |
 |---|---|---|---|
 | Waits | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | The remaining NixOS-WSL checks need a person at the Windows host. | 2026-11 |
-| Waits | [T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)](active/T-0046-macos-first-run-readiness/ticket.md) | P1 hosted build waits for publication. Activation and permissions need the real Mac. | 2026-11 |
+| Waits | [T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)](active/T-0046-macos-first-run-readiness/ticket.md) | Hosted build passed at `4e130e52`. Activation and permissions need the real Mac. | 2026-11 |
 | Waits | [T-0066: Adopt Btrfs for NixOS/Niri storage](active/T-0066-btrfs-niri-storage/ticket.md) | P0 before a fresh kit. Independent restore and physical acceptance remain open. Guest performance missed the proposed limits. | 2026-12-05 |
 | Later | [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | Review the [five remaining samples](active/T-0088-output-standard/books.md#five-local-proposals-december-31). | 2026-12-22 |
 | Later | [T-0089: Drop what is not used](active/T-0089-discard-review/ticket.md) | P0 removals await the R6 decision and live verification. Linux builds alone do not close them. | 2026-12-22 |

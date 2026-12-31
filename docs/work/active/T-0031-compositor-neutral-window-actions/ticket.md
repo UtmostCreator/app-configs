@@ -276,6 +276,6 @@ Reviewed separately and tested in this repository. Not installed on a computer a
 | Alt+Shift+R | Telegram | `org.telegram.desktop` | Personal |
 | Alt+Shift+D | Vesktop | `vesktop` | Personal |
 
-[The common configuration](../../../../nix/hosts/linux-niri/config.kdl) includes [the personal bindings](../../../../nix/hosts/linux-niri/workflow-apps.nix) when present. Both configurations passed `niri validate`. Telegram launches with the case-sensitive command `Telegram`. Obsidian's GNOME window class differs from its Wayland ID.
+[The common configuration](../../../../nix/hosts/linux-niri/config.kdl) includes [the personal bindings](../../../../nix/hosts/linux-niri/workflow-apps.nix) when present. Both configurations passed `niri validate`. The ownership check now requires each KDL target in its own Niri module. In disposable copies it rejected a third file, the wrong module, another desktop and a system-wide declaration. Telegram launches with the case-sensitive command `Telegram`. Obsidian's GNOME window class differs from its Wayland ID.
 
 A nested Niri session ran on a disposable Wayland display with a temporary home, private bus and no network. Simulated US key presses opened each app. Repeating the combinations after switching focus returned to the existing window of each app with exactly one matching window. The focus checks passed with both US and Russian layouts. No accounts were used. Physical keyboard checks and daily use remain open.

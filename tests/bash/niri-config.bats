@@ -76,11 +76,13 @@ inactive() {
 @test "niri config: only the dedicated Niri profile can declare its own Home Manager KDL" {
     [ -f "$KDL" ]
     [ ! -e "$REPO_ROOT/home/dot_config/niri/config.kdl.tmpl" ]
-    # Code only: comments may mention /etc/niri to say it is not used.
-    hits="$(git -C "$REPO_ROOT" grep -nE 'configFile\."niri/[^"]+"(\.[a-zA-Z]+)?[[:space:]]*=|/etc/niri|environment\.etc\."niri' -- 'nix/*.nix' 'nix/**/*.nix' \
-        | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#|^nix/hosts/linux-niri/home.nix:' || true)"
-    echo "$hits"
-    [ -z "$hits" ]
+    # Match the owner and target together. A different KDL in either module
+    # or a system-wide /etc/niri declaration must still fail.
+    run git -C "$REPO_ROOT" grep --no-line-number --no-column --no-color -E 'configFile\."niri/[^"]+"(\.[a-zA-Z]+)?[[:space:]]*=|/etc/niri|environment\.etc\."niri' -- 'nix/*.nix' 'nix/**/*.nix'
+    [ "$status" -eq 0 ]
+    owners=$(sed -E '/^[^:]+:[[:space:]]*#/d; s/^([^:]+):[[:space:]]*xdg\.configFile\."(niri\/[^"]+)"[[:space:]]*=.*/\1 \2/' <<<"$output")
+    [ "$owners" = 'nix/hosts/linux-niri/home.nix niri/config.kdl
+nix/hosts/linux-niri/workflow-apps.nix niri/personal-apps.kdl' ] || { echo "$owners"; return 1; }
 }
 
 # render <os> <hostProfile> <gui>: print the rendered ignore list.

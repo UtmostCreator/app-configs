@@ -40,7 +40,7 @@ The Niri laptop setup leaves out tools and services that the other computers hav
 | G37 | Done | Keep `nix-ld` off until a program needs it | A real failure is recorded and it is enabled, or it stays off on purpose | [ADR-0026](../../../architecture/decisions/0026-editors-and-ides.md) |
 | G38 | Done | The owner has no printer. Leave printing, scanning and discovery off until needed. | Choice recorded above | ADR-0100 |
 | G39 | P0 | External monitor brightness cannot be changed | `ddcutil` is tested, or the gap is accepted | None |
-| G40 | P0 | Fingerprint and thermal services are off | The laptop's reader and CPU are checked | [ADR-0041](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md) |
+| G40 | Done | [This laptop has no fingerprint reader and uses AMD](#laptop-hardware-on-2026-12-31). | The laptop's reader and CPU are checked | [ADR-0041](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md) |
 | G41 | P0 | No secret store for system services | A service needs one and an ADR selects it, or the owner defers it | None |
 | G42 | P0 | Secure Boot is off | The owner decides after recovery works on the laptop | None |
 | G43 | P0 | No email client decision on any system | The owner chooses webmail or a client | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
@@ -116,10 +116,16 @@ Left: open each once on the laptop, and connect a phone with `scrcpy` once, whic
 
 1. Add what is already recommended: the font, drive health and firmware services, and the time zone.
 2. Test one image viewer and one media player.
-3. Check on the laptop: F1, fingerprint reader, thermal control and external monitor brightness.
+3. Check F1 and external monitor brightness on the laptop.
 4. Ask the owner about email and the `op` command. Record "not needed" as a valid answer.
 5. Turn on microcode updates for the laptop's CPU maker, then add the log tools after the owner answers.
 6. Leave `nix-ld` and a service secret store until something needs them. Decide on Secure Boot only after recovery works.
+
+## Laptop hardware on 2026-12-31
+
+DMI identifies the running laptop as a Lenovo Legion Slim 5 16APH8, type 82Y9. [Lenovo’s specification, page 6](https://psref.lenovo.com/syspool/Sys/PDF/Legion/Legion_Slim_5_16APH8/Legion_Slim_5_16APH8_Spec.pdf#page=6) lists no fingerprint reader. No USB or SPI reader appeared. The ELAN input device is the touchpad.
+
+The CPU is an AMD Ryzen 7 7840HS. The kernel reports `amd-pstate-epp` and the `k10temp` sensor. The power profiles service was active. Neither `fprintd` nor `thermald` was installed as a system service. Leave both off on this model. For the CPU rationale see [ADR-0099](../../../architecture/decisions/0099-laptop-power-and-battery.md). This check covers hardware applicability only.
 
 ## Checked on the laptop, 2026-12-30
 

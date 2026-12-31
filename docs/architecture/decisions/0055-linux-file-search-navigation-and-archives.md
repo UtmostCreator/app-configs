@@ -28,13 +28,13 @@ Status: partly-decided (archives are owner-decided, 2026-12-22; file-name search
 
 **Decision:** install no additional archive tool. When a format is unfamiliar, Ouch can be run once with `nix run nixpkgs#ouch`.
 
-**Limits of Ouch:** an archive that expands to a huge size was not tested, which matters most for one you do not trust. A bad zip can unpack nothing without saying so. 7z loses symlinks and the executable bit, so use a tar format for programs and projects. Do not use it to encrypt.
+**Limits of Ouch:** a ZIP filled the disposable filesystem and left partial files. Use a separate size-limited destination for untrusted archives. A bad zip can unpack nothing without saying so. 7z loses symlinks and the executable bit, so use a tar format for programs and projects. Do not use it to encrypt.
 
 **Proposal:** test the file search that Vicinae already provides. Trial FSearch only if it falls short.
 
 **Why:** a second file indexer costs disk space and exposes file names twice. Ouch passed its test, but there is no weekly need for it, as asked by [ADR-0085](0085-tool-selection-and-retirement.md).
 
-**Still open:** file search is not measured or decided.
+**Still open:** Vicinae found all 1,000 test files but also indexed a nested build folder. Check the laptop’s project exclusions before deciding.
 
 Amends ADR-0028 (Linux archive tools). Amended by ADR-0079, which took over file managers on 2026-12-22. Duplicate finders moved to [ADR-0028](0028-files.md#linux-duplicate-finders-compared).
 
@@ -52,7 +52,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
-| [Vicinae](https://github.com/vicinaehq/vicinae) files provider | Already installed and indexing five home folders. | Live scope after T-0067, latency and filters unmeasured. [ADR-0048](0048-niri-launcher-vscode-project-workflows.md) may replace the launcher. | Test first. |
+| [Vicinae](https://github.com/vicinaehq/vicinae) files provider | Already installed and indexing five home folders. | Nested build files appeared in guest results. Laptop latency is unknown. [ADR-0048](0048-niri-launcher-vscode-project-workflows.md) may replace the launcher. | Tested in an offline guest. Check nested build folders. |
 | [FSearch](https://github.com/cboxdoerfer/fsearch) | Indexed names/paths, filters and regex; Everything-like workflow. | Index size, privacy, refresh and local latency unmeasured. | Trial only if Vicinae falls short. |
 | [Catfish](https://docs.xfce.org/apps/catfish/start) | Conventional GTK search. | Backend and indexed-query parity unverified. | Comparator. |
 | [Recoll](https://www.recoll.org/) | Document contents and metadata indexing. | Broader parsing and indexing than filename search requires. | Defer unless content search required. |
@@ -76,12 +76,34 @@ Declare no additional archive tool, Ouch included. Run one on demand. Keep the a
 
 Test Vicinae file search against the criteria below, then trial FSearch only for a named gap. Keep fd, ripgrep and fzf.
 
+## Vicinae in an offline Niri guest on 2026-12-31
+
+With Vicinae 0.31.2 running, create 1,000 empty files named `plum1000.txt` through `plum1999.txt` in `Documents/samples` and five marker files. Poll `vicinae fs query -n 1500 -j plum` until every expected name appears. All 1,000 appeared within 5.309 seconds of the last write.
+
+| Measure | Before adding files | After all names appeared and two more seconds elapsed |
+| --- | ---: | ---: |
+| File index directory including the write-ahead log, KiB | 624 | 1,712 |
+| File indexer resident memory, KiB | 19,364 | 29,064 |
+
+A separate query found the markers in `Documents` and `Projects/test/build`. It omitted those in `Documents/build`, `Projects/test/node_modules` and `Music`. The exact exclusion for `Documents/build` cannot cover every nested build directory. Check each project’s generated folders before relying on the index.
+
+Rename the first file to `tangerinefresh.txt`. The new name appeared within 5.179 seconds. The next query found no old name. Delete the renamed file and the next query found no new name either. These times include polling and process startup.
+
+In a fresh guest with the 1,000 sample files present before login, all names were searchable within 4.948 seconds of the Vicinae service starting. Restart that service 20 times. After each successful ping and a 2.5 second wait, query one name twice, using a different name for each pair. All 40 queries found the intended file.
+
+| CLI query, including process startup | p50 | p95 |
+| --- | ---: | ---: |
+| First after service restart | 15.78 ms | 21.00 ms |
+| Immediate repeat | 10.79 ms | 16.06 ms |
+
+Percentiles use nearest ranks 10 and 19. The first query starts with a fresh server process and an existing index. The OS cache stayed warm. Laptop and graphical search latency remain unmeasured.
+
 ## Acceptance criteria and trial plan
 
 - [ ] P0: Scope indexing to approved roots; exclude secrets, /nix/store, caches and generated dependencies; no network indexing or automated deletion.
 - [x] P0: Unpack dummy archives without writing outside the folder and without overwriting.
-- [ ] P0: Stop an archive that expands to a huge size. Not tested.
-- [ ] P1: Measure index build/size/RSS/refresh and cold/warm p50/p95 query latency on identical data. Verify that renamed and deleted files update in the results.
+- [x] P0: Stop excessive expansion. A [1 MiB filesystem limit](../../research/linux-archive-tools.md#zip-expansion-limit-on-2026-12-31) stopped both ZIP tests. Ouch left partial files. Ordinary folders have no such protection by default.
+- [x] P1: Measure index build, size, resident memory, refresh and cold (fresh service) and warm p50/p95 query latency on identical data. Verify rename and deletion. See the [guest measurements](#vicinae-in-an-offline-niri-guest-on-2026-12-31).
 - [x] P1: Compare zip, 7z, tar.gz, tar.zst and tar.xz with the original files.
 - [ ] P1: Compare encrypted archives with the original files. Not proven.
 
@@ -93,7 +115,7 @@ Installation, defaults, permissions and removals remain deferred.
 
 ## Completion
 
-The archive part is decided and measured; the search part is neither. This is not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision on search.
+The archive part is decided and measured; search has guest measurements and awaits a decision. This is not an approval to install or remove anything. Complete the [shared checklist](index.md#checklist-before-a-comparison-draft-is-decided) before a decision on search.
 
 ## Open decisions
 

@@ -49,8 +49,8 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Now | Part of the finish line, being worked on | 1 |
 | Next | Protects data or access, or needs one short answer | 14 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 16 |
-| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 66 |
-| Done | Closed | 43 |
+| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 65 |
+| Done | Closed | 44 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -125,7 +125,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G37 | Done | Leave nix-ld off until a real failure demonstrates a need. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G38 | Done | ADR-0100 keeps printing, scanning and discovery off until needed. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G39 | Later | External monitor brightness cannot be changed | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G40 | Later | Fingerprint and thermal services are off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G40 | Done | The Legion has no fingerprint reader and uses an AMD processor. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G41 | Later | No secret store for system services | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G42 | Later | Secure Boot is off | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G43 | Later | No email client decision on any system | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
@@ -143,7 +143,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | D06 | Done | The README and profiles page show platform evidence. | [T-0083](../../archive/2026/T-0083-documentation-checks/ticket.md) |
 | D07 | Waits | The Apple Silicon workflow is written. A hosted run waits for publication. | [T-0046](../T-0046-macos-first-run-readiness/ticket.md#checks-from-closed-tickets) |
 | D08 | Later | Commands have few expected-output tests | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
-| D09 | Later | Measure Vicinae against ADR-0055 before deciding whether FSearch needs a trial. | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |
+| D09 | Later | [Vicinae found 1,000 test files](../../../architecture/decisions/0055-linux-file-search-navigation-and-archives.md#vicinae-in-an-offline-niri-guest-on-2026-12-31). Check nested build folders on the laptop. | [T-0067](../../archive/2026/T-0067-vicinae-file-index/ticket.md) |
 | D10 | Done | No disk usage tool is chosen | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D11 | Later | Satty is selected. Verify annotation on the laptop. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | D12 | Done | Brave saved a filled and annotated dummy form. Poppler showed both changes after reopening. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
@@ -163,7 +163,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | U01 | Waits | Windows settings have no snapshot, apply or rollback step | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
 | U02 | Waits | Windows telemetry settings and work-PC detection are not built | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
 | U03 | Waits | The NVIDIA profile is not captured | [T-0055](../T-0055-windows-safe-settings/ticket.md) |
-| U04 | Later | Beekeeper Studio is declared for Niri. Test it and settle Mac and Windows entries. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
+| U04 | Later | Beekeeper queried SQLite in a Niri guest. Check the laptop and settle Mac and Windows entries. | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | U05 | Later | IINA is not declared on macOS | [T-0085](../T-0085-everyday-tool-choices/ticket.md) |
 | U06 | Done | The per-profile editor test failed before the fix and passes now. T-0093 C5 tracks live use. | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |
 | U07 | Later | Nix owns the WSL tools. Verify on WSL and decide the linux-cli path. | [T-0093](../T-0093-wsl-follow-ups/ticket.md) |

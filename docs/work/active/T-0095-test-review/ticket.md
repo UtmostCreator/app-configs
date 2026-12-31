@@ -38,9 +38,15 @@ On 2026-12-24 all 2,746 Bats tests were read. That review left 2,625. The [lates
 | R11 | `commit-msg.sh` | Refuses `feat!: ...`, the usual mark for a breaking change | Allow it, or say that it is not used | Run |
 | R12 | `pre-commit.sh` | [Fixed in source](#built-on-2026-12-30). Original fault — A commit that only deletes files skips `doctor.sh` and `validate-config.sh` | Run them for deletions too | Code |
 | R13 | `ws-start-frontend`, `ws-restart-frontend` | The server of another project can count as "already running" | Use the check that `ws-stop-frontend` has now | Moved to [multi-repo-setup](../../../shared/overview/project-interaction.md). |
-| R14 | Agent rows script | Its header says that Claude Code removed the setting that shows it. 38 tests guard it | Keep both, or remove both | Code |
+| R14 | Agent rows script | [The installed version deprecates the setting](#agent-rows-on-2026-12-31). The repository still configures it. | Keep the renderer until the panel check | Code |
 | R15 | `sys-update --allow-dirty` | With own edits in `flake.lock`, a stop right after the new file is written leaves the new file in place. The message names the copy with the edits | Leave it, or put the edits back | Run |
 | R16 | Project health check, HTTP | The printed fix command does not work for a project id with a space | Check quoting in multi-repo-setup | Moved in `5d1123c1`. The earlier change in `2a887b08` preserved spaces when reading IDs. It did not verify the suggested command. |
+
+## Agent rows on 2026-12-31
+
+The [upstream changelog](https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md) records removal of `subagentStatusLine` in 2.1.323. The [follow-up discussion](https://github.com/anthropics/claude-code/issues/109446) documents the transition to the AgentRow hook in 2.1.326. The installed Nix package is 2.1.358. Its deprecation notice describes removal as a future change. The older comment in the [renderer](../../../../home/dot_claude/executable_subagent-statusline.sh) only covers versions through 2.1.325.
+
+The managed Claude settings template still names the renderer. It sources the main status line for colours. All 28 [agent-row tests](../../../../tests/bash/claude-subagent-statusline.bats) and 46 [main status-line tests](../../../../tests/bash/claude-statusline.bats) passed. These exercise the scripts directly. In a normal Claude Code session with an active agent, check whether its row shows the custom model, effort and context fields. Keep the script and tests pending that result.
 
 ## Weak spots in the tests
 

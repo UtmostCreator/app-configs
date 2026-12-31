@@ -149,7 +149,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | T-0094 | Which rows may be repaired? | N1, N2, N11, N14 and N15, because they give wrong advice or a wrong result when an update fails. Leave the wording rows until somebody edits that command. |
 | T-0094 | May the wording rows N5, N8, N19, N20, N24, N25 and N26 move into T-0088, so this ticket can close? | Yes. One ticket for output text is enough. |
 | T-0095 | May a commit title use the breaking-change mark, such as 'feat!: ...' (R11)? | Yes. It is one small change in the pattern of ops/hooks/commit-msg.sh, and T-0096 lists two breaking commits that nobody could mark. |
-| T-0095 | If the agent rows are not shown in Claude Code 2.1.347, may the script and its 38 tests go (R14)? | Look at the agent panel once. Keep both if the rows show, remove both if not. |
+| T-0095 | Does Claude Code 2.1.358 show the custom model, effort and context fields for a running agent (R14)? | Keep the renderer and its 28 tests until the panel check confirms whether the command still runs. |
 | T-0095 | Should a stopped 'sys-update --allow-dirty' put your own flake.lock edits back (R15)? | Leave it. The message names the copy, and the Niri laptop does not use this option. |
 | T-0095 | Do you accept the new messages for R7 to R10? They replace false or missing ones, such as 'not signed in' for a login file that cannot be read. | Yes. |
 | T-0096 | Should 'sys-install' refuse while an update runs (C6)? | Yes. Reuse the existing lock in ops/lib/state-lock.sh. |
@@ -426,7 +426,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0095 | P2 | [Recovery tests](../../tests/bash/niri-recovery-checks.bats) now cover the installer idle check, Kingston scan, filesystem probe and acceptance result. T-0032 covers the erase guard. | Done |
 | T-0095 | P2 | Tests on a real Mac, a real WSL2 and with Bash 3.2 were never run. | Another computer |
 | T-0095 | P3 | R11: the commit hook refuses the usual mark for a breaking change, such as 'feat!:' or 'feat(x)!:'. | You decide |
-| T-0095 | P3 | R14: 38 tests guard the agent rows script, whose header says Claude Code removed its setting. It is unknown whether the installed version shows the rows again. | You, at the laptop |
+| T-0095 | P3 | [R14](active/T-0095-test-review/ticket.md#agent-rows-on-2026-12-31) has 28 renderer tests. Confirm the custom agent rows appear in Claude Code 2.1.358. | You, at the laptop |
 | T-0095 | P3 | R15: an update with --allow-dirty that is stopped right after the new flake.lock is written leaves the new file, not the owner's edits. | You decide |
 | T-0095 | P3 | 246 of 319 rows in the list of slow tests have no limit, so those tests can get slower unnoticed. | Later |
 | T-0096 | P1 | The [laptop check](active/T-0096-critical-script-faults/ticket.md#disk-settings) confirmed the system Nix settings on generation 6. | Done |

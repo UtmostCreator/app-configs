@@ -92,10 +92,10 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | View photos and images | GNOME Image Viewer | — | Preview, Photos | Photos |
 | Edit or mark up images | — | — | Preview Markup, Photos | Paint, Paint.NET (personal) |
 | Play local video | GNOME Videos | — | QuickTime Player | Media Player |
-| Write and browse linked notes | Obsidian | Obsidian (staged) | Obsidian | Obsidian |
+| Write and browse linked notes | Obsidian | Obsidian (installed) | Obsidian | Obsidian |
 | Read and send email | Webmail in Brave or Firefox | Webmail in Brave | Mail, webmail | Outlook, webmail |
-| Chat through Telegram | Telegram Desktop (personal) | Telegram Desktop (staged) | — | Telegram Desktop (personal) |
-| Use Discord communities | Vesktop (personal) | Vesktop (personal, staged) | — | Vesktop (proposed) |
+| Chat through Telegram | Telegram Desktop (personal) | Telegram Desktop (installed) | — | Telegram Desktop (personal) |
+| Use Discord communities | Vesktop (personal) | Vesktop (personal, installed) | — | Vesktop (proposed) |
 | Summarize meetings | — | — | Granola (personal) | — |
 | Open terminal sessions in a desktop window | Ghostty | Ghostty | Ghostty, Terminal | Windows Terminal |
 | Edit code and manage project workspaces | Visual Studio Code | Visual Studio Code | Visual Studio Code | Visual Studio Code with WSL |
@@ -288,6 +288,9 @@ How far each column is proven:
 | Open a recent VS Code project | Alt+E | Alt+E | Alt+E | Alt+E |
 | Focus or open the browser | F1 | F1 | Alt+F1 | Alt+F1 |
 | Focus or open the password manager | Alt+1 | Alt+1 | — | — |
+| Focus or open Obsidian | Alt+Shift+O | Alt+Shift+O | — | — |
+| Focus or open Telegram | Alt+Shift+R (personal) | Alt+Shift+R (personal) | — | — |
+| Focus or open Vesktop | Alt+Shift+D (personal) | Alt+Shift+D (personal) | — | — |
 | Open the file manager | Super+E | Super+E | Win+E | Win+E |
 | See all windows | Mod+O (overview) | Super | Win+Tab | Win+Tab |
 | Switch between windows | Mod+Left or Right, Mod+H or L | Alt+Tab | Alt+Tab | Alt+Tab |

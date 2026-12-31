@@ -206,7 +206,7 @@ Its advice for the next reading: spend most of it on eight setups (khaneliman, r
 
 **Built on 2026-12-30, active after steps 1b and 1c above:** `mpv`, `imv`, `dig`, `mtr`; images and videos open in the new viewers; login screen with the last user name, asterisks and the time; Wayland for VS Code, Obsidian and Brave; store files safe in a power cut (S07); notifications of Dux hidden in a shared screen; Dux may neither sleep nor lock by itself. Passed: the login test in a virtual machine.
 
-**Waits for the apps to be installed:** the keys Alt+Shift+R for Telegram and Alt+Shift+O for Obsidian need the window names. After the restart: `niri msg windows`.
+**Application shortcuts, December 31.** [The isolated Niri session](../T-0031-compositor-neutral-window-actions/ticket.md#application-shortcuts-on-december-31) verified Alt+Shift+O for Obsidian and the personal shortcuts Alt+Shift+R for Telegram and Alt+Shift+D for Vesktop. Test them on the laptop after activation.
 
 Not in this sprint, by the owner's choice: a new installation, the choice of desktop shell, and the backup.
 

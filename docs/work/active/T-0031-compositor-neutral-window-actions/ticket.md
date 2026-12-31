@@ -70,7 +70,7 @@ The owner chose switching within an app on Niri on 2026-12-30. The earlier GNOME
 
 - The [toggle helper](../../../../nix/modules/home/scripts/vicinae-toggle-app.sh) launches only after a successful listing with no matching window. GNOME minimises a focused match. Niri focuses the most recently used other match and returns to the previous application only when there is no other match. Niri uses native recency when bringing a background app forward. The [GNOME tracker](../../../../nix/modules/home/scripts/vicinae-focus-tracker.sh) polls every 250 ms and keeps one ID per window class.
 - [GNOME](../../../../nix/modules/home/gnome-keybindings.nix) and [standalone Niri](../../../../nix/hosts/linux-niri/config.kdl) both bind Alt+Shift+E for VS Code, Alt+Shift+T for Ghostty, F1 for Brave and Alt+1 for KeePassXC, plus Super+Space, Alt+Space, Alt+V, Alt+E and Alt+Shift+F. Binding presence does not establish runtime parity.
-- Standalone Niri has no matching Alt+Shift+R for Telegram, Alt+Shift+D for Vesktop, Alt+Shift+O for Obsidian, Super+E for Files, Super+D for show desktop, or GNOME's F4 / Alt+Shift+S / Alt+P screenshot actions. GNOME's Super+E lacks a Cyrillic twin. The [dual-session pilot KDL](../../../../home/dot_config/niri/config.kdl) has its own layout and launcher bindings but lacks the standalone app-toggle set. Check package availability and compositor capabilities before adding parity bindings.
+- Standalone Niri has Super+E for the home folder and [three additional application shortcuts](#application-shortcuts-on-december-31). Remaining differences include Super+D for show desktop or GNOME's F4 / Alt+Shift+S / Alt+P screenshot actions. GNOME's Super+E lacks a Cyrillic twin. The [dual-session pilot KDL](../../../../home/dot_config/niri/config.kdl) has its own layout and launcher bindings but lacks the standalone app-toggle set. Check package availability and compositor capabilities before adding parity bindings.
 
 ### Original proposal, 2026-12-15
 
@@ -267,3 +267,15 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
 
 - On 2026-12-31, all 43 cases in `window-backend-niri.bats` and 17 in `vicinae-toggle-app.bats` passed on Linux. Fixtures cover the second window on Niri and unchanged GNOME minimise behaviour. Physical key presses remain open.
+
+## Application shortcuts on December 31
+
+| Keys | Application | Niri window ID | Profile |
+| --- | --- | --- | --- |
+| Alt+Shift+O | Obsidian | `md.obsidian.Obsidian` | Both |
+| Alt+Shift+R | Telegram | `org.telegram.desktop` | Personal |
+| Alt+Shift+D | Vesktop | `vesktop` | Personal |
+
+[The common configuration](../../../../nix/hosts/linux-niri/config.kdl) includes [the personal bindings](../../../../nix/hosts/linux-niri/workflow-apps.nix) when present. Both configurations passed `niri validate`. Telegram launches with the case-sensitive command `Telegram`. Obsidian's GNOME window class differs from its Wayland ID.
+
+A nested Niri session ran on a disposable Wayland display with a temporary home, private bus and no network. Simulated US key presses opened each app. Repeating the combinations after switching focus returned to the existing window of each app with exactly one matching window. The focus checks passed with both US and Russian layouts. No accounts were used. Physical keyboard checks and daily use remain open.

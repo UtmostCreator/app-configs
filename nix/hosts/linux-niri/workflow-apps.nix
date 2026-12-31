@@ -16,6 +16,15 @@ in
 
   myConfig.profile = lib.mkDefault "personal";
 
+  xdg.configFile."niri/personal-apps.kdl" = lib.mkIf (profile == "personal") {
+    text = ''
+      binds {
+          Alt+Shift+R hotkey-overlay-title="Telegram: focus or open" { spawn "vicinae-toggle-app" "org.telegram.desktop" "--" "Telegram"; }
+          Alt+Shift+D hotkey-overlay-title="Vesktop: focus or open" { spawn "vicinae-toggle-app" "vesktop" "--" "vesktop"; }
+      }
+    '';
+  };
+
   home.packages =
     (with pkgs; [
       beekeeper-studio # MySQL, MariaDB, PostgreSQL and SQLite (ADR-0024)

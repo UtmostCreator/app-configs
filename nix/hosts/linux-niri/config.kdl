@@ -3,6 +3,7 @@
 // be missing. Keep it first: niri uses the first matching output, and the rules
 // below must win over anything in that file.
 include optional=true "~/.config/niri/outputs.local.kdl"
+include optional=true "~/.config/niri/personal-apps.kdl"
 
 input {
     keyboard {
@@ -63,6 +64,7 @@ binds {
     Alt+Shift+T hotkey-overlay-title="Ghostty: focus or open" { spawn "vicinae-toggle-app" "com.mitchellh.ghostty" "--" "ghostty"; }
     F1 hotkey-overlay-title="Brave: focus or open" { spawn "vicinae-toggle-app" "brave-browser" "--" "brave"; }
     Alt+Shift+E hotkey-overlay-title="VS Code: focus or open" { spawn "vicinae-toggle-app" "code" "--" "code"; }
+    Alt+Shift+O hotkey-overlay-title="Obsidian: focus or open" { spawn "vicinae-toggle-app" "md.obsidian.Obsidian" "--" "obsidian"; }
     Alt+1 hotkey-overlay-title="KeePassXC: focus or open" { spawn "vicinae-toggle-app" "org.keepassxc.KeePassXC" "--" "keepassxc"; }
     // The same key and sizes as on GNOME. niri sizes the focused window to
     // 75% of the output's width and its full working height, and centres it.

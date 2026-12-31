@@ -195,7 +195,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0029 | P3 | H20: the GNOME computer has no smartd or fwupd; new work for GNOME only is not allowed now. | Later |
 | T-0031 | P1 | No record says that each window key was pressed on the laptop, under both the US and the Russian layout (G05). | You, at the laptop |
 | T-0031 | P1 | It is not proven on the laptop that Alt+E focuses the right VS Code project among several windows (G23); two projects with the same folder name are a known limit. | You, at the laptop |
-| T-0031 | P2 | Telegram and Obsidian are installed on Niri, and Vesktop is declared, but none of them has its GNOME key there. | Agent |
+| T-0031 | P2 | Obsidian, Telegram and Vesktop opened and regained focus in nested Niri. G05 tracks the laptop check. | Done |
 | T-0031 | P2 | The 20-tap test with four VS Code windows, across workspaces and monitors and with a window closed, was not run. | You, at the laptop |
 | T-0031 | P3 | The GNOME part of the plan (first check a real GNOME session, replace the focus tracker, one source for all bindings) should not be done. | Later |
 | T-0031 | P3 | Resizing was not measured on a scaled screen, a second monitor or in a column with several windows. | You, at the laptop |
@@ -334,7 +334,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0082 | P1 | TRIM through the encrypted disk is approved, but waits until a backup was really restored. | Later |
 | T-0082 | P1 | The first monthly Btrfs check has no result yet. | Later |
 | T-0082 | P2 | Tailscale is installed but logged out. | You, at the laptop |
-| T-0082 | P2 | Super+E and Super+N are configured. Alt+Shift+R for Telegram and Alt+Shift+O for Obsidian still need window identifiers. | Agent |
+| T-0082 | P2 | Super+E and Super+N are configured. The Telegram and Obsidian shortcuts passed in nested Niri. | Done |
 | T-0082 | P2 | Telegram and Syncthing are installed for both profiles; the plan is to give them only to `personal`. | Agent |
 | T-0082 | P2 | No log viewer except `journalctl`. lnav is run on demand since the owner's answer of 2026-12-31 (G47). | – |
 | T-0082 | P2 | Brightness of the external monitor cannot be changed: ddcutil is not installed and there is no i2c device for it (G39). | You, at the laptop |

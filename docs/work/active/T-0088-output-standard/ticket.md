@@ -129,7 +129,7 @@ New findings, not fixed: [T-0094](../T-0094-output-findings/ticket.md).
 
 ## Waiting for the owner
 
-- **The 9 open P0 places** in the [comparison with the writing rules](books.md#p0-fix-these-first).
+- **Cases 5, 7, 11, 12 and 18** in the [comparison with the writing rules](books.md#p0-fix-these-first).
 - The open questions in [ADR-0083](../../../architecture/decisions/0083-command-output-standard.md#open-decisions).
 
 The nine proposals O1 to O9 are answered and built; see [T-0089](../T-0089-discard-review/ticket.md#output).
@@ -138,12 +138,12 @@ The nine proposals O1 to O9 are answered and built; see [T-0089](../T-0089-disca
 
 From now on each group below is shown to the owner, before and after, and built only after a yes ([output rule](../../../../.claude/rules/output.md)).
 
-Before group 1 come the 9 open [P0 places](books.md#p0-fix-these-first), because they can lose files or give a wrong picture. The P1 findings are fixed together with their group.
+Review the [five local proposals](books.md#five-local-proposals-december-31) first. Case 17 is fixed. Cases 8–10 moved with their commands to multi-repo-setup.
 
 1. `sys-readiness`: show problems and a count, with `--verbose` for the rest.
 2. `sys-update` report and final summary: effects instead of raw commands; result last.
 3. `sys-cleanup`, install and bootstrap: the same words and one phrase for previews.
-4. `ws-verify`, `ws-health` and the other workspace commands. First stop deriving the state from the display text.
+4. Workspace command messages belong to [multi-repo-setup](../../../shared/overview/project-interaction.md).
 5. Hooks, shell lint, test runner and security scan: one last line with the result.
 6. Notifications for stopped processes on macOS, and plain words in the memory warning.
 7. Niri maintenance and installer, together with their guest tests.
@@ -158,7 +158,7 @@ Small gaps found on the way:
 
 - `sys-update` without a terminal and without `--yes` builds first and then stops, because nobody answers. Before, it stopped at once.
 - Command arguments and command output still go to the private run log as they are. There is no filter for secrets.
-- The text of `ws-verify` and the audit notification is still read back as state. Do this with P0 place 8.
+- Check the audit notification separately. The workspace verifier is maintained elsewhere.
 - B05 is complete. AGENTS.md directs Codex to the rules index, which lists the output rule.
 
 ## Not included
@@ -172,6 +172,6 @@ Step counts and download progress for `sys-update` ([ADR-0052](../../../architec
 
 ## Next step
 
-**Agent:** show samples for the 9 open P0 places, then `sys-readiness` before and after. **Owner:** approve or change them. The tests of `sys-readiness` match many lines, so change them together.
+Review the [five local cases](books.md#five-local-proposals-december-31). If approved, check each affected path and its consumers before changing output. No approval covers a live rollback, disk scan or push.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.

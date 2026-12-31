@@ -29,7 +29,7 @@ Found on 2026-12-24 while fixing [T-0088](../T-0088-output-standard/ticket.md). 
 | N3 | `mise run sync:apply` | Asks after a dotfile preview only, and looks for Home Manager after the dotfiles are replaced | Code |
 | N4 | `bootstrap.sh` | Gone: the script was removed on 2026-12-25. It was: a yes to the chezmoi changes also starts the program switch | Code |
 | N5 | Uninstall | Says "packages"; linked files and user services go too | Code |
-| N6 | `ws-verify` | The fix for one tmux pane ends the whole session | Code |
+| N6 | `ws-verify` | The fix for one tmux pane ends the whole session | Moved to [multi-repo-setup](../../../shared/overview/project-interaction.md). No local change. |
 | N7 | macOS memory guard | The warning does not say that it will stop the largest program | Code |
 | N8 | `sys-update`, edited files | "Override" and "the repo version wins" do not say that the edits are lost | Code |
 | N9 | Windows Claude status line | Says "close sessions first", but writes at once | Code |
@@ -45,7 +45,7 @@ Found on 2026-12-24 while fixing [T-0088](../T-0088-output-standard/ticket.md). 
 | N14 | `sys-update`, nix profile | "no entries" when the list cannot be read | Code |
 | N15 | `sys-update` | "Nothing was changed" after a pull | Code |
 | N16 | `sys-install --host linux-niri` | Only builds; does not say that nothing was installed | Code |
-| N17 | `killport`, `ws-stop-frontend` | A port held by another user reads as free | Code |
+| N17 | `killport` here. `ws-stop-frontend` moved to multi-repo-setup. | A port held by another user reads as free | Code |
 | N18 | Niri first-boot check | "Required checks passed" hides a failed optional disk check | Code |
 
 ## Words that mislead
@@ -56,7 +56,7 @@ Found on 2026-12-24 while fixing [T-0088](../T-0088-output-standard/ticket.md). 
 | N20 | Selection diff | "the profile may have moved" reads like personal and work | Code |
 | N21 | AI login check | "login needed" while days are left | Code |
 | N22 | `tailscale-setup.sh` | The preview reads like an order | Removed on 2026-12-26 |
-| N23 | `ws-verify` on Linux | Some fixes still name macOS programs | Code |
+| N23 | `ws-verify` on Linux | Some fixes still name macOS programs | Moved to [multi-repo-setup](../../../shared/overview/project-interaction.md). No local change. |
 | N24 | Pre-push hook, possible secret | Does not say how to find the file without printing the value | Seen |
 | N25 | `sys-install` | Prints how to restore a snapshot in the middle of the run, before anything is replaced | Seen |
 | N26 | `sys-cleanup` | "freed" is the change in free disk space, so other programs count too | Seen |

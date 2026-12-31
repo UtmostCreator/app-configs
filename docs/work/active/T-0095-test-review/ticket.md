@@ -16,7 +16,7 @@ Source: local
 
 # T-0095: Left over from the test review
 
-Status: open. R1–R4 and R6–R10 plus R12 are implemented. Review R5, R11 and R13–R16.
+Status: open. R1–R4 and R6–R10 plus R12 are implemented. Review R5, R11 and R14–R16 here. R13 moved with the workspace commands.
 
 On 2026-12-24 all 2,746 Bats tests were read. 2,625 are left. The commits name each removed test and the test that still finds its fault. Merged tests are only counted, not listed: 132 went into another test, with their checks kept. "Run" means that the fault was reproduced; "Code" means that it was only read.
 
@@ -37,7 +37,7 @@ On 2026-12-24 all 2,746 Bats tests were read. 2,625 are left. The commits name e
 | R10 | `update-brave.sh` | [Fixed in source](#built-on-2026-12-30). Original fault — A refused release gives a raw `jq` error, or no reason | One line with the reason | Run |
 | R11 | `commit-msg.sh` | Refuses `feat!: ...`, the usual mark for a breaking change | Allow it, or say that it is not used | Run |
 | R12 | `pre-commit.sh` | [Fixed in source](#built-on-2026-12-30). Original fault — A commit that only deletes files skips `doctor.sh` and `validate-config.sh` | Run them for deletions too | Code |
-| R13 | `ws-start-frontend`, `ws-restart-frontend` | The server of another project can count as "already running" | Use the check that `ws-stop-frontend` has now | Code |
+| R13 | `ws-start-frontend`, `ws-restart-frontend` | The server of another project can count as "already running" | Use the check that `ws-stop-frontend` has now | Moved to [multi-repo-setup](../../../shared/overview/project-interaction.md). |
 | R14 | Agent rows script | Its header says that Claude Code removed the setting that shows it. 38 tests guard it | Keep both, or remove both | Code |
 | R15 | `sys-update --allow-dirty` | With own edits in `flake.lock`, a stop right after the new file is written leaves the new file in place. The message names the copy with the edits | Leave it, or put the edits back | Run |
 | R16 | Project health check, HTTP | The printed fix command does not work for a project id with a space | Quote the id | Code |

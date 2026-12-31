@@ -14,9 +14,9 @@ documentation:
 
 # The 95 outputs compared with the writing rules
 
-**Where do our outputs break the rules, and what comes first?** 16 of the 95 outputs break a P0 rule, in 18 places. Another 49 break only P1 rules. For 30 the books add nothing new. Nine of the 18 P0 places are done: `sys-update` (13 to 15), `git undohard`, `git cleanf`, `nreset`, uninstall, `sys-cleanup` (6) and restoring a snapshot (16). Number 18 is half done. Nine are open.
+**Where do our outputs break the rules, and what comes first?** 16 of the 95 outputs break a P0 rule, in 18 places. Another 49 break only P1 rules. For 30 the books add nothing new. On December 31, ten of the 18 P0 cases were fixed, three moved with the workspace commands and five still need approval here. The remaining cases are 5, 7, 11, 12 and 18.
 
-The rules and their IDs are in [rules for writing command output](../../../reference/output-writing-rules.md). Rows without "Done" wait for the owner's yes. The column "What is wrong today" keeps the old behaviour.
+The rules and their IDs are in [rules for writing command output](../../../reference/output-writing-rules.md). The five local proposals below wait for approval. The column "What is wrong today" keeps the old behaviour.
 
 **How it was checked:** all 95 against the rules on 2026-12-23, using the inventories. The P0 places were then read again in the code. Numbers 13 to 15 come from real previews. Numbers 16 to 18 were pointed out by an outside review and then confirmed in the code. `git undohard` was run in a throwaway repository. `npm ci` was run there without a lock file; `nreset` itself was not. The P1 list relies on the inventories, so read the code before you change one.
 
@@ -31,25 +31,37 @@ The rules and their IDs are in [rules for writing command output](../../../refer
 | 5 | `sys-update rollback` | `Proceed with rollback?` does not name the computer or the version. The list above it does | P0-1, P0-5 | `Go back to version 210 on linux-desktop? [y/N]` |
 | 6 | `sys-cleanup --apply` | Names the versions it removes, but not that they are gone for good | P0-1 | **Done 2026-12-24** |
 | 7 | `mise run sync:apply` | No result line | P0-14 | `OK    sync  applied on linux-desktop` |
-| 8 | `ws-verify` | Every failure says `NEEDS RESTART`, also when a restart does not help | P0-6 | `FAIL`, and the real fix |
-| 9 | `projects:sync-main` | After several projects there is no result, so an early failure scrolls away | P0-8 | `FAIL  sync-main  4 updated, 1 failed: app` |
-| 10 | `ws-stop-stack` | Says nothing, whether it stopped something or not | P0-14 | `OK    backend  stopped`, or `INFO  backend  was not running` |
-| 11 | macOS memory guard | Stops a program and writes it only to a log | P0-14 | Notification: `Stopped node: it used 52% of memory` |
+| 8 | `ws-verify` | Every failure says `NEEDS RESTART`, also when a restart does not help | P0-6 | Moved to multi-repo-setup. See [project interaction](../../../shared/overview/project-interaction.md). |
+| 9 | `projects:sync-main` | After several projects there is no result, so an early failure scrolls away | P0-8 | Moved to multi-repo-setup. See [project interaction](../../../shared/overview/project-interaction.md). |
+| 10 | `ws-stop-stack` | Says nothing, whether it stopped something or not | P0-14 | Moved to multi-repo-setup. See [project interaction](../../../shared/overview/project-interaction.md). |
+| 11 | macOS memory guard | Stops a program and writes it only to a log | P0-14 | Notification: `Memory limit reached. Sent a stop request to process 202.` |
 | 12 | Niri disk scan | Ends with `Sector scan exit status: 0`, which reads as "the disk is fine" but does not say whether bad blocks were found | P0-6 | `Scan finished. Bad blocks found: 0. Log: <file>` |
 | 13 | `sys-update --apply`, the question | It asks before it knows what will be removed. The removals appear later, after the build, and the update goes on without asking. The preview does not mention them either | P0-1, P0-2 | **Done 2026-12-23** |
 | 14 | `sys-update --selection-diff` | Says the update "stops here" for a file that `sys-update` treats as safe to merge. The preview of the same update says "no local edits" | P0-6 | **Done 2026-12-23** |
 | 15 | `sys-update` preview with `--allow-dirty` | Warns "updated from a dirty worktree", and then says "nothing was changed" | P0-6 | **Done 2026-12-23** |
 | 16 | Restoring a snapshot: `ops/snapshot-home.sh`, and `sys-update rollback` twice | Suggests `cp -a <snapshot>/. ~/`. That replaces every managed file with the old copy, also the ones you edited since. It gives no warning | P0-1, P0-4 | **Done 2026-12-24** |
-| 17 | `sys-readiness` | Ends with `ALL SET. Everything installed and usable.`, but it checks only a sample of the programs | P0-6 | `OK    readiness  46 checks passed; programs were checked by sample` |
+| 17 | `sys-readiness` | Ends with `ALL SET. Everything installed and usable.`, but it checks only a sample of the programs | P0-6 | **Done.** The summary now limits success to required checks and no outstanding TODOs. See `ops/readiness.sh` and `tests/bash/readiness.bats`. |
 | 18 | Pre-push hook | Without a secret scanner it prints the variable that skips the scan. For a protected branch it suggests a pull request, which the project rules forbid | P0-16 | `required: install gitleaks with sys-update, then push again`. The variable stays in the script's help |
 
-Number 12 needs more than new wording: the script must first read the number of bad blocks.
+### Five local proposals, December 31
+
+These are examples for review. None changes the commands or approves an action.
+
+| Case | Current output | Proposed output and limits |
+| --- | --- | --- |
+| 5. Rollback | `Proceed with rollback? [y/N]` | `Return linux-desktop to Home Manager generation 210? [y/N]` For a files-only run, name the saved files instead. For macOS, identify the recorded system. Keep the preview and any manual restore instructions. An empty answer cancels. |
+| 7. Sync | The last hook check ends without a result for the whole sync. | `OK    sync  applied on linux-desktop` only after all steps pass. If a later step fails, name what already changed, for example `FAIL  sync  dotfiles applied, Home Manager switch failed`. Keep the current Niri refusal before any change. |
+| 11. Memory guard | A hard limit logs a signal request. Only the soft limit sends a notification. | `Memory limit reached. Sent a stop request to process 202.` If signalling fails, use `Could not send a stop request to process 202.` Keep details in the log. A successful signal does not confirm termination. No notification for a dry run. |
+| 12. Disk scan | `Sector scan exit status: 0` | Keep the log path and progress. Report `Scan finished. Bad blocks found: 0.` only with a verified count. A positive count must be visible. For a timeout or unreliable count, say `Scan incomplete. Disk health unknown.` This requires a separate count check and must preserve any SMART warning. |
+| 18. Pre-push | Failure text offers a scan bypass or a pull request. | `FAIL  push  no secret scanner found. Install gitleaks before retrying.` For a protected branch, `FAIL  push  direct push to main is blocked. Check the branch policy.` Keep the checks in force. |
+
+Preserve existing progress updates during long operations. Approval of these examples covers wording only. The disk count, failure tracking and notification delivery need separate verification.
 
 Five more outputs looked like P0 at first: U6, C3 and M8 in the system list, and B8 and B10 in the checks list. In the code they already print the skip or the warning, so they are in the P1 table. The pre-push hook also uses one message for "secret found" and "scan did not finish" (P1-10); those are two messages since 2026-12-24.
 
 ## Samples for the owner
 
-The five risky ones are built. The owner approved them on 2026-12-23 by sending a review with the text "Approved, with these refinements". The outputs below come from test repositories and from a build that was not applied.
+The earlier five examples in this section were built. The owner approved them on 2026-12-23 by sending a review with the text "Approved, with these refinements". The outputs below come from test repositories and from a build that was not applied.
 
 ### `sys-update --apply`
 

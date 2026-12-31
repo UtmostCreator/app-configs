@@ -324,6 +324,23 @@ Depends on the pre-migration backup gate in the acceptance list above. Source: `
 - [ ] G10: Clipboard history has one owner: the shell's clipboard history is disabled and Vicinae's is active
 - [ ] G11: Lock/idle has one owner: exactly one idle controller and exactly one locker run. swayidle with swaylock is one such pair; the shell's own idle or lock service must not run beside it
 
+### Text console recovery on December 31
+
+In a [temporary guest with the laptop applications](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#folder-shortcuts-in-a-disposable-guest),
+QEMU ran with `-nic none`. The test stopped Dux and the GTK portal backend
+and checked that Niri stayed active. After password login on tty2, the
+desktop user started both services and asked logind to lock the graphical
+session. After console logout and return to tty1, both the session lock hint
+and Veila reported a lock. Password unlock worked.
+
+The GTK backend exposed FileChooser again. The first notification probe
+could not run `notify-send`. In a fresh run the notification service
+identified itself as Quickshell and returned a positive ID for a test
+notification. The guest retrieved its dummy keyring item. The trial did not verify
+a visible notification or a new file selection.
+G17 still needs a dead locker, a display fault, a real shell crash and
+physical console recovery. See the [console steps](../../../platforms/nixos/niri-install.md#recover-a-stopped-bar-or-file-chooser-from-a-text-console).
+
 ### Veila lock screen
 
 **Guest checks on 31 December (C04).** All ten Veila checks passed. The guest stored a dummy item, retrieved it while the display was locked, logged out and waited for the user manager and GCR socket to disappear. A fresh password login unlocked the collection and retrieved the same item. The test used no SSH identity. The separate transfer check is below.
@@ -336,7 +353,15 @@ Reading the collection's `Locked` property then lost the D-Bus connection.
 GNOME Keyring logged a missing client and session, followed by a GLib
 assertion and SIGABRT. Other boots of this guest passed that check.
 
-The cause is unknown. The probe used `runuser`, so the previous change away
+In a later guest with the laptop apps, the Secret Service retained its
+unique D-Bus owner across lock, display power-off and password unlock.
+The guest retrieved its dummy item during the lock and after unlock.
+Logout stopped the user manager and removed the GCR socket. After a
+verified change of boot ID, password login unlocked the collection and
+the guest retrieved the same item. This probe checked the GCR connection
+without using an SSH identity.
+
+The cause of the earlier crash is unknown. The probe used `runuser`, so the previous change away
 from the systemd bridge does not rule out this failure. No Git transfer was
 attempted on that boot. Keep H16 open. On the next candidate, repeat cold
 password login with the application module present, check for daemon exits
@@ -632,7 +657,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | G13 | P0 | Rollback and data restore on the laptop | A distinct older generation boots, a mount-only rescue is rehearsed and data is restored | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | G14 | P0 | Validation, pilot and shell regression checks | The checks pass on real graphics hardware, not only in a guest | None |
 | G15 | P0 | tuigreet in daily use | Confirm rejected passwords, logout and text-console recovery before ending the trial | [ADR-0041](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md) |
-| G17 | P0 | Emergency recovery of a broken session | A text console recovers a dead locker, a shell crash, a display failure and a broken shortcut | None |
+| G17 | P0 | Emergency recovery of a broken session | [Console recovery](#text-console-recovery-on-december-31) restored stopped services and requested lock. Verify a dead locker, a shell crash, a display failure and the laptop console. | None |
 | G18 | P0 | Portal shortcuts, secrets and routing | Each portal interface has one working provider | [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md) |
 | G19 | P0 | Links and file types | [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) has no mail handler. [Guest launches](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#file-and-link-launches-in-the-guest) reached the expected applications. Repeat on the laptop and decide how to handle mail. | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
 | G20 | P0 | Input methods and accessibility | English, Russian, Compose and keyboard-only use work | None |

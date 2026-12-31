@@ -321,6 +321,28 @@ From the first Niri session, open Ghostty with **Super+T**, Vicinae with **Alt+S
 3. In the disposable guest, deliberately break graphical startup in a candidate generation. Use a TTY, or separately enrolled key-only SSH, to recover the working generation. Verify login and logout again. Record what failed and which recovery path worked.
 4. Rehearse USB rescue with the network disconnected. After verifying disk identities, mount the existing root and ESP, inspect generations, restore a known-good default and cold boot without the USB. A rebuild only changes declared system and home configuration. Restore mutable files separately.
 
+### Recover a stopped bar or file chooser from a text console
+
+Use this when Niri is still running and Dux or the GTK file chooser
+has stopped. The [offline guest trial](../../work/active/T-0032-niri-trial-session/ticket.md#text-console-recovery-on-december-31)
+used tty1 for Niri and tty2 for the console. Confirm the sessions on your machine.
+
+1. Press Ctrl+Alt+F2 and sign in as the desktop user. Run `loginctl list-sessions`.
+   Find your graphical session. Check its ID with
+   `loginctl show-session ID -p Name -p Type -p TTY`. Substitute the actual
+   session number for `ID` throughout. Stop if you cannot identify your Wayland session.
+2. Run `systemctl --user is-active niri.service`. If Niri is inactive, this
+   procedure cannot bring back its windows.
+3. Check `systemctl --user status dms.service xdg-desktop-portal-gtk.service`.
+   For stopped services, run
+   `systemctl --user start dms.service xdg-desktop-portal-gtk.service`.
+   Check the status again. Leave the locker and keyring running.
+4. Before leaving the console, run `loginctl lock-session ID` for the
+   verified graphical session. Type `exit` to sign out of the console.
+   Return to the graphical terminal identified in step 1. Use Ctrl+Alt+F1
+   only for tty1. Verify that the lock screen appears before leaving the
+   machine. Unlock with your password, check the bar and open a file dialog.
+
 ### Read-only inspection after an EXT4 incident
 
 Use this only for a recurrence or a new integrity concern. The November repair already has a post-repair check. Boot the live installer, isolate the Kingston from other data disks and match its full by-ID link, model and capacity to the independent record. Inspect `lsblk -o NAME,TYPE,FSTYPE,SIZE,MOUNTPOINTS`. Stop if the encrypted partition is mounted or already has a mapping. In a fresh Bash shell:

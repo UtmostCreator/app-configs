@@ -69,9 +69,13 @@ def run_storage_rehearsal(
     def login_on_tty2(greeter_running=False):
         if greeter_running:
             target.succeed("systemctl start getty@tty2.service")
+            # The greeter takes the first console when it starts. Switch only
+            # after that, or the user name is typed into the greeter.
+            target.wait_until_succeeds("pidof tuigreet", timeout=120)
         else:
             target.wait_until_tty_matches("1", "login:", timeout=60)
         target.send_key("ctrl-alt-f2")
+        target.wait_until_succeeds("test $(cat /sys/class/tty/tty0/active) = tty2", timeout=30)
         target.wait_until_tty_matches("2", "login:", timeout=60)
         target.send_chars(user + "\n")
         target.wait_until_tty_matches("2", "(?i)password:", timeout=30)
@@ -489,7 +493,9 @@ def failure_containment(target, user, device, storage_check, boot_target):
         target.succeed(f"rm -f {interrupted}")
 
     with subtest("space exhaustion refuses overcommit and leaves existing data recoverable"):
-        target.succeed("btrfs filesystem resize 14G /", timeout=120)
+        # A little more than the installed system uses, whatever its size is.
+        used = int(target.succeed("df -B1 --output=used / | tail -1"))
+        target.succeed(f"btrfs filesystem resize {used // 1024**3 + 5}G /", timeout=120)
         try:
             available = int(target.succeed("df -B1 --output=avail /var | tail -1"))
             assert available > 1024**3, available

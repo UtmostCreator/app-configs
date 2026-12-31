@@ -11,7 +11,7 @@
 # Needs: a terminal, x86_64 Linux with Nix, sudo, and a clean checkout on main.
 #   The bundle carries main, and the image installs exactly that revision.
 # May change: one USB stick, which is ERASED; a private folder under
-#   ~/.cache/app-configs/niri-usb with the image (about 5 GB for each revision).
+#   ~/.cache/app-configs/niri-usb with the image (several GB for each revision).
 # Must stay true: only a writable whole disk on the USB bus is written, never a
 #   disk with a mounted file system, swap or a holder, and never without the
 #   word ERASE typed for the stick shown. The stick is checked again just

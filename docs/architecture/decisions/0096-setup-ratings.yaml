@@ -49,10 +49,19 @@ max_points:
 #   how = the idea that shortens it; at = where to open it; limit = what it costs somebody copying it.
 #   By reading; nothing was run; 4 of the claims were checked by hand. Scores unchanged. Of the 16, none
 #   installs without network, 9 need a second manual stage, and 5 print what is still left to do.
+# memory_isolation: follow-up on 2026-12-31. Scores unchanged.
+# Searched all 53 public repositories. Five relevant examples were reviewed in source only.
+# An omitted field means coverage is unknown. The source link pins the follow-up revision.
+# Our incident, earlier commits and alternatives: docs/work/active/T-0076-heavy-job-isolation/findings.md
 setups:
   - name: khaneliman/khanelinix
     commit: "011c021"
     kind: setup
+    memory_isolation:
+      scope: "Nix daemon and system upgrades"
+      policy: "Groups both services in a lower-priority build slice."
+      lesson: "Useful for background builds. This leaves interactive Nix clients and terminal panes outside that budget."
+      source: "https://github.com/khaneliman/khanelinix/blob/d4daef96a6f5b4599d96ccf4045d1aa769c6ee6e/modules/nixos/services/resources-limiter/default.nix"
     overall: {score: 76, rebuild: 19, platforms: 14, tests: 19, updates: 9, protection: 13, simplicity: 2}
     architecture: {score: 80, maintain: 20, checks: 25, debug: 10, platforms: 14, updates: 8, simple: 3}
     second_review: 80
@@ -115,6 +124,11 @@ setups:
   - name: ryan4yin/nix-config
     commit: "125673a"
     kind: setup
+    memory_isolation:
+      scope: "Nix daemon and local builds"
+      policy: "Limits daemon resources and concurrent builds."
+      lesson: "Test lower build concurrency if builders cause pressure. Client-side evaluation remains in its launching group."
+      source: "https://github.com/ryan4yin/nix-config/blob/0df8d80cf1d8fb6a982bf4b5009138f05d6a7c1d/hosts/idols-ai/default.nix#L719"
     overall: {score: 75, rebuild: 19, platforms: 11, tests: 16, updates: 9, protection: 14, simplicity: 6}
     architecture: {score: 77, maintain: 21, checks: 24, debug: 10, platforms: 11, updates: 6, simple: 5}
     second_review: 75
@@ -147,6 +161,11 @@ setups:
   - name: wimpysworld/nix-config
     commit: "d8851b7"
     kind: setup
+    memory_isolation:
+      scope: "Each fenced agent session"
+      policy: "75% hard RAM cap, no swap, OOMPolicy=continue."
+      lesson: "Useful when an agent and its workers share a lifecycle. Workers still share the session budget."
+      source: "https://github.com/wimpysworld/nix-config/blob/987bdb8d531da0a961e96d5fa18d153be5730060/home-manager/_mixins/agentic/fence/memory-cap.nix"
     overall: {score: 73, rebuild: 19, platforms: 12, tests: 17, updates: 8, protection: 14, simplicity: 3}
     architecture: {score: 76, maintain: 23, checks: 21, debug: 11, platforms: 12, updates: 5, simple: 4}
     second_review: 76
@@ -263,6 +282,11 @@ setups:
   - name: UtmostCreator/app-configs
     commit: "597d939d"
     kind: setup
+    memory_isolation:
+      scope: "Herdr and Ghostty in app-terminals.slice, queued commands in app-heavy.slice"
+      policy: "Shared terminal budget of 60% soft RAM, 70% hard RAM and 25% swap. Herdr uses OOMPolicy=continue without local caps. heavy-run admits one job at a time under a 45% RAM ceiling."
+      lesson: "The Niri guest passed detach, reattach and scope checks. Direct jobs can still stall other panes. Herdr survival after a laptop OOM is untested."
+      source: "https://github.com/UtmostCreator/app-configs/commit/93721c709d63f32e83ace2dac1b7bdcf4dedbac8"
     overall: {score: 70, rebuild: 17, platforms: 12, tests: 17, updates: 14, protection: 5, simplicity: 5}
     architecture: {score: 72, maintain: 15, checks: 22, debug: 10, platforms: 12, updates: 9, simple: 4}
     second_review: 75
@@ -327,6 +351,11 @@ setups:
   - name: joshsymonds/nix-config
     commit: "ba66a24"
     kind: setup
+    memory_isolation:
+      scope: "Each tmux pane, Kitty window or Vada session"
+      policy: "50% hard RAM cap, 4 GiB swap, no local soft cap, OOMPolicy=continue."
+      lesson: "Best fit for tmux if one pane repeatedly disrupts others. The drop-in depends on the terminal creating separate scopes."
+      source: "https://github.com/joshsymonds/nix-config/blob/b8709c6a031031582782ab5ff86c64059ab914df/home-manager/terminal-memory-cap/default.nix"
     overall: {score: 65, rebuild: 18, platforms: 10, tests: 17, updates: 6, protection: 11, simplicity: 3}
     architecture: {score: 68, maintain: 17, checks: 22, debug: 12, platforms: 10, updates: 4, simple: 3}
     second_review: 78
@@ -415,6 +444,11 @@ setups:
   - name: hlissner/dotfiles
     commit: "4791370"
     kind: setup
+    memory_isolation:
+      scope: "One explicitly wrapped command"
+      policy: "A systemd scope enforces a hard RAM cap and disables swap."
+      lesson: "Useful for known expensive commands. Direct launches bypass the wrapper."
+      source: "https://github.com/hlissner/dotfiles/blob/010299adaf447c5fa246452f27acfef521d26a02/lib/zsh/hey.memcap"
     overall: {score: 60, rebuild: 17, platforms: 8, tests: 18, updates: 5, protection: 7, simplicity: 5}
     architecture: {score: 65, maintain: 18, checks: 23, debug: 9, platforms: 8, updates: 3, simple: 4}
     second_review: 55

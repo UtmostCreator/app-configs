@@ -372,6 +372,8 @@ On `cd2c281b` with local changes, `RUN_BATS_JOBS=8 mise run test:bash` exited 0.
 
 On `d4fd5454` with local changes, the combined interruption test took 1,081 ms alone. With a fresh fixture for each signal, TERM, INT and HUP took 331, 320 and 372 ms. Each checks the exit code, restored files, recovery message and absence of a switch. The same eight-worker command passed in 150 seconds before retiming. All six slow cases passed alone. Of 2,615 cases, 2,614 passed and the macOS memory probe was skipped.
 
+The [flake timeout test](../../../../tests/bash/flake-check.bats) failed when the parent started just before the clock ticked and the child waited for the next tick. The fixture now shares the starting second and launches midway through it. All 19 checks passed. In a disposable copy, changing the timeout comparison from `>` to `>=` still failed the boundary test. The production timeout is unchanged.
+
 ### Which folders to borrow
 
 **P2 after acceptance, root review at fbb60581.** Git tracked 11 root dotfiles.

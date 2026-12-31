@@ -79,8 +79,16 @@ slow_part() {
 next_second_part() {
     [ "$(uname -s)" = Linux ] || return 0
     make_stub "$BATS_FILE_TMPDIR/next-second"
+    # Start midway through a second. If the child starts just after the
+    # tick, it must not wait for a second tick and overrun the real limit.
+    local tick
+    tick=$(date +%s) || return 1
+    while [[ $(date +%s) == "$tick" ]]; do sleep 0.02; done
+    sleep 0.5
+    export PART_SECOND
+    PART_SECOND=$(date +%s) || return 1
     # shellcheck disable=SC2016
-    echo 'for ((s = EPOCHSECONDS; s == EPOCHSECONDS; )); do sleep 0.01; done; sleep 0.2' >"$STUB/do/checks.x86_64-linux.one"
+    echo 'while [[ $(date +%s) == "$PART_SECOND" ]]; do sleep 0.01; done; sleep 0.2' >"$STUB/do/checks.x86_64-linux.one"
     local rc=0
     FLAKE_CHECK_TIMEOUT=1 PATH="$STUB/bin:$PATH" bash "$REPO_ROOT/ops/flake-check.sh" /flake || rc=$?
     echo "exit $rc"

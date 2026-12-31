@@ -357,6 +357,8 @@ rollback assertions and timing limit. The full gate remains open.
 
 On December 31 the Niri laptop ran `mise run test:bash` at `77ec419f` with local changes. Two Home Manager assertions could not run because the sandbox Nix database was busy. With `RUN_BATS_JOBS=8` the suite took 216 seconds before retiming. It passed 2,604 cases and skipped one macOS probe. The command exited 1 on timing alone. In isolation the Python suite took 95.706 seconds against 30. Six installer, setup and update tests took 1.060 to 1.532 seconds against one second each. The limits and assertions are unchanged.
 
+The next eight-worker run before `eb9c1c66` took 194 seconds before retiming. It passed 2,609 cases and skipped one macOS probe. The same command exited 1 on four of the earlier timing failures. The Python suite took 88.136 seconds alone, two WSL cases took 1.518 and 1.273 seconds, and the installer preview took 1.119 seconds.
+
 The 30-second Python suite budget is provisional. On 2026-12-29 the 73 tests took 29.6 seconds, then 29.786, 29.180 and 30.140 seconds in repeated isolated runs. The third passed alone in 28.991 seconds. The same cases crossed the threshold without a code change. Profile repeated interpreter and subprocess startup under comparable load before making the budget permanent. Preserve the real CLI, rollback limits and recovery assertions.
 
 ### Which folders to borrow
@@ -367,9 +369,8 @@ Keep `.directory-size.env` with its consumers in `ops/refactor.py` and the audit
 Keep `.repomixignore` while the context exporter is in use. Moving ignore files
 can silently change the set of files processed.
 
-The only rule in `.prettierignore` matches `**/*.blade.php`. Git tracks no such
-files. Retire that rule and file only if local and generated templates also
-need no protection. Keep `.prettierrc` for editor discovery.
+**December 31.** Removed `.prettierignore`. Its only pattern, `**/*.blade.php`, matched no tracked, local or ignored file in this checkout. No installer, test or Nix generator referenced that suffix. The editor still discovers `.prettierrc`. If this repository starts generating Blade templates, review their formatting before adding them.
+
 If consolidating documentation, move the two `repo-docs/` guides to
 `docs/reference/` with their links and `ops/doctor.sh` checks in one change.
 Keep operational templates in place. The Syncthing script reads its template

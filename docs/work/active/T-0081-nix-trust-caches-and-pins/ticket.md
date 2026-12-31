@@ -38,10 +38,9 @@ The only list. The comment in the code explains the fault; this table says when 
 
 | Where | Since | Remove when | How to try |
 | --- | --- | --- | --- |
-| `semgrep` from `nixpkgs-last-good`, `nix/overlays/default.nix` | 2026-10-26 | It builds from the current nixpkgs | `nix build --no-link --inputs-from ./nix nixpkgs#semgrep` |
 | Ghostty with the simple input method, `nix/overlays/default.nix` | 2026-11-16 | Ghostty is no longer 1.4.0 **and** starts under ibus. The version check already switches the workaround off, but silently | Start the unwrapped Ghostty with `GTK_IM_MODULE=ibus` |
 | OpenClaw from `nixpkgs-last-good`, `nix/flake.nix` | 2026-10-26 (from Git) | The desktop home builds with the normal overlay | The command is in the comment there |
-| The input `nixpkgs-last-good`, `nix/flake.nix` | 2026-10-26 (from Git) | The two rows that use it are gone | `git grep nixpkgs-last-good` |
+| The input `nixpkgs-last-good`, `nix/flake.nix` | 2026-10-26 (from Git) | The OpenClaw row is gone | `git grep nixpkgs-last-good` |
 | NVIDIA 620.73.04 in place of 620.85.02, `nix/hosts/linux-niri/nvidia-open.nix` | 2026-12-31 | The file damage report (NVIDIA issue 1695) is explained or fixed in a newer driver, and that driver passed the checks of [ADR-0089](../../../architecture/decisions/0089-nvidia-driver-on-the-gnome-desktop.md#the-pin-on-the-niri-laptop-2026-12-31). The build warns when nixpkgs has another stable driver; it never lifts the pin by itself. Earlier if 620.73.04 no longer builds for the kernel: then take `legacy_580` | Read the issue, then build the entry without the `package` line |
 
 Read on 2026-12-29 by searching for `TEMPORARY`. None of the tries was run that day. Marks of the Niri trial are not here: [T-0032](../T-0032-niri-trial-session/ticket.md#everything-that-belongs-to-the-trial) owns them.

@@ -14,7 +14,7 @@ let
   pkgs = import inputs.nixpkgs {
     inherit system;
     config.allowUnfree = true;
-    overlays = [ (import ../overlays { inherit inputs; }) ] ++ overlays;
+    overlays = [ (import ../overlays) ] ++ overlays;
   };
 in
 inputs.home-manager.lib.homeManagerConfiguration {

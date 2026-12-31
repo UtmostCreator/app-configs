@@ -21,7 +21,7 @@
 
   nixpkgs = {
     hostPlatform = "x86_64-linux";
-    overlays = [ (import ../../overlays { inherit inputs; }) ];
+    overlays = [ (import ../../overlays) ];
     config.allowUnfreePredicate =
       package:
       builtins.elem (lib.getName package) [

@@ -5,9 +5,8 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
     # TEMPORARY: last nixpkgs rev before patchelf 0.15.2 -> 0.19.2, which breaks
-    # uncached builds that patch prebuilt binaries (semgrep-core aborts, the
-    # OpenClaw node runtime segfaults). Only the packages named in
-    # nix/overlays/default.nix and profileOverlays below come from here.
+    # uncached builds that patch prebuilt binaries (the OpenClaw node runtime
+    # segfaults). Only the packages named in profileOverlays below come from here.
     nixpkgs-last-good.url = "github:NixOS/nixpkgs/f20cd90e28fe0403873f473b29e42662cd86e8c4";
 
     home-manager = {
@@ -499,7 +498,7 @@
           home-manager.darwinModules.home-manager
           {
             nixpkgs.config.allowUnfree = true;
-            nixpkgs.overlays = [ (import ./overlays { inherit inputs; }) ];
+            nixpkgs.overlays = [ (import ./overlays) ];
             system.primaryUser = vars.username;
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;

@@ -43,7 +43,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | `open` (was `blocked`) | niri | 3 | Confirm the record file, and the old timer on the GNOME computer |
 | [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | `open` | backup | 11 | A backup on the Kingston SSD, restored without the original disk |
 | [T-0081: Review Nix trust, caches and version pins](active/T-0081-nix-trust-caches-and-pins/ticket.md) | `open` (was `proposed`) | architecture | 10 | Remove an old entry on the main Linux PC; a review date for the pins |
-| [T-0082: Add the tools and services the Niri laptop lacks](active/T-0082-niri-laptop-missing-tools/ticket.md) | `open` | niri | 14 | Generation 4 is running. Finish the laptop and recovery checks. |
+| [T-0082: Add the tools and services the Niri laptop lacks](active/T-0082-niri-laptop-missing-tools/ticket.md) | `open` | niri | 14 | Generation 6 is running. Finish the laptop and recovery checks. |
 | [T-0083: Fix unreachable pages and weak documentation checks](archive/2026/T-0083-documentation-checks/ticket.md) | `closed` on 2026-12-31 | docs | 4 | ADR-0047 moves confirmed. RestSift availability is tracked in T-0078. |
 | [T-0084: Start only the apps and services that need it](active/T-0084-startup-apps-and-services/ticket.md) | `proposed` | architecture | 4 | Your yes to the start rules in ADR-0081 |
 | [T-0085: Test and choose the remaining everyday tools](active/T-0085-everyday-tool-choices/ticket.md) | `open` (was `proposed`) | tools | 8 | Try Satty and Beekeeper once on the laptop |
@@ -210,8 +210,8 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0032 | P2 | Sound, microphone, Bluetooth, USB stick, file dialogs, the admin password window and an offline start were not each tried on the laptop (G12, G24). | You, at the laptop |
 | T-0032 | P2 | Storing a secret and reading it back after a restart was not tried (G18, H16). | You, at the laptop |
 | T-0032 | P2 | The NVIDIA driver logs repeated platform power messages and one out-of-memory line; their effect is unknown. | You, at the laptop |
-| T-0032 | P2 | The desktop register still names swaylock, while Veila does the locking. Another session has that page open. | Agent |
-| T-0032 | P3 | Mail links open no app, and links, PDFs, folders and images were not each tried (G19). | You, at the laptop |
+| T-0032 | P2 | The desktop register names Veila as the lock screen and keeps swaylock for rollback. | Done |
+| T-0032 | P3 | Generation 6 has no mail handler. Test opening links, PDFs, folders and images from Niri (G19). | You, at the laptop |
 | T-0032 | P3 | The committed guest tests still lack the file-dialog and keyring checks (C04). | Later |
 | T-0032 | P3 | The temporary installer parts and the trial marks can only go after the laptop is accepted and a rollback and a rescue have worked. | Later |
 | T-0036 | P2 | Nobody has seen open and BROWSER work in zsh and bash on a real WSL computer. | Another computer |
@@ -326,15 +326,15 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0081 | P2 | The Ghostty workaround is still needed by its own version rule, and nobody tried Ghostty 1.4.0 under ibus again. | You, at the laptop |
 | T-0081 | P2 | OpenClaw and the input nixpkgs-last-good stay pinned to an old revision, used only by the GNOME desktop once semgrep is moved. | Later |
 | T-0081 | P2 | No scheduled check builds newer inputs and only reports (I02). | Later |
-| T-0082 | P0 | The December 30 snapshot counted 36 changed or new paths. `sys-update --apply` refuses a dirty checkout, so nothing newer can be installed until they are finished and committed. | Agent |
-| T-0082 | P0 | [Generation 4 is running](active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md) with Dux, mpv, imv, mtr and niri-setup. | Done |
+| T-0082 | P0 | The December 30 checkout blocker is past. Generation 6 booted commit `83db1188`. Future updates still require a clean checkout. | Done |
+| T-0082 | P0 | [Generation 6 is running](active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) with Dux, mpv, imv, mtr and niri-setup. | Done |
 | T-0082 | P0 | Lock with the screen off while a notification arrives, and waking with NVIDIA in daily use, are not confirmed by the owner. One suspend and wake-up did finish. | You, at the laptop |
 | T-0082 | P0 | Pinned versions were never upgraded from this laptop: `sys-update --upgrade`, install, restart and one rollback are all untried, so newer security updates do not arrive. | You, at the laptop |
 | T-0082 | P1 | Screen sharing, clipboard, sound, Bluetooth, second monitor, shutdown, disk eject, battery warning, a phone with scrcpy and each new app have not all been seen working. | You, at the laptop |
 | T-0082 | P1 | TRIM through the encrypted disk is approved, but waits until a backup was really restored. | Later |
 | T-0082 | P1 | The first monthly Btrfs check has no result yet. | Later |
 | T-0082 | P2 | Tailscale is installed but logged out. | You, at the laptop |
-| T-0082 | P2 | Missing keys: Super+E for files, one for the notification list, Alt+Shift+R for Telegram and Alt+Shift+O for Obsidian. | Agent |
+| T-0082 | P2 | Super+E and Super+N are configured. Alt+Shift+R for Telegram and Alt+Shift+O for Obsidian still need window identifiers. | Agent |
 | T-0082 | P2 | Telegram and Syncthing are installed for both profiles; the plan is to give them only to `personal`. | Agent |
 | T-0082 | P2 | No log viewer except `journalctl`. lnav is run on demand since the owner's answer of 2026-12-31 (G47). | – |
 | T-0082 | P2 | Brightness of the external monitor cannot be changed: ddcutil is not installed and there is no i2c device for it (G39). | You, at the laptop |
@@ -485,8 +485,8 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0102 | P1 | The build, write, comparison and summary were never run for real, so the acceptance is not met. | You, at the laptop |
 | T-0102 | P1 | The script starts only when nothing in the checkout is uncommitted. | You, at the laptop |
 | T-0102 | P2 | Resolved on December 31. The comparison test rejects a one-byte mismatch, write failure, interruption and failed flush. | Done |
-| T-0103 | P0 | The fallback after three failed starts is not active on the laptop: the running generation is older than this work. | You, at the laptop |
-| T-0103 | P0 | The first update must start the new `sys-update` from the build, because the installed one stages in the old way without the fallback. | You, at the laptop |
+| T-0103 | P0 | Generation 6 booted successfully. Verify the retained default and the three tries on the preferred entry. | You, at the laptop |
+| T-0103 | P0 | Generation 6 includes the new `sys-update` with fallback staging. | Done |
 | T-0103 | P0 | The installer USB is now the only repair tool when the disk does not open, and it was not tested. | You, at the laptop |
 | T-0103 | P1 | The virtual machine test does not run the real `sys-update` after a fallback, although `Done when` asks for it. Only Bats tests with stand-ins cover it. | Agent |
 | T-0103 | P1 | Both must be seen on the laptop only after the backup is proven. | Later |
@@ -501,7 +501,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0104 | P3 | The browser scripts wait for a repository of their own, which only the owner can create (row 6). | You decide |
 | T-0105 | P0 | No backup on the Kingston SSD Storage with a proven restore is recorded. The owner put this first (answer 1). | You, at the laptop |
 | T-0105 | P0 | The start fallback after three tries and the tested repair USB are not proven on the laptop (answers 3 and 4). | You, at the laptop |
-| T-0105 | P1 | Update, restart and laptop checks A to J are open. Verify the remaining apps against generation 4. | You, at the laptop |
+| T-0105 | P1 | Generation 6 booted. Finish the owner checks A to J. | You, at the laptop |
 | T-0105 | P1 | sys-update --apply needs a clean checkout, but over 30 files are changed and not committed, so check A cannot start yet. | You decide |
 | T-0105 | P1 | Of the six records, 0099 and 0100 are now settled. 0041, 0078, 0081 and 0098 remain open. | You decide |
 | T-0105 | P2 | Answer 28: the user setup lines in `sys-readiness` are built. Their exact text needs your yes. | You decide |
@@ -523,8 +523,8 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0106 | P3 | The stray Ghostty file with no settings can be moved away and then deleted. | You, at the laptop |
 | T-0107 | P0 | P0 and P1 workflows are not all proven: independent restore, lock and sleep, rollback, SSH agent, stored passwords, screen sharing, USB, phone and battery. | You, at the laptop |
 | T-0107 | P1 | Confirm the selected apps in use. Generation 4 includes the viewers and Beekeeper Studio. | You, at the laptop |
-| T-0107 | P1 | The app list and its flake change are not committed, so an update cannot install them. | Agent |
-| T-0107 | P2 | Some answers are missing in their records: Brave for PDF (0058), no office suite for now (0071), xh (0031), and Pinta deferred (0057). | Agent |
+| T-0107 | P1 | Commit `0f819d5c` contains the app list and flake change. Generation 6 includes it. | Done |
+| T-0107 | P2 | ADRs 0058, 0071, 0031 and 0057 record the decisions on Brave, office apps, xh and Pinta. | Done |
 | T-0107 | P2 | The yazi trial has no result. It ends 14 days after the first real use, or on 2027-01-29. | You, at the laptop |
 | T-0107 | P2 | Tables 3 to 5 are recommendations without a recorded yes from the owner. | You decide |
 | T-0107 | P2 | On macOS the key settings still call Rectangle, which is not installed, and Beekeeper and IINA are not declared. | Another computer |

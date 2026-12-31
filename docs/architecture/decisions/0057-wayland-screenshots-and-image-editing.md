@@ -26,7 +26,9 @@ documentation:
 # ADR-0057: Linux screenshots and image editing
 Status: proposed · Date: 2026-12-08
 
-**Proposal:** keep Niri's own capture keys, trial Satty and Swappy for annotation against Flameshot, and prefer Pinta for simple edits.
+**Proposal:** keep Niri's own capture keys, trial Satty and Swappy for annotation against Flameshot.
+
+**Owner decision for Niri, 2026-12-30.** Use Satty for annotation. Defer a separate image editor until Satty falls short. Try Pinta then ([T-0107, row 8](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#2-the-ten-close-calls-answered)).
 
 **Why:** native capture needs no extra daemon, but nothing yet replaces Flameshot's pin and last-region workflow on Niri.
 
@@ -70,7 +72,7 @@ Earlier paper estimates gave Satty 92/100 and Pinta 86/100. They are not measure
 
 ## Proposed decision
 
-Prefer Pinta; trial Satty/Swappy against Flameshot. Keep Print/Ctrl+Print/Alt+Print, screenshot folder and screen sharing; check F4 conflicts.
+Defer Pinta until needed. Compare Satty and Swappy with Flameshot. Keep Print/Ctrl+Print/Alt+Print, screenshot folder and screen sharing; check F4 conflicts.
 
 Existing accepted owner decisions remain in force; this is a proposed refinement.
 

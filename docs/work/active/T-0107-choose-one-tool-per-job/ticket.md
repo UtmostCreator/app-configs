@@ -70,14 +70,14 @@ These matter more than another application. Each has an owner already; nothing h
 | # | Job | Selected | Need | Priority | Laptop | Instead, and when | Record |
 | ---: | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Marking up screenshots | **Satty** | Required | P1 | Declared | Swappy: more common (12 against 7 of 52), fewer tools. Flameshot pins and repeats the last area, but its own capture is fragile on Wayland | [0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) |
-| 2 | File manager with a window | **Double Commander** | Required | P1 | Declared | Thunar: simpler, and ejects USB disks | [0079](../../../architecture/decisions/0079-file-managers-by-platform.md) |
+| 2 | File manager with a window | **Thunar** for new profiles, **Double Commander** for two panes | Double Commander optional, on by default | P1 | Installed | Compare folder opening and USB eject | [0079](../../../architecture/decisions/0079-file-managers-by-platform.md) |
 | 3 | Database client | **Beekeeper Studio** | Required | P1 | Declared | DBeaver: only when Beekeeper cannot do something you need; then write down what. Beekeeper is also your choice of 2026-11-16 | [0024](../../../architecture/decisions/0024-database-clients.md) |
 | 4 | Screen recording | **OBS Studio** | Optional | P2 | Declared | `wf-recorder` on demand, for a quick clip: `nix run nixpkgs#wf-recorder` | [0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
 | 5 | PDF reading and notes | **Brave** | Required | P2 | Installed | Okular, only when you need forms or notes in a PDF | [0058](../../../architecture/decisions/0058-linux-document-and-pdf-productivity.md) |
 | 6 | Office documents | **None; LibreOffice when you edit documents here** | Deferred | P2 | – | ONLYOFFICE: looks more like Microsoft Office | [0071](../../../architecture/decisions/0071-office-suites-by-profile.md) |
 | 7 | Image viewer | **`imv`** | Trial | P1 | Declared | `swayimg`: nearly the same | [0098](../../../architecture/decisions/0098-tools-taken-from-other-public-setups.md) |
 | 8 | Simple image editor | **None; Pinta when Satty is not enough** | Deferred | P2 | – | Krita or GIMP for real image work | [0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md), [0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) |
-| 9 | HTTP requests | **`xh`** | Required | P1 | Declared | Bruno on demand, for a project with saved requests; it stays installed for `work` | [0031](../../../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md) |
+| 9 | HTTP requests | **`xh`** | Required | P1 | Installed | Bruno on demand, for a project with saved requests; it stays installed for `work` | [0031](../../../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md) |
 | 10 | Sending files to a phone | **LocalSend** | Optional | P2 | Declared | KDE Connect: does more, but always runs and listens | [0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
 
 Your message gave 4 and 10 the priority P1 in its answers and P2 in its order of installation. The table uses P2.

@@ -14,7 +14,7 @@ Source: local
 
 # T-0082: Add the tools and services the Niri laptop lacks
 
-Status: open, P0. [Generation 4 is running](evidence/niri-boot-2026-12-31.md). The owner checks and update recovery steps below remain open.
+Status: open, P0. [Generation 6 is running](evidence/niri-boot-2026-12-31.md#generation-6-after-restart). The owner checks and update recovery steps below remain open.
 
 ## Owner decisions on 2026-12-31
 
@@ -110,7 +110,7 @@ The file was a list that was only built for tests; its flake output `niri-workfl
 
 Still on GNOME only: the same modules, until the owner removes them there. Open: whether Claude Code and Codex move from Nix packages to their own installers on Niri, which is what would make the two updaters do anything.
 
-Left: open each once on the laptop, and connect a phone with `scrcpy` once, which also shows whether USB debugging works. Add `Super+E` and a key for the notification list when the other session has finished with `config.kdl`. Android Studio is now installed only with `personal`. Telegram and Syncthing are still in `home.nix` for both profiles; move them to `personal` when the other session has finished with that file. Open the LocalSend port only after the owner's yes.
+Left: open each once on the laptop, and connect a phone with `scrcpy` once, which also shows whether USB debugging works. Try the configured shortcuts `Super+E` for the home folder and `Super+N` for notifications. Android Studio is now installed only with `personal`. Telegram and Syncthing are still in `home.nix` for both profiles; move them to `personal` when the other session has finished with that file. Open the LocalSend port only after the owner's yes.
 
 ## Order of work
 
@@ -134,7 +134,7 @@ Read on the running Btrfs system with the `nvidia-open` variant. Nothing was cha
 
 ## Left to do, 2026-12-30
 
-The [December 31 checks](evidence/niri-boot-2026-12-31.md) confirm the booted generation and the commands listed in steps 1 and 1c. Steps 1 and 1b describe the original plan from generation 2. Do not target generation 3 again. The booted system alone cannot establish which update command ran, whether readiness passed or whether recovery works.
+The [December 31 checks](evidence/niri-boot-2026-12-31.md#generation-6-after-restart) confirm the booted generation and the commands listed in steps 1 and 1c. Steps 1 and 1b describe the original plan from generation 2. Do not target generation 3 again. The booted system alone cannot establish which update command ran, whether readiness passed or whether recovery works.
 
 Use the [laptop checks A to K](../../archive/2026/T-0105-owner-questions/ticket.md#to-do-at-the-laptop) after backup and rescue media checks. Record A, D to G and J here, B, C and I in T-0106, H in ADR-0098 and K in T-0060. Check G concerns the warning only. Do not run the laptop flat.
 

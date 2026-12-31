@@ -43,7 +43,7 @@ Both ideas come from other public setups ([ideas, P2 row and "Programs and setti
 
 - Each try asks for the disk passphrase, and switching off there counts as a try. A system that never started once can so be skipped; `sys-update rollback N` starts it once more, and then it counts as good.
 - A black screen after the login is not noticed. Use `sys-update rollback`.
-- The installed `sys-update` stages in the old way. [Start the new one from the build](../../../platforms/nixos/niri-first-boot-handoff.md#update-with-the-new-command) once; then the next version has the way back already.
+- [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) includes the new `sys-update`. The boot result and blessing services succeeded. Check the default and preferred entries during the next supervised update.
 
 ## Part 2: a password for the repair shell
 

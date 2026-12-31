@@ -108,7 +108,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G16 | Done | Old migration instructions are stale | [T-0033](../../archive/2026/T-0033-refresh-stale-migration-docs/ticket.md) |
 | G17 | Later | Emergency recovery of a broken session | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G18 | Later | Portal shortcuts, secrets and routing | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G19 | Later | Links and file types | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G19 | Later | [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) has no mail handler. Test launches from Niri. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G20 | Later | Input methods and accessibility | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G21 | Done | Veila locked before suspend and required a password on wake. See the laptop evidence in T-0032. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G22 | Later | GNOME parts are not retired one by one | [T-0033](../../archive/2026/T-0033-refresh-stale-migration-docs/ticket.md) |

@@ -70,16 +70,16 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Inspect or control background system services | — | — | — | Services |
 | View and apply native OS and firmware updates | `sys-update`, `fwupdmgr` | `sys-update --upgrade` and `--apply`, `fwupdmgr` (staged) | System Settings → Software Update | Windows Update |
 | See security and firewall status | — | — | System Settings → Privacy & Security and Network | Windows Security |
-| Browse files, folders and removable drives | GNOME Files (Nautilus) | Double Commander (staged) | Finder | File Explorer |
-| Compare folders and manage files in two panes | Double Commander (dual-pane group) | Double Commander (staged) | Nimble Commander (dual-pane group) | Double Commander |
+| Browse files, folders and removable drives | GNOME Files (Nautilus) | Thunar for new profiles, Double Commander on this laptop | Finder | File Explorer |
+| Compare folders and manage files in two panes | Double Commander (dual-pane group) | Double Commander (installed) | Nimble Commander (dual-pane group) | Double Commander |
 | Visualize which folders and files consume storage | Disk Usage Analyzer (Baobab), QDirStat | QDirStat (staged) | GrandPerspective | WizTree (personal) |
 | Find duplicate or similar files | Czkawka / Krokiet | Czkawka / Krokiet (staged) | — | — |
-| Open and create compressed archives | GNOME Archive Manager | Double Commander (staged) | Archive Utility, Finder | File Explorer |
+| Open and create compressed archives | GNOME Archive Manager | Double Commander (installed) | Archive Utility, Finder | File Explorer |
 | Inspect, format and mount storage volumes | GNOME Disks | — | Disk Utility | Disk Management |
 | Browse and restore file backups | KopiaUI (manual) | KopiaUI (manual) | Time Machine, KopiaUI (manual) | File History, KopiaUI (manual) |
 | View and manage disk encryption | GNOME Disks (LUKS volumes) | — | System Settings → FileVault | BitLocker or Device Encryption (where supported) |
 | Transfer files to nearby devices | LocalSend (personal) | LocalSend (personal, staged) | AirDrop, LocalSend (personal) | Nearby sharing, LocalSend (personal) |
-| Browse and transfer files over SFTP | GNOME Files, Double Commander (dual-pane group) | Double Commander (staged) | Nimble Commander (dual-pane group) | WinSCP |
+| Browse and transfer files over SFTP | GNOME Files, Double Commander (dual-pane group) | Double Commander (installed) | Nimble Commander (dual-pane group) | WinSCP |
 | View and manage synced folders and peers | Syncthing web UI (personal) | Syncthing web UI (staged) | — | Syncthing Tray (proposed) |
 | Open and manage a personal password vault | KeePassXC | KeePassXC | — | KeePassXC (personal) |
 | Store credentials for desktop apps | GNOME Keyring | GNOME Keyring | Keychain Access | Credential Manager |
@@ -117,9 +117,9 @@ Read from the repository on 2026-12-30: the Nix files of each system, the Homebr
 
 | Gap | Why | What closes it |
 | --- | --- | --- |
-| Apps that are declared and not seen on the laptop yet: Double Commander, QDirStat, Czkawka, Firefox, OBS Studio, Satty, Beekeeper Studio, `xh`, LocalSend, Vesktop, opencode, `scrcpy` | Added on 2026-12-30, by profile, in [`workflow-apps.nix`](../../nix/hosts/linux-niri/workflow-apps.nix) | The next `sys-update --apply` and a restart, then open each once |
+| Apps to try by profile: Double Commander, QDirStat, Czkawka, Firefox, OBS Studio, Satty, Beekeeper Studio, `xh`, LocalSend, Vesktop, opencode, `scrcpy` | Added on 2026-12-30, by profile, in [`workflow-apps.nix`](../../nix/hosts/linux-niri/workflow-apps.nix) | Open each installed app once |
 | Receiving with LocalSend | The firewall keeps port 53317 closed; sending works without it | The owner's yes to open the port |
-| A key for the file manager, `Super+E` | Not set. Folders open in Double Commander from the next generation, unless you chose another app | After Double Commander was tried ([ADR-0098](../architecture/decisions/0098-tools-taken-from-other-public-setups.md)) |
+| Open the home folder with `Super+E` | Niri calls `xdg-open` with the home folder | Check that the selected file manager opens on the laptop |
 | Key remapping (`keyd`) | The module exists and is not switched on for Niri | Left out; the owner agreed on 2026-12-30 |
 | Image editor, simple text editor | No program is declared; text opens in VS Code | Name the need first |
 | Settings windows for printers, Bluetooth, Wi-Fi, displays and accessibility | Niri has none. Use the Dux control center, `nmtui`, `bluetoothctl` and the Niri configuration. Printing is off | No need shown yet |
@@ -164,7 +164,7 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | A system that does not start | Declared | After three tries the earlier one starts by itself; passed in a virtual machine ([T-0103](../work/active/T-0103-niri-boot-recovery/ticket.md)) |
 | Low-battery warning | Configured | Dux at 20% and 10%, UPower shutdown at 6% |
 | Opening files with the right app | Declared | [Default applications](default-apps.md); not tried per file type |
-| Browsing files in a window | Declared | Double Commander; not tried on the laptop |
+| Browsing files in a window | Installed | Try Thunar and Double Commander on the laptop |
 | Viewing images and video | Declared | `imv` and `mpv`, a trial of 14 days |
 | Archives | Declared | Double Commander, or in the terminal `7z`, `unzip`, `tar` |
 | External disk: mount, unmount, eject | Not known | `udisks2` runs; nothing mounts by itself; not tried |
@@ -288,7 +288,7 @@ How far each column is proven:
 | Open a recent VS Code project | Alt+E | Alt+E | Alt+E | Alt+E |
 | Focus or open the browser | F1 | F1 | Alt+F1 | Alt+F1 |
 | Focus or open the password manager | Alt+1 | Alt+1 | — | — |
-| Open the file manager | — | Super+E | Win+E | Win+E |
+| Open the file manager | Super+E | Super+E | Win+E | Win+E |
 | See all windows | Mod+O (overview) | Super | Win+Tab | Win+Tab |
 | Switch between windows | Mod+Left or Right, Mod+H or L | Alt+Tab | Alt+Tab | Alt+Tab |
 | Close the window | Mod+Q | Alt+F4 | Alt+F4 | Alt+F4 |

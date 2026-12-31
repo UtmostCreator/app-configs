@@ -595,7 +595,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | G15 | P0 | tuigreet in daily use | Confirm rejected passwords, logout and text-console recovery before ending the trial | [ADR-0041](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md) |
 | G17 | P0 | Emergency recovery of a broken session | A text console recovers a dead locker, a shell crash, a display failure and a broken shortcut | None |
 | G18 | P0 | Portal shortcuts, secrets and routing | Each portal interface has one working provider | [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md) |
-| G19 | P0 | Links and file types | Web, mail, VS Code, PDF and folder links open the right app | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
+| G19 | P0 | Links and file types | [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) has no mail handler. Verify actual launches for web, VS Code, PDF and folder links and decide how to handle mail. | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
 | G20 | P0 | Input methods and accessibility | English, Russian, Compose and keyboard-only use work | None |
 | G21 | Done | [Lock before suspend and password unlock on wake](#veila-lock-screen) | The screen locks before suspend, and resume asks for a password | None |
 | G24 | P0 | Audio, network, Bluetooth and removable drives | Microphone, sound routing, Wi-Fi and safe eject work | None |

@@ -26,7 +26,7 @@ documentation:
 # ADR-0079: File managers by platform
 Status: partly-decided (2026-12-22: the Double Commander rule is owner-decided; everything else is proposed) · Date: 2026-12-22 (joins text from ADR-0028, 2026-11-16 and 2026-11-22, and ADR-0055, 2026-12-08) · Amends: [ADR-0028](0028-files.md) and [ADR-0055](0055-linux-file-search-navigation-and-archives.md) (takes over their file-manager parts)
 
-**Proposal:** keep yazi in the terminal, Double Commander on Linux and Windows, and Nimble Commander on macOS. Add a second graphical file manager on Linux only if a trial shows a clear gain.
+**Proposal:** keep yazi in the terminal, Double Commander on Linux and Windows, and Nimble Commander on macOS. On Niri, compare Thunar for ordinary browsing with Double Commander for two-pane operations.
 
 **Why:** these tools are already in use. Two default file managers would compete for the same file associations.
 
@@ -34,7 +34,7 @@ Status: partly-decided (2026-12-22: the Double Commander rule is owner-decided; 
 
 **Still open:** the other rows. On `linux-niri`, [generation 6](../../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) sets Thunar for new profiles and preserves existing choices. The laptop still selects Double Commander. Both need a usability check.
 
-**Built.** yazi is declared, as a trial since 2026-12-30 ([T-0107](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#answers-of-2026-12-30)). The `dualPane` install group holds Double Commander on `linux-desktop` and Nimble Commander on macOS. Double Commander is in both Windows manifests, run by hand. Niri installs both Thunar and Double Commander.
+**Built.** yazi is declared, as a trial since 2026-12-30 ([T-0107](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#answers-of-2026-12-30)). The `dualPane` install group holds Double Commander on `linux-desktop` and Nimble Commander on macOS. Double Commander is in both Windows manifests, run by hand. Niri installs Thunar and includes Double Commander when `dualPane` is enabled.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) bounds Windows additions.
 
@@ -93,4 +93,4 @@ Restore the original defaults and shortcuts through their owners, and remove onl
 | Question | Recommended | Why |
 |---|---|---|
 | Accept yazi, and Nimble Commander on macOS, as recorded? | Yes | They are already declared. |
-| Add a second graphical file manager on Linux? | Not now | GTK dialogs work without one. Revisit if Double Commander is awkward for daily browsing. Read on 2026-12-30: 9 of 18 public Wayland setups name Thunar, two of them on Niri, which supports "Thunar first" above. Double Commander itself is declared on Niri and was not tried yet ([T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md)). |
+| Keep Thunar alongside Double Commander on Niri? | Keep both during the trial | [The guest](../../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#folder-shortcuts-in-a-disposable-guest) opened the home folder with either preference and copied a file between panes. Compare everyday browsing and removable drives on the laptop before deciding. |

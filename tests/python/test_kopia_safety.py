@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -420,3 +421,28 @@ def test_an_unreadable_folder_beside_the_plan_is_named(box: Box) -> None:
             assert code == 0 and f"Inventory incomplete: could not inspect {closed}" in output, output
     finally:
         closed.chmod(0o700)
+
+
+@pytest.mark.parametrize(
+    "saved",
+    [None, "{", '{"readonly":false,"caching":{}}', '{"readonly":true}', '{"readonly":true,"caching":{"size":1}}'],
+)
+def test_unsafe_connection_stops_before_querying_the_repository(
+    box: Box, monkeypatch: pytest.MonkeyPatch, saved: str | None
+) -> None:
+    monkeypatch.setattr(sys, "path", [str(SCRIPT.parent), *sys.path])
+    runs = importlib.import_module("kopia_runs")
+
+    def connect(*args: str, env: dict[str, str]) -> bool:
+        if saved is not None:
+            Path(env["HOME"], "check.config").write_text(saved)
+        return True
+
+    def query(*args: str, **kwargs: object) -> None:
+        pytest.fail("queried an unchecked connection")
+
+    monkeypatch.setattr(runs, "succeeds", connect)
+    monkeypatch.setattr(runs, "output_json", query)
+    with pytest.raises(SystemExit) as stopped, runs.connected(box.repository(), password="dummy", enroll=True):
+        pytest.fail("used an unchecked connection")
+    assert stopped.value.code == 2

@@ -16,7 +16,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple, cast
 
-from kopia_common import PINNED, STATE, fail, output, output_json, setting, stop, succeeds, walk
+from kopia_common import PINNED, STATE, fail, json_object, output, output_json, setting, stop, succeeds, walk
 from kopia_exports import reset_stage
 from kopia_plan import Plan
 from kopia_receipts import Entry, confirmation_checksum, validate
@@ -75,6 +75,16 @@ def write_record(run: str, sources: list[str], snapshots: list[dict[str, Any]], 
     return record
 
 
+def read_only_without_cache(config: Path) -> bool:
+    try:
+        if not stat.S_ISREG(config.lstat().st_mode):
+            return False
+        saved = json_object(config.read_bytes())
+    except OSError, RecursionError:
+        return False
+    return saved.get("readonly") is True and saved.get("caching") == {}
+
+
 @contextlib.contextmanager
 def connected(
     repository: str, *, password: str | None = None, mount: int | None = None, enroll: bool = False
@@ -100,10 +110,11 @@ def connected(
             "KOPIA_PASSWORD": password,
             "KOPIA_CHECK_FOR_UPDATES": "false",
         }
-        command = ("kopia", f"--config-file={private}/check.config")
+        config = Path(private, "check.config")
+        command = ("kopia", f"--config-file={config}")
         connect = ("repository", "connect", "filesystem", f"--path={PINNED}", "--readonly")
         no_cache = ("--no-persist-credentials", "--content-cache-size-mb=0", "--metadata-cache-size-mb=0")
-        if not succeeds(*command, *connect, *no_cache, env=env):
+        if not succeeds(*command, *connect, *no_cache, env=env) or not read_only_without_cache(config):
             stop(f"Could not connect to the repository at {repository}.")
         found = output_json(*command, "repository", "status", "--json", env=env).get("uniqueIDHex")
         if not isinstance(found, str) or not found:

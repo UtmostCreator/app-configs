@@ -394,7 +394,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0090 | P1 | Nobody rebuilt a computer from saved files only, without GitHub and without a binary cache (S12). | Later |
 | T-0090 | P1 | No backup runs by itself, and none may until a restore is proven and the owner says yes. | Later |
 | T-0090 | P2 | S10 is built and its tests pass on Linux, but tags that exist only locally are not found without the remote check. | You decide |
-| T-0090 | P2 | The integration test checks the saved Kopia settings. K1 still requires each real run to confirm read-only access and disabled caches. | Agent |
+| T-0090 | P2 | K1 checks the saved read-only and cache settings on every private connection before querying Kopia. | Done |
 | T-0090 | P3 | There is no list of programs whose data an older version cannot read after a rollback (S13). | Later |
 | T-0090 | P3 | Restore progress prints lines that run together and hide the current source. | Later |
 | T-0093 | P1 | U06, U07 and B2 were not seen on WSL: the Git editor, Claude and Codex from Nix, and SSH through Windows. | Another computer |

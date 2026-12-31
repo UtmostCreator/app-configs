@@ -68,11 +68,11 @@ if args[:3] == ["repository", "connect", "filesystem"]:
     expected_password = Path(store, "expected-password")
     if expected_password.is_file() and env("KOPIA_PASSWORD") != expected_password.read_text():
         refuse("incorrect password")
-    config.write_text(store)
+    config.write_text(json.dumps({"readonly": True, "caching": {}, "store": store}))
     sys.exit()
 
 # A connection sees only its own repository's snapshots.
-store = Path(config.read_text()) if config else Path(os.environ["STORE"])
+store = Path(json.loads(config.read_text())["store"]) if config else Path(os.environ["STORE"])
 if args == ["repository", "status", "--json"]:
     print('{"uniqueIDHex":"R1"}')
     sys.exit()

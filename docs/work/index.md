@@ -97,7 +97,7 @@ Open or proposed. **Ready** means the next action only needs capacity. **Waiting
 | Later | [T-0086: Give each command one installer](active/T-0086-one-installer-per-command/ticket.md) | proposed, P0 (written down only; no work has started) | 2026-12-22 |
 | Later | [T-0093: Small follow-ups after the NixOS-WSL setup](active/T-0093-wsl-follow-ups/ticket.md) | open (nothing here blocks daily use of WSL2) | 2026-12-24 |
 | Later | [T-0094: Messages that are still wrong or incomplete](active/T-0094-output-findings/ticket.md) | open (waits for the owner's choice; nothing here is changed) | 2026-12-24 |
-| Later | [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | Decide R11, R14 and R15. R5 is tracked with T-0096 C10. R16 moved with the workspace tools. | 2026-12-24 |
+| Later | [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | Decide R11, R14 and R15. R5 passed the setup link checks. R16 moved with the workspace tools. | 2026-12-24 |
 | Later | [T-0096: Choices left over from the fault search](active/T-0096-critical-script-faults/ticket.md) | open (C58 audit fixed locally, obsolete user timer cleanup still pending) | 2026-12-25 |
 | **Now** | [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | Check time zones and install previews. The pin restore check is fixed. | 2026-12-25 |
 | Waits | [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | Verify readback and the summary at the next approved USB write. | 2026-12-29 |

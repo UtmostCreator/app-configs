@@ -16,7 +16,7 @@ Source: local
 
 # T-0095: Left over from the test review
 
-Status: open. R1–R4 and R6–R10 plus R12 are implemented. Track R5 with T-0096 C10. R11, R14 and R15 need choices here. R13 and R16 moved with the workspace commands.
+Status: open. R1–R10 and R12 are implemented. R11, R14 and R15 need choices here. R13 and R16 moved with the workspace commands.
 
 On 2026-12-24 all 2,746 Bats tests were read. That review left 2,625. The [latest review](../../archive/2026/T-0100-test-necessity-review/ticket.md) counted 2,604 at closure on 2026-12-31. The commits name each removed test and the test that still finds its fault. Merged tests are only counted, not listed: 132 went into another test, with their checks kept. "Run" means that the fault was reproduced; "Code" means that it was only read.
 
@@ -30,7 +30,7 @@ On 2026-12-24 all 2,746 Bats tests were read. That review left 2,625. The [lates
 
 | ID | Where | Problem | Choice | How known |
 | --- | --- | --- | --- | --- |
-| R5 | `sys-setup` | A `configuration.nix` that is a symbolic link becomes a normal file | Refuse, or follow the link | Run |
+| R5 | `sys-setup` | [Fixed in `49c3fcb9`](../../../../ops/system-setup.sh). Setup preserves a linked `configuration.nix` and explains where to add the import | [Three link checks passed on 31 December](../T-0096-critical-script-faults/ticket.md#installer-and-recovery-checks-on-2026-12-31) | Run |
 | R7 | Syncthing step | [Fixed in source](#built-on-2026-12-30). Original fault — A broken Syncthing `config.xml` reads as "no folders configured" | Stop with a message | Run |
 | R8 | `ai-auth-status` | [Fixed in source](#built-on-2026-12-30). Original fault — A login file that cannot be read shows "not signed in" | Say that it could not be read | Code |
 | R9 | `reindex-cbm` | [Fixed in source](#built-on-2026-12-30). Original fault — Every failure of `fzf` counts as "cancelled" | Only exit code 130 is a cancel | Code |

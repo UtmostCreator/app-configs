@@ -56,7 +56,7 @@ Every test that needs work, with its repair: [the list](evidence/tests.md).
 | 16 | `sys-install` | `--reconfigure` is ignored next to `--profile`; two different `--profile` values are accepted; `curl` is not checked before the Nix step | Run; `curl` only read | Repaired: `curl` before, both `--profile` cases on 2026-12-30 (refused with exit 2) |
 | 17 | `sys-readiness` | Only the time zone Europe/London counts as right; a trusted user whose name only begins with yours counts as you | Run | The trusted user is repaired (seen in the code on 2026-12-30: whole names are compared). The time zone is open: the repair changes a message, so the owner sees it first |
 | 18 | `sys-update` | Without `flock`, an updater that cannot restart leaves its lock behind; the printed repair commands do not quote paths | Run | [Repaired](#fault-18-reproduced-on-2026-12-31) |
-| 19 | `sys-install` | A dry run without Nix asks other questions than the real run, also about the groups `macInput` and `dualPane` on Linux | Run | Open |
+| 19 | `sys-install` | A [CLI dry run without Nix](#fault-19-reproduced-on-2026-12-31) offers macOS and desktop groups | Run | Open |
 | 20 | `openclaw-telegram.md`, `ora4-audio.md` | They switch without a backup name | Code | Repaired |
 | 21 | `sys-update` | When the free disk space cannot be read, it says nothing | Run | Repaired: it warns |
 | 22 | `sys-update` | Stopped while the pins are committed: the programs are active and the message does not name the next step. The next update does | Run | [Fixed in source](#built-on-2026-12-30) |
@@ -92,6 +92,10 @@ The ranks are from 2026-12-25. Faults 17 and 19 remain open.
 C37 in [T-0096](../T-0096-critical-script-faults/ticket.md) was confirmed too: `sys-install` checked for colliding packages after it had replaced the dotfiles. Repaired: it builds and checks first.
 
 "Repaired" means: a test failed on the old script for this reason and passes now. All of them use stand-ins for the real tools.
+
+### Fault 19 reproduced on 2026-12-31
+
+In the [interactive install fixture](../../../../tests/bash/install-selection.bats), remove the Nix stub from the isolated path and choose the work profile on `linux-cli` with `--dry-run`. The prompts offered media, security, go, macInput and dualPane in file order. The run exited 0 without writing a selection. The [evaluated group list](../../../../ops/lib/selection-facts.sh) excludes macInput on Linux and uses sorted names. CLI hosts omit the [desktop group](../../../../nix/modules/home/gui-groups.nix). The expected order is go, media, security.
 
 ### Fault 18 reproduced on 2026-12-31
 

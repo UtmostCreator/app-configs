@@ -60,7 +60,7 @@ These can lose a version to go back to, or change the wrong thing.
 | ID | Command | Problem | Recommended | How known |
 | --- | --- | --- | --- | --- |
 | C5 | `sys-update rollback` | After a failed update it says "nothing to roll back", although the good update before it could be undone | Offer that earlier update | Run |
-| C6 | `sys-install` | It does not take the lock that `sys-update` uses, so both can switch at the same time | Refuse while an update runs | Run |
+| C6 | `sys-install` | [Reproduced with both lock modes](#installer-and-recovery-checks-on-2026-12-31). The installer can switch during an update | Refuse while an update runs | Run |
 | C7 | `sys-setup` | It reads and edits Nix files as text. Most of its faults come from that | Approved: see "A simpler sys-setup" | Code |
 | C8 | `sys-update --force` | A dotfile that is edited while the update builds is overwritten, and no copy is kept | Copy such files again just before they are written | Run |
 
@@ -68,7 +68,7 @@ These can lose a version to go back to, or change the wrong thing.
 
 | ID | Command | Problem | Choice | How known |
 | --- | --- | --- | --- | --- |
-| C10 | `sys-setup`, `sys-install` | A linked `configuration.nix`, `selection.toml` or host file becomes a normal file (see T-0095 R5) | Refuse, or follow the link | Run |
+| C10 | `sys-setup`, `sys-install` | [Setup preserves the link](#installer-and-recovery-checks-on-2026-12-31). The installer still replaces a linked `selection.toml` or host file | Refuse, or follow the link | Run |
 | C11 | `sys-setup` | [Fixed in source](#built-on-2026-12-30). Original fault — `true` for a switch that takes 0 or 1 is recorded, then ignored or fatal in the next run | Refuse other values | Run |
 | C12 | `sys-setup` | `USER_NAME` is not kept by a later run | Record it, or say so in the help | Run |
 | C13 | `sys-setup` | An own `app-configs-docker.nix` that `configuration.nix` imports is overwritten | Leave it alone | Run |
@@ -79,7 +79,7 @@ These can lose a version to go back to, or change the wrong thing.
 | C18 | `sys-setup` | [Fixed in source](#built-on-2026-12-30). Original fault — Started from a root login, without `sudo` and `USER_NAME`, it sets up root as the user | Refuse without `USER_NAME`, as `tailscale-setup.sh` does | Run |
 | C20 | `sys-update` | [Fixed on 31 December](#mise-working-directory-on-2026-12-31). Starting in a project selected its tools for upgrade | Check and upgrade tools from home | Run |
 | C21 | Niri `sys-update` | After an unfinished update that renamed the boot entry, a retry waits for a restart | Say so in the message | Run |
-| C22 | Niri `sys-update` | After a rollback, a corrected version cannot be staged | Name the command that clears the staged one | Code |
+| C22 | Niri `sys-update` | [A corrected build can replace a failed generation](#installer-and-recovery-checks-on-2026-12-31). A different pending generation still blocks it | Decide how to handle a pending generation after a one-time rollback | Run |
 | C30 | `sys-install`, `sys-update` | Done on 2026-12-25: a `selection.toml` that links to a missing file stops every install, update and switch | Done | Run |
 | C31 | `sys-install` | It says "will be replaced" for a file that is deleted | "replaced or removed" | Run |
 | C32 | `sys-install` | Done on 2026-12-25: before the first install of this repository, files that chezmoi wrote from another repository are named too | Done | Run |
@@ -291,6 +291,12 @@ Open:
 - `tests/bash/memory-pressure-monitor.bats`, "loaded and kernel slice limits", can fail on an overloaded computer: the monitor waits 0.5 s for a service and then says "unknown", as it should. Seen once on 2026-12-26.
 - `github/sync-main.sh` (now in multi-repo-setup) reads a failed `git status` as "no changes". Git itself still refuses a merge that would overwrite one.
 - [ ] seen on macOS and on WSL2
+
+## Installer and recovery checks on 2026-12-31
+
+- **C6.** In the [installer fixture](../../../../tests/bash/install-preflight.bats), hold the update lock in a temporary state directory and run the CLI install with `--yes`. With both `flock` and directory-only locking, the installer exited 0 and called the simulated Home Manager switch once. The original process still owned the lock. This affects the standalone installer. The Niri build-only path exits earlier.
+- **C10.** In separate fixtures, `--host linux-cli` and `--profile work` each replaced a link with a regular file and left the old target unchanged. In contrast, [three setup checks](../../../../tests/bash/system-setup.bats) passed for links to dotfiles, a file inside a flake and the temporary configuration path. This closes [R5](../T-0095-test-review/ticket.md) for setup only.
+- **C22.** [Four staging checks](../../../../tests/bash/niri-maintenance.bats) passed. Retrying an incomplete entry selection resumed the same build. A different pending generation stayed in place. With no boot attempts left, a corrected build replaced the failed one and retrying the same failed build was refused. The [encrypted guest](../T-0103-niri-boot-recovery/ticket.md#btrfs-recovery-on-2026-12-31) also staged a revert after a one-time rollback. That run had exhausted the failed generation's attempts. It does not demonstrate replacement of an untried generation.
 
 ## Mise working directory on 2026-12-31
 

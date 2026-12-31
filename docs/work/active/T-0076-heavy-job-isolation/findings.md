@@ -191,6 +191,219 @@ weaknesses in this design:
 This search was delegated. Its sources were not all re-read here; the systemd
 ordering, slice weights and Nix daemon placement were checked directly.
 
+## Herdr attach stall and isolation options (2026-12-31)
+
+Herdr 0.9.5 reported `Resource temporarily unavailable (os error 11)` on
+attach. The installed config passed validation, and the server status endpoint
+responded. Two Nix processes descended from different Codex panes and used
+about 12.5 GiB of resident memory together. Both were in Herdr's scope,
+whose soft limit was 12.2 GiB. Scope swap was nearly full at 3.66 GiB.
+Memory pressure stalled the scope about 75% of a 10-second sample, with
+millions of soft-limit events and zero hard-limit or OOM events. After the two
+processes exited, the same pressure metric fell to zero. The exact socket
+timeout path and successful interactive reattach were not verified.
+
+### Earlier changes to terminal memory and job scheduling
+
+These changes predate the attach incident. Follow a link for the patch or
+run `git show 73b1c9e6` locally to see where Herdr got the per-tab limits.
+
+| Date | Commit | What changed and where protection stops |
+| --- | --- | --- |
+| 2026-11-16 | [0fa37d48](https://github.com/UtmostCreator/app-configs/commit/0fa37d48e7df6ff1b48bf3d5439f7d18388a55ce) | Ghostty tabs gained individual limits and a shared terminal budget. |
+| 2026-11-20 | [63095ba5](https://github.com/UtmostCreator/app-configs/commit/63095ba5b94382336bb925ee3636ab00efc06640) | Limits began scaling with RAM. The 40% soft and 50% hard limits were sized for a tab. |
+| 2026-12-03 | [4db896e8](https://github.com/UtmostCreator/app-configs/commit/4db896e818992e1751eaaa07bf36444a2be960c6) | Niri adopted the terminal budget and separated session services from application workloads. |
+| 2026-12-11 | [a9351de9](https://github.com/UtmostCreator/app-configs/commit/a9351de9e7fdf219d44e707d24194cdb50a68880) | Added an optional pressure warning. It reports stalls without moving or stopping jobs. |
+| 2026-12-20 | [73b1c9e6](https://github.com/UtmostCreator/app-configs/commit/73b1c9e6980f84bc15d6804d3301b3a935fa9dcc) | Herdr inherited one tab’s 40% soft, 50% hard and 12% swap limits for the server and all its panes. This is the policy that throttled the session. |
+| 2026-12-20 | [b4b12ca9](https://github.com/UtmostCreator/app-configs/commit/b4b12ca99db8a2959c980cca377ed0b75bd4390c) | Added a separate queue for heavy jobs. Direct commands can bypass it. |
+| 2026-12-23 | [49dd7d83](https://github.com/UtmostCreator/app-configs/commit/49dd7d830917fcf32a6c689b2b8cddeed64fcbf9) | Routed full CI checks through the queue. Individual Nix invocations still need explicit routing. |
+| 2026-12-23 | [809893c5](https://github.com/UtmostCreator/app-configs/commit/809893c5c345b0d94b887d65db1e628727e33aeb) | Added `heavy-run --needs` to check available memory before starting a queued job. |
+| 2026-12-30 | [d1f87896](https://github.com/UtmostCreator/app-configs/commit/d1f878960332cb439b6103a5a542e37f74997c84) | Lowered Niri’s Nix daemon CPU and I/O priority. This leaves builder memory uncapped. |
+| 2026-12-30 | [915672b5](https://github.com/UtmostCreator/app-configs/commit/915672b59eed6f249871218d897502fd30f72931) | Prevented systemd start-rate limits from rejecting queued jobs during bursts. The commit also records a Herdr guest failure with and without the queue fix. |
+| 2026-12-31 | [720e4166](https://github.com/UtmostCreator/app-configs/commit/720e41665dbbce8455867d795ebb6bf9a54443dd) | Restricted Herdr to personal profiles. The workload guest must select that profile to exercise the launcher. |
+
+### Public configurations
+
+GitHub code search covered the default branches of all 53 public repositories
+in the [setup ratings](../../../architecture/decisions/0096-setup-ratings.yaml).
+`MemoryMax` matched five repositories, `OOMPolicy` three, `earlyoom` five and
+`zramSwap` thirteen. These counts describe indexed matches. They cannot
+establish which settings are active or whether projects use the same
+mechanisms under other names.
+
+| Setup | Relevant practice |
+| --- | --- |
+| [joshsymonds](https://github.com/joshsymonds/nix-config/blob/b8709c6a031031582782ab5ff86c64059ab914df/home-manager/terminal-memory-cap/default.nix) | Caps each tmux pane, Kitty window or Vada session at 50% RAM and 4 GiB swap with `OOMPolicy=continue`. The scopes already exist. Each has a hard ceiling with no local soft limit. |
+| [wimpysworld](https://github.com/wimpysworld/nix-config/blob/987bdb8d531da0a961e96d5fa18d153be5730060/home-manager/_mixins/agentic/fence/memory-cap.nix) | Caps a fenced agent session at 75% RAM and zero swap with `OOMPolicy=continue`, after the default policy ended an entire session when a worker hit the cap. |
+| [hlissner](https://github.com/hlissner/dotfiles/blob/010299adaf447c5fa246452f27acfef521d26a02/lib/zsh/hey.memcap) | Applies a hard cap and zero swap to an explicitly selected command, using a scope. |
+| [Ryan4yin](https://github.com/ryan4yin/nix-config/blob/0df8d80cf1d8fb6a982bf4b5009138f05d6a7c1d/hosts/idols-ai/default.nix#L719) and [Khaneliman](https://github.com/khaneliman/khanelinix/blob/d4daef96a6f5b4599d96ccf4045d1aa769c6ee6e/modules/nixos/services/resources-limiter/default.nix) | Control the system Nix daemon directly. Ryan4yin also limits build concurrency. Khaneliman puts the daemon and upgrade service in a shared lower-priority build slice. |
+
+### What to use and when
+
+| Approach | Assessment |
+| --- | --- |
+| Restart Herdr, change Ghostty settings or raise swap alone | The observed bottleneck was reclaim in the Herdr scope. These actions leave that cause in place. A restart also ends live panes. Adding swap may prolong the period spent reclaiming and swapping. |
+| Leave the 40% soft limit and rely only on `heavy-run` | Helps compliant jobs. Ordinary panes and jobs started directly can still throttle the shared Herdr scope at 12.2 GiB. |
+| Share the existing terminal slice and queue heavy jobs | **Approved first rollout.** Remove the three Herdr-specific limits, retain the shared 60% soft RAM, 70% hard RAM and 25% swap budget, and route expensive agent-run Nix work through `heavy-run`. It removes the threshold hit in this incident and separates known heavy work without adding a scheduler. A runaway Herdr pane can still pressure other terminals. |
+| Keep a Herdr-only 50% hard cap and 12% swap cap, with no scope soft limit | Worth testing if Herdr crowds out Ghostty. It removes the observed soft threshold and puts a ceiling on aggregate Herdr use. All panes and the server are eligible at that ceiling, and reclaim can still stall workloads before a kill. The incident did not hit the old hard cap. Choose the cap from normal session peaks and a reproduction of the failure. |
+| Give recurring heavy jobs or panes their own boundaries | Best isolation when a single workload repeatedly causes stalls. Use `heavy-run` for finite jobs. If a persistent pane keeps causing pressure, test per-pane scopes under the existing terminal slice. Herdr 0.9.5 exposes `terminal.default_shell` for new interactive shells. A wrapper there needs a guest check for splits, detach and reattach, and coverage of command panes and direct agent launches, which can use different execution paths. |
+| Cover Nix daemon builders | The daemon lives in `system.slice` and already uses idle CPU and I/O scheduling. It had no daemon-specific RAM limit, and its recorded peak was 16.3 GiB. The Niri settings with 50% and 60% ceilings are for Docker. If local source builds still stall the desktop, compare the same workload with `--max-jobs 1 --cores 2` as used by Niri maintenance. Consider a separate daemon budget or remote builds only if that test shows a remaining need. |
+| Apply identical caps across the system or add another OOM killer | A blanket cap ignores workload lifecycles and may throttle the compositor or widen what gets killed. The host already has `systemd-oomd`. Keep shared accounting and caps on measured offenders. Consider measured `MemoryLow` protection for the graphical session only if properly isolated jobs still impede it. |
+
+`OOMPolicy=continue` is part of the approved Herdr launcher. It tells systemd
+to leave remaining processes alone after a kernel OOM kill in the scope.
+The kernel chooses the victim. `systemd-oomd` can still terminate a whole
+cgroup it selects. [Scope policy](https://www.freedesktop.org/software/systemd/man/latest/systemd.scope.html#OOMPolicy=)
+· [Userspace OOM policy](https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html)
+· [Kernel cgroup memory controls](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory)
+· [Herdr terminal configuration](https://herdr.dev/tui/docs/config-reference/#terminal)
+
+### Verification and next measurement
+
+The renamed launcher passed config validation and reached the existing server
+using the original session ID. A disposable laptop scope confirmed the inherited
+slice limits and `OOMPolicy=continue`. The same probe detected the old local
+soft limit. Actual Herdr OOM survival and interactive attach with the new
+configuration have not been tested on the laptop.
+
+Both the standalone Linux desktop activation package and the integrated Niri
+system built. A later laptop check found the new `herdr` command installed.
+It passed `herdr check` and reported a compatible running server. That
+server still had the old 40%/50%/12% limits and `OOMPolicy=stop`. Finish
+live work before stopping and reopening Herdr to pick up the new scope.
+
+The first guest used the work profile, which omits Herdr. Selecting personal
+let the scope checks pass, but detach timed out. The headless guest has no
+display output to focus a window. The test now sends Ctrl+B, q through a
+pseudo-terminal and reattaches using the unchanged desktop command.
+The full `niri-workload-isolation-vm-test` then passed in 174 seconds,
+including the Herdr scope, local limits, OOM policy, detach, reattach,
+client loss and shutdown checks. It did not induce an OOM in Herdr.
+
+After a fresh Herdr server start, sample Herdr and
+`app-terminals.slice` with the [resource report](../../../../ops/niri/resource-report.sh)
+during ordinary use and a representative queued Nix job. Compare peak memory,
+swap, changes in `memory.events.local`, memory and I/O stall time, and attach or
+input responsiveness. Compare daemon pressure separately during a source
+build. A recurrence with an identifiable offender is the reason to test a
+narrower boundary. A busy machine with inconclusive evidence leaves the
+comparison open.
+
+### Per-pane prototype and tmux fallback
+
+Per-pane scopes are the strongest candidate for containing a single runaway
+pane. A kill caused by an OOM at that leaf's cap would be confined to that
+leaf. The server would be outside it, but the terminal slice's shared ceiling
+and host-wide pressure still affect every pane. The pane scopes and server
+should be siblings under the terminal slice so the aggregate budget still
+applies.
+
+**Herdr.** The installed 0.9.5 binary advertises `terminal.default_shell`
+in its default config. The tagged source uses the configured executable for
+interactive shells and passes it through the ordinary layout-restore path.
+Command panes and explicit argument-vector launches use separate paths, so
+the shell setting alone cannot give every pane a separate scope. Existing
+panes retain their original processes. [Shell launch source](https://github.com/herdrdev/herdr/blob/v0.9.5/src/pane.rs#L2002-L2029)
+· [Restore source](https://github.com/herdrdev/herdr/blob/v0.9.5/src/persist/restore.rs#L60-L87)
+· [Versioned configuration guide](https://github.com/herdrdev/herdr/blob/master/docs/versions/0.9.5/website/src/content/docs/configuration.mdx#terminal-defaults)
+
+A guest prototype can point `default_shell` at an executable that starts the
+normal shell in a sibling scope with a hard RAM and swap limit and
+`OOMPolicy=continue`. Check placement of the server and two panes, interactive
+job control, agent detection, split and restore, direct agent and command
+launches, detach and reattach, and cleanup after a quick exit. Run memory
+pressure only inside the guest. Check what happens if scope creation fails.
+A visible fallback can retain the shared slice budget when availability
+matters. If the pane limit is required, fail visibly. A shell that starts
+successfully and later exits nonzero must never be launched again as a
+fallback. A wrapper has not been run with Herdr here.
+
+**tmux.** In a disposable session with the installed tmux 3.8 binary, two
+panes entered distinct native `tmux-spawn-*.scope` units. Both landed in
+`app-terminals.slice`. The tmux server stayed outside the two pane scopes.
+Their local RAM and swap limits were unlimited and their OOM policy was
+`stop`. The upstream implementation inherits the server process's user
+slice and falls back to `app-tmux.slice`. It logs a failed scope move at
+debug level and continues launching the pane. Placement depends on how the
+server was started. [tmux 3.8 scope implementation](https://github.com/tmux/tmux/blob/3.8/compat/systemd.c#L197-L217)
+· [tmux 3.8 pane launch](https://github.com/tmux/tmux/blob/3.8/spawn.c#L468-L477)
+
+If native pane isolation is needed, tmux is the lower-complexity fallback.
+Use a `tmux-spawn-.scope.d` drop-in for a hard RAM and swap cap and
+`OOMPolicy=continue`. Check effective slice placement from the normal
+launcher and whether an explicit `Slice=` setting wins against tmux's
+transient property before relying on a drop-in to move panes. Test
+short-lived commands and concurrent splits before rollout. A reported
+nested-scope race was observed on tmux 3.4. The 3.8 laptop probe exercised
+ordinary pane creation only. [tmux issue 5813](https://github.com/tmux/tmux/issues/5813)
+· [Reported short-lived-pane crash](https://github.com/anthropics/claude-code/issues/41877)
+
+Keep the approved Herdr shared-budget rollout first. If ordinary use still
+shows one pane disrupting the session, compare the guest Herdr wrapper with
+tmux's native scopes. If the pressure instead comes from Nix builders, tune
+that entry point, since switching multiplexers leaves daemon placement
+unchanged.
+
+### Tracker evidence and laptop OOM monitoring
+
+`oomctl dump` on 2026-12-31 showed an active daemon with four memory-pressure
+monitors and zero swap monitors. None of the monitored paths was the running
+Herdr scope or one of its ancestors. The running scope reported
+`ManagedOOMMemoryPressure=auto`, `ManagedOOMSwap=auto` and its original
+`OOMPolicy=stop`. Under this snapshot, systemd-oomd did not have the Herdr
+branch in its candidate set. Recheck monitoring after policy changes before
+assuming the same coverage. If a monitored ancestor is added, userspace OOM
+can kill a selected cgroup even when its `OOMPolicy` is `continue`.
+
+All four monitors covered Ghostty tabs at 60% memory pressure for 30 seconds.
+Each tab had zero child cgroups and no monitored ancestor. Under the
+[systemd-oomd selection rules](https://man7.org/linux/man-pages/man8/systemd-oomd.service.8.html),
+the tab's own monitor could therefore select no victim. This pressure
+threshold measures stall time, separate from the slice's 60% RAM threshold.
+Herdr can still slow other tabs through shared reclaim. If a tab closes while
+Herdr is busy, check kernel OOM events and the oomd journal before assigning
+a cause. Include an active Ghostty tab in the guest comparison and measure
+its response time. No cross-tab failure has been reproduced.
+
+The separate [warning monitor](../../../../nix/modules/home/memory-pressure-monitor.nix)
+had no installed timer or service on the laptop. The [guest fixture](../../../../nix/tests/niri-vm-node.nix)
+enables it explicitly. The [Niri host](../../../../nix/hosts/linux-niri/system.nix)
+sets expected swap when zram is enabled but leaves the monitor disabled by
+default. Do not rely on an advance warning. The monitor only reports pressure.
+
+### Which workspace to use on the personal Niri laptop
+
+1. **Herdr** for daily supervision of several agents across projects. Its
+   overview shows which panes need attention. Time saved is unmeasured.
+2. **tmux** for scripted sessions and recovery. Prefer it for unpredictable
+   workloads if disruption recurs and per-pane caps pass testing. The laptop
+   has native pane scopes today. They still need limits, and the shared
+   terminal budget can still cause contention.
+3. **Orca** only if reviewing parallel worktrees becomes a measured bottleneck.
+   Its upstream scope changes alone do not justify another application during
+   the freeze. A separate trial would need to check Nix packaging, automatic
+   Git actions and cleanup in a disposable repository. Orca was not run here.
+   See [ADR-0053](../../../architecture/decisions/0053-agent-aware-terminal-workspaces-herdr.md).
+
+Use the [same queue from either multiplexer](../../../research/agent-terminal-workspaces.md#when-any-pane-might-run-a-heavy-job).
+Global agent guidance could reach more projects, but would still depend
+on compliance. No global instructions were changed.
+
+### Upstream reports
+
+| Tool | What the reports establish |
+| --- | --- |
+| Orca | A userspace OOM kill terminated the shared daemon scope, including unrelated sessions. Orca merged per-terminal scopes and separately changed provider scope OOM handling so the agent can survive a kernel kill of a worker. Applying terminal memory limits to provider scopes was requested separately. [Shared-scope incident](https://github.com/stablyai/orca/issues/28703) · [Terminal fix](https://github.com/stablyai/orca/pull/28871) · [Provider fix](https://github.com/stablyai/orca/pull/93543) · [Provider cap request](https://github.com/stablyai/orca/issues/85958) |
+| T3 Code | Reports show that reclaim can stall a capped agent group, a large hard cap can leave too little host headroom, and a shared Codex scope can be killed by systemd-oomd even with `OOMPolicy=continue`. They identify failure modes, with no safe percentage established for this laptop. [Soft cap](https://github.com/pingdotgg/t3code/issues/43662) · [Hard cap](https://github.com/pingdotgg/t3code/issues/47050) · [Shared Codex scope](https://github.com/pingdotgg/t3code/issues/61882) |
+| Herdr | The reporter of the shared-memory issue traced the Linux allocation to a CUDA workload inside a pane. Another report describes a headless server's memory growth. I found a discussion of isolating remote panes and a service-handoff issue, with no dedicated local per-pane memory-scope issue in the terms searched. [Pane workload](https://github.com/herdrdev/herdr/issues/2178) · [Headless growth](https://github.com/herdrdev/herdr/issues/1273) · [Remote isolation discussion](https://github.com/herdrdev/herdr/discussions/2068) · [Service handoff](https://github.com/herdrdev/herdr/issues/4972) |
+| Zellij | The 0.44.3 report describes a detached server and plugin host growing after mismatched client and server builds. It supplies evidence for a different failure mode and does not establish pane containment in the current release. [Server memory report](https://github.com/zellij-org/zellij/issues/5252) |
+
+Orca gives a precedent for native per-terminal boundaries. The provider
+split illustrates why a Herdr shell wrapper must account for every launch
+path it claims to cover. Tmux remains the locally verified native-scope
+fallback. The laptop's monitoring snapshot gives no reason to add an
+OOM-daemon exception as part of this change.
+
 ## Sources
 
 | Source | What it supports |

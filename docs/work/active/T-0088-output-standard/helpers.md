@@ -256,7 +256,7 @@ tab 200: 5375 MiB, largest node (pid 202, 5371 MiB)
 | 27. tmux bar, `log-workspace` titles (`P/logging/watch/viewer.sh:144-153`, `run.sh:300`) | Session, folder, time; whether logs arrive | `FRONTEND · PARTIAL · 1/2 sources` | `P/logging/test/log-workspace.bats:105-297` | Keep. `run.sh` reads the state words from files, so do not rename them |
 | 28. Updaters, `sync-*`, window helpers, browser and MIME setup, `flameshot-area` log | Journal evidence; confirms a change; explains a dead key press | `syncthing: stopped` | `T/ai-cli-auto-update.bats:79,143,152`; `T/sync-open.bats:45,71`; `T/vicinae-*.bats`; `T/vscode-recent-projects.bats:132` | Keep. Window helper errors go to stderr, which nobody sees after a key press; consider a notification, M. The `flameshot-area` log has no size limit, S |
 
-The Herdr trial turns its own toasts and sounds off (`nix/modules/home/herdr-trial.toml:21-25`).
+Herdr turns its own toasts and sounds off (`nix/modules/home/herdr.toml:32-36`).
 
 ## Where the candidate standard is wrong
 

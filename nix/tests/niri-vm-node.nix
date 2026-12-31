@@ -1,8 +1,7 @@
 # TODO(niri-trial): pending test and removal, see T-0032.
 # The guest shared by the Niri session, workload-isolation and graphical
-# tests. All three boot this exact node, so Nix builds one system for them.
-# Keep test-specific settings in the test scripts; a node difference builds a
-# second system.
+# tests. Workload isolation selects the personal profile to exercise Herdr,
+# so it builds a separate system. Keep other differences in the test scripts.
 { lib, vars, ... }:
 {
   imports = [ ../hosts/linux-niri/system.nix ];
@@ -15,9 +14,8 @@
   # faster interactive loop, run a built driver with QEMU_OPTS="-smp 4".
   # With the default test QEMU, Niri has no display output in this guest
   # (`niri msg outputs` prints {}): it gets no usable renderer. Nothing is
-  # ever focused, so the session and workload-isolation tests use key
-  # bindings and `niri msg`, not typing into a window. niri-graphical.nix
-  # boots the same system with a GL-capable QEMU for checks that need focus.
+  # ever focused. Use compositor bindings, `niri msg` or a PTY for input.
+  # niri-graphical.nix uses GL-capable QEMU for checks that need focus.
   # Both desktops' monitor is opt-in. The guest runs it, so its timer, alerts and
   # evidence are tested in a real session (T-0069).
   home-manager.sharedModules = [ { myConfig.memoryPressureMonitor.enable = true; } ];

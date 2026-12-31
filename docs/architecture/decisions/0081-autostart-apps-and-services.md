@@ -125,7 +125,7 @@ All are **By hand** today and should stay so. None has a declared autostart; an 
 | Telegram, Vesktop | They use network and interrupt you. See Open decisions |
 | LocalSend | It receives files only while open, so open it for the transfer |
 | Bruno, QDirStat, Double Commander, Czkawka/Krokiet, pavucontrol, Nautilus, Baobab, Android Studio, OBS Studio | Occasional tools |
-| tmux, Herdr trial, btop and other terminal tools | They run when typed. Tmux restore is off in `home/dot_tmux.conf` |
+| tmux, Herdr, btop and other terminal tools | They run when typed. Tmux restore is off in `home/dot_tmux.conf` |
 
 ## macOS
 

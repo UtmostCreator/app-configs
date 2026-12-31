@@ -6,7 +6,7 @@ date: 2026-12-03
 platforms: [linux, nixos, macos, wsl]
 domain: developer-tools
 areas: [terminal, multiplexer, ai-cli, workspace, orchestration, safety, optional-isolated-trial, native-agent-cli, read-only-status-observation]
-permits: [herdr-trial-launcher]
+permits: [herdr-personal-launcher]
 forbids: [trial-provider-integrations, automatic-agent-delegation, unapproved-remote-exposure, agent-status-as-proof]
 amends: []
 supersedes: []
@@ -34,21 +34,23 @@ Status: partly-decided (the owner keeps Herdr; the other points are proposed) ·
 
 **Why:** tmux already keeps sessions alive and has tested scripts. A second tool must show that it reduces checking and switching.
 
-**Still open:** the launcher keeps its trial name (`herdr-trial`, menu entry **Herdr Trial**, session `app-configs-trial`). A rename changes a command, its tests and running sessions, so it is a separate step. Since 2026-12-31 the module installs it only with the profile `personal`, on `linux-niri` and `linux-desktop`. macOS and WSL do not have it: the launcher needs systemd and Ghostty.
+**Personal setup:** `herdr` and the **Herdr** menu entry are installed on `linux-desktop` and `linux-niri` with the `personal` profile. The launcher retains the session ID `app-configs-trial` so existing panes and layouts remain accessible. The launcher uses systemd and Ghostty on Linux. [Launcher source](../../../nix/modules/home/herdr.nix) · [Usage and key bindings](../../research/agent-terminal-workspaces.md#trial-launcher-2026-12-20)
 
-**Built so far:** `herdr-trial` and its **Herdr Trial** menu entry are on `linux-desktop` and `linux-niri` ([herdr-trial.nix](../../../nix/modules/home/herdr-trial.nix)). The test plan, acceptance criteria and key bindings are in [Terminal workspaces for AI agents: trial plan](../../research/agent-terminal-workspaces.md).
+**Still open:** provider integrations and remote use need separate decisions.
 
 ## Owner decisions
 
 2026-12-20: the owner asked for a trial launcher ([trial plan](../../research/agent-terminal-workspaces.md#trial-launcher-2026-12-20)).
 
-2026-12-31, in two messages:
+2026-12-31:
 
 > end trial herdr stays. add it into default setup for personal pc
 
 > edn trial and freeze herdr in personal system now
 
-These words cover: the trial is over, and Herdr stays installed with the profile `personal`. They do not cover provider integrations, remote use, a rename of the launcher or the removal of tmux, so the limits below stay.
+> remove herdr from trial and ensure we freeze it into personal system now
+
+The approval covers the permanent personal launcher alongside tmux. Provider integrations and remote use remain separate decisions.
 
 ## Context and scope
 
@@ -94,7 +96,7 @@ Herdr is the first trial because of its terminal-native agent overview. Zellij i
 
 ## Trial state
 
-The owner asked for a trial launcher on 2026-12-20. It is on the daily hosts, which differs from the first stage of the plan: that stage asks for an isolated guest with no real credentials or live projects. The memory limits in the launcher are built, but the isolated baseline, the comparison and gates AC-01 to AC-15 have no recorded results. See the [trial plan](../../research/agent-terminal-workspaces.md#controlled-trial). [T-0085](../../work/active/T-0085-everyday-tool-choices/ticket.md) (D17) asks for five recorded sessions. The trial has no end date.
+The trial launcher was installed on daily hosts after the owner's request on 2026-12-20. The isolated baseline, comparison and gates AC-01 to AC-15 have no recorded results. The owner ended the trial on 2026-12-31. [T-0085](../../work/active/T-0085-everyday-tool-choices/ticket.md) records the decision. [Trial plan](../../research/agent-terminal-workspaces.md#controlled-trial)
 
 ## Consequences
 

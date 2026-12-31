@@ -93,6 +93,8 @@ A deferred cross-platform check is not a local failure, but remains outstanding.
 
 Run every check that applies to the change and is supported by the current host:
 
+On desktop hosts with `heavy-run`, queue agent-run `nix build`, `nix flake check` and large `nix eval` jobs with `heavy-run -- nix …` unless the command already queues itself.
+
 ```bash
 nix flake check ./nix
 

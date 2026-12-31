@@ -91,50 +91,60 @@ def run_workload_isolation(machine, user, password):
         machine.succeed(niri + "action spawn -- sleep 600'")
         machine.wait_until_succeeds(f"ls -d {base}/app.slice/app-niri-sleep-*.scope")
 
-    with subtest("Herdr Trial keeps its server in a bounded terminal scope after detach"):
-        herdr_trial = f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} herdr-trial "
-        machine.succeed(herdr_trial + "check'")
+    with subtest("Herdr keeps its server in a bounded terminal scope after detach"):
+        herdr = f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} herdr "
+        machine.succeed(herdr + "check'")
         desktop_command = machine.succeed(
-            f"sed -n 's/^Exec=//p' /etc/profiles/per-user/{user}/share/applications/herdr-trial.desktop"
+            f"sed -n 's/^Exec=//p' /etc/profiles/per-user/{user}/share/applications/herdr.desktop"
         ).strip()
         assert "/bin/ghostty --gtk-single-instance=false -e " in desktop_command, desktop_command
-        launch_trial = niri + f"action spawn -- {desktop_command}'"
+        launch_herdr = niri + f"action spawn -- {desktop_command}'"
+        # This guest has no display output, so Niri cannot focus a window.
+        # Send Ctrl+B, q through a PTY for the first client. Reattach using
+        # the desktop command unchanged.
+        terminal, launcher = desktop_command.split(" -e ", 1)
+        keys = f"/run/user/{uid}/herdr-keys"
+        machine.succeed(f"su - {user} -c 'mkfifo -m 600 {keys}'")
+        machine.succeed(
+            "cat >/tmp/herdr-pty <<'EOF'\n"
+            f'exec script -qec "stty rows 30 cols 100 && exec {launcher}" /dev/null <>{keys}\n'
+            "EOF"
+        )
 
-        def close_trial_client():
+        def close_herdr_client():
             windows = json.loads(machine.succeed(niri + "--json windows'"))
-            window, = (w for w in windows if (w["title"] or "").startswith("Herdr Trial:"))
+            window, = (w for w in windows if (w["title"] or "").startswith("Herdr:"))
             # This PID is the standalone Ghostty process started above in the
             # disposable guest. Simulate the terminal disappearing.
             machine.succeed(f"kill -TERM {int(window['pid'])}")
-            machine.wait_until_fails(niri + "windows' | grep -Fq 'Herdr Trial:'", timeout=timedelta(seconds=20))
+            machine.wait_until_fails(niri + "windows' | grep -Fq 'Herdr:'", timeout=timedelta(seconds=20))
 
-        machine.succeed(launch_trial)
+        machine.succeed(niri + f"action spawn -- {terminal} -e sh /tmp/herdr-pty'")
         try:
-            machine.wait_until_succeeds(herdr_trial + "status'", timeout=timedelta(seconds=45))
-            machine.wait_until_succeeds(niri + "windows' | grep -Fq 'Herdr Trial:'", timeout=timedelta(seconds=45))
+            machine.wait_until_succeeds(herdr + "status'", timeout=timedelta(seconds=45))
+            machine.wait_until_succeeds(niri + "windows' | grep -Fq 'Herdr:'", timeout=timedelta(seconds=45))
             scope, = machine.succeed(
-                f"systemctl {manager} list-units --type=scope --plain --no-legend | awk '/Herdr trial$/ {{print $1}}'"
+                f"systemctl {manager} list-units --type=scope --plain --no-legend | awk '/Herdr$/ {{print $1}}'"
             ).splitlines()
             path = machine.succeed(f"systemctl {manager} show -p ControlGroup --value {scope}").strip() + "/"
             assert path.startswith(terminals), path
-            assert_percent(path, "memory.high", 40)
-            assert_percent(path, "memory.max", 50)
-            assert_percent(path, "memory.swap.max", 12)
-            # QEMU releases the chord asynchronously. Give Ctrl time to come
-            # up, so the next key reaches Herdr as q rather than Ctrl+q.
-            machine.send_key("ctrl-b", delay=timedelta(milliseconds=200))
-            machine.send_key("q")
-            machine.wait_until_fails(niri + "windows' | grep -Fq 'Herdr Trial:'", timeout=timedelta(seconds=20))
-            machine.succeed(herdr_trial + "status'")
+            for limit in ("memory.high", "memory.max", "memory.swap.max"):
+                value = machine.succeed(f"cat /sys/fs/cgroup{path}{limit}").strip()
+                assert value == "max", (limit, value)
+            oom_policy = machine.succeed(f"systemctl {manager} show -p OOMPolicy --value {scope}").strip()
+            assert oom_policy == "continue", oom_policy
+            machine.succeed(f"timeout 5 sh -c \"printf '\\002q' >{keys}\"")
+            machine.wait_until_fails(niri + "windows' | grep -Fq 'Herdr:'", timeout=timedelta(seconds=20))
+            machine.succeed(herdr + "status'")
             machine.succeed(f"systemctl {manager} is-active {scope}")
             # Attach from a new window to the named server in the original scope.
-            machine.succeed(launch_trial)
-            machine.wait_until_succeeds(niri + "windows' | grep -Fq 'Herdr Trial:'", timeout=timedelta(seconds=45))
+            machine.succeed(launch_herdr)
+            machine.wait_until_succeeds(niri + "windows' | grep -Fq 'Herdr:'", timeout=timedelta(seconds=45))
             machine.succeed(f"systemctl {manager} is-active {scope}")
-            close_trial_client()
-            machine.succeed(herdr_trial + "stop'")
+            close_herdr_client()
+            machine.succeed(herdr + "stop'")
         finally:
-            machine.execute(herdr_trial + "stop'")
+            machine.execute(herdr + "stop'")
         machine.wait_until_fails(f"systemctl {manager} is-active --quiet {scope}", timeout=timedelta(seconds=20))
         assert_session_alive()
 

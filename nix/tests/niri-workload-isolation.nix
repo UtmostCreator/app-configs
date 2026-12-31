@@ -15,7 +15,10 @@ pkgs.testers.runNixOSTest {
   name = "linux-niri-workload-isolation";
   node.specialArgs = { inherit inputs self vars; };
   node.pkgsReadOnly = false;
-  nodes.machine.imports = [ ./niri-vm-node.nix ];
+  nodes.machine = {
+    imports = [ ./niri-vm-node.nix ];
+    home-manager.users.${user}.myConfig.profile = "personal";
+  };
 
   testScript = ''
     ${builtins.readFile ./niri-workload-isolation.py}

@@ -109,7 +109,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G21 | Done | Veila locked before suspend and required a password on wake. See the laptop evidence in T-0032. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G22 | Later | [GTK chooser checks](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#thunar-and-gtk-dialogs) covered hidden files in a guest. Keep the working GNOME profile through recovery and daily-use checks. | [T-0101](../T-0101-replace-gnome-with-niri/ticket.md) |
 | G23 | Later | Launcher and VS Code projects | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
-| G24 | Later | Audio, network, Bluetooth and removable drives | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G24 | Later | [Virtual USB copy and removal](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#removable-storage-in-a-guest) passed. Check physical drives, audio, network and Bluetooth. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G25 | Later | Niri owns pin updates. Verify upgrade, restart and rollback with retained generations. | [T-0029](../T-0029-nixos-system-ownership/ticket.md) |
 | G26 | Next | Decide how to handle KeePassXC in region captures. Check the [capture results](../T-0032-niri-trial-session/ticket.md#capture-privacy-on-december-31) before laptop and remote tests. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G27 | Later | Acceptance of the Niri-only host | [T-0032](../T-0032-niri-trial-session/ticket.md) |

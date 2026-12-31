@@ -247,7 +247,7 @@ Keep using the test laptop with disposable data. Run the live baseline below bef
 Use the installed generation and disposable data. These checks support the proposed additions in [ADR-0098](../../../architecture/decisions/0098-tools-taken-from-other-public-setups.md#proposed-desktop-additions-for-the-current-niri-setup).
 
 - [ ] **Audio.** In a real test call, verify playback and capture. Mute, switch microphones, and ask the other participant to confirm silence until you explicitly unmute. Repeat with the devices you use and after suspend. Confirm which input the call actually uses if a virtual microphone is present.
-- [ ] **Files.** In Double Commander, open a folder link, copy a disposable file to a USB drive, and eject it. Check open and save in the GTK chooser separately. Record which step fails before comparing another file manager.
+- [ ] **Files.** The [virtual USB copy and removal](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#removable-storage-in-a-guest) passed. On the laptop, open a folder link in Double Commander, copy a disposable file to a USB drive and eject it. Check open and save in the GTK chooser separately. Record which step fails before comparing another file manager.
 - [ ] **Session and windows.** Start a fresh Niri login and verify the Dux bar, dock, tray and notifications. With three VS Code windows across two workspaces, including two projects with the same folder name, check focus, close-one with unsaved changes, and close-all. Verify window sharing after monitor reconnect and confirm the laptop panel returns before relying on automatic display switching.
 
 ## Repeatable live baseline

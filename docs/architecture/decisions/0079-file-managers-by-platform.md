@@ -83,6 +83,7 @@ Home Manager installs Thunar. The [Niri system](../../../nix/hosts/linux-niri/sy
 ## Acceptance criteria
 
 - [x] In a fresh Niri guest, [verify Thunar rename, Trash and undo](../../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#thunar-and-gtk-dialogs) in the folder view and on disk.
+- [x] [Copy to a virtual USB drive](../../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#removable-storage-in-a-guest) in Double Commander, unmount, power off and verify the saved file.
 - [ ] P1: Verify default-open, rename, Trash and mounts on the laptop with disposable files.
 - [ ] P1: Verify the scoring items above with disposable files.
 - [ ] P2: Select a default graphical browser only after meaningful workflow improvement.

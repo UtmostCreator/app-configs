@@ -75,7 +75,7 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Visualize which folders and files consume storage | Disk Usage Analyzer (Baobab), QDirStat | QDirStat (staged) | GrandPerspective | WizTree (personal) |
 | Find duplicate or similar files | Czkawka / Krokiet | Czkawka / Krokiet (staged) | — | — |
 | Open and create compressed archives | GNOME Archive Manager | Double Commander (installed) | Archive Utility, Finder | File Explorer |
-| Inspect, format and mount storage volumes | GNOME Disks | — | Disk Utility | Disk Management |
+| Inspect, format and mount storage volumes | GNOME Disks | Thunar for mounting and ejecting, `lsblk` for inspection | Disk Utility | Disk Management |
 | Browse and restore file backups | KopiaUI (manual) | KopiaUI (manual) | Time Machine, KopiaUI (manual) | File History, KopiaUI (manual) |
 | View and manage disk encryption | GNOME Disks (LUKS volumes) | — | System Settings → FileVault | BitLocker or Device Encryption (where supported) |
 | Transfer files to nearby devices | LocalSend (personal) | LocalSend (personal, staged) | AirDrop, LocalSend (personal) | Nearby sharing, LocalSend (personal) |
@@ -126,7 +126,7 @@ Read from the repository on 2026-12-30: the Nix files of each system, the Homebr
 | Battery warning, and a clean power-off at critical battery | Dux warnings at 20% and 10% and UPower shutdown at 6% are configured. Live confirmation remains open | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
 | Temperatures, fan speeds, battery health, live meters | [Dux](../work/active/T-0032-niri-trial-session/ticket.md#dux-controls-on-december-31) shows CPU, memory and network rates in a guest. CPU temperature is configured. | Check the temperature and network rates on the laptop. Fan speeds and battery health remain open. |
 | Logs and crash history in a window | Terminal only: `journalctl`, `sys-update-log` | No need shown |
-| Disks: format, mount, encryption in a window | Terminal only: `udisksctl`, `lsblk`. External disks are not mounted by themselves | Try ejecting and mounting (T-0082, row 8) |
+| Disks: format, mount, encryption in a window | Click a drive in Thunar to mount it. Use the eject icon and wait for safe removal. | Formatting and encryption remain separate tasks. Test the physical drive under [T-0082, row 8](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#left-to-do-2026-12-30). |
 | Firewall status in a window | Terminal only | No need shown |
 | 1Password CLI, and GitHub Copilot CLI for `work` | Not declared on Niri | The owner's answer |
 | NVIDIA card stays awake | Niri keeps it open | Measure the battery time first |
@@ -170,7 +170,7 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | Browsing files in a window | Partly verified | [Thunar rename, Trash and undo](../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#thunar-and-gtk-dialogs) passed in a guest. The laptop keeps Double Commander. |
 | Viewing images and video | Declared | `imv` and `mpv`, a trial of 14 days |
 | Archives | Declared | Double Commander, or in the terminal `7z`, `unzip`, `tar` |
-| External disk: mount, unmount, eject | Not known | `udisks2` runs; nothing mounts by itself; not tried |
+| External disk: mount, unmount, eject | Partly verified | [Double Commander and UDisks](../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#removable-storage-in-a-guest) passed in a virtual USB test. Verify on a physical drive. |
 | Android phone over USB | Not known | Android Studio is declared; whether a phone is found was not tried |
 | Printing | Deferred | CUPS stays off until needed |
 | Passwords of apps (keyring) | Declared | The login password opens the keyring; not confirmed by the owner |
@@ -191,7 +191,7 @@ Proposed on 2026-12-30. Later that day the owner asked for the selected apps, so
 | Night light | `gammastep` 6, `hyprsunset` 3, `wlsunset` 2 | None declared | Look first whether Dux has it. If not and the owner wants it: `wlsunset`, the smallest |
 | Low-battery warning | `poweralertd` 2, `batsignal` 1; most leave it to the shell | Dux at 20% and 10%, not seen yet | Nothing. `poweralertd` only if Dux does not warn |
 | Temperatures and fans | `lm_sensors` 10, Mission Center 2, Resources 2 | None | Nothing installed. When the laptop is hot or loud: `nix shell nixpkgs#lm_sensors -c sensors` |
-| Disks in a window | GNOME Disks 6, GParted 3 | `udisksctl`, `lsblk` | Nothing. Formatting a stick is rare: write the command down when it is first needed |
+| Disks in a window | GNOME Disks 6, GParted 3 | Thunar, `udisksctl`, `lsblk` | No dedicated formatting tool selected |
 | Image editor | GIMP 10, Inkscape 10, Krita 7, Pinta 1 | None | Nothing until the owner names a job. A crop or an arrow is annotation, see the screenshot rows |
 | Simple text editor | gedit or GNOME Text Editor 8 | VS Code, Neovim | Nothing |
 | Firewall window | 2 | Terminal | Nothing |

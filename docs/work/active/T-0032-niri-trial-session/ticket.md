@@ -649,6 +649,24 @@ In an offline guest, use [two virtual displays](../T-0031-compositor-neutral-win
 
 All four protected PNGs contained only header, image data and end chunks. The [Niri rule](../../../../nix/hosts/linux-niri/config.kdl) worked for these two capture actions. The guest lacks the installed disk layout and failed the unrelated first-login storage check. G11 and G26 remain open for the laptop, region selection, OBS and remote viewing.
 
+## Display checks on December 31
+
+**G10, docking.** The laptop reported one active internal panel at 150% scale. The docking timer was waiting and its last service run succeeded. The [helper](../../../../nix/hosts/linux-niri/home.nix) is specific to the Dell S3425DW.
+
+In a temporary copy of the built helper, replace Niri with a command recorder and redirect the DRM status lookup to a test directory. Twelve cases passed.
+
+- With one active Dell and a connected kernel status, focus it before switching the panel off. Failure to focus stops the switch. An already docked session stays unchanged.
+- Re-enable the panel after unplug, a stale compositor report, missing connector status, two matching Dells or a disabled Dell.
+- Leave an active panel alone when there is no Dell or a different monitor. Do nothing with zero or two internal panels.
+
+These checks cover command order. Reconnect the physical monitor and check focus, scale and recovery of the panel after unplug.
+
+**G08, desktop appearance.** In an offline guest Dux changed from dark to light and back. A screenshot showed the light bar, a pointer and the solid plum wallpaper chosen with `dms ipc call wallpaper set`. The wallpaper query returned the test image path.
+
+The laptop reported night mode off at 6500 K with a 4500 K target. No laptop setting changed. In the guest Dux accepted enable and disable. It still reported 4500 K after disabling, despite a 6500 K day setting. Niri reported that the virtual display lacks gamma support. Verify the colour change and return to daytime on a physical panel.
+
+**Cursor.** GTK reported Adwaita. Niri drew a pointer but logged missing default and pointer icons. In a separate disposable guest, explicitly setting the Niri cursor theme to Adwaita passed `niri validate` and the startup warnings did not recur. This used the installed icon package. No cursor override was added to the repository. The guests lacked the installed disk layout, so their first-login storage checks do not establish laptop readiness.
+
 ## Brave screen sharing on December 31
 
 In an offline Niri guest, open a local HTML page in Brave. From a button, call `navigator.mediaDevices.getDisplayMedia({video:true,audio:false})`. Play the returned stream in a muted video on the page. Watch for the video track’s `ended` event.

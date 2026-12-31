@@ -134,8 +134,8 @@ From the pinned Nixpkgs, 2026-12-30. "Not checked" means look before real data g
 | ---: | --- | --- | --- | --- | --- |
 | 37 | Bluetooth and Wi-Fi window | Dux, `bluetoothctl`, `nmtui` | Dux cannot pair a headset or join a network | `bluetui`; `nm-connection-editor` | None |
 | 38 | USB disks by themselves | By hand | Mounting by hand is a nuisance every week. Double Commander may be enough: try it first | `udiskie` | [0098](../../../architecture/decisions/0098-tools-taken-from-other-public-setups.md) |
-| 39 | Monitor layouts | A local file, and a docking helper another session is building | Two docks need different layouts | `kanshi`; `wdisplays` once to find a layout | [0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md) |
-| 40 | Night light | Not known: look in Dux first | Dux has none and you want it | `wlsunset` or `gammastep` | [0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md) |
+| 39 | Monitor layouts | Local settings and the [Dell docking helper](../T-0032-niri-trial-session/ticket.md#display-checks-on-december-31) | Two docks need different layouts | `kanshi`; `wdisplays` once to find a layout | [0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md) |
+| 40 | Night light | [Dux night mode](../T-0032-niri-trial-session/ticket.md#display-checks-on-december-31) | Colour adjustment fails on the physical panel | `wlsunset` or `gammastep` | [0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md) |
 | 41 | Temperatures and fans | btop shows processor temperatures | The laptop is hot or loud | `lm_sensors` | [0037](../../../architecture/decisions/0037-system-monitoring-diagnostics-device-software.md) |
 | 42 | Battery warning | Dux, simulated at 20% and 10% | Dux misses a warning during normal use | `poweralertd` | [0099](../../../architecture/decisions/0099-laptop-power-and-battery.md) |
 | 43 | Partitions in a window | Terminal | Only when needed | GParted with `nix run` | None |

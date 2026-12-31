@@ -104,8 +104,8 @@ The stage order, the safety conditions and the pass checks are in [ADR-0049](004
 
 | Role | Candidates and trade-off | Install decision |
 |---|---|---|
-| Wallpaper | Shell provider first (no extra daemon), swaybg (minimal), awww/swww (animation + service) | **—**; no animated wallpaper daemon by default |
-| Night light | Shell integration, wlsunset, Gammastep | **—**; test gamma on target output |
+| Wallpaper | Shell provider first (no extra daemon), swaybg (minimal), awww/swww (animation + service) | Dux displayed a test wallpaper in a guest |
+| Night light | Shell integration, wlsunset, Gammastep | [Dux has night mode](../../work/active/T-0032-niri-trial-session/ticket.md#display-checks-on-december-31). Verify gamma on the panel |
 | GTK/Qt appearance | Existing GTK defaults, nwg-look, qt6ct, Stylix, shell-managed themes | **—**; require a demonstrated inconsistency |
 | Icons and cursors | Adwaita, Papirus, Bibata, Breeze | **—**; no GNOME-wide desktop requirement |
 | Workspace/session restore | Niri native app state + XDG autostart, shell window rules, nirinit / niche session tools | **—**; post-trial only, avoid extra supervisor |

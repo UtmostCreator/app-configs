@@ -683,11 +683,37 @@ release_fixture() {
 }
 
 @test "--internal: the erase clears each partition, the disk and both partition tables, and stops at a failure" {
+    # Exercise the real final guard with only synthetic mount and device paths.
+    sed 's|/mnt|$BATS_TEST_TMPDIR/mnt|g; s|/dev/mapper/|$BATS_TEST_TMPDIR/mapper/|g' "$installer_script" > "$BATS_TEST_TMPDIR/install.sh"
+    installer_script="$BATS_TEST_TMPDIR/install.sh"
     load_installer
     disk_fixture
     internal=true erase_pending=true preparation=unstarted copy_state=unstarted target_mounted=false
-    guard_fresh_target() { [[ $isolated == true ]]; }
-    lsblk() { printf 'example-target disk\nexample-target1 part\nexample-target2 part\n'; }
+    guard_isolation() { [[ $isolated == true ]]; }
+    own_labels() { return 0; }
+    findmnt() { [[ $* == '-rn -o TARGET' ]]; }
+    ls() { [[ $* == '-A /sys/class/block/'*'/holders' ]]; }
+    lsblk() {
+        case "$*" in
+            '-dnro MOUNTPOINTS /dev/'*) return 0 ;;
+            *"KNAME,TYPE,PKNAME $disk")
+                case "$scan" in
+                    failed) return 1 ;;
+                    partial) printf 'example-target disk\nexample-target1 part example-target\n'; return 1 ;;
+                    missing) return 0 ;;
+                    wrong) echo 'other disk' ;;
+                    foreign) printf 'example-target disk\nother1 part other\n' ;;
+                    orphan) printf 'example-target disk\nexample-target1 part\n' ;;
+                    blank) echo 'example-target disk' ;;
+                    full)
+                        # An unchecked second scan could see a different device.
+                        if [[ -e $scratch/listed ]]; then echo 'other1 part'; return 1; fi
+                        touch "$scratch/listed"
+                        printf 'example-target disk\nexample-target1 part example-target\nexample-target2 part example-target\n' ;;
+                esac ;;
+            *) return 97 ;;
+        esac
+    }
     calls="$BATS_TEST_TMPDIR/calls"
     sudo() {
         shift
@@ -704,6 +730,19 @@ release_fixture() {
     [ ! -e "$calls" ]
 
     isolated=true
+    for scan in failed partial missing wrong foreign orphan; do
+        run strict erase_target
+        [ "$status" -eq 1 ] || return 1
+        [[ "$output" == *'Disk preparation: unstarted'* ]] || return 1
+        [ ! -e "$calls" ] || return 1
+    done
+    scan=blank
+    run strict erase_target
+    [ "$status" -eq 0 ]
+    [ "$(head -1 "$calls")" = "wipefs --all --quiet -- $disk" ]
+    : > "$calls"
+
+    scan=full
     run strict erase_target
     [ "$status" -eq 0 ]
     run cat "$calls"
@@ -715,6 +754,7 @@ release_fixture() {
     [ "${lines[6]}" = "blockdev --rereadpt $disk" ]
     # A partition that cannot be erased stops it before the disk is touched.
     : > "$calls"
+    rm "$scratch/listed"
     broken=example-target1
     run strict erase_target
     [ "$status" -eq 1 ]

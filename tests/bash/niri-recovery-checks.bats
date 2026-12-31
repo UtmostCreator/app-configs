@@ -26,6 +26,7 @@ case "$*" in
     '-dno SIZE,TRAN /dev/fixture') echo '894G usb' ;;
     '-dnro TRAN /dev/fixture') echo usb ;;
     '-bdnro MAJ:MIN,SIZE /dev/fixture') echo '8:0 960197124096' ;;
+    '-nr -o KNAME,TYPE,PKNAME /dev/fixture') printf 'fixture disk\nfixture1 part fixture\n' ;;
     '-nr -o KNAME,TYPE /dev/fixture') printf 'fixture disk\nfixture1 part\n' ;;
     '-dnro MOUNTPOINTS /dev/fixture') ;;
     '-dnro MOUNTPOINTS /dev/fixture1')

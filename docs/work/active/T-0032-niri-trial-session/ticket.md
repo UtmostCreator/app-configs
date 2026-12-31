@@ -43,9 +43,13 @@ Remove the temporary parts only when all three are true: the physical laptop is 
 
 ## Failed partition scan on 2026-12-31
 
-**P0 before an internal installation.** In a disposable test of [the installer](../../../../ops/niri/install.sh), the final target guard succeeded. A failed partition query with no output reached a whole-disk erase request. A failed query with one partition reached a request for that partition. A recording stub stopped at the first request. No disk was accessed.
+**Fixed in source. Older installation media remain unsafe.** In a disposable test of [the installer](../../../../ops/niri/install.sh), the final target guard succeeded. A failed partition query with no output reached a whole-disk erase request. A failed query with one partition reached a request for that partition. A recording stub stopped at the first request. No disk was accessed.
 
-Require a complete, successful partition query before the first write. On failure, refuse the operation with preparation still unstarted. Test empty and partial failed results alongside a successful scan. The separate guard refusal is covered by [the media tests](../../../../tests/bash/niri-media-install.bats). This is distinct from [writing the installer USB](../T-0102-usb-write-summary/ticket.md).
+The final guard now reads one listing, checks the target, each partition's parent, mounts and holders, then passes the checked names to the erase loop. A failed query stops before the first write even when it printed names. Confirmation and partial-write reporting are unchanged.
+
+The [media test](../../../../tests/bash/niri-media-install.bats) recorded a request to erase an unchecked partition on the old code. It now refuses empty, failed, partial and mismatched listings before preparation. In a disposable NixOS guest, the installer refused a mounted second partition. After unmounting it requested both partitions in order and then the disk. A recorder replaced privileged writes. This did not test a physical installation.
+
+Use a kit containing the corrected installer. [Writing the installer USB](../T-0102-usb-write-summary/ticket.md) has a separate identity check.
 
 ## Installation progress and next steps
 

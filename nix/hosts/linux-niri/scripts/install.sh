@@ -159,13 +159,25 @@ disk_identity() {
 }
 
 disk_idle() {
-  local listing node kind holders mounted
-  listing=$(lsblk -nr -o KNAME,TYPE "$1") || return 1
-  while read -r node kind; do
-    [[ "$kind" == disk || "$kind" == part ]] || return 1
+  local listing node kind parent holders mounted
+  # Only the erase path needs the checked nodes after this function returns.
+  if [[ -n ${2:-} ]]; then
+    local -n checked=$2
+  else
+    local -a checked
+  fi
+  checked=()
+  listing=$(lsblk -nr -o KNAME,TYPE,PKNAME "$1") || return 1
+  while read -r node kind parent; do
+    if (( ${#checked[@]} == 0 )); then
+      [[ $kind == disk && /dev/$node == "$1" && -z $parent ]] || return 1
+    else
+      [[ $kind == part && $parent == "${checked[0]}" && $node != */* && $node != . && $node != .. ]] || return 1
+    fi
     holders=$(ls -A "/sys/class/block/$node/holders") || return 1
     mounted=$(lsblk -dnro MOUNTPOINTS "/dev/$node") || return 1
     [[ -z "$holders" && -z "$mounted" ]] || return 1
+    checked+=("$node")
   done <<< "$listing"
 }
 
@@ -237,7 +249,7 @@ own_labels() {
 guard_fresh_target() {
   local mounts contents
   guard_isolation || return 1
-  disk_idle "$disk" || return 1
+  disk_idle "$disk" "$@" || return 1
   if [[ ${erase_pending:-false} == true ]]; then
     own_labels || return 1
   else
@@ -322,13 +334,15 @@ confirm_erase() {
 # blank-disk checks as for a fresh disk hold before Disko runs.
 erase_target() {
   local node
-  require 'disk identity, mounts or isolation changed' guard_fresh_target
+  local -a nodes=()
+  # Erase only the nodes checked by the final guard. A second lsblk can
+  # return a partial list on failure or see a different device.
+  require 'disk identity, mounts or isolation changed' guard_fresh_target nodes
   preparation='attempted; changes unknown'
-  while read -r node; do
-    [[ -n $node ]] || continue
+  for node in "${nodes[@]:1}"; do
     run_logged "Erase /dev/$node" sudo -n wipefs --all --quiet -- "/dev/$node" ||
       fail 1 'a partition of the target could not be erased'
-  done < <(lsblk -nro KNAME,TYPE "$disk" | awk '$2 == "part" { print $1 }')
+  done
   run_logged "Erase $disk" sudo -n wipefs --all --quiet -- "$disk" || fail 1 'the target could not be erased'
   # wipefs leaves the backup partition table at the end of the disk, and a
   # partitioning tool can bring the old partitions back from it.

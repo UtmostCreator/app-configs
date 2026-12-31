@@ -64,7 +64,7 @@ Seventeen disposable checks passed. [Three repeatable Bats tests](../../../../te
 
 In isolated copies the tests caught an installer ignoring a holder, a scanner missing either identity check after selection, a write probe ignoring a checksum mismatch and acceptance ignoring a failed boot check. Each test also rejected replacing its subject with an unconditional exit 0 or 1.
 
-The [later partition scan](../T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31) still needs repair. The idle check alone cannot protect against that failure.
+The [installer](../T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31) now erases only the partitions checked by the final guard. The media test exercises that handoff.
 
 Four more disposable cases used the isolated Bats recovery fixture. Failing either the copy or rename for `nix/flake.lock` or the Brave release file stopped the update with exit 1 before activation. Both pins matched the starting commit, no temporary file remained and no commit was added. This includes failure on the second pin after the first changed.
 

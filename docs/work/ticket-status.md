@@ -26,7 +26,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | --- | --- | --- | ---: | --- |
 | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | `in_progress` | architecture | 10 | WSL: the push, the trial on a copy (T5, T6), your yes for the real move (T7), then the clean-up (T8) |
 | [T-0031: Compositor-neutral window actions (refactor)](active/T-0031-compositor-neutral-window-actions/ticket.md) | `open` (was `blocked`) | niri | 6 | Press every window key on the laptop, with both keyboard layouts |
-| [T-0032: Prove the Niri installation and trial session](active/T-0032-niri-trial-session/ticket.md) | `open` (was `blocked`) | niri | 15 | Reject failed partition scans before erasing. Laptop checks remain open. |
+| [T-0032: Prove the Niri installation and trial session](active/T-0032-niri-trial-session/ticket.md) | `open` (was `blocked`) | niri | 15 | Use the corrected installer bundle. Recovery and laptop checks remain open. |
 | [T-0036: WSL open/BROWSER in zsh and the bash fallback (bug)](active/T-0036-wsl-open-zsh-bash/ticket.md) | `pending_review` | wsl | 2 | See `open` and `BROWSER` work once on the WSL computer |
 | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | `blocked` | wsl | 7 | Needs a person at the Windows computer, after the WSL trial |
 | [T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)](active/T-0046-macos-first-run-readiness/ticket.md) | `blocked` | macos | 10 | Needs a real Mac: first run, permissions and rollback |
@@ -174,7 +174,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 These three P0 findings came from disposable tests after the December 30 count. No physical disk was changed.
 
 - [T-0102](active/T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31). A failed disk identity query can still return a plausible USB target. Resolve this before writing an installer.
-- [T-0032](active/T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31). The installer can begin erasing after a failed partition scan. Require a successful scan before the first write.
+- [T-0032](active/T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31). Fixed in source. The installer uses the checked partition list. Older media still need replacement before use.
 - [T-0098](active/T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31). Without `jq`, standalone rollback can install truncated JSON over working files. Keep the active files if validation cannot run.
 
 ## Open issues of each ticket
@@ -423,7 +423,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0094 | P3 | N6 and N23: the `ws-verify` messages belong to the repository multi-repo-setup now. | Nobody |
 | T-0094 | P3 | N12 reproduced on one fixture. Readiness sends users with stopped timers to setup, which says “Nothing to add”. Decide what advice to show. | You decide |
 | T-0094 | P3 | N27: one Starship test failed once and passed five times; the cause is not known. | Later |
-| T-0095 | P2 | [Recovery tests](../../tests/bash/niri-recovery-checks.bats) now cover the installer idle check, Kingston scan, filesystem probe and acceptance result. The separate erase guard remains open in T-0032. | Done |
+| T-0095 | P2 | [Recovery tests](../../tests/bash/niri-recovery-checks.bats) now cover the installer idle check, Kingston scan, filesystem probe and acceptance result. T-0032 covers the erase guard. | Done |
 | T-0095 | P2 | Tests on a real Mac, a real WSL2 and with Bash 3.2 were never run. | Another computer |
 | T-0095 | P3 | R11: the commit hook refuses the usual mark for a breaking change, such as 'feat!:' or 'feat(x)!:'. | You decide |
 | T-0095 | P3 | R14: 38 tests guard the agent rows script, whose header says Claude Code removed its setting. It is unknown whether the installed version shows the rows again. | You, at the laptop |

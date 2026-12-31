@@ -49,6 +49,12 @@ Found by the live inventory of the linux-desktop host on 2026-11-16, with the im
 | uv in ~/.local/bin, first on PATH before the HM uv | owner directory 6 allows only vendor binaries (ADR-0006) and chezmoi scripts | remove | Pr |
 | `jq` and `gdu` in ~/.local/bin (seen 2026-12-22) | not vendor binaries under ADR-0006, and not chezmoi scripts | decide per tool: declare it or remove it | Pr |
 
+## On the Niri laptop
+
+Repaired on 2026-12-31: `ops/audit.sh --live` compared the hand-installed packages with the GNOME desktop there, and advised to build it. It now compares with `/etc/profiles/per-user/`, where NixOS installs the home packages. A collision there is a warning: it cannot stop an update, but the hand-installed copy hides the new version. On the laptop it found none that day.
+
+Still open: the same audit says "no run recorded" for `sys-update` on Niri. The update command there writes a log, but no record of the result that the audit could read.
+
 ## The planned check
 
 Moved from ADR-0078 on 2026-12-23. Not written yet.

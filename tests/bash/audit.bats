@@ -163,6 +163,7 @@ sysupdate_run() { # status exit_code
 audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" TERM=xterm \
     HOST_PROFILE="${HOST_PROFILE:-}" SYS_UPDATE_STATE_DIR="$SYS_UPDATE_STATE_DIR" \
     ${HM_PROFILE_MANIFEST:+HM_PROFILE_MANIFEST="$HM_PROFILE_MANIFEST"} \
+    NIRI_HOME_PACKAGES="${T_NIRI_HOME:-}" \
     STUB_CI_CALLS="$CALLS" ${STUB_CI_RC:+STUB_CI_RC="$STUB_CI_RC"} ${STUB_ARCH_RC:+STUB_ARCH_RC="$STUB_ARCH_RC"} \
     ${STUB_RES_WRITE:+STUB_RES_WRITE="$STUB_RES_WRITE"} \
     TMPDIR="${T_TMPDIR:-$BATS_TEST_TMPDIR/scratch}" \
@@ -485,6 +486,23 @@ audit() { run env -i PATH="$BIN" HOME="$HOME" XDG_STATE_HOME="$XDG_STATE_HOME" T
     audit --live
     [[ "$output" == *"WARN  nix-profile — the linux-desktop activation package is not built yet"* ]]
     if grep -q '^nix build' "$CALLS"; then return 1; fi
+}
+
+# bats test_tags=niri-trial
+@test "--live nix-profile: on Niri the installed packages are compared, and a hidden one is a WARN" {
+    export HM_PROFILE_MANIFEST="$BATS_TEST_TMPDIR/manifest.json"
+    local pkg="$BATS_TEST_TMPDIR/pkg"
+    T_NIRI_HOME="$BATS_TEST_TMPDIR/per-user"
+    mkdir -p "$T_NIRI_HOME/bin" "$pkg/bin"
+    : >"$T_NIRI_HOME/bin/foo"; : >"$pkg/bin/foo"
+    jq -n --arg p "$pkg" '{version:3,elements:{foo:{storePaths:[$p]}}}' >"$HM_PROFILE_MANIFEST"
+    audit --live
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARN  nix-profile — hand-installed package(s) collide with Home Manager: foo ships bin/foo"* ]]
+    if grep -q '^nix eval' "$CALLS"; then return 1; fi
+    T_NIRI_HOME="$BATS_TEST_TMPDIR/missing"
+    audit --live
+    [[ "$output" == *"WARN  nix-profile —"*"conflicts not checked"* ]]
 }
 
 @test "--live nix-profile: the eval carries the local selection override only when a file exists" {

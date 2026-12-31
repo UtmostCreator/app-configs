@@ -35,6 +35,7 @@ in
   home.packages = [
     pkgs.dux-shell
     pkgs.quickshell # Dux starts it by name, from PATH.
+    pkgs.libnotify # Dux calls notify-send for the critical battery warning.
     # Without this theme Dux finds no application icon at all: GTK names
     # Adwaita, and Qt does not go on to hicolor when that is missing.
     pkgs.adwaita-icon-theme

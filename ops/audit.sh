@@ -468,7 +468,7 @@ live_memory_pressure() {
 host_profile() { printf '%s\n' "${HOST_PROFILE:-$(bash "$ROOT/ops/detect-host.sh" 2>/dev/null)}"; }
 
 live_nix_profile() {
-  local host attr manifest out conflicts
+  local host attr manifest out conflicts niri
   host="$(host_profile)"
   case "$host" in
     linux-desktop | linux-cli | wsl) ;;
@@ -476,6 +476,20 @@ live_nix_profile() {
     *) warn "nix-profile: unknown host profile '$host'; conflicts not checked"; return ;;
   esac
   manifest="${HM_PROFILE_MANIFEST:-$HOME/.nix-profile/manifest.json}"
+  # On the Niri laptop NixOS installs the home packages outside this profile. A
+  # hand-installed copy cannot stop an update there, but it hides the new version.
+  niri="${NIRI_HOME_PACKAGES-$([[ ! -e /etc/app-configs/linux-niri ]] || printf '/etc/profiles/per-user/%s' "$(id -un)")}"
+  if [[ -n "$niri" ]]; then
+    if [[ ! -d "$niri" ]] || ! conflicts="$(profile_hm_conflicts "$manifest" "$niri")"; then
+      warn "nix-profile: could not read $manifest or $niri; conflicts not checked"
+    elif [[ -n "$conflicts" ]]; then
+      warn "nix-profile: hand-installed package(s) collide with Home Manager: $(awk -F'\t' '!seen[$1]++ {printf "%s ships %s; ", $1, $2}' <<<"$conflicts")"
+      live_detail "Review the conflicting packages before removing them from the Nix profile."
+    else
+      pass "nix-profile: no collision between hand-installed packages and Home Manager"
+    fi
+    return
+  fi
   # The flake output for this host (wsl is wsl-nixos).
   attr="$(hm_attr "$host")" || { warn "nix-profile: cannot choose the Home Manager output for host $host; conflicts not checked"; return; }
   if ! have jq || ! have nix; then warn "nix-profile: needs jq and nix; conflicts not checked"; return; fi

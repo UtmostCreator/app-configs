@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # bats file_tags=component:niri,niri-trial
 # TODO(niri-trial): pending test and removal, see T-0032.
-# ops/niri/write-usb.sh: what it refuses before it builds or writes anything.
+# ops/niri/write-usb.sh: refusals and the final comparison report.
 # The write itself erases a stick; T-0102 records what was seen on a real one.
 
 setup() {
@@ -59,5 +59,50 @@ STUB
   for mode in mounted mounts-fail children-fail holders-fail; do
     stick_check "$mode"
     [ "$status" -eq 9 ] || { echo "$mode: $status $output"; return 1; }
+  done
+}
+
+@test "write-usb: only a successful write, flush and byte comparison allow the success summary" {
+  local report="$BATS_TEST_TMPDIR/report.sh" mode
+  {
+    echo 'set -euo pipefail'
+    sed -n '/^fail() {/p' "$SCRIPT"
+    cat <<'FIXTURE'
+image="$BATS_TEST_TMPDIR/image.iso"
+node="$BATS_TEST_TMPDIR/stick"
+bytes=4 digest=test-digest revision=test-revision system=test-system storage=btrfs
+device=test-device seen="64000000000 test-serial" started=$(date +%s)
+printf abcd >"$image"
+# A failed rewrite can leave matching bytes from a previous run.
+cp "$image" "$node"
+lsblk() { echo 'Test Model'; }
+sudo() {
+  case "$1" in
+    dd)
+      [[ "$mode" != write ]] || return 1
+      [[ "$mode" != interrupted ]] || return 130
+      if [[ "$mode" == mismatch ]]; then printf abcX >"$node"; fi ;;
+    blockdev) [[ "$mode" != flush ]] ;;
+    cmp) shift; command cmp "$@" ;;
+    *) exit 99 ;;
+  esac
+}
+FIXTURE
+    sed -n '/^partial=/,$p' "$SCRIPT"
+  } >"$report"
+
+  for mode in write interrupted flush mismatch success; do
+    mode="$mode" run bash "$report"
+    if [[ "$mode" == success ]]; then
+      [ "$status" -eq 0 ]
+      [[ "$output" == *"written and compared"* && "$output" == *"test-revision"* ]]
+      [[ "$output" == *"test-system"* && "$output" == *"test-serial"* ]]
+      [[ "$output" == *"image.iso, 4 bytes"* && "$output" == *"test-digest"* ]]
+    else
+      [ "$status" -eq 1 ]
+      [[ "$output" == *"partly written"* ]]
+      [[ "$output" != *"written and compared"* && "$output" != *"test-revision"* ]]
+      [[ "$output" != *"unplug"* ]]
+    fi
   done
 }

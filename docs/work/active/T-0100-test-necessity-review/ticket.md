@@ -118,7 +118,7 @@ Original counts are from 2026-12-28. Added five missing files on 2026-12-31 with
 | `niri-setup.bats` | 21 | 2 | | | | |
 | `niri-smart-monitoring.bats` | 47 | 1 | Retain both policies | Retain device validation | Moved to Nix | no |
 | `niri-window-actions-wiring.bats` | 173 | 11 | | | | |
-| `niri-write-usb.bats` | 63 | 4 | | | | |
+| `niri-write-usb.bats` | 108 | 5 | | | | |
 | `nix-identity.bats` | 74 | 5 | | | | |
 | `nix-ownership.bats` | 111 | 7 | | | | |
 | `nix-verification.bats` | 137 | 4 | | | | |

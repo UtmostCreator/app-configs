@@ -16,11 +16,11 @@ Source: local
 
 # T-0102: Show what was written after an installer USB is made
 
-Status: pending_review (checked on 2026-12-30, was open). Left first: The first real write of a USB stick. Earlier note: open. The script is written; the first real write is not done. The owner asked for this ticket on 2026-12-29.
+Status: pending review. The final comparison and report passed isolated tests. The first authorised write and readback on a real USB stick remain open.
 
 ## Problem
 
-The write script of the Niri Btrfs kit ends with `OK: the stick matches the image. You can unplug it.` It does not say which image or which stick, so there is nothing to note down or check later. The script is in the private kit folder, not in this repository.
+The original kit reported only that the stick matched the image. The operator needs enough information to identify the image and device after comparison.
 
 ## Wanted
 
@@ -54,9 +54,13 @@ After the comparison succeeds, show:
 
 Checked: the refusals in `tests/bash/niri-write-usb.bats`, and on a Niri laptop the stick check accepted a USB stick and refused the internal SSD. **Not run:** the build inside the script, the write, the comparison and the summary. The first real write is the acceptance of this ticket.
 
-## Open point (answered: the script moved into this repository)
+## Comparison and summary check, 2026-12-31
 
-Where the write script should live. Today each kit has its own copy, so a change to one copy does not reach the next kit. If the script moves into this repository, it becomes code that erases a disk and needs its limits written down first, as the [project rules](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) require.
+[The USB tests](../../../../tests/bash/niri-write-usb.bats) run the final write and report section with regular files, simulated write and flush results and a real byte comparison. A failed write, an interruption reported as exit 130, a failed flush and a one-byte mismatch each suppress the success report. This includes a failed rewrite when the previous bytes already match. The matching case reports the image, digest, revision, system and device.
+
+The check caught three faults in isolated copies. Ignoring the write error, skipping the flush and skipping comparison each failed the test. This does not exercise the hardware or the full installer build.
+
+At the next approved write, check the on-screen fields against the intended image and stick after readback. Record the revision, storage layout and pass or failure here. Keep the serial number and device name private.
 
 ## Built on 2026-12-30
 

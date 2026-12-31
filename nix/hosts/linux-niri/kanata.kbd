@@ -1,0 +1,26 @@
+;; TODO(niri-trial): pending test and removal, see T-0032.
+;; Kanata key remapping for the Niri laptop (ADR-0027). Niri still owns every
+;; hotkey in config.kdl; this file only changes what a physical key sends.
+;;
+;; As it stands, every key keeps its meaning: nothing is listed in defsrc, and
+;; unmapped keys pass through (set in system.nix). To remap, list the physical
+;; keys in defsrc and their new meaning at the same position in the layer.
+;; The build stops when this file is not valid.
+;;
+;; If the keyboard stops answering, press Left Ctrl + Space + Esc together:
+;; Kanata exits and the keys are plain again (from Kanata's documentation; not
+;; tried on this laptop). It stays stopped until a restart of the computer or
+;; `sudo systemctl start kanata-laptop`. If that does not help, start the
+;; previous system from the boot menu.
+;;
+;; Example, not active: Caps Lock is Esc when tapped and Ctrl when held.
+;;   (defsrc caps)
+;;   (defalias cap (tap-hold 200 200 esc lctl))
+;;   (deflayer base @cap)
+;;
+;; F1 (gap G33) is left alone until the key was tested on this laptop: if the
+;; top-row key sends "brightness down", `(defsrc brdn)` with `(deflayer base f1)`
+;; would turn it into F1, and that key would no longer dim the screen.
+
+(defsrc)
+(deflayer base)

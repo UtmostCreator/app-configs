@@ -52,11 +52,14 @@ The managed Claude settings template still names the renderer. It sources the ma
 
 Where such tests came from: [what the commit history says](../../../research/commit-history-review-2026-12-25.md).
 
-- `tests/lib/update-all-fixture.bash`: the shared dispatcher now names unknown calls and exits 97. Separate stubs such as `systemctl` and `nix-store` can still accept unknown calls.
 - Most rows in `tests/bash-timing-exceptions.tsv` have no limit, so those tests can get slower unnoticed.
 - A few tests still read the source of a script instead of running it, because no better check was found.
 
 ## Verification on 2026-12-31
+
+The [shared updater fixture](../../../../tests/lib/update-all-fixture.bash) now rejects unsupported argument lists for `systemctl`, `nix-store` and `nix-env`. In disposable directories, seven malformed calls previously returned success. One even changed the profile link. All seven now exit 97 without changing it. All six supported forms passed. A regular file blocking the parent directory caused both root and profile creation to fail as expected.
+
+All 267 cases in the seven consuming suites passed on Linux. One WSL rollback simulation took 1,009 ms alone on the first run, then 895 ms in isolation. The complete repeat passed the unchanged timing checks. A second check placed directories at the four expected link paths. The old stubs created links inside all four and reported success. The revised stubs refused all four without writing inside them. Replacing an existing symlink to a directory still worked. All 267 cases passed again.
 
 Commit `c5f635d0` removed the separate Tailscale setup script and connected the OpenCode tracing tests to `unit-suites.bats`. The full Linux run passed that case and the Niri build failure case.
 

@@ -130,7 +130,17 @@ JSON
   STUBS="$BATS_TEST_TMPDIR/bin"
   mkdir -p "$STUBS"
   # Never ask this computer about its services or logins.
-  printf '#!/usr/bin/env bash\n[[ "$*" == "--user is-system-running" ]] && echo running\nexit 0\n' > "$STUBS/systemctl"
+  cat > "$STUBS/systemctl" <<'STUB'
+#!/usr/bin/env bash
+if [[ $# == 2 && $1 == --user && $2 == is-system-running ]]; then
+  echo running
+elif [[ $# == 5 && $1 == --user && $2 == list-units && $3 == --state=failed && $4 == --no-legend && $5 == --plain ]]; then
+  exit 0
+else
+  echo "systemctl: the fixture has no answer for: $*" >&2
+  exit 97
+fi
+STUB
   printf '#!/usr/bin/env bash\necho ok\n' > "$STUBS/ai-auth-status"
   # The real ones would clean up and update this computer.
   for tool in nix-collect-garbage npm; do
@@ -232,36 +242,32 @@ STUB
 #!/usr/bin/env bash
 printf 'nix-store %s\n' "$*" >> "$STUB_LOG"
 [[ "${FAIL_GCROOT:-0}" == 1 ]] && { echo "nix-store: cannot add root" >&2; exit 1; }
-target="" root=""
-while (($#)); do
-  case "$1" in
-    --realise) target="$2"; shift ;;
-    --add-root) root="$2"; shift ;;
-    -q) exit 0 ;;
-    # On macOS the version of Home Manager is one part of the system.
-    -qR) ln -sfn "$2" "$BATS_TEST_TMPDIR/x-home-manager-generation"; echo "$BATS_TEST_TMPDIR/x-home-manager-generation"; exit 0 ;;
-  esac
-  shift
-done
-if [[ -n "$root" ]]; then mkdir -p "$(dirname "$root")"; ln -sfn "$target" "$root"; fi
-exit 0
+if [[ $# == 3 && $1 == -q && $2 == --references && -n $3 ]]; then
+  exit 0
+elif [[ $# == 2 && $1 == -qR && -n $2 ]]; then
+  # On macOS the version of Home Manager is one part of the system.
+  generation="$BATS_TEST_TMPDIR/x-home-manager-generation"
+  [[ ! -d $generation || -L $generation ]] || exit 1
+  ln -sfn "$2" "$generation" && echo "$generation"
+elif [[ $# == 4 && $1 == --realise && -n $2 && $3 == --add-root && -n $4 ]]; then
+  [[ ! -d $4 || -L $4 ]] || exit 1
+  mkdir -p "$(dirname "$4")" && ln -sfn "$2" "$4"
+else
+  echo "nix-store: the fixture has no answer for: $*" >&2
+  exit 97
+fi
 STUB
   cat > "$STUBS/nix-env" <<'STUB'
 #!/usr/bin/env bash
 printf 'nix-env %s\n' "$*" >> "$STUB_LOG"
-profile="" target=""
-while (($#)); do
-  case "$1" in
-    --profile) profile="$2"; shift ;;
-    --set) target="$2"; shift ;;
-  esac
-  shift
-done
-if [[ -n "$profile" && -n "$target" ]]; then
-  ln -sfn "$target" "$profile-99-link"
-  ln -sfn "$(basename "$profile")-99-link" "$profile"
+if [[ $# != 4 || $1 != --profile || -z $2 || $3 != --set || -z $4 ]]; then
+  echo "nix-env: the fixture has no answer for: $*" >&2
+  exit 97
 fi
-exit 0
+for link in "$2" "$2-99-link"; do
+  [[ ! -d $link || -L $link ]] || exit 1
+done
+ln -sfn "$4" "$2-99-link" && ln -sfn "$(basename "$2")-99-link" "$2"
 STUB
   cat > "$STUBS/xdg-mime" <<'STUB'
 #!/usr/bin/env bash

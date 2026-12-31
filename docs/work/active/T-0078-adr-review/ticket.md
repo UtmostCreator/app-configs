@@ -105,7 +105,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G17 | Later | [Offline console recovery](../T-0032-niri-trial-session/ticket.md#text-console-recovery-on-december-31) restored Dux and GTK. Locker, crash, display and laptop checks remain. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G18 | Later | Portal shortcuts, secrets and routing | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G19 | Later | [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) has no mail handler. Repeat the [guest launches](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#file-and-link-launches-in-the-guest) on the laptop. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G20 | Later | Input methods and accessibility | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G20 | Later | English, Russian and Unicode passed in Firefox. Verify Compose and keyboard navigation on the laptop. | [T-0032](../T-0032-niri-trial-session/ticket.md#keyboard-input-on-december-31) |
 | G21 | Done | Veila locked before suspend and required a password on wake. See the laptop evidence in T-0032. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G22 | Later | GTK chooser preferences moved to both desktops. Keep the working GNOME profile through recovery and daily-use checks. | [T-0101](../T-0101-replace-gnome-with-niri/ticket.md) |
 | G23 | Later | Launcher and VS Code projects | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |

@@ -133,11 +133,14 @@ Read from the repository on 2026-12-30: the Nix files of each system, the Homebr
 
 ### Can Niri do the task? Evidence on 2026-12-30
 
+Updated with the December 31 checks linked below.
+
 A missing app is not a gap when another tool does the task. This table asks about the task. The states:
 
 | State | Meaning |
 | --- | --- |
 | Works | Seen working on the laptop, by the owner or read from the running system |
+| Partly verified | A guest or a limited laptop check covered part of the task |
 | Declared | In the repository, not yet seen working on the laptop |
 | Missing | Nothing does this task |
 | Left out | Excluded on purpose |
@@ -149,21 +152,21 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | Top bar and bottom bar | Works | Dux; the owner reported both on 2026-12-30. It starts by itself from the next generation |
 | Memory limits for apps and terminals | Works | Read from the running system |
 | Lock, and screen off when idle | Partly verified | [Veila locked before sleep and required a password on wake](../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen). Check idle display blanking separately. |
-| Sleep and wake-up | Not known | Not tried with the NVIDIA variant |
+| Sleep and wake-up | Works | [Manual suspend and lid close](../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen) both required a password on wake. |
 | Network after sleep: Wi-Fi, Tailscale | Not known | Tailscale is declared and not started |
 | Notifications and tray | Not known | Dux; whether every app's notification and tray icon appears was not checked |
 | Wi-Fi and Bluetooth controls | Not known | Dux may cover them; otherwise terminal only |
-| Clipboard history | Declared | Vicinae on `Alt+V`; not confirmed by the owner |
-| Screenshots | Declared | Niri's own on `Print`; the screenshots folder is still empty |
-| Annotating a screenshot | Declared | Satty opens a saved screenshot; not tried |
+| Clipboard history | Partly verified | [Vicinae on Alt+V](../work/active/T-0075-clipboard-sanitisation/ticket.md#first-paste-and-history-recall) recalled older text in a guest. Verify on the laptop. |
+| Screenshots | Partly verified | [Hide KeePassXC before selecting a region](../work/active/T-0032-niri-trial-session/ticket.md#capture-privacy-on-december-31). Print and Super+Shift+S can include its contents. |
+| Annotating a screenshot | Partly verified | [Satty saved an arrow](../work/active/T-0085-everyday-tool-choices/ticket.md#satty-on-december-31) in a guest. Test F13 on the laptop. |
 | Screen sharing in a meeting | Not known | The portal is configured; no call was tried |
-| Screen recording | Declared | OBS Studio; not tried on the laptop |
+| Screen recording | Partly verified | [OBS recorded a display](../work/active/T-0032-niri-trial-session/ticket.md#capture-privacy-on-december-31) in a guest. Repeat on the laptop. |
 | Sound device switching | Declared | `pavucontrol`, after the restart; a headset and a monitor were not tried |
 | External monitor, plugging and unplugging | Not known | Monitor settings come from a local file that needs no rebuild; not tried |
 | Power profile | Works | `power-profiles-daemon` answers `balanced`; nothing switches it by itself |
 | A system that does not start | Declared | After three tries the earlier one starts by itself; passed in a virtual machine ([T-0103](../work/active/T-0103-niri-boot-recovery/ticket.md)) |
 | Low-battery warning | Configured | Dux at 20% and 10%, UPower shutdown at 6% |
-| Opening files with the right app | Declared | [Default applications](default-apps.md); not tried per file type |
+| Opening files with the right app | Partly verified | [Guest launches](../work/active/T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#file-and-link-launches-in-the-guest) covered web links, PDF, JSON, images and video. Check [defaults](default-apps.md) on the laptop. |
 | Browsing files in a window | Installed | Try Thunar and Double Commander on the laptop |
 | Viewing images and video | Declared | `imv` and `mpv`, a trial of 14 days |
 | Archives | Declared | Double Commander, or in the terminal `7z`, `unzip`, `tar` |
@@ -172,7 +175,7 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | Printing | Deferred | CUPS stays off until needed |
 | Passwords of apps (keyring) | Declared | The login password opens the keyring; not confirmed by the owner |
 | Password vault | Works | KeePassXC on `Alt+1` |
-| Text size, scaling, keyboard-only use | Not known | Nobody has looked |
+| Text size, scaling, keyboard-only use | Partly verified | [Keyboard-only form entry](../work/active/T-0032-niri-trial-session/ticket.md#keyboard-input-on-december-31) passed in Firefox in a guest. Check readability and keyboard navigation on the laptop. |
 | Key remapping | Left out | `keyd` stays off until the owner asks for it |
 | GNOME apps and settings | Left out | Niri must not pull in GNOME |
 
@@ -309,7 +312,7 @@ How far each column is proven:
 | Take a screenshot of an area | Print or Super+Shift+S | F4 | Cmd+Shift+4 | Win+Shift+S |
 | Take a screenshot of the screen or the window | Ctrl+Print, Alt+Print | — | Cmd+Shift+5 | — |
 | Record the screen | — | Alt+Shift+4 | Alt+Shift+4 | Alt+Shift+4 |
-| Switch the keyboard layout | — | Super+Space | Ctrl+Space | Win+Space |
+| Switch the keyboard layout | Super+Space | Super+Space | Ctrl+Space | Win+Space |
 | Insert an emoji | — | Ctrl+. | Ctrl+Cmd+Space | Win+. |
 | Show the list of shortcuts | Mod+Shift+/ | — | — | — |
 | Give the shortcuts back from a remote desktop or VM window | Mod+Escape | — | — | — |

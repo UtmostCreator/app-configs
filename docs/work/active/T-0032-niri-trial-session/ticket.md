@@ -677,6 +677,16 @@ With an unsaved draft in each of two VS Code windows, clicking one preview’s c
 
 In separate guests, **Close All Windows** closed both idle Ghostty windows and left Volume Control running. Ghostty kept its pin without running indicators. With two unsaved VS Code drafts the same action opened two save prompts. Cancelling each with Escape kept both original windows and their unsaved text. Repeat on the laptop before desktop acceptance.
 
+## Keyboard input on December 31
+
+In a disposable Niri guest, Firefox 162.0.2 opened a local form with two fields and a button. Using only the keyboard, type `hello`, press Super+Space, type the physical keys G H B D T N, press Super+Space again and type `world`, separating the words with spaces. Niri reported English, Russian and English in order. The form received exactly `hello привет world`.
+
+Tab to the second field. Press Ctrl+Shift+U, type `20ac` and press Enter. Tab to the button, return with Shift+Tab, then Tab and Enter to submit. The form verified both fields, including `€`. This Unicode method is specific to applications that support it.
+
+**Compose trial.** Neither the [GNOME profile](../../../../nix/modules/home/gnome-keybindings.nix) nor the [Niri configuration](../../../../nix/hosts/linux-niri/config.kdl) assigns a Compose key. In a second guest only, append `compose:ralt` to the XKB options and run `niri validate`. The same layout and navigation checks passed. Right Alt, apostrophe and E produced `é` in the second field. This uses Right Alt for Compose, so confirm the key choice before changing the laptop.
+
+The guest lacked the installed LUKS and EFI layout, so first-login storage checks failed. G20 remains open for the physical keyboard and accessibility checks.
+
 ## Display checks on December 31
 
 **G10, docking.** The laptop reported one active internal panel at 150% scale. The docking timer was waiting and its last service run succeeded. The [helper](../../../../nix/hosts/linux-niri/home.nix) is specific to the Dell S3425DW.
@@ -732,7 +742,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | G17 | P0 | Emergency recovery of a broken session | [Console recovery](#text-console-recovery-on-december-31) restored stopped services and requested lock. Verify a dead locker, a shell crash, a display failure and the laptop console. | None |
 | G18 | P0 | Portal shortcuts, secrets and routing | Each portal interface has one working provider | [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md) |
 | G19 | P0 | Links and file types | [Generation 6](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#generation-6-after-restart) has no mail handler. [Guest launches](../T-0082-niri-laptop-missing-tools/evidence/niri-boot-2026-12-31.md#file-and-link-launches-in-the-guest) reached the expected applications. Repeat on the laptop and decide how to handle mail. | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
-| G20 | P0 | Input methods and accessibility | English, Russian, Compose and keyboard-only use work | None |
+| G20 | P0 | Input methods and accessibility | [Guest typing and navigation](#keyboard-input-on-december-31) passed. Confirm Compose and keyboard-only use on the laptop. | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
 | G21 | Done | [Lock before suspend and password unlock on wake](#veila-lock-screen) | The screen locks before suspend, and resume asks for a password | None |
 | G24 | P0 | Audio, network, Bluetooth and removable drives | Microphone, sound routing, Wi-Fi and safe eject work | None |
 | G26 | P0 | Privacy during capture | Sensitive windows can be left out of a screen share | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |

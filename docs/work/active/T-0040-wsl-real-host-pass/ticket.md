@@ -15,69 +15,36 @@ Source: local
 # T-0040: Real WSL2 host acceptance pass (human verification)
 
 Status: waiting. The remaining NixOS-WSL checks need a person at the Windows host.
-Wave: 4
-Depends on: T-0034, T-0035, T-0036, T-0037, T-0038, T-0039, T-0045
-Order: last. Recommended implementation order for the WSL2 work: T-0035, T-0038, T-0037, T-0036, T-0034, T-0045 (Wave 2), T-0039 (its wsl.conf fix may land first), T-0040 last. Full test order and fix-before gates: T-0040.
 
-Re-verified 2026-11-15 against main ed39171: this ticket's findings were re-checked and none of the WSL2 tickets has been executed. Claims changed: the checklist is replaced by the ordered test list. User decisions unchanged: Wave 1 = T-0034..T-0038; Windows-side provisioning stays manual; T-0041 is docs-only.
+## Recorded results
 
-## Summary
-The owner accepted one NixOS-WSL installation on 2026-12-24. The [live record](../../archive/2026/T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md) confirms an export, prior restore, activation, restart, healthy units, Windows interop and Git access at `df66cec1`. It predates the shell and AI package changes. Retain that evidence separately from the remaining Windows checks and the trial on a copy.
+The [December 23 restore](../../archive/2026/T-0047-nixos-wsl/evidence/wsl-restore-test-2026-12-23.md) and the [December 24 acceptance run](../../archive/2026/T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md) cover one personal NixOS-WSL installation. The latter used `df66cec1`. They predate the flake migration and current shell and AI packages.
 
-## Owned files (write boundary)
-- docs/platforms/wsl/test-pass.md (adds the "Acceptance checklist" section)
-- docs/work/active/T-0040-wsl-real-host-pass/evidence/** (sanitised outputs)
-- docs/plans/migration/followups.md ("WSL validation" row only, around line 18, after the pass;
-  tracked file, the user approves the edit)
+| Earlier checklist | Result | Evidence and limit |
+| --- | --- | --- |
+| 1, 3, 4, 5. WSL and systemd | Partial | WSL 2 and systemd ran after restart. A clean installation and host detection at the current revision remain open. |
+| 2. Recovery | Passed for VHDX, failed for tar | The VHDX import booted and matched the original. The tar export exited 0 but could not be imported. A new migration needs its own verified export. |
+| 6, 12. Before and after | Partial | The repeat installation left managed files, units, versions, hooks and commit unchanged. A full Windows and WSL comparison for the next update remains open. |
+| 7, 9. Preview and selection | Partial | The extension installer skipped WSL and the selection comparison found no changes. Fresh interactive and unattended previews remain open. |
+| 8. Activation | Failed, then passed | A masked timer stopped the first install. The second and third runs passed after the verified services were unmasked. |
+| 10. Health | Passed with one known omission | Doctor passed 31 checks. Readiness exited 3 because Docker was off by choice. Both systemd managers reported running. |
+| 10a, 10b, 11. Daily work | Partial | Windows interop and Git over the Windows SSH agent worked. The remaining checks are below. |
+| 13. Update | Open | The earlier system activation does not prove a current update and rollback. |
 
 ## Ordered checklist (mark only what ran; attach evidence)
 
-For an existing NixOS-WSL installation, follow the [copy-first migration plan](../T-0029-nixos-system-ownership/wsl-plan.md). Do not run step 1 alongside an existing distribution named `NixOS`. The plan owns the order of migration and rollback.
-
-[C] = verifiable from a Linux host or CI; [W] = needs a real Windows 11 + WSL2 machine.
-
-- [ ] 1. [W, manual] Set up NixOS-WSL with `ops/windows/bootstrap.ps1`; `wsl --list --verbose` shows VERSION 2.
-- [ ] 2. [W, manual] Back up: `wsl --shutdown`, then `wsl --export` (the tar stays out of the repo; note its size). Take the Windows "before" snapshots (`wsl --version`, `wsl --list --verbose`, `winget list`). Install the Windows prerequisites (VS Code, Windows Terminal, a Nerd Font) per setup.md section 1 (owned by T-0039), and T-0041's list if it has landed (T-0041 is not a dependency).
-- [ ] 3. [W] Write /etc/wsl.conf (`[boot] systemd=true`, `[user] default=`, `[interop] enabled=true`, `appendWindowsPath=true`), each comment on its own line. Run `wsl --shutdown` and reopen. Confirm `cat /proc/1/comm` prints `systemd` and `systemctl is-system-running` is not `offline`; no failed user units (`systemctl --user list-units --failed`).
-- [ ] 4. [W] Clone into the Linux filesystem (under ~), never /mnt/c.
-- [ ] 5. [C+W] `bash ops/detect-host.sh` prints `wsl`; `--wsl-version` prints 2. Covered in CI by `tests/bash/detect-host.bats`.
-- [ ] 6. [W] WSL "before" snapshot: `bash ops/host-snapshot.sh --label before` (needs T-0034).
-- [ ] 7. [C+W] `bash ops/install.sh --dry-run </dev/null`. With no selection file and no TTY it prints the "no local selection ... nothing written" line and no macInput row; on a TTY it prompts. `--profile work` prints "would write .../selection.toml". With XDG_CONFIG_HOME under /mnt/c the ignore note prints once and the Linux path is used. Covered in CI by the AC15 tests in `tests/bash/selection.bats`.
-- [ ] 8. [W] Real `bash ops/install.sh`. systemd must be on (NixOS-WSL has it on). It seeds the chezmoi data with hostProfile wsl and gui false.
-- [ ] 9. [W] T-0042 human check 4 (see `docs/work/archive/2026/T-0042-install-selection/evidence/t6-t8-results.md`), plus `mise run sync:dry-run` with no prompt.
-- [ ] 10. [W] Post-install: `sys-doctor`/doctor, `bash ops/wsl-check.sh`, `sys-readiness` (exit 0; exit 3 is acceptable only with explained TODOs: no Docker engine chosen, or `code` missing when Windows VS Code is not installed); `systemctl --user list-timers` (codebase-memory-mcp and audit); `systemctl --user status codebase-memory-mcp-ui`; `curl 127.0.0.1:9749`.
-- [ ] 10a. [W] Confirm Claude Code and Codex start from the pinned Nix packages. Check that a separate installation does not shadow either command ([ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md)).
-- [ ] 10b. [W] Add the GitHub SSH key to GitHub before step 11 (the first nvim run clones plugins over SSH). Observation: `CBM_ALLOWED_ROOT` is `$HOME/Projects` (dev.nix); record whether ~/Projects exists on this fresh home and that the repo clone under ~/app-configs (setup.md around line 52) is outside that root.
-- [ ] 11. [W] Behaviour checks: tmux copy of non-ASCII text (`café — Привет`) pastes into Notepad; in fish, zsh and the Bash fallback (`NO_FISH=1`), confirm `BROWSER=wsl-open`, `open https://example.com` opens the Windows browser and `open .` opens Explorer; `gh auth login` opens the Windows browser; `git commit` without `-m` opens VS Code and waits; `docker compose version` (and `docker info` with the chosen engine); first `nvim` launch clones plugins over SSH. Observation only: `code --list-extensions` from WSL, recording which side it lists. Optional: the AI login-expiry toast.
-- [ ] 12. [W] Run `git status --short` and `git log -1` first (the weekly CBM updater can commit release.json or switch during the test window). `chezmoi diff` is empty; `bash ops/update-all.sh` in report mode is clean; WSL "after" and Windows "after" snapshots; `diff -ru` and `Compare-Object`; record unexpected changes.
-- [ ] 13. [W] Only then `sys-update --apply` (clean worktree, a GitHub SSH key, no concurrent codebase-memory-mcp updater run).
-
-### Fix-before gates
-- T-0039's wsl.conf fix before step 3.
-- T-0035 before step 10.
-- T-0038 before the first activation (step 8).
-- T-0037 before steps 8 and 10 (`ops/update-all.sh` does not call the extension installer, so step 13 does not depend on it).
-- T-0036 before step 11.
-- T-0034 before steps 6 and 12.
-- T-0045: option (c), the install preflight, before step 7; option (b), readiness, before step 10; option (a), the update-all false green, before step 12.
-
-### Implementation order
-T-0035, T-0038, T-0037, T-0036, T-0034, T-0045 (Wave 2, not Wave 1), T-0039 (its wsl.conf fix may land first), T-0040 last.
+1. Choose one path. For an existing installation use [T-0029 on a copy](../T-0029-nixos-system-ownership/wsl-plan.md#phase-3-trial-on-a-copy). For a clean installation use the [WSL setup guide](../../../platforms/wsl/setup.md) and [expected results](../../../platforms/wsl/expected-results.md). Never run a second bootstrap against an existing distribution named `NixOS`.
+2. Record the revision, WSL version 2, Windows app inventory and sanitised before state. Keep the checkout on the Linux filesystem. Confirm `bash ops/detect-host.sh` reports `wsl` and its `--wsl-version` option reports 2. For an existing system verify the export by importing a separate copy. The [migration plan](../T-0029-nixos-system-ownership/wsl-plan.md) governs approval and rollback. Do not unregister the original distribution.
+3. Without a saved selection, check that an unattended preview uses the default without prompting or writing. Check the interactive prompt and the work-profile preview of the Linux selection path. Repeat [T-0042 human check 4](../../archive/2026/T-0042-install-selection/evidence/t6-t8-results.md#human-checks). Verify WSL detection, the selected profile, no GUI setup, no Windows extension changes and a prompt-free sync preview. Confirm that a Windows-mounted XDG configuration path is ignored and that the sync preview uses Linux paths. Record the installation result and confirm a second run makes no changes.
+4. Restart and check systemd, doctor, `ops/wsl-check.sh`, `sys-readiness` and the installed sources of Claude Code and Codex. Check system and user units, audit and code graph timers, the loopback UI and any shadowing CLI installations. Require readiness exit 0. Accept exit 3 only for an explained omission of Docker by choice or missing `code` when Windows VS Code is absent. Check GitHub SSH access, the clone location relative to `~/Projects` and the first Neovim plugin fetch without recording credentials.
+5. In tmux copy `café — Привет` into Notepad. In fish, zsh and the Bash fallback (`NO_FISH=1`) check `BROWSER=wsl-open` and that `open` sends a link to the Windows browser and a folder to Explorer. Check GitHub browser login and which side supplies VS Code extensions. The AI login notification is optional. When an engine is selected check `docker compose version` and `docker info`. Verify that Git waits for Neovim under [ADR-0008](../../../architecture/decisions/0008-git-editor-per-host-profile.md).
+6. Confirm a clean checkout, no concurrent updater and an empty dotfile diff. Use `bootstrap.ps1 -Report` with separate before and after labels for the original installation. Keep those reports private. Require a clean update preview and compare the Windows and WSL states after the approved update and rollback sequence. Keep exports and private data out of the repository.
 
 ## Acceptance criteria
-- AC1: every checklist step is marked ran/passed, ran/failed or not run, with
-  evidence for each line that ran.
-- AC2: each failure gets its own new ticket; none are fixed here.
-- AC3: the followups.md "WSL validation" row states what was verified and when.
-- AC4: the evidence holds no tokens, `op` output, `~/.ssh` content, the backup tar
-  or personal.yaml; a person reviews it before it is saved.
 
-## Verification
-- Human handoff; reproducible steps in docs/platforms/wsl/test-pass.md.
-
-## Out of scope / notes
-- Windows app installs (T-0041).
-- Never `wsl --unregister` as part of this pass.
+- Record pass, failure or untested for every check with evidence for each executed step.
+- Track each new failure in its own ticket. Do not fix it during the acceptance pass. Keep the [WSL validation row](../../../plans/migration/followups.md) aligned with the dated evidence.
+- Have a person review sanitised evidence before saving it. Physical Windows checks below remain open.
 
 ## Decision 2026-12-28: NixOS only
 
@@ -91,8 +58,8 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | --- | --- | --- | --- | --- |
 | H01 | P0 | Docker on WSL | A container runs on the WSL PC | [ADR-0003](../../../architecture/decisions/0003-docker-on-wsl-one-engine-in-nixos.md) |
 | H02 | P0 | Tailscale reached from WSL | WSL reaches one host through Windows | [ADR-0004](../../../architecture/decisions/0004-tailscale-on-windows-only.md) |
-| H04 | P0 | Restore of a WSL export | A saved export imports and starts | [ADR-0007](../../../architecture/decisions/0007-safety-net-restore-points-and-pinned-downloads.md) |
-| I01 | P1 | Only one real WSL install is recorded, at `531c4d8` | A clean install from a named current commit passes, and a second run changes nothing | [ADR-0015](../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md) |
+| H04 | Done | Restore a WSL export | The December 23 VHDX import booted. The tar path remains unsafe for recovery. | [ADR-0007](../../../architecture/decisions/0007-safety-net-restore-points-and-pinned-downloads.md) |
+| I01 | P1 | The previous install and December 24 activation predate the current flake | A clean install from a named current commit passes, and a second run changes nothing | [ADR-0015](../../../architecture/decisions/0015-wsl-distro-selection-nixos-or-ubuntu.md) |
 
 ## Checks from closed tickets
 

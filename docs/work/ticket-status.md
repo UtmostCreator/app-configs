@@ -219,10 +219,10 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0040 | P1 | Daily behaviour in WSL is not seen: links, non-ASCII copy, GitHub login, Git editor, VS Code, first nvim start and login message. | Another computer |
 | T-0040 | P1 | A recorded sys-update --apply with snapshots before and after is missing on the WSL computer. | Another computer |
 | T-0040 | P1 | I01: a clean WSL install from a named current commit, with a second run that changes nothing, is not recorded. | Another computer |
-| T-0040 | P2 | All 14 checklist steps are unticked, although several ran on the real computer on 2026-12-24; the list does not show what is really left. | Agent |
+| T-0040 | P2 | The checklist separates the December restore, failed first activation, passing retries and remaining hardware checks. | Done |
 | T-0040 | P2 | H01 and H02: no container and no tailnet address was tried from WSL; Docker is off there by choice. | Another computer |
 | T-0040 | P2 | H03, H06 and H07 on Windows are open: one commit and push with hooks, the Claude status line, and one recorded winget import. | Another computer |
-| T-0040 | P2 | The checklist tests the old setup with bootstrap.ps1, which the flake move and the guide will replace, so checks would be done twice. | Agent |
+| T-0040 | P2 | Existing systems follow the copy-first plan. Only clean installations use the bootstrap guide. | Done |
 | T-0046 | P1 | The setup never ran on a real Mac: verification steps 1 to 10, AC-D, the /etc conflicts, launchd, Gatekeeper and rollback have no result. | Another computer |
 | T-0046 | P1 | A CI job that builds the Mac system is written. It has not run; it needs a push. | Another computer |
 | T-0046 | P1 | The LiteLLM login agent runs a script that nobody provides and restarts for ever; it is still deployed to every Mac. | You decide |

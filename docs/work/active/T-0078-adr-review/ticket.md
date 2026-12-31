@@ -48,9 +48,9 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | --- | --- | ---: |
 | Now | Part of the finish line, being worked on | 1 |
 | Next | Protects data or access, or needs one short answer | 14 |
-| Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 17 |
+| Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 16 |
 | Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 70 |
-| Done | Closed | 38 |
+| Done | Closed | 39 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -181,7 +181,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | H01 | Waits | Docker on WSL | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
 | H02 | Waits | Tailscale reached from WSL | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
 | H03 | Waits | Git hooks at push on Windows | [T-0040](../T-0040-wsl-real-host-pass/ticket.md#checks-from-closed-tickets) |
-| H04 | Waits | Restore of a WSL export | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
+| H04 | Done | The December 23 VHDX import booted. The tar import failed. | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
 | H05 | Done | ADR-0097 limits WSL support to NixOS-WSL. Ubuntu needs no acceptance run. | [T-0040](../T-0040-wsl-real-host-pass/ticket.md) |
 | H06 | Waits | Claude status line on Windows | [T-0040](../T-0040-wsl-real-host-pass/ticket.md#checks-from-closed-tickets) |
 | H07 | Waits | App import on Windows | [T-0040](../T-0040-wsl-real-host-pass/ticket.md#checks-from-closed-tickets) |

@@ -214,7 +214,7 @@ _chezmoi_merge_compare() {
 
 chezmoi_collect_conflicts() {
   local line target source here dest="" written="" read=0 link="" known
-  CHEZMOI_CONFLICTS=(); CHEZMOI_RIGHTS=()
+  CHEZMOI_CONFLICTS=(); CHEZMOI_RIGHTS=(); CHEZMOI_REMOVED_DIRS=()
   while IFS= read -r line; do
     target="${line:3}"
     [[ -n "$target" && "${line:1:1}" != " " && "${line:1:1}" != R ]] || continue
@@ -227,6 +227,12 @@ chezmoi_collect_conflicts() {
     [[ "${line:0:1}" != " " || -e "$here" || -L "$here" ]] || continue
     # In a folder of yours that is a link: only the link goes, what it points to stays.
     if [[ -n "$link" && "$target" == "$link"/* ]]; then continue; fi
+    # A removal can lack a source path and the snapshot can omit its contents.
+    if [[ "${line:1:1}" == D && -d "$here" && ! -L "$here" ]]; then
+      CHEZMOI_REMOVED_DIRS+=("$target")
+      CHEZMOI_CONFLICTS+=("$target")
+      continue
+    fi
     known=1
     source="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} source-path "$here" </dev/null 2>/dev/null)" || known=0
     # Without its name in the repository, a merge cannot be judged.
@@ -273,9 +279,16 @@ chezmoi_yours_unknown() {
 chezmoi_apply_named() {
   local target dest paths=()
   ((${#CHEZMOI_CONFLICTS[@]})) || return 0
+  dest="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} target-path </dev/null 2>/dev/null)" || return 1
+  [[ -n "$dest" ]] || return 1
   yours_blocked "${CHEZMOI_CONFLICTS[@]}"
   ((${#YOURS_BLOCKED[@]} == 0)) || return 1
-  dest="$(chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} target-path </dev/null 2>/dev/null)" || dest=""
-  for target in "${CHEZMOI_CONFLICTS[@]}"; do paths+=("${dest:-$HOME}/$target"); done
+  for target in "${CHEZMOI_CONFLICTS[@]}"; do
+    # The destination may have changed since the last conflict check.
+    if [[ -d "$dest/$target" && ! -L "$dest/$target" ]]; then
+      _yours_in "$target" ${CHEZMOI_RIGHTS[@]+"${CHEZMOI_RIGHTS[@]}"} || return 1
+    fi
+    paths+=("$dest/$target")
+  done
   chezmoi ${CHEZMOI_SOURCE_ARGS[@]+"${CHEZMOI_SOURCE_ARGS[@]}"} apply --no-tty --force --recursive=false --parent-dirs -- "${paths[@]}"
 }

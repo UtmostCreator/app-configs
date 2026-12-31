@@ -382,3 +382,54 @@ CASES
     [ ! -L "$HOME/.file" ]
     [ "$(cat "$HOME/.file")" = repo ]
 }
+
+@test "--replace cannot approve removing a folder or the files in it" {
+    mkdir -p "$HOME/.old/nested"
+    echo mine >"$HOME/.old/nested/keep"
+    echo local >"$HOME/.first"
+    echo repo >"$REPO/home/dot_first"
+    echo .old >"$REPO/home/.chezmoiremove"
+    apply y '--replace=~/.first' '--replace=~/.old'
+    [ "$status" -ne 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"~/.old"*"move it away yourself"* ]] || { echo "$output"; return 1; }
+    [ "$(cat "$HOME/.old/nested/keep")" = mine ]
+    [ "$(cat "$HOME/.first")" = local ]
+}
+
+@test "the final named apply checks the actual chezmoi destination again" {
+    local dest="$BATS_TEST_TMPDIR/other"
+    mkdir "$dest"
+    echo mine >"$dest/.old"
+    touch "$REPO/home/remove_dot_old"
+    run bash -c '
+        set -eu
+        source "$1/ops/lib/chezmoi-source.sh"
+        CHEZMOI_SOURCE_ARGS=(--source="$1" --destination="$2")
+        yours_allow "~/.old"
+        chezmoi_collect_conflicts "$(chezmoi "${CHEZMOI_SOURCE_ARGS[@]}" status)"
+        mv "$2/.old" "$2/keep"
+        mkdir -p "$2/.old/nested"
+        mv "$2/keep" "$2/.old/nested/"
+        chezmoi_apply_named
+    ' _ "$REPO" "$dest"
+    [ "$status" -eq 1 ]
+    [ "$(cat "$dest/.old/nested/keep")" = mine ]
+}
+
+@test "an unknown destination prevents any forced apply" {
+    source "$REPO/ops/lib/chezmoi-source.sh"
+    CHEZMOI_CONFLICTS=(.file)
+    yours_allow '~/.file'
+    chezmoi() {
+        case "$1" in
+            target-path) return "$lookup_status" ;;
+            apply) touch "$HOME/applied" ;;
+        esac
+    }
+    local lookup_status
+    for lookup_status in 0 1; do
+        run chezmoi_apply_named
+        [ "$status" -ne 0 ]
+        [ ! -e "$HOME/applied" ]
+    done
+}

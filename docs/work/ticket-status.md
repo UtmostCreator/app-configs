@@ -377,9 +377,9 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0088 | P3 | About 50 outputs were never reviewed again and 31 are partly done (groups 1 to 9). They are wording and layout work, so they wait until after the finish line. | Later |
 | T-0088 | P3 | The Windows bootstrap output (group 8) should wait, because the owner agreed to replace `bootstrap.ps1` with a short guide. | Later |
 | T-0088 | P3 | Three scripts that people start have no `--help`: `ci-local.sh`, `ci-release.sh` and `ci-security.sh`. `wsl-check.sh` is only read by another script. | Later |
-| T-0089 | P1 | C21 must wait: naming a deleted folder with `--replace` removes your files in it without a copy. T-0096 says to repair that before the first `.chezmoiremove`. | Later |
+| T-0089 | P1 | The [folder guard](../../tests/bash/dotfiles-yours.bats) now blocks a named removal before the batch writes any file. C21 still needs a real removal decision. | Done |
 | T-0089 | P2 | R6: leftovers of the removed DeepSeek harness may still be on the main Linux PC; the owner put this off and has not seen the exact list. | You decide |
-| T-0089 | P2 | C21: a file removed from the repository stays on the computer, because there is no `.chezmoiremove` file and no test. | Later |
+| T-0089 | P2 | C21 still needs a retired file, a recovery check and a deliberate removal rule. The repository currently ships none. | Later |
 | T-0089 | P2 | The hand-installed `chezmoi`, `mise` and `lefthook` in the Nix profile still come first on this laptop. | You, at the laptop |
 | T-0089 | P2 | The managed agent text allows merging when safe checks pass, but the project rules require an explicit request. | You decide |
 | T-0089 | P3 | The legacy MIME migration test now detects an addition overriding a removal in the same file. | Done |
@@ -442,7 +442,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0096 | P3 | C61: a home snapshot cannot put a link back where a folder stands now. It stops with an error and keeps the folder. | Later |
 | T-0096 | P3 | After a pull, the hook advises 'chezmoi apply', but 'mise run apply' also saves the list of written files. | Agent |
 | T-0096 | P3 | The evaluated check now rejects broken program and service settings. T-0099 tracks CI integration. | Done |
-| T-0096 | P3 | A folder that the repository deletes would remove the owner's files without a copy. Repair this before the first remove or exact source. | Later |
+| T-0096 | P3 | A named replacement now refuses a directory at risk, including at a custom chezmoi destination. Permission-only changes remain available. | Done |
 | T-0097 | P0 | No complete update, restart, normal work, rollback and second update has been done on the Niri laptop (finish line step 3). | You, at the laptop |
 | T-0097 | P0 | No independent backup copy was restored with the original disk disconnected (step 2). | You, at the laptop |
 | T-0097 | P1 | Step 1 passed only for an old revision. No run of all tests and all virtual machines is recorded for today's exact commit. | Agent |

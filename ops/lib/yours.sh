@@ -6,7 +6,7 @@
 # question, --yes, or a copy of the file is not enough (ADR-0074).
 #
 #   yours_allow PATH           for --replace=PATH; 1 when it is not a path in your home
-#   yours_blocked PATH...      sets YOURS_BLOCKED: those that you did not name
+#   yours_blocked PATH...      sets YOURS_BLOCKED: unnamed paths and directories marked for removal
 #   yours_unused PATH...       sets YOURS_UNUSED: names that are none of these files
 #   yours_say COMMAND PATH...  the files, and the command that allows them
 #   dotfile_ours PATH          did this repository write what is in this dotfile now?
@@ -65,7 +65,10 @@ yours_blocked() {
   local one
   YOURS_BLOCKED=()
   for one in "$@"; do
-    _yours_in "$one" ${YOURS_ALLOWED[@]+"${YOURS_ALLOWED[@]}"} || YOURS_BLOCKED+=("$one")
+    if ! _yours_in "$one" ${YOURS_ALLOWED[@]+"${YOURS_ALLOWED[@]}"} ||
+       _yours_in "$one" ${CHEZMOI_REMOVED_DIRS[@]+"${CHEZMOI_REMOVED_DIRS[@]}"}; then
+      YOURS_BLOCKED+=("$one")
+    fi
   done
 }
 

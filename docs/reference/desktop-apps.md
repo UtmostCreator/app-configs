@@ -43,7 +43,7 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Arrange, scale and rotate displays | GNOME Settings → Displays | Niri output settings | System Settings → Displays, BetterDisplay | Settings → Display |
 | Change the wallpaper and desktop appearance | GNOME Settings → Appearance | Dux | System Settings → Wallpaper and Appearance | Settings → Personalization |
 | Configure desktop accessibility | GNOME Settings → Accessibility | — | System Settings → Accessibility | Settings → Accessibility |
-| Lock the screen and control idle behavior | GNOME lock screen and Power settings | swaylock and swayidle | Lock Screen and Battery settings | Lock screen and Power & battery settings |
+| Lock the screen and control idle behavior | GNOME lock screen and Power settings | Veila and swayidle | Lock Screen and Battery settings | Lock screen and Power & battery settings |
 | Select sound devices and adjust per-app audio | GNOME Settings → Sound, pavucontrol | pavucontrol (staged) | System Settings → Sound, Audio MIDI Setup | Settings → Sound and Volume mixer |
 | Control media playback from the desktop | GNOME media controls | Niri media-key controls | Control Center → Now Playing | Windows media controls |
 | Prevent unwanted Apple Music launches | — | — | NoTunes | — |
@@ -148,7 +148,7 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | Session, launcher, terminal, browser, editor | Works | The owner uses them daily: Niri, Vicinae, Ghostty, Brave, VS Code |
 | Top bar and bottom bar | Works | Dux; the owner reported both on 2026-12-30. It starts by itself from the next generation |
 | Memory limits for apps and terminals | Works | Read from the running system |
-| Lock, and screen off when idle | Declared | `swaylock` and `swayidle` run; lock, screen off and wake-up were not tried on purpose |
+| Lock, and screen off when idle | Partly verified | [Veila locked before sleep and required a password on wake](../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen). Check idle display blanking separately. |
 | Sleep and wake-up | Not known | Not tried with the NVIDIA variant |
 | Network after sleep: Wi-Fi, Tailscale | Not known | Tailscale is declared and not started |
 | Notifications and tray | Not known | Dux; whether every app's notification and tray icon appears was not checked |

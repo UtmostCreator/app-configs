@@ -53,8 +53,8 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Now | Part of the finish line, being worked on | 1 |
 | Next | Protects data or access, or needs one short answer | 14 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 17 |
-| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 75 |
-| Done | Closed | 33 |
+| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 74 |
+| Done | Closed | 34 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -80,9 +80,9 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | S07 | Next | Nix records new store files before they are safely on disk. The setting is built and tested, and not yet active | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | S08 | Next | The disk encryption header has no backup | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 | S09 | Next | Nobody has shown that a backup opens without the password vault | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
-| S10 | Next | Nothing lists the Git projects with work that exists only on this computer | [T-0090](../T-0090-sys-backup/ticket.md) |
+| S10 | Next | Local Git checks passed on Linux fixtures. Remote-only comparisons and the macOS run remain open. | [T-0090](../T-0090-sys-backup/ticket.md) |
 | S11 | Next | Verification and restore passed on one drive. Monitoring and independent recovery remain open. | [T-0090](../T-0090-sys-backup/ticket.md) |
-| S14 | Next | There is no list of what to do when a computer is stolen or an account is taken over | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
+| S14 | Next | Print the loss and exposure checklist and rehearse it from a second trusted device. | [T-0080](../T-0080-backup-and-restore-proof/ticket.md) |
 
 ### G: Niri laptop
 
@@ -110,7 +110,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G18 | Later | Portal shortcuts, secrets and routing | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G19 | Later | Links and file types | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G20 | Later | Input methods and accessibility | [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| G21 | Later | Lid, suspend and resume security | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| G21 | Done | Veila locked before suspend and required a password on wake. See the laptop evidence in T-0032. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | G22 | Later | GNOME parts are not retired one by one | [T-0033](../../archive/2026/T-0033-refresh-stale-migration-docs/ticket.md) |
 | G23 | Later | Launcher and VS Code projects | [T-0031](../T-0031-compositor-neutral-window-actions/ticket.md) |
 | G24 | Later | Audio, network, Bluetooth and removable drives | [T-0032](../T-0032-niri-trial-session/ticket.md) |
@@ -195,7 +195,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | H11 | Later | Release verification in hosted CI | [T-0070](../../archive/2026/T-0070-nix-verification/findings.md) |
 | H12 | Next | Heavy-job limits for a real job | [T-0076](../T-0076-heavy-job-isolation/ticket.md) |
 | H13 | Next | Memory-pressure monitor | [T-0069](../T-0069-memory-pressure-monitor/ticket.md) |
-| H14 | Waits | Laptop lock, suspend, monitor reconnect, screen sharing, older generation and rescue USB | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| H14 | Waits | Lock and suspend passed on the tested laptop. Check monitor reconnect, screen sharing, an older generation and rescue USB. | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | H15 | Waits | Btrfs on a physical disk; its speed limits were missed in the guest | [T-0066](../T-0066-btrfs-niri-storage/findings.md) |
 | H16 | Waits | Secret storage after a reboot on Niri | [T-0032](../T-0032-niri-trial-session/ticket.md) |
 | H17 | Next | The main Linux PC has no recorded host profile (`detect-host.sh --source` prints `default`) | [T-0097](../T-0097-real-computer-acceptance/ticket.md#checks-from-closed-tickets) |
@@ -294,7 +294,7 @@ Without a yes, 0038, 0046, 0049, 0064 and 0067 should become `proposed`, because
 | P0 | 0074 | Confirm the new name `vscode:extensions:install`, keep the old one until 2027-03-22, and leave `just` out? The naming rules are answered | Yes |
 | P0 | 0052, 0073, 0088 | Add step counts and timings, then measure before any partial update? | Yes |
 | P0 | 0051 | Accept seven daily and four weekly snapshots, warnings at 80% and 90%, and a monthly scrub for the Btrfs trial? | Yes, for the trial |
-| P0 | 0017, 0053 | When do the fish and the Herdr trials end? | Name a day for each |
+| P0 | 0017, 0053 | When do the fish and the Herdr trials end? | Herdr ended on 2026-12-31 and stays on personal profiles. Set the fish review date separately. |
 | P0 | 0029 | Run `sys-install --host linux-desktop` once? This runs the full installer, and a later `sys-setup --apply` then turns Tailscale on by default | Yes, when you have time to watch it |
 | P0 | 0032 | Move Copilot on macOS from Homebrew to Nix? | Yes, after a build test on a Mac |
 | P0 | 0005 | Install the Git hooks right after the base tools, so a stopped install still has them? | Yes |

@@ -302,7 +302,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0080 | P0 | Nobody opened the backup on another computer with only the paper password (S09). | Another computer |
 | T-0080 | P0 | The disk encryption header of this laptop has no recorded backup and there is no recorded second recovery key (S08). | You, at the laptop |
 | T-0080 | P1 | No Time Machine restore was ever recorded (S03). | Another computer |
-| T-0080 | P1 | The steps after theft or account takeover are incomplete: AI remote control, private network, chat bots, file sync and browser sessions are missing or unordered (S14). | Agent |
+| T-0080 | P1 | Documented all seven [loss and exposure steps](../shared/operations/security/README.md#respond-to-loss-or-exposure) on December 31. The rehearsal below remains open (S14). | Agent |
 | T-0080 | P1 | Nothing warns about a failed, missing or too old backup, and power loss during the receipt write was not tested in a guest (S15). | Later |
 | T-0080 | P2 | The theft page was not printed and not walked through from another device (S14). | You, at the laptop |
 | T-0080 | P2 | A backup only warns when a folder beside the plan cannot be read, and still ends with success. | You decide |
@@ -345,7 +345,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0085 | P2 | The Mac and Windows entries for Beekeeper, and IINA on the Mac, are decided but not declared (U04, U05). | Another computer |
 | T-0085 | P2 | The numbers in the tool rules were added by an agent and are not confirmed; the first review itself is done (D19). | You decide |
 | T-0085 | P2 | The employer's rule for a password manager on work PCs was not checked (D16). | Another computer |
-| T-0085 | P3 | The Herdr trial has no recorded session, although the launcher is installed (D17). | You decide |
+| T-0085 | P3 | The owner ended the Herdr trial. Commit `720e4166` restricts the launcher to personal profiles (D17). | Done |
 | T-0085 | P3 | The Nix package finder has no measurements, and nobody has asked for it since (D13). | You decide |
 | T-0085 | P3 | No cloud provider is named (D14). | You decide |
 | T-0086 | P1 | The rule 'one installer per command' in ADR-0078 waits for the owner's word 'accepted'. | You decide |

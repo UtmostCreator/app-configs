@@ -345,6 +345,10 @@ installed profile and the displays tested.
 
 **Background Git during screen lock (2026-12-31, [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md#ssh-key-lifetime-on-niri)).** The personal laptop must keep authorised jobs working after password login, including AI jobs. In a disposable Niri session with a test key and a local SSH remote, check a fresh pull and push while locked without another prompt. Verify the expected commits at both ends. Repeat after screen unlock. After logout, check that the former session’s agent can no longer sign. These checks remain open. H16 separately covers application secrets.
 
+**Source verification, 2026-12-31.** Commit `d19c40fa` selects GCR in the Niri shell loaders. Commit `d307dd7d` points GitHub SSH at the same socket outside the shell. The loader tests check socket selection, not network transfers.
+
+**G21 closed for the tested laptop.** The December 30 observations above cover manual suspend, closing the undocked lid and password unlock on wake. The evaluated Btrfs configuration enables Veila and power-profiles-daemon with TLP, auto-cpufreq and TuneD disabled. A rejected password and recovery from a broken locker remain separate checks.
+
 ### Window and taskbar gates from ADR-0045
 
 These checks moved here on 2026-12-22, when ADR-0045 was merged into [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md). They apply to whichever shell is under trial. A failed P0 check rejects the shell.
@@ -587,7 +591,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | G18 | P0 | Portal shortcuts, secrets and routing | Each portal interface has one working provider | [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md) |
 | G19 | P0 | Links and file types | Web, mail, VS Code, PDF and folder links open the right app | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
 | G20 | P0 | Input methods and accessibility | English, Russian, Compose and keyboard-only use work | None |
-| G21 | P0 | Lid, suspend and resume security | The screen locks before suspend, and resume asks for a password | None |
+| G21 | Done | [Lock before suspend and password unlock on wake](#veila-lock-screen) | The screen locks before suspend, and resume asks for a password | None |
 | G24 | P0 | Audio, network, Bluetooth and removable drives | Microphone, sound routing, Wi-Fi and safe eject work | None |
 | G26 | P0 | Privacy during capture | Sensitive windows can be left out of a screen share | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
 | G27 | P0 | Acceptance of the Niri-only host | The exact system is built and signs in from a blank disk | None |

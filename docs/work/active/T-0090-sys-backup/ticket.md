@@ -323,7 +323,7 @@ A routine backup never loses protection while it waits: it is checked, restored 
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| S10 | P0 | Nothing lists the Git projects with work that exists only on this computer | A read-only check reads the private list and finds new projects by itself. It finds every case in section 10 of ADR-0086 in test projects, and says "not known" when offline | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
+| S10 | P0 | The local project check passed on disposable Linux projects. Remote checks are off, so local-only tags remain unverified. | A read-only check reads the private list and finds new projects by itself. It finds every case in section 10 of ADR-0086 in test projects, and says "not known" when offline | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S11 | P0 | Cross-platform recovery checks and monitoring remain open | Every rule above and every P0 test below passes with throw-away repositories on Linux and macOS | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S12 | P1 | Nobody knows whether a computer can be recovered without GitHub and without a binary cache. Only the Niri installer was tried without a network | In a virtual machine without a network, a known-good system comes back from saved files only: the built system, its Git revision and lock file, the chosen host settings, a medium that starts, and the encrypted data. The whole `/nix/store` is not saved | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | S13 | P2 | An older program may not read data that a newer one has changed, so a rollback can fail | Looked at only for apps where data could be lost for good. For each one: which data, and how to get the older data back | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
@@ -367,7 +367,7 @@ Not tried: a real USB disk and its cable, a disk that lies about what it wrote, 
 
 ## Next step
 
-**Owner:** try `sys-backup projects` with a private list, and prove a real restore with the interim script ([T-0080](../T-0080-backup-and-restore-proof/ticket.md)). **Agent:** wait for a yes before step 4 of the order of work, and before any timer.
+**Owner:** try `sys-backup projects` with a private list and prove independent recovery from a second drive ([T-0080](../T-0080-backup-and-restore-proof/ticket.md)). **Agent:** wait for a yes before step 4 of the order of work, and before any timer.
 
 ## Interim capture script (2026-12-28)
 
@@ -377,10 +377,9 @@ outside it ([guide](../../../guides/backup-list.md#the-backup-script)). `sys-bac
 - Python replaced the Bash version on 2026-12-28, at the owner's request.
 - Seen: its tests use stubs. One manual run of each version used real Kopia 0.23.1 on made-up files with a stubbed
   disk check: capture, full check, restore and comparison passed, and a damaged repository file failed.
-- Not seen: a real disk, real data, Docker, the system file archive, macOS or WSL2.
-- Next: after the first real backup and restore, move the proven parts into `sys-backup` and delete
-  this script.
-- Run records and `restore-test` added on 2026-12-28; tried with real Kopia on made-up files only.
+- [Linux restore evidence](../T-0080-backup-and-restore-proof/ticket.md#linux-restore-test) supersedes the initial fixture-only result. All 46 snapshots were restored on one drive. Content, permissions, application access and independent recovery still need proof.
+- Since `8e12747c`, the interim tool can start from a mounted backup without the original configuration. See [the fresh-device check](../T-0080-backup-and-restore-proof/ticket.md#recovery-without-the-original-settings).
+- Keep the interim tool until the owner decides on step 4. No timer or automatic deletion is approved.
 
 ### Recovery checks (2026-12-29)
 

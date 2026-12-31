@@ -54,11 +54,11 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Choose a screen or window to share | GNOME ScreenCast portal | GNOME ScreenCast portal | Screen Recording permissions and app screen picker | Windows screen picker |
 | Approve privileged actions | GNOME authentication dialog | Soteria | macOS authorization dialog | User Account Control |
 | Choose default apps for files and links | Declared in Nix ([default applications](default-apps.md)), GNOME Settings → Default Apps | Declared in Nix ([default applications](default-apps.md)) | Finder Get Info, System Settings | Settings → Default apps |
-| Inspect running processes and their CPU, memory and disk use | GNOME System Monitor | btop (terminal UI) | Activity Monitor | Task Manager, Resource Monitor |
+| Inspect running processes and their CPU, memory and disk use | GNOME System Monitor | Click the Dux CPU reading for processes and memory. Use `btop` for disk activity. | Activity Monitor | Task Manager, Resource Monitor |
 | Check memory pressure and spot swapping | GNOME System Monitor, btop (terminal UI) | btop (terminal UI) | Activity Monitor → Memory | Task Manager → Memory, Resource Monitor |
-| See live desktop resource and network meters | GNOME System Monitor | — | Stats | TrafficMonitor Lite (personal) |
+| See live desktop resource and network meters | GNOME System Monitor | Dux | Stats | TrafficMonitor Lite (personal) |
 | Inspect GPU usage | — | `nvidia-smi` (terminal, NVIDIA variant) | Activity Monitor → GPU History, Stats | Task Manager → Performance |
-| Read temperatures and fan speeds | — | — | Stats | HWiNFO (manual) |
+| Read temperatures and fan speeds | — | Dux CPU temperature configured, sensor check pending | Stats | HWiNFO (manual) |
 | View battery charge and recent energy use | GNOME Settings → Power | UPower (backend), Dux battery widget | System Settings → Battery, Stats | Settings → Power & battery |
 | Inspect battery capacity and health | — | — | System Information → Power, coconutBattery (optional) | — |
 | Select power mode and battery-saving behavior | GNOME Settings → Power | Power Profiles Daemon (backend) | System Settings → Battery | Settings → Power & battery |
@@ -124,7 +124,7 @@ Read from the repository on 2026-12-30: the Nix files of each system, the Homebr
 | Image editor, simple text editor | No program is declared; text opens in VS Code | Name the need first |
 | Settings windows for printers, Bluetooth, Wi-Fi, displays and accessibility | Niri has none. Use the Dux control center, `nmtui`, `bluetoothctl` and the Niri configuration. Printing is off | No need shown yet |
 | Battery warning, and a clean power-off at critical battery | Dux warnings at 20% and 10% and UPower shutdown at 6% are configured. Live confirmation remains open | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
-| Temperatures, fan speeds, battery health, live meters | No program is declared; `btop` shows processes and memory | Name the need first |
+| Temperatures, fan speeds, battery health, live meters | [Dux](../work/active/T-0032-niri-trial-session/ticket.md#dux-controls-on-december-31) shows CPU, memory and network rates in a guest. CPU temperature is configured. | Check the temperature and network rates on the laptop. Fan speeds and battery health remain open. |
 | Logs and crash history in a window | Terminal only: `journalctl`, `sys-update-log` | No need shown |
 | Disks: format, mount, encryption in a window | Terminal only: `udisksctl`, `lsblk`. External disks are not mounted by themselves | Try ejecting and mounting (T-0082, row 8) |
 | Firewall status in a window | Terminal only | No need shown |

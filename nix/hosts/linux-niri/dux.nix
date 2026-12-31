@@ -111,10 +111,32 @@ in
           # From what you rarely look at to what you look at often.
           rightWidgets = [
             "systemTray"
-            "cpuUsage"
-            "cpuTemp"
-            "memUsage"
-            "network_speed_monitor"
+            # Dux 2.2.1 leaves the old CPU, memory and network widgets blank.
+            {
+              id = "sysmon";
+              enabled = true;
+              popout = "processes";
+              metrics = [
+                {
+                  device = "cpu";
+                  vals = [
+                    "usage"
+                    "temp"
+                  ];
+                }
+                {
+                  device = "memory";
+                  vals = [ "used" ];
+                }
+                {
+                  device = "net";
+                  vals = [
+                    "down"
+                    "up"
+                  ];
+                }
+              ];
+            }
             # Without an icon of its own this button is a gear. The icon for
             # screen sharing stays on: it takes the place of the gear.
             {

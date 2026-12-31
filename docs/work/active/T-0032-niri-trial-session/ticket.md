@@ -661,6 +661,10 @@ FFmpeg decoded the finished 54.5-second H.264 recording without errors. At 26 se
 
 ## Dux controls on December 31
 
+**System monitor.** In an offline Niri guest built from `20037f78`, Dux 2.2.1 left the space between the tray and the gear empty, including after restarting `dms.service`. With the [combined widget](../../../../nix/hosts/linux-niri/dux.nix), CPU and memory percentages appeared alongside download and upload rates. They remained after restarting Dux. In a second guest, clicking the CPU reading opened the process list with CPU, memory and process IDs.
+
+The guests had no network adapter or visible temperature reading. Check real traffic and the CPU temperature on the laptop after activation. The bar’s readouts are separate from the pressure alerts in [T-0069](../T-0069-memory-pressure-monitor/ticket.md).
+
 In an offline Niri guest with Dux 2.2.1, Super+A showed quick settings. With a virtual PipeWire output, the panel followed the volume key from 40% to 45%. Volume down returned it to 40% and `wpctl` reported the virtual output muted after the mute key. Screenshots showed the volume bar and the muted icon. Escape dismissed quick settings and the Ctrl+Alt+Delete power menu.
 
 Holding L in the power menu locked the session. Both logind and Veila reported it locked. The guest password unlocked it. This covers G07 in the shell. Real speakers, microphone, brightness keys and power actions such as shutdown still need hardware checks.

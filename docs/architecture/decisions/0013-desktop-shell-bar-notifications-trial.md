@@ -30,7 +30,7 @@ Status: decided-unverified (the owner chose Dux on 2026-12-30; laptop checks are
 
 **Why:** It worked on the laptop. As a trial it had to be started by hand, so the first restart gave an empty screen.
 
-**Guest checks:** [Dux controls and restart](../../work/active/T-0032-niri-trial-session/ticket.md#dux-controls-on-december-31) covered the power menu, Veila lock, quick settings and volume feedback.
+**Guest checks:** [Dux controls and restart](../../work/active/T-0032-niri-trial-session/ticket.md#dux-controls-on-december-31) covered the power menu, Veila lock, quick settings, volume feedback and the process list.
 
 **Still open:** The [shell gates in T-0032](../../work/active/T-0032-niri-trial-session/ticket.md#shell-trial-gates-run-on-whichever-shell-is-under-trial-dux-first-noctalia-second) still need laptop verification.
 

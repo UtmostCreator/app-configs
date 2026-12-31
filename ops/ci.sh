@@ -54,10 +54,10 @@ step() { # step <name> <command...>; STARTED=<n> takes the result of `nix_step <
   else results+=("FAIL  $name (run: $*)"); fi
 }
 
-# The Nix steps run beside the tests, but never beside each other: one evaluation
-# takes up to 10 GB, and two at once froze every terminal on a 32 GB computer.
-# Their output waits in a file until it is their turn, so the order on the screen
-# stays the same and the tests still print while they run.
+# The Nix steps run after the tests and one at a time: one evaluation takes up to
+# 10 GB. Beside the tests the check used over 14 GB, too much for GitHub's 16 GB
+# computer; two at once froze every terminal on a 32 GB one.
+# They run in the background, so that stopping this script stops them too.
 logs="" nix_pid=""
 nix_steps() {
   local child=""
@@ -155,10 +155,6 @@ else
   trap 'exit 130' INT
   trap 'exit 143' TERM
   step "fetch for the tests" fetch_for_tests
-  logs="$(mktemp -d "${TMPDIR:-/tmp}/ci.XXXXXX")" || exit 1
-  nix_steps &
-  nix_pid=$!
-
   step "validate-config" bash ops/validate-config.sh
   step "lint:shell" bash ops/lint-shell.sh
   step "lint:python" ruff check --no-cache
@@ -167,6 +163,9 @@ else
   # Without the 1,000 ms limit per test: it is meant for an idle computer, and
   # GitHub's shared one is slower. `mise run test:bash` still enforces it.
   RUN_BATS_PROFILE=0 step "bats" bash ops/run-bats.sh
+  logs="$(mktemp -d "${TMPDIR:-/tmp}/ci.XXXXXX")" || exit 1
+  nix_steps &
+  nix_pid=$!
   STARTED=1 step "nix flake check" "${native[@]}"
   STARTED=2 step "nix flake check --all-systems --no-build" "${every[@]}"
   if [[ "$build" == 1 ]]; then STARTED=3 step "linux activation build" build_homes

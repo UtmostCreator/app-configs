@@ -53,17 +53,11 @@ ci_fixture() {
     git -C "$fake" init -q
 }
 
-@test "ci.sh runs the Nix steps beside the tests and prints every step in the fixed order" {
+@test "ci.sh runs the Nix steps after the tests, one at a time, and prints every step in the fixed order" {
     ci_fixture
     export MET="$BATS_TEST_TMPDIR/met"; mkdir "$MET"
-    # Each side waits for the other: one after the other would never finish well.
-    cat >"$BATS_TEST_TMPDIR/meet.sh" <<'SH'
-touch "$MET/$1"
-for _ in {1..100}; do [[ -e "$MET/$2" ]] && exit 0; sleep 0.05; done
-echo "$1 never saw $2 running"; exit 1
-SH
-    printf 'echo "ran run-bats"; bash "%s/meet.sh" bats nix\n' "$BATS_TEST_TMPDIR" >"$fake/ops/run-bats.sh"
-    printf '#!/usr/bin/env bash\necho "nix $*"\nmkdir "$MET/busy" 2>/dev/null || touch "$MET/overlap"\n[[ "$*" != "flake check"* ]] || bash "%s/meet.sh" nix bats || exit 1\nsleep 0.05; rmdir "$MET/busy"\n' "$BATS_TEST_TMPDIR" >"$STUBS/nix"
+    printf 'echo "ran run-bats"; echo tests >>"$MET/order"\n' >"$fake/ops/run-bats.sh"
+    printf '#!/usr/bin/env bash\necho "nix $*"\necho "$1" >>"$MET/order"\nmkdir "$MET/busy" 2>/dev/null || touch "$MET/overlap"\nsleep 0.05; rmdir "$MET/busy"\n' >"$STUBS/nix"
     # Only this call has an answer that ci.sh reads.
     sed -i '1a [[ "$*" != *--json* ]] || { echo "nix $*" >\&2; echo "{}"; exit 0; }' "$STUBS/nix"
     printf '#!/bin/sh\ncase "${1:-}" in -m) echo x86_64 ;; *) echo Linux ;; esac\n' >"$STUBS/uname"
@@ -82,7 +76,8 @@ SH
 == linux activation build ==
 == unchanged flake lock ==
 == summary ==" ]
-    # One evaluation needs up to 10 GB, so no two Nix steps may overlap.
+    # One evaluation needs up to 10 GB, so the tests come first and no two Nix steps overlap.
+    [ "$(sed -n '/^tests$/,$p' "$MET/order" | paste -sd' ')" = "tests flake flake build build build" ]
     [ ! -e "$MET/overlap" ]
     # The test box has no internet: the flake inputs must be there before the tests.
     [[ "$output" == *$'\n'"nix flake archive "*"ran run-bats"* ]]
@@ -128,13 +123,10 @@ SH
 @test "ci.sh stopped halfway ends the Nix step it started" {
     ci_fixture
     export PIDS="$BATS_TEST_TMPDIR/pids"
-    printf '#!/usr/bin/env bash\n[[ "$*" == "flake check"* ]] || exit 0\necho $$ >>"$PIDS"\nexec sleep 30\n' >"$STUBS/nix"
+    # The first check stops ci.sh, whose number the test step wrote down.
+    printf '#!/usr/bin/env bash\n[[ "$*" == "flake check"* ]] || exit 0\necho $$ >>"$PIDS"\nkill -TERM "$(<"$PIDS.ci")"\nexec sleep 30\n' >"$STUBS/nix"
     printf '#!/bin/sh\necho Linux\n' >"$STUBS/uname"
-    # The tests stop the check once a Nix step runs.
-    cat >"$fake/ops/run-bats.sh" <<'SH'
-for _ in {1..100}; do [[ "$(wc -l 2>/dev/null <"$PIDS")" -ge 1 ]] && break; sleep 0.05; done
-kill -TERM "$PPID"
-SH
+    printf 'echo "$PPID" >"$PIDS.ci"\n' >"$fake/ops/run-bats.sh"
     chmod +x "$STUBS"/*
     run timeout 20 env CI_BUILD_PROFILES=wsl PATH="$STUBS:$PATH" bash "$fake/ops/ci.sh"
     [ "$status" -eq 143 ]

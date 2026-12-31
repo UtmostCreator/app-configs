@@ -73,7 +73,7 @@ T2, T3, T4 and T8 need an independent review.
   - Files: `nix/flake.nix`, `nix/flake.lock`, `nix/hosts/wsl-nixos/system.nix`, `ops/ci.sh`.
   - Verify: `nix flake check ./nix` and the build of `nixosConfigurations.wsl-nixos`. `ops/ci.sh` builds it too, so that an update that breaks it is seen before it reaches WSL.
   - Review: independent.
-- [x] **T3: Make the old scripts refuse a moved system** ([phase 2](#phase-2-code)). Not fully verified until the Windows job of CI passes.
+- [x] **T3: Make the old scripts refuse a moved system** ([phase 2](#phase-2-code)). The Windows job of CI passed on 2026-12-31.
   - Depends on: T2.
   - Covers: AC5.
   - Files: `ops/system-setup.sh`, `ops/windows/bootstrap.ps1` and their tests.
@@ -324,8 +324,9 @@ Run after the trial (T5) and after each step of phase 4 (T7).
 
 ## State
 
-- 2026-12-31: T3 (`399877a2`) and T4 (`da6b36e9`) are on GitHub. The [Windows PowerShell job](https://github.com/UtmostCreator/app-configs/actions/runs/52901418755/job/163776969092) passed at `6f6af90f`. T5 and T6 still require the disposable WSL copy. T7 needs separate approval.
-
+- 2026-12-31: T3 (`399877a2`) and T4 (`da6b36e9`) are on GitHub. CI passed at `6f6af90f`, including the [Windows PowerShell job](https://github.com/UtmostCreator/app-configs/actions/runs/52901418755/job/163776969092). T5 and T6 still require the disposable WSL copy. The owner needs to choose a time for the T5 export. T7 needs separate approval.
+- 2026-12-31: the WSL computer built the system and the Home Manager profile at `d9c760d6` with the marker and no text console login. All 128 tests in `system-setup.bats` and `update-all-wsl-system.bats` passed. We raised 17 time limits. A later run flagged 11 other tests on a busy computer, so speed remains unjudged.
+  The full suite exposed a first-install test failure specific to WSL, now fixed. The Nix service kept its database open, so the test box could not see the fetched flake inputs. Rerun the 20 blocked tests in the T5 copy.
 - 2026-12-30: the WSL computer built T2 too, with the same store path as the Niri laptop. Nothing that we use disappears. The new packages would start a login on a text console, which WSL does not have, so `services.getty.enable` is off.
 - 2026-12-30: T4 is written and tested with stand-ins for Nix and `sudo`. It never ran on WSL: that is part of T5.
 - 2026-12-30: T1 is closed and T3 is written. The new test for `sys-setup` passes. The one for `bootstrap.ps1` passes in PowerShell 7 on Linux; the whole suite for Windows PowerShell 5.1 still has to run in CI.

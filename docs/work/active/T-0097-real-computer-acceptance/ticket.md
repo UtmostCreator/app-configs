@@ -173,6 +173,8 @@ After each one the test compares the active program, the managed file, the pins,
 
 Result on 2026-12-25: all scenarios passed. `system` and `system-recovery` ran on the final files. `update`, `interruption` and `recovery` ran before the last changes to `sys-setup`, which they do not use; the updater did not change after them. A power cut can hit another moment the next time, so one pass is evidence and no proof.
 
+On 2026-12-31 all ten `update` scenarios passed after the guest saved its verification records to disk before the simulated power loss. [T-0079](../T-0079-safe-rollback-generations/ticket.md#interrupted-home-manager-cleanup-on-2026-12-31) records the first failure, retained versions and successful rollback. This run did not repeat the other guest groups.
+
 ## What is not the real thing
 
 - The machine has its own small `nix/flake.nix` with a few packages. The flake check proves that the real profiles build.
@@ -190,6 +192,14 @@ Result on 2026-12-25: all scenarios passed. `system` and `system-recovery` ran o
 | Power cut in a Git commit | Git's lock files stayed. The next update switched the programs and could then not commit the pins | G3b |
 
 ## Still open
+
+Isolated tests on 2026-12-31 found three issues that affect Niri installation.
+
+- Use a version with the [project report repairs](../T-0090-sys-backup/ticket.md#git-check-rules). An older copy can report a clean project after a failed Git query.
+- Reject a [failed disk identity query](../T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31) before writing a stick.
+- Reject a [failed partition scan](../T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31) before internal installation.
+
+The [unchecked rollback files](../T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31) affect the standalone updater in `ops/update-all.sh`. [Niri rollback](../../../../nix/hosts/linux-niri/maintenance.sh) selects a boot entry for the next start and does not restore those files.
 
 The owner accepted the `sys-setup` rewrite and the protection against power cuts on 2026-12-25 as implemented and tested on this kind of computer, **not** as proven in daily use. Before anything is switched on for real:
 

@@ -41,6 +41,12 @@ The Kopia check and `install-claude` no longer take their programs from this hos
 
 Remove the temporary parts only when all three are true: the physical laptop is accepted (steps 3 to 5 below), a rollback and a rescue worked on it, and nothing in daily use calls them. The tests of rollback and recovery are never temporary while the laptop runs Niri. The pilot host belongs to [T-0029](../T-0029-nixos-system-ownership/ticket.md), which decides about it.
 
+## Failed partition scan on 2026-12-31
+
+**P0 before an internal installation.** In a disposable test of [the installer](../../../../ops/niri/install.sh), the final target guard succeeded. A failed partition query with no output reached a whole-disk erase request. A failed query with one partition reached a request for that partition. A recording stub stopped at the first request. No disk was accessed.
+
+Require a complete, successful partition query before the first write. On failure, refuse the operation with preparation still unstarted. Test empty and partial failed results alongside a successful scan. The separate guard refusal is covered by [the media tests](../../../../tests/bash/niri-media-install.bats). This is distinct from [writing the installer USB](../T-0102-usb-write-summary/ticket.md).
+
 ## Installation progress and next steps
 
 **24 November 2026 · 50% (5 of 10 evidenced delivery milestones) · high complexity.** Each row below counts once when its stated result has evidence. This measures delivery coverage. The remaining rows vary greatly in effort. The decision register has the [individual ADR scores](../../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision) and [ranked software list](../../../platforms/nixos/niri-desktop-register.md#software-installation-order). [First-boot handoff](../../../platforms/nixos/niri-first-boot-handoff.md)

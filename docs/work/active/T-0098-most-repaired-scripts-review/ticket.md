@@ -16,7 +16,7 @@ Source: local
 
 # T-0098: Do the tests of the most repaired scripts find real faults?
 
-Status: open. Fault 17 still needs the time zone check, 18 needs lock recovery without flock and 19 needs matching install previews. See the outstanding test work below.
+Status: open. [Rollback can restore a truncated file without jq](#rollback-without-jq-on-2026-12-31). Fault 17 still needs the time zone check, 18 needs lock recovery without flock and 19 needs matching install previews. See the outstanding test work below.
 
 On 2026-12-25 every test of the scripts with the most fixes was read and judged against the known ways a test goes wrong. Many were also tried: a fault was put in a copy of the script, and the test had to notice it. State: commit `e8170cd7`.
 
@@ -81,7 +81,7 @@ Ranked on 2026-12-25. The first five are repaired, and on 2026-12-30 ranks 1 and
 | Repaired | 25 | A file of yours decides who Nix trusts, though it was never meant to | No | No |
 | Repaired | 26 | The next run stops at an empty file that you never made | No | No |
 | Repaired | 16 | Two different `--profile` values: one of them is installed without a word. Another set of programs, and it can be changed back | No | No |
-| 2 | 18 | On a computer without `flock` (macOS), a lock can stay behind and the next update may refuse until a restart. Path quoting is fixed. | No | No |
+| 2 | 18 | Without `flock`, a failed restart can block the next update. Rebooting does not guarantee recovery. Path quoting is fixed. | No | No |
 | Repaired | 28 | On WSL1 with `HOST_PROFILE` set, the install starts and fails later, with a less clear message | No | No |
 | 4 | 17 | Outside the time zone Europe/London, `sys-readiness` always asks for a rebuild. The trust check now compares whole names. | No | No |
 | Fixed in source | 22 | After a stop at one moment the message lacks the next step | No | Yes, with the next update |
@@ -92,6 +92,18 @@ Ranked on 2026-12-25. The first five are repaired, and on 2026-12-30 ranks 1 and
 C37 in [T-0096](../T-0096-critical-script-faults/ticket.md) was confirmed too: `sys-install` checked for colliding packages after it had replaced the dotfiles. Repaired: it builds and checks first.
 
 "Repaired" means: a test failed on the old script for this reason and passes now. All of them use stand-ins for the real tools.
+
+### Fault 18 reproduced on 2026-12-31
+
+In the [disposable update fixture](../../../../tests/lib/update-all-fixture.bash) on Linux, force directory locking with `SYS_UPDATE_FORCE_MKDIR_LOCK=1`. Have the local upstream supply an updater that exits 42 before installing its exit trap. The update returned 42 and left `lock.d`. The next lock attempt returned 5. Moving the lock aside **in the fixture only** let the same attempt succeed.
+
+The [existing restart test](../../../../tests/bash/update-all-reexec.bats) covers host detection failure after the trap is installed. It cannot catch this earlier exit. The [lock implementation](../../../../ops/lib/state-lock.sh) checks boot IDs only on the `flock` path. Recovery must preserve a live updater's lock even if another process tries to start. macOS remains untested.
+
+### Rollback without jq on 2026-12-31
+
+**P0.** The fix for fault 3 rejects an empty copy. A nonempty truncated copy can still replace the working file. In the [rollback fixture](../../../../tests/bash/update-all-rollback.bats), complete one update, truncate the saved `flake.lock` inside the first object and make the disposable updater's `have jq` return false. Rollback installed the truncated copy, returned 0 and recorded `rolled-back`. In the [two-file recovery fixture](../../../../tests/bash/update-all-recovery.bats), the same simulation installed and committed truncated copies of both `flake.lock` and Brave's `release.json` and returned 0. With jq available rollback rejected both copies, preserved both working files and returned 1.
+
+Keep the current file whenever validation cannot run. Check both saved JSON files, report incomplete recovery and preserve the earlier generation recovery path. No live rollback ran.
 
 ## Repairs to the tests
 
@@ -122,9 +134,15 @@ Left as they are:
 - `update-all-state.bats` G-04 and `update-all-apply.bats` "counted, not dumped": the fault that gets past them does no harm.
 - `update-all-reexec.bats` "lock held across the restart" and `update-all-preflight.bats` "report mode": another test notices the same fault.
 
+## Checks confirmed on 2026-12-31
+
+The full Linux run passed the [WSL1 refusal case](../../../../tests/bash/update-all-recovery.bats) under all three profile names (`wsl`, `linux-cli` and `linux-desktop`). It checks exit 4 and the conversion command before the update begins. The kernel identifiers were simulated.
+
+[Four disposable failures while saving pins](../T-0095-test-review/ticket.md#verification-on-2026-12-31) also passed. Those checks cover the final copy and rename steps. Running out of room while staging the update is a separate case.
+
 ## Works today, but no test would notice a fault
 
-- `sys-update`: too little disk space; a needed tool or `sudo` that is missing; a failing `nix profile`, Homebrew or `mise ls`; no room for the private copy; a lock file that names the private copy; WSL1.
+- `sys-update`: too little disk space; a needed tool or `sudo` that is missing; a failing `nix profile`, Homebrew or `mise ls`; no room for the private copy; a lock file that names the private copy.
 - `sys-update` on macOS: the package list when `nix-store` is missing.
 - `sys-install`: a wrong answer at the choice of profile or group; the evaluation that fails in a real `--profile` run; the record on a Mac; `brew` that fails.
 - The test runner: starting from test N; a test that leaves a file in the repository (the box refuses that on Linux).

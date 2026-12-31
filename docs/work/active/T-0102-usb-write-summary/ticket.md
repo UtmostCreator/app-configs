@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0102
   kind: ticket
-  status: pending_review
+  status: open
   summary: "After an installer image is written to a USB stick, show what was written, to which device, its size and when"
   relations:
     related: [T-0032, T-0066, T-0101]
@@ -16,7 +16,7 @@ Source: local
 
 # T-0102: Show what was written after an installer USB is made
 
-Status: pending review. The final comparison and report passed isolated tests. The first authorised write and readback on a real USB stick remain open.
+Status: open. Resolve the failed identity check before any real write. The final comparison and report passed isolated tests.
 
 ## Problem
 
@@ -53,6 +53,12 @@ After the comparison succeeds, show:
 `ops/niri/write-usb.sh` is in this repository. It builds the image, adds the Git bundle and the revision marker, writes one USB stick after `ERASE`, compares every byte and prints the summary above. Its limits are in the header of the script. The owner asked for it in the repository on 2026-12-30.
 
 Checked: the refusals in `tests/bash/niri-write-usb.bats`, and on a Niri laptop the stick check accepted a USB stick and refused the internal SSD. **Not run:** the build inside the script, the write, the comparison and the summary. The first real write is the acceptance of this ticket.
+
+## Failed identity query on 2026-12-31
+
+**P0.** In an isolated test of [the target check](../../../../ops/niri/write-usb.sh), a simulated `lsblk` printed a plausible USB identity and exited 1. The check returned 0 and accepted the same size and serial as the successful control. The shell read the line but lost the producer's exit status. Partition, mount and holder results were synthetic. No device was opened.
+
+Require a successful identity query before accepting the line, both during selection and immediately before writing. Keep the failed query out of the candidate list and stop if a selected device cannot be verified. The real write and readback still need a separately authorised stick.
 
 ## Comparison and summary check, 2026-12-31
 

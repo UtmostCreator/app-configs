@@ -26,7 +26,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | --- | --- | --- | ---: | --- |
 | [T-0029: NixOS system ownership via nixosConfigurations (feature)](active/T-0029-nixos-system-ownership/ticket.md) | `in_progress` | architecture | 10 | WSL: the push, the trial on a copy (T5, T6), your yes for the real move (T7), then the clean-up (T8) |
 | [T-0031: Compositor-neutral window actions (refactor)](active/T-0031-compositor-neutral-window-actions/ticket.md) | `open` (was `blocked`) | niri | 6 | Press every window key on the laptop, with both keyboard layouts |
-| [T-0032: Prove the Niri installation and trial session](active/T-0032-niri-trial-session/ticket.md) | `open` (was `blocked`) | niri | 15 | Laptop checks: restore, rollback, rescue USB, Dux after a restart, screen sharing, sound |
+| [T-0032: Prove the Niri installation and trial session](active/T-0032-niri-trial-session/ticket.md) | `open` (was `blocked`) | niri | 15 | Reject failed partition scans before erasing. Laptop checks remain open. |
 | [T-0036: WSL open/BROWSER in zsh and the bash fallback (bug)](active/T-0036-wsl-open-zsh-bash/ticket.md) | `pending_review` | wsl | 2 | See `open` and `BROWSER` work once on the WSL computer |
 | [T-0040: Real WSL2 host acceptance pass (human verification)](active/T-0040-wsl-real-host-pass/ticket.md) | `blocked` | wsl | 7 | Needs a person at the Windows computer, after the WSL trial |
 | [T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)](active/T-0046-macos-first-run-readiness/ticket.md) | `blocked` | macos | 10 | Needs a real Mac: first run, permissions and rollback |
@@ -51,17 +51,17 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0087: Fix the Git pull setting and the failing prompt test](active/T-0087-small-git-and-prompt-defects/ticket.md) | `pending_review` | tools | 2 | Run `git up` once on the laptop with the new setting |
 | [T-0088: Bring every command output to one format](active/T-0088-output-standard/ticket.md) | `blocked` | tools | 14 | Your yes to five remaining texts |
 | [T-0089: Drop what is not used](active/T-0089-discard-review/ticket.md) | `blocked` | tools | 9 | The clean-up on the main Linux PC, which can go together with GNOME |
-| [T-0090: Build `sys-backup`](active/T-0090-sys-backup/ticket.md) | `open` (was `in_progress`) | backup | 11 | Your choice: keep the interim backup script or build it into `sys-backup` |
+| [T-0090: Build `sys-backup`](active/T-0090-sys-backup/ticket.md) | `open` (was `in_progress`) | backup | 11 | Filter and worktree query failures now stop the project check in source. The choice of backup command remains open. |
 | [T-0093: Small follow-ups after the NixOS-WSL setup](active/T-0093-wsl-follow-ups/ticket.md) | `open` | wsl | 7 | Two small choices, and a look at the WSL computer |
 | [T-0094: Messages that are still wrong or incomplete](active/T-0094-output-findings/ticket.md) | `open` | tools | 19 | Your choice of the rows to repair |
-| [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | `open` | tests | 6 | Three small choices, and tests of the disk scripts |
+| [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | `open` | tests | 6 | Decide R11, R14 and R15. Disposable disk checks passed. Persistent coverage remains open. |
 | [T-0096: Choices left over from the fault search](active/T-0096-critical-script-faults/ticket.md) | `open` | backup | 14 | Your yes to the rest of the table, first the shared lock for install and update |
 | [T-0097: Does it safely set up, update and repair a real computer?](active/T-0097-real-computer-acceptance/ticket.md) | `in_progress` (was `open`) | niri | 11 | Update, restart, rollback, restore and 14 days of normal use on the laptop |
-| [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | `open` | tests | 5 | A lock that can stay behind on a Mac, and the time zone text |
+| [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | `open` | tests | 5 | Rollback without jq can replace a valid file with a truncated copy. |
 | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | `blocked` (was `open`) | architecture | 10 | Waits until the finish line in T-0097 is reached |
-| [T-0100: Which tests are useless, and which can the code make unnecessary?](active/T-0100-test-necessity-review/ticket.md) | `open` | tests | 5 | 133 test files without two reviews; most should wait for the large removals |
+| [T-0100: Which tests are useless, and which can the code make unnecessary?](active/T-0100-test-necessity-review/ticket.md) | `open` | tests | 5 | All 144 suites reviewed twice. Two suites await the private setup repair. |
 | [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | `in_progress` (was `open`) | niri | 8 | Backup proof, a real upgrade and rollback, 14 days; then your yes to remove GNOME |
-| [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | `pending_review` (was `open`) | niri | 3 | The first real write of a USB stick |
+| [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | `open` | niri | 3 | Reject failed disk identification before writing. |
 | [T-0103: Recover the Niri laptop from a system that does not start](active/T-0103-niri-boot-recovery/ticket.md) | `open` | niri | 6 | See the fallback on the laptop, and test the rescue USB |
 | [T-0104: Which large parts can go, and how do we avoid regressions?](active/T-0104-smaller-repository/ticket.md) | `open` | architecture | 8 | The approved removals. You put them last in the order |
 | [T-0105: Questions for the owner](archive/2026/T-0105-owner-questions/ticket.md) | `closed` (2026-12-31) | niri | 14 | All 33 questions answered. T-0082 tracks checks and T-0078 tracks decisions. |
@@ -168,6 +168,14 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | T-0107 | Do you agree with tables 3, 4 and 5 (the tools already in use, what is not installed until needed, and macOS and Windows)? | Yes. Most rows describe what is installed, and table 4 installs nothing. |
 | T-0107 | Three trials run now, the rule says two. Allow it once, or keep mpv without a trial? | Keep mpv without a trial, because there is no other video player here. Then only yazi and imv are trials. |
 | T-0107 | macOS: does Sequel Ace go when Beekeeper Studio is there? | Yes, but only after Beekeeper did the real work once on the Mac. |
+
+## Safety findings on 2026-12-31
+
+These three P0 findings came from disposable tests after the December 30 count. No physical disk was changed.
+
+- [T-0102](active/T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31). A failed disk identity query can still return a plausible USB target. Resolve this before writing an installer.
+- [T-0032](active/T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31). The installer can begin erasing after a failed partition scan. Require a successful scan before the first write.
+- [T-0098](active/T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31). Without `jq`, standalone rollback can install truncated JSON over working files. Keep the active files if validation cannot run.
 
 ## Open issues of each ticket
 
@@ -296,7 +304,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0078 | P3 | Leftovers from closed tickets have no other home: mise comfort, the never-started release workflow, small rollback notes, desktop search and GNOME parts. | Later |
 | T-0079 | P1 | The system timer on the GNOME computer (linux-desktop) still holds the old 14-day limit and is only masked. | Another computer |
 | T-0079 | P2 | The owner has not confirmed the record file keep-generations and its format, and no version is recorded on this laptop. | You decide |
-| T-0079 | P2 | Nothing on the Niri laptop removes old boot files, so /boot will fill slowly (G44). An update stops when less than 200 MB is free. | Later |
+| T-0079 | P2 | G44 recovery passed with at most 16 MiB free in a VM. System cleanup that follows the retention rule is still missing. | Later |
 | T-0080 | P0 | No restore was done from separate storage with the original disk disconnected, and contents, permissions and programs were not compared (S02). | You, at the laptop |
 | T-0080 | P0 | The lasting backup on the chosen Kingston SSD does not exist yet, and the second disk has no name. | You, at the laptop |
 | T-0080 | P0 | Nobody opened the backup on another computer with only the paper password (S09). | Another computer |
@@ -386,7 +394,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0090 | P1 | Nobody rebuilt a computer from saved files only, without GitHub and without a binary cache (S12). | Later |
 | T-0090 | P1 | No backup runs by itself, and none may until a restore is proven and the owner says yes. | Later |
 | T-0090 | P2 | S10 is built and its tests pass on Linux, but tags that exist only locally are not found without the remote check. | You decide |
-| T-0090 | P2 | Nothing reads the saved Kopia cache settings back, although rule K1 asks for it. | Agent |
+| T-0090 | P2 | The integration test checks the saved Kopia settings. K1 still requires each real run to confirm read-only access and disabled caches. | Agent |
 | T-0090 | P3 | There is no list of programs whose data an older version cannot read after a rollback (S13). | Later |
 | T-0090 | P3 | Restore progress prints lines that run together and hide the current source. | Later |
 | T-0093 | P1 | U06, U07 and B2 were not seen on WSL: the Git editor, Claude and Codex from Nix, and SSH through Windows. | Another computer |
@@ -415,7 +423,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0094 | P3 | N6 and N23: the `ws-verify` messages belong to the repository multi-repo-setup now. | Nobody |
 | T-0094 | P3 | N12: `sys-readiness` and `sys-setup` may disagree about whether something is left to do. | Agent |
 | T-0094 | P3 | N27: one Starship test failed once and passed five times; the cause is not known. | Later |
-| T-0095 | P2 | No Bats test names scan-kingston.sh, check-filesystem-write.sh, acceptance.sh or disk_idle, which decides whether a disk may be erased. | Agent |
+| T-0095 | P2 | 17 disposable checks passed for scan-kingston.sh, check-filesystem-write.sh, acceptance.sh and disk_idle. Dedicated Bats coverage remains open. | Agent |
 | T-0095 | P2 | Tests on a real Mac, a real WSL2 and with Bash 3.2 were never run. | Another computer |
 | T-0095 | P3 | R11: the commit hook refuses the usual mark for a breaking change, such as 'feat!:' or 'feat(x)!:'. | You decide |
 | T-0095 | P3 | R14: 38 tests guard the agent rows script, whose header says Claude Code removed its setting. It is unknown whether the installed version shows the rows again. | You, at the laptop |
@@ -461,11 +469,11 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0099 | P3 | Declaration checks in three Bats files could move to Nix checks: terminal-memory-limits, memory-pressure-monitor and selection. | Later |
 | T-0099 | P3 | The rule about .prettierignore protects no file in Git, so the file can probably go. | Agent |
 | T-0099 | P3 | The two pages in repo-docs could move to docs/reference with their links and the check in doctor.sh. | Later |
-| T-0100 | P2 | 133 of 144 listed Bats files have not had their two separate reviews. | Later |
-| T-0100 | P2 | Many files will leave with a removal the owner already approved, so reviewing them first is wasted work. | Agent |
+| T-0100 | P2 | All 144 current Bats files have two reviews. | Done |
+| T-0100 | P2 | No tests removed. Require equivalent coverage before any retirement. | Done |
 | T-0100 | P2 | Writing repeated tests as tables is approved and only done for detect-host.bats. | Agent |
-| T-0100 | P3 | Resolved 2026-12-31. Added all five missing files to T-0100. Reviews remain open. | Agent |
-| T-0100 | P3 | repo-audit-timer.bats is only partly finished: two checks moved to Nix, but the other cases have no reviews. | Later |
+| T-0100 | P3 | Resolved 2026-12-31. Added and reviewed all five missing files. | Done |
+| T-0100 | P3 | Both reviewers retained the 12 runtime cases in `repo-audit-timer.bats` after two checks moved to Nix. | Done |
 | T-0101 | P0 | Niri was installed before the backup was proven. Every needed folder still needs two independent copies, each restored. | You, at the laptop |
 | T-0101 | P0 | The disk encryption header of the laptop and the `/etc/nixos` files of the GNOME computer have no recorded backup. | Another computer |
 | T-0101 | P0 | Update, restart, rollback and repair from the USB stick are not proven on the laptop (step 5). | You, at the laptop |

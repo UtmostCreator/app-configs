@@ -16,9 +16,9 @@ Source: local
 
 # T-0095: Left over from the test review
 
-Status: open. R1–R4 and R6–R10 plus R12 are implemented. Review R5, R11 and R14–R16 here. R13 moved with the workspace commands.
+Status: open. R1–R4 and R6–R10 plus R12 are implemented. Track R5 with T-0096 C10. R11, R14 and R15 need choices here. R13 and R16 moved with the workspace commands.
 
-On 2026-12-24 all 2,746 Bats tests were read. 2,625 are left. The commits name each removed test and the test that still finds its fault. Merged tests are only counted, not listed: 132 went into another test, with their checks kept. "Run" means that the fault was reproduced; "Code" means that it was only read.
+On 2026-12-24 all 2,746 Bats tests were read. That review left 2,625. The [latest review](../T-0100-test-necessity-review/ticket.md) counted 2,600 on 2026-12-31. The commits name each removed test and the test that still finds its fault. Merged tests are only counted, not listed: 132 went into another test, with their checks kept. "Run" means that the fault was reproduced; "Code" means that it was only read.
 
 ## Done on the owner's choice, 2026-12-24
 
@@ -40,28 +40,36 @@ On 2026-12-24 all 2,746 Bats tests were read. 2,625 are left. The commits name e
 | R13 | `ws-start-frontend`, `ws-restart-frontend` | The server of another project can count as "already running" | Use the check that `ws-stop-frontend` has now | Moved to [multi-repo-setup](../../../shared/overview/project-interaction.md). |
 | R14 | Agent rows script | Its header says that Claude Code removed the setting that shows it. 38 tests guard it | Keep both, or remove both | Code |
 | R15 | `sys-update --allow-dirty` | With own edits in `flake.lock`, a stop right after the new file is written leaves the new file in place. The message names the copy with the edits | Leave it, or put the edits back | Run |
-| R16 | Project health check, HTTP | The printed fix command does not work for a project id with a space | Quote the id | Code |
+| R16 | Project health check, HTTP | The printed fix command does not work for a project id with a space | Check quoting in multi-repo-setup | Moved in `5d1123c1`. The earlier change in `2a887b08` preserved spaces when reading IDs. It did not verify the suggested command. |
 
 ## Weak spots in the tests
 
 Where such tests came from: [what the commit history says](../../../research/commit-history-review-2026-12-25.md).
 
-- `tests/lib/update-all-fixture.bash`: several stubs answer `exit 0` to a call that they do not know. They should fail and name it.
+- `tests/lib/update-all-fixture.bash`: the shared dispatcher now names unknown calls and exits 97. Separate stubs such as `systemctl` and `nix-store` can still accept unknown calls.
 - Most rows in `tests/bash-timing-exceptions.tsv` have no limit, so those tests can get slower unnoticed.
 - A few tests still read the source of a script instead of running it, because no better check was found.
 
-## Still without a test
+## Verification on 2026-12-31
 
-- `ops/tailscale-setup.sh --apply` changes `/etc/nixos`. `sys-setup` also sets up Tailscale, so the script may be able to go.
-- `ops/niri/scan-kingston.sh`, `acceptance.sh` and `check-filesystem-write.sh`.
-- The installer's `disk_idle`, and a failing `nix build` during a Niri update.
-- `sys-update` when it cannot write the new pins.
-- `tests/opencode/otel-tracing.test.js` exists, but nothing runs it.
+Commit `c5f635d0` removed the separate Tailscale setup script and connected the OpenCode tracing tests to `unit-suites.bats`. The full Linux run passed that case and the Niri build failure case.
+
+Seventeen disposable checks passed. These were one-off checks. The four subjects still lack dedicated Bats coverage.
+
+| Subject | What passed |
+| --- | --- |
+| Installer `disk_idle` and `scan-kingston.sh` | Both accepted an idle synthetic disk and refused a mounted partition, an unreadable mount query and an active holder. The scanner stopped when the disk sequence changed after authentication and returned the simulated sector scan failure. All device, privilege and scan commands were simulated. |
+| `check-filesystem-write.sh` | A temporary directory passed a real 16 MiB write, flush and direct readback. Simulated read-only, emergency read-only and unknown mount options were refused. No probe file remained. |
+| `acceptance.sh` | With a synthetic boot revision and no graphical session, a successful first boot check reported skipped graphical probes. A failed check returned 1 and an unavailable revision returned 2. |
+
+The [later partition scan](../T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31) still needs repair. The idle check alone cannot protect against that failure.
+
+Four more disposable cases used the isolated Bats recovery fixture. Failing either the copy or rename for `nix/flake.lock` or the Brave release file stopped the update with exit 1 before activation. Both pins matched the starting commit, no temporary file remained and no commit was added. This includes failure on the second pin after the first changed.
 
 ## Not verified
 
 - macOS and WSL2: only with stubs. Bash 3.2 is never run.
-- The Niri virtual machine tests and the Windows PowerShell tests.
+- The full Niri virtual machine suite and Windows PowerShell tests. The [boot fallback guest](../T-0079-safe-rollback-generations/ticket.md) passed separately.
 - Tests that need zsh, Ghostty or user namespaces are skipped where those are missing. Whether they run on GitHub was not checked.
 
 ## Built on 2026-12-30

@@ -16,9 +16,7 @@ Source: local
 
 # T-0106: Which user setup steps on Niri to automate, and which to leave
 
-Status: open, proposed. The owner asked on 2026-12-30 for a plan that compares our setup with the 53 public ones, adds nothing we do not need, and writes down when a deferred idea becomes useful. Built on 2026-12-30: step 2 (hooks before QMD, no `mise install`) and steps 4a and 4b. Nothing was run on the laptop yet. Step 1 was approved that day and is not built. The rest is proposed.
-
-This is a ticket and not a decision record: no single choice here is costly to undo, and each topic already has a record that owns it.
+Status: open. Generation 6 includes setup checks and the three system tools. Verify the complete login and setup on the laptop. The owner has approved the checks. Approval of the exact wording is still open.
 
 ## Problem
 
@@ -39,53 +37,21 @@ No fault, lost file or failed setup stands behind any row. On this laptop every 
 - [x] The handoff page says what `sys-readiness` really checks on Niri.
 - [x] The owner answered the two questions below on 2026-12-30: [28 and 29](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30).
 - [ ] An incomplete user setup shows in `sys-readiness`, seen on the laptop with one step undone.
-- [ ] Each deferred row below still names its moment, or is deleted.
+- [x] Each of the eight deferred ideas below names the condition for reconsidering it.
 
 ## Plan
 
-### 1. Readiness also checks the user setup (approved on 2026-12-30, not built)
+### 1. User setup checks in generation 6
 
-- **Need:** the command reported success on a real laptop without looking at the user setup, and the documentation promised that it would. No setup has been missed because of it yet.
-- **Existing tools:** every check exists and changes nothing: `chezmoi verify`, `bash ops/install-git-hooks.sh --check`, `bash ops/install-qmd.sh --check`, `bash ops/vscode-extensions.sh --dry-run`, `gh auth status`. `ops/readiness.sh` already runs the first two on the other systems.
-- **Replaces:** nothing. It adds one group of about five lines to the Niri output.
+[Readiness](../../../../nix/hosts/linux-niri/maintenance.sh) checks dotfiles, Git hooks, QMD, VS Code extensions and GitHub login on each run. It groups completed steps, required and optional work, and checks with no result. A system failure still determines the exit status. Outside Niri it says the desktop was not checked.
 
-Smallest version: after the system checks, print one line per step and one closing line that names `niri-setup` when a step is open. The checks ask the computer each time; no marker file records an earlier run. A missing step is a `WARN`, and a failed system check still fails the command. [caillou][c1] computes its report on every run, but always exits with success; do not copy that part.
+**December 31.** Commit `6c019934` added these checks. The installed script body matches the repository at `9e41bb82`. In a disposable home without network access, its `user_setup` function reported the missing Git hooks, then recognised them after installation. Moving one hook aside brought the warning back. Restoring it reproduced the original passing report.
 
-Reuse the single probes, not the whole of `ops/readiness.sh`: that report expects a standalone `home-manager` command, which Niri does not have. A step that could not be checked says so. Today `ops/vscode-extensions.sh` exits with success when it finds no `code` command.
+The warning was `WARN  User setup, required and still open: Git hooks. Run: niri-setup`. This exercised the installed function and the [real hook installer](../../../../ops/install-git-hooks.sh). The laptop checkout, hooks and user settings stayed untouched. The full command still needs a check during normal setup with a step pending. The [maintenance tests](../../../../tests/bash/niri-maintenance.bats) also cover optional and unavailable steps.
 
-The same holds for the desktop. Outside a Niri session the verifier prints `SKIP  Niri output query requires the graphical session` and still ends `RESULT  Required checks passed` (`verify-first-boot.sh:523`). The closing line should then say that the desktop was not checked. A terminal login on purpose is not a fault, so it stays a note and not a failure.
+### 2. Git hooks before QMD
 
-Cost: the Niri maintenance script is marked for test and removal in [T-0032](../T-0032-niri-trial-session/ticket.md), so the lines may have to move with it.
-
-**Draft of the output, waiting for the owner's yes** (the [output rules](../../../../.claude/rules/output.md) ask for it before the text of a command changes). It comes after the system checks, only in `sys-readiness`; the verifier and the first-login report stay as they are.
-
-One step open:
-
-```text
-RESULT  Required checks passed
-WARN  User setup: QMD, Git hooks still open. Run: niri-setup
-```
-
-Nothing open:
-
-```text
-RESULT  Required checks passed
-PASS  User setup complete
-```
-
-A step that could not be checked, and a run outside the desktop:
-
-```text
-RESULT  Required checks passed
-UNKNOWN  User setup: VS Code extensions not checked
-INFO  The desktop was not checked: run sys-readiness inside Niri
-```
-
-The exit status stays that of the system checks.
-
-### 2. Git hooks before QMD in `niri-setup` (the owner said yes on 2026-12-30; changed, not run on a laptop)
-
-`ops/niri/setup.sh` installs QMD from the network before the Git hooks, and a failed QMD step stops the run. Without network the hooks, which hold the commit and push checks, are then missing. Swap the two steps: the hooks need no network. Read in the script; no such failure has happened.
+[The setup command](../../../../ops/niri/setup.sh) installs and verifies Git hooks before starting QMD. A network failure during the QMD step now leaves the hooks in place. Check the order on the laptop during setup.
 
 ### 3. One Ghostty file (checked on 2026-12-30; nothing to change now)
 
@@ -93,12 +59,9 @@ Seen on the Niri laptop with Ghostty 1.4.0: `ghostty +show-config` shows the set
 
 Its manual names only `config.ghostty`. **When a Ghostty update stops reading `config`**, the terminal starts with default settings: then rename the chezmoi target to `config.ghostty`. Not before, because the rename leaves the old file behind on every computer.
 
-### Questions for the owner
+### Owner decisions
 
-| # | Question | Recommended | Why |
-| --- | --- | --- | --- |
-| 1 | Build step 1 now, during the freeze? | After the 14 days of [T-0097](../T-0097-real-computer-acceptance/ticket.md#finish-line), or at once if a setup step is really missed | The corrected page no longer promises the check, and no harm happened |
-| 2 | Keep the two-step start: installation, then `niri-setup`? | Yes | See the first row of "Not now" |
+[Answers 28 and 29](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30) approved the readiness check and kept installation and `niri-setup` as separate steps.
 
 ### 4. One rehearsal for the first login (the owner said yes on 2026-12-30; built, and the guest test passes)
 
@@ -111,7 +74,7 @@ The profile for the three tools, the repeated first-login run and the seeder all
 | A checkout that goes missing later is restored from the offline bundle | Recovery stays available after the report is done |
 | The desktop was not checked | That test logs in on a text console, so its result must say so. The graphical login is proved in `nix/tests/niri-session.nix` |
 
-On the laptop, after the update: check with `type -a` that the three names come from the generation. The old profile is first on `PATH` and hides them until its three entries are removed by hand.
+On December 31 the agent shell resolved all three tools to `/run/current-system/sw/bin`. The user profile still contained separate copies of the same versions. Check `type -a chezmoi mise lefthook` in the normal desktop terminal before [step B](../../archive/2026/T-0105-owner-questions/ticket.md#to-do-at-the-laptop). No package was removed.
 
 **Limits of the first-login run**, written before the change:
 
@@ -126,7 +89,7 @@ On the laptop, after the update: check with `type -a` that the three names come 
 
 | Step | State on 2026-12-30 |
 | --- | --- |
-| a. The three tools come from the generation; first login only reports them | Built. They are system packages of `linux-niri` (the validator keeps them out of `home.packages`); `tests/bash/niri-first-login.bats` passes, with a test that a missing tool is reported and `nix` is not called. Passed in the guest. Laptop: not run |
+| a. The three tools come from the generation; first login only reports them | Built. They are system packages of `linux-niri` (the validator keeps them out of `home.packages`); `tests/bash/niri-first-login.bats` passes, with a test that a missing tool is reported and `nix` is not called. Passed in the guest. All three executables are in `/run/current-system/sw/bin` on generation 6 |
 | b. The report is written once | Built. `tests/bash/niri-first-login.bats` passes, 14 of 14: no second report, a missing checkout restored, a failed report written again. Passed in the guest. Laptop: not run |
 | c. The seeder goes, if a login works without it | Not built |
 
@@ -144,7 +107,7 @@ The ext4 guest installed onto a blank virtual disk, booted through UEFI and LUKS
 
 ## How quick is a setup, compared with the others
 
-Read on 2026-12-30 in 16 of the 53 setups ([counts and ideas](../../../research/ideas-from-public-configs.md#first-installation-2026-12-30)). None of them installs without network; ours does. Nine have a second manual stage, as we have with `niri-setup`. Two compute a list of what is left by hand; we have none, and that is plan step 1.
+Read on 2026-12-30 in 16 of the 53 setups ([counts and ideas](../../../research/ideas-from-public-configs.md#first-installation-2026-12-30)). None of them installs without network; ours does. Nine have a second manual stage, as we have with `niri-setup`. Two list unfinished manual steps. Step 1 now does this on Niri.
 
 What makes our setup quicker, in the order of gain for effort:
 
@@ -153,22 +116,22 @@ What makes our setup quicker, in the order of gain for effort:
 3. No failed unit without network (repaired on 2026-12-30, T-0082): the offline start is about one minute shorter in the guest.
 4. Later, with its moment named below: settings present at the first login.
 
-## What could be removed
+## Removal candidates reviewed on December 30
 
 A second review, supplied by the owner on 2026-12-30, looked for parts that do one job twice. Each row was checked in the code. Removal follows [T-0104](../T-0104-smaller-repository/ticket.md#how-to-remove-without-a-regression); nothing is removed here.
 
 | Part | Seen | Smallest step | Prove first |
 | --- | --- | --- | --- |
 | The first-login seeder | 104 lines, two test files and a temporary Git repository, to place `.bashrc` and two SSH loader files. The Niri system already declares the SSH agent | Ask first whether a login works with no seeded file. If it does, delete the seeder and put nothing in its place | A first login without network, and an update on a home that has the files, in the existing guest test |
-| The profile for `chezmoi`, `mise` and `lefthook` | First login adds the three to a Nix profile of the user (`nix --offline profile add`). On the Niri laptop they exist only there. The Niri update command does not update that profile, and a rollback does not cover it | Declare the three as system packages of `linux-niri` and delete the profile step from first login. The system then holds them, without network, on every login | On an installed laptop the old profile comes first on `PATH` and hides the new copies until the owner removes the three by hand. Check that the offline first login still finds all three |
+| User profile tools | First login used to install three tools outside the system generation | Step 4a moved them to the system | Check which copy wins in the desktop terminal before removing duplicates |
 | `mise install` in `niri-setup` | A required step that installed nothing: `mise.toml` and the user's mise settings name no tool, and `mise ls --current` is empty on the laptop | **Removed on 2026-12-30** after the owner's yes. `mise trust` and mise itself stay | Not run on a laptop yet: a setup run still ends `Done` |
-| The first-login run on every login | The timer starts 30 seconds after each start of the user session, with no mark that it is done. Each run checks the installation again and writes a new report; this laptop holds four | After readiness shows the current state (step 1), run it once. Keep restoring a missing checkout from the offline bundle, and the record of the installation | A login after a lost checkout still restores it |
+| Repeated first-login reports | The old timer wrote a new report on every login | Step 4b reuses the passing report | Confirm a missing checkout still comes back from the offline bundle |
 | The list of home folders | Written three times: the installer, `home.nix` and the first-boot verifier | Let Nix hand the one list to both scripts | The installer still creates the folders before Home Manager runs |
 | The VS Code extension list | 58 extensions for every system, Remote-WSL among them on Linux | Delete what one real project does not use, before any thought of pinning | The owner names the extensions in use |
 
 ## Already owned elsewhere
 
-Nothing new is opened for these.
+These topics stay with their existing owners.
 
 | Topic | Owner |
 | --- | --- |
@@ -209,20 +172,13 @@ A third review, supplied by the owner on 2026-12-30, also named the program menu
 
 ## Where and next step
 
-The Niri laptop (`linux-niri`). File ownership follows [tool ownership](../../../architecture/tool-ownership.md). The agent acts first: step 1. It tells required, optional and unfinished steps apart, as the owner asked, and the owner sees the output text before it is built.
+The Niri laptop (`linux-niri`). File ownership follows [tool ownership](../../../architecture/tool-ownership.md). At the next setup, compare `sys-readiness` before and after `niri-setup`. A missing required step should move to the completed group once fixed.
 
 ## Not included
 
 macOS, WSL and Windows. Files under `/etc`. Any new package. Moving files from chezmoi to Home Manager.
 
-[c1]: https://github.com/caillou/dotfiles/blob/HEAD/.chezmoiscripts/run_after_90-report.sh.tmpl
 [r1]: https://github.com/raexera/yuki/blob/HEAD/home/raexera/config/xdg.nix
 [k1]: https://github.com/khaneliman/khanelinix/blob/main/modules/home/programs/terminal/emulators/ghostty/default.nix
 [k2]: https://github.com/khaneliman/khanelinix/blob/main/modules/home/services/syncthing/default.nix
 [w1]: https://github.com/wimpysworld/nix-config/blob/HEAD/nixos/_mixins/desktop/apps/browsers/default.nix
-
-## Built on 2026-12-30
-
-Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
-
-- Step 1: sys-readiness also reports the user setup, with done, required and open, optional and open, and not checked kept apart.

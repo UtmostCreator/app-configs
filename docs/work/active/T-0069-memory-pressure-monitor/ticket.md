@@ -80,7 +80,24 @@ On another guest boot, count five running Niri scopes independently. Run discove
 | 96 | 2 of 5 | 0.248 ms | 0.348 ms |
 | 384 | 5 of 5 | 0.816 ms | 1.014 ms |
 
-The extra 0.647 ms compares discovery medians only. The wider scan was experimental. Full poll cost, notifications and coverage on a busy laptop remain open. Repeat the service check after a fix and verify the launched scope appears in the baseline.
+The extra 0.647 ms compares discovery medians only. The wider scan was experimental.
+
+### Whole service comparison
+
+In another offline guest, stop the timer and launch five long sleeps through Niri. Read the five scope paths independently from their process cgroups. Use the same user service and wrapper with separate state directories and the working tree’s `niri-spawn-*.scope` pattern. Change only the directory scan limit in a temporary copy. The 48-group ceiling stays in force.
+
+Run in the order 48, 384, 384, 48 six times, with two seconds between starts. Discard the first block as warm-up. Systemd reported ten successful timed runs for each limit. The same five processes survived all runs.
+
+| Entries | Scopes seen each time | Total groups | Median wall time (range) | Median CPU time | Median peak cgroup memory |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 48 | 1 of 5 | 13 | 345.7 ms (336.4–371.7) | 174.1 ms | 12.54 MiB |
+| 384 | 5 of 5 | 18 | 348.0 ms (340.5–373.9) | 177.2 ms | 12.61 MiB |
+
+Use the difference between `ExecMainExitTimestampMonotonic` and `ExecMainStartTimestampMonotonic`, plus `CPUUsageNSec` and `MemoryPeak`. The wall-time ranges overlap. This short run does not measure consecutive one-minute pressure samples or guarantee coverage on a busy laptop.
+
+**Missed warning.** On a fresh boot, pick a scope missing from the 48-entry sample and present in the wider sample. Set only that guest scope’s runtime `MemoryHigh` to its current use (1,183,744 bytes). The 48-entry run still omitted it and emitted no alert for it. At 384 entries the evidence recorded delivery and Dux showed the warning for that scope. The warning run took 514.4 ms. All five processes survived. The test measured one alert, so it cannot establish typical notification cost.
+
+**Proposed limit.** On a separate boot, start `app-heavy.slice` too. Pool 128 entries per distinct user scan root. This found all five Niri scopes against two with 48 entries. Only the pooled run showed the selected scope’s warning in Dux. It took 552.3 ms with the warning. Niri, Dux and swayidle stayed active, and the guest timer restarted. The experiment changed no laptop settings. The owner decision and busy-laptop check remain open.
 
 ## Open sampler gaps (2026-12-22)
 

@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0107
   kind: ticket
-  status: proposed
+  status: open
   summary: "One sheet for the owner: the selected tool for each desktop job, whether it is needed, and what is still unproven"
   relations:
     related: [T-0032, T-0080, T-0082, T-0085, T-0097, T-0105]

@@ -66,7 +66,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0104: Which large parts can go, and how do we avoid regressions?](active/T-0104-smaller-repository/ticket.md) | `open` | architecture | 8 | The approved removals. You put them last in the order |
 | [T-0105: Questions for the owner](archive/2026/T-0105-owner-questions/ticket.md) | `closed` (2026-12-31) | niri | 14 | All 33 questions answered. T-0082 tracks checks and T-0078 tracks decisions. |
 | [T-0106: Which user setup steps on Niri to automate, and which to leave](active/T-0106-niri-user-setup-automation/ticket.md) | `open` | niri | 8 | See the first login on the laptop; shorten the VS Code list |
-| T-0107: Choose one tool for each desktop job (not in Git yet) | `open` (its own file still says `proposed`) | tools | 8 | Install and try the chosen apps; your yes to tables 3 to 5 |
+| [T-0107: Choose one tool for each desktop job](active/T-0107-choose-one-tool-per-job/ticket.md) | `open` | tools | 8 | Install and try the chosen apps; your yes to tables 3 to 5 |
 
 ## Questions for you
 

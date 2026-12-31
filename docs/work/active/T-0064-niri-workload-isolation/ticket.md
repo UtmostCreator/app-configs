@@ -14,7 +14,7 @@ Source: local
 
 # T-0064: Protect the integrated Niri session from runaway developer workloads
 
-Status: open (checked on 2026-12-30, was blocked). Left first: Find what filled the terminal tab that was stopped on 2026-12-30; a sustained work session. Earlier note: waiting. P1 session checks need the recovered laptop and an owner decision on VS Code. The P2 pressure test is conditional.
+Status: open. A Ghostty tab with 144 processes stopped under memory pressure on 2026-12-30. Identify the workload before changing limits. The cause of the growth is unknown. The laptop session and the VS Code limit decision remain open.
 
 Five of seven criteria passed in evaluation and a disposable guest. AC3 still needs Claude or Codex task descendants and a manually opened VS Code terminal. AC6 needs the laptop session. No physical activation was performed.
 

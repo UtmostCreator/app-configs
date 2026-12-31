@@ -30,7 +30,7 @@ Status: partly-decided (GNOME decided for the existing system (stay for now); a 
 
 **Why:** The owner wants Niri without carrying GNOME as a spare. A separate install on its own disk leaves the working GNOME PC untouched.
 
-**Still open:** Laptop acceptance: the repeated monitor reconnect and longer use (the owner confirmed lock, suspend and unlock on wake with and without the Dell on 2026-12-30, [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen)), the day on which GNOME is deleted (the owner plans it after Niri, 2026-12-29), and Hyprland, which is deferred.
+**Still open:** Laptop acceptance requires repeated monitor reconnects while locked and [14 days of normal use](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line) starting only when setup is complete (the owner confirmed lock, suspend and unlock on wake with and without the Dell on 2026-12-30, [T-0032](../../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen)). The GNOME removal date remains open. Hyprland is deferred.
 
 **Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 

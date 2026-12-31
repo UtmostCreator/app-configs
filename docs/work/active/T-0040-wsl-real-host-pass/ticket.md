@@ -22,9 +22,7 @@ Order: last. Recommended implementation order for the WSL2 work: T-0035, T-0038,
 Re-verified 2026-11-15 against main ed39171: this ticket's findings were re-checked and none of the WSL2 tickets has been executed. Claims changed: the checklist is replaced by the ordered test list. User decisions unchanged: Wave 1 = T-0034..T-0038; Windows-side provisioning stays manual; T-0041 is docs-only.
 
 ## Summary
-First real activation of the `wsl` profile, bracketed by a backup and
-before/after snapshots, with every result recorded. Failures become new tickets;
-they are not fixed here.
+The owner accepted one NixOS-WSL installation on 2026-12-24. The [live record](../../archive/2026/T-0047-nixos-wsl/evidence/live-acceptance-2026-12-24.md) confirms an export, prior restore, activation, restart, healthy units, Windows interop and Git access at `df66cec1`. It predates the shell and AI package changes. Retain that evidence separately from the remaining Windows checks and the trial on a copy.
 
 ## Owned files (write boundary)
 - docs/platforms/wsl/test-pass.md (adds the "Acceptance checklist" section)
@@ -33,6 +31,9 @@ they are not fixed here.
   tracked file, the user approves the edit)
 
 ## Ordered checklist (mark only what ran; attach evidence)
+
+For an existing NixOS-WSL installation, follow the [copy-first migration plan](../T-0029-nixos-system-ownership/wsl-plan.md). Do not run step 1 alongside an existing distribution named `NixOS`. The plan owns the order of migration and rollback.
+
 [C] = verifiable from a Linux host or CI; [W] = needs a real Windows 11 + WSL2 machine.
 
 - [ ] 1. [W, manual] Set up NixOS-WSL with `ops/windows/bootstrap.ps1`; `wsl --list --verbose` shows VERSION 2.
@@ -44,9 +45,10 @@ they are not fixed here.
 - [ ] 7. [C+W] `bash ops/install.sh --dry-run </dev/null`. With no selection file and no TTY it prints the "no local selection ... nothing written" line and no macInput row; on a TTY it prompts. `--profile work` prints "would write .../selection.toml". With XDG_CONFIG_HOME under /mnt/c the ignore note prints once and the Linux path is used. Covered in CI by the AC15 tests in `tests/bash/selection.bats`.
 - [ ] 8. [W] Real `bash ops/install.sh`. systemd must be on (NixOS-WSL has it on). It seeds the chezmoi data with hostProfile wsl and gui false.
 - [ ] 9. [W] T-0042 human check 4 (see `docs/work/archive/2026/T-0042-install-selection/evidence/t6-t8-results.md`), plus `mise run sync:dry-run` with no prompt.
-- [ ] 10. [W] Post-install: `sys-doctor`/doctor, `bash ops/wsl-check.sh`, `sys-readiness` (exit 0; exit 3 is acceptable only with explained TODOs: no Docker engine chosen, or `code` missing when Windows VS Code is not installed); `systemctl --user list-timers` (codebase-memory-mcp, audit, ai-cli-updates); `systemctl --user status codebase-memory-mcp-ui`; `curl 127.0.0.1:9749`.
+- [ ] 10. [W] Post-install: `sys-doctor`/doctor, `bash ops/wsl-check.sh`, `sys-readiness` (exit 0; exit 3 is acceptable only with explained TODOs: no Docker engine chosen, or `code` missing when Windows VS Code is not installed); `systemctl --user list-timers` (codebase-memory-mcp and audit); `systemctl --user status codebase-memory-mcp-ui`; `curl 127.0.0.1:9749`.
+- [ ] 10a. [W] Confirm Claude Code and Codex start from the pinned Nix packages. Check that a separate installation does not shadow either command ([ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md)).
 - [ ] 10b. [W] Add the GitHub SSH key to GitHub before step 11 (the first nvim run clones plugins over SSH). Observation: `CBM_ALLOWED_ROOT` is `$HOME/Projects` (dev.nix); record whether ~/Projects exists on this fresh home and that the repo clone under ~/app-configs (setup.md around line 52) is outside that root.
-- [ ] 11. [W] Behaviour checks: tmux copy of non-ASCII text (`café — Привет`) pastes into Notepad; `open https://example.com` and `open .` in fish and zsh; `gh auth login` opens the Windows browser; `git commit` without `-m` opens VS Code and waits; `docker compose version` (and `docker info` with the chosen engine); first `nvim` launch clones plugins over SSH. Observation only: `code --list-extensions` from WSL, recording which side it lists. Optional: the AI login-expiry toast.
+- [ ] 11. [W] Behaviour checks: tmux copy of non-ASCII text (`café — Привет`) pastes into Notepad; in fish, zsh and the Bash fallback (`NO_FISH=1`), confirm `BROWSER=wsl-open`, `open https://example.com` opens the Windows browser and `open .` opens Explorer; `gh auth login` opens the Windows browser; `git commit` without `-m` opens VS Code and waits; `docker compose version` (and `docker info` with the chosen engine); first `nvim` launch clones plugins over SSH. Observation only: `code --list-extensions` from WSL, recording which side it lists. Optional: the AI login-expiry toast.
 - [ ] 12. [W] Run `git status --short` and `git log -1` first (the weekly CBM updater can commit release.json or switch during the test window). `chezmoi diff` is empty; `bash ops/update-all.sh` in report mode is clean; WSL "after" and Windows "after" snapshots; `diff -ru` and `Compare-Object`; record unexpected changes.
 - [ ] 13. [W] Only then `sys-update --apply` (clean worktree, a GitHub SSH key, no concurrent codebase-memory-mcp updater run).
 

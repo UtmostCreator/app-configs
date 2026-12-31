@@ -39,7 +39,7 @@
 0038	Partly built
 0039	Selected, not built
 0040	Needs owner
-0041	Built, needs owner
+0041	In trial
 0042	Superseded
 0043	Built, checks open
 0044	Built, checks open
@@ -51,7 +51,7 @@
 0050	Built, needs owner
 0051	Built, checks open
 0052	Needs owner
-0053	In trial
+0053	Built, checks open
 0054	Built, needs owner
 0055	Policy
 0056	Policy
@@ -70,7 +70,7 @@
 0069	Needs owner
 0070	Needs evidence
 0071	Needs owner
-0072	Needs owner
+0072	Needs evidence
 0073	Needs evidence
 0074	Partly built
 0075	Built, needs owner
@@ -96,6 +96,6 @@
 0095	Built, needs owner
 0096	Needs owner
 0097	Partly built
-0098	Needs owner
-0099	Built, needs owner
-0100	Built, needs owner
+0098	Needs evidence
+0099	Built, checks open
+0100	Built, checks open

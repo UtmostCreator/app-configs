@@ -16,7 +16,7 @@ Source: local
 
 # T-0096: Choices left over from the fault search
 
-Status: open (the safety repairs of `sys-setup` and `sys-install` are done and on `main` since 2026-12-26; the other rows wait for the owner)
+Status: open. The December 30 repairs are marked below. Remaining choices and live checks stay open.
 
 On 2026-12-24, 12 critical scripts were searched for faults. After each round that found one, another agent searched the same script. The fixes are in the commits. `install.sh`, `backup.sh`, `update-all.sh` and `system-setup.sh` reached the limit of six rounds. A second search, limited to serious problems in normal use, found nothing more to fix in them, only C8, C18 and C37. "Run" means that the problem was reproduced on made-up data; "Code" means that it was only read.
 
@@ -69,14 +69,14 @@ These can lose a version to go back to, or change the wrong thing.
 | ID | Command | Problem | Choice | How known |
 | --- | --- | --- | --- | --- |
 | C10 | `sys-setup`, `sys-install` | A linked `configuration.nix`, `selection.toml` or host file becomes a normal file (see T-0095 R5) | Refuse, or follow the link | Run |
-| C11 | `sys-setup` | `true` for a switch that takes 0 or 1 is recorded, then ignored or fatal in the next run | Refuse other values | Run |
+| C11 | `sys-setup` | [Fixed in source](#built-on-2026-12-30). Original fault — `true` for a switch that takes 0 or 1 is recorded, then ignored or fatal in the next run | Refuse other values | Run |
 | C12 | `sys-setup` | `USER_NAME` is not kept by a later run | Record it, or say so in the help | Run |
 | C13 | `sys-setup` | An own `app-configs-docker.nix` that `configuration.nix` imports is overwritten | Leave it alone | Run |
 | C14 | `sys-setup` | An import that an older version put into the wrong list is not repaired | Stop and name the line | Run |
 | C15 | `sys-setup` | Docker comes back where an older version recorded no "off" | Keep, and document it | Run |
 | C16 | `sys-setup` | Docker or stability turned off while `configuration.nix` still names one of its options | Keep the import without the switch | Code |
 | C17 | `sys-setup` | On a first run, fish or any `nix.gc` line in `configuration.nix` means no login shell or no weekly clean-up | Keep ADR-0017, or add the missing part | Run, Code |
-| C18 | `sys-setup` | Started from a root login, without `sudo` and `USER_NAME`, it sets up root as the user | Refuse without `USER_NAME`, as `tailscale-setup.sh` does | Run |
+| C18 | `sys-setup` | [Fixed in source](#built-on-2026-12-30). Original fault — Started from a root login, without `sudo` and `USER_NAME`, it sets up root as the user | Refuse without `USER_NAME`, as `tailscale-setup.sh` does | Run |
 | C20 | `sys-update` | `mise upgrade` depends on the folder where it is started | Always run it from the home folder | Run |
 | C21 | Niri `sys-update` | After an unfinished update that renamed the boot entry, a retry waits for a restart | Say so in the message | Run |
 | C22 | Niri `sys-update` | After a rollback, a corrected version cannot be staged | Name the command that clears the staged one | Code |
@@ -88,10 +88,10 @@ These can lose a version to go back to, or change the wrong thing.
 | C35 | `bootstrap.sh` | Gone: the script was removed on 2026-12-25. It was: the check of the switch comes after the dotfiles are written | Check first | Run |
 | C36 | `sys-install` | Done on 2026-12-25: `personal.yaml` is written only after the yes | Done | Run |
 | C37 | `sys-install` | Done on 2026-12-25: the new version is built and checked for colliding packages before a dotfile is written | Done | Run |
-| C40 | `sys-uninstall` | After the checkout was moved, the old hook setting stays | Unset it | Run |
-| C41 | `sys-uninstall` | It says "done" while Home Manager is still installed | End with an error code | Run |
-| C50 | `sys-backup` | A search folder that cannot be read gives OK | Warn | Run |
-| C51 | `sys-backup` | Edited files marked `skip-worktree` or `assume-unchanged` give OK | Count them as changed | Run |
+| C40 | `sys-uninstall` | [Fixed in source](#built-on-2026-12-30). Original fault — After the checkout was moved, the old hook setting stays | Unset it | Run |
+| C41 | `sys-uninstall` | [Fixed in source](#built-on-2026-12-30). Original fault — It says "done" while Home Manager is still installed | End with an error code | Run |
+| C50 | `sys-backup` | [Fixed in source](#built-on-2026-12-30). Original fault — A search folder that cannot be read gives OK | Warn | Run |
+| C51 | `sys-backup` | [Fixed in source](#built-on-2026-12-30). Original fault — Edited files marked `skip-worktree` or `assume-unchanged` give OK | Count them as changed | Run |
 | C52 | `sys-backup` | Commits left in a removed submodule, Git notes, and commits rewritten by `filter-branch` give OK | Document the limit | Run |
 | C53 | `sys-backup` | A server that is a folder on the same computer counts as a server | Own message | Run |
 | C54 | `sys-backup` | Files covered by the global ignore file count as new | Read that one setting | Run |
@@ -99,8 +99,8 @@ These can lose a version to go back to, or change the wrong thing.
 | C56 | `sys-backup` | `safe.directory` is not read; the bare folder of worktrees is always "new" | Document it | Run |
 | C57 | `sys-backup` | With several servers, the newest date is shown | Show the oldest | Run |
 | C58 | `sys-audit` | A failed system unit was invisible to the user-only check | Fixed 2026-12-29. On systemd hosts, query both managers independently. A failed query warns. Only historical user scopes get the age exception. `audit.bats` covers failures on either side and non-systemd hosts. The reported `codebase-memory-mcp-update.service` failed under the **user** manager and was absent from the system manager. Left untouched | Run |
-| C60 | Snapshot | A managed folder that is a link is not recorded as a link | Add a line to the manifest | Run |
-| C61 | Snapshot | The printed restore command also copies `MANIFEST.txt`, and cannot replace a folder by a link | Move the manifest out of the copied folder | Run |
+| C60 | Snapshot | [Fixed in source](#built-on-2026-12-30). Original fault — A managed folder that is a link is not recorded as a link | Add a line to the manifest | Run |
+| C61 | Snapshot | [Fixed in source](#built-on-2026-12-30). Original fault — The printed restore command also copies `MANIFEST.txt`, and cannot replace a folder by a link | Move the manifest out of the copied folder | Run |
 
 ## A simpler sys-setup
 

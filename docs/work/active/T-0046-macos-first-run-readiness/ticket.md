@@ -16,7 +16,7 @@ Source: local
 
 Status: waiting. P1 hosted build waits for publication. Activation and permissions need the real Mac.
 
-Fix 3 for the aerospace tap landed in `e9bc4fd`. Fixes 1, 2, 4, 5, 6 and AC-B/C remain open. No real-Mac run yet.
+[Fixes 1–4 are in the repository](#repaired-and-borrowed-2026-12-30). Verify them on a Mac. Fixes 5 and 6 and AC-B/C remain open.
 Wave: unassigned
 Depends on: none
 Related: T-0042 (on main; this ticket closes its human checks AC14, bash 3.2
@@ -294,7 +294,7 @@ Bash 3.2, activation, Homebrew, GUI permissions and service checks.
 
 ## A Mac in CI (2026-12-29)
 
-Proposed, not built. A Mac runner at GitHub can build the system now; it does not need the owner's Mac. It proves that the system **builds**, not that it works: the check on Linux only evaluates it.
+The [workflow](../../../../.github/workflows/macos.yml) builds the system on Apple Silicon. It has no activation or native flake check step. No hosted result is recorded yet. The original proposal follows.
 
 1. A job on a Mac runner that builds `./nix#darwinConfigurations.macos.system` and runs the native flake checks. `nix flake check` alone is not enough: `darwin-macos` there writes only a name into a file.
 2. Later, a computer only for CI that is really switched on, with Homebrew off, as [malob](../../../research/ideas-from-public-configs.md#all-53-again-2026-12-29) does.
@@ -315,8 +315,8 @@ What a person still does on a new Mac, and who shows how to avoid it, read in 18
 
 | Step | Can it go? | Shown by |
 | --- | --- | --- |
-| Install the Command Line Tools and Homebrew | Yes: the Homebrew installer brings both without questions. Needs the owner's yes ([question 24](../T-0105-owner-questions/ticket.md)) | caillou, `.chezmoiscripts/run_once_before_00-homebrew.sh.tmpl:26` |
-| Type the admin password again and again | Mostly, with Touch ID: `security.pam.services.sudo_local.touchIdAuth` (question 23) | malob, `modules/system/sudo.nix:6`; kclejeune, `modules/darwin/default.nix:55` |
+| Install the Command Line Tools and Homebrew | Keep this manual. The owner declined automatic installation on 2026-12-30 | caillou, `.chezmoiscripts/run_once_before_00-homebrew.sh.tmpl:26` |
+| Type the admin password again and again | Touch ID is [configured](../../../../nix/modules/darwin/system-defaults.nix). Verify both fingerprint and password at the Mac | malob, `modules/system/sudo.nix:6`; kclejeune, `modules/darwin/default.nix:55` |
 | Move `/etc/zshrc` and others out of the way when nix-darwin complains | Yes, after a question | malob, `.github/workflows/ci.yml:45` |
 | Answer the default-browser questions after each switch | Yes: set a handler only when it differs | caillou, `run_after_65-file-handlers.sh.tmpl:78` |
 | Permissions for Karabiner and others | No, macOS wants a person. A printed list helps | caillou, `run_after_90-report.sh.tmpl:41` |

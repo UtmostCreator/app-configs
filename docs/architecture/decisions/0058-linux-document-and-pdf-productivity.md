@@ -17,7 +17,7 @@ documentation:
   id: ADR-0058
   kind: adr
   status: proposed
-  summary: "Keep Brave for reading; test Okular and PDF Arranger"
+  summary: "Keep Brave for PDFs on Niri. Consider Okular for forms or notes and PDF Arranger for page changes."
   review:
     approval_ref: unknown
     summary_by: agent
@@ -26,7 +26,7 @@ documentation:
 # ADR-0058: Linux PDF viewing, annotation and page tools
 Status: proposed · Date: 2026-12-08
 
-**Proposal:** Okular for reading and annotating PDFs, PDF Arranger for merging, splitting and reordering pages. Brave stays the default viewer until a trial passes and the owner approves a change.
+**Decision for the personal Niri laptop, 2026-12-30.** The owner chose Brave for reading PDFs ([T-0107](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#2-the-ten-close-calls-answered), row 5). Try Okular only when forms or notes are needed. PDF Arranger remains a proposal for merging, splitting and reordering pages.
 
 **Why:** reading, annotation and page changes are separate jobs, and Brave covers only the first well.
 
@@ -47,7 +47,7 @@ Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profi
 | Candidate | Strength / fit | Limitation / why not selected | Verdict |
 | --- | --- | --- | --- |
 | [Okular](https://okular.kde.org/) | Dedicated navigation, annotations, forms. | KDE closure and annotation/form interoperability unverified. | Paper leader. |
-| Brave built-in viewer | Existing quick reading. | Less dedicated document workflow. | Keep fallback. |
+| Brave built-in viewer | Existing quick reading. | Less dedicated document workflow. | Current default. |
 | [Zathura](https://pwmt.org/projects/zathura/) | Lean keyboard-driven reader. | Different forms/annotation/accessibility UX. | Comparator. |
 | [Papers](https://apps.gnome.org/Papers/) | GTK document reader. | Verify feature parity/closure. | Comparator. |
 
@@ -66,7 +66,7 @@ Earlier paper estimates gave Okular 91/100 and PDF Arranger 89/100. They are not
 
 ## Proposed decision
 
-Prefer Okular/PDF Arranger. Keep Brave fallback and existing MIME owner.
+Keep Brave as the default. A trial of another tool leaves the PDF association alone.
 
 Existing accepted owner decisions remain in force; this is a proposed refinement.
 

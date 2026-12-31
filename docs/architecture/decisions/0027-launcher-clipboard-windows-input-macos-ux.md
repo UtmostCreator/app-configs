@@ -75,7 +75,7 @@ This section does not change the Windows Raycast or PowerToys choices. Other rec
 
 - **Launcher, clipboard history and VS Code projects:** [ADR-0048](0048-niri-launcher-vscode-project-workflows.md). If Vicinae, Elephant and the shell's history all fail, cliphist, clipse or CopyQ are the fallback. Run exactly one service.
 - **Window control:** native Niri IPC and [T-0031](../../work/active/T-0031-compositor-neutral-window-actions/ticket.md), then Dux or Noctalia taskbar integration. No GNOME D-Bus helper on Niri.
-- **Clean-up of copied text:** the owner asked for automatic removal of ChatGPT anchors and tracking parameters. [T-0075](../../work/active/T-0075-clipboard-sanitisation/ticket.md) holds the proposal. It keeps clipboard history and text clean-up separate.
+- **Clean-up of copied text:** the owner asked for automatic removal of ChatGPT anchors and tracking parameters. On 2026-12-31 the owner confirmed that the history must never store the tagged link. [T-0075](../../work/active/T-0075-clipboard-sanitisation/ticket.md) tracks the browser trial. It keeps clipboard history and text clean-up separate.
 - **Automatic text expansion:** [ADR-0062](0062-linux-system-wide-text-expansion.md), a proposal.
 - **GNOME launcher and top-bar extensions:** not required on Niri unless [ADR-0047](0047-gnome-dependency-retirement-and-wayland-components.md) proves an exception.
 
@@ -93,4 +93,4 @@ The [Niri desktop register](../../platforms/nixos/niri-desktop-register.md) hold
 | Question | Recommended | Why |
 |---|---|---|
 | Accept the proposed Linux and macOS rows? | Yes, except the Niri launcher and clipboard | They record what is installed. ADR-0048 decides those two on Niri. |
-| Does the Niri laptop need the keyd function-key remap? | Answered 2026-12-30: no `keyd` ([answer 14](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) | The module adds a system service for one hardware quirk. |
+| Does the Niri laptop need the keyd function-key remap? | Answered 2026-12-30: no `keyd` ([answer 14](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) | The module adds a system service for one hardware quirk. |

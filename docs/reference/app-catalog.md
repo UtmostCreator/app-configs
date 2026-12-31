@@ -25,7 +25,8 @@ either path ends with `home-manager switch`, which installs all Nix-owned
 CLI **and** Linux GUI apps in one apply.
 
 Legend: **Nix** = `nix/modules/home/*` (cross-platform) · **Nix(GUI-Linux)** =
-`nix/modules/home/gui.nix` (Linux desktop only) · **cask** =
+`nix/modules/home/gui.nix` (Linux desktop only; the Niri laptop has its own list,
+`nix/hosts/linux-niri/workflow-apps.nix`) · **cask** =
 `nix/modules/darwin/homebrew.nix` (macOS only) · **macOS-only** = no Linux
 build exists, never installed on Linux.
 
@@ -43,6 +44,10 @@ build exists, never installed on Linux.
 | Double Commander / Nimble Commander | Nix(GUI-Linux) `doublecmd` | cask `nimble-commander` | dual-pane file manager; optional `dualPane` group, on by default |
 | LocalSend | Nix(GUI-Linux) | cask | LAN file transfer; `personal` profile only; Linux receive needs port 53317 open |
 | Czkawka / Krokiet | Nix(GUI-Linux) `czkawka` | — (formula exists, untested) | duplicate and similar-file finder |
+| OBS Studio | Niri laptop only `obs-studio` | — | screen recording |
+| Beekeeper Studio | Niri laptop only `beekeeper-studio` | — | database client |
+| scrcpy | Niri laptop only `scrcpy` | — | shows and controls an Android phone; `personal` profile only |
+| Satty | Niri laptop only `satty` | — | marks up a saved screenshot |
 | IntelliJ IDEA CE | — (excluded) | — (excluded) | intentionally not shipped; VS Code is the IDE |
 | **Raycast** | **macOS-only** | cask | launcher — **not installed on Linux** |
 | **AeroSpace** | **macOS-only** | cask | tiling WM — **not installed on Linux** |
@@ -74,7 +79,7 @@ Parity and profile rules: ADR-0021 (`docs/architecture/decisions/0021-cross-plat
 | --- | --- | --- |
 | Brave stable everywhere (replaces the macOS beta cask) | 0022 | yes on Linux and macOS (cask `brave-browser`); Windows manifest |
 | KeePassXC primary, Bitwarden allowed, `op` for dev secrets | 0023 | partial (KeePassXC on linux-desktop and linux-niri, and in the personal Windows manifest) |
-| Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows (permanent, exempt); Sequel Ace kept (proposed, owner to confirm) | 0024 | partial (Sequel Ace cask; HeidiSQL in both Windows manifests; no Beekeeper Studio or DBeaver) |
+| Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows (permanent, exempt); Sequel Ace kept (proposed, owner to confirm) | 0024 | partial (Sequel Ace cask; HeidiSQL in both Windows manifests; Beekeeper Studio on the Niri laptop only; no DBeaver) |
 | Raycast on Windows (both profiles); PowerToys (native exception) | 0027 | no (Windows apps are a manual list) |
 | GrandPerspective (macOS) and WizTree (Windows personal) as native exceptions | 0028 | GrandPerspective cask; WizTree in the personal Windows manifest |
 | No Tailscale on work hosts; WinSCP on Windows | 0029 | WinSCP in both Windows manifests; Tailscale is on by default only on linux-desktop |

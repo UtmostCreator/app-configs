@@ -36,7 +36,7 @@ Amends ADR-0028 (Linux disk usage) and ADR-0037. This record owns the Linux comp
 
 ## Context and evidence
 
-Dust is declared in cli.nix; QDirStat is the GUI baseline: installed on `linux-desktop`, and only in the optional app bundle for `linux-niri`; Niri includes SMART/NVMe diagnostics. Capacity incidents motivate investigation rather than automatic cleanup or filesystem changes.
+Dust is declared in cli.nix; QDirStat is the GUI baseline: installed on `linux-desktop`, and declared on `linux-niri` since 2026-12-30; Niri includes SMART/NVMe diagnostics. Capacity incidents motivate investigation rather than automatic cleanup or filesystem changes.
 
 Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profile](../../../nix/modules/home/cli.nix), [staged apps](../../../nix/hosts/linux-niri/workflow-apps.nix), [tool ownership](../tool-ownership.md), [ADR-0028](0028-files.md), [ADR-0037](0037-system-monitoring-diagnostics-device-software.md). These are configuration sources, not live host evidence. Upstream links are starting evidence; the graphical tools were not measured.
 

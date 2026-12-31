@@ -51,5 +51,5 @@ On 2026-12-26 the owner wrote: "Approve preparing the decision record and implem
 
 - Tests `10a2` and `10a3` in `tests/windows/bootstrap.tests.ps1`.
 - Both tests ran on Windows PowerShell 5.1 in the Windows job of CI on 2026-12-30 (commit `9579c8e3`), and that job passed.
-- On 2026-12-30 the owner chose to replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL ([answer 6](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). That is not done yet.
+- On 2026-12-30 the owner chose to replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL ([answer 6](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). That is not done yet.
 - Still to confirm: a run on a real older WSL2 install ([T-0096](../../work/active/T-0096-critical-script-faults/ticket.md)).

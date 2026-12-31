@@ -17,20 +17,20 @@ documentation:
   id: ADR-0031
   kind: adr
   status: partly-decided
-  summary: "Bruno for work only; Nix runtimes, lazygit, gh and delta are proposed"
+  summary: "Niri declares xh for HTTP requests. Only the work profile installs Bruno"
   review:
     approval_ref: "#owner-decision"
     summary_by: agent
 ---
 
 # ADR-0031: Dev runtimes, Git clients and API client
-Status: partly-decided (Bruno for work only is owner-decided, 2026-12-22 and 2026-12-23; every other row is proposed) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the Git for Windows conflict) · Sources: tool-selection design round 3
+Status: partly-decided (Bruno for work only is owner-decided, 2026-12-22 and 2026-12-23; the Niri HTTP choice is recorded below, the remaining rows are proposed) · Date: 2026-11-16 · Amends: ADR-0011 (resolves the Git for Windows conflict) · Sources: tool-selection design round 3
 
-**Proposal:** language runtimes come from Nix. Git work uses lazygit, `gh` and VS Code, with delta and difftastic for diffs. Bruno is the API client.
+**Proposal:** language runtimes come from Nix. Git work uses lazygit, `gh` and VS Code, with delta and difftastic for diffs.
 
 **Why:** each job has one main tool, and every pick is already in use.
 
-**Decided:** keep Bruno, for work only for now.
+**Decided:** Install Bruno only for work. On the personal Niri laptop, use `xh` for HTTP requests and run Bruno on demand for projects with saved requests ([T-0107, table 2](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#2-the-ten-close-calls-answered), 2026-12-30).
 
 **Still open:** the other picks and the discards.
 
@@ -55,7 +55,8 @@ One status per row.
 | Git for Windows | keep: needed by bootstrap step C, the Windows hooks (T-0051), ADR-0016's Git Bash status line, and `docs/platforms/windows/setup.md` | git in WSL only | P+W | Pr | By hand, with the ADR-0043 manifests |
 | Git UI | lazygit, gh and VS Code Source Control. Discard GitHub Desktop and Git Extensions | gitui; Fork; GitKraken | P+W | Pr | Record |
 | Git diff tools | keep both: delta is the git pager, difft is used through aliases (roles, not a single pick) | none | P+W | Pr | Record |
-| API client | Bruno, work only for now | Hoppscotch; Insomnia | W | D | Built for the `work` profile |
+| HTTP requests, personal Niri | `xh`, with Bruno on demand for saved requests | curl for scripts | P | DU | `xh` declared in `nix/hosts/linux-niri/workflow-apps.nix` |
+| API client | Bruno installed only for work | Hoppscotch; Insomnia | W | D | Built for the `work` profile |
 | Postman | discard | none | P+W | Pr | Not declared |
 
 ## Consequences

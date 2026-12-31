@@ -159,7 +159,7 @@ Small gaps found on the way:
 - `sys-update` without a terminal and without `--yes` builds first and then stops, because nobody answers. Before, it stopped at once.
 - Command arguments and command output still go to the private run log as they are. There is no filter for secrets.
 - The text of `ws-verify` and the audit notification is still read back as state. Do this with P0 place 8.
-- Codex does not find the output rule yet, because `AGENTS.md` does not name it. The line to add is B05 in [T-0083](../T-0083-documentation-checks/ticket.md); another session has that file open.
+- B05 is complete. AGENTS.md directs Codex to the rules index, which lists the output rule.
 
 ## Not included
 

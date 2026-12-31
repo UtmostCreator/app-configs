@@ -38,7 +38,7 @@ At every milestone run the functional check and record a comparable performance 
 | Daily applications | Browser and Code, KeePassXC and Kopia, file manager, Obsidian, communication tools, Android Studio, diagnostics and screenshot tools | Audit against the individual app ADRs. Install needed packages separately from enabling machine-specific accounts or background jobs. Verify the MIME handler and application itself. |
 | Optional desktop features | Bar, notifications, tray, OSD, clipboard and window actions | Follow ADR-0013 and ADR-0048. Pin shell assets and plugins; keep one owner per function and test service crash/restart. |
 
-Prebuild the [daily workflow packages](../../nix/hosts/linux-niri/workflow-apps.nix) with `nix build --no-link --no-update-lock-file ./nix#niri-workflow-apps`. This output groups the actual locked packages for offline copying. It neither installs a profile nor starts a client. After recovery, add the chosen packages to the integrated home in a reviewed generation. Configure sharing, sync and application accounts separately.
+The [daily apps by profile](../../nix/hosts/linux-niri/workflow-apps.nix) are part of the system since 2026-12-30, so the offline installer carries them too. Configure sharing, sync and application accounts separately.
 
 The Home Manager configuration under `nix/hosts/linux-niri/` is the package manifest for the initial user. Existing `linux-desktop` modules mix application choices with GNOME extensions and account services. Import a module only after checking its dependencies and activation behaviour. Keep mutable app preferences and personal databases in the backup scope.
 

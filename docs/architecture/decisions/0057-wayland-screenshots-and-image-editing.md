@@ -30,11 +30,11 @@ Status: proposed · Date: 2026-12-08
 
 **Why:** native capture needs no extra daemon, but nothing yet replaces Flameshot's pin and last-region workflow on Niri.
 
-**Still open:** no trial has run. Satty, Swappy and Pinta are not in the repo.
+**Still open:** no trial has run. Satty is declared on `linux-niri`; Swappy and Pinta are not in the repo.
 
 ## Context and evidence
 
-Niri KDL already declares capture and a durable screenshot folder. Flameshot is installed on `linux-desktop` and only staged in the optional app bundle for `linux-niri`; Satty is annotation, not capture. Preserve independent portal and lock ownership.
+Niri KDL already declares capture and a durable screenshot folder. Flameshot is installed on `linux-desktop`. It was never installed on `linux-niri`, which declares Satty since 2026-12-30 for a first trial; pin and last region have no answer there yet; Satty is annotation, not capture. Preserve independent portal and lock ownership.
 
 Source baseline: [Niri home](../../../nix/hosts/linux-niri/home.nix), [CLI profile](../../../nix/modules/home/cli.nix), [staged apps](../../../nix/hosts/linux-niri/workflow-apps.nix), [tool ownership](../tool-ownership.md), [ADR-0036](0036-screenshots-media-images-and-pdf.md). These are configuration sources, not live host evidence. Upstream links are starting evidence; exact release and runtime verification remain open.
 

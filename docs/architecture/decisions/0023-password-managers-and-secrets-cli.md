@@ -30,7 +30,7 @@ Status: partly-decided (personal vault, Bitwarden and the personal op decisions 
 
 **Why:** the owner named all three on 2026-11-16.
 
-**Still open:** `op` on work accounts, and a macOS vault. `linux-niri` gets `op` only when it is used regularly (owner, 2026-12-30, [answer 13](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)).
+**Still open:** `op` on work accounts, and a macOS vault. `linux-niri` gets `op` only when it is used regularly (owner, 2026-12-30, [answer 13](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)).
 
 **Built so far:** KeePassXC is declared on both Linux desktops and is in the personal Windows manifest. `op` is declared on macOS and on Linux hosts that import `dev.nix`, which excludes `linux-niri`.
 
@@ -59,7 +59,7 @@ One status per row.
 ## Consequences
 - The vault and its key file stay out of git. [ADR-0033](0033-communication-sync-notes-and-backup.md) requires backups that leak no secrets into the repo, and [ADR-0039](0039-windows-work-password-manager.md) says the same for Windows work PCs.
 - 1Password desktop stays deferred (ADR-0011).
-- The macOS vault row waits for private use of a Mac: the owner wants KeePassXC only where it is used ([answer 26](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). No group is needed, because macOS casks can follow the profile.
+- The macOS vault row waits for private use of a Mac: the owner wants KeePassXC only where it is used ([answer 26](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). No group is needed, because macOS casks can follow the profile.
 - `linux-niri` installs KeePassXC without looking at the profile. The laptop is personal, so nothing differs today.
 
 ## Niri Secret Service provider comparison

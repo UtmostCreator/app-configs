@@ -16,7 +16,7 @@ Source: local
 
 # T-0104: Which large parts can go, and how do we avoid regressions?
 
-Status: open, P1. Measured and planned; nothing is removed. The owner asked for this on 2026-12-30: at least 50% smaller, the biggest removals named, and no regressions. The owner answered rows 1, 2, 3, 6 and 7 with yes on 2026-12-30, each [with a condition](../T-0105-owner-questions/ticket.md#answers-of-2026-12-30).
+Status: open, P1. Measured and planned; nothing is removed. The owner asked for this on 2026-12-30: at least 50% smaller, the biggest removals named, and no regressions. The owner answered rows 1, 2, 3, 6 and 7 with yes on 2026-12-30, each [with a condition](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30).
 
 ## Answer first
 

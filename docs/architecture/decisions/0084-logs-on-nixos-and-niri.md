@@ -17,7 +17,7 @@ documentation:
   id: ADR-0084
   kind: adr
   status: proposed
-  summary: "Proposed: the system journal stays the only store; lazyjournal to browse, lnav to analyse"
+  summary: "Use journalctl to browse and lnav on demand on Niri. The lazyjournal trial is deferred."
   review:
     approval_ref: unknown
     summary_by: agent
@@ -26,11 +26,13 @@ documentation:
 # ADR-0084: Logs on NixOS and Niri: one store, one tool per goal
 Status: proposed · Date: 2026-12-22 · Cites: [ADR-0064](0064-niri-resource-monitoring.md) (interactive tools), [ADR-0069](0069-workstation-resource-health-and-rollout.md) (resource evidence)
 
-**Proposal:** keep the systemd journal as the only log store. Read it with `journalctl`, browse it with lazyjournal and analyse it with lnav. Use `coredumpctl` for crashes. Add no log server.
+**Proposal:** keep the systemd journal as the only log store. Browse it with `journalctl` and analyse it with lnav on demand. Use `coredumpctl` for crashes. Add no log server.
 
 **Why:** the journal already holds kernel, system and user-service messages from earlier boots. What is missing is an easy way to read them, not another place to keep them.
 
-**Still open:** the owner has approved nothing here. Unless a date says otherwise, no command was run on `linux-niri`; live readings come from the GNOME desktop. See [Open decisions](#open-decisions).
+**Owner, 2026-12-31:** lnav is not installed on Niri and is run on demand: "keep lnav then on demand and suggest that command". The command for this boot is `journalctl -b -o json --no-pager | nix run nixpkgs#lnav -- -q`. The first run downloads it; later runs start from the Nix store until it is cleaned. This covers lnav only.
+
+**Still open:** the owner has approved nothing else here. Unless a date says otherwise, no command was run on `linux-niri`; live readings come from the GNOME desktop. See [Open decisions](#open-decisions).
 
 ## Owner request
 
@@ -50,7 +52,7 @@ Three gaps on Niri when this was written; the second is closed:
 
 1. **App output is lost.** Niri 26.04 sends the output of every app it starts to `/dev/null`. That covers shortcuts and Vicinae's app launches. Only services reach the journal: Niri itself, Vicinae's server, portals and audio.
 2. **`sys-update-log` found nothing.** Closed on 2026-12-30: the Niri `sys-update` now writes a private log for each run, and the laptop has a first one. Opening it with `sys-update-log` was not checked.
-3. **lnav is not installed.** It is declared in `nix/modules/home/dev.nix`, which Niri does not import.
+3. **lnav was not installed** when this was read. It is declared in `nix/modules/home/dev.nix`, which Niri does not import. On Niri it is run on demand (owner, 2026-12-31).
 
 ## Proposed decision
 
@@ -61,9 +63,9 @@ Keep journald as the only log store. Use one tool per goal, as the next table li
 | Goal | Pick | Runner-up | Switch when |
 | --- | --- | --- | --- |
 | 1. Collect and keep | **journald** | None needed | Never on one machine; see goal 7 |
-| 2. Everyday browsing | **lazyjournal**, as a trial | `journalctl` | The trial fails, or its upkeep worries you |
+| 2. Everyday browsing | **`journalctl`** | lazyjournal | A trial slot opens and browsing by unit and boot still takes too long |
 | 3. Graphical browsing | **None on Niri**; GNOME Logs stays on GNOME | KDE Journald Browser | You want a mouse and unit checkboxes |
-| 4. Deep analysis | **lnav** | `journalctl -o json` with `jq` | You need a script, not a screen |
+| 4. Deep analysis | **lnav on demand** | `journalctl -o json` with `jq` | You need a script, not a screen |
 | 5. Resources before a freeze | **The repo's own monitor** (ADR-0069) | atop, as a trial | You must know which short-lived process did it |
 | 6. Crashes and hard freezes | **`coredumpctl`**, and pstore for kernel panics | A second machine as a network console | Freezes repeat and leave no trace |
 | 7. Search across machines | **None now** | VictoriaLogs on another machine | Two or more machines need one search |
@@ -103,7 +105,7 @@ Versions are from the pinned nixpkgs (`898d20eb`). Memory is documented or measu
 | A crash | `coredumpctl list`, then `coredumpctl info PID` |
 | Kernel panic | `sudo ls /var/lib/systemd/pstore` |
 | Repo updates | `sys-update-log`; on Niri since 2026-12-30 |
-| Deep analysis | `journalctl -b -o json --no-pager \| lnav -q` |
+| Deep analysis on Niri | `journalctl -b -o json --no-pager \| nix run nixpkgs#lnav -- -q` |
 
 - **Typing the patterns:** the backslash before `|` is only for this table. Type a plain `|` inside single quotes. An all-lowercase pattern ignores case.
 - **lnav:** it recognises the journal's JSON by itself. Avoid its `journald://` shortcut for old boots: it adds `--follow`, which showed only 10 lines in a test.
@@ -122,10 +124,6 @@ A small read-only command, following [ADR-0074](0074-command-names-and-safe-defa
 ```nix
 # nix/hosts/linux-niri/maintenance.nix, beside the existing Storage line
 services.journald.settings.Journal.SyncIntervalSec = lib.mkDefault "30s";
-
-# nix/hosts/linux-niri/home.nix, in home.packages
-lazyjournal
-lnav
 ```
 
 The size limit stays at the default. The GNOME desktop's settings live in `/etc/nixos`.
@@ -134,17 +132,17 @@ The size limit stays at the default. The GNOME desktop's settings live in `/etc/
 
 Answers to the [intake questions](../../../.claude/rules/intake.md). journald, `journalctl` and `coredumpctl` are part of systemd and add nothing new.
 
-| Question | lazyjournal (trial) | lnav (accept) | atop (trial only) |
+| Question | lazyjournal (deferred) | lnav (on demand) | atop (trial only) |
 | --- | --- | --- | --- |
 | Job | Browse services and boots | Timeline and SQL | Past resource use |
-| Where | Both Linux desktops | Add to Niri | One host, after a guest test |
-| Source and installer | nixpkgs, Home Manager | nixpkgs, Home Manager | nixpkgs, NixOS module |
+| Where | Niri if a trial starts | Run on Niri | One host, after a guest test |
+| Source and installer | nixpkgs, Home Manager | `nix run nixpkgs#lnav` | nixpkgs, NixOS module |
 | Licence | MIT | BSD-2-Clause | GPL-2.0-or-later |
 | Access | Your journal, log files, Docker if present | What you pipe in | Root; all processes |
 | Data leaving | None found, unless you use its SSH or web mode | None by default | None |
 | Running | On demand | On demand | At boot, always |
 | Upkeep | 0.8.9 on 2026-12-15. Two advisories (2026-11-10), one critical, about its GitHub automation, not the program | 0.14.1 on 2026-09-05 | 2.13.0 on 2026-07-19; CVE-2025-31160 was fixed in 2.11.1 |
-| Remove | Delete the line and `~/.config/lazyjournal` | Delete the line and `~/.config/lnav` | Turn it off; delete `/var/log/atop` |
+| Remove | Delete the line and `~/.config/lazyjournal` | Stop invoking it. No Niri package declaration to remove | Turn it off; delete `/var/log/atop` |
 | Remaining risk | Medium: small project | Low | High until tested |
 
 **Limits for lazyjournal:** use only the nixpkgs build. Do not use its install script, web mode or SSH mode.
@@ -159,22 +157,22 @@ On `linux-niri`, record results without log text:
 
 - `journalctl --list-boots` shows an earlier boot after a restart.
 - `journalctl --user -b -u niri.service` returns lines without `sudo`.
-- lazyjournal opens, lists user units and filters by boot, without `sudo` and without a listening port.
+- If a trial starts, lazyjournal opens, lists user units and filters by boot, without `sudo` and without a listening port.
 - lnav reports the format `journald_json_log` for piped JSON.
 - A test crash in a disposable guest appears in `coredumpctl list`.
 - A Bats test proves that `sys-logs` rejects unknown words and calls only reading commands.
 
 ## Consequences and rollback
 
-Nothing new runs in the background. To undo, remove the two packages and the one setting; the journal stays.
+Nothing new runs in the background. To undo the proposed sync interval, remove its setting. The journal stays.
 
 ## Open decisions
 
 | Question | Recommended | Why |
 | --- | --- | --- |
 | Keep journald as the only store? | Yes | One machine needs no log server |
-| Try lazyjournal for 14 days? | Yes, with the limits above | It is the easiest single screen; `journalctl` remains if it fails |
-| Add lnav to Niri? | Yes | The desktop already uses it |
+| Try lazyjournal for 14 days? | Not now | Three tool trials already run (yazi, mpv, imv), and the proposed limit is two. Changed on 2026-12-31 from "Yes" |
+| Add lnav to Niri? | **Answered 2026-12-31:** no, on demand: `journalctl -b -o json --no-pager \| nix run nixpkgs#lnav -- -q` | The owner's choice; nothing to keep up to date |
 | Sync the journal every 30 seconds? | Yes | It keeps more evidence before a freeze |
 | Build `sys-logs`? | Yes, after the trial | You remember one name instead of ten commands |
 | Save a log for Niri updates? | Yes, in [T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md) | Built on 2026-12-30. Before, a failed update left nothing to read later |

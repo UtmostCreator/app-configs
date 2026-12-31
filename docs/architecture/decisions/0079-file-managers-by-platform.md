@@ -32,9 +32,9 @@ Status: partly-decided (2026-12-22: the Double Commander rule is owner-decided; 
 
 **Owner decision 2026-12-22:** Double Commander is an optional install group. It may go only when a stronger alternative replaces it, so the group stays on until then. Source: [T-0089](../../work/active/T-0089-discard-review/ticket.md#decided-on-2026-12-22). It does not cover Nimble Commander.
 
-**Still open:** the other rows, and the default folder handler on `linux-niri` is not set.
+**Still open:** the other rows. On `linux-niri`, folders open in Double Commander since 2026-12-30 unless the user chose another application; not tried there.
 
-**Built.** yazi is declared ahead of the decision. The `dualPane` install group holds Double Commander on `linux-desktop` and Nimble Commander on macOS. Double Commander is in both Windows manifests, run by hand. On `linux-niri` it is only in the optional app bundle.
+**Built.** yazi is declared, as a trial since 2026-12-30 ([T-0107](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#answers-of-2026-12-30)). The `dualPane` install group holds Double Commander on `linux-desktop` and Nimble Commander on macOS. Double Commander is in both Windows manifests, run by hand. It is declared on `linux-niri` since 2026-12-30 and was not tried there.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) bounds Windows additions.
 
@@ -93,4 +93,4 @@ Restore the original defaults and shortcuts through their owners, and remove onl
 | Question | Recommended | Why |
 |---|---|---|
 | Accept yazi, and Nimble Commander on macOS, as recorded? | Yes | They are already declared. |
-| Add a second graphical file manager on Linux? | Not now | GTK dialogs work without one. Revisit if Double Commander is awkward for daily browsing. Read on 2026-12-30: 9 of 18 public Wayland setups name Thunar, two of them on Niri, which supports "Thunar first" above. Double Commander itself is not installed on Niri yet ([T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md)). |
+| Add a second graphical file manager on Linux? | Not now | GTK dialogs work without one. Revisit if Double Commander is awkward for daily browsing. Read on 2026-12-30: 9 of 18 public Wayland setups name Thunar, two of them on Niri, which supports "Thunar first" above. Double Commander itself is declared on Niri and was not tried yet ([T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md)). |

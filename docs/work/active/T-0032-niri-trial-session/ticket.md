@@ -232,6 +232,14 @@ Keep using the test laptop with disposable data. Run the live baseline below bef
 
 **Order of work from here (assessments the owner forwarded on 4 and 5 December; recommendations, not test results).** (1) Land the reviewed work; landing activates nothing on the GNOME PC, and its next `sys-update` there changes only the four window helpers ([T-0031](../T-0031-compositor-neutral-window-actions/ticket.md)). (2) Verify the backup restore, the storage counters and the deployment kit. (3) Boot and check the laptop with the list above. (4) Finish workload isolation in [T-0064](../T-0064-niri-workload-isolation/ticket.md). (5) Use Niri for real development. (6) Choose one desktop shell, Dux first. (7) Freeze. Stop on storage errors, GPU hangs, failed authentication or a graphical session that does not start and cannot be recovered. The same assessments drop a custom focus tracker, a minimise emulation and permanent support for two shells, and defer another monitoring daemon, further VM permutations and retiring GNOME. Owner decisions of 5 December: landing on `main` and the push were approved with ext4 kept; later the same day the owner selected Btrfs as the long-term filesystem ([ADR-0051](../../../architecture/decisions/0051-nixos-ext4-vs-btrfs.md#decision-2026-12-05)). Btrfs acceptance through [T-0066](../T-0066-btrfs-niri-storage/ticket.md) is therefore part of Niri completion, and it comes before step 7.
 
+### Desktop checks before adding tools
+
+Use the installed generation and disposable data. These checks support the proposed additions in [ADR-0098](../../../architecture/decisions/0098-tools-taken-from-other-public-setups.md#proposed-desktop-additions-for-the-current-niri-setup).
+
+- [ ] **Audio.** In a real test call, verify playback and capture. Mute, switch microphones, and ask the other participant to confirm silence until you explicitly unmute. Repeat with the devices you use and after suspend. Confirm which input the call actually uses if a virtual microphone is present.
+- [ ] **Files.** In Double Commander, open a folder link, copy a disposable file to a USB drive, and eject it. Check open and save in the GTK chooser separately. Record which step fails before comparing another file manager.
+- [ ] **Session and windows.** Start a fresh Niri login and verify the Dux bar, dock, tray and notifications. With three VS Code windows across two workspaces, including two projects with the same folder name, check focus, close-one with unsaved changes, and close-all. Verify window sharing after monitor reconnect and confirm the laptop panel returns before relying on automatic display switching.
+
 ## Repeatable live baseline
 
 Run as the ordinary installed user from inside Niri. The acceptance command wraps the first-boot verifier, captures deployment identities and probes the live session without changing it. The `--online` option checks DNS and HTTPS against the Nix cache. Omit it for an offline baseline. A nonzero exit indicates that a required probe failed or was unavailable. Service and hardware discovery evidence covers presence only. Keep the output in a private file when recording a physical session.
@@ -334,6 +342,8 @@ both manual suspend and suspend triggered by closing the undocked lid.
 GitHub SSH authentication through GCR passed
 while logind reported the session locked. These observations cover the
 installed profile and the displays tested.
+
+**Background Git during screen lock (2026-12-31, [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md#ssh-key-lifetime-on-niri)).** The personal laptop must keep authorised jobs working after password login, including AI jobs. In a disposable Niri session with a test key and a local SSH remote, check a fresh pull and push while locked without another prompt. Verify the expected commits at both ends. Repeat after screen unlock. After logout, check that the former session’s agent can no longer sign. These checks remain open. H16 separately covers application secrets.
 
 ### Window and taskbar gates from ADR-0045
 
@@ -563,7 +573,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | G01 | P0 | Destination hardware, disk identity and boot recovery | The disk layout is validated on a disposable disk and on the laptop | [ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md) |
 | G02 | P0 | Session services | Session units stop on logout, and X11 apps start on demand | None |
 | G03 | P0 | Notifications, tray, permission prompts, lock and idle | One provider for each works on the laptop | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
-| G04 | P0 | No permanent shell or taskbar is chosen | The trial evidence selects one | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
+| G04 | P0 | Dux chosen on 2026-12-30 | Pinned and running apps behave as expected after restart | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
 | G07 | P0 | Power menu, quick settings and on-screen volume or brightness | Each works in the chosen shell | None |
 | G08 | P0 | Wallpaper, theme, cursor and night light | The chosen shell or a named tool owns each | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
 | G09 | P0 | Shell plugins have no reproducible install or update path | Plugins are pinned, or an exception is recorded | [ADR-0021](../../../architecture/decisions/0021-cross-platform-parity-and-profiles.md) |
@@ -572,7 +582,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | G12 | P0 | File manager and file chooser | The owner picks after a test of Double Commander and the GTK file chooser | [ADR-0079](../../../architecture/decisions/0079-file-managers-by-platform.md) |
 | G13 | P0 | Rollback and data restore on the laptop | A distinct older generation boots, a mount-only rescue is rehearsed and data is restored | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | G14 | P0 | Validation, pilot and shell regression checks | The checks pass on real graphics hardware, not only in a guest | None |
-| G15 | P0 | Login screen comparison | tuigreet is confirmed, or ReGreet or gtkgreet replaces it | [ADR-0041](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md) |
+| G15 | P0 | tuigreet in daily use | Confirm rejected passwords, logout and text-console recovery before ending the trial | [ADR-0041](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md) |
 | G17 | P0 | Emergency recovery of a broken session | A text console recovers a dead locker, a shell crash, a display failure and a broken shortcut | None |
 | G18 | P0 | Portal shortcuts, secrets and routing | Each portal interface has one working provider | [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md) |
 | G19 | P0 | Links and file types | Web, mail, VS Code, PDF and folder links open the right app | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |

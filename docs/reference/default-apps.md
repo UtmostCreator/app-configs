@@ -34,7 +34,7 @@ xdg-mime default brave-browser.desktop x-scheme-handler/https
 ```
 
 - Module: `nix/modules/home/default-apps.nix`
-- Imported by: `nix/hosts/linux-desktop/home.nix` only (guarded on `isLinux`).
+- Imported by: `nix/hosts/linux-desktop/home.nix` and `nix/hosts/linux-niri/home.nix` (guarded on `isLinux`).
 - Applied by: `home-manager switch` (same apply that installs the GUI apps).
 
 Current mapping:
@@ -44,6 +44,7 @@ Current mapping:
 | `application/pdf` | Brave | `brave-browser.desktop` |
 | `text/html`, `application/xhtml+xml` | Brave | `brave-browser.desktop` |
 | `x-scheme-handler/http`, `https`, `about`, `unknown` | Brave | `brave-browser.desktop` |
+| `inode/directory` (folders), only on Niri | Double Commander | `doublecmd.desktop` |
 | `text/plain`, `text/markdown`, `application/json`, PHP/JS/TS/Python/shell/C/C++/Java/Go/Rust/CSS/XML/TOML/SQL/Lua/Ruby | VS Code | `code.desktop` |
 
 Verify after `home-manager switch`:
@@ -57,7 +58,7 @@ xdg-mime query default text/x-php           # -> code.desktop
 xdg-settings get default-web-browser        # GNOME web-browser default
 ```
 
-> Note: `code.desktop` does not itself advertise a `MimeType=` list, so mapping
+> Note: `code.desktop` declares only `text/plain`, folders and its own workspaces, so mapping
 > source types to it is done explicitly in `defaultApplications`. This works for
 > "Open" defaults; some file managers may still show a "not associated" hint.
 

@@ -1,7 +1,7 @@
 ---
 adr: 41
 title: "Login greeter: tuigreet on Niri, GDM on GNOME"
-status: proposed
+status: trial
 date: 2026-11-22
 platforms: [linux, nixos]
 domain: desktop
@@ -16,21 +16,23 @@ documentation:
   schema_version: 1
   id: ADR-0041
   kind: adr
-  status: proposed
-  summary: "Proposed: a tuigreet text login on Niri; GDM stays on the GNOME PC"
+  status: trial
+  summary: "Niri is trying greetd with tuigreet. GDM stays on the GNOME PC"
   review:
     approval_ref: unknown
     summary_by: agent
 ---
 
 # ADR-0041: Login greeter: tuigreet on Niri, GDM on GNOME
-Status: proposed (greetd with **tuigreet** is the first greeter of the GNOME-free niri install, which follows from the owner's direction of 2026-11-22 that it carries no GNOME desktop; acceptance on hardware is open. **ReGreet** is the graphical feature benchmark and **gtkgreet** the lean graphical alternative, neither ranked. GDM on the existing GNOME system is untouched) · Date: 2026-11-22 · Sources: [greetd upstream](https://github.com/kennylevinsen/greetd), [tuigreet](https://github.com/tuigreet/tuigreet), [gtkgreet](https://github.com/kennylevinsen/gtkgreet), [ReGreet](https://github.com/rharish101/ReGreet), [NixOS greetd guidance](https://wiki.nixos.org/wiki/Greetd), ADR-0012 and T-0032.
+Status: trial (greetd with **tuigreet** is the first greeter of the GNOME-free niri install, which follows from the owner's direction of 2026-11-22 that it carries no GNOME desktop; acceptance on hardware is open. **ReGreet** is the graphical feature benchmark and **gtkgreet** the lean graphical alternative, neither ranked. GDM on the existing GNOME system is untouched) · Date: 2026-11-22 · Sources: [greetd upstream](https://github.com/kennylevinsen/greetd), [tuigreet](https://github.com/tuigreet/tuigreet), [gtkgreet](https://github.com/kennylevinsen/gtkgreet), [ReGreet](https://github.com/rharish101/ReGreet), [NixOS greetd guidance](https://wiki.nixos.org/wiki/Greetd), ADR-0012 and T-0032.
 
-**Proposal:** Use greetd with tuigreet on the Niri install. Keep GDM on the existing GNOME PC.
+**Decision:** Try greetd with tuigreet on the Niri laptop. Keep GDM on the existing GNOME PC.
+
+**Session lock, 2026-12-31.** This choice covers login only. Keep [Veila](../../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen) for locking an existing Niri session. Commit `6f77365e` enabled it. Ly was compared as a login manager only.
 
 **Why:** GDM would bring GNOME Shell with it. A text login still works when the graphics stack is broken.
 
-**Still open:** Built ahead of the decision; the owner has not confirmed it, but agreed to a trial on 2026-12-30 (see below). `linux-niri` already uses tuigreet, and guest tests cover a rejected password, a login and a logout. The laptop still needs its own login and TTY recovery check.
+**Still open:** The owner uses tuigreet daily. Guest tests cover a rejected password, login and logout. On the laptop, check a rejected password, logout back to the greeter and TTY recovery before deciding whether to keep it.
 
 **Laptop checks:** [progress in the Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision).
 
@@ -38,9 +40,9 @@ Status: proposed (greetd with **tuigreet** is the first greeter of the GNOME-fre
 
 ## Proposed decision
 
-The owner ruled out the GNOME desktop on this install (ADR-0012), and so GDM. No owner answer names tuigreet. On 2026-11-20 the owner asked for a comparison of greeters (commit `1c00f856`), which is not a choice.
+The owner ruled out the GNOME desktop on this install (ADR-0012), and so GDM. The owner asked for a comparison on 2026-11-20 (commit `1c00f856`) and agreed to the [tuigreet trial](#open-decisions) on 2026-12-30.
 
-1. **The GNOME-free niri install uses greetd + tuigreet from its first boot.** GDM brings GNOME Shell with it, so it cannot be the greeter of an install without the GNOME desktop (ADR-0012, owner direction 2026-11-22). tuigreet is proposed because the login prompt works in a text console and need not start another graphical compositor. Nothing is switched: it is that install's first greeter. It was VM-tested first (`nix/tests/niri-login.py`). The laptop has since booted this system; its login and TTY recovery checks are open.
+1. **The GNOME-free niri install uses greetd + tuigreet from its first boot.** GDM brings GNOME Shell with it, so it cannot be the greeter of an install without the GNOME desktop (ADR-0012, owner direction 2026-11-22). tuigreet is on trial because the login prompt works in a text console and need not start another graphical compositor. Nothing is switched: it is that install's first greeter. It was VM-tested first (`nix/tests/niri-login.py`). The laptop has since booted this system. Recovery checks remain open.
 2. **Graphical alternatives:** compare **greetd + ReGreet** as the better-documented feature-rich GTK4/NixOS option against **greetd + gtkgreet** as the user-requested lean graphical alternative. Both require a greeter-only compositor such as Cage or Sway. Neither is selected; choose by real login, session-selection, accessibility, startup and recovery tests.
 3. **GDM remains active on the existing GNOME system**: it preserves a working login, keyring, accessibility and session integration there. The committed pilot host also still enables GDM; the niri-only host that replaces it does not ([ADR-0049](0049-niri-safest-staged-installation-order.md)).
 4. On the existing GNOME system, do not switch greeters or remove GNOME until a separate owner-approved, recoverable change has passed actual login/TTY/PAM tests. A functioning Niri session is not evidence that the greeter works after reboot.

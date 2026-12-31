@@ -35,7 +35,7 @@ The setup is live and accepted ([evidence](../../archive/2026/T-0047-nixos-wsl/e
 | ID | Priority | Gap | Done when |
 | --- | --- | --- | --- |
 | U06 | P0 | **Built 2026-12-30**, not seen on WSL2 or `linux-cli` yet: `nvim` there, `code --wait` elsewhere (`home/dot_gitconfig.tmpl`, tested in `gitconfig-template.bats`). Was: The Git editor is not set per host ([ADR-0008](../../../architecture/decisions/0008-git-editor-per-host-profile.md)). On WSL without `code`, `git commit` without `-m` has no editor, and readiness does not say so | A failing template test exists first, then the setting |
-| U07 | P0 | No script installs the AI command-line tools only when they are missing ([ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md)) | The script passes and changes nothing on a second run. **Built another way on 2026-12-30:** on WSL both come from Nix, as the owner chose ([question 34](../T-0105-owner-questions/ticket.md#answers-of-2026-12-30)), so no script is needed there. Left: see it on WSL, and decide about `linux-cli` |
+| U07 | P0 | No script installs the AI command-line tools only when they are missing ([ADR-0006](../../../architecture/decisions/0006-ai-clis-claude-code-and-codex.md)) | The script passes and changes nothing on a second run. **Built another way on 2026-12-30:** on WSL both come from Nix, as the owner chose ([question 34](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)), so no script is needed there. Left: see it on WSL, and decide about `linux-cli` |
 | B1 | P1 | The bootstrap repairs file ownership with a plain `chown -R`, which can cross into mounted folders | It changes only the paths it found. **Waits, 2026-12-30:** the tests may run only on GitHub's Windows computer, and the [WSL plan](../T-0029-nixos-system-ownership/wsl-plan.md) changes this same step and may remove the script |
 | B2 | P2 | Git over SSH in WSL needs a setting per clone (`core.sshCommand`, the Windows `ssh.exe`) | Built on 2026-12-30 in `dot_gitconfig.tmpl` for the WSL profile. A fresh install has to show it |
 | B3 | P2 | On WSL with systemd on but no user manager, `sys-update` advises `systemd=true`, which is already set | **Done 2026-12-24** (`38a44940`): it names `systemctl status user@<id>` when systemd is already on |
@@ -56,7 +56,7 @@ The gap index of the ADR review ([T-0078](../T-0078-adr-review/ticket.md#gap-ind
 ## Not included
 
 - The backup format of the bootstrap (`.tar` to `.vhdx`): [ADR-0007](../../../architecture/decisions/0007-safety-net-restore-points-and-pinned-downloads.md) and T-0040.
-- Links from zsh and bash: T-0036. Ubuntu: T-0040. Clean-up on `linux-desktop`: T-0079.
+- Links from zsh and bash: T-0036. ADR-0097 limits support to NixOS-WSL. Clean-up on `linux-desktop`: T-0079.
 
 ## Built on 2026-12-30
 

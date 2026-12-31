@@ -37,7 +37,7 @@ No fault, lost file or failed setup stands behind any row. On this laptop every 
 ## Done when
 
 - [x] The handoff page says what `sys-readiness` really checks on Niri.
-- [x] The owner answered the two questions below on 2026-12-30: [28 and 29](../T-0105-owner-questions/ticket.md#answers-of-2026-12-30).
+- [x] The owner answered the two questions below on 2026-12-30: [28 and 29](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30).
 - [ ] An incomplete user setup shows in `sys-readiness`, seen on the laptop with one step undone.
 - [ ] Each deferred row below still names its moment, or is deleted.
 

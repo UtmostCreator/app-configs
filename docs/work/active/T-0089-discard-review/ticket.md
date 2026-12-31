@@ -87,7 +87,7 @@ No row changes an accepted decision. **Undo** is `git revert`, then `sys-update`
 | `.claude/rules/project.md` | It is not in Git yet, but the edited `AGENTS.md` only points to it. A new clone would have no safety rules | The session that wrote them commits both together |
 | Same file | About 2,100 words, loaded for every task. It gives permission to commit in four places | Shorten to about 120 lines; keep every incident rule |
 | `AGENTS.md` | The shared rules are in it twice, once for Claude and once for Codex | Remove the Claude copy with Glyphbrace, not by hand |
-| Install record | One rule says it belongs in Git; `.gitignore` excludes it | Choose one |
+| Install record | One rule says it belongs in Git; `.gitignore` excludes it | **Answered and done 2026-12-31:** the owner chose the newest Glyphbrace build and `.glyphbrace/` in Git, with skills and agents left out. Installed again for Claude and Codex from Glyphbrace `e2df62e`, tier `pro`, profile `balanced`. `.gitignore` no longer excludes `.glyphbrace/`; `.glyphbrace/local/` stays ignored. The three records hold no home path. Not committed yet |
 | `intake.md` and `tools.md` | Both ask about the same tool | Move the tool questions into `tools.md`; keep the ticket part |
 
 Suggested wording is in the [findings](findings.md#proposed-wording). The first five rows wait for the other session, which has these files open.

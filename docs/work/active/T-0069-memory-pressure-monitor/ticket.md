@@ -60,7 +60,7 @@ the guest checks. The checks and their results are in the
 ADR-0069 stays proposed. The owner then asked for the update.
 
 Home Manager 125 was activated on `linux-desktop` on 2026-12-23, and the monitor samples
-every minute. The trial counts from about 19:00 that day; review it about 2026-12-30.
+every minute. The first review was due on 2026-12-30. On 2026-12-31 all six rows of the [observation table](../../../platforms/nixos/desktop-stability.md#seven-day-observation-acceptance) still lacked results. Elapsed time alone cannot establish seven representative days.
 Returning to the previous Home Manager generation has not been tried.
 
 ## Open sampler gaps (2026-12-22)

@@ -3,7 +3,7 @@ documentation:
   schema_version: 1
   id: T-0075
   kind: ticket
-  status: proposed
+  status: in_progress
   summary: "Declarative Niri clipboard sanitisation"
   review:
     approval_ref: unknown
@@ -14,12 +14,24 @@ Source: local
 
 # T-0075: Declarative Niri clipboard sanitisation
 
-Status: proposed, P1; design documented, implementation and live verification pending.
+Status: in progress. The owner confirmed on 2026-12-31 that ChatGPT tracking must be removed and that clipboard history should never save the tagged version.
+
+## Current approach
+
+Clean the link at the source before the first clipboard write. A paste filter is too late for history and a desktop watcher can replace a newer copy. Keep Vicinae as the existing history provider. The earlier watcher proposal below is retained for context only.
+
+Start with the exact URL query field `utm_source=chatgpt.com`. Preserve other fields, fragments and encoding. Check ordinary selections, link targets, the response Copy button and the browser’s Copy link address separately. Use synthetic links and check the first paste and Alt+V for both plain text and rich links. A path that still stores the tagged version remains open. The separate Mermaid marker cases below also remain open.
+
+The browser trial belongs with the [userscripts](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30), outside the managed desktop setup. Disable the trial script and reload the tab to undo it. Never rewrite saved history, log copied content or read the system clipboard.
 
 Opened 2026-12-16. The owner wants ordinary copy/paste to automatically remove
 ChatGPT-generated Mermaid anchors and tracking parameters, including when they
 occur inside multiline text. Preserve normal clipboard and clipboard-history
 workflows. No new permanent clipboard manager or shell choice is requested.
+
+## Browser trial, 2026-12-31
+
+A standalone prototype ran in Firefox 162.0.1 on a local fixture with synthetic selection events and simulated clipboard writes. The checks covered exact query fields, repeated cleaning, unrelated values, fragments, encoded data, plain text, HTML link targets and image passthrough. The prototype is outside the repository. Real Copy buttons, browser context menus, immediate paste, Vicinae history and Mermaid anchors remain unverified. Keep the ticket open until those paths are checked.
 
 ## Scope and evidence
 
@@ -56,14 +68,14 @@ specific to Niri and changes no Windows or macOS decision. The
 [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md) tracks
 gap G06, which this ticket does not close.
 
-## Options and proposed design
+## Original options and proposed design
 
 | Option | Findings |
 | --- | --- |
 | Vicinae-native custom command | The pinned [preferences](https://github.com/vicinaehq/vicinae/blob/v0.30.0/src/server/src/builtins/clipboard/clipboard-preferences.hpp) and [public clipboard API](https://github.com/vicinaehq/vicinae/blob/v0.30.0/src/typescript/api/src/api/clipboard.ts) expose history controls and explicit read/write operations, not a documented automatic content-transform hook. A manual command is useful but insufficient for automatic copy. |
 | Elephant or shell history | Elephant [v2.22.0 clipboard provider](https://github.com/abenz1267/elephant/tree/v2.22.0/internal/providers/clipboard) edits saved items and uses wl-paste watch; no automatic rule hook identified. [Noctalia 5.5.0](https://docs.noctalia.dev/noctalia/v5.5.0/configuration/shell/) provides clipboard history settings, not a documented equivalent. Neither is selected as permanent owner. |
 | CopyQ | [Automatic commands](https://copyq-docs.readthedocs.io/en/latest/writing-commands-and-adding-functionality.html) support regex matching and clipboard transformations, but adding another history manager or changing the owner conflicts with the existing trial policy. Do not install for this ticket. |
-| wl-clipboard + stateless Python standard-library filter | Preferred Niri trial: use the data-control event watcher, no polling and no second history database. Plain-text changes only; independent of the history frontend. Test limitations below before selecting/activating. |
+| wl-clipboard + stateless Python standard-library filter | Earlier Niri proposal: use the data-control event watcher, no polling and no second history database. Plain-text changes only; independent of the history frontend. Test limitations below before selecting/activating. |
 | Source-level browser sanitisation | Alternative if cleaning before clipboard publication or preserving rich text is required. Scope to ChatGPT, verify both selected-content copy and programmatic Copy buttons; not a system-wide replacement. |
 
 Propose a Home Manager module named `clipboard-sanitiser.nix` in
@@ -125,6 +137,8 @@ ordinary headings or code that merely contain `chatgpt-mermaid`.
 
 ## Acceptance and rollout
 
+Apply the safety, format and history checks to every copy path. The service and watcher checks below apply only if that earlier design is reconsidered.
+
 - [ ] **P0 — non-destructive:** pure filtering is deterministic and idempotent.
   Without an exact match no clipboard write occurs. Images, files, unsupported
   types, password-manager/sensitive offers and empty/clear events remain
@@ -173,7 +187,7 @@ ordinary headings or code that merely contain `chatgpt-mermaid`.
   Vicinae history/settings and the prior NixOS generation. Reconcile G06
   only when its separate owner-selection evidence is complete.
 
-No implementation, build, activation, live clipboard tests or permanent
+At proposal time, no implementation, build, activation, live clipboard tests or permanent
 owner selection has been performed for this ticket. The previous standalone
 regex sketch passed eight isolated sample checks, not these integration gates.
 

@@ -49,7 +49,7 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Prevent unwanted Apple Music launches | — | — | NoTunes | — |
 | Pair and manage Bluetooth devices | GNOME Settings → Bluetooth | BlueZ (backend) | System Settings → Bluetooth | Settings → Bluetooth & devices |
 | Connect to Wi-Fi and inspect network settings | GNOME Quick Settings and Network settings | NetworkManager (backend) | Control Center and Network settings | Quick Settings and Network & internet settings |
-| Manage printers and print queues | GNOME Settings → Printers | CUPS web page at `localhost:631` (staged) | System Settings → Printers & Scanners, Print Center | Settings → Printers & scanners |
+| Manage printers and print queues | GNOME Settings → Printers | [Off until needed](../architecture/decisions/0100-printing-and-scanning.md) | System Settings → Printers & Scanners, Print Center | Settings → Printers & scanners |
 | Open and save files from desktop apps | GNOME desktop portal | GTK desktop portal | Open and Save dialogs | Open and Save dialogs |
 | Choose a screen or window to share | GNOME ScreenCast portal | GNOME ScreenCast portal | Screen Recording permissions and app screen picker | Windows screen picker |
 | Approve privileged actions | GNOME authentication dialog | Soteria | macOS authorization dialog | User Account Control |
@@ -78,15 +78,15 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Inspect, format and mount storage volumes | GNOME Disks | — | Disk Utility | Disk Management |
 | Browse and restore file backups | KopiaUI (manual) | KopiaUI (manual) | Time Machine, KopiaUI (manual) | File History, KopiaUI (manual) |
 | View and manage disk encryption | GNOME Disks (LUKS volumes) | — | System Settings → FileVault | BitLocker or Device Encryption (where supported) |
-| Transfer files to nearby devices | LocalSend (personal) | LocalSend (staged) | AirDrop, LocalSend (personal) | Nearby sharing, LocalSend (personal) |
+| Transfer files to nearby devices | LocalSend (personal) | LocalSend (personal, staged) | AirDrop, LocalSend (personal) | Nearby sharing, LocalSend (personal) |
 | Browse and transfer files over SFTP | GNOME Files, Double Commander (dual-pane group) | Double Commander (staged) | Nimble Commander (dual-pane group) | WinSCP |
 | View and manage synced folders and peers | Syncthing web UI (personal) | Syncthing web UI (staged) | — | Syncthing Tray (proposed) |
 | Open and manage a personal password vault | KeePassXC | KeePassXC | — | KeePassXC (personal) |
 | Store credentials for desktop apps | GNOME Keyring | GNOME Keyring | Keychain Access | Credential Manager |
 | Connect to a private network and inspect its status | Tailscale (personal) | Tailscale (staged) | Not on work Macs ([ADR-0029](../architecture/decisions/0029-networking-and-remote-access.md)) | Tailscale (personal) |
 | Browse the web | Brave, Firefox | Brave, Firefox (staged) | Brave, Firefox | Brave, Firefox |
-| Take screenshots | Flameshot, GNOME Screenshot UI | Niri screenshot UI, Flameshot (staged) | Screenshot | Snipping Tool, Flameshot (personal) |
-| Annotate screenshots | Flameshot | Flameshot (staged) | Markup | Snipping Tool, Flameshot (personal) |
+| Take screenshots | Flameshot, GNOME Screenshot UI | Niri screenshot UI | Screenshot | Snipping Tool, Flameshot (personal) |
+| Annotate screenshots | Flameshot | Satty (staged) | Markup | Snipping Tool, Flameshot (personal) |
 | Record the screen | GNOME Screenshot UI | OBS Studio (staged) | Screenshot | Snipping Tool |
 | View PDFs | Brave | Brave | Preview | Microsoft Edge |
 | View photos and images | GNOME Image Viewer | — | Preview, Photos | Photos |
@@ -95,16 +95,16 @@ editor settings as the other systems ([systems and profiles](profiles.md)).
 | Write and browse linked notes | Obsidian | Obsidian (staged) | Obsidian | Obsidian |
 | Read and send email | Webmail in Brave or Firefox | Webmail in Brave | Mail, webmail | Outlook, webmail |
 | Chat through Telegram | Telegram Desktop (personal) | Telegram Desktop (staged) | — | Telegram Desktop (personal) |
-| Use Discord communities | Vesktop (personal) | Vesktop (staged) | — | Vesktop (proposed) |
+| Use Discord communities | Vesktop (personal) | Vesktop (personal, staged) | — | Vesktop (proposed) |
 | Summarize meetings | — | — | Granola (personal) | — |
 | Open terminal sessions in a desktop window | Ghostty | Ghostty | Ghostty, Terminal | Windows Terminal |
 | Edit code and manage project workspaces | Visual Studio Code | Visual Studio Code | Visual Studio Code | Visual Studio Code with WSL |
 | Edit text in a lightweight GUI | — | — | TextEdit, BBEdit (manual) | Notepad, Notepad++ |
-| Test HTTP APIs visually | Bruno (work) | — | Bruno (work) | Bruno (work) |
-| Browse databases and run SQL queries | — | — | Sequel Ace | HeidiSQL |
+| Test HTTP APIs visually | Bruno (work) | Bruno (work, staged) | Bruno (work) | Bruno (work) |
+| Browse databases and run SQL queries | — | Beekeeper Studio (staged) | Sequel Ace | HeidiSQL |
 | Develop and test Android apps | Android Studio (personal) | Android Studio (staged) | — | — |
 | Run containers | Docker engine | Docker engine with a memory limit (staged) | Colima with the Docker CLI | Docker inside WSL2 (optional, not tried) |
-| Use an AI assistant in the terminal | Claude Code, Codex, opencode (personal), GitHub Copilot CLI (work) | Claude Code, Codex | Claude Code, Codex, opencode (personal), GitHub Copilot CLI (work) | The same, inside WSL2 |
+| Use an AI assistant in the terminal | Claude Code, Codex, opencode (personal), GitHub Copilot CLI (work) | Claude Code, Codex, opencode (personal, staged) | Claude Code, Codex, opencode (personal), GitHub Copilot CLI (work) | The same, inside WSL2 |
 | Read the terminal and editor font | JetBrains Mono Nerd Font | JetBrains Mono Nerd Font (staged) | JetBrains Mono and Meslo LG Nerd Fonts | JetBrains Mono Nerd Font |
 | Use a Unix shell | fish, zsh, bash | fish, zsh, bash | fish, zsh, bash | fish through MSYS2 with PowerShell 7 and Starship (personal), or WSL2 |
 | Read secrets from a password manager in scripts | 1Password CLI | — | 1Password CLI | — |
@@ -117,17 +117,18 @@ Read from the repository on 2026-12-30: the Nix files of each system, the Homebr
 
 | Gap | Why | What closes it |
 | --- | --- | --- |
-| Graphical file manager, disk usage view, duplicate finder, archive window | Double Commander, QDirStat and Czkawka are only in the list of apps to build for tests, not installed | The owner's answer in [T-0082](../work/active/T-0082-niri-laptop-missing-tools/ticket.md) |
-| Firefox, Flameshot, OBS Studio, LocalSend, Vesktop | The same: built for tests, not installed | The same answer |
-| Key remapping (`keyd`) | The module exists and is not switched on for Niri | The same answer |
+| Apps that are declared and not seen on the laptop yet: Double Commander, QDirStat, Czkawka, Firefox, OBS Studio, Satty, Beekeeper Studio, `xh`, LocalSend, Vesktop, opencode, `scrcpy` | Added on 2026-12-30, by profile, in [`workflow-apps.nix`](../../nix/hosts/linux-niri/workflow-apps.nix) | The next `sys-update --apply` and a restart, then open each once |
+| Receiving with LocalSend | The firewall keeps port 53317 closed; sending works without it | The owner's yes to open the port |
+| A key for the file manager, `Super+E` | Not set. Folders open in Double Commander from the next generation, unless you chose another app | After Double Commander was tried ([ADR-0098](../architecture/decisions/0098-tools-taken-from-other-public-setups.md)) |
+| Key remapping (`keyd`) | The module exists and is not switched on for Niri | Left out; the owner agreed on 2026-12-30 |
 | Image editor, simple text editor | No program is declared; text opens in VS Code | Name the need first |
-| Settings windows for printers, Bluetooth, Wi-Fi, displays and accessibility | Niri has none. The services run; you use the Dux control center, `nmtui`, `bluetoothctl`, the CUPS web page and the Niri configuration | No need shown yet |
-| Battery warning, and a clean power-off at critical battery | Dux warns at 20% and 10% from the next generation; not seen yet. Since 2026-12-30 the critical action is power off; it was not tried at 2% | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
+| Settings windows for printers, Bluetooth, Wi-Fi, displays and accessibility | Niri has none. Use the Dux control center, `nmtui`, `bluetoothctl` and the Niri configuration. Printing is off | No need shown yet |
+| Battery warning, and a clean power-off at critical battery | Dux warnings at 20% and 10% and UPower shutdown at 6% are configured. Live confirmation remains open | [Small additions](../work/active/T-0082-niri-laptop-missing-tools/ticket.md#small-additions-from-the-other-public-setups-read-on-2026-12-30), rows 1 and 8 |
 | Temperatures, fan speeds, battery health, live meters | No program is declared; `btop` shows processes and memory | Name the need first |
 | Logs and crash history in a window | Terminal only: `journalctl`, `sys-update-log` | No need shown |
 | Disks: format, mount, encryption in a window | Terminal only: `udisksctl`, `lsblk`. External disks are not mounted by themselves | Try ejecting and mounting (T-0082, row 8) |
 | Firewall status in a window | Terminal only | No need shown |
-| HTTP API client, database browser, 1Password CLI | Not declared on Niri | The owner's answer |
+| 1Password CLI, and GitHub Copilot CLI for `work` | Not declared on Niri | The owner's answer |
 | NVIDIA card stays awake | Niri keeps it open | Measure the battery time first |
 
 ### Can Niri do the task? Evidence on 2026-12-30
@@ -154,21 +155,21 @@ A missing app is not a gap when another tool does the task. This table asks abou
 | Wi-Fi and Bluetooth controls | Not known | Dux may cover them; otherwise terminal only |
 | Clipboard history | Declared | Vicinae on `Alt+V`; not confirmed by the owner |
 | Screenshots | Declared | Niri's own on `Print`; the screenshots folder is still empty |
-| Annotating a screenshot | Missing | Flameshot is not installed |
+| Annotating a screenshot | Declared | Satty opens a saved screenshot; not tried |
 | Screen sharing in a meeting | Not known | The portal is configured; no call was tried |
-| Screen recording | Missing | OBS is not installed |
+| Screen recording | Declared | OBS Studio; not tried on the laptop |
 | Sound device switching | Declared | `pavucontrol`, after the restart; a headset and a monitor were not tried |
 | External monitor, plugging and unplugging | Not known | Monitor settings come from a local file that needs no rebuild; not tried |
 | Power profile | Works | `power-profiles-daemon` answers `balanced`; nothing switches it by itself |
 | A system that does not start | Declared | After three tries the earlier one starts by itself; passed in a virtual machine ([T-0103](../work/active/T-0103-niri-boot-recovery/ticket.md)) |
-| Low-battery warning | Missing | Power off at 2% is declared; nothing warns before |
+| Low-battery warning | Configured | Dux at 20% and 10%, UPower shutdown at 6% |
 | Opening files with the right app | Declared | [Default applications](default-apps.md); not tried per file type |
-| Browsing files in a window | Missing | No graphical file manager |
+| Browsing files in a window | Declared | Double Commander; not tried on the laptop |
 | Viewing images and video | Declared | `imv` and `mpv`, a trial of 14 days |
-| Archives | Declared | Terminal only: `7z`, `unzip`, `tar` |
+| Archives | Declared | Double Commander, or in the terminal `7z`, `unzip`, `tar` |
 | External disk: mount, unmount, eject | Not known | `udisks2` runs; nothing mounts by itself; not tried |
 | Android phone over USB | Not known | Android Studio is declared; whether a phone is found was not tried |
-| Printing | Declared | CUPS, after the restart; no printer was added |
+| Printing | Deferred | CUPS stays off until needed |
 | Passwords of apps (keyring) | Declared | The login password opens the keyring; not confirmed by the owner |
 | Password vault | Works | KeePassXC on `Alt+1` |
 | Text size, scaling, keyboard-only use | Not known | Nobody has looked |
@@ -177,7 +178,7 @@ A missing app is not a gap when another tool does the task. This table asks abou
 
 ### What the 53 public setups use for the open tasks
 
-Proposed on 2026-12-30; nothing here is installed. Counted by a text search in the 53 setups of [ADR-0096](../architecture/decisions/0096-setup-ratings.yaml): a count is the number of setups whose files name the tool. It is an upper bound, and nothing was run. The counts for players, viewers, screenshots, bars and launchers are on the [research page](../research/ideas-from-public-configs.md#counted-in-full-2026-12-30). 13 of the 53 name Niri.
+Proposed on 2026-12-30. Later that day the owner asked for the selected apps, so the rows on disk usage, duplicates, recording and file exchange are now declared instead of "nothing". None was tried on the laptop yet. Counted by a text search in the 53 setups of [ADR-0096](../architecture/decisions/0096-setup-ratings.yaml): a count is the number of setups whose files name the tool. It is an upper bound, and nothing was run. The counts for players, viewers, screenshots, bars and launchers are on the [research page](../research/ideas-from-public-configs.md#counted-in-full-2026-12-30). 13 of the 53 name Niri.
 
 | Task | Named in, of 53 | Here on Niri | Proposal, and when it becomes useful |
 | --- | --- | --- | --- |
@@ -191,20 +192,20 @@ Proposed on 2026-12-30; nothing here is installed. Counted by a text search in t
 | Image editor | GIMP 10, Inkscape 10, Krita 7, Pinta 1 | None | Nothing until the owner names a job. A crop or an arrow is annotation, see the screenshot rows |
 | Simple text editor | gedit or GNOME Text Editor 8 | VS Code, Neovim | Nothing |
 | Firewall window | 2 | Terminal | Nothing |
-| HTTP API client | `httpie` or `xh` 11, Postman 4, Insomnia 4, Bruno 1 | `xh` on the other Linux computers, not on Niri | Add `xh` to Niri when the first API job comes; it is one line. Bruno stays the window choice ([ADR-0031](../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md)) |
-| Database browser | DBeaver 4, Beekeeper 2, a terminal one 1 | None on Niri | With the project that needs it ([ADR-0024](../architecture/decisions/0024-database-clients.md)) |
-| Printer set-up | printing switched on 14, `system-config-printer` 3 | CUPS and its web page | Nothing. Add the printer in the web page once |
+| HTTP API client | `httpie` or `xh` 11, Postman 4, Insomnia 4, Bruno 1 | `xh`; Bruno for `work` | Declared. Bruno stays the window choice ([ADR-0031](../architecture/decisions/0031-dev-runtimes-git-clients-api-client.md)) |
+| Database browser | DBeaver 4, Beekeeper 2, a terminal one 1 | Beekeeper Studio | Declared ([ADR-0024](../architecture/decisions/0024-database-clients.md)) |
+| Printer set-up | printing switched on 14, `system-config-printer` 3 | Off until needed | Wait for a device |
 | Key remapping | `keyd` 7, kanata 5 | `keyd` module, off | Test F1 on the laptop first (gap G33) |
-| Disk usage | terminal tools 19, a window 5 | `dust`; QDirStat chosen and not installed | Nothing. The terminal tool is also what the others use |
-| Duplicate finder | Czkawka 1 | Chosen and not installed | `nix run` when duplicates are a real job; no installation |
-| Archives in a window | File Roller, Ark or PeaZip 10 | Terminal | Comes with the file manager: Double Commander opens archives |
-| Screen recording | OBS 18, `wf-recorder` 15, `gpu-screen-recorder` 3 | None | `nix run nixpkgs#wf-recorder` for a short clip. OBS only for regular recording |
-| Phone and file exchange | KDE Connect 9, LocalSend 4 | None on Niri | LocalSend when a file must go to the phone; it runs only when opened |
+| Disk usage | terminal tools 19, a window 5 | `dust`, QDirStat | Declared |
+| Duplicate finder | Czkawka 1 | Czkawka | Declared |
+| Archives in a window | File Roller, Ark or PeaZip 10 | Terminal, Double Commander | Declared with the file manager |
+| Screen recording | OBS 18, `wf-recorder` 15, `gpu-screen-recorder` 3 | OBS Studio | Declared. `nix run nixpkgs#wf-recorder` for a short clip |
+| Phone and file exchange | KDE Connect 9, LocalSend 4 | LocalSend (personal) | Declared; it runs only when opened. Receiving needs the port |
 | Power menu | `wlogout` 11 | Dux | Nothing |
 | NVIDIA card stays awake | PRIME offload 6 | NVIDIA is a boot entry of its own | Measure the battery time first. Offload is what the six use; it changes the driver set-up, so it needs the NVIDIA boot test again |
 | Power saving | `power-profiles-daemon` 15, TLP 8, `auto-cpufreq` 6 | `power-profiles-daemon` | Nothing: ours is the most common ([ADR-0099](../architecture/decisions/0099-laptop-power-and-battery.md)) |
 
-**What follows.** No tool has to be installed now. Three rows need a look at the laptop and no package: Bluetooth and Wi-Fi in Dux, night light in Dux, and the low-battery warning. They are in the [owner's list](../work/active/T-0105-owner-questions/ticket.md).
+**What follows.** Three rows need a look at the laptop and no package: Bluetooth and Wi-Fi in Dux, night light in Dux, and the low-battery warning. They are in the [owner's list](../work/archive/2026/T-0105-owner-questions/ticket.md).
 
 ### NixOS with GNOME
 

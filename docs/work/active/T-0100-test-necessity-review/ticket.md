@@ -38,7 +38,7 @@ Reviews of 2026-12-28 by one agent for each group of files do not count as eithe
 
 ## Files
 
-Lines and tests on 2026-12-28.
+Original counts are from 2026-12-28. Added five missing files on 2026-12-31 with counts from that day. Blank review cells still need both reviewers.
 
 | File | Lines | Tests | Reviewer A | Reviewer B | Done | Python |
 | --- | ---: | ---: | --- | --- | --- | --- |
@@ -88,6 +88,7 @@ Lines and tests on 2026-12-28.
 | `git-switch-pick.bats` | 304 | 19 | | | | |
 | `gitconfig-template.bats` | 172 | 12 | | | | |
 | `githooks.bats` | 973 | 61 | done | done | yes | no |
+| `github-login.bats` | 43 | 3 | | | | |
 | `gitignore-global.bats` | 79 | 4 | | | | |
 | `heavy-queue.bats` | 93 | 6 | | | | |
 | `heavy-run.bats` | 310 | 22 | | | | |
@@ -98,6 +99,7 @@ Lines and tests on 2026-12-28.
 | `install-hm-first-run.bats` | 138 | 6 | | | | |
 | `install-host.bats` | 680 | 49 | | | | |
 | `install-preflight.bats` | 1206 | 83 | done | done | yes | low (one review: no) |
+| `install-qmd.bats` | 44 | 2 | | | | |
 | `install-record.bats` | 265 | 18 | | | | |
 | `install-selection.bats` | 1159 | 81 | done | done | yes | low (one review: no) |
 | `install-vscode-extensions.bats` | 84 | 3 | | | | |
@@ -113,8 +115,10 @@ Lines and tests on 2026-12-28.
 | `niri-maintenance.bats` | 517 | 29 | | | | |
 | `niri-media-install.bats` | 575 | 20 | | | | |
 | `niri-seed-shell.bats` | 111 | 7 | | | | |
+| `niri-setup.bats` | 21 | 2 | | | | |
 | `niri-smart-monitoring.bats` | 47 | 1 | Retain both policies | Retain device validation | Moved to Nix | no |
 | `niri-window-actions-wiring.bats` | 173 | 11 | | | | |
+| `niri-write-usb.bats` | 63 | 4 | | | | |
 | `nix-identity.bats` | 74 | 5 | | | | |
 | `nix-ownership.bats` | 111 | 7 | | | | |
 | `nix-verification.bats` | 137 | 4 | | | | |
@@ -168,6 +172,7 @@ Lines and tests on 2026-12-28.
 | `update-all-reexec.bats` | 383 | 24 | | | | |
 | `update-all-rollback.bats` | 910 | 64 | | | | |
 | `update-all-state.bats` | 878 | 70 | | | | |
+| `update-all-wsl-system.bats` | 178 | 11 | | | | |
 | `update-brave.bats` | 76 | 5 | | | | |
 | `update-facts.bats` | 336 | 35 | | | | |
 | `update-ui.bats` | 321 | 24 | | | | |

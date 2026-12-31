@@ -32,7 +32,7 @@ Status: partly-decided (owner-decided: Notepad++ on Windows, 2026-11-21, and And
 
 **Still open:** every row except Notepad++ and Android Studio on personal Linux.
 
-**Built so far:** Notepad++ is in both Windows manifests; no import is recorded. VS Code and Neovim are declared ahead of the decision. Android Studio is installed only with the `personal` profile. `linux-niri` has VS Code but not Neovim, and Android Studio only in its optional app bundle.
+**Built so far:** Notepad++ is in both Windows manifests; no import is recorded. VS Code and Neovim are declared ahead of the decision. Android Studio is installed only with the `personal` profile. `linux-niri` declares VS Code, Neovim and Android Studio. The owner said on 2026-12-30 that Neovim stays ([T-0107](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#answers-of-2026-12-30)).
 
 **Laptop checks:** progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Establish a PHP or JS work session before installing the mobile stack.
 

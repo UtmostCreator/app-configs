@@ -14,15 +14,15 @@ Source: local
 
 # T-0059: OpenCode OTel plugin: verify against a live session, redact at the source (bug)
 
-Status: blocked (checked on 2026-12-30, was open). Left first: Your choice: keep or drop the OpenCode tracing plugin. It can pass on private error text. Earlier note: open (verified 2026-11-21 from an external audit; owner to decide keep or remove)
+Status: blocked. The owner needs to decide whether to keep tracing. Error text can contain private data even with argument capture off.
 Relates to: ADR-0032
 
 Written 2026-11-21 against main 0b09964.
 
 ## Findings (verified by reading the code; nothing executed)
-- `home/dot_config/opencode/plugins/otel-tracing.ts` is deployed live (`~/.config/opencode/plugins/`, auto-loaded by opencode) and its header (line 12) says NOT YET VERIFIED.
-- OTEL-01: a missing error field is recorded as success (`:292-296`); concurrent calls to one tool pair through a per-tool-name stack fallback (`:153-158`).
-- OTEL-02: `tool.error` is always captured and raw arguments optionally (`:33-40`); redaction relies on the collector config.
+- Source checked again on 2026-12-31 in `home/dot_config/opencode/plugins/otel-tracing.ts`. Live installation and export destinations were not checked.
+- OTEL-01: missing errors still imply success. Without a call ID, concurrent calls to the same tool still share a stack.
+- OTEL-02: the plugin truncates error text before setting `tool.error`. It does not redact it at the source.
 
 ## Acceptance criteria
 - AC0: owner decision recorded: keep the plugin, or stop deploying it.

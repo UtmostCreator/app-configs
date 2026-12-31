@@ -14,7 +14,7 @@ Source: local
 
 # T-0055: Windows safe settings: snapshot first, profiles, telemetry, NVIDIA (feature)
 
-Status: blocked (checked on 2026-12-30, was open). Left first: Your choice: what happens to the Windows settings when `bootstrap.ps1` goes. Earlier note: open. Waiting until the freeze ends for the snapshot step. Later checks need Windows.
+Status: blocked. The owner chose to replace `bootstrap.ps1` with a short WSL guide and minimal recovery automation. Decide whether to keep a separate Windows settings tool or leave the settings manual before starting T4. The [WSL plan](../T-0029-nixos-system-ownership/wsl-plan.md) covers recovery only.
 
 T1–T3 landed in `86ff52e`, `98d200d` and `ace86dd`. T4 covers `-WindowsSnapshot`.
 Relates to: ADR-0020, ADR-0034, ADR-0035, T-0041, T-0042, T-0047, T-0048, T-0052

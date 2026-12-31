@@ -26,13 +26,15 @@ documentation:
 # ADR-0024: Database clients: Beekeeper Studio everywhere, DBeaver on macOS, HeidiSQL on Windows
 Status: partly-decided (Beekeeper, DBeaver on macOS and HeidiSQL are decided-unverified, owner 2026-11-16; Sequel Ace is inferred and needs confirmation; the mysql CLI row is proposed) · Date: 2026-11-16 · Amends: ADR-0011 (HeidiSQL changes from discarded to a permanent exception) · Sources: tool-selection design round 3
 
-**Decision:** Beekeeper Studio on every OS, DBeaver as well on macOS, and HeidiSQL as a Windows-only exception.
+**Decision:** Beekeeper Studio on every OS, DBeaver as well on macOS, and HeidiSQL as a Windows-only exception. Since 2026-12-30, DBeaver waits until Beekeeper lacks something: see the Niri laptop below.
 
 **Why:** the owner asked for each by name. Beekeeper is the shared tool; the others are additions.
 
 **Still open:** whether Sequel Ace stays on macOS, and the `mysql` command line row.
 
-**Built so far:** HeidiSQL is in both Windows manifests, and Sequel Ace is a macOS cask. Beekeeper and DBeaver are not declared anywhere.
+**Built so far:** HeidiSQL is in both Windows manifests, and Sequel Ace is a macOS cask. Beekeeper is declared on the Niri laptop since 2026-12-30, and on no other system. DBeaver is not declared anywhere.
+
+**Niri laptop, 2026-12-30:** the owner answered "Beekeeper Studio, unless DBeaver demonstrates a required advantage" ([T-0107](../../work/active/T-0107-choose-one-tool-per-job/ticket.md), row 3). An earlier list of the same day had named DBeaver. This keeps the decision of 2026-11-16. On macOS, DBeaver then waits for such an advantage too.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md).
 

@@ -1,7 +1,7 @@
 ---
 adr: 53
 title: "Terminal workspaces for AI agents: tmux, Herdr or Zellij"
-status: trial
+status: partly-decided
 date: 2026-12-03
 platforms: [linux, nixos, macos, wsl]
 domain: developer-tools
@@ -16,23 +16,39 @@ documentation:
   schema_version: 1
   id: ADR-0053
   kind: adr
-  status: trial
-  summary: "Herdr is on trial at the owner's request; tmux stays in use as the default"
+  status: partly-decided
+  summary: "The owner keeps Herdr on personal computers since 2026-12-31, beside tmux; the rest is proposed"
   review:
-    approval_ref: "../../research/agent-terminal-workspaces.md#trial-launcher-2026-12-20"
+    approval_ref: "#owner-decisions"
     summary_by: agent
 ---
 
 # ADR-0053: Terminal workspaces for AI agents: tmux, Herdr or Zellij
-Status: trial (the Herdr launcher is on two hosts; nothing is selected) · Date: 2026-12-03
+Status: partly-decided (the owner keeps Herdr; the other points are proposed) · Date: 2026-12-03
 
-**Decision so far:** the owner asked for a Herdr trial launcher on 2026-12-20. That request covers only the launcher. Proposed, not approved: keep tmux as the default, and compare Zellij after Herdr.
+**Decision, 2026-12-31:** the owner ended the trial and keeps Herdr on personal computers, beside tmux ([owner decisions](#owner-decisions)). Not approved: comparing Zellij.
+
+**Not measured:** the five sessions and gates AC-01 to AC-15 of the trial plan have no recorded result. The owner chose without them.
+
+**Before 2026-12-31:** the owner asked for a Herdr trial launcher on 2026-12-20. That request covered only the launcher.
 
 **Why:** tmux already keeps sessions alive and has tested scripts. A second tool must show that it reduces checking and switching.
 
-**Still open:** no comparison has been measured, Zellij has not been tried, and the owner has not chosen a tool.
+**Still open:** the launcher keeps its trial name (`herdr-trial`, menu entry **Herdr Trial**, session `app-configs-trial`). A rename changes a command, its tests and running sessions, so it is a separate step. Since 2026-12-31 the module installs it only with the profile `personal`, on `linux-niri` and `linux-desktop`. macOS and WSL do not have it: the launcher needs systemd and Ghostty.
 
 **Built so far:** `herdr-trial` and its **Herdr Trial** menu entry are on `linux-desktop` and `linux-niri` ([herdr-trial.nix](../../../nix/modules/home/herdr-trial.nix)). The test plan, acceptance criteria and key bindings are in [Terminal workspaces for AI agents: trial plan](../../research/agent-terminal-workspaces.md).
+
+## Owner decisions
+
+2026-12-20: the owner asked for a trial launcher ([trial plan](../../research/agent-terminal-workspaces.md#trial-launcher-2026-12-20)).
+
+2026-12-31, in two messages:
+
+> end trial herdr stays. add it into default setup for personal pc
+
+> edn trial and freeze herdr in personal system now
+
+These words cover: the trial is over, and Herdr stays installed with the profile `personal`. They do not cover provider integrations, remote use, a rename of the launcher or the removal of tmux, so the limits below stay.
 
 ## Context and scope
 
@@ -89,5 +105,5 @@ The proposal keeps tmux as the dependable foundation while assessing whether a s
 | Question | Recommended | Why |
 |---|---|---|
 | Is the trial on the daily hosts accepted in place of the isolated first stage? | Yes for ordinary use; no provider integrations until the isolated check is done | The launcher is limited in memory and turns off agent resume, saved screen history and update checks. |
-| Which tool stays after the trial? | tmux alone, unless Herdr or Zellij passes every P0 gate and saves measured time | A second tool adds upkeep. |
-| When does the trial end? | After five recorded sessions; keep tmux alone if they show no gain | Without an end, a trial becomes the choice |
+| Which tool stays after the trial? | **Answered 2026-12-31:** Herdr stays. tmux stays too: scripts and SSH use it | The owner's words, above |
+| When does the trial end? | **Answered 2026-12-31:** ended; Herdr stays in the personal setup | The owner's words, above |

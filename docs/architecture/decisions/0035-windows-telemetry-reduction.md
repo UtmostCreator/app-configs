@@ -30,7 +30,7 @@ Status: decided-unverified (owner decision 2026-11-16. Built: the catalogue entr
 
 **Why:** The owner wants less telemetry at home. Changing it on an employer's PC is unsafe.
 
-**Still open:** Device detection and the elevated `-MachineWide` mode (T-0055 task T8), then check H3 on a real PC. On 2026-12-30 the owner chose to replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL ([answer 6](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). That is not done yet. First decide whether this mode stays, because its place goes away.
+**Still open:** Device detection and the elevated `-MachineWide` mode (T-0055 task T8), then check H3 on a real PC. On 2026-12-30 the owner chose to replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL ([answer 6](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). That is not done yet. First decide whether this mode stays, because its place goes away.
 
 Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (owner decision below). Builds on [ADR-0020](0020-windows-safe-settings-snapshot-first.md), which owns the snapshot, undo record, profile selector and catalogue; this ADR adds telemetry entries and a separate elevated `-MachineWide` mode.
 

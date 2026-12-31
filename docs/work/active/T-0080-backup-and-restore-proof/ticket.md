@@ -102,7 +102,7 @@ Looked at on 2026-12-26, reading only: no external disk that can hold a backup w
 
 ## Next step
 
-Review the private inventory for omissions. Make and verify a second copy on a separate drive, then test it with the first copy disconnected. Neither the proposed installer USB nor the Kingston is designated backup storage. Keep the repository password off both backup media and offline recovery material separately accessible.
+Review the private inventory for omissions. Make and verify a second copy on a separate drive, then test it with the first copy disconnected. The owner chose an external SSD named Storage first ([answer 1](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). Confirm its disk identity, mount and repository before use. A matching brand or label is insufficient. Exclude the running system disk and installer USB. Keep the repository password off both backup media and offline recovery material separately accessible.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.
 

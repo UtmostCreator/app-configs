@@ -30,7 +30,7 @@ Status: proposed (nothing implemented; `sys-config` and its flags are a proposed
 
 **Why:** The owner asked for a friendlier choice than line prompts. The selection, preview and diff already exist.
 
-**Still open:** Whether to build it at all. On 2026-12-30 the owner chose the other direction: remove the program menu and keep `install.sh --profile` ([answer 8](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). See "Open decisions".
+**Still open:** Whether to build it at all. On 2026-12-30 the owner chose the other direction: remove the program menu and keep `install.sh --profile` ([answer 8](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). See "Open decisions".
 
 Amended by ADR-0019: a Windows frontend is out of scope.
 

@@ -30,7 +30,7 @@ Status: decided-unverified (owner decision 2026-11-16: "yes add claude statu lin
 
 **Why:** The owner asked for it, and it reuses the same script as Linux and WSL.
 
-**Still open:** The first real run and a look at it in Windows Terminal (T-0052, T6 and H1). On 2026-12-30 the owner chose to replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL ([answer 6](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). That is not done yet. Whether this step stays is open.
+**Still open:** The first real run and a look at it in Windows Terminal (T-0052, T6 and H1). On 2026-12-30 the owner chose to replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL ([answer 6](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). That is not done yet. Whether this step stays is open.
 
 Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (bounded Windows surface; owner decision above). Amends ADR-0002 and ADR-0006. Their consequence lines are added with this record. Plan: `docs/work/archive/2026/T-0052-windows-claude-statusline/plan.md`.
 

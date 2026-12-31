@@ -46,7 +46,7 @@ Status: proposed · Date: 2026-12-22 · Cites: [ADR-0052](0052-sys-update-downlo
 
 There is no Renovate or Dependabot configuration. ADR-0052 covers how an update shows its progress, and [ADR-0073](0073-partial-sys-update-runs.md) covers updating only some inputs. Neither says who starts an update.
 
-**Niri updates the lock too, since 2026-12-30.** `sys-update --upgrade` on that system fetches newer versions, builds them and commits `nix/flake.lock`; `--apply` builds the committed versions and never changes them. The owner agreed that Niri does this ([answer 2](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). Before that day no computer would have done it after GNOME.
+**Niri updates the lock too, since 2026-12-30.** `sys-update --upgrade` on that system fetches newer versions, builds them and commits `nix/flake.lock`; `--apply` builds the committed versions and never changes them. The owner agreed that Niri does this ([answer 2](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). Before that day no computer would have done it after GNOME.
 
 ## Proposed decision
 

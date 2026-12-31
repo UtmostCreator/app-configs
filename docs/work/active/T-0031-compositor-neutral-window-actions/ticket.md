@@ -14,7 +14,7 @@ Source: local
 
 # T-0031: Compositor-neutral window actions (refactor)
 
-Status: open (checked on 2026-12-30, was blocked). Left first: Press every window key on the laptop, with both keyboard layouts. Earlier note: waiting. P0 shortcut parity needs an operator on the Niri hardware.
+Status: open. Verify the window shortcuts on the Niri laptop with both US and Russian layouts.
 
 The interface and GNOME backend landed in `dea74d4` and `25d7ca8`. The Niri host packages the helpers. The graphical guest passed four application keys, Alt+E and Alt+Shift+F resize. Niri tracks focus order itself. Laptop checks and the refinements below remain open.
 
@@ -45,7 +45,7 @@ screenshot-last-region, screenshot-pin, resize-current, recent-projects.
 - PARTLY: niri releases up to v26.04 have no minimise or scratchpad. Scratchpad PR #2807 was closed on 16 Nov 2025 over contribution policy, not design; PR #4363 (minimize requests) and draft #2997 (hidden workspaces) are still open. No maintainer refusal is claimed.
 
 ## Required semantics
-Current portable contract: launch-or-focus-MRU. The proposed application-scoped toggle below would extend it for multi-window apps.
+The helper launches the app or focuses its most recently used window. On Niri, pressing the shortcut again switches between the two most recently used windows of that app.
 - Not running: launch.
 - Running: focus the most recently used window.
 
@@ -64,16 +64,15 @@ Backend capability (not portable): hide-if-focused, the same key restores. GNOME
 
 ## Application-scoped MRU and shortcut parity follow-up (2026-12-15)
 
-Status: proposed. The findings below come from the checked-in source. The
-reported GNOME execution failure remains unverified in a live GNOME session.
+The owner chose switching within an app on Niri on 2026-12-30. The earlier GNOME proposals below remain on hold under [T-0101](../T-0101-replace-gnome-with-niri/ticket.md).
 
 ### Current behaviour
 
-- The [toggle helper](../../../../nix/modules/home/scripts/vicinae-toggle-app.sh) launches only after a successful listing with no matching window. When one is focused, GNOME minimises it and Niri asks for the previous window across applications. Both paths suppress action failures. Niri uses native recency when bringing a background app forward. The [GNOME tracker](../../../../nix/modules/home/scripts/vicinae-focus-tracker.sh) polls every 250 ms and keeps one ID per window class.
+- The [toggle helper](../../../../nix/modules/home/scripts/vicinae-toggle-app.sh) launches only after a successful listing with no matching window. GNOME minimises a focused match. Niri focuses the most recently used other match and returns to the previous application only when there is no other match. Niri uses native recency when bringing a background app forward. The [GNOME tracker](../../../../nix/modules/home/scripts/vicinae-focus-tracker.sh) polls every 250 ms and keeps one ID per window class.
 - [GNOME](../../../../nix/modules/home/gnome-keybindings.nix) and [standalone Niri](../../../../nix/hosts/linux-niri/config.kdl) both bind Alt+Shift+E for VS Code, Alt+Shift+T for Ghostty, F1 for Brave and Alt+1 for KeePassXC, plus Super+Space, Alt+Space, Alt+V, Alt+E and Alt+Shift+F. Binding presence does not establish runtime parity.
 - Standalone Niri has no matching Alt+Shift+R for Telegram, Alt+Shift+D for Vesktop, Alt+Shift+O for Obsidian, Super+E for Files, Super+D for show desktop, or GNOME's F4 / Alt+Shift+S / Alt+P screenshot actions. GNOME's Super+E lacks a Cyrillic twin. The [dual-session pilot KDL](../../../../home/dot_config/niri/config.kdl) has its own layout and launcher bindings but lacks the standalone app-toggle set. Check package availability and compositor capabilities before adding parity bindings.
 
-### Proposed work, in order
+### Original proposal, 2026-12-15
 
 1. **Verify GNOME execution first.** In a real GNOME session, record the Shell version, extension status, helper availability and window-list call result. Record status and window count without retaining titles. Distinguish a key grab or binding problem from an unavailable D-Bus backend or a rejected window action.
 2. **Extend the shared helper with application-scoped MRU.** With no matching windows after a valid listing, launch. With matching windows in the background, focus the newest live match. With at least two matching windows and one already focused, focus the most recent live match other than the focused one. With exactly one focused match, preserve GNOME minimise and Niri return-to-previous behaviour. Skip stale IDs and surface failed actions without duplicate launches. Verify VS Code first, then exercise Brave and Ghostty with the same policy. Alt+E stays the project picker.
@@ -267,4 +266,4 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 
 Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
 
-- T-0105 answer 20: the same key switches between the two windows of one app that were used last.
+- On 2026-12-31, all 43 cases in `window-backend-niri.bats` and 17 in `vicinae-toggle-app.bats` passed on Linux. Fixtures cover the second window on Niri and unchanged GNOME minimise behaviour. Physical key presses remain open.

@@ -14,7 +14,7 @@ Source: local
 
 # T-0029: NixOS system ownership via nixosConfigurations (feature)
 
-Status: WSL in progress; the GNOME takeover waits. The GNOME pilot is built.
+Status: WSL in progress. T1 is complete. T2 built on Niri and WSL, and T3 and T4 passed local checks. [T5](wsl-plan.md#state) still needs a trial on a copy before any change to the real WSL system. The GNOME takeover stays paused.
 
 **WSL:** steps, code, checks and removals are in [the WSL plan](wsl-plan.md), approved by the [owner decision](#owner-decision-2026-12-30).
 

@@ -30,7 +30,7 @@ Status: proposed (a few points come from the owner, the rest is open; see [what 
 
 **Why:** "Snapshot created" proves little. In a test, Kopia's normal check passed on a damaged backup. Its full check passed too when it read its own cache instead of the disk.
 
-**Still open:** which disks and places to use, and the questions at the end. A first copy of two folders was made and compared on 2026-12-26 ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#first-real-backup)); it is a test, not the lasting backup. On 2026-12-29 a capture of 46 sources was checked and restored ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#linux-restore-test)). On 2026-12-30 the owner named the disk for copy 1 ([answer 1](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)); copy 2 is open.
+**Still open:** verify the first disk and its repository, choose a separate location for copy 2 and resolve the questions at the end. A first copy of two folders was made and compared on 2026-12-26 ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#first-real-backup)); it is a test, not the lasting backup. On 2026-12-29 a capture of 46 sources was checked and restored ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#linux-restore-test)). On 2026-12-30 the owner named the disk for copy 1 ([answer 1](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)); copy 2 is open.
 
 **Built so far:** only the read-only report and the local Git check of `sys-backup` ([T-0090](../../work/active/T-0090-sys-backup/ticket.md)). It cannot make, check, restore or copy a backup, and it refuses `--apply`. Each of those needs a new yes from the owner.
 
@@ -280,8 +280,8 @@ You need one extra disk, a second place, and about an hour every three months. T
 
 | Question | Recommended | Why |
 | --- | --- | --- |
-| Where is copy 2? Copy 1 was named on 2026-12-30: the Kingston external SSD `Storage`, after the disk and its repository are checked ([answer 1](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) | A second encrypted disk in another building | Quickest to prove, with no monthly cost and no provider |
-| May the first real repository be created on that disk? | Yes, once the disk is chosen | Nothing is protected until then |
+| Where is copy 2? Copy 1 was named on 2026-12-30: the Kingston external SSD `Storage`, after the disk and its repository are checked ([answer 1](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) | A second encrypted disk in another building | Quickest to prove, with no monthly cost and no provider |
+| If copy 1 needs a new repository, may it be created? | Ask separately after checking the external disk and any existing repository | A disk name alone cannot identify the target safely |
 | Are the groups and times in section 1 right? | Yes, as a start | They are targets until measured |
 | Which projects are critical? | You name them in a private file, never in Git | This repository is public |
 | Keep Kopia's default history besides the three approved backups? It deletes older backups. **Not approved until you say so** | Yes, but only after the first proven restore | Fewest settings |

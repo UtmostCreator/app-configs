@@ -32,7 +32,7 @@ Status: partly-decided (Brave stable and the Beta discard are decided-unverified
 
 **Still open:** Firefox as the second browser, and the rows for built-in browsers.
 
-**Built so far:** Brave stable and Firefox are declared on Linux and macOS (commit 973fd1cb replaced the Beta cask) and are in both Windows manifests. `linux-niri` has Brave, with Firefox only in the optional app bundle. No run on a real Mac is recorded ([T-0046](../../work/active/T-0046-macos-first-run-readiness/ticket.md)), and no Windows import.
+**Built so far:** Brave stable and Firefox are declared on Linux and macOS (commit 973fd1cb replaced the Beta cask) and are in both Windows manifests. `linux-niri` has Brave, and Firefox is declared there since 2026-12-30. No run on a real Mac is recorded ([T-0046](../../work/active/T-0046-macos-first-run-readiness/ticket.md)), and no Windows import.
 
 **Laptop checks:** progress is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). The config and legacy data locations can each hold independent preferences.
 

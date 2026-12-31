@@ -16,6 +16,12 @@ Source: local
 
 Status: open, P0. Most parts are built; the restart and the checks on the laptop are left (see "Left to do").
 
+## Owner decisions on 2026-12-31
+
+For [ADR-0099](../../../architecture/decisions/0099-laptop-power-and-battery.md), the owner reported possible power loss at 5% and answered “20% 10% and shutdown around 5-6%”. Use 6% to leave the larger margin. Both Niri layouts evaluate to 20% low, 10% critical and 6% power-off. Verify Dux warnings during ordinary use. Check the shutdown action with a simulated battery, without draining the laptop.
+
+For [ADR-0100](../../../architecture/decisions/0100-printing-and-scanning.md), the owner said “I accept ADR-0100 with printing, scanning and discovery off until needed.” This replaces the December 29 request for printing. Both layouts evaluate with CUPS, Avahi, ipp-usb and SANE off. The Btrfs system build passed without activation. Confirm after the next approved switch.
+
 ## Problem
 
 The Niri laptop setup leaves out tools and services that the other computers have, or that nobody decided on. The [Niri desktop register](../../../platforms/nixos/niri-desktop-register.md#tool-coverage-audit-2026-12-22) holds the evidence and candidates.
@@ -24,22 +30,22 @@ The Niri laptop setup leaves out tools and services that the other computers hav
 
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
-| G30 | P0 | Firmware updates and drive health are off | The existing module is enabled; flashing stays manual | [ADR-0037](../../../architecture/decisions/0037-system-monitoring-diagnostics-device-software.md) |
+| G30 | Done | Firmware and drive health services are enabled | The existing module is enabled; flashing stays manual | [ADR-0037](../../../architecture/decisions/0037-system-monitoring-diagnostics-device-software.md) |
 | G31 | P0 | The terminal font is not installed | JetBrainsMono Nerd Font is declared and icons show | [ADR-0025](../../../architecture/decisions/0025-terminal-environment.md) |
 | G32 | P0 | No image viewer or media player | One of each is tested and declared | [ADR-0036](../../../architecture/decisions/0036-screenshots-media-images-and-pdf.md) |
 | G33 | P0 | F1 may send a media key instead of opening Brave | The key is tested on the laptop, and the module is imported only if needed | [ADR-0027](../../../architecture/decisions/0027-launcher-clipboard-windows-input-macos-ux.md) |
 | G34 | P0 | The time zone is unset, so the clock shows UTC | The zone is set and checked at first login | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | G36 | P0 | No container engine | A project needs one and it is installed, or the row says not needed | [ADR-0030](../../../architecture/decisions/0030-containers-and-local-services.md) |
-| G37 | P0 | `nix-ld` is off, so some downloaded programs will not start | A real failure is recorded and it is enabled, or it stays off on purpose | [ADR-0026](../../../architecture/decisions/0026-editors-and-ides.md) |
-| G38 | P0 | Printing and scanning are off, with no decision | The owner says whether a printer or scanner is used | None |
+| G37 | Done | Keep `nix-ld` off until a program needs it | A real failure is recorded and it is enabled, or it stays off on purpose | [ADR-0026](../../../architecture/decisions/0026-editors-and-ides.md) |
+| G38 | Done | The owner has no printer. Leave printing, scanning and discovery off until needed. | Choice recorded above | ADR-0100 |
 | G39 | P0 | External monitor brightness cannot be changed | `ddcutil` is tested, or the gap is accepted | None |
 | G40 | P0 | Fingerprint and thermal services are off | The laptop's reader and CPU are checked | [ADR-0041](../../../architecture/decisions/0041-login-greeter-gdm-greetd-tuigreet-regreet.md) |
 | G41 | P0 | No secret store for system services | A service needs one and an ADR selects it, or the owner defers it | None |
 | G42 | P0 | Secure Boot is off | The owner decides after recovery works on the laptop | None |
 | G43 | P0 | No email client decision on any system | The owner chooses webmail or a client | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
 | G45 | P0 | CPU microcode updates are off for both Intel and AMD | The CPU maker is checked on the laptop with `lscpu`, only that option is on, and the kernel log shows the result | None |
-| G46 | P0 | If early start-up fails there is no local root shell; the rescue USB is the only way in | The owner chooses. Recommended: keep it off, because it gives anyone at the keyboard a root shell, and finish the physical USB check | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
-| G47 | P0 | The laptop has no log viewer except `journalctl` | The owner answers ADR-0084; then lnav is installed and lazyjournal gets a 14-day trial | [ADR-0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
+| G46 | P0 | If early start-up fails there is no local root shell; the rescue USB is the only way in | The owner chose the USB on 2026-12-30 (T-0105 answer 4). Physical recovery remains in T-0103 | [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
+| G47 | Done | Use `journalctl` with lnav on demand | Answered 2026-12-31: lnav on demand, not installed: `journalctl -b -o json --no-pager \| nix run nixpkgs#lnav -- -q`. No lazyjournal trial now | [ADR-0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
 | G48 | P0 | `sys-update-log` finds nothing on Niri, because its updater saves no log | A failed Niri update leaves a private log that `sys-update-log` opens | [ADR-0084](../../../architecture/decisions/0084-logs-on-nixos-and-niri.md) |
 | U11 | P0 | The `op` command is absent on Niri | The owner says whether the laptop needs it | [ADR-0023](../../../architecture/decisions/0023-password-managers-and-secrets-cli.md) |
 
@@ -74,16 +80,30 @@ The full list comes from comparing `home.packages` of `linux-desktop` with the p
 | Checks and Git | `bats`, `bubblewrap`, `shellcheck`, `shfmt`, `gitleaks`, `delta`, `difftastic`, `lazygit`, `ruff`, `basedpyright`, `actionlint`, `markdownlint-cli`, `lychee`, `nixfmt`, `statix`, `deadnix`, `nh`, `nvd`, `nix-output-monitor` |
 | Utilities | `neovim`, `p7zip`, `unzip`, `wget`, `wl-clipboard`, `pavucontrol` |
 
-**Fault found and repaired on 2026-12-30.** Without network, `NetworkManager-wait-online.service` fails after 60 seconds, because Tailscale and Docker ask for `network-online.target`. The system then counts as degraded, and the verifier, `sys-readiness` and the first-login report fail. Seen three times in the offline guest test (`niri-install-test`), and not on a laptop. The wait is now off for `linux-niri` (`first-login.nix`), and the guest test passes. Tailscale and Docker connect when the network comes. It changes start-up on the laptop, so the owner can still say no ([T-0105](../T-0105-owner-questions/ticket.md), question 30).
+**Fault found and repaired on 2026-12-30.** Without network, `NetworkManager-wait-online.service` fails after 60 seconds, because Tailscale and Docker ask for `network-online.target`. The system then counts as degraded, and the verifier, `sys-readiness` and the first-login report fail. Seen three times in the offline guest test (`niri-install-test`), and not on a laptop. The wait is now off for `linux-niri` (`first-login.nix`), and the guest test passes. Tailscale and Docker connect when the network comes. It changes start-up on the laptop, so the owner can still say no ([T-0105](../../archive/2026/T-0105-owner-questions/ticket.md), question 30).
 
-Left out on purpose: the GNOME extensions, the focus tracker and Flameshot; the Go, PHP, database and security tools (they belong to the project that uses them); Firefox, Vesktop, LocalSend, the 1Password CLI, `keyd` and a permanent NVIDIA driver, which still need an answer or a test. NVIDIA stays a boot entry of its own.
+Left out on purpose: the GNOME extensions, the focus tracker and Flameshot; the Go, PHP, database and security tools (they belong to the project that uses them); `keyd`, as the owner agreed on 2026-12-30; the 1Password CLI and a permanent NVIDIA driver, which still need an answer or a test. NVIDIA stays a boot entry of its own.
+
+**Apps by profile, added on 2026-12-30.** The owner: "setup th rest packages we miss now and ensure it is automated for profiles. you can start with personal nixos", and: "current profile is personal so we setup this desktop for personal and it could intall all selected tools". This replaces answer 13 (no more default apps) for this laptop.
+
+| Profile | Added in `workflow-apps.nix` |
+| --- | --- |
+| Both | Double Commander, QDirStat, Czkawka, Firefox, OBS Studio, Satty, Beekeeper Studio, `xh` |
+| `personal`, the default of this laptop | LocalSend, Vesktop, opencode, `scrcpy` |
+| `work` | Bruno |
+
+The file was a list that was only built for tests; its flake output `niri-workflow-apps` is gone. Satty takes the place of Flameshot, which [ADR-0057](../../../architecture/decisions/0057-wayland-screenshots-and-image-editing.md) ranks behind it for a first trial here. Satty cannot pin a screenshot or repeat the last region; if that is missed, look at Flameshot again. None of them starts by itself.
+
+`scrcpy` and `xh` came from a list that the owner sent the same day. It also named DBeaver; the owner then chose Beekeeper Studio ([T-0107](../T-0107-choose-one-tool-per-job/ticket.md)). It says to stop there until the declared apps and the hardware were tried. Only when what we have falls short: `udiskie`, `lm_sensors`, `kanshi`, `wlsunset`, `bluetui`, Pinta, GParted, `poweralertd`. Folders open in Double Commander where no other app was chosen (`default-apps.nix`).
+
+Left: open each once on the laptop, and connect a phone with `scrcpy` once, which also shows whether USB debugging works. Add `Super+E` and a key for the notification list when the other session has finished with `config.kdl`. Telegram, Syncthing and Android Studio are still in `home.nix` for both profiles; move them to `personal` when the other session has finished with that file. Open the LocalSend port only after the owner's yes.
 
 ## Order of work
 
 1. Add what is already recommended: the font, drive health and firmware services, and the time zone.
 2. Test one image viewer and one media player.
 3. Check on the laptop: F1, fingerprint reader, thermal control and external monitor brightness.
-4. Ask the owner about printing, email, containers and the `op` command. Record "not needed" as a valid answer.
+4. Ask the owner about email and the `op` command. Record "not needed" as a valid answer.
 5. Turn on microcode updates for the laptop's CPU maker, then add the log tools after the owner answers.
 6. Leave `nix-ld` and a service secret store until something needs them. Decide on Secure Boot only after recovery works.
 
@@ -100,6 +120,8 @@ Read on the running Btrfs system with the `nvidia-open` variant. Nothing was cha
 
 ## Left to do, 2026-12-30
 
+Use the [laptop checks A to K](../../archive/2026/T-0105-owner-questions/ticket.md#to-do-at-the-laptop) after backup and rescue media checks. Record A, D to G and J here, B, C and I in T-0106, H in ADR-0098 and K in T-0060. Check G concerns the warning only. Do not run the laptop flat.
+
 Seen on the laptop on 2026-12-30 after the restart into generation 2: row 1 (`sys-readiness` passes; the three commands exist), row 3 (`hello-world` ran, the limit is 60% of memory) and part of row 5 (`fwupdmgr get-devices` answers, `smartd` is active). Tailscale is installed and logged out. The other rows are open.
 
 | # | What | Who | It worked when |
@@ -113,11 +135,11 @@ Seen on the laptop on 2026-12-30 after the restart into generation 2: row 1 (`sy
 | 5 | Firmware and disk: `fwupdmgr get-updates`, `systemctl status smartd` | Owner | Both answer without an error |
 | 6 | First update of the pinned versions: `sys-update --upgrade`, then `--apply`, restart, and once `sys-update rollback N` | Owner | Closes step 6 of [T-0101](../T-0101-replace-gnome-with-niri/ticket.md). Watch whether the Git hooks pass at the commit and whether the build still shows progress |
 | 7 | Btrfs check result | Waits until 2027-01-01 | `sys-readiness` shows `Btrfs scheduled scrub finished without errors` |
-| 8 | Screen sharing, screenshots, clipboard, sound, Bluetooth, second monitor, a printer, shutdown and ejecting an external disk | Owner tries, agent repairs | Each one is seen working once; the faults go to [T-0032](../T-0032-niri-trial-session/ticket.md) |
-| 9 | Answer: Firefox, Vesktop, LocalSend, 1Password CLI, the key remapping (`keyd`), and whether the timezone Europe/London is right | Owner | The answers are in this ticket |
+| 8 | Screen sharing, screenshots, clipboard, sound, Bluetooth, second monitor, shutdown and ejecting an external disk | Owner tries, agent repairs | Each one is seen working once; the faults go to [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| 9 | Answer: the 1Password CLI, and whether LocalSend may receive (port 53317) | Owner | The answers are in this ticket |
 | 10 | Niri keeps the NVIDIA card awake, which costs battery | Agent, after 2 | Decide after measuring the battery time. No change without a measured need |
 | 11 | Lock key through `loginctl lock-session`, so that the shortcut, idle and sleep use one locker | Agent, if the owner says yes | Repeat 2 afterwards |
-| 12 | Start the earlier system after three failed starts, and a repair shell password | [T-0103](../T-0103-niri-boot-recovery/ticket.md) | See that ticket |
+| 12 | Verify the three-try fallback and boot the installer USB for repair | [T-0103](../T-0103-niri-boot-recovery/ticket.md) | See that ticket |
 | 13 | Try the installer for real: `mise run niri:usb:write`, then `niri-install` on a spare disk or in a guest | Owner with agent | [T-0102](../T-0102-usb-write-summary/ticket.md); the internal-disk mode has never run |
 | 14 | Windows column of the [shortcut table](../../../reference/desktop-apps.md#everyday-shortcuts-by-system) is a proposal | Owner | Set up on the PC, or the column says so |
 | 15 | Choose from the [small additions](#small-additions-from-the-other-public-setups-read-on-2026-12-30) | Owner | Each chosen row is built and seen working |
@@ -132,7 +154,7 @@ Three readers opened the recommended files of the 44 setups that were not opened
 
 | # | Addition | Size | Seen in | Checked here | Advice |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Power off at critical battery: `services.upower.criticalPowerAction = "PowerOff"` | 1 line | wimpysworld, Frost-Phoenix | The action is `HybridSleep`, and hybrid sleep is switched off. What happens at 2% was not tried | **Built on 2026-12-30** from the wimpysworld file; not tried at 2% |
+| 1 | Power off at 6% | UPower | wimpysworld, Frost-Phoenix | Evaluated on both layouts | See the December 31 decision above. Live checks remain open. |
 | 2 | No sleep or lid action during `sys-update --apply`: `systemd-inhibit` before the rebuild | 1 line in `maintenance.sh` | librephoenix | The rebuild runs without it | **Built on 2026-12-30** with the librephoenix flags, for both builds and the boot-file write; the command was tried here, a closed lid was not |
 | 3 | TRIM through the encrypted disk (`allowDiscards`) | 1 line, plus a change at unlock | lovesegfault, EmergentMind | The weekly `fstrim` does nothing today: the encrypted device reports no discard support | Owner decides in [ADR-0072](../../../architecture/decisions/0072-luks-trim-on-encrypted-disks.md); it shows which blocks are free |
 | 4 | Unlock the keyring at login: `security.pam.services.greetd.enableGnomeKeyring = true` | 1 line | raexera, TheMaxMur | Off for the greeter in the evaluated system | **Not needed:** the login service has the setting already and greetd uses it. The first reading was wrong |

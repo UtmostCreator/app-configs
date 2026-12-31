@@ -32,7 +32,7 @@ Status: decided · Date: 2026-11-15 · Sources: T-0047 ticket (Transfer, Coordin
 
 **Approval:** [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#decision-2026-11-15-user) records that the owner authorised commit and push to origin instead of a Git bundle. It does not cover the other rules here; the owner's words for those were not kept.
 
-**Still open:** the question about force-push under "Open decisions". The Git config in this repository follows this rule since 2026-12-30, and a computer gets it when its dotfiles are applied (the Niri laptop still had `pull.rebase = true` that day): the owner answered "fast-forward-only Git pulls" ([question 27](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)).
+**Still open:** the question about force-push under "Open decisions". The Git config in this repository follows this rule since 2026-12-30, and a computer gets it when its dotfiles are applied (the Niri laptop still had `pull.rebase = true` that day): the owner answered "fast-forward-only Git pulls" ([question 27](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)).
 
 Progress and the per-session file lists are in [T-0047](../../work/archive/2026/T-0047-nixos-wsl/ticket.md#coordination-two-sessions).
 

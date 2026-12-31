@@ -12,7 +12,7 @@ documentation:
 
 # Status of every open ticket
 
-All 43 open tickets were read in full on **2026-12-30** and compared with the code and the Niri laptop, by Claude and separately by Codex. **None can be closed today:** each needs an answer from you, a check at a computer, or time. This page is a snapshot; the ticket itself stays the source.
+This snapshot covers 43 tickets reviewed on **2026-12-30**. Counts below refer to that date. See the [work index](index.md) for current priorities and closures.
 
 It lists 346 open issues: 86 for you to decide, 75 to check at the laptop, 53 on another computer, 46 for an agent, 85 for later and 1 for nobody.
 
@@ -37,14 +37,14 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0064: Protect the integrated Niri session from runaway developer workloads](active/T-0064-niri-workload-isolation/ticket.md) | `open` (was `blocked`) | niri | 10 | Find what filled the terminal tab that was stopped on 2026-12-30; a sustained work session |
 | [T-0066: Adopt Btrfs for NixOS/Niri storage](active/T-0066-btrfs-niri-storage/ticket.md) | `blocked` | niri | 11 | A restore from an independent backup, and your yes to the missed speed limits |
 | [T-0069: T-0069 Desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | `pending_review` | tools | 6 | Read the results of the seven-day trial on the main Linux PC |
-| [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | `proposed` | niri | 4 | Your choice: is automatic cleaning of copied text wanted at all? |
+| [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | `in_progress` | niri | 4 | Owner confirmed cleanup on 2026-12-31. Verify that history receives only clean links. |
 | [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | `open` | tools | 8 | Measure a heavy job on a daily computer; find the unstable Herdr part of the guest test |
 | [T-0078: Review every decision record](active/T-0078-adr-review/ticket.md) | `pending_review` | architecture | 9 | Your answers to batch 1, and the NVIDIA version on this laptop |
 | [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | `open` (was `blocked`) | niri | 3 | Confirm the record file, and the old timer on the GNOME computer |
 | [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | `open` | backup | 11 | A backup on the Kingston SSD, restored without the original disk |
 | [T-0081: Review Nix trust, caches and version pins](active/T-0081-nix-trust-caches-and-pins/ticket.md) | `open` (was `proposed`) | architecture | 10 | Remove an old entry on the main Linux PC; a review date for the pins |
 | [T-0082: Add the tools and services the Niri laptop lacks](active/T-0082-niri-laptop-missing-tools/ticket.md) | `open` | niri | 14 | Install the new system: `sys-update --apply`, restart, then the checks |
-| [T-0083: Fix unreachable pages and weak documentation checks](active/T-0083-documentation-checks/ticket.md) | `open` | docs | 4 | Move research text out of ADR-0047, or close the ticket |
+| [T-0083: Fix unreachable pages and weak documentation checks](archive/2026/T-0083-documentation-checks/ticket.md) | `closed` on 2026-12-31 | docs | 4 | ADR-0047 moves confirmed. RestSift availability is tracked in T-0078. |
 | [T-0084: Start only the apps and services that need it](active/T-0084-startup-apps-and-services/ticket.md) | `proposed` | architecture | 4 | Your yes to the start rules in ADR-0081 |
 | [T-0085: Test and choose the remaining everyday tools](active/T-0085-everyday-tool-choices/ticket.md) | `open` (was `proposed`) | tools | 8 | Try Satty and Beekeeper once on the laptop |
 | [T-0086: Give each command one installer](active/T-0086-one-installer-per-command/ticket.md) | `proposed` | architecture | 5 | Your yes to ADR-0078, then a small warning check |
@@ -64,13 +64,13 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0102: Show what was written after an installer USB is made](active/T-0102-usb-write-summary/ticket.md) | `pending_review` (was `open`) | niri | 3 | The first real write of a USB stick |
 | [T-0103: Recover the Niri laptop from a system that does not start](active/T-0103-niri-boot-recovery/ticket.md) | `open` | niri | 6 | See the fallback on the laptop, and test the rescue USB |
 | [T-0104: Which large parts can go, and how do we avoid regressions?](active/T-0104-smaller-repository/ticket.md) | `open` | architecture | 8 | The approved removals. You put them last in the order |
-| [T-0105: Questions for the owner](active/T-0105-owner-questions/ticket.md) | `open` | niri | 14 | The laptop checks A to K, and six records to accept |
+| [T-0105: Questions for the owner](archive/2026/T-0105-owner-questions/ticket.md) | `closed` (2026-12-31) | niri | 14 | All 33 questions answered. T-0082 tracks checks and T-0078 tracks decisions. |
 | [T-0106: Which user setup steps on Niri to automate, and which to leave](active/T-0106-niri-user-setup-automation/ticket.md) | `open` | niri | 8 | See the first login on the laptop; shorten the VS Code list |
 | T-0107: Choose one tool for each desktop job (not in Git yet) | `open` (its own file still says `proposed`) | tools | 8 | Install and try the chosen apps; your yes to tables 3 to 5 |
 
 ## Questions for you
 
-94 questions in 37 tickets. What you answered in [T-0105](active/T-0105-owner-questions/ticket.md) is left out. "Agreed" is enough where you take the recommendation.
+94 questions in 37 tickets. What you answered in [T-0105](archive/2026/T-0105-owner-questions/ticket.md) is left out. "Agreed" is enough where you take the recommendation.
 
 | Ticket | Question | Recommended |
 | --- | --- | --- |
@@ -97,11 +97,11 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | T-0066 | Do you accept the running rules: seven daily and four weekly snapshots of /home, warnings at 80% and 90% used, and a monthly check? | Yes. They are active on the laptop and passed in a guest. |
 | T-0066 | After the 14 days and a proven restore, may Btrfs become the only Niri layout and ext4 be retired? | Yes, once you confirm that the old Kingston installation is no longer needed as an ext4 system. |
 | T-0069 | May the warn-only monitor be switched on for seven days on the Niri laptop, once the GNOME trial has been reviewed? | Yes. It only warns, the guest test passed, and Niri is the system that stays. Today's tab kill is a real case that it should report. |
-| T-0075 | Do you still want copied text to be cleaned automatically of ChatGPT anchors and tracking parameters? | Not now. It needs a new program that reads every copy and may overwrite a newer one. If it still bothers you after the 14 days, begin with a small command that cleans the clipboard when you ask. |
+| T-0075 | Do you still want copied text to be cleaned automatically of ChatGPT anchors and tracking parameters? | **Answered 2026-12-31.** Remove ChatGPT tracking before history saves the link. Check the separate Mermaid cases too. |
 | T-0075 | Is Vicinae the final owner of the clipboard history on Niri? | Yes. It runs, Alt+V opens it and the history in Dux is switched off. A yes closes gap G06. |
 | T-0076 | Do heat or fan noise need a target during heavy work? | No. The findings say the reported reading was below the CPU's published limit. Judge by whether the desktop stays responsive, and use the power-saver profile when noise disturbs you. |
 | T-0076 | Who moves restsift to heavy-run, and should advanced-gym share one lock with it? | One small ticket in each repository. Keep the stricter Gradle guard of advanced-gym, and only add a shared lock. |
-| T-0078 | ADR-0089: this laptop already runs NVIDIA 620.85.02, the version you hold back on the GNOME PC. Go back to an accepted version here, or accept the risk? | Start the plain entry (without NVIDIA) for work with real data until an accepted driver version is pinned. Keep 620.85.02 only if you accept the reported file damage risk. |
+| T-0078 | ADR-0089: this laptop already runs NVIDIA 620.85.02, the version you hold back on the GNOME PC. Go back to an accepted version here, or accept the risk? | **Answered 2026-12-31:** pin 620.73.04. The repository now does; until the update is applied, start the plain entry for work with real data. |
 | T-0078 | Do you accept batch 1 (the records that describe what is already installed)? | Yes for all rows except ADR-0081 and ADR-0098, which are not ready. A yes changes records only. |
 | T-0078 | ADR-0082: do you confirm the questions that agents already ask before a new tool or ticket? | Yes; they can change later. |
 | T-0078 | ADR-0069: keep the memory monitor and its alert values after the seven-day trial on the main PC? | Look at its log first. Keep it only if the alerts were useful, and do not add it to Niri before the finish line. |
@@ -117,7 +117,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | T-0081 | Should the system follow nixos-unstable, which waits for the boot and install tests, in place of nixpkgs-unstable? | Yes, after every host was evaluated with it. sys-update writes the lock. |
 | T-0081 | May the two extra caches (nix-community, Garnix) go without measuring, because only the build-only pilot host uses them? | Yes. Remove them with the pilot host when GNOME goes; no computer in use loses anything that was measured. |
 | T-0082 | May LocalSend receive files on this laptop (open port 53317)? | No for now. It can already send. Open the port only when you really need to receive. |
-| T-0082 | Do you accept ADR-0084: lnav installed for deep log reading, and lazyjournal as a 14-day trial? | Accept lnav only. Leave lazyjournal out for now: three tool trials already run and the rule allows two. |
+| T-0082 | Do you accept ADR-0084: lnav installed for deep log reading, and lazyjournal as a 14-day trial? | **Answered 2026-12-31:** lnav on demand, not installed: `journalctl -b -o json --no-pager \| nix run nixpkgs#lnav -- -q`. No lazyjournal trial now. |
 | T-0082 | Is the missing brightness control for the external monitor acceptable? | Yes, use the buttons on the monitor. Add ddcutil only if this bothers you every week. |
 | T-0083 | C13 only moves text between pages and changes no behaviour. Drop the moves that wait (0041, 0048, 0049, 0071) and close the ticket after ADR-0047? | Yes. Move those parts when somebody edits the records anyway. |
 | T-0083 | Should RestSift (res) be installed on the Niri laptop, so that the documentation and structure checks run here? | Yes if this laptop becomes the main computer, from its own pinned source. Until then the check must be reported as BLOCKED here. |
@@ -125,7 +125,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | T-0084 | Do you still use OpenClaw, the Codebase Memory page and Claude remote control on the old desktop? | If not, do not carry them to Niri; they go with GNOME. This removes four of the seven questions. |
 | T-0084 | Should Telegram or Vesktop start at login? | No. |
 | T-0084 | Is a daily check for new Claude and Codex versions enough on the computers that still check every hour? | No change is needed: on Niri and WSL both now come with the system update. |
-| T-0085 | Do you want Herdr at all? It was started on 2026-12-20 and has no recorded session, while other trials are running. | End the trial on 2027-01-19 if you did not use it by then, and remove the launcher. |
+| T-0085 | Do you want Herdr at all? It was started on 2026-12-20 and has no recorded session, while other trials are running. | **Answered 2026-12-31:** yes. The trial is ended and Herdr stays in the personal setup. |
 | T-0085 | May the test of the Nix package finder (ADR-0065, with Comma) be dropped? | Yes. `nix run` and the search page are enough, and nix-index was removed as unused. |
 | T-0085 | Do you need file transfer to a cloud? | None until you name a provider. This closes the row. |
 | T-0085 | Do you accept the tool numbers: weekly use, a 14-day trial, at most two trials at once, and a review every three months? | Yes. Note that three trials (yazi, mpv, imv) run now, without counting Herdr. |
@@ -139,7 +139,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | T-0088 | After the 5 P0 texts, should this ticket stop, with every other output changed only when somebody edits that command anyway? | Yes. ADR-0083 already says there is no large rewrite, and it fits the finish line. Then this ticket can close. |
 | T-0089 | R6: may the DeepSeek leftovers on the main Linux PC go together with GNOME, instead of a separate clean-up? | Yes. This laptop showed none of the four paths checked. Close R6 here and add one line to T-0101. If you keep that disk, use the list in T-0056. |
 | T-0089 | May agents merge finished work without your request? | No: only on your request, said once in project.md. Change the shared text through Glyphbrace, not by hand. |
-| T-0089 | Should the Glyphbrace install record be in Git? | No, keep it ignored and correct the sentence in the shared text through Glyphbrace. |
+| T-0089 | Should the Glyphbrace install record be in Git? | **Answered 2026-12-31:** yes. Installed again from the newest build; `.glyphbrace/installed/` is no longer ignored, skills and agents stay out of Git. Not committed yet. |
 | T-0089 | May `.claude/rules/project.md` be shortened, keeping every safety and incident rule? | Yes, but after the finish line, as a separate reviewed change. |
 | T-0090 | Should backup, check and restore move into sys-backup, or may the interim script ops/kopia/kopia-backup.py stay as the backup tool? | Keep the interim script and leave sys-backup as the read-only report. It already ran a real backup and restore, and building it again adds code during the freeze. |
 | T-0090 | Must the project check find tags that exist only on this computer, although that needs contact with the server? | No. Drop that case: a commit that only a tag holds is already found, and the backup keeps the tags. |
@@ -155,14 +155,14 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | T-0096 | Should 'sys-install' refuse while an update runs (C6)? | Yes. Reuse the existing lock in ops/lib/state-lock.sh. |
 | T-0096 | Is it worth repairing C5 (rollback after a failed update) in the old update path? | Only if the main PC or WSL keeps it for months. |
 | T-0096 | Do you agree with the recommended column for the rows that are left (C6, C10, C20, C22, C52 to C57)? | Yes, in one answer. First C6 (install and update must not run at once) and C22 (Niri). Only document C52 to C57. |
-| T-0097 | From which day do the 14 days of normal use count? | From the day after the next `sys-update --apply` and one rollback both worked. No new features after that day. |
+| T-0097 | From which day do the 14 days of normal use count? | **Answered 2026-12-31:** not yet. They start on a day you name, when the system is fully set up and the days are quiet. Testing a half-finished set-up proves nothing. |
 | T-0098 | Fault 17: which text should readiness show for another time zone? | Show the zone as information and never ask for a rebuild because of it. Your own zone stays Europe/London (T-0105 answer 15). |
 | T-0098 | The 15 duplicate tests were kept. May they go when another test catches the same planted fault? | Yes, one at a time under T-0100, with that proof. |
 | T-0099 | Is it enough when a rule checks only what is really built, and not parts that no computer uses? | Yes for Home Manager settings. But keep the text check until T-0104 row 8 has a replacement that catches the same planted faults. |
 | T-0099 | Are the goals of 10,000 shell lines, 20,000 code lines and 15,000 test lines still right? | No. T-0104 measured that about 25% less is reachable. Use that one goal and drop these numbers. |
 | T-0100 | Must every Bats file still get two separate reviews, now that T-0104 plans the large removals? | No. Review only the files that stay after those removals, and use two reviews only where a test would be deleted. That keeps the protection and cuts most of the work. |
 | T-0101 | Does the computer that has GNOME also get Niri, and when? | Yes, but only after this laptop passed the 14 days and a restore from an independent backup worked. |
-| T-0105 | Do you accept ADR-0099 (laptop power), ADR-0100 (printing) and ADR-0041 (login screen)? | Yes. They remove nothing, and the laptop checks stay separate. |
+| T-0105 | Do you accept ADR-0099 (laptop power), ADR-0100 (printing) and ADR-0041 (login screen)? | Battery thresholds and printing settled on December 31. Login remains in trial. |
 | T-0105 | Neovim stays. Do the long plan and the key tables (docs/plans/nvim-defaults.md, docs/reference/nvim/) still go, as in answer 11? | Remove the plan and the translation tables, and keep the one-page cheatsheet. Git keeps the rest. |
 | T-0106 | Is the new text of `sys-readiness` right? Example: `WARN User setup, required and still open: dotfiles. Run: niri-setup` | Yes. It names what was checked and keeps required and optional apart. |
 | T-0107 | Do you agree with tables 3, 4 and 5 (the tools already in use, what is not installed until needed, and macOS and Windows)? | Yes. Most rows describe what is installed, and table 4 installs nothing. |
@@ -245,7 +245,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0059 | P2 | A tool result without an error field is reported as success instead of unknown (AC1). | You decide |
 | T-0059 | P3 | Calls without an ID are still matched by a last-in-first-out guess, so overlapping calls can get the wrong time (AC2). | You decide |
 | T-0059 | P3 | The plugin was never seen with a real opencode session, and no test uses fake keys, tokens or paths (AC1, AC4). | You, at the laptop |
-| T-0060 | P3 | The new script was never tried in a browser: install it in Tampermonkey, click a GitHub date, Ctrl-click it and middle-click it. | You, at the laptop |
+| T-0060 | P3 | Firefox passed the local synthetic click checks. Verify real tab opening in Tampermonkey (T-0105 K). | You, at the laptop |
 | T-0064 | P1 | A Ghostty tab with 144 processes was stopped for memory on 2026-12-30. The workload is not known, and nobody has judged whether the tab limit is right. | Agent |
 | T-0064 | P1 | The tab's soft limit (40%, about 12.2 GiB) probably makes a busy tab stall until systemd-oomd kills everything in it, before the 50% hard limit applies. | You decide |
 | T-0064 | P1 | AC6: no sustained development session, safe logout and known-good boot recovery are recorded for the laptop. | You, at the laptop |
@@ -276,7 +276,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0075 | P2 | A background watcher can overwrite a newer copy, and an instant paste can still get the uncleaned text; the ticket names no tested way around this. | Later |
 | T-0075 | P2 | The final owner of the clipboard history is not closed in the gap list (G06), although Vicinae does the job and Dux history is off. | You decide |
 | T-0075 | P2 | Alt+V, image history and leaving out passwords from the clipboard history were not checked on the laptop. | You, at the laptop |
-| T-0075 | P3 | Text copied from ChatGPT still keeps the Mermaid anchors and tracking parameters; no filter, service or test exists. | Later |
+| T-0075 | P3 | A browser prototype handles the tracking parameter in fixtures. Real history and Mermaid anchors still need checks. | Later |
 | T-0076 | P2 | There is no baseline, so nobody can show that sessions stay responsive or that memory stalls do not rise under a heavy job. | Agent |
 | T-0076 | P2 | No representative build and test run with its time before and after is recorded on a daily computer. | Agent |
 | T-0076 | P2 | Returning to the earlier behaviour was never tried. | You, at the laptop |
@@ -285,7 +285,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0076 | P3 | Ctrl+C from a real terminal and a real Gradle build were never tried through heavy-run. | You, at the laptop |
 | T-0076 | P3 | Job history, the full preflight, task limits and the disk and polling trials are proposals that nobody approved. | Later |
 | T-0076 | P3 | On Niri, Nix builds now give way to other work, but the effect was not measured, and builds still have no memory limit. | Later |
-| T-0078 | P0 | The laptop runs NVIDIA 620.85.02. The owner was asked before any build whether the ADR-0089 hold covers it, and never answered. An open report describes damaged files. | You decide |
+| T-0078 | P0 | The laptop runs NVIDIA 620.85.02. The owner answered on 2026-12-31: the repository pins 620.73.04. The laptop keeps 620.85.02 until the next update is applied. An open report describes damaged files. | You, at the laptop |
 | T-0078 | P0 | Physical proof is missing for backup on another disk, lock and suspend, monitor reconnect, screen sharing and rollback (S02, H14, H16, G rows). | You, at the laptop |
 | T-0078 | P1 | Batch 1 is unanswered (D01): installed choices still count as unapproved. T-0105 covers only six records, and accepts none of them yet. | You decide |
 | T-0078 | P2 | The result counts, the gap index, batch 2 and batch 3 still show finished or answered work as open. | Agent |
@@ -328,12 +328,12 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0082 | P2 | Tailscale is installed but logged out. | You, at the laptop |
 | T-0082 | P2 | Missing keys: Super+E for files, one for the notification list, Alt+Shift+R for Telegram and Alt+Shift+O for Obsidian. | Agent |
 | T-0082 | P2 | Telegram, Syncthing and Android Studio are installed for both profiles; the plan is to give them only to `personal`. | Agent |
-| T-0082 | P2 | No log viewer except `journalctl`. lnav and the lazyjournal trial wait for ADR-0084 (G47). | You decide |
+| T-0082 | P2 | No log viewer except `journalctl`. lnav is run on demand since the owner's answer of 2026-12-31 (G47). | – |
 | T-0082 | P2 | Brightness of the external monitor cannot be changed: ddcutil is not installed and there is no i2c device for it (G39). | You, at the laptop |
 | T-0082 | P2 | Secure Boot, `nix-ld` and a secret store for services stay off until recovery works or something needs them. | Later |
 | T-0082 | P2 | Niri keeps the NVIDIA card awake. The battery cost was not measured. | Later |
-| T-0083 | P2 | The documentation header check cannot run on this laptop, because the RestSift command res is not installed. Nothing in nix/ declares it. | You decide |
-| T-0083 | P3 | ADR-0047 still holds candidate research and the retirement gates of the old PC. They belong in docs/research and the Niri migration plan. | Agent |
+| T-0083 | P2 | The front matter check is blocked on RestSift (res). T-0078 tracks the missing prerequisite. | You decide |
+| T-0083 | P3 | Resolved on 2026-12-31. ADR-0047 links to the research and the migration gates. | – |
 | T-0083 | P3 | ADR-0048 (VS Code test matrix), ADR-0041 (trial checks) and ADR-0049 (shell steps) still hold test details. | Later |
 | T-0083 | P3 | ADR-0071 still covers two topics, office suites and document preview. It is split only when a viewer is chosen. | Later |
 | T-0084 | P2 | The owner has not approved the list of what starts by itself, and seven questions in ADR-0081 are open. | You decide |
@@ -438,7 +438,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0097 | P0 | No complete update, restart, normal work, rollback and second update has been done on the Niri laptop (finish line step 3). | You, at the laptop |
 | T-0097 | P0 | No independent backup copy was restored with the original disk disconnected (step 2). | You, at the laptop |
 | T-0097 | P1 | Step 1 passed only for an old revision. No run of all tests and all virtual machines is recorded for today's exact commit. | Agent |
-| T-0097 | P1 | The 14 days have no start date. T-0105 calls them running, although features are still being added and step 3 is not done. | You decide |
+| T-0097 | P1 | The owner will name the start date once Niri is fully set up and the recovery and update checks pass. | You decide |
 | T-0097 | P1 | Publication is on hold until the backup repairs, independent recovery and this finish line are done; then the whole unpublished range needs a review and secret scan. | Later |
 | T-0097 | P1 | Nobody measured how much slower a normal update becomes with the safe disk writes. | You, at the laptop |
 | T-0097 | P2 | No test covers uninstalling, restoring the copies of your files, or a second install in the same machine. | Later |
@@ -464,7 +464,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0100 | P2 | 133 of 144 listed Bats files have not had their two separate reviews. | Later |
 | T-0100 | P2 | Many files will leave with a removal the owner already approved, so reviewing them first is wasted work. | Agent |
 | T-0100 | P2 | Writing repeated tests as tables is approved and only done for detect-host.bats. | Agent |
-| T-0100 | P3 | Five new test files are not in the list. | Agent |
+| T-0100 | P3 | Resolved 2026-12-31. Added all five missing files to T-0100. Reviews remain open. | Agent |
 | T-0100 | P3 | repo-audit-timer.bats is only partly finished: two checks moved to Nix, but the other cases have no reviews. | Later |
 | T-0101 | P0 | Niri was installed before the backup was proven. Every needed folder still needs two independent copies, each restored. | You, at the laptop |
 | T-0101 | P0 | The disk encryption header of the laptop and the `/etc/nixos` files of the GNOME computer have no recorded backup. | Another computer |
@@ -495,7 +495,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0105 | P0 | The start fallback after three tries and the tested repair USB are not proven on the laptop (answers 3 and 4). | You, at the laptop |
 | T-0105 | P1 | Update, restart and laptop checks A to J are open. The newest apps are not installed. | You, at the laptop |
 | T-0105 | P1 | sys-update --apply needs a clean checkout, but over 30 files are changed and not committed, so check A cannot start yet. | You decide |
-| T-0105 | P1 | Six records wait for the word accepted. The table calls four of them ready: 0078, 0099, 0100 and 0041. | You decide |
+| T-0105 | P1 | Of the six records, 0099 and 0100 are now settled. 0041, 0078, 0081 and 0098 remain open. | You decide |
 | T-0105 | P2 | Answer 28: the user setup lines in `sys-readiness` are built. Their exact text needs your yes. | You decide |
 | T-0105 | P2 | Seven questions in ADR-0081 about what starts at login are open. They are not in the numbered list. | You decide |
 | T-0105 | P2 | Answer 7: the archive has not left main. No Git tag exists and 92 archive files are still there. | Agent |

@@ -44,6 +44,18 @@ The **KeePassXC password-manager decision stays unchanged**. An operating-system
 
 Keep GNOME Keyring as the only running Secret Service on Niri. Never run two providers at once. Trial `oo7` only for a named problem, and only after the acceptance criteria below can be repeated for it.
 
+### SSH key lifetime on Niri
+
+**Owner, 2026-12-31:** "after login password entered it is now doesnt need ssh passphrase each time. and 8h could be kept as reference for work profile or if strict policy applies." This accepts the two paragraphs below: the login unlocks SSH on this personal laptop, and the eight-hour limit is a reference for a work laptop or a strict policy. The owner also called the earlier keyring and GCR set-up over-governed. Seen by the owner on the laptop; no committed test covers it.
+
+**Screen lock, 2026-12-31.** The owner clarified “if screens locks we must still be able to push pull changes esp ai”. On the personal Niri laptop, keep GCR available after password login while the screen is locked. A background job with access to the agent can still authenticate. A push still needs explicit authorisation. Keep the screen password prompt for interactive access.
+
+[T-0032](../../work/active/T-0032-niri-trial-session/ticket.md) records successful SSH authentication while locked. Verify background Git operations and logout separately. The eight-hour option below applies to stricter profiles.
+
+Use GCR for login-based SSH access. GitHub SSH connects directly to the GCR socket so terminal and graphical clients use the same agent. An encrypted key can be unlocked on demand with its passphrase saved in the login keyring. GCR can retrieve that passphrase again while the keyring is unlocked, so removing a cached key does not enforce an eight-hour cutoff.
+
+For a work laptop that needs a bounded cache, choose native OpenSSH as its only SSH agent. Set `programs.ssh.startAgent = true` and `programs.ssh.agentTimeout = "8h"`, disable the GCR SSH agent and remove the GitHub socket override. Set `AddKeysToAgent 8h` for GitHub. Keep the key passphrase and enter it again after the cache expires. GNOME Keyring can continue serving desktop applications. This is an alternative per-host policy. Check expiry with a short-lived test key and a fresh SSH connection before adopting it.
+
 ## Comparison
 
 | Candidate | Advantages | Risks / trial outcome |

@@ -29,7 +29,7 @@ This page holds the order. The details stay in the tickets it links to.
 | Before | Now |
 | --- | --- |
 | The settings in `/etc/nixos` of the GNOME computer move into this repository ([T-0029](../T-0029-nixos-system-ownership/ticket.md), [ADR-0092](../../../architecture/decisions/0092-nixos-system-configuration-owner.md)) | Not for GNOME: that would be work on a system that goes away. The Niri system is already described here completely |
-| The 14 days of normal use run on the GNOME computer ([T-0097](../T-0097-real-computer-acceptance/ticket.md#finish-line)) | They prove little about Niri, which has its own updater. See question 2 |
+| The 14 days count on Niri | Start only when setup is complete and the owner names the day |
 | GNOME parts are kept in step with Niri | Repair them only for lost data, safety or a session that does not start |
 
 ## Three gaps that this plan brings to light
@@ -69,8 +69,8 @@ recovery, hardware acceptance and a clean release run remain open.
 | 3c. GNOME baseline | Before changing the destination, record pass, fail or untested on GNOME for network and remote login, screens and sound, lock and resume, printing, sync, projects and the required apps in [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md). Keep private details off Git | A dated baseline for this computer distinguishes existing failures from regressions | Owner and agent |
 | 4. Install | On a disk that does **not** hold GNOME, if there is one. Disconnect every other disk: the installer refuses to run beside them, which also protects GNOME ([ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md)). Follow the [guide](../../../platforms/nixos/niri-install.md) | It starts from its own disk, and login, network, sound, screens, lock and suspend work | Owner |
 | 5. Prove the way back | Update, restart, roll back, update again. Repair once from the USB stick. Then restore your data and repeat the GNOME baseline on Niri | Record the paired results in T-0032. Investigate each new failure before retiring the fallback | Owner and agent |
-| 6. Close the update gap | Decide question 3 and build the smallest answer. Built: `sys-update --upgrade` (the owner made this the first priority on 2026-12-30) | A newer `flake.lock` reached Niri, was started and was rolled back | Agent |
-| 7. Use it | Proposed on Niri, pending question 2. Complete 14 days of normal use, with the five results of the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line). GNOME stays untouched | The owner says that Niri works for daily use | Owner |
+| 6. Close the update gap | Use the Niri updater chosen in answer 2. `sys-update --upgrade` (the owner made this the first priority on 2026-12-30) | A newer `flake.lock` reached Niri, was started and was rolled back | Agent |
+| 7. Use it | On Niri, starting on the day the owner names once setup is complete. Complete 14 days of normal use, with the five results of the [finish line](../T-0097-real-computer-acceptance/ticket.md#finish-line). GNOME stays untouched | The owner says that Niri works for daily use | Owner |
 | 8. Delete GNOME | Tag the last commit that has GNOME. Remove its code, then erase its disk. Two separate yeses | The [conditions for removing GNOME](../../../plans/niri-migration.md#gates-before-gnome-is-removed) are met, and all checks pass | Owner, then agent |
 
 **Stop** when a restored file differs, when the disk cannot be named with certainty, when a check fails on the exact commit, or when a rollback does not start. If GNOME is intact, return to it. Otherwise use the proven recovery media. Record what happened.
@@ -93,10 +93,12 @@ Lines on 2026-12-29. An estimate of the size, not an approval.
 
 ## Questions for the owner
 
+These are the original recommendations. The dated answers below take precedence.
+
 | # | Question | Recommended | Why |
 | --- | --- | --- | --- |
 | 1 | Which computer and which disk gets Niri? | A disk that does not hold GNOME | Then GNOME can still be started until step 8 |
-| 2 | Do the 14 days count on Niri? | Yes, from step 7 | They would otherwise test a system that is deleted afterwards |
+| 2 | Do the 14 days count on Niri? | Answered in [T-0105, answer 21](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30). Yes, from step 7 | They would otherwise test a system that is deleted afterwards |
 | 3 | Who updates `flake.lock` when GNOME is gone? | First choice: WSL or another computer that runs `ops/update-all.sh` and is really used. If there is none, give the Niri `sys-update` this step | The first needs no new code. It breaks the day nobody uses that computer |
 | 4 | Is a desktop on another Linux than NixOS still wanted? | No, keep only the command line there | `linux-desktop` is built around GNOME, and nobody has run it on another Linux |
 | 5 | Which of the missing parts do you need on Niri? | Those that a project of yours uses | Installing everything again would also bring back what nobody uses |
@@ -113,7 +115,7 @@ The owner: "i use all of Niri: Docker, Tailscale, printing, Android Studio, Obsi
 | Question 7 | Yes. The Mac will be used with the setup it had, mostly with the work profile | The Mac setup stays and must work, not only build. Nothing was run on a Mac yet |
 | Graphics, part of question 1 | Both laptops have an NVIDIA card | The driver is needed and is tested before GNOME goes |
 
-Still open: which laptop and disk first (question 1), and questions 2, 3, 4 and 6. For question 3 the Mac is a possible answer: it runs `ops/update-all.sh`, but a new `flake.lock` must be pushed from a work computer to reach Niri.
+**Updated 2026-12-31.** The owner settled questions 2, 3, 4 and the menu choice in 6 ([answers 2, 8, 12 and 21](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). Count daily use on Niri, update pins there, keep other Linux systems CLI-only and retain explicit personal and work profiles when the menu goes. The first installation is recorded below. The remaining destination decision concerns the GNOME computer and its disk.
 
 ## Installed on one laptop, 2026-12-30
 
@@ -125,4 +127,4 @@ A second desktop beside Niri, implementing the storage changes owned by [T-0066]
 
 ## Next step
 
-**Owner:** say which laptop and disk come first (question 1), and name the folders and the lasting disk for step 1.
+**Owner:** confirm the inventory and independent recovery in step 1. Decide separately whether and when the GNOME computer follows.

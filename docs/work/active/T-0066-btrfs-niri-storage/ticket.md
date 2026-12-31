@@ -14,7 +14,7 @@ Source: local
 
 # T-0066: Adopt Btrfs for NixOS/Niri storage
 
-Status: waiting. P0 before a fresh kit. Independent restore and physical acceptance remain open. Guest performance missed the proposed limits.
+Status: waiting. [One laptop runs Btrfs](../T-0101-replace-gnome-with-niri/ticket.md#installed-on-one-laptop-2026-12-30). Keep ext4 as the default pending independent restore and physical acceptance. Guest performance missed the proposed limits.
 
 Six of nine work items closed by 2026-12-05. Disposable guests verified installation, staged update, rollback, snapshots and health.
 Opened: 2026-12-05

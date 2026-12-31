@@ -1,7 +1,11 @@
 ---
 adr: 99
 format: 2
-status: proposed
+status: accepted
+decided_on: 2026-12-31
+approval:
+  by: project-owner
+  ref: "../../work/active/T-0082-niri-laptop-missing-tools/ticket.md#owner-decisions-on-2026-12-31"
 date: 2026-12-30
 platforms: [linux, nixos]
 domain: desktop
@@ -11,20 +15,16 @@ documentation:
   schema_version: 1
   id: ADR-0099
   kind: adr
-  summary: "Proposed: power-profiles-daemon and UPower on the Niri laptop, power off at critical battery; no TLP, no automatic tuning"
+  summary: "Warn at 20% and 10% on Niri and shut down at 6%."
 ---
 
 # ADR-0099: Laptop power and battery on Niri
 
 ## Decision
 
-Proposed: the Niri laptop keeps `power-profiles-daemon` for the power profile and UPower for the battery state, and powers off when the battery is critical. It gets no second power manager.
+Warn at 20% and 10%. Start a clean shutdown at 6%, the upper end of the [approved range](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md#owner-decisions-on-2026-12-31). The owner reports that the laptop may lose power at 5%. The former 2% threshold could miss the chance to shut down.
 
-- Critical battery: `PowerOff` at UPower's default 2%. Built on 2026-12-30; not tried at 2%.
-- Profile: chosen by hand with `powerprofilesctl` or the desktop shell. Nothing switches it by itself.
-- A warning before the battery is empty comes from Dux, the notification owner since 2026-12-30 ([ADR-0013](0013-desktop-shell-bar-notifications-trial.md)). It is set in `nix/hosts/linux-niri/dux.nix` and was not seen yet.
-
-This record does not allow TLP, `auto-cpufreq`, `tuned` or the automatic tuning of `powertop` beside `power-profiles-daemon`: two managers write the same settings.
+The approval covers battery thresholds only. Dux provides warnings and UPower handles shutdown. The existing manual profile selection stays unchanged. This does not authorize a second power manager or automatic tuning alongside `power-profiles-daemon`. They would compete to write the same settings.
 
 ## Context and decision drivers
 
@@ -37,7 +37,7 @@ This record does not allow TLP, `auto-cpufreq`, `tuned` or the automatic tuning 
 
 | Option | Relevant benefit | Limitation / cost / risk | Disposition |
 | --- | --- | --- | --- |
-| Keep `power-profiles-daemon` and UPower | Already running; three clear profiles; the desktop shells talk to it | Less fine control than TLP | Proposed |
+| Keep `power-profiles-daemon` and UPower | Already running; three clear profiles; the desktop shells talk to it | Less fine control than TLP | Existing setup |
 | TLP | Many settings, charge limits on some laptops | Must replace `power-profiles-daemon`; more to maintain; no measured need | Not chosen |
 | `auto-cpufreq` | Switches by itself | The same conflict; one setup of 53 | Not chosen |
 | Switch the profile on cable and battery level (wimpysworld, dc0d32) | Longer battery time without thinking | A small service of our own to keep | Only after the battery time was measured |
@@ -45,11 +45,11 @@ This record does not allow TLP, `auto-cpufreq`, `tuned` or the automatic tuning 
 ## Consequences
 
 - Benefits: one owner for power settings, and a clean power-off in place of a sudden one.
-- Costs and accepted risks: unsaved work is lost at 2%, as it would be when the laptop runs empty. The warning was not seen yet.
+- Costs and accepted risks: shutdown can lose unsaved work. A sudden drop can cross the one-point margin. Save work and connect power at the warning.
 - Obligations: measure the battery time before changing anything else. Niri keeps the NVIDIA card awake ([T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md)); that is the first thing to look at.
 
 ## Open questions and revisit triggers
 
-- Owner: accept this record?
+- Verify both warnings and the shutdown action in a simulation. Revisit the threshold if the machine loses power earlier.
 - Only if Dux does not warn: which battery warning? `poweralertd` or `batsignal`. Both are in the pinned Home Manager; one setup each uses them.
 - Revisit if the measured battery time is too short, or if a charge limit is wanted.

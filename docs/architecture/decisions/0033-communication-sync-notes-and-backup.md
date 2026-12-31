@@ -30,7 +30,7 @@ Status: partly-decided (the backup choice is decided-unverified, owner 2026-11-1
 
 **Why:** Kopia encrypts, keeps history and works on every system, so one tool covers all of them.
 
-**Still open:** Kopia is installed on `linux-niri`, but there is no schedule and no lasting backup yet. A first copy was restored and compared on 2026-12-26, and a capture of 46 sources was checked and restored on 2026-12-29 ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#linux-restore-test)). The owner named the first disk on 2026-12-30 ([answer 1](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)); it still has to be checked. [ADR-0086](0086-backup-scope-verification-and-recovery.md) owns what is saved, how it is proven and how to recover. The other apps in the table are proposed.
+**Still open:** Kopia is installed on `linux-niri`, but there is no schedule and no lasting backup yet. A first copy was restored and compared on 2026-12-26, and a capture of 46 sources was checked and restored on 2026-12-29 ([T-0080](../../work/active/T-0080-backup-and-restore-proof/ticket.md#linux-restore-test)). The owner named the first disk on 2026-12-30 ([answer 1](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)); it still has to be checked. [ADR-0086](0086-backup-scope-verification-and-recovery.md) owns what is saved, how it is proven and how to recover. The other apps in the table are proposed.
 
 Amended by ADR-0051 (2026-12-05): the experimental Btrfs profile passed local file recovery from its read-only home snapshots in a disposable guest. Kopia remains the independent backup. The restore of representative personal data from the intended repository is still an owner gate in [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md#7-recovery-and-failure-containment-p0).
 
@@ -49,8 +49,8 @@ One status per row.
 | App | L / M / Win | Alternatives | P/W | Status | Now |
 |---|---|---|---|---|---|
 | Backup | Kopia on every OS; Time Machine on macOS (OS, built in) as well. A synced kdbx is not a backup. Target and schedule not decided | restic | P; W: employer | DU | Installed on `linux-niri`; not set up |
-| Telegram, Vesktop (discard Discord) | today, in the personal gate (`nix/modules/home/gui.nix`, the `myConfig.profile == "personal"` block) / only where a Mac is used privately ([answer 26](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) / manual | Signal; Discord; web | P | Pr | Record; Deferred (M); Manual |
-| Signal | not installed: the owner has no job for it (2026-12-30, [answer 16](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) | none | P | Pr | Not installed |
+| Telegram, Vesktop (discard Discord) | today, in the personal gate (`nix/modules/home/gui.nix`, the `myConfig.profile == "personal"` block) / only where a Mac is used privately ([answer 26](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) / manual | Signal; Discord; web | P | Pr | Record; Deferred (M); Manual |
+| Signal | not installed: the owner has no job for it (2026-12-30, [answer 16](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)) | none | P | Pr | Not installed |
 | Teams, Outlook, Windows | owned by ADR-0020 (W only) | Slack | W | see ADR-0020 (DU) | ADR-0020 |
 | Teams, Outlook, Linux and macOS | workComms, offered and off by default (Q4, AC-N6). Teams on Linux: PWA (Q5) | Slack | W | Pr | Deferred |
 | Slack, Zoom | workComms, off by default; on Windows W, by hand per employer | PWA | W | Pr | Deferred; Manual |

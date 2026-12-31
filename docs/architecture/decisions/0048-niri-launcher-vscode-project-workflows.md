@@ -73,6 +73,7 @@ The repo already has **two different implementation surfaces**:
 - [ ] No duplicate current-window launch, dead menu, arbitrary application execution from untrusted recent-project titles, or corrupted recent history. The repo-owned project-history adapter is read-only.
 - [ ] **P1 (G23/G06), not P0:** the main launcher must meet required app search, file/command search, calculator, search latency, clipboard text/image history (if it owns it), Niri window search and extension/automation parity. Explicitly document intentional missing functionality rather than silently dropping features.
 - [ ] **P1:** no launch/control shortcut clashes with the desktop shell, no uncontrolled user service in GNOME/Niri, and no duplicate clipboard-history provider.
+- [ ] On the personal Niri laptop, the first paste and clipboard history must both show the cleaned link. Never save the original with ChatGPT tracking in history ([T-0075](../../work/active/T-0075-clipboard-sanitisation/ticket.md#current-approach), owner requirement of 2026-12-31).
 
 ## Selection criteria (nothing has been scored)
 

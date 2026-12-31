@@ -19,7 +19,7 @@ Status: open. Waiting until after acceptance to choose a Linux baseline. Windows
 Windows and macOS inventories are done. NixOS capture, baseline, overrides and application remain open.
 Depends on: none to start (phase 1 is read-only).
 Blocks: none.
-Relation to T-0047: independent. Apply and automation wait until the WSL2 milestone (T-0047) is done. Inventory only now.
+[T-0047](../../archive/2026/T-0047-nixos-wsl/ticket.md) closed on 2026-12-24. The next inventory is the Niri desktop. Wait for [real-computer acceptance](../T-0097-real-computer-acceptance/ticket.md) before choosing a baseline.
 
 Written 2026-11-15 against main c644dd6.
 
@@ -28,11 +28,11 @@ One inventory YAML per system, compared, then a "middle ground" baseline, per-ho
 
 | Phase | Work | State |
 | --- | --- | --- |
-| 1 | Windows inventory ([windows.yaml](windows.yaml)) | this ticket, now |
+| 1 | Windows inventory ([windows.yaml](windows.yaml)) | done |
 | 2 | NixOS desktop and macOS inventories (read-only commands) | macOS done ([macos.yaml](macos.yaml), 2026-11-20); NixOS desktop pending |
 | 3 | Compare, choose the baseline | later |
 | 4 | Per-host override mechanism | later |
-| 5 | Apply/change command (e.g. `screen-off <min>`) | later, after T-0047 |
+| 5 | Apply/change command (e.g. `screen-off <min>`) | after the baseline and overrides |
 
 NixOS-WSL has no display or power settings: it inherits Windows. No inventory for it.
 

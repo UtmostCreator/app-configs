@@ -14,12 +14,12 @@ Source: local
 
 # T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)
 
-Status: pending review. Repaired on 2026-12-30; the owner has to install the new version in Tampermonkey and try it once.
+Status: pending review. Local Firefox events passed. Installation in Tampermonkey still needs the owner check below.
 
 Written 2026-11-21 against main 0b09964.
 
 ## Finding
-`home/dot_config/browser/tampermonkey/github-switchable-date-formats.user.js:505-536` blocks click, mousedown and auxclick on managed dates, including Ctrl/Cmd-click and middle-click, so timestamp permalinks cannot be opened in a new tab.
+Before the repair, the [date userscript](../../../../home/dot_config/browser/tampermonkey/github-switchable-date-formats.user.js) blocked modified clicks and middle clicks on dates, preventing users from opening timestamp links in new tabs.
 
 ## Repair, 2026-12-30
 
@@ -33,9 +33,11 @@ The script's own handlers were run in Node with made-up events, before and after
 | Ctrl, Cmd, Shift | switches the format, link blocked | link works |
 | Middle, right | blocked | passes |
 
-**Not seen in a browser.** To check: copy the file into Tampermonkey, open an issue on GitHub, click a comment's date (the format changes), then Ctrl-click it (a new tab opens). Then close this ticket.
+**Firefox 162.0.1, 2026-12-31.** The repository script ran in a disposable headless profile on a local page with a linked relative-time element. Synthetic plain clicks switched the displayed date to relative time and back. Ctrl, Meta, Shift, Alt and middle mouse events passed through without cancellation or a format change. A synthetic click does not establish that the installed extension opens a new tab.
 
-No test was added to the repository: the scripts may move to a repository of their own ([T-0105](../T-0105-owner-questions/ticket.md), question 9).
+**Remaining owner check (T-0105 K).** copy the file into Tampermonkey, open an issue on GitHub, click a comment's date (the format changes), then Ctrl-click it (a new tab opens). Then close this ticket.
+
+No test was added to the repository: the scripts may move to a repository of their own ([T-0105](../../archive/2026/T-0105-owner-questions/ticket.md), question 9).
 
 ## Acceptance criteria
 - AC1: a plain click still switches the date format.

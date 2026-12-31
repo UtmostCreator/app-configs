@@ -52,7 +52,7 @@ On the working PC reuse an available Claude binary. For the fresh `linux-niri` d
 
 ## WSL: from Nix (the owner, 2026-12-30)
 
-On WSL both CLIs come from the pinned Nix packages, as on Niri. This replaces the install script there: [question 34](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30). `nix/hosts/wsl-nixos/home.nix` names them. It was built and both programs started on the Niri laptop; not seen on WSL.
+On WSL both CLIs come from the pinned Nix packages, as on Niri. This replaces the install script there: [question 34](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30). `nix/hosts/wsl-nixos/home.nix` names them. It was built and both programs started on the Niri laptop; not seen on WSL.
 
 - **Gives up:** new versions come with `sys-update`, not every hour.
 - **A copy that installed itself** in `~/.local/bin` runs first and still updates every hour, until [somebody removes it](../../platforms/wsl/windows-and-wsl.md#where-to-run-claude-code).

@@ -17,7 +17,7 @@ documentation:
   id: ADR-0071
   kind: adr
   status: proposed
-  summary: "Proposed: Microsoft Office at work; LibreOffice or ONLYOFFICE at home after a trial"
+  summary: "No office suite on the Niri laptop until editing is needed. Microsoft Office at work remains proposed."
   review:
     approval_ref: unknown
     summary_by: agent
@@ -26,11 +26,11 @@ documentation:
 # ADR-0071: Office suites by profile and document preview
 Status: proposed · Date: 2026-12-22 · Amends: ADR-0036 (office row) · Cites: [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (Windows additions), [ADR-0021](0021-cross-platform-parity-and-profiles.md) (parity and profiles)
 
-**Proposal:** Microsoft Office on work machines, supplied by the employer. One suite, LibreOffice or ONLYOFFICE, on personal machines, chosen by a trial.
+**Decision for the personal Niri laptop, 2026-12-30.** The owner deferred an office suite until documents need editing locally, with LibreOffice first ([T-0107](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#2-the-ten-close-calls-answered), row 6). The proposal for work machines is employer-supplied Microsoft Office.
 
 **Why:** Microsoft Office is the reference for its own formats but has no Linux version.
 
-**Still open:** the owner has given a direction, not a final choice. No suite or document viewer is in the repo, and no trial has run.
+**Still open:** the other profiles and the result of a compatibility trial. No trial has run.
 
 ## Context
 
@@ -46,7 +46,8 @@ This is a direction, not a final selection ("most likely", "I think"), so the st
 ## Proposed decision
 
 - **Work (Windows and macOS):** Microsoft Office, supplied and managed by the employer. The repo only documents it.
-- **Personal (Linux and Windows):** one suite, LibreOffice or ONLYOFFICE, chosen by the trial. LibreOffice is the default if the trial shows no clear difference.
+- **Personal Niri laptop:** when editing is needed, try LibreOffice first. Compare ONLYOFFICE if compatibility falls short.
+- **Other personal systems:** choose one suite by trial. Prefer LibreOffice if neither wins.
 - **Preview:** use the built-in or already installed option first. Trial one VS Code viewer. Add `office.yazi` only if LibreOffice is installed on that host.
 
 Installation, defaults and permissions stay deferred until the owner approves.
@@ -61,11 +62,11 @@ P4 in ADR-0021 assigns the profiles. The macOS host is currently **work**, so Mi
 
 | Host | Profile | Suite | Install owner |
 | --- | --- | --- | --- |
-| `linux-desktop`, `linux-niri` | personal | Trial winner: LibreOffice or ONLYOFFICE | Nix, after acceptance |
-| Windows | personal | The same winner | By hand (ADR-0036 today). A winget manifest entry needs an amendment to ADR-0043 and an owner decision |
+| `linux-desktop`, `linux-niri` | personal | Deferred on Niri. Try LibreOffice first when needed | Nix, after acceptance |
+| Windows | personal | The winner of the trial | By hand (ADR-0036 today). A winget manifest entry needs an amendment to ADR-0043 and an owner decision |
 | Windows | work | **Microsoft Office** | Employer |
 | macOS | work | **Microsoft Office** | Employer |
-| macOS | personal (no such host today) | The same winner as Linux | Homebrew cask, once T-0042 has a group for it |
+| macOS | personal (no such host today) | The winner of the trial as Linux | Homebrew cask, once T-0042 has a group for it |
 | WSL, `linux-cli` | work | None; open files in the host's Office | Not applicable |
 
 The repo does not install, license or configure Microsoft Office. T-0042 already lists Office as employer-managed and docs only. Do not add `Microsoft.Office` to `work.json` or the `microsoft-office` cask: either could conflict with the employer's edition, channel or policy.

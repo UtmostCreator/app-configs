@@ -17,7 +17,7 @@ documentation:
   id: ADR-0072
   kind: adr
   status: proposed
-  summary: "Proposed: allow TRIM through LUKS after a trial; off until the owner accepts the privacy cost"
+  summary: "The owner agreed to TRIM after a successful backup restore. The method is still proposed."
   review:
     approval_ref: unknown
     summary_by: agent
@@ -26,11 +26,11 @@ documentation:
 # ADR-0072: TRIM on encrypted SSDs (LUKS discards)
 Status: proposed · Date: 2026-12-22
 
-**Proposal:** allow TRIM through LUKS on personal SSDs, with one trim mechanism, after a trial.
+**Decision, 2026-12-30.** Keep TRIM through LUKS off until a backup has been restored successfully. The owner agreed to TRIM after that check ([answer 5](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)).
 
 **Why:** the weekly trim timer is on, but in the rehearsal guest it could trim nothing, because the encrypted layer blocks it.
 
-**Still open:** the way to get there. On 2026-12-30 the owner said yes to TRIM, only after a backup that was restored ([answer 5](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). The table with that question names the cost: the raw disk then shows which blocks are free. Nothing is switched on yet.
+**Still open:** which trim mechanism to use and where to try it first. Anyone with the raw disk can see which blocks are free once TRIM runs.
 
 ## Context
 

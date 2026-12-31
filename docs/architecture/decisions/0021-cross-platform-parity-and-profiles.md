@@ -30,7 +30,7 @@ Status: partly-decided (P1, P2a, P3a, P4 and the P5a gate are owner-decided 2026
 
 **Why:** one shared tool set is easier to maintain, but the owner does not want to lose features to parity.
 
-**Still open:** the exact five-part exception test, the work and suspect definitions, how profile rows get applied, and the profile of `linux-niri`.
+**Still open:** the exact five-part exception test, the work and suspect definitions, and how profile rows get applied.
 
 **Built so far:** `linux-desktop` sets the personal profile and other Home Manager hosts default to work. `nix/profiles/personal.toml` and `work.toml` enable the same groups, so the groups do not separate the profiles yet.
 
@@ -84,4 +84,4 @@ The fresh laptop uses `nixosConfigurations.linux-niri`. Its dedicated Home Manag
 | Accept the proposed rules P2b, P3b and P5b as written? | Yes | The category ADRs already use them to judge and record their rows. |
 | Are WSL and linux-cli work hosts, and are drivers optional on every profile? | Yes | Both are in use, but your words did not name them. |
 | Use one list for suspect apps: the risk signs, plus the work-only rule here? | Yes | Two lists for one check drift apart. |
-| Is `linux-niri` a personal host? | Yes | P4 does not list it. It sets no profile, so it takes the work default. This has no visible effect today, because the host does not import `gui.nix`. |
+| Is `linux-niri` a personal host? | Yes | **Answered by the owner on 2026-12-30:** "current profile is personal". It is the default in `nix/hosts/linux-niri/workflow-apps.nix` ([T-0082](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md)). |

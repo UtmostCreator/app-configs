@@ -36,7 +36,9 @@ The order comes from outside reviews that the owner asked to follow. The owner, 
 
 The owner, 2026-12-26: "Create an off-device backup before further major restructuring" and "Do not add new features to either repository yet."
 
-**On which computer?** The owner plans to replace GNOME by Niri ([T-0101](../T-0101-replace-gnome-with-niri/ticket.md), 2026-12-29). Niri has its own `sys-update`, so steps 3 and 4 on GNOME would not prove it. Proposed, not approved: they count on Niri.
+**On which computer?** The owner chose Niri on 2026-12-30 ([T-0105, answer 21](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). Its updater is the one that needs to pass steps 3 and 4.
+
+**When they start (owner, 2026-12-31):** "i need quite days for this and when system if fully running and setup not mid way while it is not setup p;ointless to test sth that is not ready". So the 14 days have not started. They start on a day the owner names, when the Niri system is fully set up and no set-up work is under way. This replaces "running" for answer 21 in [T-0105](../../archive/2026/T-0105-owner-questions/ticket.md).
 
 The 14 days count when all of these are true:
 

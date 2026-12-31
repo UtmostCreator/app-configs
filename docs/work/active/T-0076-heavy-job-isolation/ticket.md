@@ -14,10 +14,10 @@ documentation:
 
 Source: local
 
-Status: open. Ready for the P1 start-limit failure investigation when capacity permits. Daily-host acceptance is separate.
+Status: open. Compare a queued job with a direct run on the daily computer, check responsiveness and verify rollback.
 
 The policy has been active on the GNOME desktop since 2026-12-19. The guest test passed.
-Daily-host trial and caller adoption are pending.
+The CI scripts use `heavy-run`. The daily-host measurements are pending.
 
 Opened 2026-12-19. Priority: P1. Decision:
 [ADR-0068](../../../architecture/decisions/0068-heavy-job-slice-and-queue.md).
@@ -81,13 +81,11 @@ Open:
    heavy work.
 2. Who moves `advanced-gym` and `restsift` onto `heavy-run`, in their own tickets.
 
-## Open fault: a job that never starts (P1)
+## Start-limit repair, 2026-12-30
 
 Seen on 2026-12-25. Two test runs called `heavy-run` within seconds. systemd refused one job with `start-limit-hit` ("Start request repeated too quickly"), so its command never ran. The log of that run only said that it waited in the queue.
 
-- Why systemd counted too many starts is not established.
-- Until it is fixed: start such jobs one after the other, and never read "waiting in the queue" as a result.
-- Done when: jobs that are started at the same moment all run, or the refused one fails at once, says that it never ran, and has its own exit code.
+The [launcher](../../../../nix/modules/home/scripts/heavy-run.sh) sets `StartLimitIntervalSec=0` on each transient job. All 22 cases in `heavy-run.bats` passed on Linux on 2026-12-31, including the service arguments and queue timeout. These tests use stand-ins. On the daily computer, verify that simultaneous jobs each run or report a refusal. A queue message alone does not establish that the command ran.
 
 It does not block the backup work ([T-0090](../T-0090-sys-backup/ticket.md)).
 

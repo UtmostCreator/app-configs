@@ -16,7 +16,7 @@ Source: local
 
 # T-0103: Recover the Niri laptop from a system that does not start
 
-Status: open, P0. Parts 1 and 3 are built and pass in a virtual machine since 2026-12-30; not seen on the laptop. Part 2 waits for the owner. The owner asked for both parts and for this ticket on 2026-12-30.
+Status: open, P0. Parts 1 and 3 are built and pass in a virtual machine since 2026-12-30; not seen on the laptop. The owner chose the installer USB for early recovery.
 
 ## Problem
 
@@ -47,11 +47,7 @@ Both ideas come from other public setups ([ideas, P2 row and "Programs and setti
 
 ## Part 2: a password for the repair shell
 
-The option is `boot.initrd.systemd.emergencyAccess`. It takes a **hashed** password and opens a shell when the early start fails.
-
-- The hash must not be in this public repository, and not under `nix/`.
-- It does not open the disk: the passphrase is still needed. It gives the tools to look at the disk, the mounts and the log.
-- A hash in the early start files lies on the unencrypted boot partition. Somebody with the laptop can copy it and try passwords. Use a password that is used nowhere else.
+**Declined on 2026-12-30.** The owner chose the installer USB instead of putting a password hash on the unencrypted boot partition ([answer 4](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). Leave early emergency access off. A copyable hash would expose the password to offline guessing.
 
 ## Part 3: say that a start failed
 
@@ -69,8 +65,7 @@ The owner asked on 2026-12-30 for a warning or error notification after a failed
 
 - A guest with the Btrfs layout starts a system that fails on purpose three times, and then starts the earlier one without a key press.
 - After that, `sys-update`, `sys-update --apply` and `sys-update rollback N` still work in that guest, and the Bats tests cover the three entry names.
-- A guest whose disk mount fails on purpose shows the repair shell, and the password opens it.
-- Both are seen once on the laptop, with the backup proven first ([T-0080](../T-0080-backup-and-restore-proof/ticket.md)).
+- After [backup proof](../T-0080-backup-and-restore-proof/ticket.md), verify fallback on the laptop and boot the installer USB to confirm access to recovery tools without starting an installation.
 - The handoff page says what the laptop does by itself and what the owner still does by hand.
 
 ## Not included
@@ -84,6 +79,6 @@ NixOS with Niri only. It follows [ADR-0063](../../../architecture/decisions/0063
 ## Next step
 
 1. **Owner, with the laptop:** after two updates with the new command, look at `sudo bootctl list`: the running entry is kept as default, and the new one shows its tries.
-2. **Owner:** decide where the password hash of part 2 may lie, or that part 2 is not wanted ([question 4](../T-0105-owner-questions/ticket.md)).
+2. Record the USB boot and recovery check in [T-0032](../T-0032-niri-trial-session/ticket.md).
 
 Evidence: `nix build -L ./nix#niri-boot-fallback-vm-test`, passed on 2026-12-30.

@@ -285,7 +285,7 @@ Lines counted on 2026-12-30. The repository has about 165,000 in all, so steps 1
 | --- | --- | --- | --- | --- |
 | 1 | The real WSL ran some days on the new system | The WSL parts of `ops/system-setup.sh`, their 14 tests and `system-setup-old-wsl-module.golden` | about 40 | about 260 |
 | 2 | Step 1 is done, GNOME is gone ([T-0101](../T-0101-replace-gnome-with-niri/ticket.md)) and no other NixOS computer uses it | The rest of `ops/system-setup.sh`, the command `sys-setup`, `system-setup.bats` with its golden files, and `nix/tests/system-setup-guest.*` with `system-setup-base.nix` | about 720 | about 2,110 |
-| 3 | The owner answers question 6 in [T-0105](../T-0105-owner-questions/ticket.md) with "a guide", and a new WSL was set up once by that guide | `ops/windows/bootstrap.ps1` and `bootstrap.tests.ps1` | 2,262 | 6,808 |
+| 3 | The owner answers question 6 in [T-0105](../../archive/2026/T-0105-owner-questions/ticket.md) with "a guide", and a new WSL was set up once by that guide | `ops/windows/bootstrap.ps1` and `bootstrap.tests.ps1` | 2,262 | 6,808 |
 
 The tests of a removed script go with it, all of them. Tests of what stays do not: `nix/tests/system-setup-module.nix` checks a module that the new system imports, and the tests for `sys-update`, the installer and `ops/wsl-check.sh` stay. T2 to T4 add some tests.
 

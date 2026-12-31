@@ -92,7 +92,7 @@ WSL goes first because a copy of it can be exported and restored.
 
 ## Open questions and revisit triggers
 
-- Answered on 2026-12-30: Niri also writes newer versions into `flake.lock`, with `sys-update --upgrade` ([answer 2](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). Until then only `ops/update-all.sh` did, which does not run on Niri.
+- Answered on 2026-12-30: Niri also writes newer versions into `flake.lock`, with `sys-update --upgrade` ([answer 2](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). Until then only `ops/update-all.sh` did, which does not run on Niri.
 - 2026-12-26: the move of the real WSL comes after a real restore and a real update with rollback, see the [finish line](../../work/active/T-0097-real-computer-acceptance/ticket.md#finish-line). The trial on a copy may start before them.
 - After the move: shall `sudo` in WSL ask for a password? On 2026-12-30 it did not. Recommended: yes, as a change of its own.
 - The exported copy may move and change to our newer packages in one step, because it can be thrown away. The real WSL keeps the two steps above.

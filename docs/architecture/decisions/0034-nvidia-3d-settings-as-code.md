@@ -30,7 +30,7 @@ Status: decided-unverified (owner decision 2026-11-16; not built; staged) · Dat
 
 **Why:** Typed values are guesses that depend on the driver version. A capture records the exact values. What an import then does with other settings is unknown until Slice 0.
 
-**Still open:** The owner updates the driver and runs the Slice 0 round trip. Nothing is built. On 2026-12-30 the owner chose to replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL ([answer 6](../../work/active/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). That is not done yet. First decide whether Slice 2 stays, because its place goes away.
+**Still open:** The owner updates the driver and runs the Slice 0 round trip. Nothing is built. On 2026-12-30 the owner chose to replace `bootstrap.ps1` with a short guide and the least automation that recovers WSL ([answer 6](../../work/archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30)). That is not done yet. First decide whether Slice 2 stays, because its place goes away.
 
 Cites [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md) (anything the repo writes on the Windows host needs an ADR and an owner decision; see below). Follows the snapshot-first rule of [ADR-0020](0020-windows-safe-settings-snapshot-first.md); related to [ADR-0035](0035-windows-telemetry-reduction.md) (same profile selector).
 

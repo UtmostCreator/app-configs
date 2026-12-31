@@ -179,7 +179,7 @@ One owner for each job on each system; it does not have to be the same applicati
 - [ ] The yazi trial has a result.
 - [ ] Each P0 and P1 workflow in table 1 was seen working on the laptop, in the ticket named there.
 - [ ] Each required tool was opened once on the laptop.
-- [ ] Each answer stands in its decision record.
+- [x] The records linked in table 2 cover all ten answers. [ADR-0026](../../../architecture/decisions/0026-editors-and-ides.md) records keeping Neovim and [ADR-0079](../../../architecture/decisions/0079-file-managers-by-platform.md) records the yazi trial.
 
 ## Next step
 

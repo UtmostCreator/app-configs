@@ -34,6 +34,8 @@ Status: partly-decided (the backup choice is decided-unverified, owner 2026-11-1
 
 Amended by ADR-0051 (2026-12-05): the experimental Btrfs profile passed local file recovery from its read-only home snapshots in a disposable guest. Kopia remains the independent backup. The restore of representative personal data from the intended repository is still an owner gate in [T-0066](../../work/active/T-0066-btrfs-niri-storage/ticket.md#7-recovery-and-failure-containment-p0).
 
+On December 30 the owner chose [LocalSend for phone transfers](../../work/active/T-0107-choose-one-tool-per-job/ticket.md#2-the-ten-close-calls-answered) on personal Niri. Start it when needed. [Receiving files](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md) still needs approval to open port 53317.
+
 Progress on the laptop is in the [Niri desktop register](../../platforms/nixos/niri-desktop-register.md#laptop-delivery-by-decision). Enable personal sync only after recovery and account enrolment.
 
 Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profiles.md). Windows additions are bounded by [ADR-0019](0019-platform-scope-linux-macos-wsl2-first.md). Teams and Outlook on Windows are ADR-0020's.

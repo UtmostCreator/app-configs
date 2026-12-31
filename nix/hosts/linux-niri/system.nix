@@ -102,9 +102,14 @@
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
   security.soteria.enable = true;
-  # The polkit agent is part of the session, not a workload in the capped
-  # app.slice (see home.nix).
-  systemd.user.services.polkit-soteria.serviceConfig.Slice = "session.slice";
+  systemd.user.services.polkit-soteria = {
+    # Keep the upstream WantedBy and After. A retry after Wayland exits
+    # must not start the graphical session again.
+    wants = lib.mkForce [ ];
+    requisite = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+    serviceConfig.Slice = "session.slice";
+  };
   security.rtkit.enable = true;
   services.pipewire = {
     enable = true;

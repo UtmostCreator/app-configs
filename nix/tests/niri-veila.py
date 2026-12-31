@@ -196,9 +196,18 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
         unlock()
 
     with subtest("logout ends the user manager and removes the GCR socket"):
+        machine.succeed(command("systemctl", "--user", "is-active", "polkit-soteria.service"))
         machine.execute(command("niri", "msg", "action", "quit", "--skip-confirmation"))
         machine.wait_until_succeeds("pidof tuigreet", timeout=wait)
         machine.wait_until_succeeds(
             f"test ! -e {runtime}/gcr/ssh && systemctl show user@{uid}.service -p ActiveState --value | grep -Fx inactive",
             timeout=timedelta(seconds=60),
         )
+        # A restarting polkit agent used to bring the desktop back up
+        # between logout and the user manager's delayed shutdown.
+        events = machine.succeed(
+            f"journalctl -b _UID={uid} USER_UNIT=graphical-session.target JOB_RESULT=done "
+            "-o json --output-fields=JOB_TYPE --no-pager"
+        )
+        jobs = [json.loads(line)["JOB_TYPE"] for line in events.splitlines()]
+        assert jobs == ["start", "stop"], jobs

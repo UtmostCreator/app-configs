@@ -359,7 +359,11 @@ installed profile and the displays tested.
 
 **Veila guest, December 31.** The [lock test](../../../../nix/tests/niri-veila.py) reads the login collection’s lock flag and checks the GitHub agent setting. The collection was unlocked and GCR accepted a socket connection after password login, while the screen was locked with monitors off and after password unlock. Logout stopped the user manager and removed the socket. A separate run that locked the guest collection during screen lock failed the check. No identity, stored item or Git transfer was involved.
 
-All nine checks in `niri-veila-vm-driver` passed. During logout, the guest’s Dux service retried four times after Wayland closed and the GTK portal failed to start. The user manager then stopped. Keep G02 open until the services stop cleanly. The graphical guest also reported a failed boot-result service. The encrypted storage guests cover boot counting separately.
+**G02 logout, December 31.** Before the fix, one login produced two starts and two stops of `graphical-session.target`. Soteria retried after Wayland closed and brought the session back up. Dux retried four times without a display.
+
+[Soteria now requires a running graphical session](../../../../nix/hosts/linux-niri/system.nix) and stops with it. All nine Veila guest checks passed, including one start and one stop through logout. In a separate guest, killing Soteria during the session produced an active replacement with a new process ID.
+
+G02 remains open. Dux and Soteria still reported errors when Wayland closed and the GTK portal failed to start during logout. The graphical guest also reported a failed boot-result service. The encrypted storage guests cover boot counting separately.
 
 **G21 closed for the tested laptop.** The December 30 observations above cover manual suspend, closing the undocked lid and password unlock on wake. The evaluated Btrfs configuration enables Veila and power-profiles-daemon with TLP, auto-cpufreq and TuneD disabled. A rejected password and recovery from a broken locker remain separate checks.
 
@@ -589,7 +593,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | G01 | P0 | Destination hardware, disk identity and boot recovery | The disk layout is validated on a disposable disk and on the laptop | [ADR-0038](../../../architecture/decisions/0038-disko-nixos-anywhere-fresh-hosts.md) |
-| G02 | P0 | Session services | Session units stop on logout, and X11 apps start on demand | None |
+| G02 | P0 | Session services | Check remaining service errors on logout and on-demand X11 apps | None |
 | G03 | P0 | Notifications, tray, permission prompts, lock and idle | One provider for each works on the laptop | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
 | G04 | P0 | Dux chosen on 2026-12-30 | Pinned and running apps behave as expected after restart | [ADR-0013](../../../architecture/decisions/0013-desktop-shell-bar-notifications-trial.md) |
 | G07 | P0 | Power menu, quick settings and on-screen volume or brightness | Each works in the chosen shell | None |

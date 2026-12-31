@@ -14,7 +14,7 @@ Source: local
 
 # T-0060: GitHub date userscript blocks modifier and middle clicks on timestamps (bug)
 
-Status: pending review. Local Firefox events passed. Installation in Tampermonkey still needs the owner check below.
+Status: pending review. Local Firefox and Brave tab checks passed. Installation in Tampermonkey still needs the owner check below.
 
 Written 2026-11-21 against main 0b09964.
 
@@ -35,7 +35,9 @@ The script's own handlers were run in Node with made-up events, before and after
 
 **Firefox 162.0.1, 2026-12-31.** The repository script ran in a disposable headless profile on a local page with a linked relative-time element. Synthetic plain clicks switched the displayed date to relative time and back. Ctrl, Meta, Shift, Alt and middle mouse events passed through without cancellation or a format change. A synthetic click does not establish that the installed extension opens a new tab.
 
-**Remaining owner check (T-0105 K).** copy the file into Tampermonkey, open an issue on GitHub, click a comment's date (the format changes), then Ctrl-click it (a new tab opens). Then close this ticket.
+**New tabs on Niri, 2026-12-31.** Firefox 162.0.2 and Brave loaded the repository script directly on a local page in separate offline guests. A virtual mouse clicked a linked `relative-time` element. Two plain clicks switched from the formatted date to relative time and back. For both Ctrl-click and middle-click, the original tab stayed on the formatted date. Ctrl+Tab reached the linked page in a new tab and Ctrl+W returned to the original tab. The fixture enlarged the date target because an earlier click on the surrounding link navigated normally.
+
+**Remaining owner check (T-0105 K).** Copy the file into Tampermonkey, open an issue on GitHub, click a comment's date (the format changes), then Ctrl-click it (a new tab opens). Then close this ticket.
 
 No test was added to the repository: the scripts may move to a repository of their own ([T-0105](../../archive/2026/T-0105-owner-questions/ticket.md), question 9).
 

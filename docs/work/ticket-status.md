@@ -253,7 +253,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0059 | P2 | A tool result without an error field is reported as success instead of unknown (AC1). | You decide |
 | T-0059 | P3 | Calls without an ID are still matched by a last-in-first-out guess, so overlapping calls can get the wrong time (AC2). | You decide |
 | T-0059 | P3 | The plugin was never seen with a real opencode session, and no test uses fake keys, tokens or paths (AC1, AC4). | You, at the laptop |
-| T-0060 | P3 | Firefox passed the local synthetic click checks. Verify real tab opening in Tampermonkey (T-0105 K). | You, at the laptop |
+| T-0060 | P3 | Firefox and Brave opened new tabs from local date links. Verify the installed script on GitHub in Tampermonkey (T-0105 K). | You, at the laptop |
 | T-0064 | P1 | A Ghostty tab with 144 processes was stopped for memory on 2026-12-30. The workload is not known, and nobody has judged whether the tab limit is right. | Agent |
 | T-0064 | P1 | The tab's soft limit (40%, about 12.2 GiB) probably makes a busy tab stall until systemd-oomd kills everything in it, before the 50% hard limit applies. | You decide |
 | T-0064 | P1 | AC6: no sustained development session, safe logout and known-good boot recovery are recorded for the laptop. | You, at the laptop |
@@ -284,7 +284,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0075 | P2 | The browser trial cleans the link before the first write. No desktop watcher was added. Verify the actual ChatGPT copy paths. | You, at the laptop |
 | T-0075 | P2 | The final owner of the clipboard history is not closed in the gap list (G06), although Vicinae does the job and Dux history is off. | You decide |
 | T-0075 | P2 | Alt+V, image history and leaving out passwords from the clipboard history were not checked on the laptop. | You, at the laptop |
-| T-0075 | P3 | [Guest checks](active/T-0075-clipboard-sanitisation/ticket.md#first-paste-and-history-recall) passed for Ghostty, VS Code, Brave and Firefox history recall, an image preview and a synthetic sensitive item. Verify the real ChatGPT page in the userscript manager. | You, at the laptop |
+| T-0075 | P3 | [Guest checks](active/T-0075-clipboard-sanitisation/ticket.md#first-paste-and-history-recall) passed for Ghostty, VS Code, Brave and Firefox history recall, image recall, pinning across a service restart and a synthetic sensitive item. Verify the real ChatGPT page in the userscript manager. | You, at the laptop |
 | T-0076 | P2 | A 30-second laptop sample showed more CPU wait and no memory stalls in the desktop, terminals and Codex during tests. The controlled build comparison remains open. | Agent |
 | T-0076 | P2 | No representative build and test run with its time before and after is recorded on a daily computer. | Agent |
 | T-0076 | P2 | Returning to the earlier behaviour was never tried. | You, at the laptop |

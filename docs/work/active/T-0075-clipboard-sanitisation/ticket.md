@@ -49,6 +49,10 @@ In fresh Niri guests with Dux running, load the same script directly on a local 
 
 **History exclusions.** In a separate guest, use `wl-copy` for two ordinary words, a third dummy word marked `--sensitive` between them and a 160 × 100 PNG. Vicinae 0.31.2 showed three items, including the image preview. Search found the ordinary control and no match for the sensitive word. This checks the hint only. It cannot prove which hints other applications send or rule out a transient write.
 
+**Image recall and pins.** In a disposable guest, copy a 160 × 100 PNG and then a word. Press Alt+V, Down and Enter. The PNG returned by `wl-paste` matched the original byte for byte. Take no screenshots between copying and selecting by position. An earlier Niri screenshot taken with `--path` appeared in history and changed the order.
+
+In another guest, copy `pineapple`, search for it in Alt+V, press Ctrl+B and select Pin. Copy `peach` and restart the guest’s `vicinae.service`. The pinned word stayed first, its menu offered Unpin and selecting it returned exactly `pineapple`.
+
 **Still open.** Test the userscript on ChatGPT after installation, including its response Copy button. Verify the first paste, image recall, pinned entries and sensitive exclusions on the laptop using disposable content. Confirm the history provider before closing G06.
 
 ## Scope and evidence

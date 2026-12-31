@@ -45,6 +45,21 @@ Notation, parity and profiles: [ADR-0021](0021-cross-platform-parity-and-profile
 
 These words cover Bruno only, not the discard of Postman.
 
+- 2026-12-31, quoted from the chat: "instlal all we need now" (with a pasted list naming `jdk21`, `just` and `osv-scanner`), "install also hyperfine maestro" and "anroid studio etc must live inside personal profile". The words cover installing these tools and keeping the Android ones off the work profile.
+
+### Maestro intake, 2026-12-31
+
+1. **Job:** runs the UI flows of `advanced-gym` (`.maestro/`); no installed tool does.
+2. **Platforms and profile:** linux-niri, `personal`.
+3. **Source:** [mobile-dev-inc/maestro](https://github.com/mobile-dev-inc/maestro), installed by Nix only (2.13.0).
+4. **Licence:** Apache-2.0, no cost for the CLI. Maestro Cloud is not used.
+5. **Access:** the project's flows, and a phone or emulator over `adb`.
+6. **Data:** sends usage data by default; turned off in the command. Other network traffic: unknown.
+7. **Running:** on demand.
+8. **Upkeep:** maintained (2.14.0 is announced); advisories: not checked. Remove the package and `~/.maestro`.
+
+Risk sign: usage data to a cloud service. Limit: switched off. Remaining risk: low, proposed; not tried with a device. Result proposed: accept with that limit.
+
 ## Decision
 One status per row.
 
@@ -52,6 +67,7 @@ One status per row.
 |---|---|---|---|---|---|
 | Runtimes | Nix (ADR-0014). Windows host: none. Discard Node, Yarn, Python, Go, JDK 22, NuGet, Composer and MongoDB Shell there (T-0042 AC28). GitHub CLI on Windows is the exception, through ADR-0043's manifests | mise globals | P+W | Pr | Record; discards by hand |
 | Runtimes and Git tools, linux-niri | `nix/hosts/linux-niri/home.nix` declares the runtimes and `gh` directly. The December 31 [G35 check](../../work/active/T-0082-niri-laptop-missing-tools/ticket.md#done-when) also found lazygit, delta, difftastic and Neovim. | Import part of `dev.nix` | P | Pr | Declared, approval open |
+| Android build and UI checks, linux-niri ([ADR-0026](0026-editors-and-ides.md)) | `nix/hosts/linux-niri/home.nix`, for the `advanced-gym` project: `just`, `osv-scanner` and `hyperfine`; with the `personal` profile only, also `jdk21` and `maestro`. The `maestro` command turns its usage data and update notice off | run each with `nix shell` | P | D | Declared, not used on the laptop yet |
 | Git for Windows | keep: needed by bootstrap step C, the Windows hooks (T-0051), ADR-0016's Git Bash status line, and `docs/platforms/windows/setup.md` | git in WSL only | P+W | Pr | By hand, with the ADR-0043 manifests |
 | Git UI | lazygit, gh and VS Code Source Control. Discard GitHub Desktop and Git Extensions | gitui; Fork; GitKraken | P+W | Pr | Record |
 | Git diff tools | keep both: delta is the git pager, difft is used through aliases (roles, not a single pick) | none | P+W | Pr | Record |

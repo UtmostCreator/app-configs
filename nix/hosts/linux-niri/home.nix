@@ -15,6 +15,18 @@ let
     else
       "${pkgs.swaylock}/bin/swaylock -f";
   niriAction = "${pkgs.niri}/bin/niri msg action";
+  # Set in the command itself: this host does not load home.sessionVariables.
+  # No usage data, and no update notice that suggests a second copy (ADR-0031).
+  maestro = pkgs.symlinkJoin {
+    name = "maestro-${pkgs.maestro.version}";
+    paths = [ pkgs.maestro ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/maestro \
+        --set MAESTRO_CLI_NO_ANALYTICS 1 \
+        --set MAESTRO_DISABLE_UPDATE_CHECK true
+    '';
+  };
   dockedDisplay = pkgs.writeShellApplication {
     name = "niri-docked-display";
     runtimeInputs = [
@@ -120,7 +132,10 @@ in
       vscode
       wireplumber
       # Daily applications the owner named for Niri (T-0101, 2026-12-29).
-      android-studio
+      # just and osv-scanner are what `just doctor` of advanced-gym needs.
+      just
+      osv-scanner
+      hyperfine
       obsidian
       telegram-desktop
       # ADR-0098: 14 days from the first use, then keep or remove.
@@ -184,6 +199,13 @@ in
       openssh
       seedShell
     ])
+    # Android development, personal only (ADR-0026). Gradle 8.13 of advanced-gym
+    # runs on JDK 17 or 21, not Studio's bundled 25; Maestro runs its UI flows.
+    ++ lib.optionals (config.myConfig.profile == "personal") [
+      pkgs.android-studio
+      pkgs.jdk21
+      maestro
+    ]
     ++ lib.optional config.myConfig.groups.go pkgs.go;
 
   # As on the GNOME profile: a user service, without the tray.

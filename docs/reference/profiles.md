@@ -56,7 +56,7 @@ Everything that is not listed here is the same in both.
 | [fish as the terminal shell](../platforms/windows/terminal.md), with PowerShell 7 and Starship | ✓ | – | Windows |
 | KeePassXC, Flameshot, TrafficMonitor Lite | ✓ | if IT allows it | Windows |
 
-"Linux desktop" is the host `linux-desktop`. The Niri laptop is `personal`: of this table it has opencode, LocalSend, Telegram, Vesktop, Syncthing and Android Studio, and not OpenClaw. It also has `scrcpy`, which no other host has. With `work` it would get Bruno in place of opencode, `scrcpy`, LocalSend and Vesktop; Telegram, Syncthing and Android Studio would stay, and Copilot CLI is not declared there yet.
+"Linux desktop" is the host `linux-desktop`. The Niri laptop is `personal`: of this table it has opencode, LocalSend, Telegram, Vesktop, Syncthing and Android Studio, and not OpenClaw. It also has `scrcpy`, which no other host has. With `work` it would get Bruno in place of opencode, `scrcpy`, LocalSend and Vesktop; Telegram and Syncthing would stay, Android Studio would not, and Copilot CLI is not declared there yet.
 
 ## Which profile does this computer have?
 

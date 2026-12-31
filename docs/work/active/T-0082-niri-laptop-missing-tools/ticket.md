@@ -110,7 +110,7 @@ The file was a list that was only built for tests; its flake output `niri-workfl
 
 Still on GNOME only: the same modules, until the owner removes them there. Open: whether Claude Code and Codex move from Nix packages to their own installers on Niri, which is what would make the two updaters do anything.
 
-Left: open each once on the laptop, and connect a phone with `scrcpy` once, which also shows whether USB debugging works. Add `Super+E` and a key for the notification list when the other session has finished with `config.kdl`. Telegram, Syncthing and Android Studio are still in `home.nix` for both profiles; move them to `personal` when the other session has finished with that file. Open the LocalSend port only after the owner's yes.
+Left: open each once on the laptop, and connect a phone with `scrcpy` once, which also shows whether USB debugging works. Add `Super+E` and a key for the notification list when the other session has finished with `config.kdl`. Android Studio is now installed only with `personal`. Telegram and Syncthing are still in `home.nix` for both profiles; move them to `personal` when the other session has finished with that file. Open the LocalSend port only after the owner's yes.
 
 ## Order of work
 

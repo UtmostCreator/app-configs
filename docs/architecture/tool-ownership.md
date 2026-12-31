@@ -109,6 +109,8 @@ to it. Evaluation-based enforcement tolerates `programs.man` and
 | `programs.vicinae` | `nix/modules/home/vicinae.nix` |
 | `programs.openclaw` | `nix/modules/home/openclaw.nix` |
 | `services.swayidle` and `xdg.configFile."niri/config.kdl"` (linux-niri only) | [Integrated Niri user](../../nix/hosts/linux-niri/home.nix); chezmoi excludes the KDL on this host |
+| `xdg.configFile."niri/personal-apps.kdl"` (personal Niri only) | [Application shortcuts](../../nix/hosts/linux-niri/workflow-apps.nix) |
+| `xdg.configFile."dms/settings.json"` and `xdg.configFile."dms/clsettings.json"` (Niri only) | [Read-only shell and clipboard settings](../../nix/hosts/linux-niri/dux.nix) |
 | `xdg.configFile."swaylock/config"` (linux-niri only) | Allowed by the owner on 2026-12-30 for the [integrated Niri user](../../nix/hosts/linux-niri/home.nix) |
 | `services.syncthing` | `nix/modules/home/gui.nix` |
 | `xdg.configFile."flameshot/flameshot.ini"` (Linux) | `nix/modules/home/gui.nix` |

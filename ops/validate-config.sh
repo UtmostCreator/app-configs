@@ -578,7 +578,11 @@ ALLOWED_XDG_PREFIX="systemd/user/"
 xdg_key_allowed() {
   local k="$1" scope="${2:-}" a
   # TODO(niri-trial): pending test and removal, see T-0032.
-  [[ ( "$k" == niri/config.kdl || "$k" == swaylock/config ) && "$scope" == linux-niri ]] && return 0
+  if [[ "$scope" == linux-niri ]]; then
+    case "$k" in
+      niri/config.kdl | niri/personal-apps.kdl | swaylock/config | dms/settings.json | dms/clsettings.json) return 0 ;;
+    esac
+  fi
   for a in $ALLOWED_XDG_KEYS; do
     [[ "$k" == "$a" ]] && return 0
   done

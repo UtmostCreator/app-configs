@@ -417,7 +417,7 @@ maintained lines, run time and detected faults for each trial before moving more
 | Area | Next comparison |
 | --- | --- |
 | Nix | Evaluate the declarations in `terminal-memory-limits`, `memory-pressure-monitor` and `selection` directly. Keep runtime, process and filesystem checks in Bats. |
-| CI | Trial `bash ops/validate-config.sh --eval` in the full check. It sees merged values missed by the text reader. Keep fast commit checks until equivalent fault detection is shown. |
+| CI | The local five-profile evaluation passed after the Niri ownership correction below. Compare it inside the full CI run before changing commit checks. |
 | Generated files | Follow the [upstream schema check](https://github.com/natsukium/dotfiles/blob/95f359a8ae67a31653f2858cc560b79d7b65194f/modules/features/git/lazygit.nix) where the installed package supplies a schema. Niri already validates the rendered file. Measure repeated build cost before adding cache infrastructure. |
 | Python | Trial `history-report` and `test-runs` first. Then examine pressure calculations and embedded scanners in `rules-index` and `test-hygiene`. Revisit `selection-diff` with its comparison logic. |
 | Bash | Consolidate repeated selection ownership scans and fixtures. Keep the seeded failures, update rollback, installation, cleanup and recovery tests. |
@@ -466,3 +466,11 @@ The owner approved starting before the finish line. `update-all.sh`, `install.sh
 | --- | --- |
 | `system-setup.sh` | ADR-0092, and a real NixOS run |
 | Any claim for macOS or WSL2 | A run on those systems |
+
+## Local evaluation on December 31
+
+`heavy-run -- bash ops/validate-config.sh --eval` found three unregistered Niri files that the text check missed in imported modules. The two Dux settings files and the personal shortcut file have [one owner](../../../architecture/tool-ownership.md#enforced-allowlist-the-contract-for-t-0014). No matching chezmoi source was tracked. The validator accepts those exact paths on Niri and keeps the collision check.
+
+The regression case failed on the previous validator and both exit-only stubs. It passes with the correction, rejects the three paths on the GNOME profile and rejects an unrelated Dux path on Niri. All five evaluated profiles passed with concurrent Niri edits present. The [evaluation error case](../T-0096-critical-script-faults/ticket.md) and integration into the full CI run remain open.
+
+`mise run arch:check` reported 45 production files directly under `ops/` against an error threshold of 40. Review their responsibilities after T-0097 before moving entry points. The check and its threshold are unchanged.

@@ -463,7 +463,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0099 | P2 | The goal is getting further away: own code grew from 28,365 to 33,297 lines and tests from 52,915 to 55,495. | Later |
 | T-0099 | P2 | update-all.sh and install.sh are still the most expensive files. Decisions should move into functions, and update and rollback rules should be joined. | Later |
 | T-0099 | P2 | validate-config.sh still reads Nix files as text with its own parser. The evaluated check does not run in CI or at commit. | Later |
-| T-0099 | P2 | No trial yet of 'validate-config.sh --eval' in the full check. It sees merged values that the text reader misses. | Agent |
+| T-0099 | P2 | The local five-profile evaluation caught three Niri ownership omissions and passed after correction. A full CI comparison remains open. | Agent |
 | T-0099 | P2 | No macOS job in CI builds the Mac system. The owner agreed to it on 2026-12-30. | Another computer |
 | T-0099 | P2 | The full Bash run of 2026-12-29 was not a pass: the repository changed during the run and one test took 1,084 ms against 1,000 ms. | Agent |
 | T-0099 | P3 | Declaration checks in three Bats files could move to Nix checks: terminal-memory-limits, memory-pressure-monitor and selection. | Later |

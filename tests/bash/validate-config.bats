@@ -399,6 +399,23 @@ eval_with() {
     [ "$(wc -l <"$BATS_TEST_TMPDIR/nix.log")" -eq 5 ]  # Four standalone profiles and the integrated Niri home
 }
 
+@test "--eval: only Niri owns the personal bindings and Dux settings" {
+    local json
+    json=$(jq '.xdg += ["niri/personal-apps.kdl", "dms/settings.json", "dms/clsettings.json"]' <<<"$GOOD_EVAL")
+    VALIDATE_EVAL_PROFILES=linux-niri eval_with "$json"
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+
+    VALIDATE_EVAL_PROFILES=linux-desktop eval_with "$json"
+    [ "$status" -ne 0 ]
+    for file in niri/personal-apps.kdl dms/settings.json dms/clsettings.json; do
+        [[ "$output" == *"[linux-desktop] evaluated xdg.configFile.\"$file\" is not allowlisted"* ]]
+    done
+
+    VALIDATE_EVAL_PROFILES=linux-niri eval_with "$(jq '.xdg += ["dms/unrelated.json"]' <<<"$json")"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *'"dms/unrelated.json" is not allowlisted'* ]]
+}
+
 @test "--eval: violations in the evaluated config fail" {
     local json
     local -a bad=(

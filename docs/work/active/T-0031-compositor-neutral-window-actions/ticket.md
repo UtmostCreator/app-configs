@@ -25,18 +25,15 @@ Depends on: none for the spec and GNOME refactor; the niri backend needs the T-0
 Evidence: `docs/research/desktop-migration-claim-audit.md`
 
 ## Summary
-Confirmed portability defect: `vicinae-toggle-app`, `vicinae-focus-tracker`,
-`vicinae-resize` and the window focus in `vscode-recent-projects` are GNOME-only.
-Define a desktop-neutral action spec with per-compositor backends and keep the
-GNOME backend working unchanged.
+The [Niri package](../../../../nix/modules/home/niri-window-actions.nix) uses shared helpers for app switching, resizing and recent projects. Niri supplies window focus order. The existing GNOME computer still runs its own tracker.
 
 Actions: toggle-app, clipboard-history, launcher, screenshot-area,
 screenshot-last-region, screenshot-pin, resize-current, recent-projects.
 
 ## Owned files
-- nix/modules/home/gui.nix (helpers: flameshot-area :89, vicinae-resize :136, vicinae-toggle-app :181, vicinae-focus-tracker :201, vscode-recent-projects :228)
-- nix/modules/home/scripts/{vicinae-resize,vicinae-toggle-app,vicinae-focus-tracker}.sh
-- nix/modules/home/gnome-keybindings.nix (only if bindings move behind the spec)
+- `nix/hosts/linux-niri/config.kdl` and `nix/modules/home/niri-window-actions.nix`
+- `nix/modules/home/scripts/{window-backend,window-backend-niri,vicinae-resize,vicinae-toggle-app,vscode-recent-projects}.sh`
+- Existing GNOME support in `nix/modules/home/gui.nix`, `gnome-keybindings.nix` and the GNOME backend and tracker scripts
 
 ## Findings
 - VERIFIED: helpers call `org.gnome.Shell` `/org/gnome/Shell/Extensions/Windows` (List, Activate, Minimize, GetFocusedWindowSync, MoveResize) and `org.gnome.Mutter.DisplayConfig`.
@@ -49,14 +46,13 @@ The helper launches the app or focuses its most recently used window. On Niri, p
 - Not running: launch.
 - Running: focus the most recently used window.
 
-Backend capability (not portable): hide-if-focused, the same key restores. GNOME keeps minimise exactly as today. Whether niri gets hide (for example a stash workspace) is an open design decision, not a requirement; opinion estimate: emulating it robustly adds 2-4 days.
-- Bilingual: the same physical key works under us and ru. GNOME needs Cyrillic twins (`<key>-cyr`), but they exist only for bindings that declare `cyrillic`; Super+E Nautilus (`gnome-keybindings.nix:107-113`) has none, so decide whether the spec covers it. niri binding semantics for this: UNVERIFIED.
+With one focused match, Niri returns to the previous window. Keep GNOME’s existing minimise behaviour. The same physical keys should work with US and Russian layouts.
 
 ## Existing acceptance criteria
-- GNOME baseline behaviour preserved except for the proposed multi-window policy below: existing tests pass, plus a manual check of every binding listed in R5 of the audit.
-- Two VS Code windows keep MRU order.
-- All application toggles launch or focus the most-recent window. Hide and restore are required only for backends that explicitly implement those capabilities. GNOME must retain its existing behaviour.
-- niri backend passes the same checklist under that criterion (needs the T-0032 session; T-0032 in turn needs this niri backend only for parity sign-off, so there is no hard cycle: spec and GNOME refactor first, niri backend after the T-0032 session exists).
+
+- Check switching between two VS Code windows and returning from another application.
+- Exercise every application shortcut in the standalone Niri session on both keyboard layouts.
+- Preserve existing GNOME behaviour when changing shared helpers. Keep the regression fixtures and the R5 manual checklist for affected GNOME bindings.
 
 ## Open checks
 - Closed 2026-12-04: `wb_niri_focused` returned 2 ("not the expected JSON") when no window is focused, because niri answers `null`. It now returns 3 for that case and keeps 2 for a broken reply; `vicinae-resize`, its first packaged caller, treats 3 as nothing to do.
@@ -64,7 +60,7 @@ Backend capability (not portable): hide-if-focused, the same key restores. GNOME
 
 ## Application-scoped MRU and shortcut parity follow-up (2026-12-15)
 
-The owner chose switching within an app on Niri on 2026-12-30. The earlier GNOME proposals below remain on hold under [T-0101](../T-0101-replace-gnome-with-niri/ticket.md).
+[Answer 20](../../archive/2026/T-0105-owner-questions/ticket.md#answers-of-2026-12-30) selects switching within an app. The daily-use trial is on Niri. Keep GNOME support until [T-0101 step 8](../T-0101-replace-gnome-with-niri/ticket.md#what-can-go-in-step-8).
 
 ### Current behaviour
 
@@ -72,18 +68,17 @@ The owner chose switching within an app on Niri on 2026-12-30. The earlier GNOME
 - [GNOME](../../../../nix/modules/home/gnome-keybindings.nix) and [standalone Niri](../../../../nix/hosts/linux-niri/config.kdl) both bind Alt+Shift+E for VS Code, Alt+Shift+T for Ghostty, F1 for Brave and Alt+1 for KeePassXC, plus Super+Space, Alt+Space, Alt+V, Alt+E and Alt+Shift+F. Binding presence does not establish runtime parity.
 - Standalone Niri has Super+E for the home folder and [three additional application shortcuts](#application-shortcuts-on-december-31). Remaining differences include Super+D for show desktop or GNOME's F4 / Alt+Shift+S / Alt+P screenshot actions. GNOME's Super+E lacks a Cyrillic twin. The [dual-session pilot KDL](../../../../home/dot_config/niri/config.kdl) has its own layout and launcher bindings but lacks the standalone app-toggle set. Check package availability and compositor capabilities before adding parity bindings.
 
-### Original proposal, 2026-12-15
+### Scope after the Niri decision
 
-1. **Verify GNOME execution first.** In a real GNOME session, record the Shell version, extension status, helper availability and window-list call result. Record status and window count without retaining titles. Distinguish a key grab or binding problem from an unavailable D-Bus backend or a rejected window action.
-2. **Extend the shared helper with application-scoped MRU.** With no matching windows after a valid listing, launch. With matching windows in the background, focus the newest live match. With at least two matching windows and one already focused, focus the most recent live match other than the focused one. With exactly one focused match, preserve GNOME minimise and Niri return-to-previous behaviour. Skip stale IDs and surface failed actions without duplicate launches. Verify VS Code first, then exercise Brave and Ghostty with the same policy. Alt+E stays the project picker.
-3. **Get recency from each compositor.** On GNOME, evaluate exposing [Mutter's MRU tab list](https://gnome.pages.gitlab.gnome.org/mutter/meta/method.Display.get_tab_list.html) through the existing extension. Verify app identity and all-workspace coverage on the pinned Shell version before replacing the tracker. Evaluate a small independent Shell extension only if the existing integration cannot provide that contract. Use native Niri IPC and test its [debounced focus timestamps](https://niri-wm.github.io/niri/niri_ipc/enum.Event.html#variant.WindowFocusTimestampChanged) under rapid taps before proposing debounce changes. Keep the existing constraints against adding a daemon, polling or emulating minimise.
-4. **Consolidate bindings after behaviour works.** Evaluate one declarative source for keys, application identities, launch commands and policies. Keep one writer per output, GNOME's bilingual bindings and each Niri profile's package constraints. Track show desktop, repeated-region capture and pinned screenshots as explicit compositor-specific gaps.
+Drop three proposals from 15 December. Niri testing can proceed without a GNOME session. Leave the GNOME tracker unchanged and keep each desktop’s bindings in its existing configuration. Niri already uses [native window recency](#window-switching-on-december-31). Test rapid switches without adding a poller or a background service.
+
+Launch only after a successful lookup finds no match. Skip closed windows and avoid duplicate launches when a window action fails. Include Brave and Ghostty in the checks. Alt+E stays the project picker.
 
 ### Acceptance
 
 - [ ] Four VS Code windows alternate between the two most recently used on 20 consecutive taps. Manually focus C and check that the next pair is C and the previously focused Code window. Move to Brave and check that Alt+Shift+E returns to the last-used Code window.
-- [ ] Repeat at normal and rapid cadence across workspaces and monitors. Close either window in the pair and check that the next live same-app window is selected. Include one-window hide/return, zero-window launch, failed action and unavailable backend cases.
-- [ ] Test with fixtures and real key presses in GNOME and standalone Niri. Cover both physical US and Russian keys, report pilot coverage separately, and preserve launcher, clipboard, project picker, resize and existing screenshot behaviour.
+- [ ] Repeat at normal and rapid cadence across workspaces and monitors. Close either window in the pair and check that the next live same-app window is selected. Include return from a single window, zero-window launch, failed action and unavailable backend cases.
+- [ ] Test with fixtures and real key presses in standalone Niri. Cover both physical US and Russian keys, report pilot coverage separately, and preserve launcher, clipboard, project picker, resize and existing screenshot behaviour.
 
 ## Reference implementation refinement (2026-12-02)
 

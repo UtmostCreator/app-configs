@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "provider": "codex",
+  "bundle_digest": "4504c7175dd20afec0b83fb9eba60840e00376e8d5a76fe47246e1b12d4bb741",
+  "selection": {
+    "docs_mode": "full",
+    "tier": "pro",
+    "model_profile": "balanced"
+  },
+  "files": [
+    {
+      "path": ".agents/skills/change-traceability/SKILL.md",
+      "kind": "skill",
+      "hash": "94123525c08fef07cf9a18155fa2e8842b4ef903e9142483aacadf462d1d09dc",
+      "managed": "94123525c08fef07cf9a18155fa2e8842b4ef903e9142483aacadf462d1d09dc"
+    },
+    {
+      "path": ".agents/skills/change-traceability/references/commit-types.md",
+      "kind": "skill-file",
+      "hash": "15e88187dffc1685615133b64e7e353ee11edc926c90e0bdbbc50f7dfec0660f"
+    },
+    {
+      "path": ".agents/skills/change-traceability/references/decision-records.md",
+      "kind": "skill-file",
+      "hash": "90ab126b9f231d2fd66397c19f3fac66c97637befd288cfcca363c9d958e64a1"
+    },
+    {
+      "path": ".agents/skills/change-traceability/references/work-records-and-branches.md",
+      "kind": "skill-file",
+      "hash": "01c65a69dad5b1755803c3a4ca582d65b6d7f74085fea7ebc0ef5f45a4f802db"
+    },
+    {
+      "path": ".agents/skills/characterization-testing/SKILL.md",
+      "kind": "skill",
+      "hash": "c8099cf1db0c6a8d846d50abaff316d311a2eca3534836a939758b24402b3a29",
+      "managed": "c8099cf1db0c6a8d846d50abaff316d311a2eca3534836a939758b24402b3a29"
+    },
+    {
+      "path": ".agents/skills/clarification/SKILL.md",
+      "kind": "skill",
+      "hash": "0725fe5749407d1ed76eab86b0fdb3b5591c0ba578c3a67add70e62ff90c661a",
+      "managed": "0725fe5749407d1ed76eab86b0fdb3b5591c0ba578c3a67add70e62ff90c661a"
+    },
+    {
+      "path": ".agents/skills/config-change-safety/SKILL.md",
+      "kind": "skill",
+      "hash": "4c58076de3c1711051db8b4ed2be878f69f38e4fcb6b5f7882498c5b1335980a",
+      "managed": "4c58076de3c1711051db8b4ed2be878f69f38e4fcb6b5f7882498c5b1335980a"
+    },
+    {
+      "path": ".agents/skills/feature-planning/SKILL.md",
+      "kind": "skill",
+      "hash": "f311bc1adcc9aebfa16ba33a5b4b9ea6c42a50d76ed9e473c46b2cbb8bc1bb2a",
+      "managed": "f311bc1adcc9aebfa16ba33a5b4b9ea6c42a50d76ed9e473c46b2cbb8bc1bb2a"
+    },
+    {
+      "path": ".agents/skills/glyphbrace-post-install-setup/SKILL.md",
+      "kind": "skill",
+      "hash": "f8c3623ab30a8fa2215a55ce3b806feb6f1d3e40f56364263a57350e3720cf75",
+      "managed": "f8c3623ab30a8fa2215a55ce3b806feb6f1d3e40f56364263a57350e3720cf75"
+    },
+    {
+      "path": ".agents/skills/mentor-mode/SKILL.md",
+      "kind": "skill",
+      "hash": "de599709fda031df154928fcf47b3bd08c8678583f82331a33f517be6c917480",
+      "managed": "de599709fda031df154928fcf47b3bd08c8678583f82331a33f517be6c917480"
+    },
+    {
+      "path": ".agents/skills/repo-investigation/SKILL.md",
+      "kind": "skill",
+      "hash": "45eddaf539a02c2b8c9025c991462720c6df1c232991ce10e123c42891e1b693",
+      "managed": "45eddaf539a02c2b8c9025c991462720c6df1c232991ce10e123c42891e1b693"
+    },
+    {
+      "path": ".agents/skills/review-diff/SKILL.md",
+      "kind": "skill",
+      "hash": "47d7babda854a6f765213b6f6266a3a88295fa434142625b58fc0f6a013f3bd2",
+      "managed": "47d7babda854a6f765213b6f6266a3a88295fa434142625b58fc0f6a013f3bd2"
+    },
+    {
+      "path": ".agents/skills/verify-change/SKILL.md",
+      "kind": "skill",
+      "hash": "9dc5a76d5ae1a81146ca375d3b4b4733bb6fd74721542e6a328b96340023eaed",
+      "managed": "9dc5a76d5ae1a81146ca375d3b4b4733bb6fd74721542e6a328b96340023eaed"
+    },
+    {
+      "path": ".agents/skills/verify-change/references/verification-evidence.template.md",
+      "kind": "skill-file",
+      "hash": "4e90569399306146c97e69839252ae71490ca541936cc38492800d53145e82fb"
+    },
+    {
+      "path": ".codex/agents/implementer.toml",
+      "kind": "agent",
+      "hash": "a9fba9546047657ceeea42c71dfac4e435d2e884ee9044185cfde40749c48f89",
+      "managed": "a9fba9546047657ceeea42c71dfac4e435d2e884ee9044185cfde40749c48f89"
+    },
+    {
+      "path": ".codex/agents/plan-writer.toml",
+      "kind": "agent",
+      "hash": "687c1b5e8cea6bd2f5bfc3196265701223032ec94e10d1d29e70d3ef7ec49448",
+      "managed": "687c1b5e8cea6bd2f5bfc3196265701223032ec94e10d1d29e70d3ef7ec49448"
+    },
+    {
+      "path": ".codex/agents/reviewer.toml",
+      "kind": "agent",
+      "hash": "5e273060881e8deec4af98d518984c5dcb2a7c8d700d6fdefcd6f70d8c1ce09c",
+      "managed": "5e273060881e8deec4af98d518984c5dcb2a7c8d700d6fdefcd6f70d8c1ce09c"
+    },
+    {
+      "path": ".gitignore",
+      "kind": "gitignore-region",
+      "hash": "bb0304ddde2ca3ef3be134d33c9087a1d8bd76350b3ac372fa07d30b73fef755",
+      "region": {
+        "id": "guidance-codex",
+        "version": 1,
+        "origin": "foreign",
+        "origin_digest": "4d96e1488df7303d05eb577f5f65f26cd80eae7b03822746c531b672b805c127",
+        "digest": "4f24a6f00b3cb3839d73751744c31aa55a395828b01d7cddc9b6c51cd70ec1de"
+      }
+    },
+    {
+      "path": "AGENTS.md",
+      "kind": "entry-region",
+      "hash": "a298e601eeab1f9d11f76c92aaf9020afe5917ab182bb5a6cc11a0d8871627a7",
+      "region": {
+        "id": "guidance-codex",
+        "version": 1,
+        "origin": "foreign",
+        "origin_digest": "cda4a5f4dd5fcff200ade3300f57fe54316aa293600949e7b64b08605d28aeea",
+        "digest": "dabeae3b69d65255f15fde9e0cfb1dc99b7641d27ed7c893cb470a24c27b2f33"
+      }
+    }
+  ],
+  "created_dirs": [
+    ".agents",
+    ".agents/skills",
+    ".agents/skills/change-traceability",
+    ".agents/skills/change-traceability/references",
+    ".agents/skills/characterization-testing",
+    ".agents/skills/clarification",
+    ".agents/skills/config-change-safety",
+    ".agents/skills/feature-planning",
+    ".agents/skills/glyphbrace-post-install-setup",
+    ".agents/skills/mentor-mode",
+    ".agents/skills/repo-investigation",
+    ".agents/skills/review-diff",
+    ".agents/skills/verify-change",
+    ".agents/skills/verify-change/references",
+    ".codex",
+    ".codex/agents"
+  ]
+}

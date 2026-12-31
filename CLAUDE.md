@@ -86,7 +86,7 @@ Use the shared [communication rules](.claude/rules/communication.md) for respons
 ## Guidance installed by Glyphbrace
 
 - Agents: 3 installed in `.claude/agents/<name>.md`.
-- Skills: 13 installed in `.claude/skills/<name>/SKILL.md`.
+- Skills: 10 installed in `.claude/skills/<name>/SKILL.md`.
 - Model profile: balanced. Each agent file sets its own model and effort.
 - The install record `.glyphbrace/installed/claude.json` belongs in git.
 

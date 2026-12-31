@@ -1,4 +1,3 @@
-<!-- glyphbrace: kit document. Replaced by `glyphbrace update` unless you edit it; an edited copy is kept and reported. -->
 ---
 documentation:
   schema_version: 1
@@ -10,6 +9,7 @@ documentation:
     approval_ref: unknown
     summary_by: agent
 ---
+<!-- glyphbrace: kit document. Replaced by `glyphbrace update` unless you edit it; an edited copy is kept and reported. -->
 # Failure Handling
 
 Failures are part of the execution evidence. Treat them as signals, not as a

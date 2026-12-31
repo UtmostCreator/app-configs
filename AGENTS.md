@@ -14,7 +14,6 @@ Answer directly and match the detail and structure to the task. Apply the same p
 
 Use the shared [communication rules](.claude/rules/communication.md) for responses, docs, comments, identifiers and UI copy.
 
-
 <!-- glyphbrace:managed:begin guidance-codex:v1 -->
 # Repository Instructions
 
@@ -87,7 +86,7 @@ Use the shared [communication rules](.claude/rules/communication.md) for respons
 ## Guidance installed by Glyphbrace
 
 - Agents: 3 installed in `.codex/agents/<name>.toml`.
-- Skills: 13 installed in `.agents/skills/<name>/SKILL.md`.
+- Skills: 10 installed in `.agents/skills/<name>/SKILL.md`.
 - Model profile: balanced. Each agent file sets its own model and effort.
 - The install record `.glyphbrace/installed/codex.json` belongs in git.
 

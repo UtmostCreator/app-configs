@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "provider": "claude",
+  "bundle_digest": "dc31b6715f8acfa0514949eb45fa5f64cf6073773a7c30eee2f5f7aae1afb72d",
+  "selection": {
+    "docs_mode": "full",
+    "tier": "pro",
+    "model_profile": "balanced"
+  },
+  "files": [
+    {
+      "path": ".claude/agents/implementer.md",
+      "kind": "agent",
+      "hash": "e6b0f89ea38b410155dcb22a0667aaf5dacb756ee56e4ca5d6ccd2316cfb2ab6",
+      "managed": "e6b0f89ea38b410155dcb22a0667aaf5dacb756ee56e4ca5d6ccd2316cfb2ab6"
+    },
+    {
+      "path": ".claude/agents/plan-writer.md",
+      "kind": "agent",
+      "hash": "d4fc85e6edadc8dbe23942d499e37e93ca2571e215b8253ce14e1a9464f6bac5",
+      "managed": "d4fc85e6edadc8dbe23942d499e37e93ca2571e215b8253ce14e1a9464f6bac5"
+    },
+    {
+      "path": ".claude/agents/reviewer.md",
+      "kind": "agent",
+      "hash": "6adcf980335e35782ddf84d1cad2a00cf787afef0f4adf8136c0277de7edb85c",
+      "managed": "6adcf980335e35782ddf84d1cad2a00cf787afef0f4adf8136c0277de7edb85c"
+    },
+    {
+      "path": ".claude/skills/change-traceability/SKILL.md",
+      "kind": "skill",
+      "hash": "94123525c08fef07cf9a18155fa2e8842b4ef903e9142483aacadf462d1d09dc",
+      "managed": "94123525c08fef07cf9a18155fa2e8842b4ef903e9142483aacadf462d1d09dc"
+    },
+    {
+      "path": ".claude/skills/change-traceability/references/commit-types.md",
+      "kind": "skill-file",
+      "hash": "15e88187dffc1685615133b64e7e353ee11edc926c90e0bdbbc50f7dfec0660f"
+    },
+    {
+      "path": ".claude/skills/change-traceability/references/decision-records.md",
+      "kind": "skill-file",
+      "hash": "90ab126b9f231d2fd66397c19f3fac66c97637befd288cfcca363c9d958e64a1"
+    },
+    {
+      "path": ".claude/skills/change-traceability/references/work-records-and-branches.md",
+      "kind": "skill-file",
+      "hash": "01c65a69dad5b1755803c3a4ca582d65b6d7f74085fea7ebc0ef5f45a4f802db"
+    },
+    {
+      "path": ".claude/skills/characterization-testing/SKILL.md",
+      "kind": "skill",
+      "hash": "c8099cf1db0c6a8d846d50abaff316d311a2eca3534836a939758b24402b3a29",
+      "managed": "c8099cf1db0c6a8d846d50abaff316d311a2eca3534836a939758b24402b3a29"
+    },
+    {
+      "path": ".claude/skills/clarification/SKILL.md",
+      "kind": "skill",
+      "hash": "0725fe5749407d1ed76eab86b0fdb3b5591c0ba578c3a67add70e62ff90c661a",
+      "managed": "0725fe5749407d1ed76eab86b0fdb3b5591c0ba578c3a67add70e62ff90c661a"
+    },
+    {
+      "path": ".claude/skills/config-change-safety/SKILL.md",
+      "kind": "skill",
+      "hash": "4c58076de3c1711051db8b4ed2be878f69f38e4fcb6b5f7882498c5b1335980a",
+      "managed": "4c58076de3c1711051db8b4ed2be878f69f38e4fcb6b5f7882498c5b1335980a"
+    },
+    {
+      "path": ".claude/skills/feature-planning/SKILL.md",
+      "kind": "skill",
+      "hash": "f311bc1adcc9aebfa16ba33a5b4b9ea6c42a50d76ed9e473c46b2cbb8bc1bb2a",
+      "managed": "f311bc1adcc9aebfa16ba33a5b4b9ea6c42a50d76ed9e473c46b2cbb8bc1bb2a"
+    },
+    {
+      "path": ".claude/skills/glyphbrace-post-install-setup/SKILL.md",
+      "kind": "skill",
+      "hash": "f8c3623ab30a8fa2215a55ce3b806feb6f1d3e40f56364263a57350e3720cf75",
+      "managed": "f8c3623ab30a8fa2215a55ce3b806feb6f1d3e40f56364263a57350e3720cf75"
+    },
+    {
+      "path": ".claude/skills/mentor-mode/SKILL.md",
+      "kind": "skill",
+      "hash": "de599709fda031df154928fcf47b3bd08c8678583f82331a33f517be6c917480",
+      "managed": "de599709fda031df154928fcf47b3bd08c8678583f82331a33f517be6c917480"
+    },
+    {
+      "path": ".claude/skills/repo-investigation/SKILL.md",
+      "kind": "skill",
+      "hash": "45eddaf539a02c2b8c9025c991462720c6df1c232991ce10e123c42891e1b693",
+      "managed": "45eddaf539a02c2b8c9025c991462720c6df1c232991ce10e123c42891e1b693"
+    },
+    {
+      "path": ".claude/skills/review-diff/SKILL.md",
+      "kind": "skill",
+      "hash": "47d7babda854a6f765213b6f6266a3a88295fa434142625b58fc0f6a013f3bd2",
+      "managed": "47d7babda854a6f765213b6f6266a3a88295fa434142625b58fc0f6a013f3bd2"
+    },
+    {
+      "path": ".claude/skills/verify-change/SKILL.md",
+      "kind": "skill",
+      "hash": "9dc5a76d5ae1a81146ca375d3b4b4733bb6fd74721542e6a328b96340023eaed",
+      "managed": "9dc5a76d5ae1a81146ca375d3b4b4733bb6fd74721542e6a328b96340023eaed"
+    },
+    {
+      "path": ".claude/skills/verify-change/references/verification-evidence.template.md",
+      "kind": "skill-file",
+      "hash": "4e90569399306146c97e69839252ae71490ca541936cc38492800d53145e82fb"
+    },
+    {
+      "path": ".gitignore",
+      "kind": "gitignore-region",
+      "hash": "3b29fc4788bdbd9c7e5d787f78d96e2a87acef0b0c49e9646b28982d9a8e3c65",
+      "region": {
+        "id": "guidance-claude",
+        "version": 1,
+        "origin": "foreign",
+        "origin_digest": "4d96e1488df7303d05eb577f5f65f26cd80eae7b03822746c531b672b805c127",
+        "digest": "4f24a6f00b3cb3839d73751744c31aa55a395828b01d7cddc9b6c51cd70ec1de"
+      }
+    },
+    {
+      "path": "CLAUDE.md",
+      "kind": "entry-region",
+      "hash": "ae77dd7d532e75df8baa4b15dcf3d6dbb41eb45d6db6b5da8f0c65d0572e9561",
+      "region": {
+        "id": "guidance-claude",
+        "version": 1,
+        "origin": "foreign",
+        "origin_digest": "009315e1a4a499b2b9bf6227595b315604e455b716372f99d155a67f1dfbc038",
+        "digest": "397e5b49de77d261219f111d3bc632c80f8487f4d261841b1660ca86739401d7"
+      }
+    }
+  ],
+  "created_dirs": [
+    ".claude/agents",
+    ".claude/skills",
+    ".claude/skills/change-traceability",
+    ".claude/skills/change-traceability/references",
+    ".claude/skills/characterization-testing",
+    ".claude/skills/clarification",
+    ".claude/skills/config-change-safety",
+    ".claude/skills/feature-planning",
+    ".claude/skills/glyphbrace-post-install-setup",
+    ".claude/skills/mentor-mode",
+    ".claude/skills/repo-investigation",
+    ".claude/skills/review-diff",
+    ".claude/skills/verify-change",
+    ".claude/skills/verify-change/references"
+  ]
+}

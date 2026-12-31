@@ -88,13 +88,13 @@ mise.local.toml
 .claude/worktrees/
 
 # Installed AI agent and skill guidance (Glyphbrace, Claude, Codex, Copilot,
-# OpenCode). Kept local per checkout; never committed.
+# OpenCode). Kept local per checkout; never committed. The Glyphbrace install
+# records in .glyphbrace/installed/ are committed; .glyphbrace/local/ is ignored below.
 /.claude/agents/
 /.claude/agents_disabled/
 /.claude/skills/
 /.codex/
 /.agents/
-/.glyphbrace/
 /.opencode/
 /.github/agents/
 /.github/skills/

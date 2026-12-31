@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "provider": "docs",
+  "bundle_digest": "a6e2d49dac8eb4914c057a5ee4f0be45aebc1692f8a2d95993f45d0c7461cdb6",
+  "selection": {
+    "docs_mode": "full"
+  },
+  "files": [
+    {
+      "path": "docs/ai/README.md",
+      "kind": "kit-doc",
+      "hash": "57be8a8f9b5f05b79c2c3873af2a6830503ab3e2afe29bf5c5ffb350426a1499"
+    },
+    {
+      "path": "docs/ai/managed/operations/context-economy.md",
+      "kind": "kit-doc",
+      "hash": "40b1b106e87c074a62c537b8a280f7b75271fc0ef3cfe5d908eb4e4f17b8cd7c"
+    },
+    {
+      "path": "docs/ai/managed/operations/failure-handling.md",
+      "kind": "kit-doc",
+      "hash": "83df8d711e0783326a93405110006162b314f8165ac69a55ea7d6031dac88283"
+    },
+    {
+      "path": "docs/ai/managed/operations/session-reentry.md",
+      "kind": "kit-doc",
+      "hash": "b3b9b9fee99c5a20830c88c980d5bdb85248c002bb249eb28f8c3dfea06fb13a"
+    },
+    {
+      "path": "docs/shared/overview/known-problems.md",
+      "kind": "seed-doc",
+      "hash": "afce3e593e358324b41cf3656b51c638b11fa04a9ae7e3567af2ad7963fc80c1"
+    },
+    {
+      "path": "docs/shared/overview/rejected-ideas.md",
+      "kind": "seed-doc",
+      "hash": "f1ac1c67dd9a1f3ac83ac04e30232d2316d976197f79a7cecbebaccf307e2940"
+    },
+    {
+      "path": "docs/shared/templates/adr.template.md",
+      "kind": "seed-doc",
+      "hash": "52f7e71eb81862e41ab75e7d6f4a48f53998d5e50e39116c1df1b12f66977449"
+    },
+    {
+      "path": "docs/shared/templates/ticket.template.md",
+      "kind": "seed-doc",
+      "hash": "3537c5ca0533639ed03234e69a8673b3b3a8f690619f23bce1247f65f7b3f690"
+    }
+  ],
+  "created_dirs": [
+    "docs/shared/templates"
+  ],
+  "needed_by": [
+    "claude",
+    "codex"
+  ]
+}

@@ -22,6 +22,14 @@ if not status is-interactive
     exit 0
 end
 
+# Niri uses GCR. A shell can start before its socket is ready.
+if test -f /etc/app-configs/linux-niri
+    if test -n "$XDG_RUNTIME_DIR"; and test -z "$SSH_CONNECTION"
+        set -gx SSH_AUTH_SOCK "$XDG_RUNTIME_DIR/gcr/ssh"
+    end
+    return 0
+end
+
 if not set -q APP_CONFIGS_SSH_KEYS
     set -g APP_CONFIGS_SSH_KEYS id_ed25519
 end

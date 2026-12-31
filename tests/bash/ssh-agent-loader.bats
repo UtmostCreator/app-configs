@@ -9,11 +9,18 @@
 
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
-    SCRIPT="$REPO_ROOT/home/dot_config/app-configs/ssh-agent.sh"
-    [ -f "$SCRIPT" ]
+    SCRIPT="$BATS_TEST_TMPDIR/ssh-agent.sh"
+    FISH_SCRIPT="$BATS_TEST_TMPDIR/ssh-agent.fish"
+    NIRI_MARKER="$BATS_TEST_TMPDIR/linux-niri"
+    sed "s|/etc/app-configs/linux-niri|$NIRI_MARKER|g" \
+        "$REPO_ROOT/home/dot_config/app-configs/ssh-agent.sh" >"$SCRIPT"
+    sed "s|/etc/app-configs/linux-niri|$NIRI_MARKER|g" \
+        "$REPO_ROOT/home/dot_config/fish/conf.d/ssh-agent.fish" >"$FISH_SCRIPT"
     PYTHON="$(command -v python3)"
 
     export HOME="$BATS_TEST_TMPDIR/home"
+    export XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR/runtime"
+    unset SSH_CONNECTION
     STUBS="$BATS_TEST_TMPDIR/bin"
     mkdir -p "$HOME/.ssh" "$STUBS"
 
@@ -73,6 +80,14 @@ load_agent() {
         '. "$1"; printf "sock=%s\n" "${SSH_AUTH_SOCK:-}"' _ "$SCRIPT" 2>/dev/null
 }
 
+@test "bash on Niri selects GCR before its socket is ready" {
+    touch "$NIRI_MARKER"
+    SSH_ADD_L_STATUS=2 run load_agent
+    [ "$status" -eq 0 ]
+    [ "$output" = "sock=$XDG_RUNTIME_DIR/gcr/ssh" ]
+    [ ! -f "$HOME/agent-started" ]
+}
+
 @test "unreachable agent (ssh-add -l exits 2) starts a fresh agent" {
     printf 'SSH_AUTH_SOCK=/tmp/dead.sock; export SSH_AUTH_SOCK;\n' >"$HOME/.ssh/agent.env"
     SSH_ADD_L_STATUS=2 run load_agent
@@ -103,14 +118,27 @@ load_agent() {
 # PATH holds only the stubs and the few real tools they call, so a keychain on
 # the host never routes the loader away from the plain ssh-agent fallback.
 load_agent_fish() {
-    local fish_script="$REPO_ROOT/home/dot_config/fish/conf.d/ssh-agent.fish"
     local tool
     for tool in fish bash cat awk touch chmod; do
         ln -sf "$(command -v "$tool")" "$STUBS/$tool"
     done
     PATH="$STUBS" XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" \
         "$STUBS/fish" --no-config -i -c \
-        'source $argv[1]; printf "sock=%s\n" "$SSH_AUTH_SOCK"' "$fish_script" 2>/dev/null
+        'source $argv[1]; printf "sock=%s\n" "$SSH_AUTH_SOCK"' "$FISH_SCRIPT" 2>/dev/null
+}
+
+@test "fish on Niri selects GCR and preserves an incoming SSH agent" {
+    command -v fish >/dev/null || skip "fish not installed"
+    touch "$NIRI_MARKER"
+    SSH_ADD_L_STATUS=2 run load_agent_fish
+    [ "$status" -eq 0 ]
+    [ "$output" = "sock=$XDG_RUNTIME_DIR/gcr/ssh" ]
+    [ ! -f "$HOME/agent-started" ]
+
+    SSH_CONNECTION=remote SSH_AUTH_SOCK=/tmp/forwarded.sock run load_agent_fish
+    [ "$status" -eq 0 ]
+    [ "$output" = "sock=/tmp/forwarded.sock" ]
+    [ ! -f "$HOME/agent-started" ]
 }
 
 @test "fish: unreachable agent (ssh-add -l exits 2) starts a fresh agent" {
@@ -145,10 +173,9 @@ load_agent_fish() {
 @test "fish: starting an agent does not leave the shell with umask 077" {
     command -v fish >/dev/null || skip "fish not installed"
     printf 'SSH_AUTH_SOCK=/tmp/dead.sock; export SSH_AUTH_SOCK;\n' >"$HOME/.ssh/agent.env"
-    local fish_script="$REPO_ROOT/home/dot_config/fish/conf.d/ssh-agent.fish"
     for tool in fish bash cat awk touch chmod; do ln -sf "$(command -v "$tool")" "$STUBS/$tool"; done
     SSH_ADD_L_STATUS=2 run env PATH="$STUBS" HOME="$HOME" \
-        "$STUBS/fish" --no-config -i -c 'umask 0022; source $argv[1]; umask' "$fish_script"
+        "$STUBS/fish" --no-config -i -c 'umask 0022; source $argv[1]; umask' "$FISH_SCRIPT"
     [ -f "$HOME/agent-started" ]
     [ "${lines[-1]}" = "0022" ]
     # the agent env file itself stays private
@@ -178,10 +205,9 @@ load_agent_fish() {
     command -v fish >/dev/null || skip "fish not installed"
     stub keychain 'printf "%s\n" "$*" >"$HOME/keychain-args"'
     touch "$HOME/.ssh/present"
-    local fish_script="$REPO_ROOT/home/dot_config/fish/conf.d/ssh-agent.fish"
     for tool in fish bash cat awk touch chmod; do ln -sf "$(command -v "$tool")" "$STUBS/$tool"; done
     run env PATH="$STUBS" HOME="$HOME" XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" \
-        "$STUBS/fish" --no-config -i -c 'set -g APP_CONFIGS_SSH_KEYS present missing; source $argv[1]' "$fish_script"
+        "$STUBS/fish" --no-config -i -c 'set -g APP_CONFIGS_SSH_KEYS present missing; source $argv[1]' "$FISH_SCRIPT"
     [ "$(cat "$HOME/keychain-args")" = "--eval --quiet --timeout 480 present" ]
 }
 
@@ -202,12 +228,11 @@ esac'
 @test "fish: keychain --eval syntax is fish whatever SHELL is (bash, nix wrapped-fish)" {
     command -v fish >/dev/null || skip "fish not installed"
     shell_aware_keychain_stub
-    local fish_script="$REPO_ROOT/home/dot_config/fish/conf.d/ssh-agent.fish"
     for tool in fish bash cat awk touch chmod; do ln -sf "$(command -v "$tool")" "$STUBS/$tool"; done
     local sh
     for sh in /bin/bash /nix/store/5b1mi4qz6fl5jvmlylg1aasizg0cbc0r-wrapped-fish/wrapper; do
         run env SHELL="$sh" PATH="$STUBS" HOME="$HOME" XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" \
-            "$STUBS/fish" --no-config -i -c 'source $argv[1]; echo "sock=$KC_SOCK"' "$fish_script"
+            "$STUBS/fish" --no-config -i -c 'source $argv[1]; echo "sock=$KC_SOCK"' "$FISH_SCRIPT"
         [[ "$output" == *"sock=/tmp/kc.sock"* ]] || { echo "SHELL=$sh: $output" >&2; return 1; }
         if [[ "$output" == *rror* ]]; then echo "SHELL=$sh parse error: $output" >&2; return 1; fi
     done
@@ -302,10 +327,10 @@ bash_keychain_args() {
 }
 
 fish_keychain_args() {
-    local fish_script="$REPO_ROOT/home/dot_config/fish/conf.d/ssh-agent.fish" tool
+    local tool
     for tool in fish bash cat awk touch chmod; do ln -sf "$(command -v "$tool")" "$STUBS/$tool"; done
     env PATH="$STUBS" HOME="$HOME" XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" \
-        "$STUBS/fish" --no-config -i -c "set -g APP_CONFIGS_SSH_KEYS present; $1; source \$argv[1]" "$fish_script" 2>"$HOME/stderr"
+        "$STUBS/fish" --no-config -i -c "set -g APP_CONFIGS_SSH_KEYS present; $1; source \$argv[1]" "$FISH_SCRIPT" 2>"$HOME/stderr"
     cat "$HOME/keychain-args"
 }
 
@@ -413,14 +438,14 @@ plain_lifetime_setup() {
 @test "fish plain agent: default -t 28800, lifetime 0 no -t" {
     command -v fish >/dev/null || skip "fish not installed"
     plain_lifetime_setup
-    local fish_script="$REPO_ROOT/home/dot_config/fish/conf.d/ssh-agent.fish" tool
+    local tool
     for tool in fish bash cat awk touch chmod; do ln -sf "$(command -v "$tool")" "$STUBS/$tool"; done
     SSH_ADD_L_STATUS=1 env PATH="$STUBS" HOME="$HOME" XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" \
-        "$STUBS/fish" --no-config -i -c 'set -g APP_CONFIGS_SSH_KEYS present; source $argv[1]' "$fish_script" 2>/dev/null
+        "$STUBS/fish" --no-config -i -c 'set -g APP_CONFIGS_SSH_KEYS present; source $argv[1]' "$FISH_SCRIPT" 2>/dev/null
     [ "$(cat "$HOME/added.log")" = "-t 28800 $HOME/.ssh/present" ]
     rm "$HOME/added.log"
     SSH_ADD_L_STATUS=1 env PATH="$STUBS" HOME="$HOME" XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" \
-        "$STUBS/fish" --no-config -i -c 'set -g APP_CONFIGS_SSH_KEYS present; set -g APP_CONFIGS_SSH_KEY_LIFETIME 0; source $argv[1]' "$fish_script" 2>/dev/null
+        "$STUBS/fish" --no-config -i -c 'set -g APP_CONFIGS_SSH_KEYS present; set -g APP_CONFIGS_SSH_KEY_LIFETIME 0; source $argv[1]' "$FISH_SCRIPT" 2>/dev/null
     [ "$(cat "$HOME/added.log")" = "$HOME/.ssh/present" ]
 }
 
@@ -438,9 +463,9 @@ plain_lifetime_setup() {
     command -v fish >/dev/null || skip "fish not installed"
     plain_lifetime_setup
     stub uname 'echo Darwin'
-    local fish_script="$REPO_ROOT/home/dot_config/fish/conf.d/ssh-agent.fish" tool
+    local tool
     for tool in fish bash cat awk touch chmod; do ln -sf "$(command -v "$tool")" "$STUBS/$tool"; done
     SSH_ADD_L_STATUS=1 env PATH="$STUBS" HOME="$HOME" XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" \
-        "$STUBS/fish" --no-config -i -c 'set -g APP_CONFIGS_SSH_KEYS present; set -g APP_CONFIGS_SSH_KEY_LIFETIME 24; source $argv[1]' "$fish_script" 2>/dev/null
+        "$STUBS/fish" --no-config -i -c 'set -g APP_CONFIGS_SSH_KEYS present; set -g APP_CONFIGS_SSH_KEY_LIFETIME 24; source $argv[1]' "$FISH_SCRIPT" 2>/dev/null
     [ "$(cat "$HOME/added.log")" = "--apple-use-keychain $HOME/.ssh/present" ]
 }

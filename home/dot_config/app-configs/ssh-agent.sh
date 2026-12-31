@@ -35,6 +35,14 @@ case $- in
     *) return 0 ;;
 esac
 
+# Niri uses GCR. A shell can start before its socket is ready.
+if [ -f /etc/app-configs/linux-niri ]; then
+    if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -z "${SSH_CONNECTION:-}" ]; then
+        export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"
+    fi
+    return 0
+fi
+
 # Resolve keys to load. Default to a single conventional key name; users
 # override via APP_CONFIGS_SSH_KEYS.
 : "${APP_CONFIGS_SSH_KEYS:=id_ed25519}"

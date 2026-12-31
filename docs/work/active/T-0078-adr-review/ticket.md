@@ -49,8 +49,8 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Now | Part of the finish line, being worked on | 1 |
 | Next | Protects data or access, or needs one short answer | 14 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 16 |
-| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 70 |
-| Done | Closed | 39 |
+| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 69 |
+| Done | Closed | 40 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -206,7 +206,7 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | C01 | Done | The pull setting and git up both require fast-forward. The live check stays in T-0087. | [T-0087](../T-0087-small-git-and-prompt-defects/ticket.md) |
 | C02 | Done | `sys-cleanup --gc` exits 2 on `linux-niri` without saying why, and the README describes only the other hosts | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
 | C03 | Later | `sys-update` behaves differently on Niri and elsewhere under one name | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
-| C04 | Later | The committed Niri tests lack the file-chooser and keyring checks | [T-0032](../T-0032-niri-trial-session/ticket.md) |
+| C04 | Done | The Niri guests check GTK open and save and retrieve a dummy keyring item after logout and login. | [T-0032](../T-0032-niri-trial-session/ticket.md#veila-lock-screen) |
 | C05 | Done | `mise run cleanup:gc` deletes without a preview or a question | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
 | C06 | Done | `mise run vscode:extensions` installs, although its bare name does not say so | [T-0020](../../archive/2026/T-0020-mise-tasks/findings.md) |
 | C07 | Done | the migration implementation plan (removed; in Git history) shows an unpinned Nix installer command | [T-0071](../../archive/2026/T-0071-reproducible-bootstrap/ticket.md) |

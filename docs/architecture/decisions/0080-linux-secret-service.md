@@ -38,7 +38,7 @@ ADR-0023 decides which password manager the owner uses. This record decides whic
 
 The **KeePassXC password-manager decision stays unchanged**. An operating-system **Secret Service daemon** (`org.freedesktop.secrets`) and an XDG **Secret portal backend** (`org.freedesktop.impl.portal.Secret`) are different interfaces from KeePassXC's main database and browser extension. Replacing GNOME Shell does **not** force removal of the GNOME Keyring daemon.
 
-**Tested in a guest.** The [T-0032 verification](../../work/active/T-0032-niri-trial-session/ticket.md#vm-verification-and-laptop-handoff-2026-12-08) found the login collection unlocked before and after a new greetd session, and read back a dummy item through a new keyring daemon. That run used a test patch that is not in `main`, so no committed test repeats it yet (gap C04 in [T-0078](../../work/active/T-0078-adr-review/ticket.md)).
+**Tested in a guest, 31 December.** The [Veila test](../../../nix/tests/niri-veila.py) reads a dummy item while locked and again after the previous user manager exits and a fresh password login starts Niri. The [laptop checks](../../work/active/T-0032-niri-trial-session/ticket.md#veila-lock-screen) still need a restart and Git transfers during screen lock.
 
 ## Proposed decision
 

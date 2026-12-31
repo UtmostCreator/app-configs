@@ -326,6 +326,8 @@ Depends on the pre-migration backup gate in the acceptance list above. Source: `
 
 ### Veila lock screen
 
+**Guest checks on 31 December (C04).** All ten Veila checks passed. The guest stored a dummy item, retrieved it while the display was locked, logged out and waited for the user manager and GCR socket to disappear. A fresh password login unlocked the collection and retrieved the same item. The test used no SSH identity. Laptop restart and Git transfers remain open.
+
 The Niri host enables Veila 0.6.0 with `myConfig.veilaTrial.enable`.
 NixOS owns the PAM service, theme and wallpaper under `/etc/veila`. Swayidle
 requests a lock at five minutes and asks Niri to blank displays at ten.
@@ -357,7 +359,7 @@ installed profile and the displays tested.
 
 **Source verification, 2026-12-31.** Commit `d19c40fa` selects GCR in the Niri shell loaders. Commit `d307dd7d` points GitHub SSH at the same socket outside the shell. The loader tests check socket selection, not network transfers.
 
-**Veila guest, December 31.** The [lock test](../../../../nix/tests/niri-veila.py) reads the login collection’s lock flag and checks the GitHub agent setting. The collection was unlocked and GCR accepted a socket connection after password login, while the screen was locked with monitors off and after password unlock. Logout stopped the user manager and removed the socket. A separate run that locked the guest collection during screen lock failed the check. No identity, stored item or Git transfer was involved.
+**Initial nine-check Veila run, December 31.** The [lock test](../../../../nix/tests/niri-veila.py) reads the login collection’s lock flag and checks the GitHub agent setting. The collection was unlocked and GCR accepted a socket connection after password login, while the screen was locked with monitors off and after password unlock. Logout stopped the user manager and removed the socket. A separate run that locked the guest collection during screen lock failed the check. No identity, stored item or Git transfer was involved.
 
 **G02 logout, December 31.** Before the fix, one login produced two starts and two stops of `graphical-session.target`. Soteria retried after Wayland closed and brought the session back up. Dux retried four times without a display.
 
@@ -617,7 +619,7 @@ The ADR review found these gaps. The owner set all of them to P0. Listing one he
 | G27 | P0 | Acceptance of the Niri-only host | The exact system is built and signs in from a blank disk | None |
 | H14 | P0 | Laptop lock, suspend, monitor reconnect, screen sharing, older generation and rescue USB | Each is recorded on the laptop | [ADR-0012](../../../architecture/decisions/0012-desktop-compositor-gnome-niri-hyprland.md), [ADR-0047](../../../architecture/decisions/0047-gnome-dependency-retirement-and-wayland-components.md), [ADR-0049](../../../architecture/decisions/0049-niri-safest-staged-installation-order.md) |
 | H16 | P0 | Secret storage after a reboot on Niri | A secret is stored and read back | [ADR-0080](../../../architecture/decisions/0080-linux-secret-service.md) |
-| C04 | P0 | The Veila test covers the login collection and GCR socket. GTK open and save and a dummy item across logins still need permanent coverage | The remaining guest checks are committed and pass | None |
+| C04 | Done | The [graphical guest](../../../../nix/tests/niri-graphical.py) opened and saved files through GTK. The [Veila guest](../../../../nix/tests/niri-veila.py) read a dummy item while locked and after a fresh login. | Both checks pass without a test script override | None |
 
 ## Built on 2026-12-30
 

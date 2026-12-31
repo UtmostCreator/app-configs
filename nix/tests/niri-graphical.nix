@@ -19,6 +19,11 @@
 }:
 let
   user = vars.username;
+  chooser = pkgs.writeShellScript "test-file-chooser" ''
+    export GI_TYPELIB_PATH=${pkgs.glib}/lib/girepository-1.0
+    exec ${pkgs.python3.withPackages (ps: [ ps.pygobject3 ])}/bin/python3 ${./niri-chooser.py} "$@"
+  '';
+  probe = if veilaTrial then pkgs.libsecret else chooser;
 in
 pkgs.testers.runNixOSTest {
   name = if veilaTrial then "linux-niri-veila-graphical" else "linux-niri-graphical";
@@ -37,6 +42,7 @@ pkgs.testers.runNixOSTest {
         "${pkgs.coreutils}/bin/touch /run/veila-test-suspended"
       ];
     };
+    system.extraDependencies = [ probe ];
     # These change the VM start script only. The system stays the one the
     # session and workload-isolation tests boot.
     virtualisation.qemu.options = [
@@ -58,9 +64,9 @@ pkgs.testers.runNixOSTest {
         machine.wait_for_unit("home-manager-${user}.service")
         ${
           if veilaTrial then
-            ''run_veila(machine, "${user}", "vmtest", subtest)''
+            ''run_veila(machine, "${user}", "vmtest", subtest, "${pkgs.libsecret}/bin/secret-tool")''
           else
-            ''run_graphical(machine, "${user}", "vmtest", "${../modules/home/scripts}")''
+            ''run_graphical(machine, "${user}", "vmtest", "${../modules/home/scripts}", "${chooser}")''
         }
     finally:
         stop_without_cleanup(machine)

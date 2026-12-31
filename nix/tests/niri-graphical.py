@@ -40,7 +40,7 @@ def stop_without_cleanup(machine):
         machine.wait_for_shutdown(timeout=timedelta(seconds=30))
 
 
-def run_graphical(machine, user, password, scripts):
+def run_graphical(machine, user, password, scripts, chooser):
     # Log in through tuigreet. The session test covers the rejected password.
     machine.wait_until_succeeds("pidof tuigreet")
     machine.send_chars(f"{user}\n")
@@ -74,6 +74,12 @@ def run_graphical(machine, user, password, scripts):
 
     def cgroup(pid):
         return machine.succeed(f"cut -d: -f3- /proc/{pid}/cgroup").strip()
+
+    def niri_scope(window):
+        pid = window["pid"]
+        scope = cgroup(pid)
+        assert scope == f"{apps}niri-spawn-{pid}.scope", scope
+        return scope
 
     def windows(app):
         return [w for w in niri("windows") if app in (w["app_id"] or "").lower()]
@@ -120,12 +126,29 @@ def run_graphical(machine, user, password, scripts):
         mode = output["modes"][output["current_mode"]]
         measured["output"] = f"{output['name']} mode {mode['width']}x{mode['height']}"
 
-    with subtest("an application started by niri takes keyboard focus in its own scope"):
-        action("spawn -- ghostty")
+    def chooser_focused(title):
+        window = niri("focused-window")
+        return window and window["app_id"] == "xdg-desktop-portal-gtk" and window["title"] == title
+
+    as_user("printf fixture > /tmp/OpenFile")
+    for method in ("OpenFile", "SaveFile"):
+        with subtest(f"GTK file chooser returns the selected path for {method}"):
+            action(f"spawn -- {chooser} {method}")
+            wait_for(method, lambda name=method: chooser_focused(name))
+            machine.send_key("ctrl-l")
+            machine.sleep(0.5)
+            machine.send_chars(f"/tmp/{method}")
+            machine.sleep(1)
+            machine.send_key("ret")
+            machine.wait_until_succeeds(f"test -f /tmp/{method}.complete", timeout=timedelta(seconds=20))
+    machine.succeed("grep -Fx saved /tmp/SaveFile")
+
+    with subtest("Mod+T starts Ghostty with keyboard focus in its own scope"):
+        machine.send_key("meta_l-t")
         wait_for("a Ghostty window", lambda: len(windows("ghostty")) == 1, 60)
         first = windows("ghostty")[0]
         wait_for("Ghostty to take focus", lambda: focused_id() == first["id"])
-        assert cgroup(first["pid"]).startswith(apps + "app-niri-ghostty-")
+        niri_scope(first)
 
     with subtest("a command typed into a tab runs in that tab's memory scope"):
         machine.wait_until_succeeds(f"test $({surfaces}) -eq 1")
@@ -163,8 +186,7 @@ def run_graphical(machine, user, password, scripts):
         machine.send_key("alt-1")
         wait_for("a KeePassXC window", lambda: len(windows("keepassxc")) == 1, 90)
         other = windows("keepassxc")[0]
-        scope = cgroup(other["pid"])
-        assert scope.startswith(apps + "app-niri-keepassxc-"), scope
+        scope = niri_scope(other)
         # The scope has no limit of its own; the app.slice ceiling bounds it.
         assert machine.succeed(f"cat /sys/fs/cgroup{scope}/memory.max").strip() == "max"
         assert machine.succeed(f"cat /sys/fs/cgroup{apps}memory.max").strip() != "max"
@@ -205,15 +227,17 @@ def run_graphical(machine, user, password, scripts):
         assert len(windows("ghostty")) == 2
         as_user(toggle_ghostty)
         wait_for("the third press to return to the first Ghostty", lambda: focused_id() == first["id"])
-        # The helper's own state file now names the other Ghostty window.
-        # Niri's focus order decides, so the stale file changes nothing.
+        # Niri must neither create nor update the old GNOME window state.
         state = f"/run/user/{uid}/vicinae-toggle-app"
+        stale = f"{state}/com.mitchellh.ghostty"
+        machine.succeed(f"test ! -e {state}")
         focus_and_settle(other["id"])
         focus_and_settle(first["id"])
-        machine.succeed(f"test -n \"$(ls {state})\" && for file in {state}/*; do printf %s {second['id']} > $file; done")
+        as_user(f"mkdir {state} && printf %s {second['id']} > {stale}")
         focus_and_settle(other["id"])
         as_user(toggle_ghostty)
-        wait_for("the helper to ignore its stale state file", lambda: focused_id() == first["id"])
+        wait_for("the helper to ignore stale GNOME state", lambda: focused_id() == first["id"])
+        assert machine.succeed(f"cat {stale}") == str(second["id"])
 
     with subtest("Alt+Shift+F sizes the focused window to 75% of the output, tiled and floating"):
         # GNOME's key and sizes. niri has no absolute geometry, so the helper
@@ -255,6 +279,7 @@ def run_graphical(machine, user, password, scripts):
         action(f"toggle-window-floating --id {first['id']}")
         action(f"set-window-width --id {first['id']} 40%")
         wait_for("the floating window to shrink", lambda: size()[0] < 0.45 * wide)
+        assert layout()["pos_in_scrolling_layout"] is None
         assert focused_id() == first["id"]
         machine.send_key("alt-shift-f")
         wait_for(
@@ -268,7 +293,8 @@ def run_graphical(machine, user, password, scripts):
         )
         measured["resize_floating"] = size() + layout()["tile_pos_in_workspace_view"]
         action(f"toggle-window-floating --id {first['id']}")
-        wait_for("the window to tile again", lambda: layout()["tile_pos_in_workspace_view"] is None)
+        # Niri 26.12 reports positions for visible tiled windows too.
+        wait_for("the window to tile again", lambda: layout()["pos_in_scrolling_layout"] is not None)
         if focused_id() != first["id"]:
             focus_and_settle(first["id"])
 
@@ -329,6 +355,9 @@ def run_graphical(machine, user, password, scripts):
         measured["xwayland_invalid_offsets"] = invalid
         assert count < 100, f"xwayland-satellite logged {count} output offset updates"
 
+    def vicinae_open():
+        return any(layer["namespace"] == "vicinae-zone" for layer in niri("layers"))
+
     with subtest("Alt+E opens the picker and focuses the chosen project's window"):
         def code_window(name):
             # The VS Code window whose title names the folder as a whole part.
@@ -353,9 +382,9 @@ def run_graphical(machine, user, password, scripts):
             '{"version": "2.0.0", "tasks": [{"label": "isolation", "type": "shell", "command": "sleep 984",'
             ' "runOptions": {"runOn": "folderOpen"}}]}\nEOF'
         )
-        action("spawn -- code /tmp/q/app-configs")
+        action("spawn -- code --skip-welcome /tmp/q/app-configs")
         wait_for("a VS Code window for app-configs", lambda: code_window("app-configs") is not None, 180)
-        action("spawn -- code /tmp/p/app")
+        action("spawn -- code --skip-welcome /tmp/p/app")
         wait_for("a VS Code window for app", lambda: code_window("app") is not None, 120)
         configs, app = code_window("app-configs"), code_window("app")
         # "app" was opened last, so it is the picker's first row. Make
@@ -365,7 +394,7 @@ def run_graphical(machine, user, password, scripts):
         focus_and_settle(configs["id"])
         focus_and_settle(first["id"])
         machine.send_key("alt-e")
-        wait_for("the picker", lambda: any(layer["namespace"] == "vicinae" for layer in niri("layers")), 30)
+        wait_for("the picker", vicinae_open, 30)
         # The picker holds the keyboard exclusively: no window is focused.
         # Enter sent before that would go to Ghostty.
         wait_for("the picker to take the keyboard", lambda: niri("focused-window") is None, 30)
@@ -395,7 +424,8 @@ def run_graphical(machine, user, password, scripts):
         # above it is the one on app.slice.
         machine.wait_until_succeeds("pgrep -x sleep | xargs -r ps -o args= -p | grep -q 'sleep 984'", timeout=timedelta(seconds=120))
         task = typed_child(984)
-        assert task.startswith((apps + "app-code-", apps + "app-niri-code-")), task
+        assert task == cgroup(app["pid"]), task
+        assert task.startswith((apps + "app-code-", apps + "niri-spawn-")), task
         assert nearest_limit(task) == apps, nearest_limit(task)
 
     with subtest("an application chosen in the Vicinae window starts in a scope of its own"):
@@ -404,9 +434,6 @@ def run_graphical(machine, user, password, scripts):
         for window in windows("keepassxc"):
             machine.succeed(f"kill {window['pid']}")
         wait_for("KeePassXC to quit", lambda: not windows("keepassxc") and not running(["keepassxc", ".keepassxc-wrapped"]))
-
-        def vicinae_open():
-            return any(layer["namespace"] == "vicinae" for layer in niri("layers"))
 
         def launches_logged():
             count = "journalctl -b --no-pager -o cat | grep -c 'App started with command line' || true"
@@ -443,8 +470,7 @@ def run_graphical(machine, user, password, scripts):
                 assert not vicinae_open(), "the Vicinae window did not close"
         measured["vicinae_window_launch_attempts"] = attempt
         wait_for("Vicinae's log line for the launch", lambda: launches_logged() > logged, 10)
-        chosen = cgroup(windows("keepassxc")[0]["pid"])
-        assert chosen.startswith(apps + "app-niri-keepassxc-"), chosen
+        chosen = niri_scope(windows("keepassxc")[0])
         assert nearest_limit(chosen) == apps, nearest_limit(chosen)
         in_vicinae = machine.succeed(f"cat /sys/fs/cgroup{apps}vicinae.service/cgroup.procs | xargs -r ps -o comm= -p").split()
         assert not [name for name in in_vicinae if "keepass" in name.lower()], in_vicinae

@@ -2,7 +2,7 @@
 import shlex
 
 
-def run_veila(machine, user, password, subtest):  # noqa: PLR0915
+def run_veila(machine, user, password, subtest, secret_tool):  # noqa: PLR0915
     import json
     from datetime import timedelta
 
@@ -93,7 +93,11 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
             path = machine.succeed(f"cut -d: -f3- /proc/{process}/cgroup").strip()
             assert path.startswith(session), path
 
+    # Only the disposable guest has this item. No SSH identity is required.
+    store = command("timeout", "10", secret_tool, "store", "--label=VM probe", "fixture", "niri-c04")
+    lookup = command("timeout", "10", secret_tool, "lookup", "fixture", "niri-c04")
     check_login_access()
+    machine.succeed(f"printf guest-probe | {store}")
     with subtest("suspend waits for secure lock before running its body"):
         machine.succeed(suspend, f"test -f {marker}", locked)
         result = machine.succeed(lock)
@@ -142,6 +146,7 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
         machine.sleep(3)
         assert int(machine.succeed("wc -l < /tmp/veila-cli")) > before
         check_login_access()
+        machine.succeed(f'test "$({lookup})" = guest-probe')
         machine.succeed(locked, command("niri", "msg", "action", "power-on-monitors"))
         machine.send_key("shift")
         machine.sleep(1)
@@ -211,3 +216,11 @@ def run_veila(machine, user, password, subtest):  # noqa: PLR0915
         )
         jobs = [json.loads(line)["JOB_TYPE"] for line in events.splitlines()]
         assert jobs == ["start", "stop"], jobs
+
+    with subtest("a fresh password login unlocks the saved guest item"):
+        # tuigreet --remember already selected the previous user.
+        machine.wait_until_tty_matches("1", "(?i)password")
+        machine.send_chars(f"{password}\n")
+        machine.wait_until_succeeds(f"test -S {runtime}/niri.*.sock", timeout=wait)
+        check_login_access()
+        machine.succeed(f'test "$({lookup})" = guest-probe')

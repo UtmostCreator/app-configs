@@ -212,7 +212,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0032 | P2 | The NVIDIA driver logs repeated platform power messages and one out-of-memory line; their effect is unknown. | You, at the laptop |
 | T-0032 | P2 | The desktop register names Veila as the lock screen and keeps swaylock for rollback. | Done |
 | T-0032 | P3 | Generation 6 has no mail handler. Test opening links, PDFs, folders and images from Niri (G19). | You, at the laptop |
-| T-0032 | P3 | The Veila guest checks access during screen lock. Add persistent tests for GTK open and save and a dummy item across logins (C04). | Later |
+| T-0032 | P3 | The Niri guests verified GTK open and save and read a dummy keyring item while locked and after a fresh login (C04). | Done |
 | T-0032 | P3 | The temporary installer parts and the trial marks can only go after the laptop is accepted and a rollback and a rescue have worked. | Later |
 | T-0036 | P2 | Nobody has seen open and BROWSER work in zsh and bash on a real WSL computer. | Another computer |
 | T-0036 | P3 | U08: the trial of fish against zsh has no end, so full zsh parity is not decided. | You decide |

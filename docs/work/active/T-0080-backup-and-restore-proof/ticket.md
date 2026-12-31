@@ -31,8 +31,21 @@ Status: open, P0 (Linux capture, verification and restore passed on one drive. I
 | S14 | P0 | The [loss and exposure checklist](../../../shared/operations/security/README.md#respond-to-loss-or-exposure) now covers all seven steps. Print it and rehearse from another trusted device without revoking access. | One page says in which order to end access: e-mail and password manager, code hosting keys and tokens, AI tools with remote control, private network, chat bots, file sync, browser sessions. It also exists on paper, names no accounts in Git, and was walked through once from another device | None |
 | S15 | P0 | A failed attempt can appear successful. A weekly audit misses a one-day recovery objective | [Capture evidence and monitoring](#capture-evidence-and-monitoring) must pass, including interruptions, an overdue copy and an absent disk | [T-0090](../T-0090-sys-backup/ticket.md#capture-and-verification) |
 | S16 | P1 | New items outside the plan can be missed | Both `list` and `run` now report undecided sibling folders before copying. Open for individual files and unreadable inventory. Keep one private plan | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
-| S17 | P1 | Our script predicts what Kopia will leave out, by repeating Kopia's rules. Five of the 18 known bugs come from such rules (001, 002, 003, 010, 011) | Tried in a copy first, after the present repairs are in: read the list of files in the finished snapshots (`kopia ls -r`) and compare it with the plan, **before** the run counts as good. Unwanted or missing files make the run fail. Then see which part of the prediction can go. Tried on 2026-12-29 with Kopia 0.23.1 and five made-up files: the list showed at once that a rule for `report[1].txt` had left out `report1.txt` instead. Open: names with line breaks, the time for a large backup, and an unwanted file is already in the encrypted store when it is found | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
+| S17 | P1 | Our script predicts what Kopia will leave out, by repeating Kopia's rules. Five of the 18 known bugs come from such rules (001, 002, 003, 010, 011) | Compare the saved paths with the plan before issuing a receipt. [The large synthetic capture](#saved-paths-on-2026-12-31) passed. Keep the checks before capture and confirm coverage on the real selection during recovery. | [ADR-0086](../../../architecture/decisions/0086-backup-scope-verification-and-recovery.md) |
 | B02 | P0 | **Done 2026-12-23:** ADR-0033 links to ADR-0086, and the backup notes of ADR-0061 moved there. Was: no link | ADR-0033 keeps the tool choice and links to ADR-0086 for how to use it. The backup notes still kept in ADR-0061 move to one of the two | [ADR-0033](../../../architecture/decisions/0033-communication-sync-notes-and-backup.md) |
+
+## Saved paths on 2026-12-31
+
+S17 checks two different failures. On 2026-12-29, a rule for `report[1].txt` omitted `report1.txt` instead. The finished snapshot exposed the mistake. An equal-size substitution also fails the [capture test](../../../../tests/python/test_kopia_capture.py) before a receipt is issued. Keep the plan rules to compute which files should be present. Keep the policy and ignore-file checks before capture because rejecting a receipt cannot remove an unwanted file already stored.
+
+For timing, extend the [real Kopia fixture](../../../../tests/python/test_kopia_real.py) with 100 directories of 1,000 files each, using 4,096 pseudorandom bytes per file. Run capture twice without changing the input. Time the command and the main folder’s `matches_inventory` call separately. The folder included a filename with a line break. The existing restore test also checks its contents.
+
+| Kopia 0.23.1 on Linux | Whole capture | Compare 100,005 files (390.6 MiB) |
+| --- | ---: | ---: |
+| First capture | 11.94 s | 0.77 s |
+| Unchanged input | 9.92 s | 0.77 s |
+
+Both runs issued receipts. These timings used a disposable local repository and simulated USB mount identity. They exclude verification and restore. They cannot predict external disk throughput or establish coverage of the real plan.
 
 ## Capture evidence and monitoring
 

@@ -314,7 +314,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0080 | P1 | S15 guest receipt checks passed on ext4 and exFAT. Alerts for failed, missing or overdue backups remain open. | Later |
 | T-0080 | P2 | The theft page was not printed and not walked through from another device (S14). | You, at the laptop |
 | T-0080 | P2 | A backup only warns when a folder beside the plan cannot be read, and still ends with success. | You decide |
-| T-0080 | P2 | The finished backup is now compared with the plan, but the old prediction rules remain and the time for a large backup is not recorded (S17). | Agent |
+| T-0080 | P2 | S17 compared [100,005 synthetic files](active/T-0080-backup-and-restore-proof/ticket.md#saved-paths-on-2026-12-31) in 0.77 s. Keep the preflight rules to catch unwanted files before storage. | Done |
 | T-0080 | P3 | Bringing back a file that file sync deleted was never tested (step 8). | You, at the laptop |
 | T-0081 | P0 | An old entry in trusted-users (equal to root) may still exist on the main Linux PC and must be removed there after the first restored backup. | Another computer |
 | T-0081 | P1 | Niri reports `fsync-store-paths = true` even without user settings. | Done |

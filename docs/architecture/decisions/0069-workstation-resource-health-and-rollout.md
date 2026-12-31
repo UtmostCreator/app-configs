@@ -146,6 +146,7 @@ This record used to hold about ten proposals. Moving them approved none of them.
 
 | Question | Recommended | Why |
 | --- | --- | --- |
+| Increase the user directory scan budget to 128 entries per distinct starting directory, pooled across directories? | Keep the 48-group cap, time limits and alert rules. Verify the service again before rollout. | [Guest measurements](../../work/active/T-0069-memory-pressure-monitor/ticket.md#niri-app-discovery-on-2026-12-31) found one of five scopes at 48 entries and all five at 384. |
 | After the seven days, does the monitor stay on `linux-desktop` with these alert values? | Decide at the review, about 2026-12-30 | The trial shows how many alerts are useful |
 | May Niri run the same trial afterwards? | **Answered 2026-12-31: yes.** The owner listed `memory-pressure-monitor` among the jobs to add to Niri: "add to niri … memory-pressure-monitor … you can simply move them from gnome to niri and slosly start removing them from gnome". The timer was active on generation 6 and the sampler exited 0 | Judge the alerts separately on each host |
 | On macOS, may the terminal memory guard run in report-only mode for a comparison before its enforcement policy changes? | Yes | The guard ranks processes by RSS, which can misjudge real memory pressure |

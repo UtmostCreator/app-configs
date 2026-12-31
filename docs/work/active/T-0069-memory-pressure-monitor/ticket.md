@@ -66,6 +66,22 @@ Home Manager 125 was activated on `linux-desktop` on 2026-12-23, and the monitor
 every minute. The first review was due on 2026-12-30. On 2026-12-31 all six rows of the [observation table](../../../platforms/nixos/desktop-stability.md#seven-day-observation-acceptance) still lacked results. Elapsed time alone cannot establish seven representative days.
 Returning to the previous Home Manager generation has not been tried.
 
+## Niri app discovery on 2026-12-31
+
+In a disposable offline Niri guest, launch a sleep process through Niri. Find its scope from the process cgroup, run the user monitor service and compare the scope with the groups in its baseline. The service succeeded but omitted the running scope. Its peak was 1,429,504 bytes. This build already matched `niri-spawn-*.scope` in the working tree.
+
+The scope was entry 39 in `app.slice`. The sampler counts kernel control files too. With three starting directories sharing 48 entries in turn, it reached about 16 entries per directory.
+
+On another guest boot, count five running Niri scopes independently. Run discovery 50 times per budget, alternating budgets on the same tree and keeping the ten-leaf limit fixed.
+
+| Shared directory entries | Scopes found every time | Median discovery time | Maximum |
+| ---: | ---: | ---: | ---: |
+| 48 | 1 of 5 | 0.169 ms | 0.911 ms |
+| 96 | 2 of 5 | 0.248 ms | 0.348 ms |
+| 384 | 5 of 5 | 0.816 ms | 1.014 ms |
+
+The extra 0.647 ms compares discovery medians only. The wider scan was experimental. Full poll cost, notifications and coverage on a busy laptop remain open. Repeat the service check after a fix and verify the launched scope appears in the baseline.
+
 ## Open sampler gaps (2026-12-22)
 
 ADR-0069 proposes these changes.

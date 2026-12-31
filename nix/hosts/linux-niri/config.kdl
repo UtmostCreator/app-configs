@@ -69,8 +69,8 @@ binds {
     // The same key and sizes as on GNOME. niri sizes the focused window to
     // 75% of the output's width and its full working height, and centres it.
     Alt+Shift+F hotkey-overlay-title="Resize to 75% width, centred" { spawn "vicinae-resize" "75" "100"; }
-    Super+L allow-inhibiting=false hotkey-overlay-title="Lock" { spawn "swaylock" "-f"; }
-    Super+Alt+L hotkey-overlay-title="Lock" { spawn "swaylock" "-f"; }
+    Super+L allow-inhibiting=false hotkey-overlay-title="Lock" { spawn "systemctl" "--user" "start" "niri-swaylock.service"; }
+    Super+Alt+L hotkey-overlay-title="Lock" { spawn "systemctl" "--user" "start" "niri-swaylock.service"; }
     // niri's own window management, from the default config shipped with the
     // pinned niri (home/dot_config/niri/config.kdl keeps the full copy). One
     // difference: Mod+Shift+Page_Up/Down move the column, not the workspace,

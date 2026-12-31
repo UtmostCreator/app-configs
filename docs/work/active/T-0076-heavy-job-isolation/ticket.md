@@ -94,6 +94,10 @@ Open:
    heavy work.
 2. Who moves `advanced-gym` and `restsift` onto `heavy-run`, in their own tickets.
 
+## Herdr guest check, December 31
+
+The [headless guest](findings.md#herdr-attach-stall-and-isolation-options-2026-12-31) passed the Herdr check in two separate boots with XWayland. The server kept its original scope across detach and reattach. The test terminated the second Ghostty client, stopped the server and checked that the scope disappeared. This verifies the guest lifecycle. Reattach during a heavy laptop workload still needs a separate check.
+
 ## Automatic per-agent isolation
 
 **P0, deferred by the owner on 2026-12-31.** After the freeze, investigate

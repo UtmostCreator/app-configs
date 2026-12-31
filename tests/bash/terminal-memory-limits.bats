@@ -55,7 +55,7 @@ setup_file() {
             heavy = home.systemd.user.slices.app-heavy or { };
             heavyRun = builtins.any (p: (p.name or "") == "heavy-run") home.home.packages;
             ghostty = text "systemd/user/app-ghostty-surface-transient-.scope.d/50-memory.conf";
-            swaylock = text "systemd/user/app-niri-swaylock-.scope.d/50-session-slice.conf";
+            bindings = text "niri/config.kdl";
             swayidleSlice = home.systemd.user.services.swayidle.Service.Slice or "";
             vicinaePrefix = home.programs.vicinae.settings.providers.applications.preferences.launchPrefix or "";
             soteriaSlice = c.systemd.user.services.polkit-soteria.serviceConfig.Slice or "";
@@ -138,14 +138,12 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
 
 # bats test_tags=niri-trial
 @test "linux-niri: the idle controller, locker and polkit agent stay out of app.slice" {
-    # app.slice is the workload kill domain. swayidle starts swaylock for
-    # idle, sleep and logind locks; the lock shortcut makes Niri start it in
-    # an app-niri-swaylock-<pid>.scope.
+    # The integrated laptop uses Veila. The workload guest exercises swaylock.
     [ "$(niri_field .swayidleSlice)" = "session.slice" ]
     [ "$(niri_field .soteriaSlice)" = "session.slice" ]
-    text="$(niri_field .swaylock)"
-    [ "${text%%$'\n'*}" = "[Scope]" ]
-    grep -qx 'Slice=session.slice' <<<"$text"
+    locks=$(niri_field .bindings | grep 'hotkey-overlay-title="Lock"')
+    [ "$(grep -c -- "'--slice=session.slice' .*bin/veila lock " <<<"$locks")" -eq 2 ]
+    [[ "$locks" != *swaylock* ]]
 }
 
 # bats test_tags=niri-trial
@@ -157,7 +155,7 @@ niri_field() { jq -r "$1" "$NIRI_JSON"; }
 # An application chosen in the Vicinae window is a child of the Vicinae server
 # and stays in vicinae.service, where it shares one cgroup with the launcher
 # (measured in the graphical guest, 2026-12-04). With this prefix Vicinae asks
-# niri to start it, so it gets an app-niri-<command>-<pid>.scope like every
+# niri to start it, so it gets a niri-spawn-<pid>.scope like every
 # other application niri starts.
 # bats test_tags=niri-trial
 @test "linux-niri: Vicinae hands the applications it starts to niri" {

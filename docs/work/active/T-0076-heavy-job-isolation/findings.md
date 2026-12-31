@@ -280,6 +280,10 @@ The full `niri-workload-isolation-vm-test` then passed in 174 seconds,
 including the Herdr scope, local limits, OOM policy, detach, reattach,
 client loss and shutdown checks. It did not induce an OOM in Herdr.
 
+**Niri 26.12 guest follow-up.** With no display output, native Ghostty sometimes mapped a window but never started its child. In one run there was a Ghostty process and no Herdr process after 16 seconds. Another run detached successfully but timed out waiting for the second client. The same missing terminal scope occurred with Mod+T without Herdr.
+
+The isolation guest uses XWayland for its terminal windows. Niri then reports the bridge PID for the window. The test checks the sole Ghostty process and its own scope before terminating that client. The graphical guest exercises native Mod+T separately. This change affects only the test environment. The memory pressure incident on the laptop remains a separate investigation.
+
 After a fresh Herdr server start, sample Herdr and
 `app-terminals.slice` with the [resource report](../../../../ops/niri/resource-report.sh)
 during ordinary use and a representative queued Nix job. Compare peak memory,

@@ -89,7 +89,12 @@ def run_workload_isolation(machine, user, password):
 
     with subtest("applications started by Niri land in the capped app.slice"):
         machine.succeed(niri + "action spawn -- sleep 600'")
-        machine.wait_until_succeeds(f"ls -d {base}/app.slice/app-niri-sleep-*.scope")
+        pid = machine.wait_until_succeeds("pgrep -fx 'sleep 600'", timeout=timedelta(seconds=30)).strip()
+        machine.wait_until_succeeds(f"grep -Fx '0::{apps}niri-spawn-{pid}.scope' /proc/{pid}/cgroup", timeout=timedelta(seconds=30))
+
+    # Without a display output Ghostty can map a Wayland window without
+    # starting its child. The graphical guest checks native Mod+T.
+    spawn_terminal = niri + "action spawn -- env GDK_BACKEND=x11 "
 
     with subtest("Herdr keeps its server in a bounded terminal scope after detach"):
         herdr = f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} herdr "
@@ -98,7 +103,7 @@ def run_workload_isolation(machine, user, password):
             f"sed -n 's/^Exec=//p' /etc/profiles/per-user/{user}/share/applications/herdr.desktop"
         ).strip()
         assert "/bin/ghostty --gtk-single-instance=false -e " in desktop_command, desktop_command
-        launch_herdr = niri + f"action spawn -- {desktop_command}'"
+        launch_herdr = spawn_terminal + f"{desktop_command}'"
         # This guest has no display output, so Niri cannot focus a window.
         # Send Ctrl+B, q through a PTY for the first client. Reattach using
         # the desktop command unchanged.
@@ -112,14 +117,14 @@ def run_workload_isolation(machine, user, password):
         )
 
         def close_herdr_client():
-            windows = json.loads(machine.succeed(niri + "--json windows'"))
-            window, = (w for w in windows if (w["title"] or "").startswith("Herdr:"))
-            # This PID is the standalone Ghostty process started above in the
-            # disposable guest. Simulate the terminal disappearing.
-            machine.succeed(f"kill -TERM {int(window['pid'])}")
+            # Niri reports the XWayland bridge PID for X11 windows. The
+            # disposable guest has exactly one Ghostty client at this point.
+            pid, = machine.succeed("pidof ghostty").split()
+            assert cgroup(pid) == f"{apps}niri-spawn-{pid}.scope"
+            machine.succeed(f"kill -TERM {int(pid)}")
             machine.wait_until_fails(niri + "windows' | grep -Fq 'Herdr:'", timeout=timedelta(seconds=20))
 
-        machine.succeed(niri + f"action spawn -- {terminal} -e sh /tmp/herdr-pty'")
+        machine.succeed(spawn_terminal + f"{terminal} -e sh /tmp/herdr-pty'")
         try:
             machine.wait_until_succeeds(herdr + "status'", timeout=timedelta(seconds=45))
             machine.wait_until_succeeds(niri + "windows' | grep -Fq 'Herdr:'", timeout=timedelta(seconds=45))
@@ -138,6 +143,7 @@ def run_workload_isolation(machine, user, password):
             machine.succeed(herdr + "status'")
             machine.succeed(f"systemctl {manager} is-active {scope}")
             # Attach from a new window to the named server in the original scope.
+            machine.wait_until_fails("pidof ghostty", timeout=timedelta(seconds=20))
             machine.succeed(launch_herdr)
             machine.wait_until_succeeds(niri + "windows' | grep -Fq 'Herdr:'", timeout=timedelta(seconds=45))
             machine.succeed(f"systemctl {manager} is-active {scope}")
@@ -149,7 +155,7 @@ def run_workload_isolation(machine, user, password):
         assert_session_alive()
 
     with subtest("Ghostty tabs join the terminal budget"):
-        machine.send_key("meta_l-t")
+        machine.succeed(spawn_terminal + "ghostty'")
         machine.wait_until_succeeds(niri + "windows' | grep -iq ghostty", timeout=timedelta(seconds=60))
         tab_glob = f"{base}/app.slice/app-terminals.slice/app-ghostty-surface-transient-*.scope"
         machine.wait_until_succeeds(f"ls -d {tab_glob}", timeout=timedelta(seconds=60))
@@ -162,7 +168,7 @@ def run_workload_isolation(machine, user, password):
         assert_percent(tab, "memory.swap.max", 12)
         # The Ghostty main process is a Niri-started application.
         ghostty = machine.succeed("pidof ghostty").split()[0]
-        assert cgroup(ghostty).startswith(apps + "app-niri-ghostty-")
+        assert cgroup(ghostty) == f"{apps}niri-spawn-{ghostty}.scope"
         tab_shell = machine.succeed(f"head -n1 /sys/fs/cgroup{tab}cgroup.procs").strip()
 
     with subtest("a runaway leaf workload is killed inside its own cgroup"):
@@ -300,29 +306,21 @@ def run_workload_isolation(machine, user, password):
         runaway = "/tmp/niri-isolation-runaway.py"
         python = f"/etc/profiles/per-user/{user}/bin/python3"
         user_systemctl = f"su - {user} -c 'XDG_RUNTIME_DIR=/run/user/{uid} systemctl --user "
-        scope_glob = f"{base}/app.slice/app-niri-python3*.scope"
         ceiling = int(machine.succeed(f"cat /sys/fs/cgroup{apps}memory.current")) + 384 * MIB
         machine.succeed(user_systemctl + f"set-property --runtime app.slice MemoryMax={ceiling} MemorySwapMax=0'")
         assert abs(int(machine.succeed(f"cat /sys/fs/cgroup{apps}memory.max")) - ceiling) <= MIB
         killed = events(apps, "memory.events")["oom_kill"]
         killed_in_terminals = events(terminals, "memory.events")["oom_kill"]
-        # niri starts a command and only then moves it into its scope. A child
-        # forked in between stays in niri.service, outside every ceiling
-        # (measured: 1 of 20 children forked at once, none of 20 forked 50 ms
-        # later). So the workload waits until it has been moved, then starts
-        # a sibling that only sleeps and makes a finite 1536 MiB allocation,
-        # less than the guest has free: without the ceiling the allocation
-        # completes, the result file appears and this subtest fails.
+        # Niri 26.12 tries to enter the scope before exec. Refuse to
+        # allocate unless the kernel confirms the exact workload scope.
         machine.succeed(
             f"cat > {runaway} <<'EOF'\n"
-            "import subprocess, time\n"
-            "for _ in range(600):\n"
-            "    if '/app.slice/app-niri-' in open('/proc/self/cgroup').read():\n"
-            "        break\n"
-            "    time.sleep(0.05)\n"
-            "else:\n"
-            f"    open('{result}', 'w').write('never moved into a scope')\n"
+            "import os, subprocess\n"
+            f"scope = '{apps}niri-spawn-' + str(os.getpid()) + '.scope'\n"
+            "if open('/proc/self/cgroup').read().strip() != '0::' + scope:\n"
+            f"    open('{result}', 'w').write('outside the expected workload scope')\n"
             "    raise SystemExit(3)\n"
+            f"open('{result}.scope', 'w').write(scope)\n"
             "subprocess.Popen(['sleep', '599'])\n"
             "x = [bytes([1]) * 1048576 for _ in range(1536)]\n"
             f"open('{result}', 'w').write('the allocation completed')\n"
@@ -339,13 +337,14 @@ def run_workload_isolation(machine, user, password):
         assert events(apps, "memory.events")["oom_kill"] == killed + 1
         assert events(terminals, "memory.events")["oom_kill"] == killed_in_terminals
         verdict = machine.succeed("dmesg | grep 'oom-kill:constraint=CONSTRAINT_MEMCG' | tail -n1")
-        assert f"oom_memcg={apps.rstrip('/')},task_memcg={apps}app-niri-python3" in verdict, verdict
+        scope = machine.succeed(f"cat {result}.scope").strip()
+        assert f"oom_memcg={apps.rstrip('/')},task_memcg={scope}," in verdict, verdict
         assert "task=python" in verdict, verdict
         assert global_oom_lines() == "", "the guest logged a global OOM"
         # systemd then stops the whole scope the victim ran in (the default
         # OOMPolicy=stop of a scope), so the sleeping sibling goes with it. In
         # VS Code that scope is VS Code itself.
-        machine.wait_until_fails(f"ls -d {scope_glob}", timeout=timedelta(seconds=30))
+        machine.wait_until_fails(f"test -d /sys/fs/cgroup{scope}", timeout=timedelta(seconds=30))
         machine.fail("pgrep -x sleep | xargs -r ps -o args= -p | grep -qx 'sleep 599'")
         # Nothing else was touched: the open tab and the session survive.
         machine.succeed(f"test -d /proc/{tab_shell}")
@@ -466,12 +465,13 @@ def run_workload_isolation(machine, user, password):
             assert path == session + "swayidle.service", path
         unlock()
 
-    with subtest("the lock shortcut starts swaylock in session.slice"):
-        machine.send_key("meta_l-alt-l")
-        for path in swaylock_cgroups():
-            assert path.startswith(session + "app-niri-swaylock-"), path
-        unlock()
-        assert_session_alive()
+    with subtest("both lock shortcuts start swaylock in session.slice"):
+        for key in ("meta_l-l", "meta_l-alt-l"):
+            machine.send_key(key)
+            for path in swaylock_cgroups():
+                assert path == session + "niri-swaylock.service", path
+            unlock()
+            assert_session_alive()
 
     # Last, because Niri loses its display while another console is in front.
     with subtest("without an active graphical session the alert stays in the journal"):

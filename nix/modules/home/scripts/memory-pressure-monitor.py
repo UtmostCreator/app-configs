@@ -35,8 +35,8 @@ USER_UNITS = (
 LEAF_PATTERNS = (
     "claude-remote-control@*.service", "org.gnome.Shell*.service", "app-gnome-gnome-shell*.scope",
     # TODO(niri-trial): pending test and removal, see T-0032.
-    "app-niri-swaylock-*.scope", "app-ghostty-surface-transient-*.scope", "vte-spawn-*.scope",
-    "app-niri-ghostty-*.scope", "app-niri-code-*.scope", "app-*-gradle*.scope", "app-gradle*.scope",
+    "niri-swaylock.service", "niri-spawn-*.scope", "app-ghostty-surface-transient-*.scope", "vte-spawn-*.scope",
+    "app-*-gradle*.scope", "app-gradle*.scope",
     "app-com.mitchellh.ghostty.service", "app-code*.scope", "heavy-run-*.service",
 )
 SYSTEM_UNITS = ("system.slice", "machine.slice", "nix-daemon.service", "docker.service", "containerd.service")

@@ -38,7 +38,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0066: Adopt Btrfs for NixOS/Niri storage](active/T-0066-btrfs-niri-storage/ticket.md) | `blocked` | niri | 11 | A restore from an independent backup, and your yes to the missed speed limits |
 | [T-0069: T-0069 Desktop memory-pressure monitor](active/T-0069-memory-pressure-monitor/ticket.md) | `pending_review` | tools | 6 | Read the results of the seven-day trial on the main Linux PC |
 | [T-0075: Declarative Niri clipboard sanitisation](active/T-0075-clipboard-sanitisation/ticket.md) | `in_progress` | niri | 4 | Owner confirmed cleanup on 2026-12-31. Guest history recall passed. Verify on ChatGPT after installation. |
-| [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | `open` | tools | 8 | Measure a heavy job on a daily computer; find the unstable Herdr part of the guest test |
+| [T-0076: Stop heavy developer jobs from freezing the desktop and AI sessions](active/T-0076-heavy-job-isolation/ticket.md) | `open` | tools | 8 | Compare a representative build on the laptop with and without the queue |
 | [T-0078: Review every decision record](active/T-0078-adr-review/ticket.md) | `pending_review` | architecture | 9 | Remaining batch 1 approvals and hardware checks |
 | [T-0079: Stop clean-up from deleting safe rollback versions](active/T-0079-safe-rollback-generations/ticket.md) | `open` (was `blocked`) | niri | 3 | Confirm the record file, and the old timer on the GNOME computer |
 | [T-0080: Set up backups and prove a restore](active/T-0080-backup-and-restore-proof/ticket.md) | `open` | backup | 11 | A backup on the Kingston SSD, restored without the original disk |
@@ -261,7 +261,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0064 | P2 | VS Code, its terminals and its AI extension have no limit of their own; a kill at the 90% ceiling closes every VS Code window. | You decide |
 | T-0064 | P2 | The Docker memory limits (50% soft, 60% hard) are proposed numbers that nobody has measured on the laptop. | You, at the laptop |
 | T-0064 | P2 | The stronger pressure test, with much disk reading below the memory limit, is conditional and not approved. | Later |
-| T-0064 | P3 | AC3: the cgroup of a VS Code terminal opened by hand has not been seen. | You, at the laptop |
+| T-0064 | P3 | AC3: a keyboard-opened VS Code terminal shared the editor’s scope in the graphical guest. The first memory ceiling was on `app.slice`. | Done |
 | T-0064 | P3 | The isolation test failed once because swaylock was still there 30 seconds after the unlock signal; the cause is suspected, not proven. | Agent |
 | T-0064 | P3 | A failed launch from the Vicinae window is silent; this was read in the source and never checked on hardware. | You, at the laptop |
 | T-0066 | P0 | Real project files, KeePassXC data and settings were never restored from an independent Kopia copy (item 7 AC4, item 9 AC1). | You, at the laptop |
@@ -289,7 +289,7 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0076 | P2 | No representative build and test run with its time before and after is recorded on a daily computer. | Agent |
 | T-0076 | P2 | Returning to the earlier behaviour was never tried. | You, at the laptop |
 | T-0076 | P2 | heavy-run and the Gradle guard of advanced-gym do not know about each other and can both count the same free memory. | Later |
-| T-0076 | P2 | The full isolation guest test is unstable: the Herdr part fails in most runs, also without the new changes. Cause not known. | Agent |
+| T-0076 | P2 | The [Herdr guest check](active/T-0076-heavy-job-isolation/findings.md#herdr-attach-stall-and-isolation-options-2026-12-31) passed twice with XWayland in the guest without a display. Laptop reattach under pressure remains open. | Done |
 | T-0076 | P3 | [Ctrl+C](active/T-0076-heavy-job-isolation/ticket.md#start-limit-repair-2026-12-30) stopped queued and running probes in a pseudoterminal. Try a real Gradle build. | You, at the laptop |
 | T-0076 | P3 | Job history, the full preflight, task limits and the disk and polling trials are proposals that nobody approved. | Later |
 | T-0076 | P3 | On Niri, Nix builds now give way to other work, but the effect was not measured, and builds still have no memory limit. | Later |

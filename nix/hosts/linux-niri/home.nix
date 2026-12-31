@@ -218,7 +218,7 @@ in
     let
       configText = builtins.readFile ./config.kdl;
       # Both lock shortcuts must follow the selected locker.
-      swaylockBinding = ''hotkey-overlay-title="Lock" { spawn "swaylock" "-f"; }'';
+      swaylockBinding = ''hotkey-overlay-title="Lock" { spawn "systemctl" "--user" "start" "niri-swaylock.service"; }'';
       veilaBinding = ''allow-when-locked=true hotkey-overlay-title="Lock" { spawn-sh ${builtins.toJSON lock}; }'';
     in
     if veila.enable then
@@ -263,24 +263,29 @@ in
     };
     Install.WantedBy = [ "graphical-session.target" ];
   };
-  # app.slice is the capped workload group. Keep the idle controller and the
-  # locker out of it: swayidle starts swaylock for idle, sleep and logind
-  # locks, and the lock shortcut makes Niri start swaylock in an
-  # app-niri-swaylock-<pid>.scope. Niri itself runs in session.slice.
-  # Checked in a guest by nix/tests/niri-workload-isolation.nix.
+  # Niri 26.12 gives every spawned command the same scope prefix. Keep
+  # the fallback locker outside app.slice without exempting other apps.
   systemd.user.services.swayidle.Service.Slice = "session.slice";
-  xdg.configFile."systemd/user/app-niri-swaylock-.scope.d/50-session-slice.conf".text = ''
-    [Scope]
-    Slice=session.slice
-  '';
+  systemd.user.services.niri-swaylock = lib.mkIf (!veila.enable) {
+    Unit = {
+      Description = "Lock the Niri session";
+      PartOf = [ "graphical-session.target" ];
+      Requisite = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = lib.getExe pkgs.swaylock;
+      Slice = "session.slice";
+    };
+  };
   programs.vicinae = {
     enableNumen = false;
     enableFirefoxIntegration = false;
     enableChromeIntegration = false;
     # An application chosen in the Vicinae window is otherwise a child of the
     # Vicinae server and stays in vicinae.service (T-0064, measured in the
-    # graphical guest). With this prefix niri starts it, in an
-    # app-niri-<command>-<pid>.scope of its own under app.slice.
+    # graphical guest). With this prefix niri starts it in a
+    # niri-spawn-<pid>.scope of its own under app.slice.
     settings.providers.applications.preferences.launchPrefix = "niri msg action spawn --";
   };
   services.swayidle = {

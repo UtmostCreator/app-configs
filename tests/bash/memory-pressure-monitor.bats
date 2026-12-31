@@ -494,6 +494,18 @@ last() { tail -n 1 "$STATE/evidence.jsonl" | jq -e "$@"; }
     [ "$(grep -c ' get-property ' "$FIXTURE/bus-calls")" -eq 22 ]
 }
 
+# bats test_tags=niri-trial
+@test "Niri applications and the fallback locker are sampled in their own slices" {
+    cgroup app.slice "$APP"
+    cgroup session.slice "$MANAGER/session.slice"
+    cgroup niri-spawn-123.scope "$APP/niri-spawn-123.scope"
+    cgroup niri-swaylock.service "$MANAGER/session.slice/niri-swaylock.service"
+    sample 0.00
+    last --arg app "$APP" --arg session "$MANAGER/session.slice" '
+        .groups[$app + "/niri-spawn-123.scope"].bytes.peak == 880
+        and .groups[$session + "/niri-swaylock.service"].bytes.peak == 880'
+}
+
 @test "heavy jobs and builds with their own slice are watched and can warn" {
     cgroup app.slice "$APP"
     cgroup app-heavy.slice "$APP/app-heavy.slice"

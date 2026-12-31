@@ -1,3 +1,4 @@
+# TODO(niri-trial): pending test and removal, see T-0032.
 def btrfs_subtests(target, user, device, measured, storage_check, boot_target):
     def error_stats(as_user=False):
         read = "cat /sys/fs/btrfs/$(findmnt -n -o UUID -M /)/devinfo/1/error_stats"

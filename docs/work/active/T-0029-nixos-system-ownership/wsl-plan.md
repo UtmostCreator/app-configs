@@ -73,7 +73,7 @@ T2, T3, T4 and T8 need an independent review.
   - Files: `nix/flake.nix`, `nix/flake.lock`, `nix/hosts/wsl-nixos/system.nix`, `ops/ci.sh`.
   - Verify: `nix flake check ./nix` and the build of `nixosConfigurations.wsl-nixos`. `ops/ci.sh` builds it too, so that an update that breaks it is seen before it reaches WSL.
   - Review: independent.
-- [x] **T3: Make the old scripts refuse a moved system** ([phase 2](#phase-2-code)). Not fully verified until the Windows job of CI passes.
+- [x] **T3: Make the old scripts refuse a moved system** ([phase 2](#phase-2-code)). The Windows job of CI passed on 2026-12-31.
   - Depends on: T2.
   - Covers: AC5.
   - Files: `ops/system-setup.sh`, `ops/windows/bootstrap.ps1` and their tests.
@@ -324,6 +324,7 @@ Run after the trial (T5) and after each step of phase 4 (T7).
 
 ## State
 
+- 2026-12-31: the WSL computer built the system and the Home Manager profile of `d9c760d6`, with the marker and without a login on a text console. All 128 tests of `system-setup.bats` and `update-all-wsl-system.bats` pass there; 17 got a longer time limit. A later run on a busy computer named 11 others, so speed is not judged there. In the full suite one test failed only on a real WSL and is repaired. Another 20 could not run: the test box did not see the fetched flake inputs, because the Nix service kept its database open. Run them again in the copy (T5). CI passes on `6f6af90f`, the Windows job included. Next is T5, when the owner names a time for the export.
 - 2026-12-30: the WSL computer built T2 too, with the same store path as the Niri laptop. Nothing that we use disappears. The new packages would start a login on a text console, which WSL does not have, so `services.getty.enable` is off.
 - 2026-12-30: T4 is written and tested with stand-ins for Nix and `sudo`. It never ran on WSL: that is part of T5.
 - 2026-12-30: T1 is closed and T3 is written. The new test for `sys-setup` passes. The one for `bootstrap.ps1` passes in PowerShell 7 on Linux; the whole suite for Windows PowerShell 5.1 still has to run in CI.

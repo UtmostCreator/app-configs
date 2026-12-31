@@ -74,6 +74,8 @@ first_install() { # first_install <host>
 
 @test "first install on NixOS-WSL: seeds for wsl, plans the switch for wsl-nixos, writes nothing" {
     : >"$BATS_TEST_TMPDIR/NIXOS"; export DETECT_HOST_NIXOS_MARKER="$BATS_TEST_TMPDIR/NIXOS"
+    # On a real WSL computer the test box hides systemd, and the installer would refuse.
+    echo systemd >"$BATS_TEST_TMPDIR/pid1"; export PREFLIGHT_PROC1_COMM="$BATS_TEST_TMPDIR/pid1"
     first_install wsl
     [ "$status" -eq 0 ]
     [[ "$output" == *"seed-personal-yaml.sh"*"personal.yaml wsl"* ]]

@@ -188,8 +188,9 @@ in
   xdg.configFile."niri/config.kdl" =
     let
       configText = builtins.readFile ./config.kdl;
-      swaylockBinding = ''Super+Alt+L hotkey-overlay-title="Lock" { spawn "swaylock" "-f"; }'';
-      veilaBinding = ''Super+Alt+L allow-when-locked=true hotkey-overlay-title="Lock" { spawn-sh ${builtins.toJSON lock}; }'';
+      # Both lock shortcuts must follow the selected locker.
+      swaylockBinding = ''hotkey-overlay-title="Lock" { spawn "swaylock" "-f"; }'';
+      veilaBinding = ''allow-when-locked=true hotkey-overlay-title="Lock" { spawn-sh ${builtins.toJSON lock}; }'';
     in
     if veila.enable then
       {

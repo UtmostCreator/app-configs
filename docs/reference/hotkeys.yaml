@@ -74,6 +74,21 @@ tools:
     flameshot: "Flameshot (installed on the owner's Windows PC, observed 2026-11-17; ADR-0036 personal-profile pick)"
     windows: "Windows 11 built-ins"
 
+# Integrated Niri host. Super is Mod in nix/hosts/linux-niri/config.kdl.
+# The nixos entries under actions below describe the older GNOME setup.
+niri:
+  "Super+L": "Lock the screen (also Super+Alt+L). Use Super+Right to focus right."
+  "Ctrl+Shift+Esc": "Open btop in a separate Ghostty window"
+  "Ctrl+Alt+Delete": "Toggle the Dux power menu. Super+Shift+E still quits Niri."
+  "Super+E": "Open the home folder in the default file manager (Double Commander here)"
+  "Super+N": "Toggle Dux notifications"
+  "Super+A": "Toggle Dux quick settings"
+  "Alt+F4": "Close the focused window (also Super+Q)"
+  "Super+Shift+S": "Select a screenshot area (also Print)"
+  "Super+D": "Switch to the empty workspace on this monitor. Press again to return."
+  "Super+.": "Open Vicinae emoji search. Super+Shift+. now expels a window from its column."
+  "Super+Ctrl+V": "Open audio settings in pavucontrol"
+
 actions:
   # ---------------------------------------------------------------- launcher
   - id: launcher

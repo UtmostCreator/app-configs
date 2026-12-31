@@ -17,14 +17,30 @@ Home Manager (user CLI layer) from `nix/flake.nix`, with chezmoi for dotfiles.
 The expected machine is a recent macOS on an Apple Silicon laptop (M4 or
 newer). It shares one `flake.lock` with Linux and WSL2.
 
-**Status: nobody has run this on a real Mac yet.** Everything below comes from
-static inspection of the repository and from evaluating the
-darwin outputs on Linux. Steps marked *(unverified)* describe expected
+**First activation still needs a real Mac.** The [Apple Silicon build](https://github.com/UtmostCreator/app-configs/actions/runs/52901045762/job/163775645971)
+passed at `4e130e52`. The lockfile has changed since then. Rebuild the
+revision selected for activation. Steps marked *(unverified)* describe expected
 behaviour that is not proven. The blockers and open work are tracked in
 `docs/work/active/T-0046-macos-first-run-readiness/ticket.md` (T-0046). Its
 fixes 1 to 4 are in the code since 2026-12-30, without a run on a Mac. Read
 "Known gaps" before steps 4, 9 and 10. Steps that change the live Mac are
 marked **LIVE**.
+
+## Before changing a work Mac
+
+Check System Settings → General → [Device Management](https://support.apple.com/guide/mac-help/change-device-management-settings-mh35474/mac)
+and confirm the employer's rules with IT. An empty profile list alone cannot
+establish permission. These categories guide the review. The installer
+cannot detect policy conflicts or skip individual settings. Stop before
+installing or switching if any proposed write is managed or ownership is unclear.
+
+| Category | What to check |
+| --- | --- |
+| Managed | Employer policy takes precedence over every row below. Leave enforced settings alone. Confirm permission for Nix, system files, Touch ID for sudo, the time zone, Homebrew taps and packages, background jobs, input drivers and default apps before proceeding. |
+| Owner-configurable when permitted | [System defaults](../../../nix/modules/darwin/system-defaults.nix) cover Dock hiding, recents, tile size and top-left corner, Finder hidden files, extensions, list view and bars, 24-hour clocks, key repeat, press and hold, Fn keys, automatic capitals, spelling, quotes and dashes, scrolling, tap to click, three-finger drag and PNG screenshots in `~/Pictures/Screenshots`. Review Europe/London and Touch ID separately with IT. |
+| Owner-configurable when permitted | Review Home Manager packages and shell files, chezmoi dotfiles and login agents, [Homebrew](../../../nix/modules/darwin/homebrew.nix) tools, apps and fonts, Karabiner and LinearMouse rules, Brave for HTML and HTTP(S), and Preview for PDFs. |
+| Observe-only | Check privacy approvals, login item restrictions, iCloud download status, power settings and backup coverage. Follow the approved manual process for any required permission. |
+| Unsupported | This profile cannot enrol the Mac, change employer policy, grant privacy access automatically or recover personal files. |
 
 ## Home folders and screenshots
 
@@ -185,6 +201,73 @@ surprise and record it in the ticket.
     `mise run sync:apply`. Casks stay installed because Homebrew `cleanup` is `"none"`
     (`nix/modules/darwin/homebrew.nix:35`).
 
+### What rollback covers
+
+Before switching, record the working generation, repository revision, local
+selection, app versions, handler choices, preferences and agent states.
+Keep an independent backup of the affected files.
+
+- A retained Darwin generation can reactivate its system configuration and
+  integrated Home Manager declarations. Check that the previous generation
+  is usable before relying on it. Restoring updater pins alone leaves the
+  active system in place.
+- Restore chezmoi sources and review their diff before reapplying. Recover
+  overwritten local content from backup. Reconcile Homebrew installs and
+  versions separately, including apps added by the failed switch.
+- Restore the previous agent files and loading states using the checks below.
+  Verify macOS preferences, browser and PDF handlers and permissions by hand.
+  A previous generation can reapply declared values but cannot reconstruct
+  every earlier choice.
+
+### Check login agents before the next login
+
+[User LaunchAgents](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html)
+can start at login. Review all three templates before deploying them. If any
+prerequisite is missing, stop before placing the plist in `~/Library/LaunchAgents`.
+The current setup lacks an automatic guard.
+
+- `com.local.codebase-memory-mcp` uses the executable found during rendering
+  or falls back to `~/.local/bin/codebase-memory-mcp`. Check the actual path,
+  allowed project root, port 9749 and `~/Library/Logs/codebase-memory-mcp`.
+- `com.local.litellm-copilot` uses a Bash login shell and requests continuous
+  restarts. Leave it unloaded. The repository supplies neither
+  `~/.config/litellm-copilot/scripts/start.sh` nor its sibling `logs` directory
+  under `~/.config/litellm-copilot`. Confirm the provider, explicit environment
+  and need for a continuously running process before enabling it.
+- `com.local.terminal-memory-guard` invokes `/bin/bash` and
+  `~/.local/bin/terminal-memory-guard --enforce` every 30 seconds. Review its
+  enforcement policy first. Its log goes in `~/Library/Logs`.
+
+Check executable permissions for the program and any script, working
+directory, environment without interactive shell setup, writable log
+directories and bounded log retention. For an existing installation, repeat
+these checks for each label in the logged-in user's terminal.
+
+```bash
+label=com.local.codebase-memory-mcp
+domain="gui/$(id -u)"
+service="$domain/$label"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+plutil -lint "$plist"
+plutil -extract ProgramArguments.0 raw -o - "$plist"
+launchctl print-disabled "$domain" | grep -F "$label"
+launchctl print "$service" | grep -E '^[[:space:]]*(state|last exit code|runs|pid) ='
+```
+
+Record whether the job was loaded and whether it was disabled. Check errors
+if no lines match. Keep full service output private. Check the service's
+actual function and compare run counts and exit codes over time. An interval
+job may be idle between runs.
+
+**LIVE** For an approved user job, [launchctl](https://keith.github.io/xcode-man-pages/launchctl.1.html)
+can prevent future loads with `launchctl disable "$service"`. Unload a
+running or registered job with `launchctl bootout "$service"`. Verify that
+the service is absent. After restoring and validating the plist, undo a
+temporary disable with `launchctl enable "$service"` only if originally
+enabled. For a previously loaded, enabled job, run
+`launchctl bootstrap "$domain" "$plist"` and repeat the checks. Leave
+previously disabled jobs disabled and unloaded jobs unloaded.
+
 ## 3. Manual approvals
 
 These first-login checks have yet to run on a physical Mac. Apply only the
@@ -246,7 +329,7 @@ Fixes are specified in the ticket. Numbers match its fix tasks.
    find it. Verify the resolved executable, log directories and service
    status after login. The project has not verified this activation on a
    physical Mac.
-7. T-0038 (Colima darwin-only) can wait until after a first successful run.
+7. T-0038 is archived. Verify Docker through Colima on the Mac.
 
 ## Not yet verified on a real Mac
 

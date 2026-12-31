@@ -14,14 +14,13 @@ Source: local
 
 # T-0046: macOS first-run readiness: blockers, fixes and a real-Mac verification order (bug)
 
-Status: waiting. P1 hosted build waits for publication. Activation and permissions need the real Mac.
+Status: waiting. The hosted build passed at `4e130e52`. Recheck the selected lockfile. Activation and permissions need the real Mac.
 
 [Fixes 1–4 are in the repository](#repaired-and-borrowed-2026-12-30). Verify them on a Mac. Fixes 5 and 6 and AC-B/C remain open.
 Wave: unassigned
 Depends on: none
 Related: T-0042 (on main; this ticket closes its human checks AC14, bash 3.2
-and brew preview), T-0038 (Colima darwin-only; can wait until after a first
-successful run)
+and brew preview), T-0038 (Colima darwin-only; done)
 
 ## Summary
 Nobody has activated this repo on a Mac (a read-only settings inventory was captured on 2026-11-20, see T-0048 macos.yaml; activation is still unverified). A static review at main ed39171 (nothing was
@@ -71,14 +70,11 @@ Verified by reading the files unless marked.
   not handled by Brave (`set-default-browser-macos.sh:9-18`); the dialog
   probably guards http/https. That a declined dialog fails the Home Manager
   activation is an inference (unverified).
-- LaunchAgents under home/Library/LaunchAgents: the litellm plist runs
-  `~/.config/litellm-copilot/scripts/start.sh` (plist line 12), and no repo
-  source provides that script (nothing under home/dot_config); it has
-  `KeepAlive`. The codebase-memory plist runs `~/.local/bin/codebase-memory-mcp`
-  (plist line 9), which nothing places there (Home Manager installs it on
-  darwin, `nix/modules/home/dev.nix:82`). Nothing loads either agent before
-  the next login, and the log directories (plist lines 17, 19, 22, 25) are not
-  created.
+- Four isolated chezmoi renders and plist parses on Linux covered two agents
+  with and without a Codebase Memory executable on PATH. Codebase Memory
+  used the discovered path or fell back to `~/.local/bin/codebase-memory-mcp`.
+  Both LiteLLM renders referenced a script absent from this repository.
+  No Mac service was started.
 - Manual needs, all undocumented before the setup doc: Xcode CLT (for git),
   Homebrew, Gatekeeper prompts, Karabiner driver and Input Monitoring approval,
   a probable default-browser dialog, the 1Password desktop app (only
@@ -163,15 +159,13 @@ Fix 1 gates `sys-update --apply` (step 9). Fix 4 gates a clean step 8.
    - AC: the decision is recorded here; if changed, a test or a documented
      manual check covers the declined case; the setup doc matches.
 6. LaunchAgents.
-   - Litellm: keep (and provide the script), fix, or drop the plist. Codebase
-     memory: have something place the binary at ~/.local/bin, or point the
-     plist at the real location, or drop it. Decide how agents get loaded
-     (`launchctl bootstrap`, or document that they start at the next login) and
-     create the log directories.
+   - Confirm a LiteLLM consumer and script provider or remove the plist.
+     Verify the rendered Codebase Memory path. Resolve logging and startup
+     prerequisites in the [agent checklist](../../../platforms/macos/setup.md#check-login-agents-before-the-next-login).
    - AC: no managed plist refers to a path that nothing creates; `chezmoi diff`
      is clean; the load method is documented; verified on the Mac with
      `launchctl print gui/$(id -u)/<label>`.
-7. T-0038 (Colima darwin-only) after the first successful run. See that ticket.
+7. T-0038 is archived. The Colima smoke test remains in AC-D.
 
 Evidence follow-up: the T-0042 AC14 recipe (evidence/t6-t8-results.md, around
 lines 71 and 74) is stale in three places: `sha256sum` (use `shasum -a 256`), a
@@ -276,6 +270,10 @@ and 4 (they change ops/update-all.sh), the install and bootstrap suites for fix
    `darwin-rebuild build` (needs no root; untested) for the preview?
 
 ## Additional acceptance criteria (review of 2026-11-20)
+The [ownership checklist](../../../platforms/macos/setup.md#before-changing-a-work-mac)
+needs confirmation against employer policy. The [rollback scope](../../../platforms/macos/setup.md#what-rollback-covers)
+covers AC-E. The live drill and AC-F service checks remain open.
+
 - AC-A, configuration ownership: classify each setting the repo would write as `managed` (an MDM or employer policy owns it), `owner-configurable`, `observe-only` or `unsupported`. A managed setting is never overridden. If management status is unknown, the setting is not modified.
 - AC-B, privilege before change: `sys-update --apply` checks that the privileged switch can run (root, or cached sudo) before the first step that changes user configuration, so it cannot fail at the switch after chezmoi has applied.
 - AC-C, read-only preview: `sync:dry-run` needs no sudo, runs no activation and installs nothing (see open question 7; `darwin-rebuild build` needs no root). The temporary selection directory it creates with `mktemp -d` is a test fixture and is cleaned up; setup documents it separately from changes to the real system.

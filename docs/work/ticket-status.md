@@ -225,12 +225,12 @@ P0 protects data or the laptop; P3 can wait longest.
 | T-0040 | P2 | Existing systems follow the copy-first plan. Only clean installations use the bootstrap guide. | Done |
 | T-0046 | P1 | The setup never ran on a real Mac: verification steps 1 to 10, AC-D, the /etc conflicts, launchd, Gatekeeper and rollback have no result. | Another computer |
 | T-0046 | P1 | The [Mac system build](https://github.com/UtmostCreator/app-configs/actions/runs/52901045762/job/163775645971) passed at `4e130e52`. Recheck the lockfile selected for activation. | Done |
-| T-0046 | P1 | The LiteLLM login agent runs a script that nobody provides and restarts for ever; it is still deployed to every Mac. | You decide |
+| T-0046 | P1 | The LiteLLM agent requests restarts but the repository lacks its script. Confirm a provider or remove the agent. | You decide |
 | T-0046 | P2 | Touch ID for `sudo` is declared now. Nobody has tried it, or the password beside it, on a Mac. | Another computer |
-| T-0046 | P2 | No repository file creates the log folders of the LiteLLM and Codebase Memory agents, and nothing documents how to check or unload them (AC-F). | Another computer |
+| T-0046 | P2 | The [agent checklist](../platforms/macos/setup.md#check-login-agents-before-the-next-login) covers inspection and unloading. Log directories, retention and live service checks remain open (AC-F). | Another computer |
 | T-0046 | P2 | The default-browser step sets every handler at each switch and stops activation when duti fails; whether a declined question should stop it is undecided. | You decide |
 | T-0046 | P2 | Karabiner uses the left Cmd key, while the keyboard page and its descriptions say right Cmd. The intended key is not confirmed. | Another computer |
-| T-0046 | P2 | No page sorts the Mac settings into managed, owner-configurable, observe-only and unsupported (AC-A), although the inventoried Mac is managed by an employer. | Later |
+| T-0046 | P2 | Confirm the [settings checklist](../platforms/macos/setup.md#before-changing-a-work-mac) against employer policy before activation (AC-A). | Another computer |
 | T-0046 | P2 | Five checks moved from closed tickets are open: native build, update lock recovery, old Bash dry runs, push scan stop and the Cmd key. | Another computer |
 | T-0046 | P3 | The Homebrew docker-compose and its comment are probably unnecessary, because Home Manager's docker brings compose. | Another computer |
 | T-0048 | P2 | [Niri inventory](active/T-0048-cross-os-settings/nixos.yaml) and comparison recorded on December 31 (AC-3). U10 still needs a decision on common settings. | Done |

@@ -49,8 +49,8 @@ The owner set every gap to P0 on 2026-12-22, and asked on 2026-12-26 to "update 
 | Now | Part of the finish line, being worked on | 1 |
 | Next | Protects data or access, or needs one short answer | 14 |
 | Waits | Needs a Mac, the Windows computer, the Niri laptop or a real disk | 16 |
-| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 69 |
-| Done | Closed | 40 |
+| Later | Not before the 14 days are over, and then only with a [shown need](../../../../.claude/rules/project.md#finish-and-use-it-before-you-build-more) | 67 |
+| Done | Closed | 42 |
 
 "P0" in an older ticket means nothing more than this table says. Listing a gap here records it; **it does not approve the fix**. A gap without an active ticket links to the archived one that describes it, and is tracked only here. Questions for the owner stay in the ADRs, under "Open decisions".
 
@@ -116,10 +116,10 @@ IDs match the [Niri desktop register](../../../platforms/nixos/niri-desktop-regi
 | G28 | Later | User environment and installer choice | [T-0042](../../archive/2026/T-0042-install-selection/ticket.md) |
 | G29 | Later | Heavy jobs can still slow the session | [T-0064](../T-0064-niri-workload-isolation/ticket.md) |
 | G30 | Done | Firmware and health services are enabled. The laptop checks remain in T-0082 step 5. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G31 | Later | JetBrainsMono Nerd Font is declared. Check icons after restart. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G31 | Done | The laptop has JetBrainsMono Nerd Font. Ghostty rendered the icons in two guests. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G32 | Done | Both viewers rendered generated files on an isolated Wayland display. Daily use remains a separate trial. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G33 | Later | Test F1 on the laptop. The owner declined keyd. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
-| G34 | Later | Europe/London was verified in the running session. First-login appearance remains unverified. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
+| G34 | Done | The laptop uses Europe/London. Fresh guest logins confirmed both seasonal offsets. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G35 | Later | Niri declares all five packages directly. Confirm the Git tools in ADR-0031 and resolve the archive choice in ADR-0028. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md#done-when) |
 | G36 | Done | The December 30 hello-world test passed. The 60% limit was confirmed again on generation 4. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
 | G37 | Done | Leave nix-ld off until a real failure demonstrates a need. | [T-0082](../T-0082-niri-laptop-missing-tools/ticket.md) |
@@ -315,7 +315,7 @@ These follow the label definitions, but the choice was the agent's. Say so if yo
 
 | ADR | Tool | December 31 evidence and remaining decisions |
 | --- | --- | --- |
-| 0025 | JetBrainsMono Nerd Font | Fontconfig found the font and glyphs. Check the icons in a terminal. |
+| 0025 | JetBrainsMono Nerd Font | Fontconfig found the font on the laptop. Ghostty rendered the icons in a guest. |
 | 0037 | Firmware and drive health | Both services ran on Niri. Check firmware availability. The GNOME profile is retiring. |
 | 0036 | imv and mpv | Both rendered test files. The owner trial remains separate. |
 | 0026, 0031 | Neovim, lazygit, delta and difftastic | Generation 6 resolved all four executables. Confirm the Git tool selection. |

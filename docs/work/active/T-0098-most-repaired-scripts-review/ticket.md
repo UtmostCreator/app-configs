@@ -16,7 +16,7 @@ Source: local
 
 # T-0098: Do the tests of the most repaired scripts find real faults?
 
-Status: open. [Rollback can restore a truncated file without jq](#rollback-without-jq-on-2026-12-31). Fault 17 still needs the time zone check, 18 needs lock recovery without flock and 19 needs matching install previews. See the outstanding test work below.
+Status: open. [Rollback now keeps both pins without jq](#rollback-without-jq-on-2026-12-31). Fault 17 still needs the time zone check, 18 needs lock recovery without flock and 19 needs matching install previews. See the outstanding test work below.
 
 On 2026-12-25 every test of the scripts with the most fixes was read and judged against the known ways a test goes wrong. Many were also tried: a fault was put in a copy of the script, and the test had to notice it. State: commit `e8170cd7`.
 
@@ -101,9 +101,11 @@ The [existing restart test](../../../../tests/bash/update-all-reexec.bats) cover
 
 ### Rollback without jq on 2026-12-31
 
-**P0.** The fix for fault 3 rejects an empty copy. A nonempty truncated copy can still replace the working file. In the [rollback fixture](../../../../tests/bash/update-all-rollback.bats), complete one update, truncate the saved `flake.lock` inside the first object and make the disposable updater's `have jq` return false. Rollback installed the truncated copy, returned 0 and recorded `rolled-back`. In the [two-file recovery fixture](../../../../tests/bash/update-all-recovery.bats), the same simulation installed and committed truncated copies of both `flake.lock` and Brave's `release.json` and returned 0. With jq available rollback rejected both copies, preserved both working files and returned 1.
+**Fixed in source.** The earlier fix for fault 3 caught empty files. Without `jq`, the [updater](../../../../ops/update-all.sh) still installed a truncated `flake.lock` and a truncated Brave `release.json` in a disposable checkout, committed both and reported success.
 
-Keep the current file whenever validation cannot run. Check both saved JSON files, report incomplete recovery and preserve the earlier generation recovery path. No live rollback ran.
+The shared restore check now requires exactly one JSON object before replacing either working file. If `jq` is unavailable, rollback can activate the earlier generation but leaves the files and Git commit alone. It reports the file restores as failed and the rollback as incomplete. The generic failure line does not identify the missing tool.
+
+The [regression test](../../../../tests/bash/update-all-rollback.bats) removes `jq` from the test path. It checks a truncated lock backup and an intact Brave backup together, the previous Home Manager generation, the recorded result and release of the update lock. In a separate disposable retry the same refusal held a second time. With the test backup repaired and `jq` available, both files returned to their previous versions in one commit. No live rollback ran. Native macOS and WSL remain unverified.
 
 ## Repairs to the tests
 

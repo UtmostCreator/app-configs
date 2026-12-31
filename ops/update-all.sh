@@ -372,8 +372,13 @@ restore_guarded() {
   fi
   local problem=""
   if [[ ! -f "$backup" ]]; then problem="missing"
-  # Both files are JSON. Without jq only an empty one is noticed.
-  elif [[ ! -s "$backup" ]] || { have jq && ! jq -e 'type == "object"' "$backup" >/dev/null 2>&1; }; then problem="not usable (empty or cut off)"; fi
+  elif ! have jq; then
+    # A previous generation can lack jq. Keep both files for a later retry.
+    ui_err "$label" "restore failed"
+    return 2
+  elif ! jq -se 'length == 1 and (.[0] | type == "object")' "$backup" >/dev/null 2>&1; then
+    problem="not usable (empty or cut off)"
+  fi
   if [[ -n "$problem" ]]; then
     ui_err "$label" "not restored: its saved copy is $problem: $(tilde "$backup")"
     printf '  Earlier versions are in Git: git -C %q log -- %q\n' "$REPO_ROOT" "${file#"$REPO_ROOT"/}"

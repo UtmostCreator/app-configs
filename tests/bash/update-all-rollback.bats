@@ -6,6 +6,7 @@
 
 bats_require_minimum_version 1.5.0
 load ../lib/update-all-fixture.bash
+load ../lib/own-rm.bash
 
 # lock_is_free: the next update can start. lock.d matters too: the kernel frees
 # the flock when a process ends, but lock.d stays until somebody removes it.
@@ -860,9 +861,36 @@ update_with_template() {
 
 # ── the saved lock cannot be used (T-0098) ──────────────────────────────────
 
+@test "rollback without jq keeps both pins and restores the previous generation" {
+  local before tools="$BATS_TEST_TMPDIR/rollback-bin" tool brave="$FAKE/nix/packages/brave/release.json"
+  mkdir -p "${brave%/*}"
+  echo '{"version":"new"}' > "$brave"
+  git -C "$FAKE" add nix/packages/brave/release.json
+  recorded_update
+  before="$(git -C "$FAKE" rev-parse HEAD)"
+  # One truncated backup and one intact backup. Neither can be validated.
+  printf '{"nodes":' > "$(meta_value flake_lock_backup)"
+  echo '{"version":"old"}' > "$SYS_UPDATE_STATE_DIR/runs/one.brave.json"
+  printf '%s\n' "brave_release_backup=$SYS_UPDATE_STATE_DIR/runs/one.brave.json" \
+    "brave_release_hash_written=$(git hash-object "$brave")" >> "$(last_meta)"
+  mkdir "$tools"
+  own_rm "$tools"
+  for tool in awk bash basename cat chmod cmp cp cut date dirname env find git grep head id ln mkdir mktemp mv readlink rmdir sed sort stat tail tee tr uname wc; do
+    ln -s "$(command -v "$tool")" "$tools/$tool"
+  done
+  run env PATH="$STUBS:$tools" bash "$FAKE/ops/update-all.sh" rollback --yes
+  [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"FAIL  flake.lock"*"FAIL  Brave release"*"incomplete"* ]] || { echo "$output"; return 1; }
+  [ "$(git -C "$FAKE" rev-parse HEAD)" = "$before" ]
+  [ ! -e "$SYS_UPDATE_STATE_DIR/lock.d" ]
+  git -C "$FAKE" diff --exit-code HEAD -- nix/flake.lock nix/packages/brave/release.json
+  [ "$(readlink -f "$HOME/.local/state/nix/profiles/home-manager")" = "$(readlink -f "$GEN_DIR")" ]
+  [ "$(meta_value status)" != rolled-back ]
+}
+
 @test "sys-update rollback: the saved lock is empty or cut off -> not put back, the programs go back, and it does not say done" {
   local bad
-  for bad in '' '{"nodes":{"nixpkgs":'; do
+  for bad in '' '{"nodes":{"nixpkgs":' '{}{}'; do
     [ -z "$bad" ] || updated_once
     [ -e "$SYS_UPDATE_STATE_DIR/last-run" ] || recorded_update
     local backup before; backup="$(meta_value flake_lock_backup)"

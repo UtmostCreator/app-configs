@@ -57,7 +57,7 @@ Statuses: 23 `open`, 8 `blocked`, 6 `pending_review`, 3 `in_progress`, 3 `propos
 | [T-0095: Left over from the test review](active/T-0095-test-review/ticket.md) | `open` | tests | 6 | Decide R11, R14 and R15. Disposable disk checks passed. Persistent coverage remains open. |
 | [T-0096: Choices left over from the fault search](active/T-0096-critical-script-faults/ticket.md) | `open` | backup | 14 | Your yes to the rest of the table, first the shared lock for install and update |
 | [T-0097: Does it safely set up, update and repair a real computer?](active/T-0097-real-computer-acceptance/ticket.md) | `in_progress` (was `open`) | niri | 11 | Update, restart, rollback, restore and 14 days of normal use on the laptop |
-| [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | `open` | tests | 5 | Rollback without jq can replace a valid file with a truncated copy. |
+| [T-0098: Do the tests of the most repaired scripts find real faults?](active/T-0098-most-repaired-scripts-review/ticket.md) | `open` | tests | 5 | Check time zones, lock recovery and install previews. |
 | [T-0099: In which order do we refactor this repository?](active/T-0099-refactor-order/ticket.md) | `blocked` (was `open`) | architecture | 10 | Waits until the finish line in T-0097 is reached |
 | [T-0100: Which tests are useless, and which can the code make unnecessary?](archive/2026/T-0100-test-necessity-review/ticket.md) | `closed` on 2026-12-31 | tests | 5 | Two reviews per suite and the full Linux run passed. |
 | [T-0101: How do we replace the GNOME system by Niri without losing anything?](active/T-0101-replace-gnome-with-niri/ticket.md) | `in_progress` (was `open`) | niri | 8 | Retire GNOME dependencies as Niri takes over. Prove backup, rollback and 14 days of use before final cutover |
@@ -175,7 +175,7 @@ These three P0 findings came from disposable tests after the December 30 count. 
 
 - [T-0102](active/T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31). The identity check is fixed. Automatic discovery still accepts a partial device list when the listing fails.
 - [T-0032](active/T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31). Fixed in source. The installer uses the checked partition list. Older media still need replacement before use.
-- [T-0098](active/T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31). Without `jq`, standalone rollback can install truncated JSON over working files. Keep the active files if validation cannot run.
+- [T-0098](active/T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31). Fixed in source. Without `jq`, standalone rollback now keeps the working files and reports incomplete recovery.
 
 ## Open issues of each ticket
 

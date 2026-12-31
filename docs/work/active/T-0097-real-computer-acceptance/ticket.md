@@ -199,7 +199,7 @@ Isolated tests on 2026-12-31 found three issues that affect Niri installation.
 - The [USB identity check](../T-0102-usb-write-summary/ticket.md#failed-identity-query-on-2026-12-31) now rejects failed queries. Automatic discovery must still reject partial listings before writing a stick.
 - Use a kit with the [corrected partition check](../T-0032-niri-trial-session/ticket.md#failed-partition-scan-on-2026-12-31). Older bundles still contain the unsafe second scan.
 
-The [unchecked rollback files](../T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31) affect the standalone updater in `ops/update-all.sh`. [Niri rollback](../../../../nix/hosts/linux-niri/maintenance.sh) selects a boot entry for the next start and does not restore those files.
+The [standalone updater](../T-0098-most-repaired-scripts-review/ticket.md#rollback-without-jq-on-2026-12-31) now refuses to restore unvalidated JSON files. [Niri rollback](../../../../nix/hosts/linux-niri/maintenance.sh) selects a boot entry for the next start and does not restore those files.
 
 The owner accepted the `sys-setup` rewrite and the protection against power cuts on 2026-12-25 as implemented and tested on this kind of computer, **not** as proven in daily use. Before anything is switched on for real:
 

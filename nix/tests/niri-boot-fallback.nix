@@ -110,6 +110,13 @@ pkgs.testers.runNixOSTest {
           machine.reboot()
           assert running() == bad
           machine.succeed(f"nix-env -p {profile} --set {bad}")
+          # G44: leave little space on the guest EFI partition through pruning and reboot.
+          machine.succeed("mountpoint -q /boot")
+          free = "df -BM --output=avail /boot | tail -1 | tr -d M"
+          blocks = int(machine.succeed(free)) - 16
+          assert blocks > 0, blocks
+          machine.succeed(f"dd if=/dev/zero of=/boot/filler bs=1M count={blocks} conv=fsync")
+          assert 0 < int(machine.succeed(free)) <= 16
           machine.succeed(f"nix-env -p {profile} --delete-generations 2 && nix-collect-garbage")
           machine.succeed(f"{profile}/bin/switch-to-configuration boot")
           kept = machine.succeed(f"cd {profile}-1-link/.. && ls -d system-*-link").split()
@@ -120,5 +127,6 @@ pkgs.testers.runNixOSTest {
           machine.reboot()
           assert running() == good
           machine.wait_for_unit("greetd.service")
+          assert 0 < int(machine.succeed(free)) <= 16
     '';
 }

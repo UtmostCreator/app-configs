@@ -34,7 +34,7 @@ Status: decided-unverified · Date: 2026-12-13
 
 **Owner:** at least three versions always stay, and garbage collection runs without pruning. The words of 2026-12-23 are in [T-0079](../../work/active/T-0079-safe-rollback-generations/ticket.md#owner-decision-2026-12-23). On 2026-12-22 the owner also agreed that nothing is deleted by age alone, and that nothing is pruned until this policy and the recovery steps are tested. That is a summary; the exact words are not recorded.
 
-**Still open:** the owner has not confirmed the record file (see below). Pruning is built and tested with made-up versions only. No real version was pruned, and starting a kept version afterwards was not tested.
+**Still open:** the record file needs owner confirmation and the installed timers need checking. On 2026-12-31 a [guest booted a retained system after direct Nix pruning](../../work/active/T-0079-safe-rollback-generations/ticket.md#nearly-full-boot-partition-on-2026-12-31) with at most 16 MiB free on its EFI partition. This does not clear pruning on a real computer.
 
 ## Decision
 
@@ -89,7 +89,7 @@ A person records verified and protected versions in `~/.config/app-configs/keep-
 
 **Partly built.** The weekly timers written by `ops/system-setup.sh` and `nix/modules/common/nix-settings.nix` no longer delete generations. A timer that is already installed keeps its old rule until `sys-setup --apply` (system) and `sys-update` (Home Manager) run.
 
-`ops/cleanup.sh --gc` can prune Home Manager generations by the table above. It is tested with made-up versions only, so it is **not cleared for real use** (see the top). The rule is in `ops/lib/generations.sh`.
+`ops/cleanup.sh --gc` can prune Home Manager generations by the table above. On 2026-12-31 the [Home Manager guest](../../work/active/T-0079-safe-rollback-generations/ticket.md#interrupted-home-manager-cleanup-on-2026-12-31) retained the current and two verified earlier versions through interrupted cleanup and successfully rolled back. Real pruning remains on hold until S01 closes. The rule is in `ops/lib/generations.sh`.
 
 **Not built:** nothing prunes system generations, and no system closure is pinned.
 

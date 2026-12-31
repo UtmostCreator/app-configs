@@ -81,4 +81,4 @@ NixOS with Niri only. It follows [ADR-0063](../../../architecture/decisions/0063
 1. **Owner, with the laptop:** after two updates with the new command, look at `sudo bootctl list`: the running entry is kept as default, and the new one shows its tries.
 2. Record the USB boot and recovery check in [T-0032](../T-0032-niri-trial-session/ticket.md).
 
-Evidence: `nix build -L ./nix#niri-boot-fallback-vm-test`, passed on 2026-12-30.
+Evidence: `nix build -L ./nix#niri-boot-fallback-vm-test` passed on 2026-12-30. The [repeat on 2026-12-31](../T-0079-safe-rollback-generations/ticket.md#nearly-full-boot-partition-on-2026-12-31) reached greetd on the retained system after pruning with at most 16 MiB free on the guest EFI partition.

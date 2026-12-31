@@ -217,6 +217,9 @@ if part == "update":
         run("mkdir -p ~/.config/app-configs; for n in " + keep + f"; do echo home-manager $n verified $(readlink {HM}-$n-link); done > ~/.config/app-configs/keep-generations")
         print("versions before:", numbers, "verified:", keep)
         path = {number: run(f"readlink {HM}-{number}-link") for number in numbers}
+        # Persist the owner's records before interrupting cleanup itself.
+        records = "\n".join(f"home-manager {n} verified {path[n]}" for n in numbers[-3:-1])
+        machine.succeed("sync")
         control("hold-garbage")
         machine.succeed("systemd-run --unit=cleanup --uid=alice --setenv=HOME=/home/alice --setenv=HOST_PROFILE=linux-cli"
             " --setenv=PATH=/srv/bin:/home/alice/.nix-profile/bin:/run/wrappers/bin:/run/current-system/sw/bin"
@@ -224,6 +227,7 @@ if part == "update":
         machine.wait_until_succeeds("test -e /srv/control/holding", timeout=120)
         power_cut()
         control("hold-garbage", False)
+        equal(run("cat ~/.config/app-configs/keep-generations"), records, "verification records after power loss")
         for number in numbers[-3:]:
             equal(run(f"readlink {HM}-{number}-link"), path[number], f"version {number} after a power cut in the clean-up")
         programs_intact()

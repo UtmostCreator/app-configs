@@ -14,9 +14,9 @@ Source: local
 
 # T-0079: Stop clean-up from deleting safe rollback versions
 
-Status: open (checked on 2026-12-30, was blocked). Left first: Confirm the record file, and the old timer on the GNOME computer. Earlier note: waiting. P0 desktop timer check needs the owner. Keep real pruning on hold until S01 closes.
+Status: open. The guest boot check passed. Confirm the record format and check the installed timers on each host. Keep real pruning on hold until S01 closes.
 
-The weekly timers and `sys-cleanup --gc` are fixed in the repository and live on the WSL PC since 2026-12-24. The desktop timer and a guest test remain.
+The weekly timers and `sys-cleanup --gc` are fixed in the repository and live on the WSL PC since 2026-12-24. The old desktop system timer was last reported masked with the 14-day limit still present.
 
 ## Problem
 
@@ -43,7 +43,7 @@ This covers garbage collection without pruning, and a minimum of three versions.
 | ID | Priority | Gap | Closed when | Decision |
 | --- | --- | --- | --- | --- |
 | S01 | P0 | **Partly done 2026-12-23:** `ops/cleanup.sh --gc` prunes by count and keeps protected, verified, current and booted versions (`generation-retention.bats`). Left: timers that are already installed keep the old limit. A guest starts a kept version since 2026-12-30 | Pruning is by count, keeps at least three and skips protected generations; a test proves it; the installed timers are checked on each host; a guest starts a protected version after pruning | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
-| G44 | P0 | Nothing on the Niri laptop removes old boot files, so the 1 GiB boot partition can fill up and stop updates. Estimate: about 14 kernel updates. **Partly done 2026-12-22:** `sys-update --apply` stops before building when less than 200 MB is free | Clean-up follows the confirmed rule, and a guest with a nearly full `/boot` still starts the old version. `configurationLimit` alone is not enough: it keeps the newest, not the protected ones | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
+| G44 | P0 | Nothing on the Niri laptop removes old boot files, so the 1 GiB boot partition can fill up and stop updates. Estimate: about 14 kernel updates. `sys-update --apply` stops before building when less than 200 MB is free. The older version booted with at most 16 MiB free in the guest on 2026-12-31. | Clean-up follows the confirmed rule, and a guest with a nearly full `/boot` still starts the old version. `configurationLimit` alone is not enough: it keeps the newest, not the protected ones | [ADR-0063](../../../architecture/decisions/0063-nixos-recovery-retention.md) |
 
 ## Order of work
 
@@ -53,7 +53,7 @@ This covers garbage collection without pruning, and a minimum of three versions.
 3. Done: `generation-retention.bats` has the owner's test cases, with made-up versions.
 4. Done: prune by count. The rule is in `ops/lib/generations.sh`.
 5. **Owner:** confirm the record file and its format. Then record the verified versions on each computer. The format is in the [install guide](../../../getting-started/install.md#3-clean-up-safely-non-destructive-by-default).
-6. In a guest: prune, restart and start a protected version.
+6. Done on 2026-12-30 in the [boot fallback guest](../../../../nix/tests/niri-boot-fallback.nix). See the evidence below.
 
 ## Not included
 
@@ -63,7 +63,7 @@ Deleting any generation now, changing boot entries, and macOS system clean-up, w
 
 **Owner:** run step 2 on the desktop. Do not use `sys-cleanup --gc` on any computer until S01 is closed. An older installed copy still deletes by age.
 
-**Agent:** step 6.
+**G44:** The nearly full boot partition rehearsal passed on 2026-12-31. System cleanup that selects versions under the retention rule remains unimplemented.
 
 The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows how this fits with the other work.
 
@@ -71,4 +71,16 @@ The [gap index](../T-0078-adr-review/ticket.md#gap-index-every-gap-is-p0) shows 
 
 Reviewed separately and tested in this repository. Not installed on a computer and not pushed. What is still open: [ticket status](../../ticket-status.md).
 
-- A guest prunes an old NixOS system version, collects garbage, restarts and starts a kept old version (S01, order of work step 6).
+## Nearly full boot partition on 2026-12-31
+
+The [UEFI guest](../../../../nix/tests/niri-boot-fallback.nix) passed both with normal free space and with a nearly full EFI partition. Run `heavy-run -- nix build --no-link --no-write-lock-file ./nix#niri-boot-fallback-vm-test`. The second run took 265 seconds, including 35 seconds for pruning and recovery.
+
+The guest wrote a 165 MiB filler file to its own mounted `/boot`. It verified at most 16 MiB free before pruning and again after reaching greetd on generation 1. While a different system was running, Nix removed generation 2. Generations 1 and 3 remained. Both the removed system and its boot entry disappeared.
+
+This verifies the recovery part of G44. Direct Nix deletion bypasses the selection policy. It cannot prove the three-version minimum or authorize pruning a real computer.
+
+## Interrupted Home Manager cleanup on 2026-12-31
+
+All ten scenarios passed with `mise run test:guests update`. The first run lost sight of both verification records after the power cut. With zero earlier verified generations, cleanup correctly retained all ten. The [guest](../../../../nix/tests/home-acceptance.py) now flushes the fixture to disk before starting cleanup and checks the two records after reboot.
+
+On the repeat, generations 8 and 9 still matched their recorded store paths. Cleanup kept 8, 9 and 10 and removed links 1 through 7. Two of the three distinct store paths used only by removed generations disappeared. The active tool was version 7 and rollback restored version 6. The test made no change to the retention rules or any host generation.

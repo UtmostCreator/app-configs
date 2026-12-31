@@ -16,11 +16,11 @@ Source: local
 
 # T-0103: Recover the Niri laptop from a system that does not start
 
-Status: open, P0. Parts 1 and 3 are built and pass in a virtual machine since 2026-12-30; not seen on the laptop. The owner chose the installer USB for early recovery.
+Status: open, P0. The [Btrfs guest](#btrfs-recovery-on-2026-12-31) recovered after three failed starts. Verify fallback and USB recovery on the laptop after backup proof. The owner chose the installer USB for early recovery.
 
 ## Problem
 
-Today a new system that does not start needs a person: hold **Space** at the boot menu and choose the earlier entry. When the encrypted disk does not open or mount, the early start stops without a usable shell, because the root account has no password. Both were read in the configuration; neither fault has happened on this laptop.
+If automatic fallback fails, hold **Space** at the boot menu and choose the earlier entry. When the encrypted disk does not open or mount, the early start stops without a usable shell, because the root account has no password. Both were read in the configuration; neither fault has happened on this laptop.
 
 Both ideas come from other public setups ([ideas, P2 row and "Programs and settings"](../../../research/ideas-from-public-configs.md#all-53-again-2026-12-29)). The pinned nixpkgs has both options (checked on 2026-12-30).
 
@@ -58,6 +58,16 @@ The owner asked on 2026-12-30 for a warning or error notification after a failed
 - **What to show:** after login, when the running system is not the one that was staged, one notification and one line in `sys-readiness`: which generation failed, which one runs, and `sys-update-log`.
 - **How to know:** systemd-boot marks a failed entry as bad when its tries are used up, and `sys-readiness` already compares the started and the installed system. Use those; write no state of our own.
 - **Needs:** part 1, and one notification owner. Since 2026-12-30 Dux owns notifications and starts at login, but the line in `sys-readiness` comes first.
+
+## Btrfs recovery on 2026-12-31
+
+In the [encrypted guest](../../../../nix/tests/niri-storage-rehearsal.py), the installed `sys-update --apply` staged a system whose login screen exited immediately. Disabling greetd would skip the login check. All three starts failed that check. After the next disk unlock, the earlier system started without a menu selection and recorded the failed generation.
+
+On the text console, `sys-readiness` named the failed generation. The installed `sys-update` distinguished the booted system from the failed profile. Applying the same revision failed and kept that profile. A one-time retry booted the broken generation. From tty2, `sys-update rollback N` selected the working generation for one boot and left the profile unchanged. After reboot, a committed revert staged successfully. The guest used a local Git flake and prebuilt systems.
+
+All 20 subtests passed with `heavy-run -- nix build -L --no-link ./nix#niri-btrfs-rehearsal-test`, including recovery from the installer and restoration of the guest’s LUKS header. Earlier runs exposed two timing problems. The driver now waits for greetd to stop restarting before typing on tty2. The guest uses the normal kernel console log level so device messages do not hide the unlock prompt. The separate ext4 run passed all eight subtests with `heavy-run -- nix build -L --no-link ./nix#niri-ext4-rehearsal-test`. It checks manual recovery without a greeter. The desktop notification, physical laptop and installer USB remain unverified.
+
+In a separate sandbox, `bootctl` listed files ending in `.conf`, `+3.conf`, `+2-1.conf` and `+0-3.conf`. Only the path carried the counter. The [maintenance tests](../../../../tests/bash/niri-maintenance.bats) now catch a version that selects the file name instead of the stable entry ID.
 
 ## Done when
 

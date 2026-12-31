@@ -219,12 +219,16 @@ fallback_fixture() {
         ln -s "$candidate" "$profile-3-link"
         ln -sfn system-3-link "$profile"
     }
+    # bootctl puts the counter in the path. EFI choices use the stable id.
     entries() {
         jq -nc --arg old "$old-nv/init" --arg failed "$failed-nv/init" --arg new "$candidate-nv/init" \
           --arg default "$(cat "$default")" --argjson tries "$tries" '
-          [{id:"nixos-old.conf", options:("init="+$old), version:"1", isSelected:true, triesLeft:null},
-           {id:"nixos-failed.conf", options:("init="+$failed), version:"2", triesLeft:$tries},
-           {id:"nixos-new-nv.conf", options:("init="+$new), version:"3", triesLeft:3}]
+          [{id:"nixos-old.conf", path:"/boot/loader/entries/nixos-old.conf",
+            options:("init="+$old), version:"1", isSelected:true, triesLeft:null},
+           {id:"nixos-failed.conf", path:"/boot/loader/entries/nixos-failed+\($tries)-\(3-$tries).conf",
+            options:("init="+$failed), version:"2", triesLeft:$tries},
+           {id:"nixos-new-nv.conf", path:"/boot/loader/entries/nixos-new-nv+3.conf",
+            options:("init="+$new), version:"3", triesLeft:3}]
           | map(.isDefault = (.id == $default))'
     }
 }

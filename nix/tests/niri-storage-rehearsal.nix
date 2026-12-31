@@ -33,6 +33,9 @@ let
             };
             system.configurationRevision = lib.mkForce revision;
             boot.loader.timeout = 1;
+            # The test harness sets 7. Kernel device messages can scroll the
+            # disk unlock prompt off the screen before the driver sees it.
+            boot.consoleLogLevel = lib.mkForce 4;
             # filefrag, to find the block the corruption subtest overwrites.
             environment.systemPackages = [
               pkgs.e2fsprogs
@@ -66,10 +69,17 @@ let
         )
       ];
     };
-  initial = installed "vm-test";
+  # sys-readiness requires a full revision before it checks the failed generation.
+  initial = installed (
+    if storage == "btrfs" && !benchmark then builtins.hashString "sha1" "vm-test" else "vm-test"
+  );
   system = initial.config.system.build.toplevel;
   staged = (installed "vm-staged").extendModules {
-    modules = [ { services.greetd.enable = lib.mkForce false; } ];
+    # Keep the login readiness check active. Disabling greetd skips the check
+    # and the broken generation would be blessed on its first start.
+    modules = [
+      { services.greetd.settings.default_session.command = lib.mkForce "${pkgs.coreutils}/bin/false"; }
+    ];
   };
   candidate = if benchmark then system else staged.config.system.build.toplevel;
   # The guest exercises the real Git flake, Nix, nixos-rebuild and EFI paths
@@ -152,6 +162,8 @@ pkgs.testers.runNixOSTest {
 
   testScript = ''
     ${builtins.readFile ./niri-storage-rehearsal.py}
+
+    ${builtins.readFile ./niri-btrfs-checks.py}
     run_storage_rehearsal(
         installer,
         target,
